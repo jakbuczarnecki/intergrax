@@ -6,6 +6,12 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from intergrax.runtime.adaptive.activation_consistency import (
+    ActivationOperation,
+    ActivationOperationKind,
+    ActivationOperationState,
+    ActivationReconciliation,
+)
 from intergrax.runtime.adaptive.adaptation_models import AdaptationProposalPackage
 from intergrax.runtime.adaptive.contracts import (
     ProfileArtifactType,
@@ -183,7 +189,14 @@ class AdaptationExecutor:
         version_id: str,
         expected_active_version_id: str | None,
         decision: PromotionDecision | None = None,
+        operation_id: str | None = None,
     ) -> ApplyProfileResult:
+        """Activate a promoted version with compare-and-set on ``expected_active_version_id``.
+
+        With ``operation_id`` the activation is recorded (identity, expected and new version): a repeat with
+        the same identity returns the recorded result, a changed repeat is refused, a crash is reconciled by
+        ``reconcile_activations``.
+        """
         record = self._validate_apply_promotion_authority(
             package,
             tenant_id=tenant_id,
@@ -206,14 +219,35 @@ class AdaptationExecutor:
             version_id=version_id,
             approval_store=self._approval_store,
         )
-        if record.status not in {ProfileVersionStatus.SHADOW, ProfileVersionStatus.CANARY}:
+        if operation_id is not None:
+            existing = self._mutation_store.get_activation(operation_id)
+            already_committed = existing is not None and existing.state == ActivationOperationState.COMMITTED
+        else:
+            already_committed = False
+        if not already_committed and record.status not in {
+            ProfileVersionStatus.SHADOW,
+            ProfileVersionStatus.CANARY,
+        }:
             raise ValueError(f"Apply requires shadow or canary status, got {record.status.value}")
+        if operation_id is not None:
+            self._mutation_store.begin_activation(
+                ActivationOperation(
+                    operation_id=operation_id,
+                    kind=ActivationOperationKind.APPLY,
+                    tenant_id=tenant_id,
+                    task_class=task_class,
+                    artifact_type=record.artifact_type,
+                    target_version_id=version_id,
+                    expected_active_version_id=expected_active_version_id,
+                )
+            )
         swapped = self._mutation_store.commit_apply(
             tenant_id=tenant_id,
             task_class=task_class,
             artifact_type=record.artifact_type,
             target_version_id=version_id,
             expected_active_version_id=expected_active_version_id,
+            operation_id=operation_id,
         )
         return ApplyProfileResult(
             tenant_id=tenant_id,
@@ -230,18 +264,32 @@ class AdaptationExecutor:
         task_class: str,
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> RollbackProfileResult:
+        """Restore the recorded previous version; ``operation_id`` makes the rollback idempotent."""
         self._require_scoped_version(
             expected_active_version_id,
             tenant_id=tenant_id,
             task_class=task_class,
             artifact_type=artifact_type,
         )
+        if operation_id is not None:
+            self._mutation_store.begin_activation(
+                ActivationOperation(
+                    operation_id=operation_id,
+                    kind=ActivationOperationKind.ROLLBACK,
+                    tenant_id=tenant_id,
+                    task_class=task_class,
+                    artifact_type=artifact_type,
+                    expected_active_version_id=expected_active_version_id,
+                )
+            )
         swapped = self._mutation_store.commit_rollback(
             tenant_id=tenant_id,
             task_class=task_class,
             artifact_type=artifact_type,
             expected_active_version_id=expected_active_version_id,
+            operation_id=operation_id,
         )
         return RollbackProfileResult(
             tenant_id=tenant_id,
@@ -250,6 +298,10 @@ class AdaptationExecutor:
             artifact_type=artifact_type,
             rolled_back_version_id=swapped.previous_version_id,
         )
+
+    def reconcile_activations(self) -> list[ActivationReconciliation]:
+        """Restart reconciliation: resolve activations left pending by a crash to one consistent version."""
+        return self._mutation_store.reconcile_activations()
 
     def _require_scoped_version(
         self,
