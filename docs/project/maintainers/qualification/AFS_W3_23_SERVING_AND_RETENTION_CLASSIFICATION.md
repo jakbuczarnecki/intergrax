@@ -46,13 +46,18 @@ instead of serving: the lab host at import, `HarnessApplication.serve` before bu
 
 Retention is composed only where a sweep consumer exists. The sweep is scheduled by the durable
 queue worker (`intergrax/applications/_shared/queue_worker_wiring.py:166-246`, parameter
-`artifact_sweep_tenant_ids`). Research and the governed contractor declare `include_queue_worker`
-but never wire a queue worker. Dispute Sim wires one (`host/factory.py:127-141`) without the
+`artifact_sweep_tenant_ids`). Research and the governed contractor wire no queue worker, so there
+is no sweep consumer there. Their `include_queue_worker` setting (`host/settings.py:23` and
+`host/settings.py:67`) was read by no host code and a `true` value was ignored silently; in the
+strict composition it is now refused with `UnwiredQueueWorkerConfigurationError`
+(`unwired_queue_worker_refusal.py`: "no queue worker is wired in the <host> host"). The default
+`false` and the non-strict posture are unchanged. The governed contractor `.env.example` set it to
+`true`; it is now `false`. Dispute Sim wires a queue worker (`host/factory.py:127-141`) without the
 `document_store` the strict durable path needs, so a strict worker raises
-`EAGER_WORKER_FORBIDDEN_IN_PRODUCTION` (`queue_worker_wiring.py:294-298`). Composing a store and an
-audit trail in those hosts would feed no sweep, so no new wiring is added and the classification is
-pinned by the gate test. Wiring a durable queue worker in those hosts is a separate product decision;
-when it lands, retention follows the Legal model.
+`EAGER_WORKER_FORBIDDEN_IN_PRODUCTION` (`queue_worker_wiring.py:294-298`). Retention is not composed
+in these hosts because no sweep consumer exists; no new wiring is added and the classification is
+pinned by the gate test. Wiring a durable queue worker there is a separate product decision; when
+it lands, retention follows the Legal model.
 
 No automatic deletion: the retention period is not decided. Legal returns no retention unless the
 queue worker is strict and both `LEGAL_ARTIFACT_RETENTION_TENANT_IDS` and
