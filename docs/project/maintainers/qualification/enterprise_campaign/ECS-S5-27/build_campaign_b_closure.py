@@ -2743,11 +2743,12 @@ A2_043_SURFACES = (
         "closure at 86fafaa24; the owner accepts the stage assignment",
     ),
 )
-R3_BASE = "c23930d03e3c3afca6d0571ede0b192390df080a"
-B1_OWNER = "ECS-S5-31 (targeted replay and path-exact scoping; ECS-S5-30 classified the surfaces); the delivering item owners of PR 1794 (AHS-XP-04) and PR 1780 (AFS-W3-23-P3) name the path-exact rows of their own paths"
+R3_BASE = "40b2357402c44f86aa6a140cf9b2ae235e82e61e"
+B1_OWNER = "ECS-S5-31 (targeted replay and path-exact scoping; ECS-S5-30 classified the surfaces); the delivering item owners of the unscoped paths (AFS-W3-23-P3 for PR 1780) name the path-exact rows of their own paths"
 B1_INPUT = (
     f"Counters 0 on the current or product-final revision, with no unscoped production path. Measured by R3 at {R3_BASE[:9]} (development, read-only call of historical_evidence_invalidation_violations in tests/qualification/roadmap_replay_x/_prod_delta_disposition.py, the function behind test_replay_x_prod_delta_empty_since_dup_x): 2 unscoped production paths, "
-    "intergrax/runtime/adaptive/promotion_authority.py (AHS-XP-04, PR 1794, d919674b2) and applications/governed_contractor_application/.env.example (AFS-W3-23-P3, PR 1780, 3b0c8e485); scoped_prod_delta_disposition_violations returns (). "
+    "intergrax/applications/harness/app.py and applications/lab_application/host/main.py (both AFS-W3-23-P3, PR 1780, 3b0c8e485); scoped_prod_delta_disposition_violations returns (). "
+    "Measured earlier the same day at c23930d03 the set was promotion_authority.py (AHS-XP-04, PR 1794) and the governed contractor .env.example (PR 1780): other workers scope paths while this record is written, so the set is a measurement at one revision, not a standing fact. "
     "The path of verdict 3 (intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py) is scoped by a path-exact AFS-W2-09 row (not an independent replay), so B1 is no longer 'one unscoped path' but is not zero either. The set changes with every product merge. A targeted replay at one identified revision is still missing."
 )
 B1_UNBLOCK = "A path-exact scoped row for each unscoped path (ordinary, by the delivering owner), then the targeted replay at one identified revision (ECS-S5-31); re-measure with the same function at that revision."
@@ -3827,7 +3828,7 @@ V3_TABLE = (
         "V3-2",
         "MEDIUM",
         "CF-S5-36-BLOCKERS B1",
-        "Measured at the R3 base with the existing function: 2 unscoped paths (promotion_authority.py, governed_contractor .env.example), not the SQLite path, which is scoped. B1 restated with the revision, the paths and the missing input; it stays a blocker.",
+        "Measured at the R3 base with the existing function: 2 unscoped paths (harness/app.py, lab_application/host/main.py, both PR 1780), not the SQLite path, which is scoped. B1 restated with the revision, the paths and the missing input; it stays a blocker.",
     ),
     (
         "V3-3",
