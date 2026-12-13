@@ -118,6 +118,9 @@ from intergrax.applications._shared.tool_wiring import (
     assert_strict_tool_bootstrap_acceptable,
     build_application_tool_wiring,
 )
+from intergrax.applications._shared.unconsumed_profile_value_admission import (
+    assert_profile_values_have_a_consumer,
+)
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import (
@@ -339,6 +342,7 @@ def wire_application_environment(
 
     Replaces scattered per-host wiring sequences (lab/legal/research/poc).
     """
+    assert_profile_values_have_a_consumer(env)
     normalized_tenant_id = _normalize_host_tenant_id(tenant_id)
     plugin_provenance = _compose_plugin_provenance(env, plugin_provenance)
     security_bootstrap = _bootstrap_application_security_providers(env, plugin_provenance)

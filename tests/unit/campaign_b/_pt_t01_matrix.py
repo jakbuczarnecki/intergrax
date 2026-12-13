@@ -135,22 +135,14 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
     PtT01Row(
         "NT-13",
         "X-A8-003",
-        "CONDITIONAL",
+        "ACTIVE",
         (
             "tests/unit/contracts/test_wb_profile_projection.py",
             "tests/unit/applications/test_wb_profile_projection_registry.py",
             "tests/unit/applications/test_nt13_not_projected_values_have_a_consumer.py",
+            "tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py",
         ),
         "T-IGX-043-H",
-        held_out_reason=(
-            "NOT PASSED: KR-35 / criterion Q-WB-03 is undecided (Operator decision); RW_PLAN_v21 NT-ROW-147 "
-            "requires each Tier-3-only value to be carried or refused. The mapped nodes pass but do not decide "
-            "the criterion. Three values have no production-called consumer: "
-            "ReliabilityProfile.delegated_invocation_correlation_durability (no production host composes delegated "
-            "execution, so resolve_delegated_invocation_correlation_for_host has no production caller), "
-            "AdaptiveProfile.business_outcome_webhook (no production route reads it) and "
-            "CostProfile.tenant_fairness_quotas_enabled (no production module calls resolve_tenant_quota_wiring)."
-        ),
     ),
     PtT01Row(
         "NT-14",

@@ -624,7 +624,12 @@ def test_audit_ideal_24_3_tenant_fairness_quotas() -> None:
         resolve_tenant_quota_wiring,
     )
 
-    wiring = resolve_tenant_quota_wiring(ApplicationEnvironmentProfile.product_defaults())
+    env = ApplicationEnvironmentProfile.product_defaults()
+    # NT-13 / Q-WB-03: no production module calls this wiring, so the shipped preset keeps the neutral value and a
+    # host that composes the quota wiring declares it explicitly.
+    assert env.cost_profile.tenant_fairness_quotas_enabled is False
+    env.cost_profile = env.cost_profile.model_copy(update={"tenant_fairness_quotas_enabled": True})
+    wiring = resolve_tenant_quota_wiring(env)
     assert wiring.enabled is True
     assert wiring.plan is not None
 

@@ -14,7 +14,9 @@ checks below deliberately cover the values that had no behavioural evidence at a
 Known product gaps, pinned so they cannot go unnoticed (the named module exists, but no production module
 imports it): ``ReliabilityProfile.delegated_invocation_correlation_durability`` (no production host composes a
 ``DelegatedExecutionService``), ``AdaptiveProfile.business_outcome_webhook`` (no production route) and
-``CostProfile.tenant_fairness_quotas_enabled`` (no production quota wiring).
+``CostProfile.tenant_fairness_quotas_enabled`` (no production quota wiring). Q-WB-03 / KR-35 is decided as a
+refusal: a strict composition that asks for one of them raises ``UnconsumedProfileValueError``
+(``test_nt13_unconsumed_profile_values_refused.py``) until a host composes the consumer.
 """
 
 from __future__ import annotations
