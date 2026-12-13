@@ -13,14 +13,17 @@ from intergrax.runtime.adaptive.contracts import (
     ProfileVersionRecord,
     ProfileVersionStatus,
 )
-from intergrax.runtime.adaptive.policy_learning_approval import (
-    PolicyLearningApprovalStore,
-    require_policy_learning_approval,
-)
+from intergrax.runtime.adaptive.policy_learning_approval import PolicyLearningApprovalStore
 from intergrax.runtime.adaptive.profile_lifecycle import ProfileVersionLifecycleManager
 from intergrax.runtime.adaptive.profile_mutation_store import AdaptiveProfileMutationStore
 from intergrax.runtime.adaptive.profile_pointer_store import ProfileActivePointerStore
 from intergrax.runtime.adaptive.profile_version_store import ProfileVersionStore
+from intergrax.runtime.adaptive.promotion_authority import (
+    PromotionDecision,
+    gates_actually_passed,
+    issue_promotion_decision,
+    verify_promotion_decision,
+)
 
 
 class ShadowAllocationResult(BaseModel):
@@ -145,6 +148,30 @@ class AdaptationExecutor:
             artifact_type=promoted.artifact_type,
         )
 
+    def decide_promotion(
+        self,
+        package: AdaptationProposalPackage,
+        *,
+        tenant_id: str,
+        task_class: str,
+        version_id: str,
+    ) -> PromotionDecision:
+        """ADAS-facing port: issue one scope-bound decision or raise (fail closed)."""
+        record = self._validate_apply_promotion_authority(
+            package,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            version_id=version_id,
+        )
+        return issue_promotion_decision(
+            package,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            artifact_type=record.artifact_type,
+            version_id=version_id,
+            approval_store=self._approval_store,
+        )
+
     def apply(
         self,
         package: AdaptationProposalPackage,
@@ -153,6 +180,7 @@ class AdaptationExecutor:
         task_class: str,
         version_id: str,
         expected_active_version_id: str | None,
+        decision: PromotionDecision | None = None,
     ) -> ApplyProfileResult:
         record = self._validate_apply_promotion_authority(
             package,
@@ -160,8 +188,22 @@ class AdaptationExecutor:
             task_class=task_class,
             version_id=version_id,
         )
-        if self._approval_store is not None:
-            require_policy_learning_approval(package, tenant_id=tenant_id, approval_store=self._approval_store)
+        if decision is None:
+            decision = self.decide_promotion(
+                package,
+                tenant_id=tenant_id,
+                task_class=task_class,
+                version_id=version_id,
+            )
+        verify_promotion_decision(
+            decision,
+            package,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            artifact_type=record.artifact_type,
+            version_id=version_id,
+            approval_store=self._approval_store,
+        )
         if record.status not in {ProfileVersionStatus.SHADOW, ProfileVersionStatus.CANARY}:
             raise ValueError(f"Apply requires shadow or canary status, got {record.status.value}")
         swapped = self._mutation_store.commit_apply(
@@ -187,6 +229,12 @@ class AdaptationExecutor:
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
     ) -> RollbackProfileResult:
+        self._require_scoped_version(
+            expected_active_version_id,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            artifact_type=artifact_type,
+        )
         swapped = self._mutation_store.commit_rollback(
             tenant_id=tenant_id,
             task_class=task_class,
@@ -231,7 +279,7 @@ class AdaptationExecutor:
         task_class: str,
         version_id: str,
     ) -> ProfileVersionRecord:
-        if not package.passed_all_gates:
+        if not gates_actually_passed(package):
             raise ValueError("Cannot apply a proposal that failed governance gates")
         draft = package.candidate.profile_draft
         if draft is None:
