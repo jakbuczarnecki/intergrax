@@ -182,14 +182,30 @@ _PRODUCT = Path(__file__).resolve().parents[5] / "configs" / "pricing" / "model_
 def test_product_table_is_pinned_and_every_entry_is_verified_or_unpriced() -> None:
     source = load_price_table(_PRODUCT, expected_digest=PRODUCT_PRICE_TABLE_DIGEST)
     document = json.loads(_PRODUCT.read_text(encoding="utf-8"))
-    assert document["schema_version"] == 2 and document["digest"] == PRODUCT_PRICE_TABLE_DIGEST
+    assert document["schema_version"] == 3 and document["digest"] == PRODUCT_PRICE_TABLE_DIGEST
+    priced = set()
     for model_id, entry in document["models"].items():
         if entry["input_per_1k"] is None:
             assert source.price_for(model_id) is None
             assert entry["source_url"] is None and entry["retrieved_on"] is None
+            assert entry["note"].strip()  # the reason it is unpriced
         else:
-            assert entry["source_url"].startswith("https://") and entry["retrieved_on"]
-    assert {"gpt-5-mini", "claude-3-5-sonnet-latest", "gemini-2.5-flash"} <= set(document["models"])
+            priced.add(model_id)
+            assert entry["source_url"].startswith("https://") and entry["retrieved_on"] == "2026-12-13"
+    assert priced == {
+        "gpt-4.1",
+        "gpt-4.1-mini",
+        "gpt-4o",
+        "gpt-4o-mini",
+        "openai/gpt-4o-mini",
+        "command-r-plus-08-2024",
+    }
+    mini = source.price_for("gpt-4o-mini")
+    assert mini is not None and (mini.input_per_1k, mini.output_per_1k) == (0.00015, 0.0006)
+    assert "indirect" in document["models"]["gpt-4o-mini"]["note"]
+    # Self-hosted and unverified models are never zero.
+    for model_id in ("llama3.1:latest", "default", "claude-3-5-sonnet-latest", "gemini-2.5-flash", "gpt-5-mini"):
+        assert source.price_for(model_id) is None
 
 
 def test_production_default_uses_the_product_table_and_blocks_unpriced_models() -> None:
@@ -197,6 +213,7 @@ def test_production_default_uses_the_product_table_and_blocks_unpriced_models() 
     prices = owner._prices  # type: ignore[attr-defined]
     assert prices.digest == PRODUCT_PRICE_TABLE_DIGEST
     assert prices.price_for("gpt-5-mini") is None  # unpriced: no verified price, so not measurable
+    assert prices.price_for("gpt-4.1") is not None
     with pytest.raises(PriceTableError, match="pinned"):
         build_owner_accounting_from_environment(environ={ENV_PRICE_TABLE_DIGEST: "0" * 64})
 
@@ -248,3 +265,24 @@ def test_sourced_schema_requires_source_and_date_for_priced_entries(tmp_path: Pa
     ):
         with pytest.raises(PriceTableError):
             load_price_table(_sourced(tmp_path, {"m": bad}))
+
+
+def test_noted_schema_requires_a_reason_for_unpriced_entries(tmp_path: Path) -> None:
+    def table(entry: dict[str, object]) -> Path:
+        models = {"m": entry}
+        path = tmp_path / "n.json"
+        document = {
+            "schema_version": 3,
+            "price_ref": "T-v1",
+            "models": models,
+            "digest": price_table_digest("T-v1", models, 3),
+        }
+        path.write_text(json.dumps(document), encoding="utf-8")
+        return path
+
+    unpriced = _entry(source_url=None, retrieved_on=None, input_per_1k=None, output_per_1k=None, note="no page")
+    assert load_price_table(table(unpriced)).price_for("m") is None
+    assert load_price_table(table(_entry(note=None))).price_for("m") is not None
+    for bad in (dict(unpriced, note=None), dict(unpriced, note=" "), _entry(), _entry(note=3)):
+        with pytest.raises(PriceTableError):
+            load_price_table(table(bad))

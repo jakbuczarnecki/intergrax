@@ -27,6 +27,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import ModelPrice
 
 PRICE_TABLE_SCHEMA_VERSION = 1
 PRICE_TABLE_SCHEMA_VERSION_SOURCED = 2
+PRICE_TABLE_SCHEMA_VERSION_NOTED = 3
 _SOURCED_KEYS = {"providers", "source_url", "retrieved_on", "input_per_1k", "output_per_1k"}
 
 
@@ -67,9 +68,13 @@ class FilePriceSource:
         return self.prices.get(model_id)
 
 
-def _sourced_entry(model_id: str, entry: object) -> tuple[dict[str, object], tuple[float, float] | None]:
+def _sourced_entry(model_id: str, entry: object, version: int) -> tuple[dict[str, object], tuple[float, float] | None]:
     """Validate one schema-2 entry; returns the canonical entry and its rates (None when unpriced)."""
-    if not model_id.strip() or not isinstance(entry, dict) or set(entry) != _SOURCED_KEYS:
+    if (
+        not model_id.strip()
+        or not isinstance(entry, dict)
+        or set(entry) != (_SOURCED_KEYS | ({"note"} if version >= PRICE_TABLE_SCHEMA_VERSION_NOTED else set()))
+    ):
         raise PriceTableError("every model needs providers, source_url, retrieved_on and both rates")
     providers = entry["providers"]
     if not isinstance(providers, list) or not providers or not all(isinstance(p, str) and p.strip() for p in providers):
@@ -77,6 +82,13 @@ def _sourced_entry(model_id: str, entry: object) -> tuple[dict[str, object], tup
     source, retrieved = entry["source_url"], entry["retrieved_on"]
     inp, out = entry["input_per_1k"], entry["output_per_1k"]
     canonical: dict[str, object] = dict(entry)
+    if version >= PRICE_TABLE_SCHEMA_VERSION_NOTED:
+        note = entry["note"]
+        unpriced = entry["input_per_1k"] is None and entry["output_per_1k"] is None
+        if (note is not None and not isinstance(note, str)) or (
+            unpriced and not (isinstance(note, str) and note.strip())
+        ):
+            raise PriceTableError("an unpriced model needs a note stating why; a note is text")
     if inp is None and out is None:
         if source is not None or retrieved is not None:
             raise PriceTableError("an unpriced model carries no source and no retrieval date")
@@ -104,7 +116,11 @@ def load_price_table(path: Path, *, expected_digest: str | None = None) -> FileP
     if not isinstance(document, dict) or set(document) != {"schema_version", "price_ref", "models", "digest"}:
         raise PriceTableError("price table must hold exactly schema_version, price_ref, models and digest")
     version = document["schema_version"]
-    if version not in (PRICE_TABLE_SCHEMA_VERSION, PRICE_TABLE_SCHEMA_VERSION_SOURCED) or isinstance(version, bool):
+    if version not in (
+        PRICE_TABLE_SCHEMA_VERSION,
+        PRICE_TABLE_SCHEMA_VERSION_SOURCED,
+        PRICE_TABLE_SCHEMA_VERSION_NOTED,
+    ) or isinstance(version, bool):
         raise PriceTableError("unsupported price table schema_version")
     price_ref = document["price_ref"]
     models = document["models"]
@@ -115,8 +131,8 @@ def load_price_table(path: Path, *, expected_digest: str | None = None) -> FileP
     content: dict[str, dict[str, object]] = {}
     rates: dict[str, tuple[float, float]] = {}
     for model_id, entry in models.items():
-        if version == PRICE_TABLE_SCHEMA_VERSION_SOURCED:
-            canonical, priced = _sourced_entry(model_id, entry)
+        if version >= PRICE_TABLE_SCHEMA_VERSION_SOURCED:
+            canonical, priced = _sourced_entry(model_id, entry, version)
         else:
             if not model_id.strip() or not isinstance(entry, dict) or set(entry) != {"input_per_1k", "output_per_1k"}:
                 raise PriceTableError("every model needs input_per_1k and output_per_1k")

@@ -33,7 +33,7 @@ from intergrax.runtime.execution.budget.sqlite_accounting_store import SqliteAcc
 
 PRODUCT_PRICE_TABLE_PATH = Path(__file__).resolve().parents[4] / "configs" / "pricing" / "model_price_table.json"
 # Pin of the product table; changes only together with a reviewed update of the table's prices.
-PRODUCT_PRICE_TABLE_DIGEST = "7394ca2d3e1557f80c111c268e8dca5406fed4b9c35f8ad3a3593464336a3f79"
+PRODUCT_PRICE_TABLE_DIGEST = "06577945808123d0847be3246a811d723b1f38cda7817bd300cbbe68b45d2d18"
 
 ENV_ACCOUNTING_DB = "INTERGRAX_AGGREGATE_ACCOUNTING_DB"
 ENV_PRICE_TABLE = "INTERGRAX_PRICE_TABLE"
