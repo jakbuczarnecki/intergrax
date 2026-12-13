@@ -47,11 +47,18 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/lab/organization_worker.py",
         "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
         "stale_row_head:intergrax/runtime/execution/runtime.py",
+        # AFS-W2-08-P56: tool_profile_applied accessor; its ledger row is owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/registry/agent_registry.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
         "intergrax/distributed/providers/redis_idempotency_store.py",
+        # AFS-W2-08-P56 per-tool grants: changed by this item, no row (owner AFS-W2-08-P53).
+        "intergrax/applications/_shared/agent_runtime_governance_wiring.py",
+        "intergrax/contracts/agent_runtime_governance.py",
+        "intergrax/runtime/agent_governance/capability_resolver.py",
+        "intergrax/runtime/registry/agent_registry_read_view.py",
         # AFS-W2-08-P57 bundle-less policy decision reconstruction (no replay row; owner AFS-W2-08-P53).
         "intergrax/contracts/execution_reconstruction_policy_provenance.py",
         "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
