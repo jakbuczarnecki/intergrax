@@ -10,9 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from intergrax.integrations.registry.reference_document_store import (
-    create_reference_in_memory_document_store,
-)
+from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.registry.catalog_capabilities import (
     unwrap_catalog_capability_adapter,
@@ -65,6 +63,9 @@ from local_workspace_application.model_runtime_proof.stages import (
     run_structured_planning,
     run_tool_call_and_execution,
 )
+from local_workspace_application.workspaces.document_store_factory import (
+    resolve_lkw_runtime_document_store,
+)
 
 _REJECTED_OLLAMA_MODEL = "qwen2.5:7b"
 
@@ -72,7 +73,8 @@ _REJECTED_OLLAMA_MODEL = "qwen2.5:7b"
 class ModelRuntimeProofRunner:
     def __init__(self, config: ModelRuntimeProofConfig) -> None:
         self._config = config
-        self._document_store = create_reference_in_memory_document_store()
+        # Resolved once in run() through the product's own resolver, so every session shares one store.
+        self._document_store: DocumentStore | None = None
         self._data_home: Path | None = None
         self._indexing_count_before = 0
 
@@ -103,6 +105,8 @@ class ModelRuntimeProofRunner:
         else:
             self._data_home = Path.cwd() / "build" / "lkw-model-runtime-proof"
 
+        if self._document_store is None:
+            self._document_store = resolve_lkw_runtime_document_store()
         index_session = build_proof_runtime_session(
             self._config,
             provider=None,
