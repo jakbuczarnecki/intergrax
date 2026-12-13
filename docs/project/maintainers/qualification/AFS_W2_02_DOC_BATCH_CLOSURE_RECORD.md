@@ -18,7 +18,7 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | Batch | Legacy ref | Ticket | Status |
 |---|---|---|---|
 | D01 | PT-D01 (DB-F1) | T-IGX-042-A | CLOSED (hunks H01-H22; 18 by #605, H18-H21 by later commits) |
-| D03 | PT-D03 (DB-J) | T-IGX-046-A | OPEN: 29 of 33 planned files published; 3 files held back by the scan and 1 optional file outside the batch are not in the repository; release is an Operator decision |
+| D03 | PT-D03 (DB-J) | T-IGX-046-A | Closed by decision on 2026-12-13 (29 files, three digests recorded as lost; row AF-PKG2-D10). As of 2026-12-12: OPEN: 29 of 33 planned files published; 3 files held back by the scan and 1 optional file outside the batch are not in the repository; release is an Operator decision |
 | D04 | PT-D04 (DB-C) | T-IGX-046-E, T-IGX-046-F | CLOSED (16 of 16 hunks: 7 notes plus 9 dated gap and custody notes) |
 | D05 | PT-D05 (DB-D) | T-IGX-042-C | CLOSED (8 applicable hunks, `EDER label` lines of 12 registers, and of the four decision registers by #1603 `d24968fc9`) |
 | D06 | PT-D06 (DB-E) | T-IGX-046-B | CLOSED as documentation (11 of 11 hunks; DB-E-H04 states the decided retention owner and the undetermined period). The retention period is an OPEN Operator decision, not a documentation hunk |
@@ -29,7 +29,7 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | E01 | PT-E01 | T-IGX-044-B | CLOSED |
 | E03 | PT-E03 | T-IGX-182-A | Documentation CLOSED; code and test part landed; three named non-documentation items stay open (see E03) |
 
-AFS-W2-02 acceptance is met for every batch except D03. D03 stays OPEN (see its section): it needs an Operator release decision, which this record does not make. D04 is complete. The dependency "D03 and D04 complete before AFS-W5-03" is NOT satisfied until the Operator decides on D03; nothing in this record changes that. The D06 retention period is an open Operator decision that does not keep a documentation hunk open.
+AFS-W2-02 acceptance was met for every batch except D03 (record of 2026-12-12). Update 2026-12-13: D03 is closed with 29 files by register row AF-PKG2-D10 (see its section). The next sentences are kept as history: D03 stayed OPEN: it needed an Operator release decision, which this record does not make. D04 is complete. The dependency "D03 and D04 complete before AFS-W5-03" is NOT satisfied until the Operator decides on D03; nothing in this record changes that. The D06 retention period is an open Operator decision that does not keep a documentation hunk open.
 
 ## D03 (PT-D03, DB-J evidence publication)
 
@@ -48,6 +48,7 @@ Findings: A2-026, A7-026. Ticket `T-IGX-046-A`; merge #618 `010ccbab9` (content 
 
 - Can the D03 hunks close without them? Not by this record. The ticket hunk is "publish all 33 with digests"; 29 are published and verified, and the remaining 3 need either copies matching the digests plus a release decision on the two identifier kinds, or a decision that D03 closes with the 29 files. Both are Operator decisions and neither is recorded as made. The content of the SIGN-1 file is already public in the tracked record cited above, so a release would not add new information there; this is a fact for the decision, not a decision.
 - D03 is therefore OPEN. Finding A2-026 keeps its `EXACT_BLOCKER` trace status. The AFS-W5-03 dependency on D03 is not satisfied.
+- **Update 2026-12-13: D03 is CLOSED with the 29 published files** (decision as transcribed, relayed by the orchestrator, not Operator-written: `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` row AF-PKG2-D10). The three digests above are recorded as lost: the files are not in the repository and no copy was supplied. The two identifier kinds are not released. Finding A2-026 keeps its `EXACT_BLOCKER` trace status; the decision does not turn it into a PASS and does not say the three files were verified. For AFS-W5-03: the dependency "D03 complete" is met as closed with 29 files; AFS-W5-03 must not cite the three lost files as evidence, and its dependency on D04 is unchanged (D04 was already CLOSED). The text above in this section is the record as of 2026-12-12 and is kept as history.
 - A7-026: `ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE` in `ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md`.
 
 ## D04 (PT-D04, DB-C stage-record notes)
@@ -215,7 +216,7 @@ The six FRZ-DOC criteria are accountable to ARCH-FREEZE B3 (T-B3-DOC) and mapped
 
 | Batch | Operator item | Why it is the Operator's |
 |---|---|---|
-| D03 | Decide the release of the three scan-held audit files (or that D03 closes with the 29 published) and supply the files if released | A release decision; the files exist only on the Operator machine and were not found |
+| D03 | (Done 2026-12-13, row AF-PKG2-D10: closed with the 29 published.) Decide the release of the three scan-held audit files (or that D03 closes with the 29 published) and supply the files if released | A release decision; the files exist only on the Operator machine and were not found |
 | D06 (decision, not a hunk) | Set the retention period of the platform proof store (`AF-PKG-D7`) | Retention period is an Operator decision; until then no automatic deletion |
 | E03 (not a documentation item) | Merge the DP-66 `.github/workflows/` automation when it is prepared | `.github/workflows/` is Operator tier (`protected_paths.yaml`) |
 

@@ -44,10 +44,10 @@ Baseline resolution → scoped experience retrieval → baseline execution → d
 
 ### 2.3 Five separate states
 
-None of these implies the next:
+Source: architecture §5.4 and §5.10 item 6 (traceability §2). None of these implies the next:
 
 1. **Experimental evidence** — successful, failed and rejected experiments.
-2. **Selected candidate** — a selection outcome, not a lifecycle state and not an activation.
+2. **Selected candidate** — a selection outcome, not a candidate status and not an activation.
 3. **Qualified trusted experience** — required before experience may influence later proposals.
 4. **Authorized promotion** — a governance decision bound to exact candidate, version and scope.
 5. **Active production configuration**.
@@ -142,7 +142,7 @@ A dependency on another owner does not authorize AHE to take over or change that
 
 ### 7.2 Candidate contracts and archive
 
-- Canonical ADAS names, fields and status values are retained (architecture §5.17, §5.21). Selection outcomes `SELECT_CANDIDATE`, `RETAIN_BASELINE`, `ABSTAIN` are not lifecycle states.
+- Canonical ADAS names, fields and status values are retained (architecture §5.17, §5.21). Selection outcomes `SELECT_CANDIDATE`, `RETAIN_BASELINE`, `ABSTAIN` are not candidate statuses.
 - Records are immutable; status changes append new records. Archiving a snapshot does not set status `ARCHIVED`.
 - In-memory and SQLite archives behave equivalently; a conflicting duplicate identity fails; SQLite data survives close and reopen.
 - Evidence digests use deterministic canonical serialization. A digest is neither authorization nor correctness proof.
