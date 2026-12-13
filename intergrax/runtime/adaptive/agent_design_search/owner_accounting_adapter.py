@@ -28,6 +28,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
     AggregateAccountingError,
     AggregateAccountingPort,
     AggregateAccountingRefused,
+    AggregateVerification,
     ConsumptionKind,
     ModelUsage,
 )
@@ -121,6 +122,37 @@ class OwnerAggregateAccountingAdapter:
             )
         except AggregateAccountingError as exc:
             raise AdasAccountingError(str(exc)) from exc
+
+    def settle_from_execution(
+        self,
+        scope: AdasExperimentScope,
+        reservation_id: str,
+        execution_id: str,
+        *,
+        reported_tokens: float | None,
+        wall_seconds: float = 0.0,
+        parallel_work: int = 1,
+    ) -> None:
+        """Reconcile an arm from the canonical execution records of ``execution_id``.
+
+        The tokens and cost the owner records are re-read from the execution's usage records and
+        the price source; the totals the arm reported are only a cross-check.
+        """
+        try:
+            self._owner.reconcile_from_execution(
+                _owner_scope(scope),
+                reservation_id,
+                execution_id,
+                reported_tokens,
+                wall_seconds=wall_seconds,
+                parallel_work=parallel_work,
+            )
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
+    def verify(self, scope: AdasExperimentScope) -> AggregateVerification:
+        """Aggregate versus totals re-derived from canonical execution records."""
+        return self._owner.verify(_owner_scope(scope))
 
     def record_model_call(
         self,

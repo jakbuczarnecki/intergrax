@@ -94,11 +94,18 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
     ExplainingAgentDesignStrategy,
 )
 from intergrax.runtime.execution.budget.aggregate_accounting import (
+    ConsumptionKind,
     ExecutionAggregateAccounting,
-    StaticPriceSource,
+    ModelUsage,
+)
+from intergrax.runtime.execution.budget.owner_accounting_factory import (
+    build_owner_accounting_from_environment,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# One search runs the baseline and one candidate; each reserves an equal share of the token allowance.
+_ARMS_PER_SEARCH = 2
 
 _RULES_NAMED_IN_DETAIL = frozenset({"scope_mismatch", "baseline_dispatch_mismatch"})
 
@@ -288,6 +295,7 @@ class AgentDesignSearchController:
         economics: AdasEconomicsSettings | None = None,
         accounting: AdasAccountingSettings | None = None,
         publication: AdasPublicationSettings | None = None,
+        owner_accounting: ExecutionAggregateAccounting | None = None,
     ) -> None:
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
@@ -295,6 +303,9 @@ class AgentDesignSearchController:
         self._static_gate = static_gate
         self._strategy = strategy
         self._bridge = resolve_experiment_bridge(experiment_bridge, production_execution)
+        # Production execution settles and verifies from canonical execution records; the explicit
+        # bridge is a test seam whose arms have no execution usage records to re-derive from.
+        self._canonical_settlement = production_execution is not None
         self._evaluator = evaluator
         self._policy = policy
         self._task_input = task_input
@@ -305,9 +316,13 @@ class AgentDesignSearchController:
         self._trial_history = trial_history
         self._economics = economics
         # The Execution-owned aggregate accounting is the default source (AHS-XP-02); the SQLite
-        # accounting is only an injected cache of owner records.
+        # accounting is only an injected cache of owner records. Without an injected owner, the
+        # owner is composed from the environment: durable store and price table when configured,
+        # else an in-memory store with an empty (every model unpriced) price source.
         self._accounting = accounting
-        self._owner_default = OwnerAggregateAccountingAdapter(ExecutionAggregateAccounting(StaticPriceSource()))
+        self._owner_default = OwnerAggregateAccountingAdapter(
+            owner_accounting if owner_accounting is not None else build_owner_accounting_from_environment()
+        )
         self._publication = publication
 
     async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
@@ -488,6 +503,17 @@ class AgentDesignSearchController:
                 started=started,
                 reason="candidate proposal failed",
                 detail=type(exc).__name__,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
+        call_error = self._account_model_calls(objective, search_run_id, ConsumptionKind.PROPOSAL_CALL, self._strategy)
+        if call_error is not None:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="model call accounting failed",
+                detail=call_error,
                 accounting=accounting,
                 baseline_ref=baseline_exec.execution_id,
             )
@@ -816,6 +842,24 @@ class AgentDesignSearchController:
         except Exception as exc:
             unevaluated_trial_note(evaluation)
             return failed_after_candidate("evaluation failed", exc)
+        call_error = self._account_model_calls(
+            objective,
+            search_run_id,
+            ConsumptionKind.ASSESSMENT_CALL,
+            None if self._selection is None else self._selection.assessor,
+        )
+        verification_error = call_error or self._verify_owner_aggregate(objective)
+        if verification_error is not None:
+            return self._accounting_failed_run(
+                objective,
+                search_run_id,
+                started,
+                accounting,
+                baseline_exec.execution_id,
+                candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+                detail=verification_error + unevaluated_trial_note(evaluation),
+            )
         baseline_eval = evaluation.baseline_result
         candidate_eval = evaluation.candidate_result
         arms[0] = replace(arms[0], verification=_verification(baseline_eval, decision, candidate=False))
@@ -1045,14 +1089,22 @@ class AgentDesignSearchController:
         objective: AgentDesignObjective,
         request: AdasRootExecutionRequest,
     ) -> AdasRootExecutionRequest:
-        """Charge the upper bound of one arm and cap its run budget to it; raises when refused."""
+        """Charge the upper bound of one arm and cap its run budget to it; raises when refused.
+
+        With the owner default on the production path each arm reserves an equal share of the token allowance (the
+        allowance divided by the arms of a search), so the baseline cannot take the whole allowance
+        and cause the candidate to be refused, and both arms keep the same run budget.
+        """
         settings = self._settings(objective)
+        scope = AdasExperimentScope.from_envelope(objective.envelope)
         admitted: RunBudget = request.admitted_run_budget
         tokens = settings.max_tokens_per_execution
+        if self._accounting is None and self._canonical_settlement:
+            tokens = max(1, tokens // _ARMS_PER_SEARCH)
         if admitted.max_total_tokens is not None:
             tokens = min(tokens, admitted.max_total_tokens)
         settings.accounting.reserve(
-            AdasExperimentScope.from_envelope(objective.envelope),
+            scope,
             _reservation_id(request),
             tokens=tokens,
             monetary=settings.max_monetary_per_execution,
@@ -1069,8 +1121,18 @@ class AgentDesignSearchController:
         """Record what the arm consumed (None is unknown); returns the failure type, if any."""
         try:
             settings = self._settings(objective)
+            scope = AdasExperimentScope.from_envelope(objective.envelope)
+            if self._canonical_settlement and self._accounting is None and outcome is not None and outcome.execution_id:
+                # Tokens and cost are re-read from the canonical execution records, not from the report.
+                self._owner_default.settle_from_execution(
+                    scope,
+                    _reservation_id(request),
+                    outcome.execution_id,
+                    reported_tokens=outcome.tokens_consumed,
+                )
+                return None
             settings.accounting.settle(
-                AdasExperimentScope.from_envelope(objective.envelope),
+                scope,
                 _reservation_id(request),
                 tokens=None if outcome is None else outcome.tokens_consumed,
                 monetary=None if outcome is None else outcome.monetary_consumed,
@@ -1137,6 +1199,52 @@ class AgentDesignSearchController:
             settings.sink(search_run_id, report)
         except Exception as exc:
             _LOGGER.warning("ADAS economic report not delivered: %s", type(exc).__name__)
+
+    def _account_model_calls(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        kind: ConsumptionKind,
+        component: object,
+    ) -> str | None:
+        """Record the model calls a strategy or assessor made through the owner; returns a failure type.
+
+        A component that makes model calls reports them through ``drain_model_usages``; one that
+        does not report makes no accounted call.
+        """
+        drain = getattr(component, "drain_model_usages", None)
+        if drain is None:
+            return None
+        try:
+            usages: tuple[ModelUsage, ...] = tuple(drain())
+            if not usages:
+                return None
+            record = (
+                self._owner_default.record_model_call
+                if self._accounting is None
+                else getattr(self._accounting.accounting, "record_model_call", None)
+            )
+            if record is None:
+                return None
+            record(
+                AdasExperimentScope.from_envelope(objective.envelope),
+                f"{search_run_id}:{kind.value}",
+                kind,
+                usages,
+            )
+        except Exception as exc:
+            _LOGGER.warning("ADAS model call accounting failed: %s", type(exc).__name__)
+            return type(exc).__name__
+        return None
+
+    def _verify_owner_aggregate(self, objective: AgentDesignObjective) -> str | None:
+        """Re-derive the aggregate from canonical execution records; a mismatch is a failure."""
+        if self._accounting is not None or not self._canonical_settlement:
+            return None
+        verification = self._owner_default.verify(AdasExperimentScope.from_envelope(objective.envelope))
+        if verification.ok:
+            return None
+        return f"aggregate accounting re-derivation failed: {verification.reason}"
 
     async def _run_arm(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         """Turn an execution port exception into a failed arm; cancellation still propagates."""
