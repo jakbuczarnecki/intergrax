@@ -24,6 +24,11 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
         (_Point.TOOL_PLAN_OR_ACCESS.value, "tool_access_policy.plan"),
         # Declarative rule enforcement: rule ids come from the declarative rule set.
         (_Point.TOOL_INVOCATION_POLICY.value, None),
+        # Root execution admission by the reference allowing adapter
+        # (AllowingRuntimeExecutionPolicyAdmission, runtime_execution_policy_admission.py): it
+        # takes no bundle, so a host composed without an admitted bundle records it bundle-less.
+        # With an admitted bundle the admission service stamps the real identity instead.
+        (_Point.ROOT_EXECUTION_ADMISSION.value, "test.runtime_execution.allow"),
         # Plain (non bundle-attested) post-run evaluation.
         (_Point.POST_RUN.value, "post_run.governance_evaluation"),
         # Engine default rules, evaluated without a bundle.
@@ -40,6 +45,17 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
         (_Point.INTERRUPT.value, "default.blocking_interrupt"),
         (_Point.INTERRUPT.value, "default.non_blocking_interrupt"),
         (_Point.INTERRUPT.value, "default.interrupt_budget"),
+        # Collaborative Work classification refusals: no operation profile, so no bundle takes part.
+        (_Point.MEANINGFUL_SIDE_EFFECT.value, "collaborative_work.operation_profile.missing"),
+        (_Point.MEANINGFUL_SIDE_EFFECT.value, "collaborative_work.operation_profile.inactive"),
+        # Canonical inner enforcement refusal (MeaningfulSideEffectAuthorizationBoundary): the inner
+        # guard refuses before any gate or bundle is consulted.
+        (_Point.MEANINGFUL_SIDE_EFFECT.value, "platform.canonical_inner_enforcement"),
+        # Gate refusal for a missing resource scope: returned before the runtime policy layer runs.
+        (_Point.MEANINGFUL_SIDE_EFFECT.value, "collaborative_work.enforcement.resource_required_missing"),
+        # Gate refusal for a runtime request that does not match the trusted identity: returned before
+        # the runtime policy layer runs.
+        (_Point.MEANINGFUL_SIDE_EFFECT.value, "collaborative_work.enforcement.runtime_identity_mismatch"),
     }
 )
 

@@ -70,6 +70,7 @@ def _controller(**execution: object) -> tuple[AgentDesignSearchController, objec
     objective = sample_w1_objective(baseline=baseline, limits=limits)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=AppendRecordingArchive(),
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),

@@ -498,6 +498,7 @@ def _build_controller(
         policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
     return (
         AgentDesignSearchController(
+            production_mode=False,
             archive=archive,
             static_gate=AgentStaticGate(store),
             strategy=RuleBasedVariantStrategy(),
@@ -694,6 +695,7 @@ async def test_retain_baseline_no_improvement() -> None:
     objective = sample_w1_objective(baseline=baseline)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
@@ -775,6 +777,7 @@ async def test_r14_cancellation_prevents_controller_dispatch() -> None:
     policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
     policy.request_cancel()
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
@@ -1053,6 +1056,7 @@ async def test_foreign_tenant_rejected_with_zero_dispatch() -> None:
     assert decision.rule_ids == ("foreign_tenant",)
     port = FinalResponseLabRootPort()
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=InMemoryAgentDesignArchive(),
         static_gate=gate,
         strategy=RuleBasedVariantStrategy(),
@@ -1118,6 +1122,7 @@ async def _run_tampered_draft(
     port = FinalResponseLabRootPort()
     gate = _DecisionRecordingGate(store)
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=gate,
         strategy=_TamperedDraftStrategy(update),

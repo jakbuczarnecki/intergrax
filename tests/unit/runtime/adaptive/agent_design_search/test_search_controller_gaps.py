@@ -276,6 +276,7 @@ def test_publication_cannot_be_enabled_without_a_memory_issued_grant() -> None:
             baseline_merge_strategy=controller._baseline_merge,
             admission_context=controller._admission_context,
             publication=object(),  # type: ignore[arg-type]
+            production_mode=False,
         )
 
 

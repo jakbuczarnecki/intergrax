@@ -401,6 +401,27 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     # ECS-S1-16 (AFS-W3-22 HARDEN-2C wave diff): durable Problem lifecycle modules - exact files only, FULL impact.
     "intergrax/runtime/diagnostics/document_store_problem_persistence.py",
     "intergrax/runtime/diagnostics/problem_lifecycle.py",
+    # ECS-S5-42-P13 (PDC-XD12-REGRESSION): modules changed since the PDC baseline with no entry - exact files only, FULL
+    # impact (the same set the default deny selects for an unmapped product path).
+    "intergrax/fastapi_core/execution/adapters/in_flight_adapter.py",
+    "intergrax/runtime/adaptive/activation_consistency.py",
+    "intergrax/runtime/adaptive/adaptation_executor.py",
+    "intergrax/runtime/adaptive/adaptation_models.py",
+    "intergrax/runtime/adaptive/policy_learning_approval.py",
+    "intergrax/runtime/adaptive/profile_promotion.py",
+    "intergrax/runtime/adaptive/promotion_authority.py",
+    "intergrax/runtime/context_lifecycle/sqlite_repository.py",
+    "intergrax/runtime/enterprise_reliability/provider_invocation_lifecycle.py",
+    "intergrax/runtime/enterprise_reliability/provider_invocation_recovery_execution_validation.py",
+    "intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",
+    "intergrax/runtime/external_operations/worker_execution_ownership_revocation_trust.py",
+    "intergrax/runtime/governance/contracts/stage_approval.py",
+    "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+    "intergrax/runtime/governance/orchestration_governance_evidence_composition.py",
+    "intergrax/runtime/governance/sqlite_stage_approval_store.py",
+    "intergrax/runtime/middleware/hook_runtime_guard.py",
+    "intergrax/runtime/tools/sqlite_idempotency_store.py",
+    "intergrax/utils/sqlite_schema_migration.py",
 )
 
 

@@ -1,20 +1,22 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.contracts.context_assembly import (
     ContextAssemblyMetadataKey,
     ContextSummaryTier,
     TaskContextAssemblyOptions,
     context_assembly_options_from_metadata,
 )
-from intergrax.runtime.nexus.context.context_models import ContextSourceType
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.context_manager import ContextManager
-from intergrax.runtime.nexus.execution.execution_graph import ExecutionNode
+from intergrax.runtime.nexus.context.context_models import ContextSourceType
 from intergrax.runtime.nexus.context.metadata_keys import (
-    AgentContextMetadataKey,
     HANDOFF_STRUCTURED_OUTPUT_PREFIX,
+    AgentContextMetadataKey,
 )
+from intergrax.runtime.nexus.execution.execution_graph import ExecutionNode
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_contract import TaskExecutionOptions
 from testing_support.builder import build_task_for_tests, canonical_run_id_for_tests
@@ -170,8 +172,7 @@ def test_apply_to_task_injects_context_v2_metadata():
     assert node_task.metadata[AgentContextMetadataKey.SHARED_CONTEXT_READS]["n1"]["summary"] == "evidence"
     assert len(node_task.metadata[AgentContextMetadataKey.CONTEXT_PROVENANCE]) >= 1
     assert (
-        node_task.metadata[AgentContextMetadataKey.AGENT_CONTEXT_BUNDLE]["schema_version"]
-        == "agent_context_bundle.v2"
+        node_task.metadata[AgentContextMetadataKey.AGENT_CONTEXT_BUNDLE]["schema_version"] == "agent_context_bundle.v2"
     )
     assert node_task.options.context.summary_tier == ContextSummaryTier.FULL
 
@@ -226,3 +227,32 @@ def test_task_metadata_bridge_hydrates_context_options():
     task.sync_metadata()
     assert task.metadata[ContextAssemblyMetadataKey.POLICY]["summary_tier"] == "minimal"
     assert task.metadata[ContextAssemblyMetadataKey.MAX_PRIOR_CHARS] == 1500
+
+
+class _Adapter(BaseLLMAdapter):
+    provider = "fake"
+    model = "fake"
+
+    @property
+    def context_window_tokens(self) -> int:
+        return 4096
+
+    def generate_messages(self, messages, **kwargs) -> LLMAdapterResponse:
+        _ = messages, kwargs
+        return LLMAdapterResponse(content="ok")
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+@pytest.mark.parametrize(
+    ("with_engine", "with_adapter", "declared"),
+    [(False, False, False), (True, False, False), (False, True, False), (True, True, True)],
+)
+def test_context_manager_declares_production_posture_only_with_engine_and_adapter(
+    with_engine: bool, with_adapter: bool, declared: bool
+) -> None:
+    manager = ContextManager(
+        context_engine=DefaultNexusContextEngine(engine_id="default") if with_engine else None,
+        llm_adapter=_Adapter() if with_adapter else None,
+    )
+    assert manager.production_mode is declared

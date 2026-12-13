@@ -108,6 +108,7 @@ def _search(
     token_allowance: float = 10_000.0,
     owner=None,  # noqa: ANN001
     strategy=None,  # noqa: ANN001
+    production_mode: bool = False,
 ):
     owner = owner or build_owner_accounting(price_table_path=_PRICE_TABLE, execution_usage_logs=[host.log])
     store = InMemoryProfileVersionStore()
@@ -133,6 +134,7 @@ def _search(
             user_id="user-1",
         ),
         owner_accounting=owner,
+        production_mode=production_mode,
     )
     scope = AccountingScope(
         objective.envelope.tenant_id, objective.envelope.workspace_id, objective.envelope.accepted_scope_ref
@@ -309,3 +311,64 @@ def test_arm_meter_reports_peak_parallel_work_of_overlapping_arms() -> None:
     assert a.wall_seconds is not None and a.wall_seconds > 0
     third, t3 = meter.start()
     assert meter.finish(third, t3).parallel_work == 1
+
+
+def test_strict_controller_refuses_a_volatile_owner_and_accepts_a_durable_one(tmp_path) -> None:  # noqa: ANN001
+    from intergrax.runtime.execution.budget.owner_accounting_factory import DurableAccountingStoreRequired
+
+    host = _UsageHost(LLMAdapterUsageLog())
+    with pytest.raises(DurableAccountingStoreRequired):
+        _search(host, production_mode=True)  # the helper's default owner is in-memory
+    durable = build_owner_accounting(
+        db_path=tmp_path / "x.sqlite", price_table_path=_PRICE_TABLE, execution_usage_logs=[host.log]
+    )
+    _search(host, owner=durable, production_mode=True)
+
+
+class _TimedAssessor:
+    def __init__(self, seconds: object) -> None:
+        self._seconds = seconds
+
+    def drain_model_usages(self) -> tuple[ModelUsage, ...]:
+        return (ModelUsage("lab-model-aux", 200, 50),)
+
+    def drain_model_wall_seconds(self) -> object:
+        return self._seconds
+
+
+@pytest.mark.asyncio
+async def test_model_call_records_the_measured_wall_time() -> None:
+    host = _UsageHost(LLMAdapterUsageLog())
+    controller, objective, owner, scope = _search(host)
+    controller._settings(objective)
+    assert (
+        controller._account_model_calls(objective, "r1", ConsumptionKind.ASSESSMENT_CALL, _TimedAssessor(1.75)) is None
+    )
+    record = owner.records(scope)[0]
+    assert record.wall_seconds == pytest.approx(1.75)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad", [None, -1.0, float("nan"), True, "1"])
+async def test_model_call_without_a_valid_measurement_is_unknown_not_zero(bad: object) -> None:
+    host = _UsageHost(LLMAdapterUsageLog())
+    controller, objective, owner, scope = _search(host)
+    controller._settings(objective)
+    assert (
+        controller._account_model_calls(objective, "r1", ConsumptionKind.ASSESSMENT_CALL, _TimedAssessor(bad)) is None
+    )
+    record = owner.records(scope)[0]
+    assert record.wall_seconds is None
+    assert owner.aggregate(scope).wall_seconds is None
+
+
+@pytest.mark.asyncio
+async def test_model_call_of_a_component_that_does_not_report_time_is_unknown() -> None:
+    host = _UsageHost(LLMAdapterUsageLog())
+    controller, objective, owner, scope = _search(host, strategy=_CallingStrategy())
+    result = await controller.run(objective)
+    assert result.status == "completed"
+    proposal = next(r for r in owner.records(scope) if r.kind is ConsumptionKind.PROPOSAL_CALL)
+    assert proposal.wall_seconds is None  # _CallingStrategy reports usage but no duration
+    assert owner.aggregate(scope).wall_seconds is None
+    assert owner.verify(scope).ok

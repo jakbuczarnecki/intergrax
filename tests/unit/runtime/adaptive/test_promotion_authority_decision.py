@@ -23,6 +23,11 @@ from intergrax.runtime.adaptive.profile_lifecycle import ProfileVersionLifecycle
 from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
 from intergrax.runtime.adaptive.profile_pointer_store import InMemoryProfileActivePointerStore
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from intergrax.runtime.adaptive.promotion_authority import (
+    issue_promotion_decision,
+    package_digest,
+    verify_promotion_decision,
+)
 from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveAuthorityLevel,
     AdaptiveLoopEnvelope,
@@ -247,3 +252,47 @@ def test_rollback_checks_scope_of_expected_version() -> None:
             expected_active_version_id=_V,
         )
     assert store.get(_V).status == ProfileVersionStatus.ACTIVE
+
+
+def test_digest_mismatch_is_refused_by_the_decision_verifier() -> None:
+    package = _package()
+    decision = issue_promotion_decision(
+        package,
+        tenant_id=_T,
+        task_class=_TC,
+        artifact_type=ProfileArtifactType.RAG,
+        version_id=_V,
+        approval_store=None,
+    )
+    tampered = package.model_copy(update={"gate_reasons": ["changed after decision"]})
+    assert package_digest(tampered) != decision.package_digest
+    with pytest.raises(ValueError, match="does not match the proposal package"):
+        verify_promotion_decision(
+            decision,
+            tampered,
+            tenant_id=_T,
+            task_class=_TC,
+            artifact_type=ProfileArtifactType.RAG,
+            version_id=_V,
+            approval_store=None,
+        )
+    verify_promotion_decision(
+        decision,
+        package,
+        tenant_id=_T,
+        task_class=_TC,
+        artifact_type=ProfileArtifactType.RAG,
+        version_id=_V,
+        approval_store=None,
+    )
+
+
+def test_digest_mismatch_promotes_nothing_even_when_the_changed_package_is_issued() -> None:
+    executor, store, pointers, _ = _build()
+    package = _package()
+    executor.shadow(package, tenant_id=_T, task_class=_TC)
+    decision = executor.decide_promotion(package, tenant_id=_T, task_class=_TC, version_id=_V)
+    tampered = LEDGER.register(package.model_copy(update={"gate_reasons": ["changed after decision"]}))
+    with pytest.raises(ValueError, match="does not match the proposal package"):
+        _apply(executor, tampered, decision=decision)
+    _assert_untouched(store, pointers)

@@ -105,6 +105,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
 )
 from intergrax.runtime.execution.budget.owner_accounting_factory import (
     build_owner_accounting_from_environment,
+    ensure_owner_accounting_durable,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,6 +120,19 @@ class ArmMeasurement:
 
     wall_seconds: float | None
     parallel_work: int | None
+
+
+def _measured_call_seconds(component: object) -> float | None:
+    """The component's measured wall time of its drained calls; ``None`` when it did not measure."""
+    if not isinstance(component, _ModelCallTiming):
+        return None
+    try:
+        value = component.drain_model_wall_seconds()
+    except Exception:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) or value < 0:
+        return None
+    return float(value)
 
 
 class _ArmMeter:
@@ -241,6 +255,13 @@ class _ModelUsageDrain(Protocol):
     """A strategy or assessor that reports the model calls it made."""
 
     def drain_model_usages(self) -> object: ...
+
+
+@runtime_checkable
+class _ModelCallTiming(Protocol):
+    """A component that also reports the measured wall time of the calls it made."""
+
+    def drain_model_wall_seconds(self) -> object: ...
 
 
 @runtime_checkable
@@ -376,6 +397,7 @@ class AgentDesignSearchController:
         accounting: AdasAccountingSettings | None = None,
         publication: AdasPublicationSettings | None = None,
         owner_accounting: ExecutionAggregateAccounting | None = None,
+        production_mode: bool = True,
     ) -> None:
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
@@ -397,12 +419,16 @@ class AgentDesignSearchController:
         self._economics = economics
         # The Execution-owned aggregate accounting is the default source (AHS-XP-02); the SQLite
         # accounting is only an injected cache of owner records. Without an injected owner, the
-        # owner is composed from the environment: durable store and price table when configured,
-        # else an in-memory store with an empty (every model unpriced) price source.
+        # owner is composed from the environment (durable store and price table). ``production_mode``
+        # (default True, the safe mode) refuses a missing durable store and a volatile injected owner;
+        # ``production_mode=False`` allows an in-memory store explicitly, with one warning.
         self._accounting = accounting
-        self._owner_default = OwnerAggregateAccountingAdapter(
-            owner_accounting if owner_accounting is not None else build_owner_accounting_from_environment()
-        )
+        if owner_accounting is not None:
+            ensure_owner_accounting_durable(owner_accounting, production_mode=production_mode)
+            owner = owner_accounting
+        else:
+            owner = build_owner_accounting_from_environment(production_mode=production_mode)
+        self._owner_default = OwnerAggregateAccountingAdapter(owner)
         if publication is not None and type(publication) is not AdasPublicationSettings:
             raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
         self._publication = publication
@@ -1223,12 +1249,22 @@ class AgentDesignSearchController:
                     parallel_work=measurement.parallel_work,
                 )
                 return None
-            settings.accounting.settle(
-                scope,
-                _reservation_id(request),
-                tokens=None if outcome is None else outcome.tokens_consumed,
-                monetary=None if outcome is None else outcome.monetary_consumed,
-            )
+            tokens = None if outcome is None else outcome.tokens_consumed
+            monetary = None if outcome is None else outcome.monetary_consumed
+            if isinstance(settings.accounting, OwnerAggregateAccountingAdapter):
+                # The owner carries wall time and parallel work: the measurement goes with the totals
+                # and a missing one leaves the arm unknown (never the 0 and 1 defaults).
+                settings.accounting.settle(
+                    scope,
+                    _reservation_id(request),
+                    tokens=tokens,
+                    monetary=monetary,
+                    wall_seconds=measurement.wall_seconds,
+                    parallel_work=measurement.parallel_work,
+                )
+            else:
+                # An injected store records no wall time or parallelism dimension; none is invented.
+                settings.accounting.settle(scope, _reservation_id(request), tokens=tokens, monetary=monetary)
         except Exception as exc:
             _LOGGER.warning("ADAS budget settlement failed: %s", type(exc).__name__)
             return type(exc).__name__
@@ -1306,14 +1342,17 @@ class AgentDesignSearchController:
     ) -> str | None:
         """Record the model calls a strategy or assessor made through the owner; returns a failure type.
 
-        A component that makes model calls reports them through ``drain_model_usages``; one that
-        does not report makes no accounted call.
+        A component that makes model calls reports them through ``drain_model_usages`` and their
+        measured duration through ``drain_model_wall_seconds``. A component that does not report
+        the duration is recorded with an unknown wall time (``None``, never zero); one that does not
+        report usages makes no accounted call (no production component makes model calls today).
         """
         if not isinstance(component, _ModelUsageDrain):
             return None
         drain = component.drain_model_usages
         try:
             usages: tuple[ModelUsage, ...] = tuple(drain())
+            wall_seconds = _measured_call_seconds(component)
             if not usages:
                 return None
             record = (
@@ -1328,6 +1367,7 @@ class AgentDesignSearchController:
                 f"{search_run_id}:{kind.value}",
                 kind,
                 usages,
+                wall_seconds=wall_seconds,
             )
         except Exception as exc:
             _LOGGER.warning("ADAS model call accounting failed: %s", type(exc).__name__)

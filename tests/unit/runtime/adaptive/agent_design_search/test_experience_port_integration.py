@@ -166,6 +166,7 @@ def _composed_controller(archive, composition, baseline_merge: MergeStrategy):  
     objective = sample_w1_objective(baseline=baseline)
     port = FinalResponseLabRootPort()
     controller = compose_lab_search_controller(
+        production_mode=False,
         experience=composition,
         archive=archive,
         static_gate=AgentStaticGate(versions),
@@ -349,3 +350,36 @@ async def test_memory_refuses_to_publish_lab_only_experience_in_production(tmp_p
     with pytest.raises(ExperiencePublicationDenied):
         memory.publish(_IDENTITY, objective=objective, candidate_id=cid, retention=_RETENTION)
     port.close()
+
+
+def test_lab_composition_without_patching_is_strict_by_default_and_lab_when_asked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from intergrax.runtime.execution.budget.owner_accounting_factory import (
+        ENV_ACCOUNTING_DB,
+        DurableAccountingStoreRequired,
+    )
+
+    monkeypatch.delenv(ENV_ACCOUNTING_DB, raising=False)
+    composition = compose_lab_experience(port=_spy(), archive=InMemoryAgentDesignArchive(), identity=_IDENTITY)
+    versions = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(versions, merge=MergeStrategy.CONCAT)
+    objective = sample_w1_objective(baseline=baseline)
+
+    def build(**mode: bool):  # type: ignore[no-untyped-def]
+        return compose_lab_search_controller(
+            experience=composition,
+            archive=InMemoryAgentDesignArchive(),
+            static_gate=AgentStaticGate(versions),
+            experiment_bridge=AdasExperimentBridge(FinalResponseLabRootPort()),
+            evaluator=lab_evaluator(),
+            policy=AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger()),
+            task_input="lab-task",
+            baseline_merge_strategy=MergeStrategy.CONCAT,
+            admission_context=lab_admission(),
+            **mode,
+        )
+
+    with pytest.raises(DurableAccountingStoreRequired, match=ENV_ACCOUNTING_DB):
+        build()
+    assert build(production_mode=False) is not None

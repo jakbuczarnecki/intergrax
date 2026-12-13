@@ -84,6 +84,8 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/runtime/execution/root_execution_production_composition.py",
         "intergrax/runtime/governance/contracts/stage_approval.py",
         "intergrax/runtime/governance/sqlite_stage_approval_store.py",
+        # AFS-W3-22-P10: namespaced DocumentStore wrapper level with the contract; no row (owner AFS-W2-08-P53).
+        "intergrax/runtime/vendor_knowledge/sync_runtime.py",
         # AFS-W3-22-P7 projection path clamps the registry by the pinned profiles; no row (owner AFS-W2-08-P53).
         "intergrax/applications/_shared/registry_projection.py",
         "intergrax/applications/_shared/registry_projection_descriptor.py",
