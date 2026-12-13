@@ -86,7 +86,10 @@ def verify_worker_execution_ownership_revocation_authorization_mac(
         authorization,
         trust=trust,
     )
-    if not hmac.compare_digest(authorization.authorization_mac, expected):
+    if not hmac.compare_digest(
+        authorization.authorization_mac.encode("utf-8", "surrogatepass"),
+        expected.encode("utf-8", "surrogatepass"),
+    ):
         raise WorkerExecutionOwnershipRevocationAuthorizationRejectedError(
             "revocation authorization MAC mismatch",
         )

@@ -49,7 +49,10 @@ class TeamsSignatureVerifier(InboundRequestVerifier):
 
         expected = _compute_teams_hmac(self._security_token, body)
         provided = _normalize_authorization(authorization)
-        if not hmac.compare_digest(expected, provided):
+        if not hmac.compare_digest(
+            expected.encode("utf-8", "surrogatepass"),
+            provided.encode("utf-8", "surrogatepass"),
+        ):
             raise ValueError("invalid Teams signature")
 
 

@@ -57,3 +57,18 @@ def test_business_outcome_webhook_verifier_rejects_invalid_signature(monkeypatch
             },
             body=payload.model_dump_json().encode("utf-8"),
         )
+
+
+@pytest.mark.parametrize("signature", ["sha256=é中", "sha256=\ud800"])
+def test_business_outcome_webhook_verifier_refuses_non_ascii_signature(monkeypatch, signature: str) -> None:
+    monkeypatch.setenv("INTERGRAX_BUSINESS_OUTCOME_WEBHOOK_SECRET", "test-secret")
+    verifier = BusinessOutcomeWebhookVerifier(config=BusinessOutcomeWebhookConfig(enabled=True))
+    payload = BusinessOutcomeWebhookPayload(run_id="run-1", tenant_id="tenant-a", business_outcome=0.5)
+    with pytest.raises(ValueError, match="invalid business outcome webhook signature"):
+        verifier.verify(
+            headers={
+                "X-Intergrax-Business-Outcome-Timestamp": str(int(time.time())),
+                "X-Intergrax-Business-Outcome-Signature": signature,
+            },
+            body=payload.model_dump_json().encode("utf-8"),
+        )

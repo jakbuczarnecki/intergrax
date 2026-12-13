@@ -68,7 +68,10 @@ class SlackSignatureVerifier(InboundRequestVerifier):
             hashlib.sha256,
         ).hexdigest()
         expected = f"v0={digest}"
-        if not hmac.compare_digest(expected, signature):
+        if not hmac.compare_digest(
+            expected.encode("utf-8", "surrogatepass"),
+            signature.encode("utf-8", "surrogatepass"),
+        ):
             raise ValueError("invalid Slack signature")
 
 
