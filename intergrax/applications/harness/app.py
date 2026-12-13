@@ -210,8 +210,14 @@ class HarnessApplication:
         port: int = 8090,
         settings: Any = None,
     ) -> None:
-        """Run uvicorn on :meth:`build_fastapi` (local development)."""
+        """Run uvicorn on :meth:`build_fastapi` (local development; refuses strict mode)."""
         import uvicorn
 
+        from intergrax.applications._shared.development_serving_guard import refuse_strict_development_serving
+
+        refuse_strict_development_serving(
+            entrypoint="HarnessApplication.serve",
+            execution_mode=self._execution_mode,
+        )
         app = self.build_fastapi(settings=settings)
         uvicorn.run(app, host=host, port=port)
