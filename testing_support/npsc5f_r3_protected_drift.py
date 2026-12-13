@@ -10,7 +10,11 @@ from pathlib import Path
 
 # Re-qualified / re-frozen after Class C v1→v2 (scoped reopen through persistence hardening).
 R3_IMPLEMENTATION_SHA = "aa3b43456a530e1e2f50b81cab486874fe06e3b1"
-R3_POST_QUALIFIED_BASELINE_SHA = "48a33db23fafab89b5fdb4ff217dfcb113dd6cc5"
+# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
+# see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
+# seven drift commits (typing, import relocation, source_schema_id from the source; export envelope fields unchanged per
+# the record). None of them is part of the durability exception.
+R3_POST_QUALIFIED_BASELINE_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 _R3_PROTECTED_EXACT_PATHS: frozenset[str] = frozenset(
     {
@@ -50,11 +54,7 @@ def protected_r3_export_paths() -> frozenset[str]:
 
 
 def classify_r3_protected_drift(changed_paths: Iterable[str]) -> list[str]:
-    drift = {
-        _normalize_repo_path(path)
-        for path in changed_paths
-        if is_r3_protected_production_path(path)
-    }
+    drift = {_normalize_repo_path(path) for path in changed_paths if is_r3_protected_production_path(path)}
     return sorted(drift)
 
 
@@ -75,9 +75,7 @@ def git_changed_paths(
         raise RuntimeError(
             f"git diff failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}",
         )
-    return [
-        _normalize_repo_path(line) for line in proc.stdout.splitlines() if line.strip()
-    ]
+    return [_normalize_repo_path(line) for line in proc.stdout.splitlines() if line.strip()]
 
 
 def collect_r3_protected_production_drift(
