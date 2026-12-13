@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
 from intergrax.runtime.adaptive.adaptation_models import (
@@ -23,13 +22,13 @@ from intergrax.runtime.adaptive.profile_lifecycle import (
     ProfileVersionLifecycleManager,
     validate_profile_transition,
 )
+from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
+from intergrax.runtime.adaptive.profile_pointer_store import InMemoryProfileActivePointerStore
 from intergrax.runtime.adaptive.profile_promotion import (
     ProfilePromotionEvidenceBundle,
     evaluate_profile_promotion,
 )
 from intergrax.runtime.adaptive.profile_rag_router import ProfileAwareQueryRouter
-from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
-from intergrax.runtime.adaptive.profile_pointer_store import InMemoryProfileActivePointerStore
 from intergrax.runtime.adaptive.profile_version_store import (
     InMemoryProfileVersionStore,
     SQLiteProfileVersionStore,
@@ -203,6 +202,8 @@ def test_profile_promotion_approves_with_full_evidence() -> None:
             evaluation_report_refs=["eval/report.json"],
             rollback_plan_ref="runbooks/rollback-routing.md",
             change_ticket_ref="AHIA-123",
+            security_adversarial_ref="evidence/security.json",
+            shadow_evaluation_ref="evidence/shadow.json",
         )
     )
     assert decision.approved is True
