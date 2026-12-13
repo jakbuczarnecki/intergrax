@@ -175,10 +175,34 @@ EC03-era row.
 
 - At `01ba0eda4` (before the last merge): TRACE-X r5, r6 and anchored-site files: exit 0 (`rp5-tx3`, 223 s). Valid for inputs that
   did not change in `01ba0eda4..564af5d48`; the changed inputs were re-run at `564af5d48` (next item).
-- At `564af5d48` (merged tree, committed): the freshness file, the EC03 disposition test file, the replay-x files that read the RP5
-  rows, the five COMPAT-X files and the three TRACE-X files, one package; result in the PR description.
+- At `564af5d48` + RP5 commits (`213e1e0b0`), one package of 13 files (`rp5-final3`, 637 s): **RED, exit 1: 202 passed, 5 failed**.
+  The five red tests, all in the replay-x files:
+  `test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_prod_delta_empty_since_dup_x`,
+  `...::test_replay_x_closure_counters_computed`, `...::test_replay_x_b6_r2_reconciliation_zero`,
+  `test_roadmap_replay_x_b6_r2_reconciliation.py::test_r2_reconciliation_clean_at_head`,
+  `...::test_r2_ecap_counter_matches_mechanical_counters`.
+  Cause: the first test fails because paths changed since the replay base have no ledger row (22 unscoped paths over
+  `intergrax`, `agents`, `applications`); the other four are counters derived from the same delta. Attribution, checked in a
+  script against the pending sets: all 22 unscoped paths are in `KNOWN_PENDING_RP4_UNROWED_PATHS` or
+  `KNOWN_PENDING_RP4_VIOLATIONS` of `test_roadmap_replay_x_row_head_freshness.py` (taken from `development`); none is a path of
+  an RP5 row. Owner of the pending paths: AFS-W2-08-P53 (ARCH-FREEZE), with P49, P50, P57 as stated per entry (the #1810 paths
+  `profile_resolution/*`, `document_store_process_durability.py`, cassandra and mongodb adapters, the P57 reconstruction
+  paths, `redis_idempotency_store.py`, the uca6c marketplace composition, the scoped adaptive intake, certified internal
+  identity, `compensation_side_effect.py`, the qualified capability composition). These tests are red at this base and are not
+  fixed here: no rows were added for those paths and no test was changed to hide them. **The replay gate does not pass** at
+  this revision. Every other file of the package passed (freshness file, EC03 disposition file, repin window, COMPAT-X five,
+  TRACE-X three).
+- At `1fd30668f` (second integration, commit `1eb7290e1`; nothing re-run, by order): newly integrated PRs made further paths
+  pending: stale row heads `memory/contracts/trusted_experience.py`, `memory/stores/sqlite_trusted_experience_store.py`,
+  `memory/trusted_experience_service.py`, `agent_design_search/experience_port_adapter.py` (#1837 AHS-XP-03),
+  `runtime/adaptive/adaptation_executor.py` (#1834 AHS-XP-04), `relational_store/postgresql/adapter.py` (ECS-S5-34-T1); unrowed
+  `agent_design_search/lab_experience_composition.py` (#1837), `runtime/governance/contracts/stage_approval.py` and
+  `sqlite_stage_approval_store.py` (#1796 AHS-XP-07). None of them is a path of an RP5 row (the first four and
+  `adaptation_executor.py` were RP5 rows in the first version and are covered by P46 rows, which the later PRs outdated). So
+  `test_real_ledger_matches_the_exact_known_set` is **RED at `1fd30668f`** for those 9 paths (not run; derived from the gate's own
+  functions). None of the five RP5 paths changed in `564af5d48..1fd30668f`; no row head had to follow.
 - `igx_goal test-record` refused the runs (stale lease); they are not recorded in the goal.
 
 ## 8. Validity
 
-The result holds at the base `564af5d48` only; `development` was not chased afterwards.
+The result holds at the base `564af5d48` only, and the replay gate is RED there (section 7); `development` was not chased afterwards.
