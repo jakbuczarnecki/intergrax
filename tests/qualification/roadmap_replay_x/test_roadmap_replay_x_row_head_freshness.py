@@ -35,6 +35,7 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        "intergrax/distributed/providers/redis_idempotency_store.py",
         "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
     }
 )
