@@ -225,8 +225,10 @@ def test_invoker_policy_bundle_denies_tool_its_rules_deny(tmp_path) -> None:  # 
     assert other.matched_rule_ids == ()
 
 
-def test_invoker_policy_bundle_without_matching_rule_authorizes_side_effect_tool(tmp_path) -> None:  # noqa: ANN001
-    """Pins EXISTING engine semantics, not an accepted default.
+def test_declarative_gate_alone_passes_side_effect_tool_without_matching_rule(tmp_path) -> None:  # noqa: ANN001
+    """Proves ONLY the declarative gate; other fail-closed checks (grant, side-effect port) are not covered.
+
+    Pins EXISTING engine semantics, not an accepted default.
 
     ``DeclarativePolicyEnforcer.evaluate_tool_invocation`` returns ALLOW when no rule applies
     (declarative_enforcer.py) and ``require_meaningful_side_effect_authorization`` only requires an

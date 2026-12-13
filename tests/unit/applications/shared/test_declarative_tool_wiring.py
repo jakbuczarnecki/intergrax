@@ -84,24 +84,79 @@ def test_build_declarative_invoker_for_application_host_skips_governance_when_to
     )
 
 
-def test_build_declarative_invoker_carries_the_given_policy_bundle() -> None:
-    wiring = ApplicationToolWiring(
+class _SideEffectPort:
+    def authorize(self, *args: object, **kwargs: object) -> object:
+        raise AssertionError("not reached by these tests")
+
+
+def _wiring() -> ApplicationToolWiring:
+    return ApplicationToolWiring(
         profile=ToolProfile(enabled=["read_file"]),
         wiring_context=ToolWiringContext(),
         registry=ToolRegistry(),
     )
+
+
+def test_build_declarative_invoker_carries_the_bundle_only_with_a_side_effect_port() -> None:
     bundle = RuntimePolicyBundle()
-    invoker = build_declarative_invoker_from_tool_wiring(wiring, policy_bundle=bundle)
+    invoker = build_declarative_invoker_from_tool_wiring(
+        _wiring(),
+        policy_bundle=bundle,
+        meaningful_side_effect_authorization=_SideEffectPort(),  # type: ignore[arg-type]
+    )
     assert invoker is not None
     assert invoker.policy_bundle is bundle
 
 
 def test_build_declarative_invoker_without_a_bundle_invents_none() -> None:
-    wiring = ApplicationToolWiring(
-        profile=ToolProfile(enabled=["read_file"]),
-        wiring_context=ToolWiringContext(),
-        registry=ToolRegistry(),
+    invoker = build_declarative_invoker_from_tool_wiring(
+        _wiring(),
+        meaningful_side_effect_authorization=_SideEffectPort(),  # type: ignore[arg-type]
     )
-    invoker = build_declarative_invoker_from_tool_wiring(wiring)
     assert invoker is not None
     assert invoker.policy_bundle is None
+
+
+def test_non_strict_composition_without_the_port_drops_the_bundle_and_refuses_side_effect_tool() -> None:
+    import dataclasses
+
+    from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
+    from intergrax.runtime.policy.declarative_enforcer import resolve_declarative_policy_enforcer
+    from intergrax.runtime.policy.declarative_tool_authorization_gate import (
+        require_meaningful_side_effect_authorization,
+    )
+    from intergrax.runtime.policy.side_effect_authorization_errors import (
+        MeaningfulSideEffectAuthorizationRequiredError,
+        SideEffectAuthorizationFailureReason,
+    )
+    from pydantic import BaseModel
+    from testing_support.builder import tools_agent_make_contract
+
+    class _Model(BaseModel):
+        value: int = 1
+
+    invoker = build_declarative_invoker_from_tool_wiring(
+        _wiring(),
+        policy_bundle=RuntimePolicyBundle(),
+        meaningful_side_effect_authorization=None,
+        production_mode=False,
+    )
+    assert invoker is not None
+    assert invoker.policy_bundle is None
+    state = invoker._runtime_state(  # noqa: SLF001 - wiring verification
+        tenant_id="t1",
+        run_id=str(mint_run_id()),
+        task_id=str(mint_task_id()),
+        agent_id="agent-a",
+        user_id="",
+    )
+    assert state.context.config.policy_bundle is None
+    contract = dataclasses.replace(tools_agent_make_contract("probe.delete", _Model, _Model), side_effects=True)
+    with pytest.raises(MeaningfulSideEffectAuthorizationRequiredError) as refused:
+        require_meaningful_side_effect_authorization(
+            contract=contract,
+            enforcer=resolve_declarative_policy_enforcer(state),
+            run_id=state.run_id,
+            agent_id="agent-a",
+        )
+    assert refused.value.reason is SideEffectAuthorizationFailureReason.NOT_CONFIGURED

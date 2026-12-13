@@ -93,10 +93,12 @@ def build_declarative_invoker_from_tool_wiring(
         external_operation_store=external_operation_store,
         production_mode=production_mode,
     )
+    # Fail closed: the declarative gate allows a side-effecting tool no rule matches, so the bundle is carried
+    # only when the side-effect authorization port (a further refusal) is composed; else not_configured stays.
     return CatalogDeclarativeToolInvoker(
         tool_invoker=invoker,
         production_mode=production_mode,
-        policy_bundle=policy_bundle,
+        policy_bundle=policy_bundle if meaningful_side_effect_authorization is not None else None,
     )
 
 
