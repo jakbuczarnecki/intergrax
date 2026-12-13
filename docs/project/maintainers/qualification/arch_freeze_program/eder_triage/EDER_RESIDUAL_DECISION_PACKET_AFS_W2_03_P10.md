@@ -2,7 +2,7 @@
 
 Status: PROPOSAL. No row is accepted. This packet changes no lifecycle state, no register row and no test. Merging this PR accepts nothing and closes nothing. An acceptance (EXCEPTION_ACCEPTED) needs the Operator, or a delegate under IIAC Amendment 01 in a dedicated session (register README section 6). The Operator answers per group below; any acceptance is a separate later change.
 
-Checked tree: `db1b95e58` (development with the AFS-W2-08-P42 and AFS-W2-03-P11 changes). Verdicts: STILL TRUE AS RESIDUAL (the source text still holds on the tree), ALREADY RESOLVED (a later commit removed the cause; a closure candidate for a non-implementer reviewer, not an acceptance), LIVE DEFECT (none found), CANNOT BE CHECKED, NOT VERIFIED (read, but no per-row verdict was made; nothing to rely on).
+Checked tree: `db1b95e58` (development with the AFS-W2-08-P42 and AFS-W2-03-P11 changes) for groups A to F2. The F1 and F3 checks, the duckdb runs of D-0685 and D-0687 and the package test runs ran on branch head `fc279448f` (that tree plus the later development merge); the three live-defect tests were re-run on `254fcda5a` (the same branch after merging development at 8ce6083d8) and failed the same way. Verdicts: STILL TRUE AS RESIDUAL (the source text still holds on the tree), ALREADY RESOLVED (a later commit removed the cause; a closure candidate for a non-implementer reviewer, not an acceptance), LIVE DEFECT (a gate or test is red on the tree: D-0742 and D-0757, owner AFS-W2-08-P54, and D-0751, owner AFS-W2-08-P52; reported, not an acceptance), CANNOT BE CHECKED, NOT VERIFIED (read, but no per-row verdict was made; nothing to rely on).
 
 ## 1. Decision table (one page)
 
@@ -37,15 +37,15 @@ Answer format, for example: "accept A and C; not B; F1-X only as a named residua
 | A | A production or provider claim made without live qualification would be unbacked. | PROD-Q-P1 / PROD-Q-R1 is scheduled, or any document claims live qualification, or D-0060 capacity evidence appears. |
 | B | Impact records stay incomplete (W8); the authorship rule stays process-enforced only. | The W8 impact work lands, mechanical authorship enforcement ships, or an EBH5/DUP-X stage is requalified. |
 | C | None beyond the documented limits; the text was re-read on current development and is unchanged. D-0660 is a closure candidate instead. | The stated design limit changes, a signature change triggers requalification, or the lab-only mechanism is used outside the lab. |
-| D | Rows verified against their stage records. D-0659 and D-0660 are resolved (closure candidates); delegated rows (D-0664, 0666, 0667, 0673-0677) have the same authority gap as F2b. | Any cited evidence path changes. |
+| D | Rows verified against their stage records. D-0659 is resolved (a closure candidate; D-0660 is in group C); delegated rows (D-0664, 0666, 0667, 0673-0677) have the same authority gap as F2b. | Any cited evidence path changes. |
 | E | D-0750 hides up to 47 failures with no node ids; D-0779 depends on the missing required checks. | Per row, see section 3. |
 | F1 | A closure rests on an assertion the repository cannot re-check. | An independent audit or run log at an exact SHA is committed. |
-| F1X |  |  |
+| F1X | A stage stays marked closed although no independent audit can be checked; a defect in a stage would not have been found by a non-author. Test results are reported as text only and the stage files pass now only as run by this implementer (114 passed for INT-EXTCOMP-X). | An independent audit report or an exact-SHA run log for a stage is committed, or a stage fails its tests. |
 | F2a | The signature is an agent-recorded chat authorisation, process-level only, not cryptographic; D-0697 records a ratification of earlier work, and the OD-EBH6-08 record names no explicit Operator phrase. | A cited decision is amended, a stage is requalified, or a cryptographic signing mechanism is introduced. |
 | F2b | The decisions stand on a delegation that cannot be checked from the tree and that IIAC does not recognise (process_enforced). Accepting them would make the Operator rely on authority that is not tracked. | The delegation record is tracked or the Operator ratifies the decisions by name. |
-| F2c | Two equivalent nodes (TEN-E2E-14, XDM-016) could not be run here (duckdb missing); a skip hides a gap if its equivalent is weaker. | An equivalent node fails or is removed, or the skip register changes. |
+| F2c | All eight equivalent nodes passed, including TEN-E2E-14 and XDM-016 with duckdb 1.5.6 in the main environment; a skip still hides a gap if its equivalent is weaker than the skipped scenario. | An equivalent node fails or is removed, or the skip register changes. |
 | F2d | No live Path B claim; counters not independently re-executed until AFS-W6-05/06. | AFS-W6-05 and AFS-W6-06 run, or a live Path B claim is made. |
-| F3 | The row text cannot be re-read; only the closure condition and the tree were checked. | The stage is requalified or the FRZ row closes. |
+| F3 | The row text is in an untracked file and cannot be re-read; the claims were checked against the tree and tests. Three rows are live defects (D-0742 and D-0757, owner AFS-W2-08-P54; D-0751, owner AFS-W2-08-P52): red gates that a residual acceptance would hide. | The stage is requalified or the FRZ row closes. |
 ## 2. EDER-D-0171 (impact BLOCKS)
 
 Title: Branch protection (CI enforcement). Closure condition (register): live branch protection with the required ENT checks on development, or an Operator acceptance of the compensating control OPEN-BP-01 with scope, impact and reopen trigger.
@@ -180,7 +180,7 @@ Title: Branch protection (CI enforcement). Closure condition (register): live br
 | EDER-D-0705 | NONE | OD-EBH7-01: program entry @ 81679e672 (canonical roadmap + qualification; sta... | STILL TRUE AS RESIDUAL | docs/project/maintainers/qualification/EBH_7_OPERATOR_DECISION_REGISTER.md:7@db1b95e58 OD-EBH7-01 APPROVED; entry readiness record EBH_7_OD_EBH7_01_ENTRY_READINESS_RECORD.md exists |
 | EDER-D-0706 | NONE | W0-RC04-D: TEN-04 route integrate-test-first vs ADR | STILL TRUE AS RESIDUAL | docs/project/maintainers/qualification/EBH_7_OPERATOR_DECISION_REGISTER.md:8@db1b95e58 W0-RC04-D recorded as "integrate-test-first", ADR only if the integrated test fails |
 
-### F1. Audit and evidence-form claims (partly verified)
+### F1. Audit and evidence-form claims (all rows verified)
 
 | Row | Impact | Title | Verdict | Evidence (path:line@sha) |
 |---|---|---|---|---|
@@ -280,7 +280,7 @@ Title: Branch protection (CI enforcement). Closure condition (register): live br
 | EDER-D-0632 | CONDITIONS | FIND-PATHB-LIVE: No false global PASS (FRZ-PRD-01/02) | STILL TRUE AS RESIDUAL | docs/project/maintainers/qualification/ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md:27@db1b95e58 FIND-PATHB-LIVE INFO, FRZ-PRD-01/02, "Dimension B deferred", owner operator; live qualification still deferred (roadmap L259) |
 | EDER-F-0169 | CONDITIONS | Closed-world counters of TENANT-X and COMPAT-X were re-pinned after certifica... | STILL TRUE AS RESIDUAL | tests/qualification/compat_x/test_compat_x_pdc_x_p7_repin_delta.py:204@db1b95e58 the re-pin delta test is unchanged; the independent re-execution that the closure condition names (PT-Q06, PT-Q07) is planned as AFS-W6-05 / AFS-W6-06 (ARCH_FREEZE_DELIVERY_SPECIFICATION.md:1619-1620) and is not done |
 
-### F3. Scope-limit statements (partly verified)
+### F3. Scope-limit statements (all rows verified)
 
 | Row | Impact | Title | Verdict | Evidence (path:line@sha) |
 |---|---|---|---|---|
