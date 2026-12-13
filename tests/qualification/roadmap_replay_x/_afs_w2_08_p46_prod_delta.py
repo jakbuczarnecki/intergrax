@@ -1,0 +1,458 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""AFS-W2-08-P46 production delta dispositions for paths changed by merged PRs after their last covered head.
+
+Each row describes the net change of the path since the ledger window base (or since its previous row where
+that is newer) and names the PR. The head of a row is the squash-merge commit on `development` of the latest
+PR that changed the path. Evidence files are part of that PR or already existed and exercise the module.
+Path-exact; not an independent replay.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+_H_1739: Final[str] = "204e16d624a5dfefa31dd89bfb6f75127f64ce0c"  # ECS-X-PRODV-R1 (#1739)
+_H_WEBHOOK_REVERT: Final[str] = "ac91518e171c034e433ffca8f1b9267cd5ffacb3"  # AFS-W2-09-R1 (WIP) drop of PR 1667 wiring
+_H_1780: Final[str] = "3b0c8e485c3ac45c9a769dd50909c6279a59773d"  # AFS-W3-23-P3 (#1780)
+_H_1781: Final[str] = "09cba1adbc75487e949cc7409d77c2c6abc8137b"  # AFS-W3-23-P2 (#1781)
+_H_1788: Final[str] = "9fbd1768dbe4b43e6ec266d162711e43dce62612"  # AFS-W3-23-P4 (#1788)
+_H_1789: Final[str] = "b2d31edc1c5454746ed4e590c2daa01cdfff3cc2"  # AHS-XP-02 (#1789)
+_H_1790: Final[str] = "12cadfc31074eae22e15a121565c881911f848fb"  # AHS-XP-05 (#1790)
+_H_1792: Final[str] = "78197ad3d14ad013e65c6a6f536440f5bc3f46b2"  # AHS-XP-01 (#1792)
+_H_1793: Final[str] = "40b2357402c44f86aa6a140cf9b2ae235e82e61e"  # AHS-XP-03 (#1793)
+_H_1794: Final[str] = "d919674b22f913bf5c115d6f670a44550e2d7563"  # AHS-XP-04 (#1794)
+_H_1795: Final[str] = "02f3d12ac2a968a6deff7d5f6d9303f0fc7a9c71"  # AFS-W2-03-P6 (#1795)
+_H_1800: Final[str] = "a75edf37c873276a326fa730185ce705ce18fb4a"  # AFS-W2-03-P7 (#1800)
+_H_1808: Final[str] = "91b1293b2ab4f9df0c52f78f8c4f35c6a45182b5"  # AFS-W2-08-P41 (#1808)
+
+AFS_W2_08_P46_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
+    {
+        _H_1739,
+        _H_WEBHOOK_REVERT,
+        _H_1780,
+        _H_1781,
+        _H_1788,
+        _H_1789,
+        _H_1790,
+        _H_1792,
+        _H_1793,
+        _H_1794,
+        _H_1795,
+        _H_1800,
+        _H_1808,
+    }
+)
+
+_EV_1780: Final[str] = "tests/unit/architecture/test_afs_w3_23_serving_classification.py"
+_EV_1788: Final[str] = "tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py"
+_EV_1781: Final[str] = (
+    "tests/unit/agents/test_uaep_executor_context_assembly_posture.py; "
+    "tests/unit/runtime/nexus/test_ecs_x_prodv_r3_posture_and_run_identity.py"
+)
+_EV_1800: Final[str] = (
+    "tests/unit/agents/test_uaep_executor_sandbox_manager_posture.py; "
+    "tests/unit/agents/test_uaep_executor_context_assembly_posture.py"
+)
+_EV_P41: Final[str] = (
+    "tests/unit/runtime/execution/test_execution_runtime.py; "
+    "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py"
+)
+_P41_NOTE: Final[str] = (
+    "AFS-W2-08-P41 #1808: import hygiene and quality gates only (module-level instead of function-local imports, "
+    "ruff line wrapping, type annotations); no behavior change"
+)
+
+# (head, path, disposition, regression evidence)
+AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
+    # --- AFS-W3-23-P3 (#1780): direct serving sites and unwired queue worker ---
+    (
+        _H_1780,
+        "applications/governed_contractor_application/host/factory.py",
+        "AFS-W3-23-P3 #1780: the strict composition refuses GOVERNED_CONTRACTOR_INCLUDE_QUEUE_WORKER=true "
+        "(refuse_unwired_queue_worker) because no queue worker is wired in this host; non-strict unchanged; "
+        "this is the only change of the file since the ledger window base",
+        _EV_1780,
+    ),
+    (
+        _H_1780,
+        "applications/research_application/host/factory.py",
+        "AFS-W3-23-P3 #1780: the strict composition refuses RESEARCH_INCLUDE_QUEUE_WORKER=true "
+        "(refuse_unwired_queue_worker) before the orchestration LLM profile check, which moves after "
+        "production_mode is derived; non-strict unchanged; this is the only change of the file since the window base",
+        _EV_1780,
+    ),
+    (
+        _H_1780,
+        "applications/governed_contractor_application/.env.example",
+        "AFS-W3-23-P3 #1780: the example default GOVERNED_CONTRACTOR_INCLUDE_QUEUE_WORKER flips from true to false "
+        "so the example does not request a worker the host never wires; documentation of a default, no code path",
+        _EV_1780,
+    ),
+    (
+        _H_1780,
+        "applications/lab_application/host/main.py",
+        "AFS-W3-23-P3 #1780: the direct uvicorn entrypoint builds the lab settings once and refuses a strict profile "
+        "(refuse_strict_development_serving) instead of building and serving it; the lab and non-strict path "
+        "serves as before",
+        _EV_1780,
+    ),
+    (
+        _H_1780,
+        "intergrax/applications/_shared/development_serving_guard.py",
+        "AFS-W3-23-P3 #1780: new guard; a development or example entrypoint with a direct uvicorn.run raises "
+        "DevelopmentServingRefusedError for ExecutionMode.STRICT and does nothing otherwise (fail closed)",
+        _EV_1780,
+    ),
+    (
+        _H_1780,
+        "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
+        "AFS-W3-23-P3 #1780: new guard; raises UnwiredQueueWorkerConfigurationError when a strict composition "
+        "asks for a queue worker the host does not wire, instead of ignoring the request silently (fail closed)",
+        _EV_1780,
+    ),
+    (
+        _H_1780,
+        "intergrax/applications/harness/app.py",
+        "AFS-W3-23-P3 #1780: HarnessApplication.serve refuses a strict execution mode through "
+        "refuse_strict_development_serving before building the app; non-strict serving unchanged",
+        _EV_1780,
+    ),
+    # --- AFS-W3-23-P4 (#1788): unconsumed NT-13 profile values ---
+    (
+        _H_1788,
+        "intergrax/applications/_shared/environment_wiring.py",
+        "AFS-W3-23-P4 #1788: wire_application_environment first calls assert_profile_values_have_a_consumer(env) "
+        "so a fail-closed composition refuses a profile value no production host consumes; the rest is unchanged; "
+        "this is the only change of the file since the ledger window base",
+        _EV_1788,
+    ),
+    (
+        _H_1788,
+        "intergrax/applications/contracts/environment_profile/sub_profiles.py",
+        "AFS-W3-23-P4 #1788: HostDeploymentProfile no longer declares the product field "
+        "business_agents_deploy_enabled; it rides on the extra-allowed profile as a product-owned flat scalar "
+        "(BusinessAgentDeployment); the key keeps its name and its absent value still means disabled",
+        _EV_1788,
+    ),
+    (
+        _H_1788,
+        "intergrax/applications/_shared/business_agent_deploy_wiring.py",
+        "AFS-W3-23-P4 #1788: reads the deploy flag through BusinessAgentDeployment instead of the removed generic "
+        "profile attribute; same flag, same name, same default",
+        _EV_1788,
+    ),
+    (
+        _H_1788,
+        "intergrax/applications/contracts/business_agent_deployment.py",
+        "AFS-W3-23-P4 #1788: new application-owned model for the business_agents_deploy_enabled key (extra forbidden, "
+        "frozen, only flat scalar keys with the business_agents_ prefix) with conversion to HostDeploymentProfile",
+        _EV_1788,
+    ),
+    (
+        _H_1788,
+        "intergrax/applications/_shared/unconsumed_profile_value_admission.py",
+        "AFS-W3-23-P4 #1788: new admission; on a fail-closed composition a profile that asks for delegated "
+        "invocation correlation durability, tenant fairness quotas or a business outcome webhook, none of which a "
+        "production host consumes, is refused with a typed error naming the field; neutral values and the "
+        "laboratory posture stay valid",
+        _EV_1788,
+    ),
+    (
+        _H_WEBHOOK_REVERT,
+        "intergrax/applications/_shared/business_outcome_webhook_verifier.py",
+        "AFS-W2-09 #1667 production consumers and their removal (AFS-W2-09-R1 ac91518e1): the net change since the "
+        "ledger window base is the Mapping import from collections.abc; the signature comparison "
+        "hmac.compare_digest(expected, signature) is the same as at the window base (the bytes variant of the "
+        "intermediate commit was reverted), so verification semantics are unchanged",
+        "tests/unit/applications/test_business_outcome_webhook.py",
+    ),
+    # --- ECS-X-PRODV-R1 (#1739): worker claim slot ---
+    (
+        _H_1739,
+        "intergrax/queueing/providers/document_store/colocated_worker.py",
+        "ECS-X-PRODV-R1 #1739: drain_once delegates to _drain; a claim slot held by the caller is handed over to "
+        "the claimed rows in one step (rows replace the slot, count once) and is released if the claim raises, so "
+        "the in-flight count neither double-counts a running row nor leaks a slot; claiming, handling and "
+        "shutdown semantics are unchanged; this is the only change of the file since the ledger window base",
+        "tests/unit/queueing/test_document_store_worker_in_flight_count.py",
+    ),
+    # --- AFS-W3-23-P2 (#1781): UAEP context assembly posture, typed posture access ---
+    (
+        _H_1781,
+        "intergrax/runtime/nexus/posture_contract.py",
+        "AFS-W3-23-P2 #1781: new PostureDeclaring protocol and declared_production_mode(collaborator, default); "
+        "require_production_collaborator and effective_posture read the declared posture through it instead of "
+        "getattr; a collaborator that declares nothing still yields the default, so the verdicts are unchanged",
+        _EV_1781,
+    ),
+    (
+        _H_1781,
+        "intergrax/runtime/nexus/agents/agent_engine.py",
+        "AFS-W3-23-P2 #1781: the UAEP executor posture is read with declared_production_mode instead of getattr; "
+        "the production_mode guard is unchanged; this is the only change since the previous row",
+        _EV_1781,
+    ),
+    (
+        _H_1781,
+        "intergrax/runtime/nexus/execution/graph_executor.py",
+        "AFS-W3-23-P2 #1781: set_retry_policy reads the retry engine posture with declared_production_mode instead "
+        "of getattr; the bool check and the refusal are unchanged; this is the only change since the previous row",
+        _EV_1781,
+    ),
+    # --- AFS-W2-03-P7 (#1800): unset sandbox manager in the strict UAEP posture ---
+    (
+        _H_1800,
+        "intergrax/runtime/sandbox/unconfigured_manager.py",
+        "AFS-W2-03-P7 #1800: new refusing SandboxSessionManager stand-in; creates nothing on disk and raises "
+        "SandboxManagerNotConfiguredError on every use, so the strict posture never defaults a manager "
+        "(EDER-F-0141 leg b)",
+        _EV_1800,
+    ),
+    (
+        _H_1800,
+        "intergrax/runtime/nexus/nexus_loop.py",
+        "AFS-W2-03-P7 #1800: an unset sandbox_manager becomes UnconfiguredSandboxSessionManager when "
+        "production_mode is set and SandboxSessionManager otherwise; a supplied manager and the non-production "
+        "default are unchanged; this is the only change since the previous row",
+        _EV_1800,
+    ),
+    (
+        _H_1800,
+        "intergrax/runtime/nexus/uaep/uaep_executor.py",
+        "AFS-W3-23-P2 #1781 and AFS-W2-03-P7 #1800 (with ECS-S5-27-N2 posture rows): UAEPExecutor takes "
+        "production_mode and exposes it as a property, passes it to the kernel session, refuses with "
+        "UAEPBlockedError a strict run that lacks the context engine or the LLM adapter, and replaces an unset "
+        "sandbox manager by the refusing stand-in in the strict posture; the non-strict defaults are unchanged",
+        _EV_1800,
+    ),
+    # --- AFS-W2-03-P6 (#1795): invoker terminal classification ---
+    (
+        _H_1795,
+        "intergrax/runtime/nexus/tools/invoker.py",
+        "AFS-W2-03-P6 #1795: one helper _record_physical_failure_terminal classifies a failed physical attempt "
+        "(cooperative cancellation, uncertain terminal, else failed) and both invoker branches use it, so the "
+        "future.result() branch now also records cooperative cancellation like the submit branch (EDER-D-0072); "
+        "this is the only change of the file since the ledger window base",
+        "tests/unit/runtime/nexus/tools/test_tool_life_x_p6_terminal_classification_symmetry.py",
+    ),
+    # --- AHS-XP-01 (#1792) / AHS-XP-02 (#1789): execution-owned ports and ADAS adapters ---
+    (
+        _H_1792,
+        "intergrax/runtime/task/root_execution_port.py",
+        "AHS-XP-01 #1792: new Execution-owned root execution port; runs one task through the canonical "
+        "UnifiedTaskRunner with admission, an optional sandbox requirement and a per-run budget, and derives run_id "
+        "from the effective configuration digest and a per-execution nonce; consumers depend on it, it depends on "
+        "none",
+        "tests/unit/runtime/task/test_root_execution_port.py",
+    ),
+    (
+        _H_1792,
+        "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+        "AHS-XP-01 #1792: new ADAS adapter that only maps the ADAS request and outcome onto the Execution-owned "
+        "CanonicalRootExecutionPort; no execution logic lives in it",
+        "tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py",
+    ),
+    (
+        _H_1792,
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "AHS-XP-01 #1792: the search accepts production_execution next to the experiment bridge and resolves the "
+        "bridge through resolve_experiment_bridge; an explicit bridge behaves as before; this is the only change "
+        "of the file since the ledger window base",
+        "tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py",
+    ),
+    (
+        _H_1792,
+        "intergrax/runtime/execution/deadline_authority/projection.py",
+        "AHS-XP-01 #1792: new narrow_child_deadline_for_budget reads the requested wall-time limit of a RunBudget "
+        "and delegates to narrow_child_deadline_at_utc, so the field read lives in the deadline authority; the "
+        "narrowing arithmetic is unchanged",
+        "tests/unit/runtime/task/test_root_execution_port.py",
+    ),
+    (
+        _H_1792,
+        "intergrax/runtime/execution/child.py",
+        "AHS-XP-01 #1792: the child deadline is narrowed through narrow_child_deadline_for_budget (same value as "
+        "before); the rest is import order and ruff line wrapping; no change of admission, budget or lineage",
+        "tests/unit/runtime/task/test_root_execution_port.py",
+    ),
+    (
+        _H_1789,
+        "intergrax/runtime/execution/budget/aggregate_accounting.py",
+        "AHS-XP-02 #1789: new Execution-owned aggregate accounting port and price source; search-wide consumption "
+        "is kept as append-only canonical records from which totals are re-derived, limits come from the caller's "
+        "authorized objective and the port only enforces them (no second budget authority)",
+        "tests/unit/runtime/adaptive/agent_design_search/test_ahs_xp_02_aggregate_accounting.py",
+    ),
+    (
+        _H_1789,
+        "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
+        "AHS-XP-02 #1789: new ADAS adapter that delegates every accounting call to the owner port and holds no "
+        "ledger; the SQLite ADAS accounting becomes a cache",
+        "tests/unit/runtime/adaptive/agent_design_search/test_ahs_xp_02_aggregate_accounting.py",
+    ),
+    (
+        _H_1789,
+        "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        "AHS-XP-01 #1792 and AHS-XP-02 #1789: the controller accepts production_execution and resolves its bridge "
+        "through resolve_experiment_bridge, and without injected accounting settings it opens the owner "
+        "aggregate accounting with the objective's authorized limits (per-arm bound is the whole allowance, so "
+        "the admitted run budget is not narrowed); injected settings behave as before",
+        "tests/unit/runtime/adaptive/agent_design_search/test_ahs_xp_02_aggregate_accounting.py; "
+        "tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py",
+    ),
+    # --- AHS-XP-03 (#1793): Memory-owned trusted experience port ---
+    (
+        _H_1793,
+        "intergrax/memory/contracts/trusted_experience.py",
+        "AHS-XP-03 #1793: new Memory-owned contract for trusted harness experience (publication request, record "
+        "status, outcome kind, port protocol); experience never grants execution permission and never crosses a "
+        "tenant or workspace boundary",
+        "tests/unit/memory/test_trusted_experience_port.py",
+    ),
+    (
+        _H_1793,
+        "intergrax/memory/trusted_experience_service.py",
+        "AHS-XP-03 #1793: new reference implementation of the port; deny by default (only granted publishers "
+        "publish, a refusal stores nothing), retrieval bounded to tenant and workspace with trust, freshness and "
+        "retention, legal hold suspends use and blocks deletion",
+        "tests/unit/memory/test_trusted_experience_port.py",
+    ),
+    (
+        _H_1793,
+        "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+        "AHS-XP-03 #1793: new SQLite persistence for trusted experience (records, authorizations, grants, holds, "
+        "deletions); every statement is keyed by tenant and workspace",
+        "tests/unit/memory/test_sqlite_trusted_experience_store.py",
+    ),
+    (
+        _H_1793,
+        "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+        "AHS-XP-03 #1793: new ADAS production path to the Memory port; ADAS keeps references only, the archive "
+        "re-corroborates every retrieved reference, a refused publication raises and a refused or failing "
+        "retrieval yields an empty truncated recall (fail closed)",
+        "tests/unit/runtime/adaptive/agent_design_search/test_experience_port_integration.py",
+    ),
+    (
+        _H_1793,
+        "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+        "AHS-XP-03 #1793: the strategies take an ExperienceRecaller protocol (recall only) instead of the concrete "
+        "AdasExperienceMemory so the port-backed default and the LAB adapter both fit; recall behavior unchanged",
+        "tests/unit/runtime/adaptive/agent_design_search/test_experience_port_integration.py",
+    ),
+    (
+        _H_1793,
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+        "AHS-XP-03 #1793: documentation only; the store is marked a LAB-only reference index and the Memory-owned "
+        "port is named as the trusted store; no code change",
+        "tests/unit/runtime/adaptive/agent_design_search/test_experience_port_integration.py",
+    ),
+    # --- AHS-XP-04 (#1794): promotion authority ---
+    (
+        _H_1794,
+        "intergrax/runtime/adaptive/promotion_authority.py",
+        "AHS-XP-04 #1794: new scope-bound PromotionDecision issued by AHI-owned code and re-verified at mutation; "
+        "passed_all_gates is cross-checked against the gate results, a package changed after the decision is "
+        "refused by digest, and a required human decision that is not recorded (or has no approval store) fails "
+        "closed",
+        "tests/unit/runtime/adaptive/test_promotion_authority_decision.py",
+    ),
+    (
+        _H_1794,
+        "intergrax/runtime/adaptive/adaptation_executor.py",
+        "AHS-XP-04 #1794: new decide_promotion port; apply takes the decision (issuing it when absent), verifies it "
+        "against the package, tenant, task class, artifact type and version, requires the expected active "
+        "version, and uses gates_actually_passed instead of the package flag; every added check refuses, none "
+        "relaxes an existing one",
+        "tests/unit/runtime/adaptive/test_promotion_authority_decision.py",
+    ),
+    # --- AHS-XP-05 (#1790): stage-aware evidence ---
+    (
+        _H_1790,
+        "intergrax/runtime/adaptive/profile_promotion.py",
+        "AHS-XP-05 #1790: promotion stages and mandatory evidence items per stage (shadow, canary, production) "
+        "with attested items exposed through attested_evidence_for_stage; the bundle carries security, shadow and "
+        "canary references and a request is refused for every mandatory item of its target stage that is missing "
+        "(the base items stay mandatory)",
+        "tests/unit/runtime/adaptive/test_profile_promotion_evidence_xp05.py",
+    ),
+    (
+        _H_1790,
+        "intergrax/runtime/adaptive/agent_design_search/promotion_evidence.py",
+        "AHS-XP-05 #1790: the mandatory attestation kinds of a stage are taken from the AHI owner's public port "
+        "(attested_evidence_for_stage) instead of a local table; an item with no matching evidence kind is "
+        "reported as unsupported, so a gap is never silently dropped",
+        "tests/unit/runtime/adaptive/test_profile_promotion_evidence_xp05.py",
+    ),
+    # --- AFS-W2-08-P41 (#1808): runtime/execution import hygiene (and the posture rows of earlier PRs) ---
+    (
+        _H_1808,
+        "intergrax/runtime/execution/agent_runtime_context.py",
+        _P41_NOTE + "; the type-ignore on the trace store open is removed",
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/application_environment_context_composition.py",
+        _P41_NOTE,
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/environment_orchestration_materialization.py",
+        _P41_NOTE,
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
+        "ECS-X-POSTURE-HOST #1717, ECS-S5-27-N2 #1734, ECS-X-PRODV-R2 #1751, AFS-W3-23-P2 #1781: the posture of the "
+        "production planner and classifiers is carried through (production_mode property on both planners via "
+        "declared_production_mode, production_mode passed to every classifier built from the spec); "
+        "AFS-W2-08-P41 #1808: function-local imports moved to module level; no other change since the previous row",
+        "tests/unit/applications/test_ecs_x_posture_host_planner.py; "
+        "tests/unit/applications/test_orchestration_wiring.py",
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/runtime.py",
+        _P41_NOTE + "; this is the only change since the AFS-W2-08-P32 row",
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/trace_persistence_models_bridge.py",
+        _P41_NOTE + "; only the return annotation of the COMPAT-X __getattr__ shim changes",
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/nexus/engine/runtime_state.py",
+        _P41_NOTE + "; RuntimeContext is imported under TYPE_CHECKING",
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/agent_runtime_io.py",
+        _P41_NOTE + "; Any annotations narrow to object",
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/host_runtime_config.py",
+        _P41_NOTE + "; Any annotations narrow to object",
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/suspended_operation/agent_governance_reentry_grant.py",
+        _P41_NOTE + "; timezone.utc becomes the equal datetime.UTC",
+        _EV_P41,
+    ),
+    (
+        _H_1808,
+        "intergrax/runtime/execution/worker_qualified_capability_execution_async_adapter.py",
+        _P41_NOTE,
+        _EV_P41,
+    ),
+)
