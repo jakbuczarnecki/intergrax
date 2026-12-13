@@ -13,7 +13,7 @@ Operator answer: "Yes, as recommended".
 
 The question presented the eight decisions of section 7 of
 [II-W0-05_G6_INDEPENDENT_AUDIT.md](II-W0-05_G6_INDEPENDENT_AUDIT.md) (merged at
-`9caa6f9f65d3b971630a696a3166a761a9a3bfb4`) with the recommendations recorded in section 3.
+`9caa6f9f65d3b971630a696a3166a761a9a3bfb4`) with the recommendations recorded in section 3 of this record.
 
 ## 2. Evidence locators
 
@@ -34,6 +34,12 @@ The question presented the eight decisions of section 7 of
 3. F-02: accepted as Q08 steps 10 and 11 evidence: the merge gate C1-C8 at
    `614e876eb42b76ee0b513098110f0797e41f9f15`, the advisory igx-reviewer PASS at that head, merge
    `4538bc9c1573233c7dcffae4f734d9aeaedfeed8` (PR #1765) and the G6 audit.
+
+   Locator of the advisory PASS at `614e876eb42b76ee0b513098110f0797e41f9f15`: the confirming
+   igx-reviewer review of PR #1765 by the orchestrator session (agent `ab41a99ff843b7ba4`) on
+   2026-12-13, result PASS with 3 LOW wording points. No GitHub review was recorded. This is an
+   orchestrator transcript record, not a repo artifact. The last advisory PASS that the G6 audit
+   itself records is at `0100743184`.
 4. The register is updated in a separate change (the change that carries this record).
 5. EXIT-W0 stays incomplete until II-W0-06.
 6. `T-IGX-079-A` is closed.
