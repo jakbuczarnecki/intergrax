@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -34,6 +35,8 @@ from intergrax.runtime.attestation.canonical_json import canonical_json_text
 
 _SCHEMA_META_KEY = "schema_version"
 _UNCERTAIN_WRITE_META_KEY = "durable_write_uncertain"
+_WAL_SWITCH_ATTEMPTS = 100
+_WAL_SWITCH_PAUSE_SECONDS = 0.05
 _SCHEMA_VERSION = "2"
 _LEGACY_SCHEMA_VERSION = "1"
 # Rows written before tenant identity existed (schema 1) carry this marker. A tenant id is never empty, so no tenant
@@ -156,12 +159,24 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
         self._ensure_operational()
         try:
             conn = sqlite3.connect(self._db_path)
-            conn.execute("PRAGMA journal_mode=WAL;")
+            self._enable_wal(conn)
             conn.execute("PRAGMA synchronous=FULL;")
             conn.row_factory = sqlite3.Row
         except sqlite3.Error as exc:
             raise ProviderInvocationPersistenceError(str(exc)) from exc
         return conn
+
+    @staticmethod
+    def _enable_wal(conn: sqlite3.Connection) -> None:
+        """Switch to WAL; the first switch answers BUSY at once while a parallel first start runs."""
+        for attempt in range(_WAL_SWITCH_ATTEMPTS):
+            try:
+                conn.execute("PRAGMA journal_mode=WAL;")
+                return
+            except sqlite3.OperationalError as exc:
+                if "locked" not in str(exc) or attempt == _WAL_SWITCH_ATTEMPTS - 1:
+                    raise
+                time.sleep(_WAL_SWITCH_PAUSE_SECONDS)
 
     def read_owned_connection_durability_pragmas(self) -> tuple[str, int]:
         """Non-authoritative qualification surface: pragmas on an application-owned connection."""
@@ -288,17 +303,32 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
                 f"provider invocation store migration failed:{exc}",
             ) from exc
 
+    def _create_schema_if_absent(self, conn: sqlite3.Connection) -> bool:
+        """Create the v1 schema atomically when no table exists; return True if created."""
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            if self._list_user_tables(conn):
+                conn.rollback()
+                return False
+            self._create_schema_v1(conn)
+            conn.commit()
+        except sqlite3.Error as exc:
+            try:
+                conn.rollback()
+            except sqlite3.Error:
+                pass
+            raise ProviderInvocationPersistenceError(
+                f"provider invocation store schema creation failed:{exc}",
+            ) from exc
+        return True
+
     def _bootstrap_schema(self) -> None:
         with self._managed_connection() as conn:
-            if not self._had_existing_content:
-                tables = self._list_user_tables(conn)
-                if not tables:
-                    self._create_schema_v1(conn)
-                    conn.commit()
-                    return
-                raise ProviderInvocationPersistenceError(
-                    "provider invocation store schema present in new database file",
-                )
+            # Creation is one write transaction, re-checked once the write lock is held:
+            # a parallel first start either created the schema before us (verify it
+            # below) or waits for ours, and a failure leaves no partial schema behind.
+            if self._create_schema_if_absent(conn):
+                return
 
             row = conn.execute("PRAGMA integrity_check;").fetchone()
             if row is None or row[0] != "ok":

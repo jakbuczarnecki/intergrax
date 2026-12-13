@@ -1272,3 +1272,20 @@ def _dummy_context() -> object:
         ),
         tenant_id="tenant-delegated",
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "behavior",
+    ["spoof_provider_request_id", "spoof_provider_operation_id", "spoof_execution_id"],
+)
+async def test_ecs_s5_42_p26_f7_completed_worker_with_mismatching_ids_is_unknown(behavior: str) -> None:
+    provider = create_subprocess_delegated_execution_provider(config=_config())
+    try:
+        outcome = await _provider_execute_outcome(provider, value="x", behavior=behavior)
+        assert outcome.category is DelegatedExecutionOutcomeCategory.PLATFORM_FAILURE
+        assert outcome.failure_code == "OUTCOME_CONTRACT_MISMATCH"
+        assert outcome.provider_outcome is not None
+        assert outcome.provider_outcome.status is ProviderInvocationStatus.UNKNOWN
+    finally:
+        provider.close()

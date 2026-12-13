@@ -267,10 +267,13 @@ class SubprocessDelegatedExecutionProvider[RequestT, ResultT](
                 failure_code="OUTCOME_CONTRACT_MISMATCH",
                 failure_message=_CONTRACT_MISMATCH_MESSAGE,
                 provider_invocation=invocation,
-                provider_outcome=_failed_outcome(
+                # The worker completed: its effects may exist, so the physical
+                # outcome is UNKNOWN, not FAILED (same as a lost response).
+                provider_outcome=ProviderInvocationOutcome(
                     tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
-                    started_at=started_at,
+                    status=ProviderInvocationStatus.UNKNOWN,
+                    completed_at=datetime.now(UTC),
                     error_code="OUTCOME_CONTRACT_MISMATCH",
                     provider_request_id=provider_request_id,
                     provider_operation_id=provider_operation_id,
@@ -286,10 +289,13 @@ class SubprocessDelegatedExecutionProvider[RequestT, ResultT](
                 failure_code="OUTCOME_CONTRACT_MISMATCH",
                 failure_message=_CONTRACT_MISMATCH_MESSAGE,
                 provider_invocation=invocation,
-                provider_outcome=_failed_outcome(
+                # The worker completed: its effects may exist, so the physical
+                # outcome is UNKNOWN, not FAILED (same as a lost response).
+                provider_outcome=ProviderInvocationOutcome(
                     tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
-                    started_at=started_at,
+                    status=ProviderInvocationStatus.UNKNOWN,
+                    completed_at=datetime.now(UTC),
                     error_code="OUTCOME_CONTRACT_MISMATCH",
                     provider_request_id=provider_request_id,
                     provider_operation_id=provider_operation_id,

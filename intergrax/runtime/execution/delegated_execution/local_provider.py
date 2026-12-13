@@ -120,7 +120,7 @@ class LocalDelegatedExecutionProvider[RequestT, ResultT](
                 failure_code="TRANSPORT_TIMEOUT",
                 failure_message=_TRANSPORT_TIMEOUT_MESSAGE,
                 provider_invocation=invocation,
-                provider_outcome=_failed_outcome(
+                provider_outcome=_unknown_outcome(
                     tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
@@ -135,7 +135,7 @@ class LocalDelegatedExecutionProvider[RequestT, ResultT](
                 failure_code="TRANSPORT_IO",
                 failure_message=_TRANSPORT_IO_MESSAGE,
                 provider_invocation=invocation,
-                provider_outcome=_failed_outcome(
+                provider_outcome=_unknown_outcome(
                     tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
@@ -150,7 +150,7 @@ class LocalDelegatedExecutionProvider[RequestT, ResultT](
                 failure_code="PROVIDER_EXECUTION_FAILED",
                 failure_message=_PROVIDER_EXECUTION_FAILED_MESSAGE,
                 provider_invocation=invocation,
-                provider_outcome=_failed_outcome(
+                provider_outcome=_unknown_outcome(
                     tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
@@ -183,7 +183,9 @@ __all__ = [
 ]
 
 
-def _failed_outcome(
+# The delegate has been invoked: its effects may exist, so a timeout or exception
+# is UNKNOWN, never FAILED.
+def _unknown_outcome(
     *,
     tenant_id: str,
     invocation_id: str,
@@ -195,7 +197,7 @@ def _failed_outcome(
     return ProviderInvocationOutcome(
         tenant_id=tenant_id,
         invocation_id=invocation_id,
-        status=ProviderInvocationStatus.FAILED,
+        status=ProviderInvocationStatus.UNKNOWN,
         completed_at=datetime.now(UTC),
         error_code=error_code,
         provider_request_id=provider_request_id,
