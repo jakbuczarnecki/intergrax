@@ -94,10 +94,10 @@ SURFACES: list[dict] = [
                 r"^tests/qualification/governance/(gov_x2/|test_governance_e2e_|test_gov_final_4)",
                 # F4: governance, policy and continuation modules the gates reach only by behaviour (no import of
                 # their path), and (F9) the CI workflow that runs the governance suites.
-                r"^intergrax/(runtime/governance/(local_history_continuity|post_run_governance_binding"
-                r"|production_governance_composition|root_execution_authority_admission|execution_admission_composition)"
-                r"|runtime/policy/(pre_model_policy_evaluation|runtime_policy_engine)"
-                r"|contracts/execution_continuation)\.py$|^\.github/workflows/unit-tests\.yml$",
+                # V2-3: the whole governance and policy trees (every module, not a named subset) and the contract tree
+                # for governance.
+                r"^intergrax/(runtime/(governance|policy)/|contracts/governance/)"
+                r"|^intergrax/contracts/execution_continuation\.py$|^\.github/workflows/unit-tests\.yml$",
             )
         ],
     },
@@ -135,7 +135,10 @@ SURFACES: list[dict] = [
                 # wiring modules and the two LLM resolvers (canonical and facade) that the duplicate census counts.
                 r"^scripts/.*check_dependency_ownership|^agents/[^/]+/search_provider_resolver\.py$"
                 r"|^applications/[^/]+/host/factory\.py$|^intergrax/applications/_shared/[^/]*_wiring\.py$"
-                r"|^intergrax/(runtime/wiring|applications/_shared)/llm_resolver\.py$",
+                r"|^intergrax/(runtime/wiring|applications/_shared)/llm_resolver\.py$"
+                # V2-3: every wiring, composition and registry module of the product roots (the duplicate census counts
+                # these composition and registry mechanisms); test directories inside the roots are not product code.
+                r"|^(intergrax|agents|applications)/(?!.*/tests/)[^\n]*(wiring|composition|registry)[^/]*\.py$",
             )
         ],
     },
@@ -281,6 +284,29 @@ def _norm(src: bytes) -> str | None:
     return ast.dump(tree)
 
 
+DOC_EXT = (".md", ".txt", ".rst")
+READ_ROOTS = ("intergrax", "agents", "applications", "scripts", "tests", ".github", "pyproject.toml")
+_READERS: dict[str, list[str]] = {}
+
+
+def doc_readers(path: str) -> list[str]:
+    """V2-2: the role of a document. A non-empty result means the document is shipped, copied or read by code or a gate
+    (so it is product content); an empty result means that no tracked code or gate names it (record text).
+
+    Shipped: every document under `intergrax/` (the package tree: templates and packaged text). Read: the file stem is
+    named by a tracked code or configuration file (not a document) of the roots at the pinned base. A stem match is
+    deliberately broad (a generic name such as README is matched by every reader of README): when the role cannot be
+    separated from a reader, the document is not record text.
+    """
+    if path.startswith("intergrax/"):
+        return ["shipped: document inside the intergrax package tree (template or packaged text)"]
+    stem = Path(path).stem
+    if stem not in _READERS:
+        out = git("grep", "-F", "-l", "-e", stem, BASE, "--", *READ_ROOTS, ":!*.md", ":!*.txt", ":!*.rst")
+        _READERS[stem] = sorted(ln.split(":", 1)[1] for ln in out.splitlines() if ":" in ln)
+    return [f"read: stem {stem!r} is named by {p}" for p in _READERS[stem][:3]]
+
+
 def change_kind(blobs: Blobs, qrev: str, status: str, old: str, new: str, new_rev: str = BASE) -> str:
     if status == "A":
         return "added"
@@ -289,14 +315,21 @@ def change_kind(blobs: Blobs, qrev: str, status: str, old: str, new: str, new_re
     a, b = blobs.get(qrev, old), blobs.get(new_rev, new)
     if a is None or b is None:
         return "behaviour"
-    if a == b:
-        return "moved" if old != new else "unchanged"
-    if new.endswith((".md", ".txt", ".rst")):
-        return "record_text"
-    if new.endswith(".py"):
+    if a == b and old == new:
+        return "unchanged"
+    if new.endswith(DOC_EXT):
+        # V2-2: by role, not by extension.
+        kind = "document_read" if doc_readers(new) else "record_text"
+    elif new.endswith(".py"):
         na, nb = _norm(a), _norm(b)
-        return "textual" if na is not None and na == nb else "behaviour"
-    return "data"
+        kind = "unchanged" if a == b else "textual" if na is not None and na == nb else "behaviour"
+    else:
+        kind = "unchanged" if a == b else "data"
+    if old != new and kind in ("unchanged", "textual", "record_text", "document_read"):
+        # V2-1: any rename (byte-equal or reformatted, text or document) changes the import or load path: it is `moved`,
+        # never below a byte-equal move. A rename with a behaviour or data change keeps that stronger kind.
+        return "moved"
+    return kind
 
 
 def resolve_refs(text: str, files: set[str], dirs: set[str]) -> tuple[set[str], set[str]]:
@@ -323,7 +356,7 @@ def resolve_refs(text: str, files: set[str], dirs: set[str]) -> tuple[set[str], 
     return out_f, out_d
 
 
-BEHAVIOUR_BEARING = ("added", "behaviour", "data", "deleted", "moved")
+BEHAVIOUR_BEARING = ("added", "behaviour", "data", "deleted", "document_read", "moved")
 WINDOW_OLD, WINDOW_NEW = "4dc76c0ea", "4cc2afcb9"  # the 962-path replay window of B2 (ECS-S2-03 REPLAY_REPIN_WINDOW)
 PATH_REQ = Q + "enterprise_campaign/ECS-S5-36/PATH_REQUALIFICATION.json"
 B2_OUT = HERE / "B2_PATH_CLASSIFICATION.json"
@@ -428,13 +461,14 @@ def second_level(
     }
     by_new = {new: (st, old) for st, old, new in diff}
     kinds: Counter = Counter()
-    examples = []
+    examples, beyond = [], []
     for r in sorted(extra):
         if r in by_new:
             st, old = by_new[r]
             k = change_kind(blobs, qrev, st, old, r)
             if k != "unchanged":
                 kinds[k] += 1
+                beyond.append(f"{st} {k} {r}")
                 if k in BEHAVIOUR_BEARING and len(examples) < 15:
                     examples.append(f"{st} {k} {r}")
     return {
@@ -445,6 +479,7 @@ def second_level(
         "changed_by_kind": dict(sorted(kinds.items())),
         "behaviour_bearing_changed": sum(v for k, v in kinds.items() if k in BEHAVIOUR_BEARING),
         "examples": examples,
+        "changed_beyond_set": beyond,
         "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by "
         "path from data, and imports deeper than one level are not resolved",
     }
@@ -519,6 +554,7 @@ def b2_classify(blobs: Blobs, files: set[str], closures: dict[str, list]) -> dic
                 else f"change kind {kind}; no surface path set contains it, and the path sets under-approximate (F4), so no exclusion is proven"
             )
         r = state.get(new, {})
+        extra = {"document_readers": doc_readers(new)} if new.endswith(DOC_EXT) and st not in ("A", "D") else {}
         rows.append(
             {
                 "path": new,
@@ -529,6 +565,7 @@ def b2_classify(blobs: Blobs, files: set[str], closures: dict[str, list]) -> dic
                 "class": cls,
                 "basis": basis,
                 "evidence_state": r.get("state", "NOT_IN_PATH_REQUALIFICATION"),
+                **extra,
             }
         )
     rows.sort(key=lambda r: r["path"])
@@ -543,7 +580,9 @@ def b2_classify(blobs: Blobs, files: set[str], closures: dict[str, list]) -> dic
             "source": PATH_REQ.split("/")[-2]
             + "/PATH_REQUALIFICATION.json (rows) and ECS-S2-03/REPLAY_REPIN_WINDOW.json",
         },
-        "rule": "textual or record_text change: NO_PRODUCT_DELTA; added, deleted, moved, behaviour or data change: FULL_REQUAL_REQUIRED. "
+        "rule": "textual change (AST equal after docstring removal, no rename) or record_text change (a document that no shipped, copied "
+        "or read role covers, see document_readers): NO_PRODUCT_DELTA; added, deleted, moved (any rename, byte-equal or reformatted), "
+        "behaviour, data or document_read (a document under intergrax/ or named by tracked code or a gate) change: FULL_REQUAL_REQUIRED. "
         "No row is TARGETED_REPLAY: no surface has a TARGETED_REPLAY class at this base, and a path is not lowered for cost. "
         "evidence_state is carried from ECS-S5-36 PATH_REQUALIFICATION.json and does not change the class.",
         "state": "CLASSIFIED; replay and evidence still OPEN (this file does not close B2)",
@@ -569,6 +608,7 @@ def build(only: list[str] | None = None, judge_override: dict | None = None, b2_
         judge[sid] = {**judge.get(sid, {}), **over}
     closures: dict[str, list] = {}
     rows = []
+    bound_paths: set[str] = set()
     for spec in SURFACES:
         if only and spec["id"] not in only:
             continue
@@ -635,6 +675,7 @@ def build(only: list[str] | None = None, judge_override: dict | None = None, b2_
             )
             for c in changed:
                 merged.setdefault(c[0], c)
+                bound_paths |= {c[0], c[3]}
             spec.setdefault("_sets", []).append((sorted(pf), sorted(pd)))
             spec.setdefault("_anchors", []).append(anchor_re)
             spec.setdefault("_diff0", diff if "_diff0" not in spec else spec["_diff0"])
@@ -697,6 +738,19 @@ def build(only: list[str] | None = None, judge_override: dict | None = None, b2_
         for k in ("_sets", "_commits", "_gate", "_anchors", "_diff0", "_qrev0"):
             spec.pop(k, None)
     blockers = {k: dict(v) for k, v in jdoc.get("blockers", {}).items()}
+    unbound: list[dict] = []
+    if only is None:
+        # V2-6: every changed workflow or repository-management file of any part's diff that no surface binds is listed with a reason.
+        why = jdoc.get("unbound_changes", {})
+        names = {
+            new
+            for diff, _log in qcache.values()
+            for _st, old, new in diff
+            if (new.startswith(".github/") or new.endswith("CODEOWNERS"))
+            and new not in bound_paths
+            and old not in bound_paths
+        }
+        unbound = [{"path": n, "reason": why.get(n)} for n in sorted(names)]
     if only is None:
         b2 = b2_classify(blobs, files, closures)
         if b2_out is not None:
@@ -712,6 +766,7 @@ def build(only: list[str] | None = None, judge_override: dict | None = None, b2_
         "ebh_counting": "EBH-5/6/7 is one surface (one CAMPAIGN_C_LAYER_IDS entry, one row) with three parts.",
         "class_counts": dict(sorted(Counter(r.get("class", "UNKNOWN") for r in rows).items())),
         "blockers": blockers if only is None else {},
+        "unbound_changes": unbound,
         "rows": rows,
     }
 
@@ -783,6 +838,9 @@ def problems(doc: dict, partial: bool = False) -> list[str]:
             if p.get("qualified_revision_type") != "commit" or not p.get("ancestor_of_base"):
                 errs.append(f"{sid}: part {p.get('part')} revision is not a commit ancestor of the base")
     if not partial:
+        for u in doc.get("unbound_changes", []):
+            if not u.get("reason"):
+                errs.append(f"unbound change {u.get('path')} (no surface binds it) has no stated reason")
         bl = doc.get("blockers", {})
         for k in ("B1", "B2", "B6"):
             b = bl.get(k)
@@ -816,6 +874,51 @@ def problems(doc: dict, partial: bool = False) -> list[str]:
 BLOCKER_STATES = ("OPEN", "CLASSIFIED_REPLAY_OPEN", "NOT_REPAIRABLE_IN_THIS_SCOPE")
 
 
+def diff_keys(fresh: object, disk: object, prefix: str = "", limit: int = 30) -> list[str]:
+    """V2-7: dotted paths of the differing values (rows are keyed by surface, B2 rows by path)."""
+    out: list[str] = []
+
+    def walk(a: object, b: object, at: str) -> None:
+        if len(out) >= limit or a == b:
+            return
+        if isinstance(a, dict) and isinstance(b, dict):
+            for k in sorted(set(a) | set(b)):
+                if k not in a or k not in b:
+                    out.append(f"{at}{k} ({'missing on disk' if k not in b else 'missing in recomputation'})")
+                else:
+                    walk(a[k], b[k], f"{at}{k}.")
+        elif isinstance(a, list) and isinstance(b, list):
+            key = (
+                "surface"
+                if a and isinstance(a[0], dict) and "surface" in a[0]
+                else "path"
+                if a and isinstance(a[0], dict) and "path" in a[0]
+                else None
+            )
+            if key and all(isinstance(x, dict) and key in x for x in a + b):
+                ma, mb = {x[key]: x for x in a}, {x[key]: x for x in b}
+                for k in sorted(set(ma) | set(mb)):
+                    if k not in ma or k not in mb:
+                        out.append(f"{at}[{k}] ({'missing on disk' if k not in mb else 'missing in recomputation'})")
+                    else:
+                        walk(ma[k], mb[k], f"{at}[{k}].")
+            else:
+                sym = sorted({str(x)[:70] for x in a} ^ {str(x)[:70] for x in b})[:3]
+                out.append(f"{at.rstrip('.')} (list differs: {len(a)} recomputed, {len(b)} on disk; for example {sym})")
+        else:
+            out.append(f"{at.rstrip('.')} (recomputed {str(a)[:60]!r}, on disk {str(b)[:60]!r})")
+
+    walk(fresh, disk, prefix)
+    return out
+
+
+def check_message(doc: dict, on_disk: dict, b2: dict, b2_disk: dict) -> str:
+    lines = ["CHECK FAILED: committed file differs from recomputation. Differing values:"]
+    lines += [f"  {OUT.name}: {k}" for k in diff_keys(doc, on_disk)]
+    lines += [f"  {B2_OUT.name}: {k}" for k in diff_keys(b2, b2_disk)]
+    return "\n".join(lines)
+
+
 def main(argv: list[str]) -> int:
     b2: dict = {}
     doc = build(b2_out=b2)
@@ -827,10 +930,7 @@ def main(argv: list[str]) -> int:
         on_disk = json.loads(OUT.read_text(encoding="utf-8"))
         b2_disk = json.loads(B2_OUT.read_text(encoding="utf-8"))
         if on_disk != doc or b2_disk != b2:
-            bad = [r["surface"] for r, d in zip(doc["rows"], on_disk.get("rows", [])) if r != d] or ["structure"]
-            if b2_disk != b2:
-                bad.append(B2_OUT.name)
-            print("CHECK FAILED: committed file differs from recomputation:", ", ".join(bad), file=sys.stderr)
+            print(check_message(doc, on_disk, b2, b2_disk), file=sys.stderr)
             return 1
     else:
         print(__doc__)
