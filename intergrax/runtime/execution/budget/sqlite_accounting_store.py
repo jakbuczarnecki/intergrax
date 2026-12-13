@@ -38,6 +38,8 @@ BEGIN SELECT RAISE(ABORT, 'aggregate accounting events are append-only'); END;
 class SqliteAccountingEventLog:
     """``AccountingEventLog`` in a single SQLite file; appends are committed immediately."""
 
+    is_durable = True
+
     def __init__(self, db_path: Path) -> None:
         self._db_path = Path(db_path)
         self._connection: sqlite3.Connection | None = None

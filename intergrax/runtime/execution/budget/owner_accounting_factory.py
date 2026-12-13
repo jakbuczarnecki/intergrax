@@ -11,12 +11,14 @@ its cost is not measurable and admission blocks. No price is invented here.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from intergrax.runtime.execution.budget.aggregate_accounting import (
     AccountingEventLog,
+    AggregateAccountingError,
     ExecutionAggregateAccounting,
     ExecutionUsageRecords,
     InMemoryAccountingEventLog,
@@ -35,9 +37,26 @@ PRODUCT_PRICE_TABLE_PATH = Path(__file__).resolve().parents[4] / "configs" / "pr
 # Pin of the product table; changes only together with a reviewed update of the table's prices.
 PRODUCT_PRICE_TABLE_DIGEST = "7394ca2d3e1557f80c111c268e8dca5406fed4b9c35f8ad3a3593464336a3f79"
 
+_LOG = logging.getLogger(__name__)
+
+DURABLE_ACCOUNTING_STORE_REQUIRED_MSG = (
+    "durable aggregate accounting store required in production mode: set "
+    "INTERGRAX_AGGREGATE_ACCOUNTING_DB to a SQLite file path or inject an owner over a durable store"
+)
+
 ENV_ACCOUNTING_DB = "INTERGRAX_AGGREGATE_ACCOUNTING_DB"
 ENV_PRICE_TABLE = "INTERGRAX_PRICE_TABLE"
 ENV_PRICE_TABLE_DIGEST = "INTERGRAX_PRICE_TABLE_DIGEST"
+
+
+class DurableAccountingStoreRequired(AggregateAccountingError):
+    """Production mode has no durable aggregate accounting store; nothing was composed."""
+
+
+def ensure_owner_accounting_durable(owner: ExecutionAggregateAccounting, *, production_mode: bool) -> None:
+    """Refuse a volatile owner in production mode (durability is declared by its store)."""
+    if production_mode and not owner.is_durable:
+        raise DurableAccountingStoreRequired(DURABLE_ACCOUNTING_STORE_REQUIRED_MSG)
 
 
 def build_owner_accounting(
@@ -64,10 +83,23 @@ def build_owner_accounting_from_environment(
     *,
     execution_usage_logs: Sequence[RunModelUsageLog] = (),
     environ: Mapping[str, str] | None = None,
+    production_mode: bool = True,
 ) -> ExecutionAggregateAccounting:
-    """Production default: the configured durable store and price table, fail closed when unset."""
+    """Owner over the configured durable store and price table.
+
+    With ``production_mode`` (the default) an unset ``INTERGRAX_AGGREGATE_ACCOUNTING_DB`` raises
+    ``DurableAccountingStoreRequired``; no in-memory fallback exists. With ``production_mode=False`` an
+    unset store yields an explicit in-memory store (records are lost on restart) and one warning is logged.
+    """
     env = os.environ if environ is None else environ
     db = env.get(ENV_ACCOUNTING_DB, "").strip()
+    if not db:
+        if production_mode:
+            raise DurableAccountingStoreRequired(DURABLE_ACCOUNTING_STORE_REQUIRED_MSG)
+        _LOG.warning(
+            "INTERGRAX_AGGREGATE_ACCOUNTING_DB is unset: aggregate accounting is in-memory and "
+            "its records are lost on restart (non-production only)"
+        )
     table = env.get(ENV_PRICE_TABLE, "").strip()
     pin = env.get(ENV_PRICE_TABLE_DIGEST, "").strip()
     if table:

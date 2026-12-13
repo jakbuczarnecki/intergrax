@@ -105,6 +105,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
 )
 from intergrax.runtime.execution.budget.owner_accounting_factory import (
     build_owner_accounting_from_environment,
+    ensure_owner_accounting_durable,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -376,6 +377,7 @@ class AgentDesignSearchController:
         accounting: AdasAccountingSettings | None = None,
         publication: AdasPublicationSettings | None = None,
         owner_accounting: ExecutionAggregateAccounting | None = None,
+        production_mode: bool = True,
     ) -> None:
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
@@ -397,12 +399,16 @@ class AgentDesignSearchController:
         self._economics = economics
         # The Execution-owned aggregate accounting is the default source (AHS-XP-02); the SQLite
         # accounting is only an injected cache of owner records. Without an injected owner, the
-        # owner is composed from the environment: durable store and price table when configured,
-        # else an in-memory store with an empty (every model unpriced) price source.
+        # owner is composed from the environment (durable store and price table). ``production_mode``
+        # (default True, the safe mode) refuses a missing durable store and a volatile injected owner;
+        # ``production_mode=False`` allows an in-memory store explicitly, with one warning.
         self._accounting = accounting
-        self._owner_default = OwnerAggregateAccountingAdapter(
-            owner_accounting if owner_accounting is not None else build_owner_accounting_from_environment()
-        )
+        if owner_accounting is not None:
+            ensure_owner_accounting_durable(owner_accounting, production_mode=production_mode)
+            owner = owner_accounting
+        else:
+            owner = build_owner_accounting_from_environment(production_mode=production_mode)
+        self._owner_default = OwnerAggregateAccountingAdapter(owner)
         if publication is not None and type(publication) is not AdasPublicationSettings:
             raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
         self._publication = publication
