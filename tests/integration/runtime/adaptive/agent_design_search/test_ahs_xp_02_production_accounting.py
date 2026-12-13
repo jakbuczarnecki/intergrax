@@ -28,7 +28,10 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
     ModelUsage,
 )
 from intergrax.runtime.execution.budget.owner_accounting_factory import build_owner_accounting
-from intergrax.runtime.task.root_execution_port import CanonicalRootExecutionPort
+from intergrax.runtime.task.root_execution_port import (
+    create_production_root_execution_port,
+    register_production_runner_factory,
+)
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import TaskExecutionMetrics, TaskIsolationSummary, TaskResultSummary
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
@@ -47,6 +50,27 @@ from tests.unit.runtime.adaptive.agent_design_search.test_search_controller impo
 pytestmark = pytest.mark.integration
 
 _PRICE_TABLE = Path(__file__).resolve().parents[4] / "fixtures" / "ahs_xp_02" / "example_price_table.json"
+
+
+class _AppliedRunner(UnifiedTaskRunner):
+    def __init__(self, host: object, configuration: dict) -> None:  # type: ignore[type-arg]
+        super().__init__(host)  # type: ignore[arg-type]
+        self.applied_configuration = dict(configuration)
+
+
+class _Factory:
+    supported_configuration_fields = frozenset({"merge_strategy", "max_parallel_nodes"})
+
+    def __init__(self, host: object) -> None:
+        self._host = host
+
+    def __call__(self, _budget: object, configuration: dict) -> _AppliedRunner:  # type: ignore[type-arg]
+        return _AppliedRunner(self._host, configuration)
+
+
+def _port(host: object):  # noqa: ANN202
+    factory = register_production_runner_factory(_Factory(host))
+    return create_production_root_execution_port(factory)  # type: ignore[arg-type]
 
 
 class _UsageHost:
@@ -103,7 +127,7 @@ def _search(
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
         admission_context=lab_admission(),
         production_execution=AdasProductionExecution(
-            CanonicalRootExecutionPort(lambda _budget: UnifiedTaskRunner(host)),  # type: ignore[arg-type]
+            _port(host),
             agent_id="agent-1",
             user_id="user-1",
         ),
