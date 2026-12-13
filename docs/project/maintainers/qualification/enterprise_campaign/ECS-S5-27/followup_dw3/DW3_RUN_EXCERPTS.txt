@@ -1,0 +1,42 @@
+### n1_green
+SKIPPED [6] tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py:229: optional extra llm-anthropic
+SKIPPED [5] tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py:479: optional extra llm-langchain-ollama
+SKIPPED [2] tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py:707: optional extra llm-langchain-ollama
+126 passed, 13 skipped in 22.18s
+### task2
+SKIPPED [6] tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:139: could not import 'google.genai': No module named 'google.genai'
+SKIPPED [6] tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:155: could not import 'langchain_core': No module named 'langchain_core'
+SKIPPED [1] tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:304: could not import 'google.genai': No module named 'google.genai'
+46 passed, 13 skipped in 8.00s
+### a4042_red
+E           AssertionError: assert 'en' == 'de'
+FAILED tests/unit/globals/test_global_settings_env_override.py::test_global_settings_env_vars_override_neutral_defaults
+1 failed in 1.00s
+### a2049_red
+tests/qualification/trace_x/test_trace_x_p6_restart_resume_directory_prefix.py:34: AssertionError: assert <RestartResumePathClass.A_CANONICAL_RESUME: 'A'> is <Restart
+FAILED tests/qualification/trace_x/test_trace_x_p6_restart_resume_directory_prefix.py::test_txp6_filename_family_prefix_requires_inventory_for_canonical_resume
+1 failed, 2 passed in 5.68s
+### p3b_noextras
+SKIPPED [6] tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:139: could not import 'google.genai': No module named 'google.genai'
+SKIPPED [6] tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:155: could not import 'langchain_core': No module named 'langchain_core'
+SKIPPED [1] tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:304: could not import 'google.genai': No module named 'google.genai'
+25 passed, 13 skipped in 5.06s
+### a2031
+27 passed in 13.23s
+### a2031_single
+1 passed in 3.51s
+### skillx
+178 passed, 1 warning in 20.77s
+### w4
+411 passed, 1 warning in 56.81s
+### hrn (27 files, host_01 excluded)
+2 failed, 248 passed in 533.04s (0:08:53)
+### hrn failure diagnosis
+2 failed, 4 passed in 120.90s (0:02:00)
+E     1 failed, 41 passed in 30.20s
+E     E   ModuleNotFoundError: No module named 'celery'
+E     E   intergrax.rag.embedding.contracts.runtime_binding.EmbeddingProviderConfigurationError: INTERGRAX_EMBEDDING_PROVIDER is unset and no embedding provider was selected
+FAILED tests/qualification/plug_03/test_plug_03_qualification_batch.py::test_plug_03_full_qualification_evidence_batch
+FAILED tests/qualification/session_01/test_session_01_qualification_batch.py::test_session_01_full_qualification_batch
+### host_01 collection
+ModuleNotFoundError: No module named 'fastmcp' (tests/qualification/host_01/test_host_01_gates.py, collection error, exit 2)
