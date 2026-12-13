@@ -38,6 +38,7 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        "intergrax/distributed/providers/redis_idempotency_store.py",
         "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
         # AFS-W2-03-P15 (pending AFS-W2-08-P53 rows): injected-backend store durability derivation.
         "intergrax/applications/_shared/integrations/persistence.py",

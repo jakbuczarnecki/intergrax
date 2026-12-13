@@ -5,7 +5,7 @@ Base: `development` at 4cc2afcb9 (AFS-W3-18 and AFS-W3-19 merged). First run at 
 
 ## Run
 
-Latest run: see "Sixth revision", paragraph "Run"; the counts in this paragraph and in earlier revisions are history. Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
+Latest run: see "Tenth revision (AFS-W2-09-R2)"; the counts in this paragraph and in earlier revisions are history. Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
 
 ## Scenario results
 
@@ -177,3 +177,123 @@ Shipped presets. The product preset (`build_product_defaults`) requested `REQUIR
 Matrix. NT-13 is ACTIVE with four mapped files (the three earlier ones and `test_nt13_unconsumed_profile_values_refused.py`); `test_pt_t01_matrix_registry.py` now expects 17 ACTIVE and 1 CONDITIONAL row. `known_red_register.v1.json` is not edited. The `_NO_PRODUCTION_CALLER` pins in `test_nt13_not_projected_values_have_a_consumer.py` stay: they still describe the product truth that justifies the refusal.
 
 Correction after CI (ninth revision). The first admission refused every value other than `DISABLED`. That also refused `NON_DURABLE_TEST`, the value `lab_defaults()` carries, so every strict composition built from the lab profile (scenario runtime, harness application, strict host tests) raised the error: 34 tests in `test_diag_foundation_5_destructive_proof.py`, `test_scenario_runtime_*`, `test_security_plugin_adoption_wiring.py` and others. `NON_DURABLE_TEST` declares that no durability is claimed, so it asks for nothing and stays valid. Only `REQUIRED` is refused. The admission was narrowed to the claim it refuses, not special-cased per caller; a test pins that `NON_DURABLE_TEST` stays valid and that `REQUIRED` is refused.
+
+## Tenth revision (AFS-W2-09-R2, campaign B re-run at 815e711ae)
+
+Pinned SHA: `development` at `815e711aea7036ae20a4b8f3a034123c11c0c4a7` (PR 1727 merged). Nothing earlier in this record was taken as settled: every row was re-run and its mapping re-read. The only product file read for repair was `hook_runtime_guard.py`; no product file changed. Test-side changes: one added node for NT-10 and one added hook test (below).
+
+### Run
+
+Run 1 (`uv run --extra dev-ci --extra llm-langchain-ollama pytest <50 files and nodes> -o addopts=""`, one shell, no xdist): exit 0, 343 passed, 0 failed, 0 skipped, 0 deselected (junit). It holds every mapped file and node of the matrix, the NT-08 file, the matrix registry, the two emitter-gate files, the discovery file and the CI hook tenant file.
+
+Run 2 (same extras): `test_pt_t01_tracked_negatives.py` and `test_hook_violation_event_tenant.py`: 55 passed, 1 failed. The failure was the new hook test, written with a wrong attribute (`event.kind`, the field is `event_kind`); fixed and re-run (3 passed, below). The tracked-negatives file (the PT-T01 gate that re-runs every mapped node in a subprocess and rejects skips, deselection, xfail and xpass): all passed, exit 0.
+
+Run 3 (after the two test-side changes): hook tenant file, `test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key` and the matrix registry. See the result lines at the end of this section.
+
+| NT | Decisive tests (pytest ids in the registry) | Result at 815e711ae | Passed nodes in run 1 |
+|---|---|---|---|
+| NT-01 | `test_fc1_host_task_routing_posture.py` | PASS | 4 |
+| NT-02 | `test_fc1_harness_strict_persistence_wiring.py::test_tier2_build_context_takes_posture_from_the_host`, `::test_strict_tier2_context_without_host_admission_configuration_fails_closed` | PASS | 2 |
+| NT-03 | `test_fc3_inbound_verifier_fail_closed.py` | PASS | 12 |
+| NT-04a | `test_strict_production_serving_execution_tenant_authority.py` | PASS | 3 |
+| NT-04b | `test_nt_ten_10_3_default_tenant_detector.py` | PASS | 4 |
+| NT-05 | `test_fc1_harness_strict_persistence_wiring.py` (three named nodes) | PASS | 4 |
+| NT-06 | `test_a4007_caller_import_refusal.py`, `test_a4007_migration_gate_allowlist.py` | PASS | 16 |
+| NT-07 | `test_trace_x_p6_nt07_new_file_not_self_inventoried.py`, `test_trace_x_p6_closed_world_gates.py` | PASS | 19 |
+| NT-08 | `test_wd_changed_since_default_deny.py` | PASS (CONDITIONAL, PT-WD owns) | 19 |
+| NT-09 | `test_decision_finalization_persistence.py`, `test_wf_decision_finalization_strict.py` | PASS | 14 |
+| NT-10 | `test_tools_side_effect_safety.py` and, added here, `test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key` | PASS | 37 + 1 |
+| NT-11 | `test_legacy_runtime_document_tenant_scope.py`, `test_wf_campaign_b_tenant_bridge.py` | PASS | 9 |
+| NT-12 | four named nodes in `test_wb_llm_resolver_delegation.py` and `test_wb_llm_resolver_canonical.py` | PASS | 4 |
+| NT-13 | `test_wb_profile_projection.py`, `test_wb_profile_projection_registry.py`, `test_nt13_not_projected_values_have_a_consumer.py`, `test_nt13_unconsumed_profile_values_refused.py` | PASS (limited, see below) | 30 |
+| NT-14 | `test_nt14_step_metadata_cannot_widen_rag_scope.py`, `test_rag_source_scope_seal.py` | PASS | 45 |
+| NT-15 | `test_wf_experiment_store_tenant.py`, `test_harness_auth.py::test_sec_r1_idp_only_dependency_fail_closed`, two nodes of `test_wf_debug_tenant_authority.py` | PASS | 4 |
+| NT-15e | `test_afs_w3_18_provider_invocation_tenant.py` | PASS | 16 |
+| NT-16 | `test_xd06_provider_boundary.py::...another_tenant_scope` and the 10 EBH7 equivalent nodes | PASS | 11 |
+
+The counts in the last column come from the junit of run 1 (a node counts once per registry row; two rows sharing one file count it for each). Result column rule: PASS only when every named node ran and passed with 0 skipped; this holds for all 18 rows (17 ACTIVE and the CONDITIONAL NT-08). The CI-run gate for the hook tenant (`test_hook_violation_event_tenant.py`) and the emitter gate files are in run 1 and passed.
+
+### Mapping check (does the test assert the node's claim)
+
+- NT-10 (finding X-TLX, tool ledger): finding. `test_tools_side_effect_safety.py` proves exactly-once, replay and uncertainty, but contains no test that two tenants using one idempotency key stay independent; its tenant ids are fixtures. The registry now also names `test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key` (two tenants claim the same key and each acquires fence 1); that node passes. Limit stated in the tenth revision, superseded by the eleventh: that node covers `InMemoryIdempotencyStore` only; the SQLite and Redis stores are covered by the added file described under "Eleventh revision". Running that file alone, three other tests in it (`test_a2`, `test_a3`, `test_a4`) fail with `active execution governance identity required`; they are not mapped, not changed here, and are reported as an unrelated pre-existing defect.
+- NT-01 (A4-044), NT-03 (A4-026) and NT-08 (A6-007): the mapped tests assert the claims of those findings (host task routing posture and its production-state refusal; inbound verifier fail-closed; `changed_since` default-deny). None of them carries a tenant-isolation assertion. They pass as the finding-level proof the campaign row names; they are not evidence of tenant isolation, and this record does not claim more for them. NT-08 stays CONDITIONAL (PT-WD owns).
+- The other rows were re-read against their claim and stand as described in the table above and in the earlier revisions (NT-02 and NT-05 strict refusals, NT-04b detector, NT-12, NT-14, NT-15, NT-15e, NT-16 as limited in the fourth revision).
+
+### NT-13 (what is refused, what is only carried)
+
+`unconsumed_profile_value_admission.py` refuses exactly three values on a fail-closed composition (`wiring_fails_closed`: PRODUCT profile or STRICT mode), each with `UnconsumedProfileValueError` naming the field: `ReliabilityProfile.delegated_invocation_correlation_durability` when it is `REQUIRED` (`NON_DURABLE_TEST` and `DISABLED` ask for nothing and stay valid), `CostProfile.tenant_fairness_quotas_enabled` when `True`, and `AdaptiveProfile.business_outcome_webhook` when present and enabled. For these three the claim is: refused, not supported. In the laboratory posture they are still accepted and still have no production consumer. For every other Tier-3-only value the campaign claim is the earlier one: a named module reads it (AST `Load`) and a production module imports it, with behavioural evidence only for the values listed in "NT-13 enforcement evidence"; the projection tests (30 nodes) passed. The claim is no stronger than that: it does not show that every read value changes behaviour at a running host.
+
+### Hook events (platform.hook.*)
+
+`_emit_hook_violation` passes `tenant_id=ctx.subject.tenant_id`. Proven by test in a tenant-bound run: `test_hook_violation_in_a_tenant_bound_run_carries_the_runtime_state_tenant` (added here) builds the subject with the product builder `subject_from_runtime_state` from a runtime state holding `tenant_id="tenant-a"`, fires a blocking hook, and asserts the single stored event kind `platform.hook.hook_blocked` carries `tenant-a`, tenant `""` returns nothing and `tenant-b` returns nothing. The earlier tests cover the explicit subject (`tenant-a` stored, `""` and another tenant empty) and the tenantless contract: a context without a subject tenant yields a tenantless event. Product call sites that build the hook subject (`tool_hooks.py`, `llm_hooks.py`, `context_manager.py`, `uaep_executor.py`, `nexus_lifecycle_hooks.py`, `middleware_context_builders.py`) were read: each takes the tenant from the task, request or runtime state; `llm_hooks.py` leaves it `None` when the caller gives none. Nothing in this revision shows a `platform.hook.*` event persisted under `""` for a tenant-bound run.
+
+### Negative test (mutation, reverted)
+
+Mutation: delete the line `tenant_id=ctx.subject.tenant_id,` from `intergrax/runtime/middleware/hook_runtime_guard.py` (local only, restored afterwards; the file has no diff in this PR).
+
+- Gate script `python -m scripts.maintenance.check_runtime_event_tenant_propagation`: exit 1, `intergrax/runtime/middleware/hook_runtime_guard.py:105: call to build_platform_signal_event() does not pass tenant_id= (lost through a factory)`.
+- `test_hook_violation_event_tenant.py`: 2 failed (`test_hook_violation_event_is_stored_under_the_hook_context_tenant`, and the new tenant-bound test: `assert [] == ['platform.hook.hook_blocked']`, the row is no longer found under `tenant-a`), 1 passed (the tenantless case, which is correct).
+- `test_check_runtime_event_tenant_propagation.py` and `test_t01_runtime_event_tenant_propagation_emitters.py`: 2 failed (`test_configured_emitter_paths_exist_and_main_exits_zero`, `test_live_emitters_pass_the_gate`), 16 passed. The seeded negative `test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported` stays green by design: it proves the gate reports a seeded emitter without a tenant; the live-tree tests are the ones that turn red when product propagation is removed.
+
+### Result
+
+Acceptance: NT-01..NT-16 PASS (rows NT-01, 02, 03, 04a, 04b, 05..07, 09..14, 15, 15e, 16 and the CONDITIONAL NT-08), and the emitter negative test fails (the live gate) when propagation is missing. No row is left not PASS and no product defect was found, so no product repair was made. Limits stated above stand (NT-01, NT-03, NT-08 carry no tenant assertion; NT-10 tenant independence shown for the in-memory store; NT-13 limited to refused-not-supported for three values).
+
+## Eleventh revision (AFS-W2-09-R2, after the review of PR 1813)
+
+The 815e711ae run above is history. This revision adds durable-store proof for NT-10 and re-runs the whole campaign set on the merged tree.
+
+### NT-10 on the durable stores (product defect found and fixed)
+
+New file `tests/unit/runtime/tools/test_nt10_idempotency_store_tenant_isolation.py` (mapped to NT-10), 7 tests:
+- SQLite, real temporary file, reopened: two tenants claim one key; tenant A completes; tenant B stays `STARTED`, cannot read A's result, a third tenant sees nothing; B completes with another result; after reopening each tenant replays its own result (1 and 2) and the third tenant still sees nothing. Passed against the unchanged store (the primary key is `(tenant_id, key)`, every statement filters on both).
+- Redis, no live service (recording fake client): the ledger key for two pairs must differ, and both claims must be acquired, for pairs whose tenant id or key contains the separator. Further tests pin that tenant `a` with key `x:run:1:exec:2` still yields `idempotency:a:x:run:1:exec:2`, and that tenants `a:b` and `a%3Ab` (and `a%` and `a%25`) do not collide.
+
+RED before the fix: 3 of the 5 collision pairs failed: tenant `a:b` with key `c` and tenant `a` with key `b:c` both built `idempotency:a:b:c` (likewise `t`/`:x` against `t:`/`x`). Product defect at `intergrax/distributed/providers/redis_idempotency_store.py:323-324` (`_ledger_key`, `f"idempotency:{tenant_id}:{key}"`): a tenant could claim, complete or replay another tenant's ledger record if tenant id or key contained `:`. It is confined to the store. Fix (narrowed after review): only the tenant part is escaped (`%` as `%25`, then `:` as `%3A`); the key part stays verbatim. The first `:` after the prefix then always ends the tenant part, so the mapping is injective, and every record whose tenant id has no `:` or `%` keeps its historical Redis key, whatever the idempotency key contains (keys such as `...:run:...:exec:...`, built for example at `governed_execution_governance_evidence.py:262`, are unchanged). An earlier version also escaped the key part; that would have moved the key of every such record and is withdrawn. GREEN after: the 7 tests pass. The file also had six ruff findings (an unused import and `Optional` annotations) that the pre-commit gate required to fix; they were fixed mechanically with no behaviour change. `intergrax/distributed/providers/redis_idempotency_store.py` is registered in `KNOWN_PENDING_RP4_UNROWED_PATHS` (the only freshness entry added). Limit: a real Redis was not run (the existing integration test needs a live service); the proof is the key construction plus a fake client.
+
+### Merged tree run
+
+Merged `origin/development` at `65338a36bdff5943dd4535dfab10ea2a8efa6eb0` (contains PRs 1808, 1809, 1811) into the branch by a plain merge (merge commit `2bdbdf603`). Run, one shell, `--extra dev-ci --extra llm-langchain-ollama`, 55 files and nodes (campaign set, matrix registry, tracked negatives, emitter files, hook tenant file, replay-X freshness, compat-X persisted gates): 443 passed, 6 failed, 0 skipped, 0 deselected.
+
+| NT | Result at the merged tree | Nodes run / failed |
+|---|---|---|
+| NT-01 | PASS | 4 / 0 |
+| NT-02 | PASS | 2 / 0 |
+| NT-03 | PASS | 12 / 0 |
+| NT-04a | PASS | 3 / 0 |
+| NT-04b | PASS | 4 / 0 |
+| NT-05 | PASS | 4 / 0 |
+| NT-06 | PASS | 16 / 0 |
+| NT-07 | PASS | 19 / 0 |
+| NT-08 | PASS (CONDITIONAL, PT-WD owns) | 19 / 0 |
+| NT-09 | NOT PASS | 14 / 1 |
+| NT-10 | PASS (in-memory, SQLite, Redis key construction) | 45 / 0 |
+| NT-11 | PASS | 9 / 0 |
+| NT-12 | PASS | 4 / 0 |
+| NT-13 | PASS (limited as in the tenth revision) | 30 / 0 |
+| NT-14 | PASS | 45 / 0 |
+| NT-15 | PASS | 4 / 0 |
+| NT-15e | PASS | 16 / 0 |
+| NT-16 | PASS | 11 / 0 |
+
+NT-09 NOT PASS: `test_wf_decision_finalization_strict.py::test_strict_harness_binds_sqlite_store_next_to_checkpoints` fails with `AttributeError: 'RuntimeEventGovernanceEvidencePersistence' object has no attribute 'list_positioned_for_run'`, raised in `intergrax/runtime/security/security_audit_trail.py:394` (`_iter_stream`) through `ValidatingEvidencePersistencePort.list_positioned_for_run`: the audit trail is handed the governance-evidence persistence object where a positioned-read event store is required. The same test fails identically on a clean worktree of `development` at 65338a36b (checked in a separate worktree), so the merged PRs, not this change, introduced it. It is in strict harness audit-trail wiring, not tenant propagation and not the idempotency store, so it is not repaired here. The tracked-negatives gate row for that file fails with it. No claim of NT-09 PASS is made until that wiring is repaired.
+
+The five other failures are the same on clean `development` at 65338a36b: `test_roadmap_replay_x_row_head_freshness.py::test_real_ledger_matches_the_exact_known_set` (stale row heads for ten runtime files and unrowed paths of other items; only the one entry for the file changed here was added) and three compat-X persisted gates (`test_cx_r2_p0_closed_world_inventory_gate`, `..._mechanical_discovery_closed_world_counts`, `..._adversarial_l_redis_classified_passes`: 12 `sqlite_trusted_experience_store.py` items of another change). The compat-X gates also fail on `development` without the Redis key change, so it is not their cause.
+
+### Emitter mutation on the merged tree
+
+Same mutation (delete `tenant_id=ctx.subject.tenant_id,` in `hook_runtime_guard.py`, restored afterwards): the gate script reports `hook_runtime_guard.py:105: call to build_platform_signal_event() does not pass tenant_id= (lost through a factory)`; 4 failed (the two hook tenant tests, `test_configured_emitter_paths_exist_and_main_exits_zero`, `test_live_emitters_pass_the_gate`), 17 passed.
+
+### Result
+
+NT-01..NT-08 and NT-10..NT-16 (incl. NT-04a/b, NT-15e) PASS; NT-09 NOT PASS at the merged tree for the reason above. Acceptance NT-01..NT-16 PASS is therefore not met at 65338a36b.
+
+### Redis key fix: tenants containing ":" or "%" (limit)
+
+Tenant id validation does not exclude them. `canonical_runtime_request_tenant_id` (`intergrax/runtime/execution/agent_runtime_io.py:157-161`) only requires a non-empty stripped string, and `InvocationClaim.tenant_id` is a plain `str` (`intergrax/contracts/idempotency_store.py:81`); no character set is checked on the path I read. Such tenants can therefore exist. For them the Redis ledger key changes with the fix, so records written before the upgrade under the old key of a tenant containing `:` or `%` are not found afterwards (a COMPLETED or in-progress record would not be replayed or blocked). They are not addressable after the upgrade; this is a stated limit, and no migration of those keys is part of this change. Tenants without `:` and `%` are unaffected.
+
+NT-09 stays NOT PASS: its failure is the `list_positioned_for_run` defect that work item AFS-W2-08-P51 is fixing; the final re-run follows that merge.
+
+### Related-file run after merging development 9a31a80bf (PR 1818)
+
+NT-10 file, `test_idempotency_ledger_schema_gate_compat_x_r2_r1_r1.py`, `test_persistence_topology_integrity.py`, `test_reliability_wiring_provider_boundary.py` and `test_pcm_side_effect_coordination.py`, run once with `-rs`: 64 passed, 5 failed, 4 skipped. The two failures in `test_reliability_wiring_provider_boundary.py` and `test_a2`, `test_a3`, `test_a4` in `test_pcm_side_effect_coordination.py` fail identically on clean development 9a31a80bf (checked by the orchestrator: 5 failed, 18 passed). The 4 skipped tests are the two parametrized cases at `test_idempotency_ledger_schema_gate_compat_x_r2_r1_r1.py:259` and the two at `:274`, skipped with "Redis not available on localhost:6379" (they need a live Redis; none was run). `test_real_ledger_matches_the_exact_known_set` stays red for paths of other items (`search_controller.py`, `root_execution_port.py`, `experiment_budget.py`); the path of this change, `redis_idempotency_store.py`, is not among the differences.
