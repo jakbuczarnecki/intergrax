@@ -295,6 +295,31 @@ class GraphExecutor:
         self._runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None
 
     @property
+    def production_mode(self) -> bool:
+        """Effective posture: true only when ``posture_gaps`` is empty (every role declares production)."""
+        return not self.posture_gaps
+
+    @property
+    def posture_gaps(self) -> tuple[str, ...]:
+        """Roles that keep this executor from reporting production (empty when it is production).
+
+        Covers everything the executor executes with: router, retry engine, handoff, agent engine, the UAEP executor
+        the engine uses, and the context manager.
+        """
+        from intergrax.runtime.nexus.posture_contract import posture_gaps
+
+        return posture_gaps(
+            self._router,
+            {
+                "retry engine": self._retry_engine,
+                "handoff coordinator": self._handoff,
+                "agent engine": self._engine,
+                "UAEP executor": getattr(self._engine, "uaep_executor", None),
+                "context manager": self._context_manager,
+            },
+        )
+
+    @property
     def execution_identity(self) -> ActiveExecutionIdentity:
         return ActiveExecutionIdentity()
 
@@ -324,7 +349,9 @@ class GraphExecutor:
         )
 
     def set_retry_policy(self, policy: RetryPolicy) -> None:
-        posture = getattr(self._retry_engine, "production_mode", None)
+        from intergrax.runtime.nexus.posture_contract import declared_production_mode
+
+        posture = declared_production_mode(self._retry_engine)
         if not isinstance(posture, bool):
             raise TypeError(
                 f"set_retry_policy needs a retry engine that declares production_mode as a bool; "

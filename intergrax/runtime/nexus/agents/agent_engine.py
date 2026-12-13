@@ -23,6 +23,7 @@ from intergrax.runtime.nexus.agents.runtime_request_bridge import (
     agent_run_result_to_runtime_answer,
     runtime_request_to_agent_run,
 )
+from intergrax.runtime.nexus.posture_contract import declared_production_mode
 from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeRequest
 from intergrax.runtime.nexus.uaep import UAEPBlockedError, UAEPExecutor
 from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_engine
@@ -65,7 +66,7 @@ class AgentEngine:
             self._agents = None
         self._production_mode = production_mode
         self._agent_checkpoint_store = agent_checkpoint_store
-        executor_posture = getattr(uaep_executor, "production_mode", None)
+        executor_posture = declared_production_mode(uaep_executor)
         if uaep_executor is not None and production_mode and executor_posture is not True:
             raise ValueError(
                 "production_mode requires a UAEP executor built with production_mode=True.",
@@ -79,6 +80,11 @@ class AgentEngine:
             task_memory_store=task_memory_store,
             production_mode=production_mode,
         )
+
+    @property
+    def production_mode(self) -> bool:
+        """The posture the engine was built with (the UAEP executor it uses is checked separately)."""
+        return self._production_mode
 
     @property
     def registry(self) -> AgentRegistryRead | None:

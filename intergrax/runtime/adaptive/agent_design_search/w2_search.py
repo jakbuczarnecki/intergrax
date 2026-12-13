@@ -27,6 +27,10 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import (
     AgentCandidateEvaluator,
     ComparativeSelection,
 )
+from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (
+    AdasProductionExecution,
+    resolve_experiment_bridge,
+)
 from intergrax.runtime.adaptive.agent_design_search.composition import (
     CompositionRejected,
     W2EvaluatedParent,
@@ -100,7 +104,8 @@ class W2DesignSearchController:
         store: InMemoryW2Store,
         static_gate: AgentStaticGate,
         strategy: W2ProposalStrategy,
-        experiment_bridge: AdasExperimentBridge,
+        experiment_bridge: AdasExperimentBridge | None = None,
+        production_execution: AdasProductionExecution | None = None,
         evaluator: AgentCandidateEvaluator,
         ledger: ExecutionBudgetLedgerPort,
         accounting: AdasReservingAccountingPort,
@@ -112,7 +117,7 @@ class W2DesignSearchController:
         self._store = store
         self._gate = static_gate
         self._strategy = strategy
-        self._bridge = experiment_bridge
+        self._bridge = resolve_experiment_bridge(experiment_bridge, production_execution)
         self._evaluator = evaluator
         self._ledger = ledger
         self._accounting = accounting

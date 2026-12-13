@@ -21,12 +21,16 @@ from intergrax.runtime.execution.application_graph_spec_to_plan import (
     should_seed_plan_from_graph_spec,
 )
 from intergrax.runtime.nexus.llm_task_classifier import LlmTaskClassifier
+from intergrax.runtime.nexus.orchestration.swarm_policy import (
+    annotate_plan_coordination_pattern,
+)
 from intergrax.runtime.nexus.orchestration_capabilities import (
     orchestration_capabilities_from_triggers,
 )
 from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import build_nexus_plan_from_llm
 from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan, TaskPlanner
+from intergrax.runtime.nexus.posture_contract import declared_production_mode
 from intergrax.runtime.nexus.rules_task_classifier import RulesTaskClassifier
 from intergrax.runtime.nexus.task_classifier import ClassifyingTaskClassifier
 from intergrax.runtime.nexus.task_classifier_protocol import NexusTaskClassifierProtocol
@@ -116,7 +120,7 @@ class GraphSpecSeedingPlanner:
 
     @property
     def production_mode(self) -> bool:
-        return getattr(self._inner, "production_mode", None) is True
+        return declared_production_mode(self._inner) is True
 
     def plan(self, task: Task, registry: AgentRegistry) -> NexusPlan:
         graph_spec = self._topology_source.current_graph_topology()
@@ -124,9 +128,6 @@ class GraphSpecSeedingPlanner:
             return self._inner.plan(task, registry)
         if should_seed_plan_from_graph_spec(task, graph_spec):
             classification = task.classification or ""
-            from intergrax.runtime.nexus.orchestration.swarm_policy import (
-                annotate_plan_coordination_pattern,
-            )
 
             plan = application_graph_spec_to_nexus_plan(
                 graph_spec,

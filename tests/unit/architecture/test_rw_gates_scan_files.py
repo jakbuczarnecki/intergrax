@@ -11,7 +11,7 @@ from tests.unit.architecture import test_rw_gates_production_only_bypass as bypa
 from tests.unit.architecture import test_rw_gates_transport_semantics as transport_gate
 from tests.unit.architecture.rw_gates_scan_files import keep_scanned, rglob_py
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _IGNORED = "applications/demo/docker/runtime-context/intergrax/debug/router.py"
 _TRACKED = "intergrax/tracked_violation.py"

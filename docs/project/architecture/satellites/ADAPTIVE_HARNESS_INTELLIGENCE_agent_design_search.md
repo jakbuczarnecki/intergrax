@@ -956,6 +956,8 @@ DRAFT
   → VERIFIED
 ```
 
+Precedence (AHS-W0-01 decision C-4, [decision record](../../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md)): the §13.4 status enum and `AgentCandidateStatus` prevail; `VERIFIED` is not a candidate status. To be corrected in this diagram at the next edit of this document.
+
 Failure paths:
 
 ```text
@@ -1552,6 +1554,8 @@ No code implemented.
 
 Obligation ids for phases AHI-ADAS-10 through AHI-ADAS-40: the plan satellite §6 register is authoritative. The task bullets below carry no ids.
 
+Precedence (AHS-W0-01 decision C-1, [decision record](../../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md)): the plan satellite §6 ids are authoritative for every phase 00-90; the task lists of this §30 for phases 00 and 50-90 are descriptive. To be replaced by a pointer at the next edit of this document.
+
 ### Phase AHI-ADAS-10 - Contracts and Archive
 
 Purpose:
@@ -1846,4 +1850,4 @@ Enterprise audit follow-ups (Phase **AHI-ADAS-00**) - **Done** (2026-06-22):
 | 2 | Phase AHI-ADAS in plan hub | Done | [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md#phase-ahi-adas--agent-design-search-proposed) |
 | 3 | ADR - ADAS inside AHI | Done | [ADR-ADAPT-002](../../technical/adr/entries/2026-06-22/ADR-ADAPT-002.md) |
 | 4 | Enterprise contract / evidence / retention / active-registration detail | Done | §13.0, §13.7, §19.1, §22.1 (this document) |
-| 5 | Architecture audit before runtime implementation | **Next** | Run Mode I / slice audit before **AHI-ADAS-10** code |
+| 5 | Architecture audit before runtime implementation | Historical (not claimed as passed; AHI-ADAS-10 code is merged; see plan satellite §6 note) | Corrected per [AHS-W0-01 decision record](../../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md), C-5 |

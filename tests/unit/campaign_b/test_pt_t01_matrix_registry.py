@@ -51,9 +51,9 @@ def test_pt_t01_conditional_rows_have_reason_and_mapping() -> None:
 
 def test_pt_t01_disposition_counts() -> None:
     counts = Counter(row.status for row in PT_T01_MATRIX)
-    assert counts["ACTIVE"] == 16
+    assert counts["ACTIVE"] == 17
     assert counts["HELD_OUT"] == 0
-    assert counts["CONDITIONAL"] == 2
+    assert counts["CONDITIONAL"] == 1
 
 
 def test_pt_t01_held_out_ids() -> None:
@@ -82,11 +82,14 @@ def test_pt_t01_mapped_source_files_exist() -> None:
     assert (_REPO_ROOT / A4_006_TRACKED).is_file()
 
 
-def test_pt_t01_nt13_is_not_passed_while_q_wb_03_is_undecided() -> None:
+def test_pt_t01_nt13_is_decided_by_refusal_and_tracked() -> None:
+    """Q-WB-03 / KR-35 decided: an unconsumed Tier-3-only value is refused on a strict composition."""
     row = next(row for row in PT_T01_MATRIX if row.nt_id == "NT-13")
-    assert row.status == "CONDITIONAL"
-    assert "Q-WB-03" in row.held_out_reason
-    assert not any(path in ACTIVE_TRACKED_PYTEST_ARGS for path in row.tracked_pytest)
+    assert row.status == "ACTIVE"
+    assert not row.held_out_reason
+    refusal = "tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py"
+    assert refusal in row.tracked_pytest
+    assert all(path in ACTIVE_TRACKED_PYTEST_ARGS for path in row.tracked_pytest)
 
 
 def _node_names(path: Path) -> set[str]:

@@ -411,6 +411,12 @@ class DependencyAttemptExecutionBoundary:
                 stored = handoff.take_stored_permit_for_release()
                 to_release = stored if stored is not None else permit
                 self._schedule_handoff_permit_release(to_release, handoff)
+            with self._registry_lock:
+                shutdown_won = self._lifecycle is not _BoundaryLifecycle.OPEN
+            if shutdown_won:
+                raise DependencyAttemptExecutionBoundaryClosedError(
+                    "dependency attempt boundary is not accepting new attempts"
+                )
             raise RuntimeError("invariant: acquire permit granted after abandon handoff")
 
         with self._registry_lock:

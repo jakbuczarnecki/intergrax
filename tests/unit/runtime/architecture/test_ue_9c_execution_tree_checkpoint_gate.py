@@ -8,11 +8,10 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.long_running.execution_tree_checkpoint import ExecutionCheckpointEntry
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
@@ -30,7 +29,7 @@ _FORBIDDEN_SYMBOLS = frozenset(
 _PRODUCTION_PATHS = (
     _REPO_ROOT / "intergrax" / "runtime" / "long_running",
     _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py",
-    _REPO_ROOT / "intergrax" / "agents" / "uaep.py",
+    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "uaep",
     _REPO_ROOT / "intergrax" / "runtime" / "task" / "unified_task_runner.py",
 )
 
@@ -79,6 +78,11 @@ def test_execution_checkpoint_entry_has_parent_execution_id() -> None:
     assert "execution_id" in ExecutionCheckpointEntry.model_fields
 
 
+def test_production_paths_exist() -> None:
+    missing = [p.relative_to(_REPO_ROOT).as_posix() for p in _PRODUCTION_PATHS if not p.exists()]
+    assert not missing, f"UE-9C scanned production paths no longer exist (update _PRODUCTION_PATHS): {missing}"
+
+
 def test_production_code_has_no_legacy_checkpoint_identity_symbols() -> None:
     violations: list[str] = []
     for base in _PRODUCTION_PATHS:
@@ -102,16 +106,12 @@ def test_production_code_has_no_second_checkpoint_persistence_framework() -> Non
 def test_production_checkpoint_modules_do_not_mint_execution_id() -> None:
     violations: list[str] = []
     for path in _iter_checkpoint_production_paths():
-        violations.extend(
-            _collect_forbidden_calls(path, frozenset({"mint_execution_id"}))
-        )
+        violations.extend(_collect_forbidden_calls(path, frozenset({"mint_execution_id"})))
     assert violations == []
 
 
 def test_production_checkpoint_modules_do_not_mint_attempt_id() -> None:
     violations: list[str] = []
     for path in _iter_checkpoint_production_paths():
-        violations.extend(
-            _collect_forbidden_calls(path, frozenset({"mint_attempt_id"}))
-        )
+        violations.extend(_collect_forbidden_calls(path, frozenset({"mint_attempt_id"})))
     assert violations == []

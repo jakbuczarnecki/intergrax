@@ -5,7 +5,7 @@
 
 This document maps requirements; it creates none. The canonical source governs where wording differs.
 
-Abbreviations: **AHE-A** = AHE architecture satellite; **AS** = ADAS architecture satellite; **PS** = ADAS plan satellite; **AH** = AHI architecture; **HUB** = AHI plan; **EP** = `governance/tickets/plans/AHE_ROADMAP_EXECUTION_PLAN.md`; **RM1.3** = roadmap revision 1.3.
+Abbreviations: **AHE-A** = AHE architecture satellite; **AS** = ADAS architecture satellite; **PS** = ADAS plan satellite; **AH** = AHI architecture; **HUB** = AHI plan; **EP** = `agent-env/plans/archive/AHE_ROADMAP_EXECUTION_PLAN.md`; **RM1.3** = roadmap revision 1.3.
 
 ## 1. Mapping granularity and result
 
@@ -28,6 +28,7 @@ The AHE and ADAS architecture documents are mapped by section, not sentence by s
 |---|---|---|---|---|---|
 | Capability vectors | AHE-A §5.3 | All waves (§2.1) | ADAS | Wave exits §12 | See register |
 | Adaptive lifecycle | AHE-A §5.4 | W1–W6 (§2.2) | ADAS; Execution; Evaluation | §12 | W1 covers the bounded LAB subset |
+| Five separate states | AHE-A §5.4; AHE-A §5.10 item 6 | All waves (§2.3) | ADAS; Governance | Wave exits §12; invariant negative tests (§5) | Selection outcome is not a candidate status; no new requirement |
 | Configuration surfaces | AHE-A §5.5 | W1, W2, W5-04 (§2.4) | ADAS; capability owners | Admitted per wave only | W2: two surfaces |
 | Propose–Probe–Compose | AHE-A §5.6 | W2-01–05 | ADAS | W2 exit | W2-02–05 open |
 | Selection | AHE-A §5.7 | W1-04, W3-01–04 | ADAS; Evaluation | W3 exit | Open |

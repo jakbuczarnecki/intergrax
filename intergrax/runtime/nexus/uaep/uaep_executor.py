@@ -129,6 +129,7 @@ from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_e
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_SESSION_ID_KEY
+from intergrax.runtime.sandbox.unconfigured_manager import UnconfiguredSandboxSessionManager
 from intergrax.runtime.task.task_contract import TaskExecutionOptions
 from intergrax.runtime.task.task_metadata_bridge import execution_options_for_request
 from intergrax.runtime.task_memory.delegation_memory import (
@@ -204,7 +205,10 @@ class UAEPExecutor:
         )
         self._governance_service = governance_service
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
-        self._sandbox_manager = sandbox_manager or SandboxSessionManager()
+        # Strict posture never defaults the manager (no isolation backend): an unset one is a refusing stand-in.
+        self._sandbox_manager: SandboxSessionManager = sandbox_manager or (
+            UnconfiguredSandboxSessionManager() if production_mode else SandboxSessionManager()
+        )
         self._sandbox_isolation_authority = sandbox_isolation_authority
         self._task_memory_store = task_memory_store
         self._memory_limits = memory_limits or TaskMemoryLimits()
@@ -377,6 +381,18 @@ class UAEPExecutor:
                 config=runtime_context.config,
                 session_manager=runtime_context.session_manager,
             )
+            if self._production_mode and (self._context_engine is None or self._llm_adapter is None):
+                _missing = [
+                    name
+                    for name, value in (
+                        ("context_engine", self._context_engine),
+                        ("llm_adapter", self._llm_adapter),
+                    )
+                    if value is None
+                ]
+                raise UAEPBlockedError(
+                    "production_mode requires canonical context assembly; missing: " + ", ".join(_missing),
+                )
             if self._context_engine is not None and self._llm_adapter is not None:
                 from intergrax.llm.messages import (
                     STRUCTURED_MODEL_INPUT_REQUIRED_REASON,

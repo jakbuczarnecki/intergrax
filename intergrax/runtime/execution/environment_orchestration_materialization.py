@@ -13,6 +13,7 @@ from intergrax.contracts.agent_execution_validation_engine import (
 from intergrax.contracts.deferred_persisted_trace_finalize_port import (
     DeferredPersistedTraceFinalizePort,
 )
+from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.execution.host_orchestration_application_wiring_applier import (
     apply_host_orchestration_application_wiring_bundle,
@@ -62,8 +63,6 @@ def materialize_host_orchestration_backend(
     """Construct the private Nexus backend inside the Execution Engine owner zone."""
     merge_strategy = spec.merge_strategy
     if merge_strategy is None:
-        from intergrax.contracts.orchestration_enums import MergeStrategy
-
         merge_strategy = MergeStrategy.CONCAT
     backend = NexusLoop(
         registry,

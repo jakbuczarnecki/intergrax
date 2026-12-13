@@ -9,7 +9,11 @@ from collections.abc import Iterable
 from pathlib import Path
 
 # OBS-ASOF-REBASE-R1: lineage enrichment resolver + NOT_APPLICABLE discovery metadata at E.
-R4_QUALITY_IMPLEMENTATION_SHA = "52b9dc41ed7dd83e5516d852f1ef7295cc0b10af"
+# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
+# see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
+# drift commits 20af8b8e6, 4c6b7d05e, 65f7e1ef4, 055ed448c, c5e1a8987 (contract DTOs, additive provenance, stricter
+# execution-identity coherence per the record). None of them is part of the durability exception.
+R4_QUALITY_IMPLEMENTATION_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 _R4_QUALITY_PROTECTED_EXACT_PATHS: frozenset[str] = frozenset(
     {
@@ -45,11 +49,7 @@ def protected_r4_quality_paths() -> frozenset[str]:
 
 
 def classify_r4_quality_protected_drift(changed_paths: Iterable[str]) -> list[str]:
-    drift = {
-        _normalize_repo_path(path)
-        for path in changed_paths
-        if is_r4_quality_protected_production_path(path)
-    }
+    drift = {_normalize_repo_path(path) for path in changed_paths if is_r4_quality_protected_production_path(path)}
     return sorted(drift)
 
 
@@ -68,8 +68,7 @@ def git_changed_paths(
     )
     if completed.returncode != 0:
         raise RuntimeError(
-            f"git diff failed ({completed.returncode}): "
-            f"{completed.stderr.strip() or completed.stdout.strip()}",
+            f"git diff failed ({completed.returncode}): {completed.stderr.strip() or completed.stdout.strip()}",
         )
     return [_normalize_repo_path(line) for line in completed.stdout.splitlines() if line.strip()]
 

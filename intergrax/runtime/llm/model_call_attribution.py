@@ -87,12 +87,24 @@ def _discard_stale_pending_context_bindings_for_execution(execution_id: Executio
         _pop_context_assembly_bind_stack_to_depth(len(stack) - 1)
 
 
+def _restore_pending_context_assembly_event_id(binding: PendingContextAssemblyBinding) -> None:
+    """Restore the pending id the binding replaced, in the current Context.
+
+    ``ContextVar.reset(token)`` is valid only in the Context that created the token. A child asyncio task (a parallel
+    graph node) inherits a copy of its parent's binding stack, so it may pop a binding made by the parent; restoring
+    the replaced value with ``set`` gives the same result in the current Context and leaves the parent's Context
+    untouched.
+    """
+    previous = binding.token.old_value
+    _pending_context_assembly_event_id.set("" if previous is Token.MISSING else previous)
+
+
 def _pop_context_assembly_bind_stack_to_depth(depth: int) -> None:
     stack = _pending_context_assembly_bind_stack.get()
     while len(stack) > depth:
         binding = stack[-1]
         stack = stack[:-1]
-        _pending_context_assembly_event_id.reset(binding.token)
+        _restore_pending_context_assembly_event_id(binding)
         _pending_context_assembly_bind_stack.set(stack)
 
 
@@ -115,11 +127,16 @@ def reset_pending_context_assembly_event_id(binding: PendingContextAssemblyBindi
     stack = _pending_context_assembly_bind_stack.get()
     if not stack or stack[-1] is not binding:
         raise ValueError("pending context assembly binding is not the active stack head")
-    _pending_context_assembly_event_id.reset(binding.token)
+    _restore_pending_context_assembly_event_id(binding)
     _pending_context_assembly_bind_stack.set(stack[:-1])
 
 
 def peek_pending_context_assembly_event_id() -> str:
+    stack = _pending_context_assembly_bind_stack.get()
+    active_execution_id = peek_active_execution_id()
+    if stack and active_execution_id is not None and stack[-1].execution_id != active_execution_id:
+        # A binding of another execution (parent or sibling, inherited by a child task) is not this one's own.
+        return ""
     return _pending_context_assembly_event_id.get()
 
 

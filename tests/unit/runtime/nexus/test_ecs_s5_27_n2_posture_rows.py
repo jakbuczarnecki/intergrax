@@ -239,7 +239,7 @@ class _CallFinder(ast.NodeVisitor):
 
     def visit_Call(self, node: ast.Call) -> None:  # noqa: N802
         target = node.func
-        called = target.id if isinstance(target, ast.Name) else getattr(target, "attr", "")
+        called = target.id if isinstance(target, ast.Name) else target.attr if isinstance(target, ast.Attribute) else ""
         if called == self._name:
             where = self._stack[-1] if self._stack else "<module>"
             self.found.append((self._rel, where, frozenset(k.arg or "" for k in node.keywords)))

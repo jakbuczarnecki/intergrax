@@ -11,6 +11,11 @@ from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
 from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
+from intergrax.contracts.execution_deadline.admission import (
+    ExecutionProtectedWorkAdmissionResult,
+)
+from intergrax.contracts.execution_deadline.clock import MonotonicClockPort, UtcClockPort
+from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
 from intergrax.contracts.execution_identity import (
     ExecutionId,
     TaskId,
@@ -18,37 +23,11 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
 )
-from intergrax.runtime.execution.identity_authority import (
-    default_execution_identity_authority,
-)
-from intergrax.contracts.execution_deadline.clock import MonotonicClockPort, UtcClockPort
-from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
-from intergrax.runtime.execution.deadline_scope import (
-    bind_active_execution_deadline_scope,
-    peek_active_execution_deadline_projection,
-    peek_active_execution_protected_work_admission,
-    reset_active_execution_deadline_scope,
-)
-from intergrax.contracts.execution_deadline.admission import (
-    ExecutionProtectedWorkAdmissionResult,
-)
 from intergrax.runtime.execution.active_execution_budget import (
     ActiveExecutionBudgetState,
     bind_active_execution_budget,
     peek_active_execution_budget,
     reset_active_execution_budget,
-)
-from intergrax.runtime.execution.deadline_authority.projection import (
-    narrow_child_deadline_at_utc,
-    project_deadline_at_utc,
-)
-from intergrax.runtime.execution.deadline_authority.system_clocks import (
-    SystemMonotonicClock,
-    SystemUtcClock,
-)
-from intergrax.runtime.execution.protected_work_admission import (
-    ExecutionProtectedWorkAdmissionDeniedError,
-    narrow_protected_work_admission_for_child,
 )
 from intergrax.runtime.execution.authority.policy import (
     ChildAuthorityContext,
@@ -61,9 +40,6 @@ from intergrax.runtime.execution.boundary import (
     ExecutionDelegate,
     ExecutionIdentityBinding,
 )
-from intergrax.runtime.execution.failure_evidence.recording_delegate import (
-    wrap_execution_delegate_for_failure_evidence,
-)
 from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedger
 from intergrax.runtime.execution.budget.models import (
     ChildBudgetAllocationContext,
@@ -73,14 +49,38 @@ from intergrax.runtime.execution.budget.policy import (
     DefaultSharedPoolBudgetPolicy,
     ExecutionBudgetAllocationPolicy,
 )
-from intergrax.runtime.execution.lineage.active_lineage import (
-    peek_active_execution_lineage,
-)
 from intergrax.runtime.execution.child_context_inheritance_admission import (
     build_child_context_inheritance_admission_hook,
 )
+from intergrax.runtime.execution.deadline_authority.projection import (
+    narrow_child_deadline_for_budget,
+    project_deadline_at_utc,
+)
+from intergrax.runtime.execution.deadline_authority.system_clocks import (
+    SystemMonotonicClock,
+    SystemUtcClock,
+)
+from intergrax.runtime.execution.deadline_scope import (
+    bind_active_execution_deadline_scope,
+    peek_active_execution_deadline_projection,
+    peek_active_execution_protected_work_admission,
+    reset_active_execution_deadline_scope,
+)
+from intergrax.runtime.execution.failure_evidence.recording_delegate import (
+    wrap_execution_delegate_for_failure_evidence,
+)
+from intergrax.runtime.execution.identity_authority import (
+    default_execution_identity_authority,
+)
+from intergrax.runtime.execution.lineage.active_lineage import (
+    peek_active_execution_lineage,
+)
 from intergrax.runtime.execution.lineage.admission import (
     build_child_lineage_admission_hook,
+)
+from intergrax.runtime.execution.protected_work_admission import (
+    ExecutionProtectedWorkAdmissionDeniedError,
+    narrow_protected_work_admission_for_child,
 )
 from intergrax.runtime.governance.active_execution_authority import (
     require_active_execution_authority,
@@ -96,7 +96,7 @@ def mint_child_execution_id() -> ExecutionId:
     return default_execution_identity_authority.mint_child_execution_identity()
 
 
-class ChildExecutionRunner(Generic[RequestT, ResultT]):
+class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
     """
     Mint a child ExecutionId under the active parent Execution and route work
     through :class:`ExecutionBoundary`.
@@ -123,23 +123,13 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):
         utc_clock: UtcClockPort | None = None,
         monotonic_clock: MonotonicClockPort | None = None,
     ) -> None:
-        self._authority_policy = (
-            authority_policy
-            if authority_policy is not None
-            else DefaultStrictAuthorityPolicy()
-        )
-        self._budget_policy = (
-            budget_policy
-            if budget_policy is not None
-            else DefaultSharedPoolBudgetPolicy()
-        )
+        self._authority_policy = authority_policy if authority_policy is not None else DefaultStrictAuthorityPolicy()
+        self._budget_policy = budget_policy if budget_policy is not None else DefaultSharedPoolBudgetPolicy()
         self._ledger = ledger
         self._continuation_state_store = continuation_state_store
         self._child_context_inheritance = child_context_inheritance
         self._utc_clock = utc_clock if utc_clock is not None else SystemUtcClock()
-        self._monotonic_clock = (
-            monotonic_clock if monotonic_clock is not None else SystemMonotonicClock()
-        )
+        self._monotonic_clock = monotonic_clock if monotonic_clock is not None else SystemMonotonicClock()
 
     async def execute(
         self,
@@ -172,10 +162,8 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):
             parent_mode = parent_budget_state.mode
             parent_remaining = None
             if parent_mode is ExecutionBudgetAllocationMode.RESERVED:
-                parent_remaining = (
-                    parent_budget_state.ledger.snapshot_reservation_remaining(
-                        parent_execution_id,
-                    )
+                parent_remaining = parent_budget_state.ledger.snapshot_reservation_remaining(
+                    parent_execution_id,
                 )
 
         budget_decision = self._budget_policy.resolve_child_budget(
@@ -204,14 +192,11 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):
         parent_projection = peek_active_execution_deadline_projection()
         child_projection: ExecutionDeadlineProjection | None = None
         if parent_projection is not None:
-            child_wall_limit = (
-                requested_budget.max_wall_time_seconds if requested_budget is not None else None
-            )
             utc_clock = self._utc_clock
             monotonic_clock = self._monotonic_clock
-            effective_deadline_at_utc = narrow_child_deadline_at_utc(
+            effective_deadline_at_utc = narrow_child_deadline_for_budget(
                 parent_projection.deadline_at_utc,
-                child_max_wall_time_seconds=child_wall_limit,
+                requested_budget=requested_budget,
                 utc_clock=utc_clock,
             )
             if effective_deadline_at_utc is not None:
@@ -230,9 +215,7 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):
             inherited_deadline = child_projection.global_deadline_monotonic
         else:
             inherited_deadline = (
-                parent_budget_state.global_deadline_monotonic
-                if parent_budget_state is not None
-                else None
+                parent_budget_state.global_deadline_monotonic if parent_budget_state is not None else None
             )
         active_budget = ActiveExecutionBudgetState(
             execution_id=child_execution_id,

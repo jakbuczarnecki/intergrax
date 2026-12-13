@@ -206,6 +206,7 @@ from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_e
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
+from intergrax.runtime.sandbox.unconfigured_manager import UnconfiguredSandboxSessionManager
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
 from intergrax.runtime.task.task_state import TaskState
@@ -359,7 +360,9 @@ class NexusLoop:
             governance_evidence_recorder=governance_evidence_recorder,
         )
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
-        self._sandbox_manager = sandbox_manager or SandboxSessionManager()
+        self._sandbox_manager = sandbox_manager or (
+            UnconfiguredSandboxSessionManager() if production_mode else SandboxSessionManager()
+        )
         if production_mode:
             if human_decision_store is None:
                 if not disable_human_decision_persistence:
@@ -418,6 +421,7 @@ class NexusLoop:
                 ("classifier", classifier),
                 ("planner", planner),
                 ("retry engine", retry_engine),
+                ("graph executor", graph_executor),
             ):
                 if supplied is not None:
                     require_production_collaborator("NexusLoop", role, supplied)

@@ -697,9 +697,16 @@ def test_c1_t11_wire_helper_without_durable_backend_fails() -> None:
 
 def test_c1_t15_production_profile_requires_durable_store_at_composition() -> None:
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="c1.production.gate")
+    # NT-13 / Q-WB-03: no production host composes delegated execution, so the shipped product preset keeps the
+    # neutral value; a host that composes it declares REQUIRED explicitly and then fails closed without a store.
     assert (
         env.governance.reliability.delegated_invocation_correlation_durability
-        is DelegatedInvocationCorrelationDurabilityMode.REQUIRED
+        is DelegatedInvocationCorrelationDurabilityMode.DISABLED
+    )
+    env.reliability_profile = env.reliability_profile.model_copy(
+        update={
+            "delegated_invocation_correlation_durability": DelegatedInvocationCorrelationDurabilityMode.REQUIRED,
+        },
     )
     with pytest.raises(DelegatedInvocationCorrelationCompositionError):
         resolve_delegated_invocation_correlation_for_host(env, document_store=None)
