@@ -16,12 +16,14 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
     AccountingScope,
     ConsumptionKind,
     ModelUsage,
+    price_usages,
 )
 from intergrax.runtime.execution.budget.execution_usage_records import UsageLogExecutionRecords
 from intergrax.runtime.execution.budget.owner_accounting_factory import (
     ENV_ACCOUNTING_DB,
     ENV_PRICE_TABLE,
     ENV_PRICE_TABLE_DIGEST,
+    ENV_PRICE_TABLE_LAB_OVERRIDE,
     PRODUCT_PRICE_TABLE_DIGEST,
     build_owner_accounting,
     build_owner_accounting_from_environment,
@@ -74,16 +76,25 @@ def test_tampered_malformed_and_unpinned_tables_are_refused(tmp_path: Path) -> N
 def test_unpriced_model_stays_unknown_with_the_file_source() -> None:
     owner = build_owner_accounting(price_table_path=_TABLE)
     owner.open_scope(_SCOPE, _LIMITS)
-    owner.record_model_call(_SCOPE, "c1", ConsumptionKind.PROPOSAL_CALL, (ModelUsage("model-without-price", 10, 10),))
+    owner.record_model_call(
+        _SCOPE, "c1", ConsumptionKind.PROPOSAL_CALL, (ModelUsage("model-without-price", 10, 10),), wall_seconds=0.1
+    )
     assert owner.read_usage(_SCOPE).monetary is None
 
 
 def test_environment_composition_uses_durable_store_and_pinned_table(tmp_path: Path) -> None:
     digest = load_price_table(_TABLE).digest
-    env = {ENV_ACCOUNTING_DB: str(tmp_path / "acc.db"), ENV_PRICE_TABLE: str(_TABLE), ENV_PRICE_TABLE_DIGEST: digest}
+    env = {
+        ENV_ACCOUNTING_DB: str(tmp_path / "acc.db"),
+        ENV_PRICE_TABLE: str(_TABLE),
+        ENV_PRICE_TABLE_DIGEST: digest,
+        ENV_PRICE_TABLE_LAB_OVERRIDE: "1",
+    }
     owner = build_owner_accounting_from_environment(environ=env)
     owner.open_scope(_SCOPE, _LIMITS)
-    owner.record_model_call(_SCOPE, "c1", ConsumptionKind.PROPOSAL_CALL, (ModelUsage("lab-model-aux", 1000, 0),))
+    owner.record_model_call(
+        _SCOPE, "c1", ConsumptionKind.PROPOSAL_CALL, (ModelUsage("lab-model-aux", 1000, 0),), wall_seconds=0.1
+    )
     assert (tmp_path / "acc.db").exists()
     assert owner.read_usage(_SCOPE).monetary == pytest.approx(0.5)
     with pytest.raises(PriceTableError):
@@ -95,7 +106,9 @@ def test_durable_owner_survives_restart_and_is_append_only(tmp_path: Path) -> No
     first = build_owner_accounting(db_path=db, price_table_path=_TABLE)
     first.open_scope(_SCOPE, _LIMITS)
     first.reserve(_SCOPE, "arm-1", tokens=500.0, monetary=1.0, now=_NOW)
-    first.record_model_call(_SCOPE, "p1", ConsumptionKind.PROPOSAL_CALL, (ModelUsage("lab-model-aux", 400, 100),))
+    first.record_model_call(
+        _SCOPE, "p1", ConsumptionKind.PROPOSAL_CALL, (ModelUsage("lab-model-aux", 400, 100),), wall_seconds=0.1
+    )
     before = first.read_usage(_SCOPE)
     first._store.close()  # type: ignore[attr-defined]
 
@@ -179,43 +192,143 @@ def test_invalid_measurement_is_an_error_not_zero(wall: float, parallel: int) ->
 _PRODUCT = Path(__file__).resolve().parents[5] / "configs" / "pricing" / "model_price_table.json"
 
 
-def test_product_table_is_pinned_and_every_entry_is_verified_or_unpriced() -> None:
+def test_product_table_is_pinned_and_every_route_is_verified_or_unpriced() -> None:
     source = load_price_table(_PRODUCT, expected_digest=PRODUCT_PRICE_TABLE_DIGEST)
     document = json.loads(_PRODUCT.read_text(encoding="utf-8"))
-    assert document["schema_version"] == 3 and document["digest"] == PRODUCT_PRICE_TABLE_DIGEST
+    assert document["schema_version"] == 4 and document["digest"] == PRODUCT_PRICE_TABLE_DIGEST
     priced = set()
-    for model_id, entry in document["models"].items():
+    for key, entry in document["models"].items():
+        assert key == f"{entry['provider']}:{entry['model_id']}"
         if entry["input_per_1k"] is None:
-            assert source.price_for(model_id) is None
+            assert source.price_for(entry["model_id"], entry["provider"]) is None
             assert entry["source_url"] is None and entry["retrieved_on"] is None
             assert entry["note"].strip()  # the reason it is unpriced
         else:
-            priced.add(model_id)
+            priced.add(key)
             assert entry["source_url"].startswith("https://") and entry["retrieved_on"] == "2026-12-13"
     assert priced == {
-        "gpt-4.1",
-        "gpt-4.1-mini",
-        "gpt-4o",
-        "gpt-4o-mini",
-        "openai/gpt-4o-mini",
-        "command-r-plus-08-2024",
+        "openai:gpt-4.1",
+        "openai:gpt-4.1-mini",
+        "openai:gpt-4o",
+        "openai:gpt-4o-mini",
+        "openrouter:openai/gpt-4o-mini",
+        "cohere:command-r-plus-08-2024",
     }
-    mini = source.price_for("gpt-4o-mini")
+    mini = source.price_for("gpt-4o-mini", "openai")
     assert mini is not None and (mini.input_per_1k, mini.output_per_1k) == (0.00015, 0.0006)
-    assert "indirect" in document["models"]["gpt-4o-mini"]["note"]
-    # Self-hosted and unverified models are never zero.
-    for model_id in ("llama3.1:latest", "default", "claude-3-5-sonnet-latest", "gemini-2.5-flash", "gpt-5-mini"):
-        assert source.price_for(model_id) is None
+    # Self-hosted and unverified routes are never zero.
+    for provider, model_id in (
+        ("ollama", "llama3.1:latest"),
+        ("llama_cpp", "default"),
+        ("anthropic", "claude-3-5-sonnet-latest"),
+        ("gemini", "gemini-2.5-flash"),
+        ("openai", "gpt-5-mini"),
+    ):
+        assert source.price_for(model_id, provider) is None
+
+
+def test_azure_route_is_unpriced_and_cannot_inherit_the_openai_price() -> None:
+    source = load_price_table(_PRODUCT, expected_digest=PRODUCT_PRICE_TABLE_DIGEST)
+    document = json.loads(_PRODUCT.read_text(encoding="utf-8"))
+    azure = document["models"]["azure_ai_inference:gpt-4o-mini"]
+    assert azure["input_per_1k"] is None and azure["source_url"] is None
+    assert "not verified from an official Azure source" in azure["note"]
+    assert source.price_for("gpt-4o-mini", "openai") is not None
+    assert source.price_for("gpt-4o-mini", "azure_ai_inference") is None
+    assert source.price_for("gpt-4o-mini", "openrouter") is None  # not even the reseller route of another id
+    assert source.price_for("gpt-4o-mini", "") is None  # an unattributed provider is unpriced
+
+
+def test_provider_route_does_not_inherit_another_providers_price(tmp_path: Path) -> None:
+    models = {
+        "a:m": _routed("a", "m"),
+        "b:m": _routed("b", "m", source_url=None, retrieved_on=None, input_per_1k=None, output_per_1k=None, note="no"),
+    }
+    source = load_price_table(_routed_table(tmp_path, models))
+    assert source.price_for("m", "a") is not None
+    assert source.price_for("m", "b") is None
+    assert source.price_for("m", "") is None and source.price_for("m", "c") is None
+    for bad in (
+        {"b:m": _routed("a", "m")},  # key does not match its own route
+        {"a:m": _routed("a", "x")},
+        {"a:m": _routed("a:b", "m")},
+    ):
+        with pytest.raises(PriceTableError):
+            load_price_table(_routed_table(tmp_path, bad))
+
+
+def test_usage_log_carries_the_provider_so_a_route_is_priced_on_its_own() -> None:
+    log = LLMAdapterUsageLog()
+    run_id = run_id_bound_to_configuration("a" * 64, "nonce")
+    for provider in ("openai", "azure_ai_inference"):
+        call = log.begin_call(run_id=run_id)
+        call.provider, call.model = provider, "gpt-4o-mini"
+        log.end_call(call, input_tokens=10, output_tokens=5)
+    usages = UsageLogExecutionRecords([log]).usages_for_execution(execution_id_for_run(run_id))
+    assert usages == (
+        ModelUsage("gpt-4o-mini", 10, 5, "azure_ai_inference"),
+        ModelUsage("gpt-4o-mini", 10, 5, "openai"),
+    )
+    source = load_price_table(_PRODUCT)
+    owner = build_owner_accounting(price_table_path=_PRODUCT, execution_usage_logs=[log])
+    assert price_usages(usages, source)[0] is None  # the Azure route makes the execution unpriced
+    assert owner.read_usage(_SCOPE).tokens is None
 
 
 def test_production_default_uses_the_product_table_and_blocks_unpriced_models() -> None:
     owner = build_owner_accounting_from_environment(environ={})
     prices = owner._prices  # type: ignore[attr-defined]
     assert prices.digest == PRODUCT_PRICE_TABLE_DIGEST
-    assert prices.price_for("gpt-5-mini") is None  # unpriced: no verified price, so not measurable
-    assert prices.price_for("gpt-4.1") is not None
-    with pytest.raises(PriceTableError, match="pinned"):
+    assert prices.price_for("gpt-5-mini", "openai") is None  # unpriced: no verified price, so not measurable
+    assert prices.price_for("gpt-4.1", "openai") is not None
+
+
+def test_env_override_of_the_product_pin_requires_the_lab_acknowledgement(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    other = {ENV_PRICE_TABLE: str(_TABLE)}
+    with pytest.raises(PriceTableError, match="pinned product price table"):
+        build_owner_accounting_from_environment(environ=other)
+    with pytest.raises(PriceTableError, match="pinned product price table"):
         build_owner_accounting_from_environment(environ={ENV_PRICE_TABLE_DIGEST: "0" * 64})
+    with pytest.raises(PriceTableError, match="pinned product price table"):
+        build_owner_accounting_from_environment(environ={**other, ENV_PRICE_TABLE_LAB_OVERRIDE: "yes"})
+    # The product pin itself is not an override.
+    build_owner_accounting_from_environment(environ={ENV_PRICE_TABLE_DIGEST: PRODUCT_PRICE_TABLE_DIGEST})
+    with caplog.at_level("WARNING"):
+        owner = build_owner_accounting_from_environment(environ={**other, ENV_PRICE_TABLE_LAB_OVERRIDE: "1"})
+    assert owner._prices.price_ref == "EXAMPLE-NOT-A-VENDOR-PRICE-v1"  # type: ignore[attr-defined]
+    assert "LAB price table override" in caplog.text
+    with pytest.raises(PriceTableError, match="pinned digest"):
+        build_owner_accounting_from_environment(
+            environ={**other, ENV_PRICE_TABLE_DIGEST: "0" * 64, ENV_PRICE_TABLE_LAB_OVERRIDE: "1"}
+        )
+
+
+def _routed(provider: str, model_id: str, **changes: object) -> dict[str, object]:
+    entry: dict[str, object] = {
+        "provider": provider,
+        "model_id": model_id,
+        "source_url": "https://vendor.example/pricing",
+        "retrieved_on": "2026-12-01",
+        "input_per_1k": 0.5,
+        "output_per_1k": 1.5,
+        "note": None,
+    }
+    entry.update(changes)
+    return entry
+
+
+def _routed_table(tmp_path: Path, models: dict[str, object]) -> Path:
+    path = tmp_path / "r.json"
+    document = {
+        "schema_version": 4,
+        "price_ref": "R-v1",
+        "models": models,
+        "digest": price_table_digest("R-v1", models, 4),
+    }
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
 
 
 def _sourced(tmp_path: Path, models: dict[str, object]) -> Path:
@@ -253,7 +366,7 @@ def test_sourced_schema_requires_source_and_date_for_priced_entries(tmp_path: Pa
             {"m": _entry(), "u": _entry(source_url=None, retrieved_on=None, input_per_1k=None, output_per_1k=None)},
         )
     )
-    assert ok.price_for("m") is not None and ok.price_for("u") is None
+    assert ok.price_for("m", "p") is not None and ok.price_for("u", "p") is None
     for bad in (
         _entry(source_url=None),
         _entry(source_url="http://vendor.example"),
@@ -281,8 +394,8 @@ def test_noted_schema_requires_a_reason_for_unpriced_entries(tmp_path: Path) -> 
         return path
 
     unpriced = _entry(source_url=None, retrieved_on=None, input_per_1k=None, output_per_1k=None, note="no page")
-    assert load_price_table(table(unpriced)).price_for("m") is None
-    assert load_price_table(table(_entry(note=None))).price_for("m") is not None
+    assert load_price_table(table(unpriced)).price_for("m", "p") is None
+    assert load_price_table(table(_entry(note=None))).price_for("m", "p") is not None
     for bad in (dict(unpriced, note=None), dict(unpriced, note=" "), _entry(), _entry(note=3)):
         with pytest.raises(PriceTableError):
             load_price_table(table(bad))

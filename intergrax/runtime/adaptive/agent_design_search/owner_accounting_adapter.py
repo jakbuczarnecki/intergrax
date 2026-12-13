@@ -94,13 +94,14 @@ class OwnerAggregateAccountingAdapter:
         tokens: float | None,
         monetary: float | None,
         usages: tuple[ModelUsage, ...] | None = None,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None,
+        parallel_work: int | None,
     ) -> None:
         """Reconcile through the owner, from per-model usages when given.
 
         Without ``usages`` the reported totals are reconciled as the execution owner's own;
-        an unknown total leaves the arm unknown and blocks further admission.
+        an unknown total leaves the arm unknown and blocks further admission. ``wall_seconds`` and
+        ``parallel_work`` are required: ``None`` is not measured and leaves the arm unknown too.
         """
         try:
             if usages is None:
@@ -163,9 +164,12 @@ class OwnerAggregateAccountingAdapter:
         kind: ConsumptionKind,
         usages: tuple[ModelUsage, ...],
         *,
-        wall_seconds: float = 0.0,
+        wall_seconds: float | None,
     ) -> None:
-        """Proposal, diagnosis and assessment calls enter the owner's aggregate."""
+        """Proposal, diagnosis and assessment calls enter the owner's aggregate.
+
+        ``wall_seconds`` is the measured duration of the calls; ``None`` is recorded as unknown.
+        """
         try:
             self._owner.record_model_call(_owner_scope(scope), call_id, kind, usages, wall_seconds=wall_seconds)
         except AggregateAccountingError as exc:
