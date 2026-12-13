@@ -41,6 +41,7 @@
 | EE-B4-C | `edd44e2183c8ec78f6ca71697865d630ba221a9e` | PASS | 1 |
 | EE-FINAL-ARCH | `1c1005e2f66447e3f19f9aba8c0020b13c944b72` | PASS | 1 |
 | Current HEAD Platform Revalidation | `1b130296b883d2f92761c5232b63fb3976ee3e0e` | PASS (R13 U5-P0 child import surface) | 1 |
+| Current HEAD Platform Revalidation (pin moved, per-commit review) | `08e5755368aaf9d52410b4a11cd2c4f16ff59cb9` | Execution core drift since `1b130296b` reviewed commit by commit (176 commits) in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md`; implementer-authored, not an independent audit; open points are listed there | 1 |
 
 Ancestor checks: `git merge-base --is-ancestor <SHA> HEAD` → **YES** for all rows on certification HEAD.
 
@@ -83,6 +84,8 @@ Ancestor checks: `git merge-base --is-ancestor <SHA> HEAD` → **YES** for all r
 | `bb3533617` representative orchestrator migration | DOCS_TESTS_ONLY |
 
 `git diff --name-only 953a38a1c..HEAD -- intergrax/runtime/execution` → **empty** → **no production semantic drift** on Execution Engine frozen surface.
+
+> Update (AFS-W2-08-P45): the statement above held at the certification HEAD only. The execution core changed afterwards; the gate now measures from `REVALIDATION_COMMIT` `08e5755368aaf9d52410b4a11cd2c4f16ff59cb9`, and the changes between `1b130296b` and that commit are reviewed in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md` (implementer review, not an independent audit).
 
 ---
 
