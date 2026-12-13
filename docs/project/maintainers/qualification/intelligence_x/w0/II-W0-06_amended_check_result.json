@@ -91,37 +91,31 @@
    "in_memory_blob": "ac920d25aae0",
    "in_memory_equals_package": true,
    "in_memory_sha256_16": "7e305085576b6e5f",
-   "mechanical_blob": "ac920d25aae0",
-   "mechanical_equals_package": true,
-   "mechanical_sha256_16": "7e305085576b6e5f",
    "package_after_blob": "ac920d25aae0",
    "package_after_sha256_16": "7e305085576b6e5f",
-   "working_blob": "0d8a8c42bdd6",
-   "working_sha256_16": "a02128d2cce711cc"
+   "undeclared_differences_final_vs_in_memory": [],
+   "working_blob": "0b5dc048507e",
+   "working_sha256_16": "2a4ff5b4f825140f"
   },
   "docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md": {
    "base_blob": "43de946b31f2",
    "in_memory_blob": "4498dd4c0536",
    "in_memory_equals_package": true,
    "in_memory_sha256_16": "6c88bae79297df21",
-   "mechanical_blob": "4498dd4c0536",
-   "mechanical_equals_package": true,
-   "mechanical_sha256_16": "6c88bae79297df21",
    "package_after_blob": "4498dd4c0536",
    "package_after_sha256_16": "6c88bae79297df21",
-   "working_blob": "81ce5288ec17",
-   "working_sha256_16": "469cc85018b1b677"
+   "undeclared_differences_final_vs_in_memory": [],
+   "working_blob": "ecf3eeb085d9",
+   "working_sha256_16": "ce3894e6d67db43e"
   },
   "docs/project/maintainers/qualification/scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md": {
    "base_blob": "17c47bb46341",
    "in_memory_blob": "a31984ec52e7",
    "in_memory_equals_package": true,
    "in_memory_sha256_16": "36fb117f9c20c1a6",
-   "mechanical_blob": "a31984ec52e7",
-   "mechanical_equals_package": true,
-   "mechanical_sha256_16": "36fb117f9c20c1a6",
    "package_after_blob": "a31984ec52e7",
    "package_after_sha256_16": "36fb117f9c20c1a6",
+   "undeclared_differences_final_vs_in_memory": [],
    "working_blob": "ca855dc93e37",
    "working_sha256_16": "a401f7364563f8cf"
   },
@@ -130,11 +124,9 @@
    "in_memory_blob": "1ad04b09f5f4",
    "in_memory_equals_package": true,
    "in_memory_sha256_16": "b61688acba6f4885",
-   "mechanical_blob": "1ad04b09f5f4",
-   "mechanical_equals_package": true,
-   "mechanical_sha256_16": "b61688acba6f4885",
    "package_after_blob": "1ad04b09f5f4",
    "package_after_sha256_16": "b61688acba6f4885",
+   "undeclared_differences_final_vs_in_memory": [],
    "working_blob": "0064690520fb",
    "working_sha256_16": "2577978e67c3c37e"
   }
@@ -144,7 +136,7 @@
   "edges": 848,
   "nodes": 305
  },
- "mechanical": "10444da23a472695756e7743891badc9c8e213f1",
+ "mechanical": null,
  "ok": true,
  "oracle": {
   "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED": true,
