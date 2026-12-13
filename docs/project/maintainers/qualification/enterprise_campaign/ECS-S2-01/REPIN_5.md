@@ -116,6 +116,26 @@ rows with the discovered keys and a renamed-function case that resolves to the u
    (untested); the COMPAT-X classifier reads global registry state outside the `compat_x` directory (owner decision, the
    classifier sources are Operator-reserved).
 
-## 6. Runs
+## 6. EC03 settled paths (ledger validation)
 
-See section 7 (filled after the final package run on the committed tree).
+Two of the 53 paths (`lab_reference_agent_runtime.py`, `presets.py`) are EC03 accounting paths, and `lab_reference_agent_runtime.py`
+is one of the five settled residuals whose row must carry the settlement head. The freshness gate needs a row at a head that
+covers the later change, so these two paths now carry one additional row at the RP5 head. Changes (all in
+`tests/qualification/roadmap_replay_x/`): `scoped_prod_delta_disposition_violations` accepts, for a settled residual path, the
+settlement head or the RP5 head and no other head; the EC03 tests read the EC03-era rows (head not RP5) exactly as before and a new
+test pins that the later rows are exactly those two paths and that each keeps exactly one EC03-era row. First final run showed
+this as 6 failures (`wrong_qualification_head`, partition of the EC03 rows); fixed, not skipped.
+
+## 7. Runs (real exit codes)
+
+Final package on the committed tree (HEAD `23bc28c39`, one `uv run pytest`, no `-n`, bounded runner, 13 files): five REPLAY-X
+files (`row_head_freshness`, `mechanical_exit_gates`, `ec03_prod_delta_disposition`, `repin_window`, `b6_r2_reconciliation`),
+five COMPAT-X files (`pdc_x_p7_repin_delta`, `rp4_pin_negatives`, `registry_state_determinism`, `extension_schema_gate`,
+`inventory_gates`), three TRACE-X files (`p4_r5_closed_world`, `p4_r6_closed_world`, `p4_anchored_registry_site`):
+exit 0, 205 passed. The earlier run of the same package before the section 6 fix: exit 1, 198 passed, 6 failed.
+
+## 8. Validity
+
+The result holds at the base `65338a36b` only. `development` after it is measured at the joint revision of ECS-S6-01. The
+pre-commit `ECX-X-PRODV-R5` spelling named in the order was not found in any file, commit message or the PR text; the sentence
+that said a later item closes the rest was removed (section 2).
