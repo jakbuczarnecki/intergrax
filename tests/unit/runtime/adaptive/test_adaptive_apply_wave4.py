@@ -54,6 +54,7 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -68,24 +69,28 @@ def _policy_learning_package(*, proposal_id: str = "prop_policy") -> AdaptationP
         requires_human_approval=True,
         cooldown_seconds=7200,
     )
-    return AdaptationProposalPackage(
-        proposal_id=proposal_id,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="policy_learning",
-            proposal=AdaptiveLoopProposal(
-                envelope=envelope,
-                proposed_change_summary="Tighten tool policy",
-                human_approver_id="owner:ops",
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=proposal_id,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="policy_learning",
+                proposal=AdaptiveLoopProposal(
+                    envelope=envelope,
+                    proposed_change_summary="Tighten tool policy",
+                    human_approver_id="owner:ops",
+                ),
+                profile_draft=ProfileVersionDraft(
+                    version_id="draft-policy-echo",
+                    artifact_type=ProfileArtifactType.POLICY_FRAGMENT,
+                    artifact_payload={"deny_tool_ids": ["sandbox.exec"]},
+                ),
             ),
-            profile_draft=ProfileVersionDraft(
-                version_id="draft-policy-echo",
-                artifact_type=ProfileArtifactType.POLICY_FRAGMENT,
-                artifact_payload={"deny_tool_ids": ["sandbox.exec"]},
-            ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
-        passed_all_gates=True,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
+            passed_all_gates=True,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -99,22 +104,26 @@ def _routing_package() -> AdaptationProposalPackage:
         requires_human_approval=False,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="routing_tuning",
-            proposal=AdaptiveLoopProposal(
-                envelope=envelope,
-                proposed_change_summary="Route to deep tier",
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="routing_tuning",
+                proposal=AdaptiveLoopProposal(
+                    envelope=envelope,
+                    proposed_change_summary="Route to deep tier",
+                ),
+                profile_draft=ProfileVersionDraft(
+                    version_id="draft-routing-echo",
+                    artifact_type=ProfileArtifactType.RAG,
+                    artifact_payload={"selected_arm": "rag_tier_deep"},
+                ),
             ),
-            profile_draft=ProfileVersionDraft(
-                version_id="draft-routing-echo",
-                artifact_type=ProfileArtifactType.RAG,
-                artifact_payload={"selected_arm": "rag_tier_deep"},
-            ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
-        passed_all_gates=True,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
+            passed_all_gates=True,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -131,6 +140,8 @@ def _build_executor(
         pointer_store=resolved_pointer_store,
     )
     return AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=resolved_pointer_store,
         lifecycle_manager=lifecycle,
@@ -187,6 +198,7 @@ def test_adaptation_executor_apply_and_rollback_roundtrip() -> None:
             )
         }
     )
+    LEDGER.register(package_b)
     shadow_b = executor.shadow(package_b, tenant_id="tenant_a", task_class="echo.basic")
     second_apply = executor.apply(
         package_b,

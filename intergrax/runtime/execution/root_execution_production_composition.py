@@ -69,9 +69,9 @@ class _AttestingRunner(UnifiedTaskRunner):
     def applied_configuration(self) -> dict[str, Any]:
         applied: dict[str, Any] = {}
         if MERGE_STRATEGY_FIELD in self._requested:
-            applied[MERGE_STRATEGY_FIELD] = self._loop._composer._merge_strategy.value
+            applied[MERGE_STRATEGY_FIELD] = self._loop.final_response_merge_strategy.value
         if MAX_PARALLEL_NODES_FIELD in self._requested:
-            applied[MAX_PARALLEL_NODES_FIELD] = self._loop.graph_executor._max_parallel_nodes
+            applied[MAX_PARALLEL_NODES_FIELD] = self._loop.graph_executor.max_parallel_nodes
         return applied
 
 
@@ -99,7 +99,8 @@ class NexusRootRunnerFactory:
         )
         materialization = materialize_host_orchestration_backend(self._registry, spec)
         loop = orchestration_application_wiring_target_from_materialization(materialization)
-        assert isinstance(loop, NexusLoop)
+        if not isinstance(loop, NexusLoop):
+            raise TypeError("the owner materialization must wire a NexusLoop engine")
         return _AttestingRunner(loop, budget, configuration)
 
 

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
@@ -13,30 +13,30 @@ if TYPE_CHECKING:
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from intergrax.contracts.agent_decision import HumanRequest
+from intergrax.contracts.agent_governance_hitl import (
+    AgentGovernanceGrantLifecycleRecord,
+    AgentGovernanceHumanApprovalPending,
+)
+from intergrax.contracts.autonomy_level import AutonomyLevel
+from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.declarative_hitl import (
+    DeclarativeHitlApprovalGrant,
+    DeclarativeHitlPendingApproval,
+)
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
     validate_attempt_id,
     validate_execution_id,
 )
-from intergrax.contracts.human_approver import HumanApproverEvidence
-from intergrax.runtime.human.models import HumanResponseVerdict
-from intergrax.contracts.autonomy_level import AutonomyLevel
-from intergrax.contracts.agent_governance_hitl import (
-    AgentGovernanceGrantLifecycleRecord,
-    AgentGovernanceHumanApprovalPending,
-)
-from intergrax.contracts.declarative_hitl import (
-    DeclarativeHitlApprovalGrant,
-    DeclarativeHitlPendingApproval,
-)
+from intergrax.contracts.execution_interrupt import ExecutionInterrupt
 from intergrax.contracts.governed_continuation_grant import GovernedContinuationApprovalGrant
+from intergrax.contracts.human_approver import HumanApproverEvidence
 from intergrax.contracts.physical_delegation_governance import (
     PhysicalDelegationContinuationApprovalGrant,
     PhysicalDelegationGovernedContinuation,
 )
-from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
-from intergrax.contracts.execution_interrupt import ExecutionInterrupt
+from intergrax.runtime.human.models import HumanResponseVerdict
 
 TASK_CONTRACT_METADATA_KEY = "task_contract.v1"
 VERDICT_APPROVE = "approve"
@@ -52,11 +52,11 @@ class TaskIsolationOptions(BaseModel):
 
 
 class TaskHumanInput(BaseModel):
-    response_text: Optional[str] = None
-    verdict: Optional[str] = None
-    pause_id: Optional[str] = None
-    human_request_id: Optional[str] = None
-    approver: Optional[HumanApproverEvidence] = None
+    response_text: str | None = None
+    verdict: str | None = None
+    pause_id: str | None = None
+    human_request_id: str | None = None
+    approver: HumanApproverEvidence | None = None
 
     @property
     def is_resumed(self) -> bool:
@@ -83,9 +83,9 @@ class TaskLongRunningOptions(BaseModel):
     """Intake options for durable / resumable tasks (§26, F.4)."""
 
     enabled: bool = False
-    notify_channel: Optional[str] = None
+    notify_channel: str | None = None
     checkpoint_on_pause: bool = True
-    resume_token: Optional[str] = None
+    resume_token: str | None = None
 
 
 class TaskExecutionOptions(BaseModel):
@@ -124,10 +124,10 @@ class HumanApprovalResolution(BaseModel):
     verdict: HumanResponseVerdict
     approver: HumanApproverEvidence
     resolved_at: str
-    run_id: Optional[str] = None
-    attempt_id: Optional[AttemptId] = None
-    execution_id: Optional[ExecutionId] = None
-    response_text: Optional[str] = None
+    run_id: str | None = None
+    attempt_id: AttemptId | None = None
+    execution_id: ExecutionId | None = None
+    response_text: str | None = None
     schema_version: str = "human_approval_resolution.v2"
 
     @field_validator("attempt_id", mode="before")
@@ -147,53 +147,47 @@ class HumanApprovalResolution(BaseModel):
 
 class TaskGovernanceState(BaseModel):
     paused: bool = False
-    projected_continuation_id: Optional[str] = None
-    projected_continuation_revision: Optional[int] = Field(default=None, ge=1)
-    projected_continuation_lifecycle_state: Optional[str] = None
-    projected_continuation_payload_digest: Optional[str] = None
-    human_request: Optional[HumanRequest] = None
-    human_request_created_at: Optional[str] = None
-    human_request_expires_at: Optional[str] = None
-    execution_interrupt: Optional[ExecutionInterrupt] = None
-    pause_record: Optional[TaskPauseRecord] = None
-    hitl_resolution: Optional[HumanApprovalResolution] = None
+    projected_continuation_id: str | None = None
+    projected_continuation_revision: int | None = Field(default=None, ge=1)
+    projected_continuation_lifecycle_state: str | None = None
+    projected_continuation_payload_digest: str | None = None
+    human_request: HumanRequest | None = None
+    human_request_created_at: str | None = None
+    human_request_expires_at: str | None = None
+    execution_interrupt: ExecutionInterrupt | None = None
+    pause_record: TaskPauseRecord | None = None
+    hitl_resolution: HumanApprovalResolution | None = None
     escalation_level: int = 0
-    escalation_target: Optional[str] = None
-    escalation_chain: List[EscalationStep] = Field(default_factory=list)
-    declarative_hitl_pending: Optional[DeclarativeHitlPendingApproval] = None
-    declarative_hitl_grant: Optional[DeclarativeHitlApprovalGrant] = None
-    agent_governance_hitl_pending: Optional[AgentGovernanceHumanApprovalPending] = None
-    agent_governance_human_approval_grant: Optional[
-        AgentGovernanceGrantLifecycleRecord
-    ] = None
-    governed_continuation_grant: Optional[GovernedContinuationApprovalGrant] = None
-    physical_delegation_governed_continuation: Optional[
-        PhysicalDelegationGovernedContinuation
-    ] = None
-    physical_delegation_continuation_grant: Optional[
-        PhysicalDelegationContinuationApprovalGrant
-    ] = None
+    escalation_target: str | None = None
+    escalation_chain: list[EscalationStep] = Field(default_factory=list)
+    declarative_hitl_pending: DeclarativeHitlPendingApproval | None = None
+    declarative_hitl_grant: DeclarativeHitlApprovalGrant | None = None
+    agent_governance_hitl_pending: AgentGovernanceHumanApprovalPending | None = None
+    agent_governance_human_approval_grant: AgentGovernanceGrantLifecycleRecord | None = None
+    governed_continuation_grant: GovernedContinuationApprovalGrant | None = None
+    physical_delegation_governed_continuation: PhysicalDelegationGovernedContinuation | None = None
+    physical_delegation_continuation_grant: PhysicalDelegationContinuationApprovalGrant | None = None
 
 
 class TaskClassificationState(BaseModel):
-    value: Optional[str] = None
-    requested_capability: Optional[str] = None
-    unsupported_reason: Optional[str] = None
-    risk_level: Optional[str] = None
-    confidence: Optional[float] = None
-    rationale: Optional[str] = None
-    classifier_source: Optional[str] = None
+    value: str | None = None
+    requested_capability: str | None = None
+    unsupported_reason: str | None = None
+    risk_level: str | None = None
+    confidence: float | None = None
+    rationale: str | None = None
+    classifier_source: str | None = None
 
 
 class TaskOrchestrationState(BaseModel):
-    plan_id: Optional[str] = None
-    graph_id: Optional[str] = None
+    plan_id: str | None = None
+    graph_id: str | None = None
     needs_more_information: bool = False
-    checkpoint_id: Optional[str] = None
-    checkpoint_revision: Optional[int] = None
-    resume_token: Optional[str] = None
+    checkpoint_id: str | None = None
+    checkpoint_revision: int | None = None
+    resume_token: str | None = None
     progress_message: str = ""
-    runtime_checkpoint: Optional["RuntimeCheckpoint"] = None
+    runtime_checkpoint: RuntimeCheckpoint | None = None
 
 
 class TaskRuntimeState(BaseModel):
@@ -204,8 +198,8 @@ class TaskRuntimeState(BaseModel):
 
 class TaskValidationSummary(BaseModel):
     valid: bool = False
-    errors: List[str] = Field(default_factory=list)
-    warnings: List[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
 
 
 class TaskExecutionMetrics(BaseModel):
@@ -213,19 +207,20 @@ class TaskExecutionMetrics(BaseModel):
     total_tokens: int = 0
     runtime_events: int = 0
     task_trace_events: int = 0
+    unmeasured_executions: int = 0
 
 
 class TaskIsolationSummary(BaseModel):
-    shadow_workspace_id: Optional[str] = None
-    shadow_artifact_count: Optional[int] = None
-    sandbox_session_id: Optional[str] = None
-    sandbox_operation_count: Optional[int] = None
+    shadow_workspace_id: str | None = None
+    shadow_artifact_count: int | None = None
+    sandbox_session_id: str | None = None
+    sandbox_operation_count: int | None = None
 
 
 class TaskRetryRecord(BaseModel):
     attempt: int
     agent_id: str
-    alternate_agent_id: Optional[str] = None
+    alternate_agent_id: str | None = None
     reason: str = ""
 
 
@@ -235,9 +230,9 @@ class TaskOrchestrationSummary(BaseModel):
     graph_id: str = ""
     graph_node_count: int = 0
     agent_count: int = 0
-    agent_ids: List[str] = Field(default_factory=list)
+    agent_ids: list[str] = Field(default_factory=list)
     retry_count: int = 0
-    retries: List[TaskRetryRecord] = Field(default_factory=list)
+    retries: list[TaskRetryRecord] = Field(default_factory=list)
     all_completed: bool = False
 
 
@@ -247,10 +242,10 @@ class TaskResultSummary(BaseModel):
     isolation: TaskIsolationSummary = Field(default_factory=TaskIsolationSummary)
     orchestration: TaskOrchestrationSummary = Field(default_factory=TaskOrchestrationSummary)
     escalation_level: int = 0
-    escalation_chain: List[EscalationStep] = Field(default_factory=list)
-    governance_human_request: Optional[Dict[str, Any]] = None
-    checkpoint_id: Optional[str] = None
-    resume_token: Optional[str] = None
+    escalation_chain: list[EscalationStep] = Field(default_factory=list)
+    governance_human_request: dict[str, Any] | None = None
+    checkpoint_id: str | None = None
+    resume_token: str | None = None
     progress_message: str = ""
 
 
