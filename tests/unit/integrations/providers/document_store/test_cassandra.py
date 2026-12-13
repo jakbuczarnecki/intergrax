@@ -6,42 +6,42 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_conditional_document_store,
     assert_document_store,
 )
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationConfigurationError
 from intergrax.integrations.contracts.document_store import DocumentRecord
-from intergrax.integrations.providers.document_store.cassandra.integration import CassandraDocumentStoreIntegration
 from intergrax.integrations.providers.document_store.cassandra.bundle import (
     CassandraIntegrationBundle,
     create_cassandra_document_store,
     create_cassandra_document_store_integration,
     create_cassandra_integration,
 )
-from intergrax.integrations.providers.document_store.cassandra.runtime_events import (
-    runtime_event_persistence_from_cassandra,
-)
-from intergrax.runtime.events.stores.document_backed_runtime_event_store import (
-    DocumentBackedRuntimeEventStore,
-)
 from intergrax.integrations.providers.document_store.cassandra.config import (
     ENV_CASSANDRA_CONTACT_POINTS,
     ENV_CASSANDRA_KEYSPACE,
     CassandraIntegrationConfig,
 )
+from intergrax.integrations.providers.document_store.cassandra.integration import CassandraDocumentStoreIntegration
 from intergrax.integrations.providers.document_store.cassandra.register import register_cassandra_integration
+from intergrax.integrations.providers.document_store.cassandra.runtime_events import (
+    runtime_event_persistence_from_cassandra,
+)
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.factory import resolve
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.runtime.events.stores.document_backed_runtime_event_store import (
+    DocumentBackedRuntimeEventStore,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -98,7 +98,7 @@ class _FakeResult:
         else:
             self._rows = list(rows)
 
-    def one(self) -> Optional[_FakeRow]:
+    def one(self) -> _FakeRow | None:
         return self._rows[0] if self._rows else None
 
     def __iter__(self):
@@ -166,23 +166,23 @@ class _FakeSession:
                 return _FakeLwtResult(was_applied=False)
             self.storage[key] = str(replacement_payload)
             return _FakeLwtResult(was_applied=True)
-        if "row_key >=" in query:
-            partition_key, prefix, end_key, limit = params
-            rows = []
-            for (pk, rk), payload in sorted(self.storage.items()):
-                if pk != str(partition_key):
-                    continue
-                if rk < str(prefix) or rk >= str(end_key):
-                    continue
-                rows.append(_FakeRow(row_key=rk, payload=payload))
-                if len(rows) >= int(limit):
-                    break
-            return _FakeResult(rows)
         if query.startswith("SELECT row_key, payload FROM"):
-            partition_key, limit = params
+            partition_key = str(params[0])
+            *bounds, limit = params[1:]
+            remaining = list(bounds)
+            ge = remaining.pop(0) if "row_key >=" in query else None
+            gt = remaining.pop(0) if "row_key >" in query.replace("row_key >=", "") else None
+            lt = remaining.pop(0) if "row_key <" in query else None
+            assert not remaining, query
             rows = []
             for (pk, rk), payload in sorted(self.storage.items()):
-                if pk != str(partition_key):
+                if pk != partition_key:
+                    continue
+                if ge is not None and rk < str(ge):
+                    continue
+                if gt is not None and rk <= str(gt):
+                    continue
+                if lt is not None and rk >= str(lt):
                     continue
                 rows.append(_FakeRow(row_key=rk, payload=payload))
                 if len(rows) >= int(limit):
@@ -318,6 +318,83 @@ def test_query_lists_partition_rows() -> None:
 
     assert result.total == 2
     assert {doc.row_key for doc in result.documents} == {"a", "b"}
+
+
+def _store_with_rows(keys: list[str], partition: str = "t1"):
+    factory, session = _session_factory()
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
+    for key in keys:
+        store.put(DocumentRecord(partition_key=partition, row_key=key, data={"k": key}))
+    return store, session
+
+
+def test_query_more_rows_than_limit_returns_cursor_and_pages_fully() -> None:
+    keys = [f"r{i:02d}" for i in range(7)]
+    store, _ = _store_with_rows(keys)
+
+    first = store.query("t1", limit=3)
+    assert [d.row_key for d in first.documents] == keys[:3]
+    assert first.next_cursor is not None
+
+    seen = [d.row_key for d in first.documents]
+    page = first
+    while page.next_cursor is not None:
+        page = store.query("t1", limit=3, cursor=page.next_cursor)
+        seen.extend(d.row_key for d in page.documents)
+    assert seen == keys
+
+
+def test_query_exact_limit_has_no_cursor() -> None:
+    store, _ = _store_with_rows(["a", "b", "c"])
+    assert store.query("t1", limit=3).next_cursor is None
+
+
+def test_query_honours_row_key_upper_bound_and_cursor() -> None:
+    store, session = _store_with_rows(["a", "b", "c", "d", "e"])
+
+    first = store.query("t1", limit=2, row_key_upper_bound="d")
+    assert [d.row_key for d in first.documents] == ["a", "b"]
+    assert first.next_cursor is not None
+    second = store.query("t1", limit=2, row_key_upper_bound="d", cursor=first.next_cursor)
+    assert [d.row_key for d in second.documents] == ["c"]
+    assert second.next_cursor is None
+    assert any("row_key <" in q for q, _ in session.executions)
+
+
+def test_query_upper_bound_with_prefix_uses_tighter_bound() -> None:
+    store, _ = _store_with_rows(["2026-05-01", "2026-05-02", "2026-05-03", "2026-06-01"])
+    page = store.query("t1", row_key_prefix="2026-05", row_key_upper_bound="2026-05-03", limit=10)
+    assert [d.row_key for d in page.documents] == ["2026-05-01", "2026-05-02"]
+
+
+def test_query_cursor_from_other_bound_is_rejected() -> None:
+    store, _ = _store_with_rows(["a", "b", "c", "d"])
+    first = store.query("t1", limit=1, row_key_upper_bound="d")
+    with pytest.raises(ValueError):
+        store.query("t1", limit=1, row_key_upper_bound="c", cursor=first.next_cursor)
+
+
+def test_query_values_stay_bound_parameters() -> None:
+    store, session = _store_with_rows(["a", "b"])
+    store.query("t1", limit=1, row_key_upper_bound="b'; DROP")
+    query, params = session.executions[-1]
+    assert "DROP" not in query
+    assert "b'; DROP" in params
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"sort": ({"path": "n", "direction": "asc"},)},
+        {"data_equalities": ({"path": "n", "value": 1},)},
+    ],
+)
+def test_query_unsupported_parameters_raise(kwargs: dict) -> None:
+    store, _ = _store_with_rows(["a"])
+    with pytest.raises(ValueError, match="does not support"):
+        store.query("t1", limit=1, **kwargs)
 
 
 def test_query_with_row_key_prefix() -> None:
