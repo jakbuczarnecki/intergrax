@@ -70,3 +70,20 @@ def test_every_uaep_id_pinned_for_the_wire_helpers_still_has_the_same_site_text(
         assert match is not None
         call = match["head"].rsplit(".", 1)[-1].rstrip(":")
         assert f".{call}(" in source[int(match["line"]) - 1], exclusion_id
+
+
+_RP5_NEW_EXCLUSIONS = (
+    "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump_json:48:1",
+    "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_port_adapter.py"
+    "::module_level.model_dump:81:1",
+    "exclusion.wire.intergrax.applications.contracts.business_agent_deployment.py::module_level.model_validate:33:1",
+)
+
+
+@pytest.mark.parametrize("exclusion_id", _RP5_NEW_EXCLUSIONS)
+def test_every_rp5_exclusion_is_pinned_and_an_inventory_without_it_does_not_satisfy_the_pin(exclusion_id: str) -> None:
+    """ECS-S2-01-RP5: the exclusions of the new wire candidates are id-exact pins, not counts."""
+    pinned = _pinned()
+    target = next(p for p in pinned if p[0] == exclusion_id)
+    assert pinned <= _inventory()
+    assert not pinned <= (_inventory() - {target})
