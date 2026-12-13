@@ -44,6 +44,9 @@ The in-memory cases also run in `test_activation_consistency_inmemory.py` (no SQ
 
 - Startup reconciliation is not scoped to a tenant and does not guard against operations still in flight in another process: a pending operation of a live process could be marked aborted. The activation commit then fails closed (its retry re-arms the record), so no inconsistent version results.
 
+- Test-double limitation: the `RegisteringLedger` in `tests/unit/runtime/adaptive/promotion_support.py` ignores tenant and task class when it answers `get_issued`, so these tests do not prove issuance scoping. The production ledger (`ProposalStoreIssuedLedger`) is tested separately in the AHS-XP-04/05 tests.
+- Only a committed operation replays. A retry of an aborted or pending operation passes the full promotion, issued-package and evidence checks again (test `test_retry_of_uncommitted_operation_with_bad_package_is_refused_not_replayed`).
+
 ## Acceptance by the AHI owner
 
 The AHI owner must accept this record and the code at a specific commit SHA (the merge SHA of the PR that carries it). No qualification status is claimed here.
@@ -58,5 +61,5 @@ The AHI owner must accept this record and the code at a specific commit SHA (the
 
 - The Operator, as AHI owner, gave conditional acceptance on 2026-12-13, subject to independent verification.
 - The independent re-review of PR #1885 at 76daa04c7 met criteria 1 to 4 with no blocking defects; the follow-up commit on that branch fixes its LOW findings.
-- The acceptance is bound to the merge commit of PR #1885.
+- The acceptance is bound to the merge commit of PR #1885, bd0bc6b371e154d108de6f243f1756ef114afd19.
 - The `promotion_bridge` paths (workspace activation and tenant rollback in `agent_design_search/promotion_bridge.py`) are AHS-W6-04 scope.
