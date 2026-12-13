@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -12,7 +13,9 @@ import pytest
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperienceOutcomeKind,
+    ExperiencePublicationConflict,
     ExperiencePublicationRequest,
+    ExperienceRecordStatus,
     ExperienceRetrievalQuery,
     ExperienceScope,
 )
@@ -98,11 +101,80 @@ def test_freshness_retention_and_confidence() -> None:
     assert svc.retrieve(wide) == ()  # retention expired
 
 
-def test_no_production_path_writes_trusted_experience_into_adas_store() -> None:
+def _changed(**changes: object) -> ExperiencePublicationRequest:
+    return replace(_req(), **changes)
+
+
+def test_republishing_a_held_record_is_refused_and_keeps_the_hold() -> None:
+    svc = _svc()
+    svc.publish(_req())
+    assert svc.place_legal_hold(_A, "e1")
+    with pytest.raises(ExperiencePublicationConflict):
+        svc.publish(_changed(change_summary="overwrite"))
+    assert svc.status_of(_A, "e1") is ExperienceRecordStatus.LEGAL_HOLD
+    assert svc.retrieve(_q()) == ()  # still suspended
+    assert svc.delete(_A, "e1", at=_T0) is False  # hold still blocks deletion
+    assert len(svc.authorizations) == 1
+
+
+def test_republishing_a_deleted_record_is_refused_and_does_not_resurrect_it() -> None:
+    svc = _svc()
+    svc.publish(_req())
+    assert svc.delete(_A, "e1", at=_T0)
+    with pytest.raises(ExperiencePublicationConflict):
+        svc.publish(_req())
+    assert svc.status_of(_A, "e1") is ExperienceRecordStatus.DELETED
+    assert svc.retrieve(_q()) == ()
+    assert len(svc.authorizations) == 1
+
+
+def test_plain_duplicate_is_refused_and_original_is_unchanged() -> None:
+    svc = _svc()
+    svc.publish(_req())
+    with pytest.raises(ExperiencePublicationConflict):
+        svc.publish(_changed(confidence=0.99, outcome=ExperienceOutcomeKind.COUNTEREXAMPLE))
+    (ref,) = svc.retrieve(_q())
+    assert ref.confidence == 0.9 and ref.outcome is ExperienceOutcomeKind.VERIFIED_IMPROVEMENT
+    assert len(svc.authorizations) == 1
+
+
+def test_same_id_in_another_workspace_is_a_different_record() -> None:
+    svc = _svc()
+    svc.publish(_req(_A))
+    svc.publish(_req(_B))
+    assert len(svc.retrieve(_q(_B))) == 1
+
+
+def test_production_composed_experience_source_is_the_memory_port_not_an_adas_store() -> None:
+    from intergrax.contracts.agent_run import RequestIdentity
+    from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
+    from intergrax.runtime.adaptive.agent_design_search.experience_memory import AdasExperienceMemory
+    from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter import PortExperienceMemory
+    from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import compose_lab_experience
+
+    svc = _svc()
+    composition = compose_lab_experience(
+        port=svc, archive=InMemoryAgentDesignArchive(), identity=RequestIdentity(tenant_id="tenant-a", user_id="u")
+    )
+    for recaller in (composition.recaller, composition.strategy._memory, composition.w2_strategy.memory):
+        assert type(recaller) is PortExperienceMemory
+        assert not isinstance(recaller, AdasExperienceMemory)
+        assert recaller._port is svc
+    assert composition.publication is None  # recall-only by default
+
+
+def test_no_production_module_other_than_the_lab_store_references_the_adas_store_or_procedural_default() -> None:
     root = Path(__file__).resolve().parents[3] / "intergrax"
-    offenders = [
+    allowed_store = {"sqlite_experience_store.py"}
+    allowed_lab = {"experience_memory.py"}  # defines AdasExperienceMemory (LAB procedural adapter)
+    store = [
         str(p.relative_to(root))
         for p in root.rglob("*.py")
-        if p.name != "sqlite_experience_store.py" and re.search(r"\bSQLiteAdasExperienceStore\b", p.read_text("utf-8"))
+        if p.name not in allowed_store and re.search(r"\bSQLiteAdasExperienceStore\b", p.read_text("utf-8"))
     ]
-    assert offenders == []
+    lab = [
+        str(p.relative_to(root))
+        for p in root.rglob("*.py")
+        if p.name not in allowed_lab and re.search(r"\bAdasExperienceMemory\(", p.read_text("utf-8"))
+    ]
+    assert store == [] and lab == []
