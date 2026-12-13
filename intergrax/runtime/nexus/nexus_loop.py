@@ -360,6 +360,12 @@ class NexusLoop:
             governance_evidence_recorder=governance_evidence_recorder,
         )
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
+        if sandbox_manager is None and not production_mode:
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager",
+            )
         self._sandbox_manager = sandbox_manager or (
             UnconfiguredSandboxSessionManager() if production_mode else SandboxSessionManager()
         )

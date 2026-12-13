@@ -34,6 +34,11 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         # AFS-W2-03-P15 (pending AFS-W2-08-P53 row): checkpoint stores declare survives_process_restart.
         "stale_row_head:intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
         "stale_row_head:intergrax/runtime/long_running/store.py",
+        # AFS-W2-03-P17 changed it (laboratory posture log line); its ledger row is owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
+        # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
+        # AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
