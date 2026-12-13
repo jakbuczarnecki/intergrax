@@ -22,6 +22,14 @@ Plan digest: c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0
 Historical record, superseded by mandate M-005: "Approved - operator @ 2026-12-04T09:43:08+01:00"
 (digest c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0; chat answer "Akceptuję automatycznie wszystkie rekomendowane opcje")
 
+## Approval history
+
+**Decision ID:** OD-II-W0-06-G6-CLOSURE-01 — APPROVED (2026-12-13; recorded from the Operator chat answer, not an independently verified submission timestamp). Transcription of the Operator decision under explicit Operator authorization; not approval by the implementing agent.
+
+**Operator statement (chat, English rendering):** Question: "Do you accept the G6 decisions for IIS-W0-06 as recommended?" Answer: "Yes, as recommended." The five decisions are those of section 7 of `II-W0-06_G6_INDEPENDENT_AUDIT.md`, recorded in [II-W0-06_OPERATOR_G6_CLOSURE_DECISION.md](../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_OPERATOR_G6_CLOSURE_DECISION.md).
+
+**Scope bound:** Formal documentary closure of II-W0-06 within the G6 audit [II-W0-06_G6_INDEPENDENT_AUDIT.md](../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_G6_INDEPENDENT_AUDIT.md) (merge `009a57846ade4a7bb06009ac33d9c171110889ec`), lifecycle `plan_approved` → `closed` for T-IGX-079-F, F-3 resolved as `C-SEF-01..03`, and register reconciliation only. No EXIT-W0, FOUNDATION-ACCEPTED, gate opening, W1 or product change.
+
 ## Test contract
 
 After Operator approval only:
@@ -64,13 +72,13 @@ Taken from PLAN_T-IGX-079-F "Post-approval execution write-set".
 
 ## Review
 
-Pending.
+Independent G6 audit: [II-W0-06_G6_INDEPENDENT_AUDIT.md](../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_G6_INDEPENDENT_AUDIT.md) (merge `009a57846ade4a7bb06009ac33d9c171110889ec`), verdict CONDITIONAL PASS, accepted by OD-II-W0-06-G6-CLOSURE-01. The audit also stands as the independent review of the content of the elevated register edits of PR #1872; the formal review record of that PR is missing and the Operator waived it (OD-II-W0-06-G6-CLOSURE-01, decision 3).
 
 ## Lifecycle state
 
-plan_approved
+closed
 
-Not executable yet: depends on formal closure of II-W0-05 and on the preconditions of the plan.
+Closed under OD-II-W0-06-G6-CLOSURE-01 (2026-12-13), record [II-W0-06_OPERATOR_G6_CLOSURE_DECISION.md](../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_OPERATOR_G6_CLOSURE_DECISION.md). II-W0-06 is closed within its documentary scope; adoption `OD-II-W0-06-ADOPTION-01` (package `a28cf1d2027ebf1de9ea7f33c43d3e008868f97d`, adoption `5525623eacb33ec87faa4d0bf4c05fd70b48a408`, AM-12 `55eff1a9b4053c8dabbeaa4dfbe451c90406a2ef`). EXIT-W0 stays incomplete (IIS-W0-07 and IIS-W0-08 open); no gate opened; `FOUNDATION-ACCEPTED` not claimed.
 
 ## Checkpoint
 
@@ -109,3 +117,5 @@ Not executable yet: depends on formal closure of II-W0-05 and on the preconditio
 **II-W0-C-M005-MIGRATION-01 (T-IGX-240-A):** ticket migrated to M-005. U-02: the affected-owner acceptances are recorded
 in checkpoint II-W0-C-OWNER-ACCEPTANCES-01 of this ticket and that record holds; the pending status header of the
 W0-06 proposal predates it and is reconciled by II-W0-06 execution.
+
+**II-W0-06-G6-CLOSURE-01 (2026-12-13):** Operator OD-II-W0-06-G6-CLOSURE-01 accepts the G6 CONDITIONAL PASS for II-W0-06; F-3 resolved as `C-SEF-01..03`; the missing formal review record of PR #1872 is waived (the audit stands as the content review); lifecycle set to `closed`. Register reconciled: W0 formal package closures 6/6, total 6/69. `EXIT-W0` incomplete (IIS-W0-07 and IIS-W0-08 open); no gate opened; `FOUNDATION-ACCEPTED` not claimed. History above preserved.

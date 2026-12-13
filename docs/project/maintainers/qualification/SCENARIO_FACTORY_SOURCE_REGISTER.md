@@ -67,7 +67,7 @@ Columns: path; binding section or ID range; function; class; precedence; relatio
 | `X/SFX_SHA_LADDER.md` | rung list | Evidence ancestry | NORMATIVE_ANNEX | 4 | detail of roadmap §11 | publication procedure | record | none |
 | `X/operator_decisions/OD-SFX-*.md`, `OD-SFX-R2-*.md` | each recorded answer | Operator decisions | NORMATIVE_ANNEX | 1, scoped-superseded where D1-D5 say so | recorded in the decision register | none | `APPROVED`: OD-SFX-01..04, 15, 16, OD-SFX-R2-CANONICAL-ADOPTION; recorded, not signed: OD-SFX-21, OD-SFX-R2-GOV-01, OD-SFX-ROADMAP-ACCEPTANCE; signed and historical records are never edited | none |
 | `X/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md` | all | Acceptance of this set, F-01..F-04, supersession of MP, effective moment | NORMATIVE_ANNEX | 1 | records the cut-over | none | recorded Operator chat order, not signed | L1 |
-| [`governance/tickets/T-IGX-079-F.md`](../../../../governance/tickets/T-IGX-079-F.md) | R8, R10, R11 | SFX owner acceptances: additive `GATE-INTELLIGENCE-CONSUME` rule for SFX-P5+, II-FIND-11 contract, II-FIND-12 wording | PROPOSED | none until adopted | roadmap §3.4, SC-10 | ticket and plan procedure | accepted 2026-12-04; adopted 2026-12-13 under `OD-II-W0-06-ADOPTION-01` | L2 |
+| [`governance/tickets/T-IGX-079-F.md`](../../../../governance/tickets/T-IGX-079-F.md) | R8, R10, R11 | SFX owner acceptances: additive `GATE-INTELLIGENCE-CONSUME` rule for SFX-P5+, II-FIND-11 contract, II-FIND-12 wording | PROPOSED | none (content adopted 2026-12-13; class and precedence not reclassified here) | roadmap §3.4, SC-10 | ticket and plan procedure | accepted 2026-12-04; adopted 2026-12-13 under `OD-II-W0-06-ADOPTION-01` | L2 |
 | `X/operator_decisions/DELEGATION-SFX-*.md` | none | Delegation provenance | EVIDENCE_ONLY | none | provenance | all | record | none |
 | `X/r2/SFX_R2_WBS_DAG_AMENDMENT.md` | none | R2 unit graph | SUPERSEDED | none | replaced by roadmap §4 | all | was PROPOSED | none |
 | `X/r2/SFX_R2_IMPLEMENTATION_READINESS_MATRIX.md`, `SFX_R2_TARGET_PRODUCT_ARCHITECTURE.md`, `SFX_R2_OPERATOR_DECISION_REGISTER.md`; `X/SFX_R2_AMENDMENT_DOSSIER.md`, `SFX_R2_CORRECTIVE_DOSSIER.md`, `SFX_R2_PUBLICATION_HANDOFF.md`; `X/proposals/SFX-MASTER-PLAN-R2-AMENDMENT-PROPOSAL.md` | none | R2 preparation records | HISTORICAL | none | carried where adopted | all | record | none |
@@ -91,7 +91,7 @@ Columns: path; binding section or ID range; function; class; precedence; relatio
 | SFX SHA ladder | BASE `eadb1c21`, P0 `0140bc6b5`, P1/P2 `9a1dee280`, P3/P4 `c323dbd41`, GEN seal `49438d633` | Kept |
 | Candidate set | audit baseline `266357417`, base `2562ca78c`, integration head `78e10d66a`; qualified candidate `a30e14cf48b4bbca170c370f4284348c0b0eb864` (tree `e53155b228ad47870d0306f4082bde5fec36aa15`); PR #1057 merge `be5f4150b23daaa8c08172dad100a355ca59859b`; `development` head at the finalization follow-up `5617c23b5c46314d407fd979c3f405a22a0b084a` | Apart from the PR #1057 merge itself, the `development` commits after the base touch no SFX source |
 
-II-FIND-11 (the T-IGX-070-C digest `5b15f41e` against `7c039ad2`) is not affected by this set and stays open.
+II-FIND-11 (the T-IGX-070-C digest `5b15f41e` against `7c039ad2`) is not affected by this set; it was reconciled separately on 2026-12-13 (AM-12, PR #1887, merge `55eff1a9`).
 
 ### 2.3 Cut-over contract
 

@@ -35,6 +35,7 @@ class PassthroughOrchestrationConsequentialEffectReliability(
 
     calls: int = 0
     last_idempotency_key: str | None = None
+    last_legacy_idempotency_keys: tuple[str, ...] = ()
 
     async def execute_admitted_effect(
         self,
@@ -43,9 +44,11 @@ class PassthroughOrchestrationConsequentialEffectReliability(
         operation_id: str,
         idempotency_key: str,
         execute: Callable[[], Awaitable[T]],
+        legacy_idempotency_keys: tuple[str, ...] = (),
     ) -> T:
         self.calls += 1
         self.last_idempotency_key = idempotency_key
+        self.last_legacy_idempotency_keys = legacy_idempotency_keys
         return await execute()
 
 
@@ -64,6 +67,7 @@ class RecordingOrchestrationConsequentialEffectReliability(
         operation_id: str,
         idempotency_key: str,
         execute: Callable[[], Awaitable[T]],
+        legacy_idempotency_keys: tuple[str, ...] = (),
     ) -> T:
         self.admitted.append((slot_id, operation_id, idempotency_key))
         return await execute()

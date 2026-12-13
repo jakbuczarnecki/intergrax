@@ -67,6 +67,12 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        # AFS-W2-03-P22: test doubles repaired to the real contracts, no row (owner AFS-W2-08-P53).
+        "applications/local_workspace_application/tests/host/test_deployment_operations.py",
+        "applications/local_workspace_application/tests/host/test_lkw_inmemory_store_refused.py",
+        "applications/local_workspace_application/docs/BUILD_AND_DEPLOY.md",
+        # Format-only change forced by the pre-commit ruff format gate.
+        "intergrax/runtime/background_execution/admission_wiring.py",
         "intergrax/distributed/providers/redis_idempotency_store.py",
         # AFS-W2-03-P15: injected-backend store durability derivation, no row (owner AFS-W2-08-P53).
         "intergrax/applications/_shared/integrations/persistence.py",
@@ -120,6 +126,15 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/integrations/contracts/document_store_process_durability.py",
         "intergrax/integrations/providers/document_store/cassandra/adapter.py",
         "intergrax/integrations/providers/document_store/mongodb/adapter.py",
+        # AFS-W3-22-P9 graph slot enforcement operation id and legacy bare-id handling: changed by this item, no
+        # replay row yet (owner AFS-W2-08-P53).
+        "intergrax/contracts/orchestration_consequential_effect_reliability.py",
+        "intergrax/contracts/orchestration_graph_slot_mse_operation.py",
+        "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+        "intergrax/runtime/human/governed_continuation_grant.py",
+        "intergrax/runtime/nexus/orchestration/governed_consequential_operation.py",
+        "intergrax/runtime/nexus/orchestration/orchestration_graph_meaningful_side_effect.py",
+        "intergrax/runtime/policy/mse_hitl_effect_gate.py",
     }
 )
 

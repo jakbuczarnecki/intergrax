@@ -35,8 +35,14 @@ class OrchestrationConsequentialEffectReliabilityPort(Protocol):
         operation_id: str,
         idempotency_key: str,
         execute: Callable[[], Awaitable[T]],
+        legacy_idempotency_keys: tuple[str, ...] = (),
     ) -> T:
-        """Run one admitted consequential effect with durable intent and classified outcome."""
+        """Run one admitted consequential effect with durable intent and classified outcome.
+
+        ``legacy_idempotency_keys`` are keys under which the same effect may have been recorded
+        before the key changed; an intent or outcome found under one of them counts as already
+        recorded (the effect must not run a second time).
+        """
 
 
 __all__ = [
