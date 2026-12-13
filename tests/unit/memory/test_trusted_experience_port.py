@@ -178,3 +178,12 @@ def test_no_production_module_other_than_the_lab_store_references_the_adas_store
         if p.name not in allowed_lab and re.search(r"\bAdasExperienceMemory\(", p.read_text("utf-8"))
     ]
     assert store == [] and lab == []
+
+
+def test_an_earlier_reference_time_cannot_revive_a_record_expired_on_memorys_clock() -> None:
+    clock = [_T0]
+    svc = InMemoryTrustedExperienceService(authorized_publishers={_A: frozenset({"pub"})}, clock=lambda: clock[0])
+    svc.publish(_req())
+    assert len(svc.retrieve(_q())) == 1
+    clock[0] = _T0 + timedelta(days=61)  # Memory's own clock is past the 60 day retention
+    assert svc.retrieve(_q(at=_T0 + timedelta(days=1))) == ()
