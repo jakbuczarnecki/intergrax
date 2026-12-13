@@ -1,0 +1,53 @@
+AFS-W2-03-P19 test transcript. Tree: 23de16074b8c5b8ff5891e33ce9e063bd97b6696 (development) plus the register edit of this branch. Interpreter D:/Projekty/intergrax/.venv/Scripts/python.exe with PYTHONPATH=. (no xdist, one run per file set).
+
+$ pytest tests/unit/runtime/nexus/tools/test_tool_life_x_p6_terminal_classification_symmetry.py tests/unit/runtime/nexus/tools/test_tool_life_x_c0_no_boundary_submit_failure_terminal.py -q
+15 passed in 19.89s
+exit 0
+
+$ MUTATION (late-completion call site of invoker.py replaced by ext_op.mark_failed(), then git checkout of the file): pytest tests/unit/runtime/nexus/tools/test_tool_life_x_p6_terminal_classification_symmetry.py -q
+2 failed, 7 passed (cancellation_requested-boundary-late_completion, uncertain-boundary-late_completion)
+exit 1 (expected, mutation); file restored, git status clean
+
+$ pytest tests/qualification/pdc_x/d1/test_d1_skill_lifecycle.py
+.................                                                        [100%]
+17 passed in 2.77s
+exit 0
+
+$ pytest tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py tests/qualification/dup_x/test_dup_x_b4_npsc_orchestration_backend_negative_boundary.py
+...............................                                          [100%]
+31 passed in 204.78s (0:03:24)
+exit 0
+
+$ pytest tests/qualification/pdc_x/d7/test_d7_fencing_two_process.py
+..                                                                       [100%]
+2 passed in 49.83s
+exit 0
+
+$ pytest tests/unit/queueing/test_rw_recovery_no_double_execution.py tests/qualification/pdc_x/d4/test_xd05_drain_background_work.py
+=========================== short test summary info ===========================
+FAILED tests/unit/queueing/test_rw_recovery_no_double_execution.py::test_rw_rec_01_stop_then_start_never_two_consumers
+FAILED tests/unit/queueing/test_rw_recovery_no_double_execution.py::test_rw_rec_01b_in_flight_count_survives_a_failing_settlement
+2 failed, 3 passed in 12.32s
+exit 1
+
+$ pytest tests/unit/skills/test_skill_execution_pinning_durability_guard.py
+............                                                             [100%]
+12 passed in 3.08s
+exit 0
+
+NOTE: the test_rw_recovery_no_double_execution.py failures (test_rw_rec_01_stop_then_start_never_two_consumers, test_rw_rec_01b_in_flight_count_survives_a_failing_settlement; AttemptLifecycleError: durable attempt lifecycle store required for retry execution, intergrax/runtime/background_execution/admission_wiring.py:48) are pre-existing on development; not repaired.
+
+$ pytest tests/unit/governance/test_ecs_s3_14_exceptions.py tests/unit/governance/test_ecs_s3_15_disposition.py tests/unit/qualification/test_ec_register_triage.py tests/unit/governance/test_check_enterprise_debt_register.py
+................................................................         [100%]
+64 passed in 29.15s
+exit 0
+
+$ pytest tests/qualification/pdc_x/d6/test_d6_audit_trail_durable.py tests/unit/applications/test_rw_supply_host_strict_security_composition.py
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+........................                                                 [100%]
+24 passed in 83.07s (0:01:23)
+exit 0
+
+$ python scripts/governance/check_enterprise_debt_register.py
+OK: enterprise debt register check
+exit 0
