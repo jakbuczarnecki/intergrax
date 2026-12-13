@@ -37,7 +37,6 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.agent_governance.errors import (
-    CapabilityNotGrantedError,
     ToolGovernanceDeniedError,
 )
 from intergrax.runtime.agent_governance.request_builder import (
@@ -576,7 +575,7 @@ def test_strict_agent_governance_deny_blocks_before_mse(tmp_path: Path) -> None:
         ),
     )
     try:
-        with pytest.raises(CapabilityNotGrantedError):
+        with pytest.raises(ToolGovernanceDeniedError) as denied:
             port.execute(
                 CodeCraftBoundCapabilityExecutionRequest(
                     craft_id=craft_id,
@@ -590,6 +589,10 @@ def test_strict_agent_governance_deny_blocks_before_mse(tmp_path: Path) -> None:
     finally:
         reset_active_execution_governance_identity(gov_token)
         reset_active_execution_identity(id_token)
+    assert denied.value.reason == "capability_not_granted"
+    assert denied.value.agent_id == caller_agent_id
+    assert denied.value.tool_id == "code.exec"
+    assert denied.value.capability == "sandbox"
     assert mse.calls == 0
     assert inner_guard.calls >= 1
 
