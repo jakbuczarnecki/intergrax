@@ -1,0 +1,42 @@
+{
+  "schema_version": "evol_baseline_manifest.v1",
+  "accepted_at_sha": "d343d34baea7ba323dce3abffc2e012abad29cac",
+  "digests": [
+    [
+      "exclusion_register_digest",
+      "95fbd94bc239e9e6c61d016970db4c92f569074db88c957aa48855ffdf06e9cd"
+    ],
+    [
+      "extractor_digest",
+      "bca317124b0a158f7b3339558ddd95e82bbc90d3ab6cb1a8a63fe8e924f3648c"
+    ],
+    [
+      "frozen_core_registry_digest",
+      "dbbf88628ac91929a988b956aabbfb0cd8be411f99b546b451c007282189017b"
+    ],
+    [
+      "graph_digest",
+      "505b0923134a5d51ba30ce25be4ff44e47200c7023f695be2e3fe7ddaddc3374"
+    ],
+    [
+      "inventory_digest",
+      "155f1ea6c78fbd16de9efff1aac5fcb02782d297f3ba8ad98ea212fcc77005e5"
+    ],
+    [
+      "owner_rules_digest",
+      "4075f2d67385fb63baae11df08972b7bd145debdbb863b1b961a2054b7763734"
+    ],
+    [
+      "ruleset_version",
+      "ruleset.v1"
+    ],
+    [
+      "selection_policy_digest",
+      "a643ca567d5214278634d64ee2acd7de238ddb46ad5a2412c8da98fc3cdb6e87"
+    ],
+    [
+      "vl3_manifest_digest",
+      "9dc275e75c609f52d292498c8955fa89f1102ce6e0b7f5d6caffb076413f103d"
+    ]
+  ]
+}

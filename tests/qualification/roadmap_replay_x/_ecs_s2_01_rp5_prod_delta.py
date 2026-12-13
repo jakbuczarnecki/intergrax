@@ -3,12 +3,12 @@
 """ECS-S2-01-RP5 production delta dispositions: what AFS-W2-08-P46 (#1814) does not row truthfully.
 
 At the fixed base below the gate's own functions (``_row_head_freshness``) were run per path: a path whose P46
-row already covers its latest change has no row here (P46 owns it). The rows kept here are the two EC03 paths
-(``presets.py``, ``lab_reference_agent_runtime.py``: the EC03 pin stops P46 from rowing them) and ten paths
-changed after the P46 rows or never rowed by P46 (#1810 profile-resolution durability and document-store
-adapters, #1818 experiment budget, search controller and root execution port). Each row names the causing
-change, the semantic change read from the real diff and a witness test file. The two EC03 rows are additive:
-they claim the later change only and no EC03 ``witness=PASS`` (see ``REPIN_5.md``).
+row already covers its latest change has no row here (P46 owns it), and paths that development assigns to
+AFS-W2-08-P53 are not rowed here. The rows kept are the two EC03 paths (``presets.py``,
+``lab_reference_agent_runtime.py``: the EC03 pin stops P46 from rowing them) and the three paths changed by
+#1818 after the P46 rows (experiment budget, search controller, root execution port). Each row names the causing
+change, the semantic change read from the real diff and a witness test file. The two EC03 rows are additive: they
+claim the later change only and no EC03 ``witness=PASS`` (see ``REPIN_5.md``).
 """
 
 from __future__ import annotations
@@ -23,8 +23,6 @@ _NT13: Final[str] = "tests/unit/applications/test_nt13_unconsumed_profile_values
 _DEPLOY: Final[str] = "tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py"
 _RR: Final[str] = "tests/unit/runtime/nexus/test_routing_hooks_through_evidence_wrapper.py"
 
-_P12_DERIVATION: Final[str] = "tests/unit/applications/test_effective_profile_store_durability_derivation.py"
-_P12_RESTART: Final[str] = "tests/unit/applications/test_document_store_provider_restart_durability.py"
 _P47_BUDGET: Final[str] = "tests/unit/runtime/adaptive/agent_design_search/test_w5_experiment_budget.py"
 _XP01_PORT: Final[str] = "tests/unit/runtime/task/test_root_execution_port.py"
 
@@ -51,53 +49,6 @@ ECS_S2_01_RP5_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
         "inside lab_harness_context_from_modality_tooling. Additive row of an EC03 settled path: it claims this "
         "later change only and no EC03 witness=PASS for it",
         _RR,
-    ),
-    # --- #1810 AFS-W2-03-P12 (fcc47d376): effective-profile store durability derived from the real backend
-    (
-        "intergrax/applications/_shared/profile_resolution/activation_store.py",
-        "AFS-W2-03-P12 #1810: KvActiveEffectiveProfileRevisionStore.is_durable reports "
-        "kv_store_survives_process_restart(kv_store) instead of a constant True; the compare-and-set expected value "
-        "expression is only reformatted",
-        _P12_DERIVATION,
-    ),
-    (
-        "intergrax/applications/_shared/profile_resolution/persistence.py",
-        "AFS-W2-03-P12 #1810: is_durable of the KV revision and KV pinning stores follows "
-        "kv_store_survives_process_restart and of the document-store revision and pinning stores follows "
-        "document_store_survives_process_restart, instead of a constant True; one error message is joined to one line",
-        _P12_DERIVATION,
-    ),
-    (
-        "intergrax/applications/_shared/profile_resolution/wiring.py",
-        "AFS-W2-03-P12 #1810: a comment records that the active revision pointer is deliberately not "
-        "durability-gated (only the revision and pinning authorities are guarded); a condition is joined to one "
-        "line; no behaviour change",
-        _P12_DERIVATION,
-    ),
-    (
-        "intergrax/integrations/contracts/document_store_process_durability.py",
-        "AFS-W2-03-P12 #1810: document_store_survives_process_restart is true only when the declared "
-        "survives_process_restart is exactly True (a truthy non-bool no longer counts)",
-        f"{_P12_DERIVATION}; {_P12_RESTART}",
-    ),
-    (
-        "intergrax/integrations/providers/document_store/cassandra/adapter.py",
-        "AFS-W2-03-P12 #1810: the Cassandra document store declares survives_process_restart True (rows live in "
-        "the external server); Optional annotations become X | None",
-        _P12_RESTART,
-    ),
-    (
-        "intergrax/integrations/providers/document_store/mongodb/adapter.py",
-        "AFS-W2-03-P12 #1810: the MongoDB document store declares survives_process_restart True (rows live in the "
-        "external server); typing and formatting changes only otherwise",
-        _P12_RESTART,
-    ),
-    (
-        "applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py",
-        "AFS-W2-03-P12 #1810: test file; adds _RestartDurableTestDoubleDocumentStore (an in-memory store that "
-        "declares process-restart durability, a test double) so the wiring is exercised offline now that strict "
-        "composition refuses a plain InMemoryDocumentStore, and imports EffectiveProfileRevisionError",
-        "applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py",
     ),
     # --- #1818 AFS-W2-08-P47 (9a31a80bf): one accounting contract, identity authority for the root port
     (

@@ -9,7 +9,6 @@ from typing import Final
 from tests.qualification.tenant_x._propagation import TENANT_PROPAGATION_EDGES
 from tests.qualification.tenant_x._r1_structural_io import all_structural_patterns_present, discovery_markers
 from tests.qualification.tenant_x._r1_types import R1PropagationEdgeCertification, R1ProvenanceStatus
-from tests.qualification.tenant_x._types import PropagationRelation
 
 _HISTORICAL_SUPPORT: Final[dict[str, tuple[str, ...]]] = {
     "edge.request_to_governance": ("GOV-X2 local tenant audit (supporting)",),
@@ -67,12 +66,15 @@ _STRUCTURAL_PROVEN: Final[dict[str, tuple[tuple[str, str], ...]]] = {
     "edge.parent_to_child": (
         ("intergrax/runtime/execution/child.py", "resolve_child_authority"),
         ("intergrax/runtime/execution/authority/policy.py", "child authority cannot exceed immediate parent authority"),
-        ("intergrax/runtime/execution/child.py", "narrow_child_deadline_at_utc"),
+        ("intergrax/runtime/execution/child.py", "narrow_child_deadline_for_budget"),
         ("intergrax/runtime/execution/child.py", "narrow_protected_work_admission_for_child"),
         ("intergrax/runtime/execution/agent_runtime_io.py", "def canonical_runtime_request_tenant_id"),
     ),
     "edge.config_validator_to_credential_broker": (
-        ("intergrax/integrations/credentials/broker.py", "assert_tenant_consistency(ref=grant.credential_ref, grant=grant, scope=scope)"),
+        (
+            "intergrax/integrations/credentials/broker.py",
+            "assert_tenant_consistency(ref=grant.credential_ref, grant=grant, scope=scope)",
+        ),
         ("intergrax/integrations/_shared/p3/configs.py", "def require_tenant_id(self) -> str:"),
     ),
 }

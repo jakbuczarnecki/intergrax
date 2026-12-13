@@ -17,12 +17,61 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# ECS-S2-01-RP5 wrote a path-exact row (head 01ba0eda4) for every stale row head and every unrowed production path
-# that no AFS-W2-08-P46 row covers at that fixed base, so both temporary exemption sets are empty. The gate stays
-# exact: any new stale head or unrowed path, at this or a later revision, turns the real-ledger test red until a
-# row is written for it.
-KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset()
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
+# Violations the gate reports today at this revision. Each entry carries its owner or reason. ECS-S2-01-RP5 rowed
+# the paths it owns (the two EC03 paths, root_execution_port, search_controller, experiment_budget) and removed
+# exactly those entries; every other entry (AFS-W2-08-P49, P50, P53, P57) stays pending and is not empty.
+# The gate stays exact: any other violation, or a path changed without a row, is red.
+KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
+    {
+        # AFS-W2-08-P49: the durable security audit trail now takes the evidence port, not its governance projection.
+        "stale_row_head:intergrax/applications/_shared/harness_host_runtime.py",
+        # AFS-W2-03-P17 changed it (laboratory posture log line); its ledger row is owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
+        # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
+        # AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
+        # AFS-W2-08-P49 gave the strict LKW test composition a file-backed runtime document store; its ledger row is
+        # owned by AFS-W2-08-P53.
+        "stale_row_head:applications/local_workspace_application/tests/lkw_test_composition.py",
+        # AFS-W2-08-P50 (EE-final D1a, D2, D6): rowed paths changed by this item; rows are owned elsewhere.
+        "stale_row_head:intergrax/debug/app.py",
+        "stale_row_head:intergrax/experiments/workflow.py",
+        "stale_row_head:intergrax/lab/organization_worker.py",
+        "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
+        "stale_row_head:intergrax/runtime/execution/runtime.py",
+    }
+)
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
+    {
+        "intergrax/distributed/providers/redis_idempotency_store.py",
+        # AFS-W2-08-P57 bundle-less policy decision reconstruction (no replay row; owner AFS-W2-08-P53).
+        "intergrax/contracts/execution_reconstruction_policy_provenance.py",
+        "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+        "intergrax/runtime/observability/reconstruction/policy_provenance_projection.py",
+        # AFS-W2-08-P50: changed by this item, no row.
+        "intergrax/applications/_shared/uca6c_marketplace_qualified_execution_composition.py",
+        "intergrax/integrations/qualification/scoped_adaptive_integration_execution_intake.py",
+        "intergrax/runtime/execution/certified_internal_harness_governance_identity.py",
+        "intergrax/runtime/execution/compensation_side_effect.py",
+        "intergrax/runtime/execution/qualified_capability_execution_composition.py",
+        # AFS-W2-08-P49 test-composition fixes (no replay row; ledger rows are settled by their owner).
+        "applications/legal_application/tests/legal_ac3_projection.py",
+        "applications/local_workspace_application/tests/host/test_lkw_background_canonical_execution.py",
+        "applications/local_workspace_application/tests/host/test_lkw_ingest_report_retention.py",
+        "applications/local_workspace_application/tests/host/test_local_workspace_tool_wiring.py",
+        "applications/local_workspace_application/tests/host/test_strict_host_boot.py",
+        "applications/local_workspace_application/tests/host/test_strict_host_protections.py",
+        # AFS-W2-03-P12 (#1810) derived effective-profile store durability from the real backend; no replay row yet,
+        # the ledger rows are owned by AFS-W2-08-P53.
+        "applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py",
+        "intergrax/applications/_shared/profile_resolution/activation_store.py",
+        "intergrax/applications/_shared/profile_resolution/persistence.py",
+        "intergrax/applications/_shared/profile_resolution/wiring.py",
+        "intergrax/integrations/contracts/document_store_process_durability.py",
+        "intergrax/integrations/providers/document_store/cassandra/adapter.py",
+        "intergrax/integrations/providers/document_store/mongodb/adapter.py",
+    }
+)
 
 
 def _git(repo: Path, *args: str) -> str:

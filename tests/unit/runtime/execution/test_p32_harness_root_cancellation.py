@@ -174,9 +174,9 @@ async def _run_nested_with_resolver(outer, view=None) -> dict[str, object]:  # t
 
 
 @pytest.mark.asyncio
-async def test_gap_b_nested_deadline_root_without_view_keeps_outer_denial() -> None:
-    observed = await _run_nested_with_resolver(_StubAdmission(R.CANCELLED))
-    assert observed.get("result") is R.CANCELLED, observed
+async def test_gap_b_deadline_root_without_view_is_refused() -> None:
+    with pytest.raises(ValueError, match="cancellation view"):
+        await _run_nested_with_resolver(_StubAdmission(R.CANCELLED))
 
 
 @pytest.mark.asyncio
@@ -194,5 +194,7 @@ async def test_gap_b_nested_deadline_root_no_outer_is_available() -> None:
     )
 
     assert peek() is None
-    observed = await _run_nested_with_resolver(_StubAdmission(R.AVAILABLE))
+    from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
+
+    observed = await _run_nested_with_resolver(_StubAdmission(R.AVAILABLE), StaticCancellationView(cancelled=False))
     assert observed.get("result") is R.AVAILABLE, observed

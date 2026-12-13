@@ -15,9 +15,16 @@ from intergrax.applications._shared.integrations.integration_configuration_prove
 from intergrax.applications._shared.integrations.persistence import (
     wire_execution_integration_configuration_pinning_store,
 )
+from intergrax.autonomous_work.execution_authority_admission import (
+    WorkerExecutionAdmissionPort,
+)
+from intergrax.autonomous_work.worker_configured_capability_execution_fulfillment_service import (
+    WorkerConfiguredCapabilityExecutionFulfillmentService,
+)
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvoker,
 )
+from intergrax.contracts.execution_deadline import ExecutionCancellationView
 from intergrax.contracts.runtime_execution_policy_admission import (
     RuntimeExecutionPolicyAdmissionPort,
 )
@@ -43,27 +50,13 @@ from intergrax.integrations.execution_bound_integration_resolution import (
     ExecutionBoundIntegrationMaterializationPort,
     ExecutionBoundIntegrationResolution,
 )
-from intergrax.autonomous_work.execution_authority_admission import (
-    WorkerExecutionAdmissionPort,
-)
-from intergrax.autonomous_work.worker_configured_capability_execution_fulfillment_service import (
-    WorkerConfiguredCapabilityExecutionFulfillmentService,
-)
+from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.execution.execution_bound_capability_execution_dispatch_service import (
     ExecutionBoundCapabilityExecutionDispatchService,
 )
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_execution_bound_capability_execution_dispatch_service,
     build_qualified_capability_execution_dispatch_service,
-)
-from intergrax.runtime.execution.worker_configured_capability_execution_adapter import (
-    WorkerConfiguredCapabilityExecutionEngineAdapter,
-)
-from intergrax.tools.marketplace_configured_capability_binding_provider import (
-    MarketplaceConfiguredCapabilityBindingProvider,
-)
-from intergrax.tools.marketplace_configured_tool_execution_intent_preparation import (
-    MarketplaceConfiguredToolExecutionIntentPreparation,
 )
 from intergrax.runtime.execution.qualified_capability_execution_dispatch_service import (
     QualifiedCapabilityExecutionDispatchService,
@@ -74,6 +67,9 @@ from intergrax.runtime.execution.qualified_capability_execution_handlers import 
 from intergrax.runtime.execution.qualified_capability_execution_runtime_delegate import (
     QualifiedCapabilityExecutionRuntimeDelegate,
 )
+from intergrax.runtime.execution.worker_configured_capability_execution_adapter import (
+    WorkerConfiguredCapabilityExecutionEngineAdapter,
+)
 from intergrax.tools.configured_integration_tool_invocation_projection import (
     DefaultConfiguredIntegrationToolInvocationProjectionPort,
 )
@@ -81,20 +77,25 @@ from intergrax.tools.dynamic_acquisition import (
     DynamicToolAcquisitionPort,
     ToolHostActivationPort,
 )
+from intergrax.tools.known_capability_realization import ToolPackageResolutionForIdentityPort
+from intergrax.tools.marketplace_configured_capability_binding_provider import (
+    MarketplaceConfiguredCapabilityBindingProvider,
+)
+from intergrax.tools.marketplace_configured_tool_execution_intent_preparation import (
+    MarketplaceConfiguredToolExecutionIntentPreparation,
+)
 from intergrax.tools.marketplace_qualified_capability_execution_composition import (
     build_marketplace_tool_qualified_capability_execution_handler,
 )
 from intergrax.tools.marketplace_qualified_capability_execution_handler import (
     MarketplaceToolQualifiedCapabilityExecutionHandler,
 )
-from intergrax.tools.known_capability_realization import ToolPackageResolutionForIdentityPort
 from intergrax.tools.qualified_marketplace_tool_activation_resolver import (
     QualifiedMarketplaceToolActivationResolver,
 )
 from intergrax.tools.qualified_tool_invocation_resolver import (
     DefaultQualifiedToolInvocationResolver,
 )
-from intergrax.runtime.events.event_bus import RuntimeEventBus
 
 
 class Uca6cMarketplaceQualifiedExecutionCompositionError(RuntimeError):
@@ -106,21 +107,14 @@ def _require_exactly_one_pinning_backing(
     configuration_pinning_kv_store: DistributedKVStore | None,
     configuration_pinning_document_store: DocumentStore | None,
 ) -> None:
-    if (
-        configuration_pinning_kv_store is None
-        and configuration_pinning_document_store is None
-    ):
+    if configuration_pinning_kv_store is None and configuration_pinning_document_store is None:
         raise Uca6cMarketplaceQualifiedExecutionCompositionError(
             "production marketplace qualified execution requires durable "
             "configuration_pinning_kv_store or configuration_pinning_document_store",
         )
-    if (
-        configuration_pinning_kv_store is not None
-        and configuration_pinning_document_store is not None
-    ):
+    if configuration_pinning_kv_store is not None and configuration_pinning_document_store is not None:
         raise Uca6cMarketplaceQualifiedExecutionCompositionError(
-            "production marketplace qualified execution accepts exactly one "
-            "configuration pinning backing store",
+            "production marketplace qualified execution accepts exactly one configuration pinning backing store",
         )
 
 
@@ -200,8 +194,7 @@ def build_production_marketplace_configured_execution_composition(
             stage_repository=stage_repository,
             activation_resolver=activation_resolver,
             material_provider=material_provider,
-            invocation_resolver=invocation_resolver
-            or DefaultQualifiedToolInvocationResolver(),
+            invocation_resolver=invocation_resolver or DefaultQualifiedToolInvocationResolver(),
             catalog_tool_invoker=catalog_tool_invoker,
             configured_invocation_projection=projection,
             package_resolver=package_resolver,
@@ -251,6 +244,7 @@ def build_production_marketplace_configured_execution_bound_dispatch(
     *,
     composition: ProductionMarketplaceConfiguredExecutionComposition,
     runtime_policy_admission: RuntimeExecutionPolicyAdmissionPort,
+    root_cancellation_view: ExecutionCancellationView,
 ) -> tuple[
     ExecutionBoundCapabilityExecutionDispatchService,
     object,
@@ -262,6 +256,7 @@ def build_production_marketplace_configured_execution_bound_dispatch(
     dispatch, delegate, _launcher = build_execution_bound_capability_execution_dispatch_service(
         handler_registry=registry,
         runtime_policy_admission=runtime_policy_admission,
+        root_cancellation_view=root_cancellation_view,
     )
     return dispatch, delegate
 
@@ -290,6 +285,7 @@ def build_production_marketplace_qualified_capability_execution_dispatch(
     *,
     composition: ProductionMarketplaceConfiguredExecutionComposition,
     runtime_policy_admission: RuntimeExecutionPolicyAdmissionPort,
+    root_cancellation_view: ExecutionCancellationView,
 ) -> tuple[
     QualifiedCapabilityExecutionDispatchService,
     QualifiedCapabilityExecutionRuntimeDelegate,
@@ -301,6 +297,7 @@ def build_production_marketplace_qualified_capability_execution_dispatch(
     dispatch, delegate, _launcher = build_qualified_capability_execution_dispatch_service(
         handler_registry=registry,
         runtime_policy_admission=runtime_policy_admission,
+        root_cancellation_view=root_cancellation_view,
     )
     return dispatch, delegate
 

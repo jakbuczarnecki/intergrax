@@ -27,10 +27,9 @@ def build_legal_host_test_environment(
     env = build_legal_environment_profile(settings)
     env = env.model_copy(
         update={
-            "skill_profile": SkillProfile(
-                enabled_bundles=["legal"],
-                enabled=list(_LEGAL_HOST_TEST_SKILL_IDS),
-            ),
+            # ``enabled_bundles`` would enable every legal skill, whose tools the host ToolProfile
+            # does not carry; naming the skill in ``enabled`` registers its bundle and enables only it.
+            "skill_profile": SkillProfile(enabled=list(_LEGAL_HOST_TEST_SKILL_IDS)),
         },
     )
     if strict_platform_backing and env.execution_mode.value == "strict":
