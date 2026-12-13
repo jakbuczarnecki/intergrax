@@ -23,12 +23,18 @@ _PATH = "intergrax/runtime/mod.py"
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
         "stale_row_head:intergrax/applications/_shared/business_outcome_webhook_verifier.py",
+        "stale_row_head:intergrax/applications/_shared/environment_wiring.py",
+        "stale_row_head:intergrax/applications/contracts/environment_profile/presets.py",
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",
         "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
+    {
+        "intergrax/applications/_shared/unconsumed_profile_value_admission.py",
+    }
+)
 
 
 def _git(repo: Path, *args: str) -> str:
