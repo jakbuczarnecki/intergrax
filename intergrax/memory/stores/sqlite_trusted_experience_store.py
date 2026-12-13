@@ -37,6 +37,10 @@ from intergrax.memory.trusted_experience_service import (
     validate_publication,
 )
 
+# Version of the ``payload_json`` column of ``trusted_experience``. Rows written before the version existed carry no
+# ``schema_version`` key; they have the same field shape and are read as this version. Any other value is refused.
+SCHEMA_TRUSTED_EXPERIENCE_V1 = "trusted_experience.v1"
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS trusted_experience (
     tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, experience_id TEXT NOT NULL,
@@ -64,6 +68,7 @@ def _utc_now() -> datetime:
 
 def _encode(request: ExperiencePublicationRequest) -> str:
     data: dict[str, Any] = asdict(request)
+    data["schema_version"] = SCHEMA_TRUSTED_EXPERIENCE_V1
     data["observed_at"] = request.observed_at.isoformat()
     data["retention"] = request.retention.total_seconds()
     data["outcome"] = request.outcome.value
@@ -72,6 +77,12 @@ def _encode(request: ExperiencePublicationRequest) -> str:
 
 def _decode(payload: str) -> ExperiencePublicationRequest:
     d = json.loads(payload)
+    if "schema_version" in d:
+        version = d.pop("schema_version")
+        if version != SCHEMA_TRUSTED_EXPERIENCE_V1:
+            raise ValueError(
+                f"unsupported trusted experience schema version {version!r}; expected {SCHEMA_TRUSTED_EXPERIENCE_V1!r}"
+            )
     scope = ExperienceScope(**d.pop("scope"))
     for key in ("applicable_conditions", "evaluation_refs", "failure_modes", "limitations"):
         d[key] = tuple(d[key])

@@ -24,7 +24,15 @@ from intergrax.memory.contracts.experience_consent import (
 from intergrax.memory.contracts.trusted_experience import ExperienceScope
 from intergrax.memory.experience_consent_registry import InMemoryExperienceConsentRegistry
 
-__all__ = ["SQLiteExperienceConsentRegistry", "build_experience_consent_registry"]
+__all__ = [
+    "SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION",
+    "SQLiteExperienceConsentRegistry",
+    "build_experience_consent_registry",
+]
+
+# Store container version kept in ``PRAGMA user_version``. A database created before the version existed reports 0
+# and has the same table shape; it is adopted as version 1. Any other value is refused.
+SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION = 1
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS experience_consents (
@@ -48,7 +56,15 @@ class SQLiteExperienceConsentRegistry(ExperienceConsentRegistryBase):
         self._lock = threading.RLock()
         self._conn = sqlite3.connect(str(path), check_same_thread=False)
         with self._lock:
+            version = self._conn.execute("PRAGMA user_version").fetchone()[0]
+            if version not in (0, SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION):
+                self._conn.close()
+                raise ValueError(
+                    f"unsupported experience consent store version {version!r}; "
+                    f"expected {SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION!r}"
+                )
             self._conn.executescript(_SCHEMA)
+            self._conn.execute(f"PRAGMA user_version = {SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION}")
             self._conn.commit()
 
     def close(self) -> None:
