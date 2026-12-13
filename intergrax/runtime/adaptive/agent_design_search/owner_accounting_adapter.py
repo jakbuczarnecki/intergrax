@@ -1,0 +1,142 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""ADAS consumption adapter over the Execution-owned aggregate accounting port (AHS-XP-02).
+
+It holds no ledger: every call is delegated to the owner port, which keeps the canonical
+records. It satisfies ``AdasReservingAccountingPort`` so the budget guard and trial runner use
+the owner's accounting; ``SQLiteAdasAggregateAccounting`` is demoted to a cache.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasAggregateUsage,
+    AdasBudgetRefusal,
+    AdasExperimentLimits,
+    AdasExperimentScope,
+)
+from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
+    AdasAccountingError,
+    AdasAccountingRefused,
+)
+from intergrax.runtime.execution.budget.aggregate_accounting import (
+    AccountingLimits,
+    AccountingRefusal,
+    AccountingScope,
+    AggregateAccountingError,
+    AggregateAccountingPort,
+    AggregateAccountingRefused,
+    ConsumptionKind,
+    ModelUsage,
+)
+
+_REFUSALS = {
+    AccountingRefusal.UNAVAILABLE: AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE,
+    AccountingRefusal.UNKNOWN: AdasBudgetRefusal.ACCOUNTING_UNKNOWN,
+    AccountingRefusal.DEADLINE_EXCEEDED: AdasBudgetRefusal.DEADLINE_EXCEEDED,
+    AccountingRefusal.EXECUTIONS_EXHAUSTED: AdasBudgetRefusal.EXECUTIONS_EXHAUSTED,
+    AccountingRefusal.TOKENS_EXHAUSTED: AdasBudgetRefusal.TOKENS_EXHAUSTED,
+    AccountingRefusal.COST_EXHAUSTED: AdasBudgetRefusal.COST_EXHAUSTED,
+}
+
+
+def _owner_scope(scope: AdasExperimentScope) -> AccountingScope:
+    try:
+        return AccountingScope(scope.tenant_id, scope.workspace_id, scope.accepted_scope_ref)
+    except AggregateAccountingError as exc:
+        raise AdasAccountingError(str(exc)) from exc
+
+
+class OwnerAggregateAccountingAdapter:
+    """``AdasReservingAccountingPort`` backed by the owner's aggregate accounting."""
+
+    def __init__(self, owner: AggregateAccountingPort) -> None:
+        self._owner = owner
+
+    def open_scope(self, scope: AdasExperimentScope, limits: AdasExperimentLimits) -> None:
+        try:
+            self._owner.open_scope(
+                _owner_scope(scope),
+                AccountingLimits(
+                    max_executions=limits.max_executions,
+                    token_allowance=limits.token_allowance,
+                    monetary_allowance=limits.monetary_allowance,
+                    deadline_at=limits.deadline_at,
+                ),
+            )
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
+    def reserve(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None:
+        try:
+            self._owner.reserve(_owner_scope(scope), execution_id, tokens=tokens, monetary=monetary, now=now)
+        except AggregateAccountingRefused as exc:
+            raise AdasAccountingRefused(_REFUSALS[exc.refusal]) from exc
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
+    def settle(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float | None,
+        monetary: float | None,
+        usages: tuple[ModelUsage, ...] | None = None,
+        wall_seconds: float = 0.0,
+        parallel_work: int = 1,
+    ) -> None:
+        """Reconcile through the owner, from per-model usages when given.
+
+        Without ``usages`` the reported totals are reconciled as the execution owner's own;
+        an unknown total leaves the arm unknown and blocks further admission.
+        """
+        try:
+            if usages is None:
+                self._owner.reconcile_reported(
+                    _owner_scope(scope),
+                    execution_id,
+                    tokens,
+                    monetary,
+                    wall_seconds=wall_seconds,
+                    parallel_work=parallel_work,
+                )
+                return
+            self._owner.reconcile(
+                _owner_scope(scope),
+                execution_id,
+                usages,
+                wall_seconds=wall_seconds,
+                parallel_work=parallel_work,
+            )
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
+    def record_model_call(
+        self,
+        scope: AdasExperimentScope,
+        call_id: str,
+        kind: ConsumptionKind,
+        usages: tuple[ModelUsage, ...],
+        *,
+        wall_seconds: float = 0.0,
+    ) -> None:
+        """Proposal, diagnosis and assessment calls enter the owner's aggregate."""
+        try:
+            self._owner.record_model_call(_owner_scope(scope), call_id, kind, usages, wall_seconds=wall_seconds)
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
+    def read_usage(self, scope: AdasExperimentScope) -> AdasAggregateUsage:
+        usage = self._owner.read_usage(_owner_scope(scope))
+        return AdasAggregateUsage(usage.executions, usage.tokens, usage.monetary)

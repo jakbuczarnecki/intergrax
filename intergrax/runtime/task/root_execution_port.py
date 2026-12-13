@@ -1,0 +1,254 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+
+"""Execution-owned root execution composition port (AHS-XP-01).
+
+Runs one task through the canonical ``UnifiedTaskRunner`` with admission, an optional
+sandbox requirement and a per-run budget. The effective configuration digest is part of
+the run identity: ``run_id`` is derived from the digest and a per-execution nonce, so a
+verifier can recompute the binding without reading metadata. Consumers (for example the
+ADAS adapter) depend on this module; this module depends on no consumer.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+from uuid import uuid4
+
+from intergrax.contracts.execution_identity import (
+    AttemptId,
+    ExecutionId,
+    RunId,
+    TaskId,
+    mint_attempt_id,
+    mint_task_id,
+    validate_execution_id,
+    validate_run_id,
+)
+from intergrax.contracts.run_budget import RunBudget
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult
+from intergrax.runtime.task.task_state import TaskState
+from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+
+CONFIGURATION_DIGEST_METADATA_KEY = "root_execution.configuration_digest"
+LAB_METADATA_KEY = "root_execution.lab"
+
+STAGE_ADMISSION = "admission"
+STAGE_SANDBOX = "sandbox"
+STAGE_EXECUTION = "execution"
+
+
+class RootExecutionSandboxError(Exception):
+    """Raised by a sandbox provider when the sandbox could not be established or used."""
+
+
+def effective_configuration_digest(configuration: Mapping[str, Any]) -> str:
+    """Stable sha256 hex of a JSON-serializable effective configuration."""
+    try:
+        canonical = json.dumps(configuration, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("effective configuration must be JSON-serializable") from exc
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def run_id_bound_to_configuration(configuration_digest: str, nonce: str) -> RunId:
+    """Derive the run id from the configuration digest and a per-execution nonce."""
+    suffix = hashlib.sha256(f"{configuration_digest}:{nonce}".encode()).hexdigest()[:32]
+    return validate_run_id(f"run_{suffix}")
+
+
+def execution_id_for_run(run_id: RunId) -> ExecutionId:
+    """Arm-level execution reference derived from the bound run id."""
+    suffix = hashlib.sha256(f"root-execution:{run_id}".encode()).hexdigest()[:32]
+    return validate_execution_id(f"exec_{suffix}")
+
+
+@dataclass(frozen=True, slots=True)
+class RootExecutionIdentity:
+    task_id: TaskId
+    run_id: RunId
+    attempt_id: AttemptId
+    execution_id: ExecutionId
+    configuration_digest: str
+    nonce: str
+
+    def binding_holds(self) -> bool:
+        """True when ``run_id`` is the derivation of the digest and nonce (identity binding)."""
+        return self.run_id == run_id_bound_to_configuration(self.configuration_digest, self.nonce)
+
+
+@dataclass(frozen=True, slots=True)
+class RootExecutionRequest:
+    tenant_id: str
+    user_id: str
+    agent_id: str
+    message: str
+    effective_configuration: Mapping[str, Any]
+    run_budget: RunBudget
+    workspace_id: str | None = None
+    label: str = ""
+    require_sandbox: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class RootExecutionOutcome:
+    identity: RootExecutionIdentity
+    succeeded: bool
+    state: str
+    answer: str
+    tokens: int | None
+    cost: float | None
+    dispatched: bool
+    failure_stage: str | None = None
+    failure_reason: str | None = None
+    evidence_refs: tuple[str, ...] = field(default_factory=tuple)
+
+
+class RootExecutionAdmission(Protocol):
+    def refusal(self, request: RootExecutionRequest) -> str | None:
+        """Return a refusal reason, or None when the execution is admitted."""
+        ...
+
+
+class DefaultRootExecutionAdmission:
+    """Fail-closed default: tenant, agent and a finite token budget are required."""
+
+    def refusal(self, request: RootExecutionRequest) -> str | None:
+        if not request.tenant_id.strip():
+            return "tenant_missing"
+        if not request.agent_id.strip():
+            return "agent_missing"
+        try:
+            request.run_budget.validate()
+        except ValueError:
+            return "run_budget_invalid"
+        if request.run_budget.max_total_tokens is None:
+            return "run_budget_unbounded"
+        return None
+
+
+RunnerFactory = Callable[[RunBudget], UnifiedTaskRunner]
+
+
+class CanonicalRootExecutionPort:
+    """Runs one root execution on the canonical runner; there is no second engine."""
+
+    def __init__(
+        self,
+        runner_factory: RunnerFactory,
+        *,
+        admission: RootExecutionAdmission | None = None,
+    ) -> None:
+        self._runner_factory = runner_factory
+        self._admission = admission or DefaultRootExecutionAdmission()
+
+    async def execute(self, request: RootExecutionRequest) -> RootExecutionOutcome:
+        digest = effective_configuration_digest(request.effective_configuration)
+        nonce = uuid4().hex
+        run_id = run_id_bound_to_configuration(digest, nonce)
+        identity = RootExecutionIdentity(
+            task_id=mint_task_id(),
+            run_id=run_id,
+            attempt_id=mint_attempt_id(),
+            execution_id=execution_id_for_run(run_id),
+            configuration_digest=digest,
+            nonce=nonce,
+        )
+        refusal = self._admission.refusal(request)
+        if refusal is not None:
+            return _failed(identity, STAGE_ADMISSION, refusal, dispatched=False)
+
+        metadata: dict[str, Any] = {
+            CONFIGURATION_DIGEST_METADATA_KEY: digest,
+            LAB_METADATA_KEY: True,
+            "_hydrate_legacy": False,
+        }
+        if request.workspace_id:
+            metadata["workspace_id"] = request.workspace_id
+        task = Task(
+            task_id=identity.task_id,
+            tenant_id=request.tenant_id,
+            user_id=request.user_id,
+            agent_id=request.agent_id,
+            message=request.message,
+            context=TaskContext(metadata={"label": request.label}),
+            metadata=metadata,
+        )
+        if request.require_sandbox:
+            task.options.isolation.sandbox = True
+            task.options.isolation.sandbox_cleanup = True
+        try:
+            runner = self._runner_factory(request.run_budget)
+            result = await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
+        except RootExecutionSandboxError as exc:
+            return _failed(identity, STAGE_SANDBOX, type(exc).__name__, dispatched=True)
+        except Exception as exc:  # cancellation (BaseException) still propagates
+            # Only the exception type is evidence; messages may carry sensitive data.
+            return _failed(identity, STAGE_EXECUTION, type(exc).__name__, dispatched=True)
+        return _from_result(identity, request, result)
+
+
+def _failed(
+    identity: RootExecutionIdentity,
+    stage: str,
+    reason: str,
+    *,
+    dispatched: bool,
+) -> RootExecutionOutcome:
+    return RootExecutionOutcome(
+        identity=identity,
+        succeeded=False,
+        state=TaskState.FAILED.value,
+        answer="",
+        tokens=None,
+        cost=None,
+        dispatched=dispatched,
+        failure_stage=stage,
+        failure_reason=reason,
+        evidence_refs=(f"task:{identity.task_id}", f"run:{identity.run_id}") if dispatched else (),
+    )
+
+
+def _from_result(
+    identity: RootExecutionIdentity,
+    request: RootExecutionRequest,
+    result: TaskResult,
+) -> RootExecutionOutcome:
+    refs = [f"task:{identity.task_id}", f"run:{identity.run_id}"]
+    sandbox_session = result.summary.isolation.sandbox_session_id
+    if sandbox_session:
+        refs.append(f"sandbox:{sandbox_session}")
+    if result.run_id != identity.run_id:
+        return _outcome(identity, result, refs, False, STAGE_EXECUTION, "run_identity_mismatch")
+    if result.state is not TaskState.COMPLETED:
+        return _outcome(identity, result, refs, False, STAGE_EXECUTION, f"state_{result.state.value}")
+    if request.require_sandbox and not sandbox_session:
+        return _outcome(identity, result, refs, False, STAGE_SANDBOX, "sandbox_evidence_missing")
+    return _outcome(identity, result, refs, True, None, None)
+
+
+def _outcome(
+    identity: RootExecutionIdentity,
+    result: TaskResult,
+    refs: list[str],
+    succeeded: bool,
+    stage: str | None,
+    reason: str | None,
+) -> RootExecutionOutcome:
+    metrics = result.summary.metrics
+    return RootExecutionOutcome(
+        identity=identity,
+        succeeded=succeeded,
+        state=result.state.value,
+        answer=result.answer if succeeded else "",
+        tokens=metrics.total_tokens,
+        cost=metrics.cost,
+        dispatched=True,
+        failure_stage=stage,
+        failure_reason=reason,
+        evidence_refs=tuple(refs),
+    )

@@ -3,7 +3,7 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 import asyncio  # noqa: I001
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import List, Optional  # noqa: F401, UP035
 from typing import TYPE_CHECKING
@@ -12,7 +12,12 @@ from intergrax.distributed.contracts.execution_semaphore import (
     DistributedExecutionSemaphore,
 )
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
-from intergrax.contracts.artifact_ref import ArtifactLineage, ArtifactProvenance
+from intergrax.contracts.artifact_ref import (
+    ArtifactClass,
+    ArtifactLineage,
+    ArtifactProvenance,
+    ArtifactRetentionClass,
+)
 from intergrax.runtime.nexus.artifacts.models import Artifact, TraceArtifactRef
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 from intergrax.runtime.nexus.engine.contracts.llm_usage_run_record import (
@@ -41,8 +46,6 @@ if TYPE_CHECKING:
     from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort  # noqa: F401, I001
     from intergrax.queueing.worker.registry import BackgroundTaskHandler, TaskExecutionRegistry  # noqa: F401
     from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder  # noqa: F401
-    from intergrax.runtime.nexus.artifacts.governed_access import GovernedArtifactReadPort  # noqa: F401
-    from intergrax.runtime.nexus.artifacts.retention import ArtifactRetentionSweeper  # noqa: F401
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState  # noqa: I001
     from intergrax.runtime.nexus.config import RuntimeConfig
     from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
@@ -72,11 +75,37 @@ from intergrax.runtime.nexus.prompts.websearch_prompt_builder import (
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.websearch.service.websearch_executor import WebSearchExecutor
+from intergrax.runtime.nexus.budget.production_budget_policy import (
+    ensure_production_run_budget,
+)
+from intergrax.prompts.registry.prompt_registry_resolver import (
+    resolve_yaml_prompt_registry,
+)
+from intergrax.tools.registry.bootstrap import register_default_tools
+from intergrax.runtime.sandbox.isolation_gate import (  # noqa: I001
+    sandbox_availability_provider,
+)
+from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
+    materialize_tool_dependency_attempt_boundary,
+)
+from intergrax.runtime.nexus.tools.planner_bootstrap import (
+    wire_catalog_tool_planner_if_enabled,
+)
+from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore
+from intergrax.runtime.nexus.artifacts.spill import scrub_credential_literals
+from intergrax.runtime.nexus.artifacts.governed_access import GovernedArtifactReadPort
+from intergrax.runtime.nexus.artifacts.retention import (
+    ArtifactRetentionSweeper,
+    make_retention_sweep_handler,
+    register_retention_sweep,
+    require_retention_composition,
+    resolve_expiry,
+)
+from intergrax.runtime.nexus.artifacts.sources import ExecutionArtifactSource
 
 
 def _enrich_tool_wiring_context(wiring_ctx: ToolWiringContext, config: "RuntimeConfig") -> ToolWiringContext:
     """Fill catalog tool dependencies from RuntimeConfig when Tier-3 omitted explicit wiring."""
-    from dataclasses import replace
 
     return replace(
         wiring_ctx,
@@ -293,17 +322,9 @@ class RuntimeContext:
         """
         config.validate()
 
-        from intergrax.runtime.nexus.budget.production_budget_policy import (
-            ensure_production_run_budget,
-        )
-
         ensure_production_run_budget(config)
 
         if prompt_registry is None:
-            from intergrax.prompts.registry.prompt_registry_resolver import (
-                resolve_yaml_prompt_registry,
-            )
-
             prompt_registry = resolve_yaml_prompt_registry(
                 catalog_path=config.prompt_catalog_path,
             )
@@ -348,7 +369,6 @@ class RuntimeContext:
         )
 
         # --- Runtime Tools ---
-        from intergrax.tools.registry.bootstrap import register_default_tools
 
         wiring_ctx = config.tool_wiring_context or ToolWiringContext()
         wiring_ctx = _enrich_tool_wiring_context(wiring_ctx, config)
@@ -383,14 +403,6 @@ class RuntimeContext:
                 idempotency_store=config.idempotency_store,
             )
 
-        from intergrax.runtime.sandbox.isolation_gate import (  # noqa: I001
-            sandbox_availability_provider,
-        )
-
-        from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
-            materialize_tool_dependency_attempt_boundary,
-        )
-
         dependency_boundary = materialize_tool_dependency_attempt_boundary(
             config.dependency_concurrency_admission,
             production_mode=config.production_mode,
@@ -411,10 +423,6 @@ class RuntimeContext:
                 dependency_attempt_boundary=dependency_boundary,
                 production_mode=config.production_mode,
                 governance_evidence_recorder=governance_evidence_recorder,
-            )
-
-            from intergrax.runtime.nexus.tools.planner_bootstrap import (
-                wire_catalog_tool_planner_if_enabled,
             )
 
             wire_catalog_tool_planner_if_enabled(
@@ -438,7 +446,7 @@ class RuntimeContext:
                 trace_writer = open_trace_store_from_profile(
                     profile,
                     db_path=Path(config.trace_db_path),
-                )  # type: ignore[assignment]
+                )
 
             if ingestion_service is not None and trace_writer is not None:
                 ingestion_service.bind_trace_writer(trace_writer)
@@ -477,7 +485,6 @@ class RuntimeContext:
 
 def open_sqlite_artifact_store(db_path: str) -> ArtifactStore:
     """Open the durable SQLite artifact store (PDC-D8-R003)."""
-    from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore
 
     return SQLiteArtifactStore(db_path)
 
@@ -498,9 +505,6 @@ def put_ephemeral_tool_output_artifact(
 
     Credential-format literals are scrubbed before anything is persisted; a blank tenant is refused.
     """
-    from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
-    from intergrax.runtime.nexus.artifacts.retention import resolve_expiry
-    from intergrax.runtime.nexus.artifacts.spill import scrub_credential_literals
 
     if not tenant_id.strip():
         raise ValueError("an artifact requires a non-blank tenant_id")
@@ -544,7 +548,6 @@ def require_worker_retention_composition(
     audit: Optional["GovernanceAuditRecorder"],
 ) -> None:
     """Apply the D8 retention composition gate to a worker root (EX-D8-01); fails closed in production."""
-    from intergrax.runtime.nexus.artifacts.retention import require_retention_composition
 
     require_retention_composition(
         production_mode=production_mode,
@@ -568,14 +571,6 @@ def compose_worker_artifact_services(
     port needs the governance boundary and its audit recorder together; without them no read
     surface is created.
     """
-    from intergrax.contracts.artifact_ref import ArtifactClass
-    from intergrax.runtime.nexus.artifacts.governed_access import GovernedArtifactReadPort
-    from intergrax.runtime.nexus.artifacts.retention import (
-        ArtifactRetentionSweeper,
-        make_retention_sweep_handler,
-        register_retention_sweep,
-    )
-    from intergrax.runtime.nexus.artifacts.sources import ExecutionArtifactSource
 
     if governance is not None and audit is None:
         raise ValueError("a governed artifact read port needs the governance audit recorder as well")

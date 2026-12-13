@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from intergrax.contracts.agent_governance_grant_lifecycle_port import (
     AgentGovernanceGrantLifecycleOutcome,
@@ -13,6 +13,7 @@ from intergrax.contracts.agent_governance_grant_lifecycle_port import (
 from intergrax.contracts.agent_governance_hitl import (
     AgentGovernanceGrantLifecycleRecord,
     AgentGovernanceGrantLifecycleState,
+    AgentGovernanceHumanApprovalRequirement,
 )
 from intergrax.contracts.agent_governance_verified_approval import (
     VerifiedAgentGovernanceHumanApproval,
@@ -114,10 +115,6 @@ def prepare_agent_governance_grant_for_reentry(
     if pending is not None:
         requirement = pending.requirement
     elif record.lifecycle_state is AgentGovernanceGrantLifecycleState.APPLIED:
-        from intergrax.contracts.agent_governance_hitl import (
-            AgentGovernanceHumanApprovalRequirement,
-        )
-
         requirement = AgentGovernanceHumanApprovalRequirement(
             agent_governance_invocation_scope_id=record.grant.agent_governance_invocation_scope_id,
             task_id=record.grant.task_id,
@@ -141,7 +138,7 @@ def prepare_agent_governance_grant_for_reentry(
         )
 
     if record.lifecycle_state is AgentGovernanceGrantLifecycleState.AVAILABLE:
-        lease_expires = datetime.now(timezone.utc) + timedelta(seconds=lease_seconds)
+        lease_expires = datetime.now(UTC) + timedelta(seconds=lease_seconds)
         reserved = adapter.reserve(
             task_id=task.task_id,
             tenant_id=task.tenant_id,
@@ -170,12 +167,9 @@ def prepare_agent_governance_grant_for_reentry(
         if reservation is None:
             raise AgentGovernanceReentryGrantError("reserved grant missing reservation")
         ownership = reservation.ownership
-        if (
-            ownership.owner_id != claim_ownership.owner_id
-            or ownership.fence != claim_ownership.fence
-        ):
+        if ownership.owner_id != claim_ownership.owner_id or ownership.fence != claim_ownership.fence:
             raise AgentGovernanceReentryGrantError("grant reservation owner mismatch")
-        if ownership.lease_expires_at <= datetime.now(timezone.utc):
+        if ownership.lease_expires_at <= datetime.now(UTC):
             raise AgentGovernanceReentryGrantError("grant reservation lease expired")
     elif record.lifecycle_state is not AgentGovernanceGrantLifecycleState.APPLIED:
         raise AgentGovernanceReentryGrantError(
@@ -195,11 +189,7 @@ def prepare_agent_governance_grant_for_reentry(
     except AgentGovernanceGrantVerificationError as exc:
         raise AgentGovernanceReentryGrantError(str(exc)) from exc
 
-    reservation_ownership = (
-        record.reservation.ownership
-        if record.reservation is not None
-        else claim_ownership
-    )
+    reservation_ownership = record.reservation.ownership if record.reservation is not None else claim_ownership
     return AgentGovernanceReentryGrantPrepareResult(
         verified=verified,
         lifecycle_record=record,

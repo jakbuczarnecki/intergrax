@@ -7,7 +7,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-
 from tests.unit import conftest as unit_conftest
 
 pytestmark = pytest.mark.unit

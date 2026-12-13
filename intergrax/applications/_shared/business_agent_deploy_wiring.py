@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 from intergrax.applications._shared.business_agent_certification import (
     BUSINESS_AGENT_IDS,
@@ -13,6 +13,7 @@ from intergrax.applications._shared.business_agent_certification import (
     certify_business_agents_for_deploy,
 )
 from intergrax.applications.contracts.application_host import ApplicationProfile
+from intergrax.applications.contracts.business_agent_deployment import BusinessAgentDeployment
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 
 
@@ -32,7 +33,8 @@ def resolve_business_agent_deploy_wiring(
     """Validate K.1/K.2 deploy readiness when business agent deployment is enabled."""
     if env.application_profile is not ApplicationProfile.PRODUCT:
         return BusinessAgentDeployWiring(enabled=False, report=None, agent_ids=())
-    if not env.host_deployment_profile.business_agents_deploy_enabled:
+    deployment = BusinessAgentDeployment.from_host_deployment(env.host_deployment_profile)
+    if not deployment.business_agents_deploy_enabled:
         return BusinessAgentDeployWiring(enabled=False, report=None, agent_ids=())
 
     environments = reference_environments or (

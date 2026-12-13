@@ -197,6 +197,12 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "ADAS W2 LAB composite and result store - no production persistence authority",
     ),
     SqliteTouchpointRecord(
+        "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "Memory-owned trusted experience persistence (AHS-XP-03) - reference backing of the Memory port",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
         SqliteTouchpointClassification.INTERNAL,
         None,

@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 def test_check_budget_enforcement_passes() -> None:
     repo_root = Path(__file__).resolve().parents[3]
-    script = repo_root / "scripts" / "check_budget_enforcement.py"
+    script = repo_root / "scripts" / "maintenance" / "check_budget_enforcement.py"
     completed = subprocess.run(
         [sys.executable, str(script)],
         cwd=repo_root,
