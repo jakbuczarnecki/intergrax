@@ -18,30 +18,33 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 _PATH = "intergrax/runtime/mod.py"
 
 # Violations the gate reports today at this revision: paths changed after the rows were measured (AFS-W3-23,
-# PRs 1780 and 1781; the adaptive and tool-invoker PRs). Item ECS-X-PRODV-R5 closes the rest. The gate is exact:
-# a new violation, or one repaired without removing its entry, turns the test red.
+# PRs 1780 and 1781 and later PRs). Item ECS-X-PRODV-R5 closes the rest. The gate is exact: a new violation,
+# or one repaired without removing its entry, turns the test red.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
         "stale_row_head:applications/governed_contractor_application/host/factory.py",
         "stale_row_head:applications/research_application/host/factory.py",
+        "stale_row_head:intergrax/applications/_shared/environment_wiring.py",
+        "stale_row_head:intergrax/applications/contracts/environment_profile/presets.py",
+        "stale_row_head:intergrax/applications/contracts/environment_profile/sub_profiles.py",
         "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
         "stale_row_head:intergrax/runtime/nexus/agents/agent_engine.py",
         "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
         "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
-        "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        "intergrax/applications/_shared/business_agent_deploy_wiring.py",
+        "intergrax/applications/contracts/business_agent_deployment.py",
+        "intergrax/applications/_shared/unconsumed_profile_value_admission.py",
         "applications/governed_contractor_application/.env.example",
         "applications/lab_application/host/main.py",
         "intergrax/applications/_shared/development_serving_guard.py",
         "intergrax/applications/harness/app.py",
         "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
         "intergrax/runtime/adaptive/adaptation_executor.py",
-        "intergrax/runtime/adaptive/agent_design_search/promotion_evidence.py",
-        "intergrax/runtime/adaptive/profile_promotion.py",
         "intergrax/runtime/adaptive/promotion_authority.py",
     }
 )

@@ -514,8 +514,6 @@ class HostDeploymentProfile(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    business_agents_deploy_enabled: bool = False
-
     @model_validator(mode="after")
     def _product_owned_keys_are_flat_scalars(self) -> Self:
         for key, value in (self.model_extra or {}).items():

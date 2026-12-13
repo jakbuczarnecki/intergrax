@@ -13,9 +13,13 @@ from intergrax.runtime.architecture.cost_quota import QuotaResourceType
 
 
 def main() -> int:
-    wiring = resolve_tenant_quota_wiring(ApplicationEnvironmentProfile.product_defaults())
+    # NT-13 / Q-WB-03: no production module composes this wiring yet, so the shipped preset keeps the neutral value
+    # and a strict composition refuses it. The gate declares the value on a copy and checks the wiring itself.
+    env = ApplicationEnvironmentProfile.product_defaults()
+    env.cost_profile = env.cost_profile.model_copy(update={"tenant_fairness_quotas_enabled": True})
+    wiring = resolve_tenant_quota_wiring(env)
     if not wiring.enabled:
-        print("product host must enable tenant fairness quotas", file=sys.stderr)
+        print("tenant fairness quota wiring must resolve when the value is declared", file=sys.stderr)
         return 1
     plan = wiring.plan
     if plan is None or not plan.quotas:

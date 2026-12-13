@@ -288,6 +288,14 @@ def build_harness_production_defaults(
         ),
         "governance": GovernanceBundle.lab().model_copy(
             update={
+                # No production host composes delegated execution (NT-13, Q-WB-03): the neutral value states the truth.
+                "reliability": GovernanceBundle.lab().reliability.model_copy(
+                    update={
+                        "delegated_invocation_correlation_durability": (
+                            DelegatedInvocationCorrelationDurabilityMode.DISABLED
+                        ),
+                    },
+                ),
                 "observability": ObservabilityProfile(
                     trace_sqlite_enabled=True,
                     otel_enabled=True,
@@ -302,6 +310,13 @@ def build_harness_production_defaults(
             domain_policy_fragments=_reference_lab_host_policy_fragments(),
         ),
     }
+
+
+def _business_agents_deployment() -> HostDeploymentProfile:
+    """Product hosts keep business-agent deployment on; the key is application-owned (D-05)."""
+    from intergrax.applications.contracts.business_agent_deployment import BusinessAgentDeployment
+
+    return BusinessAgentDeployment(business_agents_deploy_enabled=True).to_host_deployment()
 
 
 def build_product_defaults(
@@ -365,7 +380,6 @@ def build_product_defaults(
                 partial_results_enabled=True,
                 middleware_hook_timeout_seconds=0.25,
                 recovery_contract=standard_strict_product_recovery_contract(),
-                delegated_invocation_correlation_durability=(DelegatedInvocationCorrelationDurabilityMode.REQUIRED),
             ),
             observability=GovernanceBundle.production_slo().observability,
             cost=CostProfile(
@@ -374,7 +388,6 @@ def build_product_defaults(
                 max_tool_calls=64,
                 forecasting_enabled=True,
                 optimization_recommendations_enabled=True,
-                tenant_fairness_quotas_enabled=True,
                 budget_reaction=product_budget_reaction(),
             ),
             scaling=ScalingProfile(
@@ -390,7 +403,7 @@ def build_product_defaults(
                 marketplace_catalog_enabled=True,
                 catalog_hot_reload_enabled=True,
             ),
-            deployment=HostDeploymentProfile(business_agents_deploy_enabled=True),
+            deployment=_business_agents_deployment(),
         ),
         "isolation": IsolationBundle.product(),
         "extensions": EnvironmentExtensions(

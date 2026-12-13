@@ -24,7 +24,7 @@ Tier-3 solves this by keeping **one canonical composition path** from product de
 ## Maturity boundary
 
 > [!IMPORTANT]
-> **Protocol v2 (2026-08-18) accepted Tier-3 boundary defects; one is partly fixed:** **TL-FIX-C** (LKW-specific fields on generic `HostDeploymentProfile`) is **PARTIALLY IMPLEMENTED**: T-IGX-036-R moved the three `lkw_*` keys to the typed `LkwHybridDaemonDeployment`; `business_agents_deploy_enabled` remains a typed field of the generic profile pending an Operator decision (IA-D4 finding F-D4-08). **TL-FIX-D** (private `_execution_adapter` mutation in Legal and Dispute Sim hosts) is **IMPLEMENTED** on current HEAD via public `DefaultRunService.bind_execution_adapter(...)` — historical audit text retained below. Finding 05 (dynamic boundary guard scope) is owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION`](PLATFORM_FOUNDATION.md) - not Tier-3 remediation. See [Current limitations](#current-limitations--protocol-v2).
+> **Protocol v2 (2026-08-18) accepted Tier-3 boundary defects; one is fixed:** **TL-FIX-C** (LKW-specific fields on generic `HostDeploymentProfile`) is **IMPLEMENTED**: T-IGX-036-R moved the three `lkw_*` keys to the typed `LkwHybridDaemonDeployment`; AFS-W3-23-P4 (D-05, EDER-D-0125) moved `business_agents_deploy_enabled` to the application-owned `BusinessAgentDeployment`. **TL-FIX-D** (private `_execution_adapter` mutation in Legal and Dispute Sim hosts) is **IMPLEMENTED** on current HEAD via public `DefaultRunService.bind_execution_adapter(...)` — historical audit text retained below. Finding 05 (dynamic boundary guard scope) is owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION`](PLATFORM_FOUNDATION.md) - not Tier-3 remediation. See [Current limitations](#current-limitations--protocol-v2).
 
 > [!NOTE]
 > Historical **L3 / Done** plan rows and AUDIT-IDEAL closeout labels describe harness delivery - **not** automatic universal product production qualification. Representative product proof exists for LKW ([`PROOFS.md`](../proofs/PROOFS.md)); other hosts vary.
@@ -44,7 +44,7 @@ Tier-3 solves this by keeping **one canonical composition path** from product de
 | **App hooks** | `ApplicationHost.on_hook` - task/domain reactions; distinct from Hosting lifecycle hooks |
 | **Plugin boundary** | Applications consume admitted plugins; domain wiring discovers them |
 | **Hosting boundary** | [`APPLICATION_HOSTING.md`](APPLICATION_HOSTING.md) owns process lifecycle - not application definition |
-| **Protocol v2 debt** | TL-FIX-C **PARTIALLY IMPLEMENTED** (three `lkw_*` keys moved, `business_agents_deploy_enabled` remains); TL-FIX-D **IMPLEMENTED** (public bind API) |
+| **Protocol v2 debt** | TL-FIX-C **IMPLEMENTED** (three `lkw_*` keys and `business_agents_deploy_enabled` moved); TL-FIX-D **IMPLEMENTED** (public bind API) |
 | **Maturity** | **A4 · I3 · P3 · E3** - see [Current maturity](#current-maturity) |
 | **Go deeper** | [Engineering canon](#engineering-canon) · [extended depth satellite](satellites/TIER3_APPLICATION_ENVIRONMENT_extended_depth.md) · [production gates satellite](satellites/TIER3_APPLICATION_ENVIRONMENT_production_gates.md) · [plan](../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) |
 
@@ -170,16 +170,16 @@ Accepted audit: [`TIER_LAYER_BOUNDARIES`](../../audit_results/2026-08-18/TIER_LA
 
 ### TL-FIX-C - product vocabulary in generic contract
 
-**Status:** **PARTIALLY IMPLEMENTED** (T-IGX-036-R, 2026-11-12; reconciled by T-IGX-041-D, 2026-11-15) · one key still open
+**Status:** **IMPLEMENTED** (T-IGX-036-R, 2026-11-12; reconciled by T-IGX-041-D, 2026-11-15; last key moved by AFS-W3-23-P4)
 
-The three `lkw_*` keys left the typed fields of `HostDeploymentProfile`: the profile accepts product-owned deployment keys as flat scalar entries (`extra="allow"`), and `LkwHybridDaemonDeployment` (`intergrax/applications/_shared/lkw_hybrid_daemon_wiring.py`) validates and interprets them. `business_agents_deploy_enabled` is still a typed field of the generic profile; where it belongs (a product-owned model, or recorded platform vocabulary) is an open Operator decision (IA-D4 finding F-D4-08).
+The three `lkw_*` keys left the typed fields of `HostDeploymentProfile`: the profile accepts product-owned deployment keys as flat scalar entries (`extra="allow"`), and `LkwHybridDaemonDeployment` (`intergrax/applications/_shared/lkw_hybrid_daemon_wiring.py`) validates and interprets them. `business_agents_deploy_enabled` followed (AFS-W3-23-P4, D-05): `BusinessAgentDeployment` (`intergrax/applications/contracts/business_agent_deployment.py`) validates it, the generic profile declares no field, and `product_defaults()` still carries the key as a flat entry, so product hosts keep deployment on and every other host keeps it off.
 
 | Field | Contract | Impacted product | Target ownership |
 | ----- | -------- | ---------------- | ---------------- |
 | `lkw_hybrid_daemon_enabled` | flat entry of `HostDeploymentProfile`, typed by `LkwHybridDaemonDeployment` | Local Knowledge Workspace | Product-owned deployment config or typed extension (**moved**) |
 | `lkw_daemon_bind_host` | flat entry of `HostDeploymentProfile`, typed by `LkwHybridDaemonDeployment` | LKW hybrid daemon | Product-owned (**moved**) |
 | `lkw_daemon_port` | flat entry of `HostDeploymentProfile`, typed by `LkwHybridDaemonDeployment` | LKW hybrid daemon | Product-owned (**moved**) |
-| `business_agents_deploy_enabled` | typed field of `HostDeploymentProfile` | LKW business agents deploy | Product-owned (**open**: still a typed field; ownership decision pending) |
+| `business_agents_deploy_enabled` | flat entry of `HostDeploymentProfile`, typed by `BusinessAgentDeployment` | business agents deploy | Application-owned (**moved**) |
 
 **Code:** `intergrax/applications/contracts/environment_profile/sub_profiles.py` (`HostDeploymentProfile`).
 
@@ -270,7 +270,7 @@ Historical Tier-3 **Done** delivery facts, maturity score, and existing **IDT-FI
 | Intake parity | Done on plan register for product hosts (HTTP, async queue, streaming where implemented, scheduled/hybrid via profile) - not every theoretical surface |
 | Sandbox / shadow | Partial - real `SandboxSessionManager` / `ShadowWorkspaceManager` when profile enables; not a universal production isolation guarantee |
 | Production gates | Scripts exist (`check_application_production_gates.py` et al.); CI smoke invokes on PR/`main` - see [Evidence](#evidence--proof) |
-| TL-FIX-C | Partly implemented; `business_agents_deploy_enabled` open |
+| TL-FIX-C | Implemented (all four keys moved) |
 | TL-FIX-D | Implemented (`bind_execution_adapter`) |
 
 ## Current maturity
@@ -279,7 +279,7 @@ Four-axis qualification ([`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_T
 
 | Axis | Rating | Rationale |
 | ---- | ------ | --------- |
-| **Architecture (A)** | **A4** | Stable composition model and adjacent ownership; **not A5** while TL-FIX-C is only partly implemented (`business_agents_deploy_enabled`) |
+| **Architecture (A)** | **A4** | Stable composition model and adjacent ownership; TL-FIX-C no longer blocks A5 |
 | **Implementation (I)** | **I3** | Canonical `HostTaskExecutionPort` path on supported production intake; TL-FIX-D reach-in remediated |
 | **Production (P)** | **P3** | Gate scripts + partial CI smoke; not universal product production qualification |
 | **Evidence (E)** | **E3** | LKW bounded platform proof; no E5 external/customer deployment evidence |
