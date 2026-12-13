@@ -295,6 +295,13 @@ class GraphExecutor:
         self._runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None
 
     @property
+    def production_mode(self) -> bool:
+        """Effective posture: the router's, true only if retry engine and handoff coordinator agree."""
+        from intergrax.runtime.nexus.posture_contract import effective_posture
+
+        return effective_posture(self._router, self._retry_engine, self._handoff)
+
+    @property
     def execution_identity(self) -> ActiveExecutionIdentity:
         return ActiveExecutionIdentity()
 
