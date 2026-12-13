@@ -18,16 +18,16 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
     validate_run_id,
 )
+from intergrax.contracts.execution_lineage import ExecutionLineagePersistence
+from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
 from intergrax.runtime.execution.decision_lifecycle_host import (
     CanonicalDecisionLifecycleHost,
 )
-from intergrax.contracts.execution_lineage import ExecutionLineagePersistence
 from intergrax.runtime.execution.facade import Execution
 from intergrax.runtime.execution.runtime import (
     ExecutionRuntime,
     RootExecutionOptions,
 )
-from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
 from intergrax.runtime.governance.active_execution_authority import (
     peek_active_execution_authority,
 )
@@ -87,6 +87,10 @@ def build_runtime_compensation_side_effect_execution(
     run_budget: RunBudget | None = None,
     execution_lineage_persistence: ExecutionLineagePersistence | None = None,
 ) -> RuntimeCompensationSideEffectExecution:
+    # No root cancellation view and no deadline authority are bound on purpose: a
+    # compensation must still run after its parent execution was cancelled, so the
+    # parent's cancellation must not gate it. Outer admission is never weakened (a nested
+    # runtime inherits it), and ExecutionRuntime refuses a deadline resolver without a view.
     runtime = ExecutionRuntime[
         CompensationSideEffectInput,
         CompensationSideEffectInvokeResult,

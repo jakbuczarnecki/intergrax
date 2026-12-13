@@ -5,13 +5,12 @@
 from __future__ import annotations
 
 import ast
+import inspect
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-import inspect
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.capability_acquisition_ports import (
     StaticWorkerCapabilityProfileResolver,
     permissive_capability_policy,
@@ -21,6 +20,12 @@ from intergrax.autonomous_work.in_memory_repository import (
 )
 from intergrax.autonomous_work.in_memory_worker_recovery_obstacle_capability_need_repository import (
     InMemoryWorkerRecoveryObstacleCapabilityNeedRepository,
+)
+from intergrax.autonomous_work.recovery_orchestration_ports import (
+    WorkerRecoveryCapabilityFulfillmentRequest,
+)
+from intergrax.autonomous_work.worker_capability_fulfillment_coordinator import (
+    WorkerCapabilityFulfillmentCoordinator,
 )
 from intergrax.autonomous_work.worker_qualified_capability_resume_composition import (
     build_worker_qualified_capability_resume_coordinator,
@@ -38,15 +43,15 @@ from intergrax.autonomous_work.worker_recovery_capability_fulfillment_episode_co
 from intergrax.autonomous_work.worker_recovery_capability_fulfillment_request_builder import (
     WorkerRecoveryCapabilityFulfillmentRequestBuilder,
 )
-from intergrax.autonomous_work.recovery_orchestration_ports import (
-    WorkerRecoveryCapabilityFulfillmentRequest,
-)
-from intergrax.autonomous_work.worker_capability_fulfillment_coordinator import (
-    WorkerCapabilityFulfillmentCoordinator,
-)
 from intergrax.autonomous_work.worker_recovery_governed_fulfillment_composition import (
     WorkerRecoveryGovernedFulfillmentWiring,
     build_worker_recovery_governed_fulfillment_wiring,
+)
+from intergrax.autonomous_work.worker_recovery_orchestration_service import (
+    _episode_from_request,
+)
+from intergrax.capability_qualification.qualified_capability_binding_service import (
+    QualifiedCapabilityBindingService,
 )
 from intergrax.contracts.autonomous_work.capability_acquisition import (
     WorkerCapabilityAcquisitionRequest,
@@ -59,29 +64,24 @@ from intergrax.contracts.autonomous_work.worker_capability_recovery import (
     WorkerCapabilityRecoveryOutcome,
     WorkerCapabilityRecoveryPhase,
 )
+from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
+    WorkerQualifiedCapabilityExecutionResult,
+)
 from intergrax.contracts.execution.qualified_capability_execution_dispatch import (
     QualifiedCapabilityExecutionDispatchDisposition,
     QualifiedCapabilityExecutionDispatchRequest,
     QualifiedCapabilityExecutionDispatchResult,
 )
-from intergrax.runtime.governance.active_governed_execution_task import (
-    peek_governed_execution_task,
-)
-from intergrax.autonomous_work.worker_recovery_orchestration_service import (
-    _episode_from_request,
-)
-from intergrax.capability_qualification.qualified_capability_binding_service import (
-    QualifiedCapabilityBindingService,
-)
-from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
-    WorkerQualifiedCapabilityExecutionResult,
-)
 from intergrax.contracts.execution_identity import RunId, TaskId, mint_run_id
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
 from intergrax.runtime.execution.worker_qualified_capability_execution_async_adapter import (
     WorkerQualifiedCapabilityExecutionEngineAsyncAdapter,
+)
+from intergrax.runtime.governance.active_governed_execution_task import (
+    peek_governed_execution_task,
 )
 from intergrax.runtime.governance.runtime_execution_policy_admission import (
     AllowingRuntimeExecutionPolicyAdmission,
@@ -107,14 +107,18 @@ from tests.unit.autonomous_work.test_uca6c_r6_r5_8_worker_consumer_e2e import (
 from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
     _EXEC_ID,
     _RECOVERY_DECISION,
-    _RecordingBindingProvider,
-    _TASK_ID as _QUALIFIED_TASK_ID,
-    _TENANT as _QUALIFIED_TENANT,
     _WORKER_ID,
     _acquisition,
     _authority_admission,
     _provenance,
     _qualification,
+    _RecordingBindingProvider,
+)
+from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
+    _TASK_ID as _QUALIFIED_TASK_ID,
+)
+from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
+    _TENANT as _QUALIFIED_TENANT,
 )
 from tests.unit.autonomous_work.test_worker_recovery_orchestration import (
     _decision,
@@ -131,23 +135,10 @@ def _clear_active_task_registry() -> None:
 
 _REPO = Path(__file__).resolve().parents[3]
 _NOW = datetime(2026, 9, 23, 16, 0, tzinfo=UTC)
-_COORDINATOR_PATH = (
-    _REPO
-    / "intergrax"
-    / "autonomous_work"
-    / "worker_qualified_capability_resume_coordinator.py"
-)
-_COMPOSITION_PATH = (
-    _REPO
-    / "intergrax"
-    / "autonomous_work"
-    / "worker_recovery_governed_fulfillment_composition.py"
-)
+_COORDINATOR_PATH = _REPO / "intergrax" / "autonomous_work" / "worker_qualified_capability_resume_coordinator.py"
+_COMPOSITION_PATH = _REPO / "intergrax" / "autonomous_work" / "worker_recovery_governed_fulfillment_composition.py"
 _PROVIDER_PATH = (
-    _REPO
-    / "intergrax"
-    / "autonomous_work"
-    / "worker_recovery_capability_fulfillment_episode_context_provider.py"
+    _REPO / "intergrax" / "autonomous_work" / "worker_recovery_capability_fulfillment_episode_context_provider.py"
 )
 
 
@@ -156,9 +147,7 @@ class _QualifiedRecoveryPort:
     calls: int = 0
     _outcome: WorkerCapabilityRecoveryOutcome | None = None
 
-    def coordinate_recovery(
-        self, request, *, decided_at=None, allow_generic_acquisition=True
-    ):
+    def coordinate_recovery(self, request, *, decided_at=None, allow_generic_acquisition=True):
         self.calls += 1
         assert self._outcome is not None
         return self._outcome
@@ -357,9 +346,7 @@ def _production_provider_stack(
 
 
 @pytest.mark.asyncio
-async def test_resume_coordinator_accepts_fake_async_port_without_runtime_import() -> (
-    None
-):
+async def test_resume_coordinator_accepts_fake_async_port_without_runtime_import() -> None:
     coordinator = build_worker_qualified_capability_resume_coordinator(
         binding=_FakeBinding(),
         execution=_FakeSyncExecution(),
@@ -367,14 +354,8 @@ async def test_resume_coordinator_accepts_fake_async_port_without_runtime_import
     )
     assert isinstance(coordinator, WorkerQualifiedCapabilityResumeCoordinator)
     tree = ast.parse(_COORDINATOR_PATH.read_text(encoding="utf-8"))
-    modules = [
-        node.module
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.module
-    ]
-    assert not any(
-        "worker_qualified_capability_execution_async_adapter" in mod for mod in modules
-    )
+    modules = [node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module]
+    assert not any("worker_qualified_capability_execution_async_adapter" in mod for mod in modules)
 
 
 def test_runtime_async_adapter_implements_async_execution_port() -> None:
@@ -384,6 +365,7 @@ def test_runtime_async_adapter_implements_async_execution_port() -> None:
             fromlist=["QualifiedCapabilityExecutionBindingHandlerRegistry"],
         ).QualifiedCapabilityExecutionBindingHandlerRegistry(()),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     adapter = WorkerQualifiedCapabilityExecutionEngineAsyncAdapter(dispatch=dispatch)
     assert isinstance(adapter, WorkerQualifiedCapabilityAsyncExecutionPort)
@@ -396,26 +378,21 @@ def test_governed_composition_source_has_no_private_execution_mutation() -> None
     assert "SLF001" not in source
 
 
-def test_canonical_composition_does_not_accept_prebuilt_fulfillment_coordinator() -> (
-    None
-):
-    params = inspect.signature(
-        build_worker_recovery_governed_fulfillment_wiring
-    ).parameters
+def test_canonical_composition_does_not_accept_prebuilt_fulfillment_coordinator() -> None:
+    params = inspect.signature(build_worker_recovery_governed_fulfillment_wiring).parameters
     assert "fulfillment_coordinator" not in params
     assert "recovery" in params
     assert "direct_reuse" in params
 
 
-def test_governed_composition_builds_resume_coordinator_via_public_constructor() -> (
-    None
-):
+def test_governed_composition_builds_resume_coordinator_via_public_constructor() -> None:
     dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=__import__(
             "intergrax.runtime.execution.qualified_capability_execution_handlers",
             fromlist=["QualifiedCapabilityExecutionBindingHandlerRegistry"],
         ).QualifiedCapabilityExecutionBindingHandlerRegistry(()),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     inner = _CountingInnerDispatch()
     wiring, _, _ = _build_production_wiring(inner)
@@ -424,9 +401,7 @@ def test_governed_composition_builds_resume_coordinator_via_public_constructor()
     resume = wiring.resume
     assert isinstance(resume, WorkerQualifiedCapabilityResumeCoordinator)
     assert isinstance(resume._execution, WorkerQualifiedCapabilityExecutionPort)
-    assert isinstance(
-        resume._async_execution, WorkerQualifiedCapabilityAsyncExecutionPort
-    )
+    assert isinstance(resume._async_execution, WorkerQualifiedCapabilityAsyncExecutionPort)
     assert isinstance(wiring.fulfillment, WorkerCapabilityFulfillmentCoordinator)
 
 
@@ -460,10 +435,7 @@ async def test_qualified_async_fulfillment_reaches_governed_dispatch() -> None:
     assert dispatch.governed_task_id == _QUALIFIED_TASK_ID
     assert peek_governed_execution_task() is None
     assert result.fulfillment_result is not None
-    assert (
-        result.fulfillment_result.disposition
-        is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
-    )
+    assert result.fulfillment_result.disposition is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
 
 
 @pytest.mark.asyncio
@@ -496,23 +468,14 @@ async def test_qualified_sync_fulfillment_reaches_governed_dispatch() -> None:
     assert dispatch.governed_task_id == _QUALIFIED_TASK_ID
     assert peek_governed_execution_task() is None
     assert result.fulfillment_result is not None
-    assert (
-        result.fulfillment_result.disposition
-        is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
-    )
+    assert result.fulfillment_result.disposition is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
 
 
 def test_production_composition_source_has_no_private_resume_rewiring() -> None:
     composition_paths = (
         _COMPOSITION_PATH,
-        _REPO
-        / "intergrax"
-        / "autonomous_work"
-        / "worker_capability_fulfillment_composition.py",
-        _REPO
-        / "intergrax"
-        / "autonomous_work"
-        / "worker_qualified_capability_resume_composition.py",
+        _REPO / "intergrax" / "autonomous_work" / "worker_capability_fulfillment_composition.py",
+        _REPO / "intergrax" / "autonomous_work" / "worker_qualified_capability_resume_composition.py",
     )
     forbidden = (
         "fulfillment._resume",
@@ -536,9 +499,7 @@ async def test_production_episode_context_provider_success() -> None:
     orch = _orchestration_request(decision=decision)
     orch = replace(
         orch,
-        resume_target=replace(
-            orch.resume_target, run_id=run_id, requested_scopes=(_READ,)
-        ),
+        resume_target=replace(orch.resume_target, run_id=run_id, requested_scopes=(_READ,)),
     )
     episode = _episode_from_request(orch, started_at=_NOW)
     context = provider.resolve_episode_context(episode=episode, request=orch)
@@ -569,9 +530,7 @@ async def test_production_episode_context_missing_need_fail_closed() -> None:
     )
     from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 
-    orch = _orchestration_request(
-        decision=_decision(strategy=RecoveryStrategy.ACQUIRE_CAPABILITY)
-    )
+    orch = _orchestration_request(decision=_decision(strategy=RecoveryStrategy.ACQUIRE_CAPABILITY))
     episode = _episode_from_request(orch, started_at=_NOW)
     assert provider.resolve_episode_context(episode=episode, request=orch) is None
 
@@ -629,9 +588,7 @@ def test_production_episode_context_worker_need_mismatch_fail_closed() -> None:
     need_repo.record_obstacle_capability_need(mismatched)
     principal_repo = InMemoryWorkerPrincipalBindingRepository()
     principal_repo.create(
-        contract_suite.worker_principal_binding(
-            worker_instance_id=need.worker_instance_id
-        ),
+        contract_suite.worker_principal_binding(worker_instance_id=need.worker_instance_id),
     )
     provider = DurableWorkerRecoveryCapabilityFulfillmentEpisodeContextProvider(
         obstacle_capability_need_reader=need_repo,
@@ -663,23 +620,15 @@ async def test_builder_with_production_provider_projects_request() -> None:
         ),
     )
     episode = _episode_from_request(orch, started_at=_NOW)
-    builder = WorkerRecoveryCapabilityFulfillmentRequestBuilder(
-        episode_context=provider
-    )
+    builder = WorkerRecoveryCapabilityFulfillmentRequestBuilder(episode_context=provider)
     projected = builder.build_fulfillment_request(episode=episode, request=orch)
     assert projected is not None
     assert projected.task_id == _TASK_ID
     assert projected.tenant_id == _TENANT
 
 
-def test_production_episode_context_provider_static_gate_no_discovery_acquisition() -> (
-    None
-):
+def test_production_episode_context_provider_static_gate_no_discovery_acquisition() -> None:
     tree = ast.parse(_PROVIDER_PATH.read_text(encoding="utf-8"))
-    modules = [
-        node.module
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.module
-    ]
+    modules = [node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module]
     forbidden = ("discovery", "acquisition_service", "capability_acquisition_service")
     assert not any(mod and any(token in mod for token in forbidden) for mod in modules)

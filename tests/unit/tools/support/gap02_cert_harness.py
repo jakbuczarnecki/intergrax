@@ -8,8 +8,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
-
 from intergrax.autonomous_work.capability_acquisition_ports import (
     AllowAllAuthorityCompatibilityPort,
 )
@@ -26,12 +24,12 @@ from intergrax.autonomous_work.worker_capability_fulfillment_coordinator import 
 from intergrax.autonomous_work.worker_capability_need_projection import (
     DefaultWorkerCapabilityNeedProjection,
 )
-from intergrax.autonomous_work.worker_capability_recovery_ports import (
-    CanonicalCapabilityDiscoveryRequest,
-)
 from intergrax.autonomous_work.worker_capability_recovery_coordinator import (
     WorkerCapabilityRecoveryCoordinator,
     derive_worker_discovery_correlation_id,
+)
+from intergrax.autonomous_work.worker_capability_recovery_ports import (
+    CanonicalCapabilityDiscoveryRequest,
 )
 from intergrax.autonomous_work.worker_qualified_capability_resume_coordinator import (
     WorkerQualifiedCapabilityResumeCoordinator,
@@ -79,6 +77,13 @@ from intergrax.contracts.autonomous_work.worker_capability_recovery import (
     WorkerCapabilityRecoveryPhase,
     WorkerCapabilityRecoveryProvenance,
 )
+from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
+    WorkerQualifiedCapabilityResumeOutcome,
+    WorkerQualifiedCapabilityResumeRequest,
+    WorkerQualifiedCapabilityResumeResult,
+    derive_qualified_capability_execution_request_id,
+    derive_worker_capability_resume_operation_id,
+)
 from intergrax.contracts.capability_acquisition.acquisition_outcome import (
     CapabilityAcquisitionOutcome,
 )
@@ -98,18 +103,18 @@ from intergrax.contracts.capability_catalog.discovery_completion import (
 from intergrax.contracts.capability_qualification.qualification_outcome import (
     CapabilityQualificationOutcome,
 )
-from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-    QualifiedCapabilityBindingRequest,
-    QualifiedCapabilityBindingResult,
-    derive_qualified_capability_binding_operation_id,
-)
-from intergrax.contracts.capability_qualification.qualification_result import (
-    CapabilityQualificationResult,
-)
 from intergrax.contracts.capability_qualification.qualification_request import (
     CapabilityQualificationRequest,
     build_acquisition_qualification_request,
     derive_capability_qualification_request_id,
+)
+from intergrax.contracts.capability_qualification.qualification_result import (
+    CapabilityQualificationResult,
+)
+from intergrax.contracts.capability_qualification.qualified_capability_binding import (
+    QualifiedCapabilityBindingRequest,
+    QualifiedCapabilityBindingResult,
+    derive_qualified_capability_binding_operation_id,
 )
 from intergrax.contracts.capability_qualification.qualified_subject import (
     qualified_capability_subject_from_result,
@@ -123,13 +128,6 @@ from intergrax.contracts.marketplace.gap_acquisition import (
 from intergrax.contracts.tools.marketplace_handoff_reference import (
     derive_marketplace_gap_tool_handoff_id,
     marketplace_domain_handoff_reference,
-)
-from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
-    WorkerQualifiedCapabilityResumeOutcome,
-    WorkerQualifiedCapabilityResumeRequest,
-    WorkerQualifiedCapabilityResumeResult,
-    derive_qualified_capability_execution_request_id,
-    derive_worker_capability_resume_operation_id,
 )
 from intergrax.contracts.tools.qualified_tool_invocation import (
     QualifiedToolInvocationMaterialOutcome,
@@ -157,6 +155,7 @@ from intergrax.marketplace.handoff_traceability import (
     InMemoryCapabilityHandoffTraceEvidenceConsumer,
     MarketplaceDiscoveryHandoffOrchestrator,
 )
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
@@ -208,6 +207,7 @@ from intergrax.tools.qualified_tool_invocation_resolver import (
     DefaultQualifiedToolInvocationResolver,
 )
 from intergrax.tools.registry.runtime import ToolRegistry
+from pydantic import BaseModel, ConfigDict
 from testing_support.canonical_me14_echo_tool import (
     ME14_DIGEST_V1,
     ME14_PACKAGE_REFERENCE_V1,
@@ -624,7 +624,6 @@ class Gap02CertHarness:
         completion: DiscoveryCompletion,
     ) -> CapabilityQualificationResult:
         request, timestamp = self._acquisition_request_bundle(recovery_decision_id)
-        gap = CapabilityGap.from_discovery_completion(completion)
         strategy_id = acquisition_result.strategy_id
         assert strategy_id is not None
         qual_nonce = "qual-1"
@@ -850,9 +849,7 @@ class Gap02CertHarness:
         assert len(self.lifecycle.registry.list()) == 0
         assert outcome.phase is WorkerCapabilityRecoveryPhase.QUALIFICATION_COMPLETE
         assert outcome.qualification_result is not None
-        assert (
-            outcome.qualification_result.outcome is CapabilityQualificationOutcome.QUALIFIED
-        )
+        assert outcome.qualification_result.outcome is CapabilityQualificationOutcome.QUALIFIED
         qual_id = outcome.provenance.qualification_request_id
         assert qual_id is not None
         trace = Gap02CertTrace(
@@ -895,6 +892,7 @@ class Gap02CertHarness:
         dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
             handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
             runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+            root_cancellation_view=StaticCancellationView(cancelled=False),
         )
         execution = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
         if resume is None:

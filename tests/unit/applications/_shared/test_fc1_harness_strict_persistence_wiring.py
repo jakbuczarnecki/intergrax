@@ -56,6 +56,9 @@ from intergrax.integrations.providers.relational_store.sqlite.paths import (
 )
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
+    bind_certified_internal_harness_workspace,
+)
 from intergrax.runtime.execution.continuation.persistence import (
     ExecutionContinuationDurableBacking,
     backing_execution_continuation_state_store,
@@ -104,7 +107,7 @@ from testing_support.nexus_hitl_test_agent import (
     prepare_nexus_hitl_resume_task,
 )
 from testing_support.nexus_host_task_execution import (
-    admit_certified_internal_harness_root_governance_identity,
+    CERTIFIED_INTERNAL_TEST_WORKSPACE_ID,
     build_reference_allowing_root_execution_authority_admission,
 )
 from testing_support.nexus_lab_task_execution import run_lab_nexus_task
@@ -261,7 +264,9 @@ def test_strict_worker_composition_refuses_missing_persistence() -> None:
             production_mode=True,
             disable_task_memory_persistence=True,
             disable_runtime_event_persistence=True,
-            admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+            admit_root_governance_identity=bind_certified_internal_harness_workspace(
+                CERTIFIED_INTERNAL_TEST_WORKSPACE_ID
+            ),
             root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
         )
 
@@ -279,7 +284,7 @@ def _strict_worker_with_context_manager(context_manager: ContextManager | None) 
         disable_human_decision_persistence=True,
         disable_task_memory_persistence=True,
         disable_runtime_event_persistence=True,
-        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+        admit_root_governance_identity=bind_certified_internal_harness_workspace(CERTIFIED_INTERNAL_TEST_WORKSPACE_ID),
         root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
     )
 
@@ -324,7 +329,7 @@ def test_worker_composition_forwards_context_manager_and_finalization_store(
         production_mode=False,
         context_manager=context_manager,
         decision_finalization_persistence=store,
-        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+        admit_root_governance_identity=bind_certified_internal_harness_workspace(CERTIFIED_INTERNAL_TEST_WORKSPACE_ID),
         root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
     )
     assert recorder.call_args.kwargs["context_manager"] is context_manager

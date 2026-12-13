@@ -21,6 +21,9 @@ from intergrax.runtime.events.payload_registry import (
 )
 from intergrax.runtime.events.payloads.spine_families import PolicyDecisionSpinePayloadV1
 from intergrax.runtime.events.spine_payload_codec import legacy_spine_payload_to_typed
+from intergrax.runtime.observability.reconstruction.bundleless_policy_decisions import (
+    is_known_bundleless_decision,
+)
 
 
 def project_policy_decision_provenance(
@@ -37,9 +40,7 @@ def project_policy_decision_provenance(
         if event.event_type is not RuntimeEventType.POLICY_DECISION:
             continue
         if event.tenant_id != tenant_id:
-            raise ExecutionReconstructionIntegrityError(
-                "policy decision event tenant mismatch in reconstruction scope"
-            )
+            raise ExecutionReconstructionIntegrityError("policy decision event tenant mismatch in reconstruction scope")
         if event.task_id != task_id or event.run_id != run_id:
             raise ExecutionReconstructionIntegrityError(
                 "policy decision event run scope mismatch in reconstruction boundary"
@@ -72,9 +73,7 @@ def project_policy_decision_provenance(
                 )
         _require_non_empty(typed.evidence_id, field="evidence_id")
         _require_non_empty(typed.evaluation_point, field="evaluation_point")
-        _require_non_empty(typed.policy_bundle_id, field="policy_bundle_id")
-        _require_non_empty(typed.policy_bundle_version, field="policy_bundle_version")
-        _require_non_empty(typed.policy_bundle_digest, field="policy_bundle_digest")
+        attested = _require_bundle_provenance(typed)
         _require_non_empty(typed.policy_rule_id, field="policy_rule_id")
         _require_non_empty(typed.decision, field="decision")
         _require_non_empty(typed.action, field="action")
@@ -94,16 +93,34 @@ def project_policy_decision_provenance(
                 policy_rule_id=typed.policy_rule_id,
                 decision=typed.decision,
                 action=typed.action,
+                policy_bundle_attested=attested,
             )
         )
     return tuple(projected)
 
 
+def _require_bundle_provenance(typed: PolicyDecisionSpinePayloadV1) -> bool:
+    """Return True for a complete bundle identity; False for a known bundle-less decision."""
+    triple = (
+        ("policy_bundle_id", typed.policy_bundle_id),
+        ("policy_bundle_version", typed.policy_bundle_version),
+        ("policy_bundle_digest", typed.policy_bundle_digest),
+    )
+    if all(value.strip() for _, value in triple):
+        return True
+    if not any(value.strip() for _, value in triple) and is_known_bundleless_decision(
+        evaluation_point=typed.evaluation_point,
+        policy_rule_id=typed.policy_rule_id,
+    ):
+        return False
+    for name, value in triple:
+        _require_non_empty(value, field=name)
+    return True
+
+
 def _require_non_empty(value: str, *, field: str) -> None:
     if not value.strip():
-        raise ExecutionReconstructionIntegrityError(
-            f"policy decision provenance missing required field: {field}"
-        )
+        raise ExecutionReconstructionIntegrityError(f"policy decision provenance missing required field: {field}")
 
 
 __all__ = ["project_policy_decision_provenance"]

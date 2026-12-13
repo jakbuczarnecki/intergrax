@@ -42,6 +42,9 @@ from intergrax.runtime.execution import host_task
 from intergrax.runtime.execution.active_decision_finalization_persistence import (
     _active_decision_finalization_persistence,
 )
+from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
+    bind_certified_internal_harness_workspace,
+)
 from intergrax.runtime.execution.continuation.persistence import (
     ExecutionContinuationDurableBacking,
     backing_execution_continuation_state_store,
@@ -74,7 +77,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 )
 from testing_support.application_environment_test_support import stub_environment_llm_adapter
 from testing_support.nexus_host_task_execution import (
-    admit_certified_internal_harness_root_governance_identity,
+    CERTIFIED_INTERNAL_TEST_WORKSPACE_ID,
     build_reference_allowing_root_execution_authority_admission,
 )
 from tests.unit.applications._shared import test_fc1_harness_strict_persistence_wiring as fc1
@@ -159,7 +162,7 @@ def _strict_worker(
         disable_human_decision_persistence=True,
         disable_task_memory_persistence=True,
         disable_runtime_event_persistence=True,
-        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+        admit_root_governance_identity=bind_certified_internal_harness_workspace(CERTIFIED_INTERNAL_TEST_WORKSPACE_ID),
         root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
         **kwargs,
     )
@@ -295,7 +298,7 @@ async def test_non_strict_composition_binds_nothing(
     execution = build_worker_host_task_execution_from_registry(
         AgentRegistry(),
         production_mode=False,
-        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+        admit_root_governance_identity=bind_certified_internal_harness_workspace(CERTIFIED_INTERNAL_TEST_WORKSPACE_ID),
         root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
     )
     seen = await _run_root_execution(execution, monkeypatch, tenant_id="t1")

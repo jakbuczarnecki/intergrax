@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.worker_qualified_capability_resume_coordinator import (
     WorkerQualifiedCapabilityResumeCoordinator,
 )
@@ -36,9 +35,7 @@ from intergrax.contracts.execution_identity import TaskId
 from intergrax.runtime.codecraft.qualified_capability_binding_provider import (
     CodeCraftQualifiedCapabilityBindingProvider,
 )
-from tests.unit.autonomous_work.uca6c_bound_execution_fixtures import (
-    recording_codecraft_execution_handler,
-)
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
@@ -65,6 +62,9 @@ from tests.unit.autonomous_work.test_uca6c_r_production_resume import (
     _subject,
     _wiring,
 )
+from tests.unit.autonomous_work.uca6c_bound_execution_fixtures import (
+    recording_codecraft_execution_handler,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -78,9 +78,7 @@ _CODECRAFT_HANDLER = Path(
 def test_codecraft_qualified_handler_does_not_import_mint_execution_id() -> None:
     tree = ast.parse(_CODECRAFT_HANDLER.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module == (
-            "intergrax.contracts.execution_identity"
-        ):
+        if isinstance(node, ast.ImportFrom) and node.module == ("intergrax.contracts.execution_identity"):
             for alias in node.names:
                 assert alias.name != "mint_execution_id"
 
@@ -104,6 +102,7 @@ def test_ee_admission_denied_rejected_no_delegate_side_effect() -> None:
     dispatch, delegate, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=DenyingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     adapter = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
     resume_id = derive_worker_capability_resume_operation_id(

@@ -48,3 +48,28 @@ Neither finding can reach `CLOSED_WITH_EVIDENCE` from this record, and no part o
 ## Correction (SKILL-X, review finding R3)
 
 The SKILL-X statement above that there is no named reviewer and no report in the repository is wrong. [`AUD-SKILLX`](../../iiac_evidence/SKILL-X/audit/AUD-SKILLX/AUDIT_REPORT.md) (report, findings and log for `552e37984`) and [`SIGN-2_SKILLX`](../../iiac_evidence/CERT-CAMPAIGN-2026-11-07/signing/SIGN-2_SKILLX/SIGNED_DECISIONS.md) (`OD-SKILLX-ACCEPT-2026-11-07`) exist. The text above is kept as written; finding states are unchanged by this correction.
+
+## Blockers, state 2026-12-13
+
+Appended; the text above is unchanged. This section sets no qualification status and decides no finding disposition. Runs of this date: `PHYSICAL_RERUN_20261213.md` (revision `5c10fa9d45e03059692e3b016c6049413fae085f`, native PostgreSQL 17.6, outside the locked profile Docker `postgresql:16.6` + `rabbitmq:3.13`).
+
+| Id | State | Evidence file | Stays open: missing input, owner, revision, what unblocks it |
+| --- | --- | --- | --- |
+| B1 (TOOL-LIFE-X independence) | Answered by an independent re-review: verdict ACCEPTED at `f3ae49ef4170dfcb3452483bccac1096dfdc1bcf` (two LOW residuals R-1, R-2). The review records no pass of the L3 physical file; at `5c10fa9d4` that file passed once, 19 of 19 (`PHYSICAL_RERUN_20261213.md`) | `INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md` | Cancel finding F1 of `TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md` is fixed at `5c10fa9d4` and awaits an independent look at that revision. Whether an AI-session reviewer of the same vendor meets the campaign meaning of independent is an Operator decision (not made here) |
+| B2 (SKILL-X independence) | Answered by an independent re-review: verdict ACCEPTED at `91a3b0bad36b7a6f447063d165788cf335e8cca4` with residuals; the report states that the reviewer is an AI session, not a person or an external organisation | `INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md` | Same Operator decision on what counts as independent. Nothing technical is missing |
+| B3 (currency, TOOL-LIFE-X and SKILL-X) | Open. Not run by this item: the 67-test TOOL-LIFE-X F8 inventory and the SKILL-X inventory | none yet | Input: the pinned inventories run once at the joint revision. Owner: the ECS-S6-01 executor, after `igx_goal test-claim`. Revision: the ECS-S6-01 joint revision (it must contain `5c10fa9d4`, or a successor of it). Unblocked by the ECS-S6-01 revision being fixed |
+| B4 (DIST-SCALE-X independence and proof) | Open. `INDEPENDENT_REVIEW_DIST_SCALE_X.md` is NOT ACCEPTED; harness fixes are in `DIST_SCALE_X_FINDING_DISPOSITION.md`; targets that need neither a broker nor Docker have run (below) | `PHYSICAL_RERUN_20261213.md`, `evidence_dist_physical_20261213/`, `DIST_SCALE_X_FINDING_DISPOSITION.md` | See the split below. `ARCH_FREEZE_DELIVERY_SPECIFICATION.md` AFS-W6-03 sets the DIST-SCALE-X independent audit "at the scoped ceiling (no 14400 s soak)": the 14400 s soak is not a precondition of that audit and stays NOT PROVEN |
+| B5 (ECS-S6-01 ancestry and currency) | Open | none | Owner: ECS-S6-01. After B3 and B4, record ancestry of each bound revision against the joint revision and re-check this file |
+
+### B4 targets by what they need
+
+- **Need RabbitMQ (and Celery), not Docker:** P2 WL-1/WL-2 L3/L4 (7 tests); WL-4 HTTP physical (3 tests); WL-6 retry storm and broker storm; `p5_resource_exhaustion.py`; WL-7 soak (also PostgreSQL; the 1 h run is not run at the corrected harness, the 4 h run is NOT PROVEN).
+- **Need Docker, not RabbitMQ:** P4 PostgreSQL pause fault (F-STORAGE, `docker pause`).
+- **Need both RabbitMQ and Docker:** P5 PostgreSQL pause and RabbitMQ outage (F7, F8); P6 chaos N-02 and N-03 (the other P6 chaos cases need RabbitMQ).
+- **Need neither, and have now run (16 passed at `5c10fa9d4`, native PostgreSQL 17.6, out of profile):** P4 crash G-01..G-06, P4 restart H, WL-5 persistence heavy, WL-2 hot tenant P3, WL-3 hot key contention, P5 dimension J evidence contract. Valid manifests are in `evidence_dist_physical_20261213/manifests/`. They are not evidence for the locked profile.
+
+### What remains, by kind
+
+- **Technical (no input missing, can be done in the current environment):** none known for the targets above. Independent look at the cancel fix at `5c10fa9d4` (a review step, not code).
+- **Infrastructure (needs a component the Operator freeze excludes):** RabbitMQ and Celery for the first and third group above; Docker for the second and third group; a locked-profile run (Docker `postgresql:16.6` + `rabbitmq:3.13-management`) of everything that ran only on native 17.6. Owner of the freeze: the Operator. Unblocked by lifting or scoping the freeze, or by a CI route (no workflow starts PostgreSQL or RabbitMQ today).
+- **Operator decision (not made here):** whether AI-session reviews (B1, B2) satisfy independence; whether native PostgreSQL 17.6 evidence has any standing; how the WL-7 1 h and 4 h runs are treated (AFS-W6-03 already scopes the audit without the 14400 s soak); the open design items F12 and F6 of `DIST_SCALE_X_FINDING_DISPOSITION.md`.

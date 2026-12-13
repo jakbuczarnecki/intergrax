@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
+from fastapi.testclient import TestClient
 from intergrax.applications._shared.capability_graph_wiring import resolve_environment_capability_graph
 from intergrax.applications._shared.registry_snapshot import HarnessRegistrySnapshot
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
@@ -19,6 +19,8 @@ from intergrax.runtime.architecture.capability_graph import (
     CapabilityNode,
     CapabilityNodeType,
 )
+
+from local_workspace_application.tests.host.test_strict_host_boot import strict_configuration  # noqa: F401
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -110,9 +112,7 @@ def test_lkw_dockerfile_uses_minimal_agent_closure() -> None:
     assert 'CMD ["uvicorn", "local_workspace_application.host.main:app"' not in text
     assert 'CMD ["python", "-m", "local_workspace_application.host.main"]' in text
     assert "LOCAL_WORKSPACE_REFERENCE_PRODUCTION=1" in text
-    pyproject = (
-        REPO / "applications" / "local_workspace_application" / "pyproject.toml"
-    ).read_text(encoding="utf-8")
+    pyproject = (REPO / "applications" / "local_workspace_application" / "pyproject.toml").read_text(encoding="utf-8")
     for dist in (
         "intergrax-local-indexer-agent",
         "intergrax-local-search-agent",
@@ -122,19 +122,26 @@ def test_lkw_dockerfile_uses_minimal_agent_closure() -> None:
 
 
 @pytest.mark.no_ci
+@pytest.mark.usefixtures("strict_configuration")
 def test_local_workspace_factory_http_only_startup(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Strict host composition refuses the in-memory vector store; the host starts from the strict
+    # (qdrant, durable document store, host tenant) configuration with only its HTTP surface.
+    from local_workspace_application.host.continuation_state import main as initialize_continuation_state
+
+    assert initialize_continuation_state(["api"]) == 0
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_MCP", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_SCHEDULER", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_TASK_CONTROL", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_INTERACTIONS", "false")
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
 
-    from local_workspace_application.host.factory import create_local_workspace_backend_app
-    from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+    from local_workspace_application.tests.host.test_strict_host_boot import _boot
 
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection())
+    # The real process boot: activated revision-bound authority, then the app factory.
+    app = _boot()
     assert app.title
     assert "Local Workspace" in app.title
+    with TestClient(app):  # runs and releases the host lifespan
+        pass
 
 
 def test_scaffold_dockerfile_has_build_smoke_and_compose_project_name(tmp_path: Path) -> None:

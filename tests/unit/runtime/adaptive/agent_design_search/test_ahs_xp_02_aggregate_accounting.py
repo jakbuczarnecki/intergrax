@@ -151,7 +151,8 @@ from tests.unit.runtime.adaptive.agent_design_search.test_search_controller_gaps
 
 
 @pytest.mark.asyncio
-async def test_production_controller_accounts_through_owner_port_and_rederives() -> None:
+async def test_test_seam_arms_settle_from_reports_and_are_not_re_derivable() -> None:
+    """The explicit bridge is a test seam: its totals are reports, so the owner cannot verify them."""
     port = _RecordingPort()
     controller, objective, _, _ = _lab_search(port)
     assert controller._accounting is None  # nothing injected: the owner port is the default
@@ -163,10 +164,11 @@ async def test_production_controller_accounts_through_owner_port_and_rederives()
     )
     records = owner.records(scope)
     assert len(records) == 2 == len(port.requests)
-    reported = owner.read_usage(scope)
-    assert reported.executions == 2
-    assert owner.rederive(scope) == reported
-    assert reported.tokens == sum(r.tokens for r in records)
+    assert owner.read_usage(scope).executions == 2
+    # Reported totals are not canonical records: they must not verify (the production path uses
+    # the canonical execution records, see test_ahs_xp_02_production_accounting).
+    assert owner.rederive(scope).tokens is None
+    assert not owner.verify(scope).ok
 
 
 class _RefusingOwner(ExecutionAggregateAccounting):
