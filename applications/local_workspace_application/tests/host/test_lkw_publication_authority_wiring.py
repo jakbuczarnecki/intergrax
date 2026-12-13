@@ -14,6 +14,7 @@ from intergrax.applications._shared.profile_resolution.persistence import (
     wire_effective_profile_revision_store,
 )
 from intergrax.applications.contracts.application_host import ApplicationProfile
+from intergrax.applications.contracts.profile_resolution.errors import EffectiveProfileRevisionError
 from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.distributed.source_operation import (
     DocumentStoreSourceOperationCoordinator,
@@ -61,6 +62,18 @@ _SCOPE = VectorStoreScope(
 _SOURCE_ID = "source-a"
 
 
+class _RestartDurableTestDoubleDocumentStore(InMemoryDocumentStore):
+    """TEST DOUBLE: in-memory rows that declare process-restart durability.
+
+    Production strict composition refuses a plain InMemoryDocumentStore; this double only
+    stands in for a durable backend (MongoDB, PostgreSQL) so wiring can be exercised offline.
+    """
+
+    @property
+    def survives_process_restart(self) -> bool:
+        return True
+
+
 def _build_runtime(document_store: InMemoryDocumentStore):
     settings = LocalWorkspaceBackendSettings.from_env()
     env = build_local_workspace_environment_profile(settings)
@@ -106,7 +119,7 @@ def test_resolve_lkw_runtime_document_store_uses_inmemory_when_configured(
 
 
 def test_harness_runtime_wires_document_store_into_tool_wiring_context() -> None:
-    document_store = InMemoryDocumentStore()
+    document_store = _RestartDurableTestDoubleDocumentStore()
     runtime = _build_runtime(document_store)
     wiring_context = runtime.env_wiring.tool_wiring.wiring_context
 
@@ -114,7 +127,7 @@ def test_harness_runtime_wires_document_store_into_tool_wiring_context() -> None
 
 
 def test_lkw_document_store_satisfies_conditional_document_store() -> None:
-    document_store = InMemoryDocumentStore()
+    document_store = _RestartDurableTestDoubleDocumentStore()
     runtime = _build_runtime(document_store)
 
     assert isinstance(
@@ -124,7 +137,7 @@ def test_lkw_document_store_satisfies_conditional_document_store() -> None:
 
 
 def test_lkw_runtime_selects_document_store_source_operation_coordinator() -> None:
-    document_store = InMemoryDocumentStore()
+    document_store = _RestartDurableTestDoubleDocumentStore()
     runtime = _build_runtime(document_store)
     ctx = runtime.env_wiring.tool_wiring.wiring_context
 
@@ -135,7 +148,7 @@ def test_lkw_runtime_selects_document_store_source_operation_coordinator() -> No
 
 
 def test_index_and_retrieve_paths_share_durable_coordinator() -> None:
-    document_store = InMemoryDocumentStore()
+    document_store = _RestartDurableTestDoubleDocumentStore()
     runtime = _build_runtime(document_store)
     ctx = runtime.env_wiring.tool_wiring.wiring_context
     manager = VectorstoreManager(object(), scope=_SCOPE)
@@ -149,7 +162,7 @@ def test_index_and_retrieve_paths_share_durable_coordinator() -> None:
 
 
 def test_reconstructed_runtime_recovers_active_publication_generation() -> None:
-    document_store = InMemoryDocumentStore()
+    document_store = _RestartDurableTestDoubleDocumentStore()
     before_runtime = _build_runtime(document_store)
     before_ctx = before_runtime.env_wiring.tool_wiring.wiring_context
     before_coordinator = shared_source_operation_coordinator(before_ctx)
@@ -178,7 +191,8 @@ def test_factory_repository_and_tool_wiring_share_document_store(
     monkeypatch.setenv("LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND", "inmemory")
 
     settings = LocalWorkspaceBackendSettings.from_env()
-    document_store = resolve_lkw_runtime_document_store(settings)
+    assert isinstance(resolve_lkw_runtime_document_store(settings), InMemoryDocumentStore)
+    document_store = _RestartDurableTestDoubleDocumentStore()
     repository = ManagedWorkspaceRepository(document_store)
     runtime = build_harness_host_runtime(
         LOCAL_WORKSPACE_APPLICATION_MANIFEST,
@@ -233,7 +247,7 @@ def test_without_document_store_runtime_falls_back_to_inprocess_coordinator() ->
 
 
 def test_tenant_workspace_source_isolation_in_durable_coordinator() -> None:
-    document_store = InMemoryDocumentStore()
+    document_store = _RestartDurableTestDoubleDocumentStore()
     runtime = _build_runtime(document_store)
     coordinator = shared_source_operation_coordinator(
         runtime.env_wiring.tool_wiring.wiring_context,
@@ -251,3 +265,8 @@ def test_tenant_workspace_source_isolation_in_durable_coordinator() -> None:
 
     assert coordinator.active_publication_generation(key=source_a) is not None
     assert coordinator.active_publication_generation(key=source_b) is None
+
+
+def test_production_host_refuses_non_durable_in_memory_document_store() -> None:
+    with pytest.raises(EffectiveProfileRevisionError, match="durable effective profile revision store"):
+        _build_runtime(InMemoryDocumentStore())

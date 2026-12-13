@@ -23,7 +23,6 @@ from intergrax.applications._shared.scenario_runtime_profiles import (
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.diagnostics.document_store_problem_persistence import wire_problem_persistence
 from intergrax.runtime.diagnostics.persistence_conformance import sample_problem
 from intergrax.runtime.events.runtime_event import RuntimeEventType
@@ -32,6 +31,7 @@ from intergrax.runtime.task.task import TaskState
 from testing_support.runtime.diagnostics.problem_persistence_test_support import (
     TEST_PROBLEM_LIST_CURSOR_SECRET,
 )
+from testing_support.uca6c_process_restart_durable_document_store import ProcessRestartQualificationDocumentStore
 from tests.unit.applications.scenario_runtime_test_support import (
     production_attached_environment,
     stub_strict_scenario_backends,
@@ -274,7 +274,7 @@ def test_production_fail_closed_when_diagnostics_required_without_document_store
             tenant_id=_PRODUCTION_TENANT,
             runtime_events_db_path=tmp_path / "events.db",
             trace_db_path=tmp_path / "trace.db",
-            document_store=InMemoryDocumentStore(),
+            document_store=ProcessRestartQualificationDocumentStore(),
         )
 
 
@@ -295,7 +295,7 @@ def test_production_success_with_explicit_configuration(
         tenant_id=_PRODUCTION_TENANT,
         runtime_events_db_path=tmp_path / "events.db",
         trace_db_path=tmp_path / "trace.db",
-        document_store=InMemoryDocumentStore(),
+        document_store=ProcessRestartQualificationDocumentStore(),
         memory_admission_evidence=evidence,
     )
     assert composition.memory_admission_evidence is evidence

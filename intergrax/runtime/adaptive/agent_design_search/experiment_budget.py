@@ -18,6 +18,10 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
     AggregateResourceLimits,
 )
+from intergrax.runtime.execution.budget.aggregate_accounting import (
+    AccountingLimits,
+    AggregateUsage,
+)
 
 
 class AdasBudgetRefusal(str, Enum):  # noqa: UP042
@@ -46,40 +50,19 @@ class AdasExperimentScope:
         return cls(envelope.tenant_id, envelope.workspace_id, envelope.accepted_scope_ref)
 
 
-@dataclass(frozen=True, slots=True)
-class AdasExperimentLimits:
-    """Authorized aggregate limits of one experiment scope; all finite."""
-
-    max_executions: int
-    token_allowance: float
-    monetary_allowance: float
-    deadline_at: datetime
-
-    def __post_init__(self) -> None:
-        if type(self.max_executions) is not int or self.max_executions < 0:
-            raise ValueError("max_executions must be a non-negative integer")
-        if not is_known_amount(self.token_allowance) or not is_known_amount(self.monetary_allowance):
-            raise ValueError("allowances must be finite and non-negative")
-        if self.deadline_at.tzinfo is None:
-            raise ValueError("deadline_at must be timezone-aware")
-
-    @classmethod
-    def from_aggregate_limits(cls, limits: AggregateResourceLimits) -> AdasExperimentLimits:
-        return cls(
-            max_executions=limits.max_root_executions,
-            token_allowance=limits.aggregate_token_allowance,
-            monetary_allowance=limits.aggregate_monetary_allowance,
-            deadline_at=limits.deadline_at,
-        )
+# One canonical definition: the execution-owned accounting contracts (AHS-XP-02).
+AdasExperimentLimits = AccountingLimits
+AdasAggregateUsage = AggregateUsage
 
 
-@dataclass(frozen=True, slots=True)
-class AdasAggregateUsage:
-    """Consumption of the whole scope as the canonical owners account it; None is unknown."""
-
-    executions: int | None
-    tokens: float | None
-    monetary: float | None
+def experiment_limits_from_aggregate(limits: AggregateResourceLimits) -> AccountingLimits:
+    """Authorized aggregate limits of an objective as the canonical accounting limits."""
+    return AccountingLimits(
+        max_executions=limits.max_root_executions,
+        token_allowance=limits.aggregate_token_allowance,
+        monetary_allowance=limits.aggregate_monetary_allowance,
+        deadline_at=limits.deadline_at,
+    )
 
 
 class AdasAggregateAccountingPort(Protocol):

@@ -13,10 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from unittest import mock
 
-import pytest
-
 import intergrax.runtime.resilience.dependency_attempt_execution_boundary as dab_module
-
+import pytest
 from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyAdmissionPort,
     DependencyConcurrencyAdmissionRequest,
@@ -136,10 +134,7 @@ class _FakeAdmissionPort:
     ) -> DependencyConcurrencyPermit:
         self.affinity.record_acquire()
         self.acquire_calls += 1
-        if (
-            self.reject_value is not None
-            and request.dependency.value == self.reject_value
-        ):
+        if self.reject_value is not None and request.dependency.value == self.reject_value:
             raise DependencyConcurrencyExceededError("saturated")
         if self.wait_seconds is not None:
             await asyncio.sleep(self.wait_seconds)
@@ -164,6 +159,7 @@ class _GatedRegistryLock:
         self._release = threading.Event()
         self._release.set()
         self._inner_acquired = False
+        self.only_thread_ident: int | None = None
 
     def arm(self) -> None:
         self._armed = True
@@ -177,7 +173,11 @@ class _GatedRegistryLock:
         self._release.set()
 
     def acquire(self, blocking: bool = True, timeout: float = -1) -> bool:
-        if self._armed and not self._release.is_set():
+        if (
+            self._armed
+            and not self._release.is_set()
+            and (self.only_thread_ident is None or threading.get_ident() == self.only_thread_ident)
+        ):
             self._blocked.set()
             if not self._release.wait(timeout=10):
                 return False
@@ -570,6 +570,58 @@ def test_acquire_success_shutdown_before_registration_releases_permit() -> None:
         )
         boundary.drain_and_close()
         assert admission.acquire_calls == 1
+        assert admission.permits_released == 1
+        assert admission.active == 0
+
+
+def test_shutdown_after_grant_before_claim_maps_to_closed_and_releases_once() -> None:
+    """Deterministic: caller is gated after result(); a shutdown abort that snapshotted the handoff earlier
+    lands late and abandons the already delivered grant."""
+    admission = _ShutdownAfterSlotAdmission(capacity=4)
+    handoffs: list[object] = []
+    real_handoff = dab_module._AcquirePermitHandoff
+
+    def _spy_handoff() -> object:
+        handoff = real_handoff()
+        handoffs.append(handoff)
+        return handoff
+
+    with (
+        mock.patch.object(dab_module, "_AcquirePermitHandoff", _spy_handoff),
+        _boundary_with_gated_registry_lock(admission) as (boundary, gated),
+    ):
+        outcomes: list[str] = []
+
+        def _acquire() -> None:
+            gated.only_thread_ident = threading.get_ident()
+            try:
+                boundary.acquire(_request("tool-a"))
+                outcomes.append("ok")
+            except DependencyAttemptExecutionBoundaryClosedError:
+                outcomes.append("closed")
+            except BaseException as exc:
+                outcomes.append(type(exc).__name__)
+
+        thread = threading.Thread(target=_acquire)
+        thread.start()
+        assert admission.acquire_entered.wait(timeout=5)
+        # The caller must already wait on the future, so the gate first catches it after result().
+        deadline = time.monotonic() + 5
+        while not boundary._pending_acquire_futures and time.monotonic() < deadline:
+            time.sleep(0.005)
+        assert boundary._pending_acquire_futures
+        gated.arm()
+        admission.unblock_admission_acquire()
+        assert admission.permit_created.wait(timeout=5)
+        admission.allow_acquire_return()
+        assert gated._blocked.wait(timeout=5)
+        gated.disarm()
+        boundary._abort_in_flight_acquire(0, handoffs[0], None)  # type: ignore[arg-type]
+        boundary.begin_shutdown()
+        gated.unblock()
+        thread.join(timeout=10)
+        assert outcomes == ["closed"]
+        boundary.drain_and_close()
         assert admission.permits_released == 1
         assert admission.active == 0
 
@@ -1015,9 +1067,7 @@ def test_ba_f12_exactly_one_release_when_cleanup_claims_before_sync_grant() -> N
     """BA-F12 closure: sync waiter must not call ``_execute_permit_release`` after cleanup claim."""
     admission = _ShutdownAfterSlotAdmission(capacity=4)
     sync_execute_calls: list[object] = []
-    real_execute = (
-        dab_module.DependencyAttemptExecutionBoundary._execute_permit_release
-    )
+    real_execute = dab_module.DependencyAttemptExecutionBoundary._execute_permit_release
 
     def _spy_execute(
         self: dab_module.DependencyAttemptExecutionBoundary,
@@ -1071,9 +1121,7 @@ def test_ba_f11_handoff_concurrent_start_vs_pre_start_single_winner() -> None:
 
     def _terminal() -> None:
         results.append(
-            "terminal"
-            if handoff.try_claim_pre_start_terminal()
-            else "terminal_lost",
+            "terminal" if handoff.try_claim_pre_start_terminal() else "terminal_lost",
         )
 
     threads = [
@@ -1182,4 +1230,140 @@ def test_ba_f08_shutdown_waits_physical_acquire_not_wrapper_terminal() -> None:
     boundary.complete_attached(first)
     pool.shutdown(wait=True)
     boundary.drain_and_close()
+    assert admission.active == 0
+
+
+class _PendingGrantAdmission(_FakeAdmissionPort):
+    """Admission whose acquire never completes until cancelled."""
+
+    def __init__(self) -> None:
+        super().__init__(capacity=4)
+        self.entered = threading.Event()
+
+    async def acquire(
+        self,
+        request: DependencyConcurrencyAdmissionRequest,
+    ) -> DependencyConcurrencyPermit:
+        self.entered.set()
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+
+def _run_acquire(
+    boundary: DependencyAttemptExecutionBoundary,
+    outcomes: list[BaseException | str],
+) -> threading.Thread:
+    def _target() -> None:
+        try:
+            boundary.acquire(_request("tool-a"))
+            outcomes.append("ok")
+        except BaseException as exc:
+            outcomes.append(exc)
+
+    thread = threading.Thread(target=_target)
+    thread.start()
+    return thread
+
+
+def test_shutdown_before_grant_surfaces_closed_not_cancelled() -> None:
+    admission = _PendingGrantAdmission()
+    boundary = DependencyAttemptExecutionBoundary(admission)
+    outcomes: list[BaseException | str] = []
+    thread = _run_acquire(boundary, outcomes)
+    assert admission.entered.wait(timeout=5)
+    boundary.begin_shutdown()
+    thread.join(timeout=10)
+    assert not thread.is_alive()
+    assert len(outcomes) == 1
+    assert isinstance(outcomes[0], DependencyAttemptExecutionBoundaryClosedError)
+    boundary.drain_and_close()
+    assert admission.active == 0
+
+
+def test_abandon_before_grant_delivery_never_leaks_private_exception() -> None:
+    admission = _ShutdownAfterSlotAdmission(capacity=4)
+    boundary = DependencyAttemptExecutionBoundary(admission)
+    original = dab_module._AcquirePermitHandoff.mark_abandoned
+    abandoned = threading.Event()
+    proceed = threading.Event()
+
+    def _mark_then_hold(self: object) -> None:
+        original(self)  # type: ignore[arg-type]
+        abandoned.set()
+        assert proceed.wait(timeout=10)
+
+    outcomes: list[BaseException | str] = []
+    with mock.patch.object(dab_module._AcquirePermitHandoff, "mark_abandoned", _mark_then_hold):
+        thread = _run_acquire(boundary, outcomes)
+        assert admission.acquire_entered.wait(timeout=5)
+        shutdown_thread = threading.Thread(target=boundary.begin_shutdown)
+        shutdown_thread.start()
+        assert abandoned.wait(timeout=5)
+        # The handoff is abandoned but the wait future is not yet cancelled: the grant now
+        # lands on the abandoned handoff and is released on the loop.
+        admission.unblock_admission_acquire()
+        assert admission.permit_created.wait(timeout=5)
+        admission.allow_acquire_return()
+        thread.join(timeout=10)
+        proceed.set()
+        shutdown_thread.join(timeout=10)
+    assert not thread.is_alive()
+    assert len(outcomes) == 1
+    assert isinstance(outcomes[0], DependencyAttemptExecutionBoundaryClosedError)
+    boundary.drain_and_close()
+    assert admission.permits_released == 1
+    assert admission.active == 0
+
+
+def test_drain_waits_for_caller_scheduling_release_after_shutdown_abandon() -> None:
+    admission = _ShutdownAfterSlotAdmission(capacity=4)
+    boundary = DependencyAttemptExecutionBoundary(admission)
+    real_run = asyncio.run_coroutine_threadsafe
+    caller_ident: list[int] = []
+    submitted = threading.Event()
+    resume = threading.Event()
+
+    def _run_then_hold(coro: object, loop: asyncio.AbstractEventLoop) -> object:
+        future = real_run(coro, loop)  # type: ignore[arg-type]
+        if caller_ident and threading.get_ident() == caller_ident[0] and not submitted.is_set():
+            submitted.set()
+            assert resume.wait(timeout=10)
+        return future
+
+    outcomes: list[BaseException | str] = []
+
+    def _target() -> None:
+        caller_ident.append(threading.get_ident())
+        try:
+            boundary.acquire(_request("tool-a"))
+            outcomes.append("ok")
+        except BaseException as exc:
+            outcomes.append(exc)
+
+    with mock.patch.object(dab_module.asyncio, "run_coroutine_threadsafe", _run_then_hold):
+        thread = threading.Thread(target=_target)
+        thread.start()
+        assert submitted.wait(timeout=5)
+        # Caller is parked after submitting, before it registered the wait future.
+        assert admission.acquire_entered.wait(timeout=5)
+        admission.unblock_admission_acquire()
+        assert admission.permit_created.wait(timeout=5)
+        admission.allow_acquire_return()
+        with boundary._drain_condition:
+            assert boundary._drain_condition.wait_for(
+                lambda: not boundary._in_flight_acquire_handoffs,
+                timeout=5,
+            )
+        boundary.begin_shutdown()
+        drain = threading.Thread(target=boundary.drain_and_close)
+        drain.start()
+        drain.join(timeout=1)  # fixed code keeps draining; the defect finished here
+        resume.set()
+        thread.join(timeout=10)
+        drain.join(timeout=10)
+    assert not thread.is_alive()
+    assert not drain.is_alive()
+    assert len(outcomes) == 1
+    assert isinstance(outcomes[0], DependencyAttemptExecutionBoundaryClosedError)
+    assert admission.permits_released == 1
     assert admission.active == 0

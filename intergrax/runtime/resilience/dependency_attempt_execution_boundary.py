@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
+from concurrent.futures import CancelledError as ConcurrentFuturesCancelledError
 from concurrent.futures import Future as ConcurrentFuture
 from concurrent.futures import TimeoutError as ConcurrentFuturesTimeoutError
 from dataclasses import dataclass, field
@@ -275,6 +276,10 @@ class DependencyAttemptExecutionBoundary:
             ConcurrentFuture[DependencyConcurrencyPermit],
         ] = {}
         self._pending_async_release_futures: set[ConcurrentFuture[object]] = set()
+        # Callers inside acquire() and acquire-terminal callbacks may still schedule a permit
+        # release after the coroutine left the in-flight map; drain must outlast both.
+        self._active_acquire_calls = 0
+        self._pending_acquire_terminals = 0
         self._detached_pending_release: set[int] = set()
         self._release_failures: list[BaseException] = []
         self._drain_condition = threading.Condition(self._registry_lock)
@@ -304,6 +309,7 @@ class DependencyAttemptExecutionBoundary:
         handoff = _AcquirePermitHandoff()
 
         with self._registry_lock:
+            self._active_acquire_calls += 1
             in_flight_seq = self._next_in_flight_acquire_seq
             self._next_in_flight_acquire_seq += 1
             self._in_flight_acquire_handoffs[in_flight_seq] = handoff
@@ -312,6 +318,29 @@ class DependencyAttemptExecutionBoundary:
             else:
                 shutdown_snapshot = None
 
+        try:
+            return self._acquire_registered(
+                request,
+                acquire_timeout_seconds,
+                loop,
+                handoff,
+                in_flight_seq,
+                shutdown_snapshot,
+            )
+        finally:
+            with self._registry_lock:
+                self._active_acquire_calls -= 1
+                self._drain_condition.notify_all()
+
+    def _acquire_registered(
+        self,
+        request: DependencyConcurrencyAdmissionRequest,
+        acquire_timeout_seconds: float | None,
+        loop: asyncio.AbstractEventLoop,
+        handoff: _AcquirePermitHandoff,
+        in_flight_seq: int,
+        shutdown_snapshot: list[tuple[int, _AcquirePermitHandoff]] | None,
+    ) -> DependencyAttemptHandle:
         async def _acquire_coro() -> DependencyConcurrencyPermit:
             if not handoff.try_claim_physical_start():
                 raise asyncio.CancelledError()
@@ -336,6 +365,7 @@ class DependencyAttemptExecutionBoundary:
         with self._registry_lock:
             self._in_flight_acquire_futures[in_flight_seq] = acquire_future
             self._pending_acquire_futures.add(acquire_future)
+            self._pending_acquire_terminals += 1
             if self._lifecycle is not _BoundaryLifecycle.OPEN:
                 shutdown_snapshot = [(in_flight_seq, handoff)]
 
@@ -371,10 +401,15 @@ class DependencyAttemptExecutionBoundary:
                     return
                 self._maybe_release_abandoned_acquire_permit(acquire_future, handoff)
             finally:
-                self._unregister_in_flight_acquire_if_pre_start(
-                    in_flight_seq,
-                    handoff,
-                )
+                try:
+                    self._unregister_in_flight_acquire_if_pre_start(
+                        in_flight_seq,
+                        handoff,
+                    )
+                finally:
+                    with self._registry_lock:
+                        self._pending_acquire_terminals -= 1
+                        self._drain_condition.notify_all()
 
         acquire_future.add_done_callback(_on_acquire_terminal)
         if shutdown_snapshot is not None:
@@ -402,6 +437,20 @@ class DependencyAttemptExecutionBoundary:
                     raise DependencyConcurrencyAdmissionTimeoutError(
                         "dependency admission exceeded remaining execution budget",
                     ) from None
+        except _AcquireAbandonedBeforeDelivery:
+            # Shutdown abandoned the wait and the permit was released on the loop.
+            raise DependencyAttemptExecutionBoundaryClosedError(
+                "dependency attempt boundary is not accepting new attempts"
+            ) from None
+        except (asyncio.CancelledError, ConcurrentFuturesCancelledError):
+            # The wait was cancelled by shutdown, not by this caller.
+            with self._registry_lock:
+                shutdown_won = self._lifecycle is not _BoundaryLifecycle.OPEN
+            if shutdown_won:
+                raise DependencyAttemptExecutionBoundaryClosedError(
+                    "dependency attempt boundary is not accepting new attempts"
+                ) from None
+            raise
         finally:
             with self._registry_lock:
                 self._pending_acquire_futures.discard(acquire_future)
@@ -411,6 +460,12 @@ class DependencyAttemptExecutionBoundary:
                 stored = handoff.take_stored_permit_for_release()
                 to_release = stored if stored is not None else permit
                 self._schedule_handoff_permit_release(to_release, handoff)
+            with self._registry_lock:
+                shutdown_won = self._lifecycle is not _BoundaryLifecycle.OPEN
+            if shutdown_won:
+                raise DependencyAttemptExecutionBoundaryClosedError(
+                    "dependency attempt boundary is not accepting new attempts"
+                )
             raise RuntimeError("invariant: acquire permit granted after abandon handoff")
 
         with self._registry_lock:
@@ -574,7 +629,11 @@ class DependencyAttemptExecutionBoundary:
             try:
                 with self._registry_lock:
                     idle = not (
-                        self._attempts or self._in_flight_acquire_handoffs or self._pending_async_release_futures
+                        self._attempts
+                        or self._in_flight_acquire_handoffs
+                        or self._pending_async_release_futures
+                        or self._active_acquire_calls
+                        or self._pending_acquire_terminals
                     )
                     if idle:
                         self._lifecycle = _BoundaryLifecycle.CLOSED
@@ -840,7 +899,11 @@ class DependencyAttemptExecutionBoundary:
         deadline = time.monotonic() + self._STARTUP_TIMEOUT_SECONDS
         while time.monotonic() < deadline:
             with self._registry_lock:
-                if not self._in_flight_acquire_handoffs:
+                if (
+                    not self._in_flight_acquire_handoffs
+                    and self._active_acquire_calls == 0
+                    and self._pending_acquire_terminals == 0
+                ):
                     return
                 self._drain_condition.wait(timeout=0.05)
         raise RuntimeError("DependencyAttemptExecutionBoundary in-flight acquires did not drain")

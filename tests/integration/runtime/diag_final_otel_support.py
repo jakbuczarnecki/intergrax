@@ -448,6 +448,28 @@ def assert_collector_unreachable() -> None:
     assert not _collector_reachable(), "collector OTLP endpoint must be unreachable during outage"
 
 
+def collector_text_has_event_id(collector_text: str, event_id: str) -> bool:
+    """True only when a fully parsed log record carries ``intergrax.event_id == event_id``.
+
+    A raw substring match is not enough: a half-flushed NDJSON line that already contains the id
+    is skipped by ``parse_collector_otlp_records`` and would make the identity assertions fail.
+    """
+    for record in parse_collector_otlp_records(collector_text):
+        for attrs in _otlp_log_record_attribute_maps(record):
+            if attrs.get("intergrax.event_id") == event_id:
+                return True
+    return False
+
+
+def collector_text_has_run_id(collector_text: str, run_id: str) -> bool:
+    """True only when a fully parsed log record carries ``intergrax.run_id == run_id``."""
+    for record in parse_collector_otlp_records(collector_text):
+        for attrs in _otlp_log_record_attribute_maps(record):
+            if attrs.get("intergrax.run_id") == run_id:
+                return True
+    return False
+
+
 def wait_for_collector_event_id(
     stack: DiagFinalCollectorStack,
     event_id: str,
@@ -457,11 +479,7 @@ def wait_for_collector_event_id(
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
         text = refresh_collector_output(stack)
-        for record in parse_collector_otlp_records(text):
-            for attrs in _otlp_log_record_attribute_maps(record):
-                if attrs.get("intergrax.event_id") == event_id:
-                    return text
-        if event_id in text:
+        if collector_text_has_event_id(text, event_id):
             return text
         time.sleep(0.5)
     raise AssertionError(
@@ -478,7 +496,7 @@ def wait_for_collector_run_id(
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
         text = refresh_collector_output(stack)
-        if run_id in text:
+        if collector_text_has_run_id(text, run_id):
             return text
         time.sleep(0.5)
     raise AssertionError(
