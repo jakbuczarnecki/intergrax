@@ -70,6 +70,20 @@ def mandatory_evidence_for_stage(stage: ProfilePromotionStage) -> tuple[ProfileE
     return _MANDATORY_EVIDENCE[stage]
 
 
+_ATTESTED_ITEMS = frozenset(
+    {
+        ProfileEvidenceItem.SECURITY_ADVERSARIAL,
+        ProfileEvidenceItem.SHADOW_EVALUATION,
+        ProfileEvidenceItem.CANARY_EVALUATION,
+    }
+)
+
+
+def attested_evidence_for_stage(stage: ProfilePromotionStage) -> tuple[ProfileEvidenceItem, ...]:
+    """Return the mandatory items of a stage that evaluation owners attest (AHS-W6-02 port)."""
+    return tuple(item for item in _MANDATORY_EVIDENCE[stage] if item in _ATTESTED_ITEMS)
+
+
 class ProfilePromotionEvidenceBundle(BaseModel):
     """Evidence bundle for profile version promotion (mirrors agent_promotion pattern)."""
 
