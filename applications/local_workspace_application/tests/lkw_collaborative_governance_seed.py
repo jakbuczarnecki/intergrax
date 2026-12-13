@@ -35,15 +35,21 @@ from intergrax.contracts.collaborative_work import (
     PolicyLayerApplicability,
     WorkspaceMembershipRole,
 )
+from intergrax.contracts.meaningful_side_effect_policy import MeaningfulSideEffectPolicyRule
+from intergrax.contracts.orchestration_tool_invocation_mse_operation import (
+    CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID,
+)
 from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 
+from local_workspace_application.host import host_runtime_composition
 from local_workspace_application.workspaces.service import ManagedWorkspaceService
 
 # The principal the managed-workspace indexer acts as when the strict gate evaluates the ingest tool
-# call, and the single operation that gate evaluates for a tool invocation (the tool itself,
-# ``rag.ingest_document``, is the subject of that evaluation, not its operation id).
+# call, and the per-tool operation id: the gate requires the side-effect action to equal the operation
+# profile id, and a tool invocation action is "<canonical prefix>:<tool id>".
 LKW_PROOF_PRINCIPAL_ID = "lkw.managed_workspace"
-LKW_PROOF_INGEST_OPERATION = "orchestration.tool_invocation_authorization"
+LKW_PROOF_INGEST_OPERATION = f"{CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID}:rag.ingest_document"
 LKW_PROOF_INGEST_AUTHORITY_SCOPE = "lkw.proof.ingest"
 
 
@@ -106,12 +112,29 @@ def seed_lkw_ingest_governance(
         )
 
 
+def lkw_ingest_runtime_policy_evaluator(
+    operations: tuple[str, ...] = (LKW_PROOF_INGEST_OPERATION,),
+) -> RuntimePolicyEngine:
+    """Runtime policy with one ALLOW rule per provisioned action, scoped to that exact action."""
+    return RuntimePolicyEngine(
+        meaningful_side_effect_rules=tuple(
+            MeaningfulSideEffectPolicyRule(
+                rule_id=f"lkw-proof-allow:{operation_id}",
+                decision=PolicyAction.ALLOW,
+                action=operation_id,
+            )
+            for operation_id in operations
+        )
+    )
+
+
 def use_lkw_ingest_governance_seed(
     monkeypatch: pytest.MonkeyPatch,
     *,
     tenant_id: str,
     principal_id: str = LKW_PROOF_PRINCIPAL_ID,
     operations: tuple[str, ...] = (LKW_PROOF_INGEST_OPERATION,),
+    workspace_ids: tuple[str, ...] = (),
 ) -> None:
     """Seed the repositories the strict host resolves, for each workspace the test creates.
 
@@ -126,6 +149,14 @@ def use_lkw_ingest_governance_seed(
     def _capture(*args: object, **kwargs: object) -> CollaborativeWorkMaterializedRepositories:
         bundle = original_resolve(*args, **kwargs)
         resolved.append(bundle)
+        for known_workspace_id in workspace_ids:
+            seed_lkw_ingest_governance(
+                bundle,
+                tenant_id=tenant_id,
+                workspace_id=known_workspace_id,
+                principal_id=principal_id,
+                operations=operations,
+            )
         return bundle
 
     monkeypatch.setattr(mse_wiring, "resolve_collaborative_work_repositories", _capture)
@@ -146,3 +177,15 @@ def use_lkw_ingest_governance_seed(
         return workspace
 
     monkeypatch.setattr(ManagedWorkspaceService, "create_workspace", _create_and_seed)
+
+    # The runtime policy layer is REQUIRED by the profile and denies without a rule: hand the host's
+    # public ``runtime_policy_evaluator`` parameter one ALLOW rule per provisioned action, scoped to
+    # that exact action (no wildcard).
+    evaluator = lkw_ingest_runtime_policy_evaluator(operations)
+    original_build = host_runtime_composition.build_harness_host_runtime
+
+    def _build_with_evaluator(*args: object, **kwargs: object):  # noqa: ANN202
+        kwargs.setdefault("runtime_policy_evaluator", evaluator)
+        return original_build(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(host_runtime_composition, "build_harness_host_runtime", _build_with_evaluator)

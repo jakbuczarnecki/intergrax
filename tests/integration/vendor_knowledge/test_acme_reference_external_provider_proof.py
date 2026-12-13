@@ -63,6 +63,9 @@ from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
 )
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_lkw_ingest_governance_seed,
+)
 from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 from local_workspace_application.workspaces.connected_source_host_wiring import (
     build_connected_source_host_bundle,
@@ -179,6 +182,8 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requ
     # Strict host composition: ``lkw_strict_host`` supplies the stable vector store; the host tenant is the test tenant.
     monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", _TENANT)
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "acme-proof-operator")
+    # Strict hosts refuse ingest until a deployment provisions governance: provision exactly that.
+    use_lkw_ingest_governance_seed(monkeypatch, tenant_id=_TENANT, workspace_ids=(_WORKSPACE,))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
     monkeypatch.setenv("INTERGRAX_RAG_CHUNKING_STRATEGY", "recursive")
