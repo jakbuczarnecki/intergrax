@@ -53,6 +53,7 @@ from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.execution.boundary import ExecutionIdentityBinding
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from testing_support.uca6c_process_restart_durable_document_store import ProcessRestartQualificationDocumentStore
 from tests.fixtures.g09_tenant_evaluation_registry import CI_SMOKE_PRODUCT_TENANT
 from tests.unit.applications.scenario_runtime_test_support import (
     MinimalProductionScenarioTestConfig,
@@ -295,7 +296,7 @@ def test_df5_case_d_production_scenario_without_diagnostics_fails(
                 tenant_id=_TENANT,
                 profile_id="df5.case.d",
                 app_id="df5_prod_no_diag",
-                document_store=InMemoryDocumentStore(),
+                document_store=ProcessRestartQualificationDocumentStore(),
             ),
         )
 
@@ -310,7 +311,7 @@ def test_df5_case_d_production_scenario_with_diagnostics_attaches(
             tenant_id=_TENANT,
             profile_id="df5.case.d.ok",
             app_id="df5_prod_ok",
-            document_store=InMemoryDocumentStore(),
+            document_store=ProcessRestartQualificationDocumentStore(),
         ),
     )
     assert composition.diagnostic_wiring.required is True

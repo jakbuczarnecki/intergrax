@@ -37,6 +37,7 @@ from intergrax.integrations._shared.in_memory_document_store import InMemoryDocu
 from intergrax.integrations.registry.catalog_manifests import QDRANT
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from testing_support.application_harness_test_support import build_harness_host_runtime_for_tests
+from testing_support.uca6c_process_restart_durable_document_store import ProcessRestartQualificationDocumentStore
 from tests.unit.applications.scenario_runtime_test_support import (
     production_attached_environment,
     stub_strict_scenario_backends,
@@ -262,7 +263,7 @@ def test_production_attached_scenario_fails_without_diagnostic_prerequisites(
             tenant_id=_TENANT,
             runtime_events_db_path=tmp_path / "events.db",
             trace_db_path=tmp_path / "trace.db",
-            document_store=InMemoryDocumentStore(),
+            document_store=ProcessRestartQualificationDocumentStore(),
         )
 
 
@@ -279,7 +280,7 @@ def test_production_attached_scenario_attaches_with_prerequisites(
         tenant_id=_TENANT,
         runtime_events_db_path=tmp_path / "events.db",
         trace_db_path=tmp_path / "trace.db",
-        document_store=InMemoryDocumentStore(),
+        document_store=ProcessRestartQualificationDocumentStore(),
     )
     assert composition.diagnostic_wiring.required is True
     assert composition.diagnostic_wiring.readiness is DiagnosticReadiness.ATTACHED

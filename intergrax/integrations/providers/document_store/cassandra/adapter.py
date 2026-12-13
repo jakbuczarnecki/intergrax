@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.document_store import DocumentQueryPageV1, DocumentRecord
 from intergrax.integrations.providers.document_store.cassandra.client import CassandraCqlClient
@@ -28,7 +26,12 @@ class _CassandraDocumentStore:
     def cql_client(self) -> CassandraCqlClient:
         return self._client
 
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    @property
+    def survives_process_restart(self) -> bool:
+        """Rows live in the external server (not in this process); a new client reloads them."""
+        return True
+
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         self._require_open()
         return self._client.get(partition_key, row_key)
 
@@ -65,9 +68,9 @@ class _CassandraDocumentStore:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
-        cursor: Optional[str] = None,
-        row_key_upper_bound: Optional[str] = None,
+        row_key_prefix: str | None = None,
+        cursor: str | None = None,
+        row_key_upper_bound: str | None = None,
     ) -> DocumentQueryPageV1:
         self._require_open()
         if cursor is not None:
