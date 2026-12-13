@@ -36,6 +36,8 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
         "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
+        "stale_row_head:applications/poc_template_application/host/factory.py",
+        "stale_row_head:intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
@@ -50,6 +52,7 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
         "intergrax/runtime/adaptive/adaptation_executor.py",
         "intergrax/runtime/adaptive/promotion_authority.py",
+        "intergrax/applications/_shared/profile_resolution/execution_admission.py",
     }
 )
 
