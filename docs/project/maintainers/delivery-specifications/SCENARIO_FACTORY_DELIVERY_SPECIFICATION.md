@@ -284,7 +284,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 | RC-1 | The roadmap (header) and the progress register name an execution mandate, while the Execution Environment retired mandate artifacts (#1345): the Operator's order authorizes work. | No task needs a mandate artifact. Start needs GATE-SFX-ENTRY (SFS-W0-07), GATE-INTELLIGENCE-CONSUME (SFS-W0-08) and the Operator's order. |
 | RC-2 | OD-SEF-04 carries two meanings in the sources (SC-07). | The graph uses it only inside GATE-SEF-CONSUME (SFS-W2-01); delegated submission is named only OD-SEF-R2 (SFS-W3-03). Owner: SEF-X. |
 | RC-3 | OD-ECAP-16 is cited without a decision record (SC-08); the applicability of ECAP section 16 is open (C-ECAP-01). | Needed by SFS-W5-08 only. Owner: ECAP owner and Operator. |
-| RC-4 | `GATE-INTELLIGENCE-CONSUME` is adopted (OD-II-W0-06-ADOPTION-01, SC-10) as an external gate of SFX-U01..U37, while RM section 5.2 still lists only GATE-SFX-ENTRY and GATE-SEF-CONSUME per milestone and states that M1 needs GATE-SFX-ENTRY only. | This document follows the gate table and the unit rows (RM 3.2, section 4): every unit task except SFS-W0-01 depends on SFS-W0-08. Owner of the correction of RM 5.2: SFX owner. |
+| RC-4 | `GATE-INTELLIGENCE-CONSUME` is adopted (OD-II-W0-06-ADOPTION-01, SC-10) as an external gate of SFX-U01..U37, while RM section 5.2 still lists only GATE-SFX-ENTRY and GATE-SEF-CONSUME per milestone and states that M1 needs GATE-SFX-ENTRY only; RM section 1.2 (`MANUAL` precondition) and the delivery state and R2 gate columns of the requirement trace also name GATE-SFX-ENTRY without this gate. | This document follows the gate table and the unit rows (RM 3.2, section 4): every unit task except SFS-W0-01 depends on SFS-W0-08. Owner of the correction of these texts: SFX owner. |
 | RC-5 | ADR-SFX-004 (Proposed) describes a shared-environment arrangement that decision D1 excludes; the ADRs cite the superseded master plan. | SFS-W0-05, before acceptance. |
 | RC-6 | OD-SFX-17 and OD-SFX-18 are needed before the contracts of SFX-U01 are accepted (DR section 4), while the unit table of SFX-U01 names no decision. | Acceptance of SFS-W1-01 carries the earlier point; its start does not wait for them. |
 | RC-7 | The inventory is pinned at `eadb1c21`, older than this baseline. | SFS-W0-02. |
@@ -413,9 +413,9 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Contracts:** C-GATE; H2, H13, H14.
 - **Depends:** intergrax-intelligence/IIS-W9-12 (GATE-INTELLIGENCE-CONSUME recorded).
 - **Results:** confirmation record: link to the gate record, certified candidate SHA, consumer scope; progress register updated.
-- **Acceptance:** the gate record of the Operator or authorized certifier exists and names the decision, the certified candidate SHA and the consumer scope; that scope does not exclude SFX; the candidate SHA is an ancestor of the evaluated `development` SHA; a missing record or an excluding scope yields NOT MET.
+- **Acceptance:** the gate record of the Operator or authorized certifier exists and names the decision, the certified candidate SHA and the consumer scope; the recorded consumer scope covers SFX consumption; a missing record or a scope that does not cover SFX yields NOT MET.
 - **Evidence:** V-GATE (confirmation record; for the negative case, a run of the confirmation without the gate record that yields NOT MET).
-- **Sources:** RM 3.2, 3.4; `intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md`.
+- **Sources:** RM 3.2, 3.4; `intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md`; INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION IIS-W9-12; `intelligence_x/INTELLIGENCE_X_ACCEPTANCE_CRITERIA.md` sections 7, 8.
 
 ### Stage W1 – Core product foundation
 
