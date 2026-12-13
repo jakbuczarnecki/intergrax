@@ -1,5 +1,7 @@
 # AHS-W0-03: documentation qualification of revision 2.0 for AHE-G0
 
+Decision record (AHE-G0 accepted for revision 2.0): `AHS_W0_03_AHE_G0_DECISION_RECORD.md`.
+
 Addendum (N-3 done, RC-3 open, deciders): `AHS_W0_03_ADDENDUM_N3_AND_DECIDERS.md`.
 
 Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-W0-03; contracts C-AUD, C-DEC; evidence V-AUD, V-DEC, V-DOC; H6, H7, H10).
