@@ -8,7 +8,11 @@ Use, modification, or distribution without written permission is prohibited.
 
 **Architecture:** [revision 1.1](../architecture/INTEGRAX_INTELLIGENCE.md)
 
-**Roadmap:** [revision 1.0](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md)
+**Canonical product roadmap:** [INTELLIGENCE_X_ROADMAP.md](../../maintainers/qualification/intelligence_x/INTELLIGENCE_X_ROADMAP.md) · [requirement trace](../../maintainers/qualification/intelligence_x/INTELLIGENCE_X_REQUIREMENT_TRACE.md) · [acceptance criteria](../../maintainers/qualification/intelligence_x/INTELLIGENCE_X_ACCEPTANCE_CRITERIA.md) · [source reconciliation](../../maintainers/qualification/intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)
+
+**Ratified Master Roadmap:** [revision 1.0](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md)
+
+This register holds mutable state only. Requirements are in the roadmap documents; no entry here grants authority.
 
 | Field | Value |
 |---|---|
@@ -17,7 +21,7 @@ Use, modification, or distribution without written permission is prohibited.
 | Roadmap revision and path | 1.0 — `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` |
 | Actual evidence baseline | Remote `origin/development` preflight baseline ancestor `4abc43faad149cc0ce7291468e07886efcdd1f13`. R3.1 ratification publication `4637c7fa6295a37ad155fbff9d4a9718646c9cf8`. Historical v1.0/R2/R3 candidate and audit provenance preserved in ticket evidence; not rewritten as pre-ratification facts. |
 | Active wave | W0 — Architecture Acceptance (**W0-A formally closed**; II-W0-05/06 Open) |
-| Active batch | II-W0-B-QUALIFICATION-SETTLEMENT-01 — W0-B qualification contract settlement (T-IGX-079-E; `plan_pending`; F-W0B-11 recorded; two-phase EVOL-X qualification bound) |
+| Active batch | None executing. Mandate M-005 is in force since PR #1061 (commit `33c9ce076`). II-W0-05 (`T-IGX-079-E`) is `in_progress` and blocked on `T-IGX-150-A`. II-W0-06 (`T-IGX-079-F`) is `plan_approved` and waits for II-W0-05 closure. `T-IGX-240-A` migrated the historical tickets to M-005 |
 | W0-A execution baseline | Preflight `8f03bae217386e26ce1d7804ca673f57f6bfccfc`; parent `9efe643045c40255ce868e99400e9468d2fee4f4`; publication `a6e3a6e631d1e72aaeb779a189fa331fc5542938`; candidate `00ae3f6b5a882021f500b6424f8213b26263111a`; premature `3a3bfcb707e901798d66aab1a11eddb52998d47a` (F-W0A-43) |
 | GATE-II-ENTRY | NOT_REACHED |
 | GATE-II-ARCH | NOT_REACHED |
@@ -31,12 +35,19 @@ Use, modification, or distribution without written permission is prohibited.
 | Total roadmap formal package closures | 4/69 |
 | EXIT-W0 | Incomplete (II-W0-05, II-W0-06 Open) |
 | FOUNDATION-ACCEPTED | Unsatisfied unless independently established under separate authority |
-| Blockers | W0-06 obligations II-FIND-11/12 and C11; GATE-II-ENTRY not satisfied; W1 **NOT_AUTHORIZED**. |
-| Next eligible action | Operator approval of **PLAN_T-IGX-079-E** corrected digest `b40163343535234fc2c241faa4f2b423232147e0463e4e6d77cb7f35bce9632c` (superseding final `0e13374852951f72818910fb1980211465bfc49e79919faf9ad9bfea875ebd8b`, corrective `2441e877f2eb337ab008cff36a34ae1719f4e07279b85738a4921e55a1d2da89`, rejected `3258f736c30de77aca8a2fe7faffb89c41a1863059dd092f035a065101824481`) before **II-W0-B-DOCUMENTATION-ADOPTION-01** execution. Residual: Phase B accepted manifest authority required for EVOL-X PASS (`F-W0B-11`; Phase A diagnostic permitted). |
-| Ticket refs | T-IGX-079-C `closed` (OD-II-W0-CLOSURE-01). T-IGX-079-D `closed` (OD-II-W0-A-01, OD-II-W0-A-G6-01, OD-II-W0-A-CLOSURE-01). T-IGX-079-E `plan_pending` (II-W0-B-QUALIFICATION-SETTLEMENT-01; prep-final `d713fae`). Formal G6 `II-W0-A-FORMAL-G6-01` at `91ab1df1aea6e7a4976fc8b5d05c4c2fac91a585`; publication `a6e3a6e631d1e72aaeb779a189fa331fc5542938`. W0-A closure `bdbea023e9b64be178eadbbc66d06e0778b508d9`. |
+| Blockers | II-W0-05: authority is M-005 (no digest approval is needed any more); `T-IGX-150-A` is not merged (PLAN_T-IGX-079-E A1.2); then a new candidate, owner acceptances and baseline acceptance, independent qualification and formal G6. II-W0-06: depends on II-W0-05 closure. W1: `GATE-II-ENTRY` not open |
+| Next eligible action | Merge of `T-IGX-150-A` (authorized separately by M-006; Operator merge only); then the new II-W0-05 candidate per PLAN_T-IGX-079-E |
+| Ticket refs | T-IGX-079-C `closed` (OD-II-W0-CLOSURE-01). T-IGX-079-D `closed` (OD-II-W0-A-01, OD-II-W0-A-G6-01, OD-II-W0-A-CLOSURE-01). T-IGX-079-E `in_progress` (II-W0-05 documentary publication `57e8bf769a53c2858b49a48702103c0855625f67`; qualified candidate `a57ca1ede3efa43fc28da15f33da959bcebbbed7`); T-IGX-079-F `plan_approved`; T-IGX-079-G `closed`; T-IGX-140-A..G `plan_approved` (not executable before `GATE-II-ENTRY`); 079-E, 079-F and 140-A..G carry mandate M-005 (migration `T-IGX-240-A`). Formal G6 `II-W0-A-FORMAL-G6-01` at `91ab1df1aea6e7a4976fc8b5d05c4c2fac91a585`; publication `a6e3a6e631d1e72aaeb779a189fa331fc5542938`. W0-A closure `bdbea023e9b64be178eadbbc66d06e0778b508d9`. |
 | Evidence refs | Ratified D1 blob `c89c4ccb9e253108de70b126c62c1c206063ab83`; D2 blob `ce7d248cd43fe2dace182fb6eedf7cdc65b82622`; OD-INTELLIGENCE-01; R3.1 G6 in `governance/tickets/T-IGX-079-C.md`. Historical R2 `3190a448707b9ca0835ba354d4cbd18c23565408` and pre-ratification audits preserved. |
 | Audited candidate SHA | R3 reviewed candidate `6bd2c62760ba5e91e9f05d3ae3b8df235540b5e5`; formal G6 scoped PASS — T-IGX-079-C. |
 | Authorized publication SHA | R3.1 integration `4637c7fa6295a37ad155fbff9d4a9718646c9cf8`; R2 historical publication preserved. |
+
+**Reconciliation under M-005 (`T-IGX-240-A`; state only, no decision, no gate or closure change):**
+
+- U-01: resolved by decision D5 of the [authorization record](../../maintainers/qualification/intelligence_x/INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md).
+- U-02: the owner acceptances recorded in `T-IGX-079-F` (checkpoint II-W0-C-OWNER-ACCEPTANCES-01) hold; the pending status header of the W0-06 proposal predates them.
+- U-03: `T-IGX-079-E` is `in_progress`; its `plan_pending` value referred to the Amendment 01 digest approval, no longer needed. The R2 annex digest mismatch named in U-03 is not reconciled here.
+- U-04: `T-IGX-140-A` carried an Operator digest approval although its plan expects none before ENTRY-W1; it is history now. II-W1-01 stays not executable before `GATE-II-ENTRY`.
 
 **Status of the program direction:** Architecture v1.1 R3.1 and Master Roadmap v1.0 R3 remain ratified (OD-INTELLIGENCE-01). W0-A batch II-W0-01..04 formally closed within documentary scope under OD-II-W0-A-CLOSURE-01 and formal G6 `II-W0-A-FORMAL-G6-01`. W0 remains active; W0 formal package closures **4/6**; total roadmap formal closures **4/69**. II-W0-05 and II-W0-06 remain Open. W1 executable qualification **NOT_AUTHORIZED**. All GATE-II-* and GATE-INTELLIGENCE-CONSUME remain **NOT_REACHED**. `EXIT-W0` incomplete; `FOUNDATION-ACCEPTED` unsatisfied. II-FIND-11/12 and C11 preserved for W0-06. Accepted non-blocking limitations F-W0A-43..48 preserved; deferred W1/runtime/FRZ obligations unchanged.
 
@@ -48,15 +59,15 @@ DevOS ticket lifecycle uses the existing vocabulary: `draft`, `plan_pending`, `p
 | II-W0-02 | T-IGX-079-D | closed | N/A — documentation | Accepted blob `9a9d58e43d1d43b6d883ddda9f8452ee2154a371` | `II-W0-A-FORMAL-G6-01` PASS (documentary) | Closed (OD-II-W0-A-CLOSURE-01) | `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-02_CAPABILITY_CONTRACT.md` | `00ae3f6b5a882021f500b6424f8213b26263111a` | `a6e3a6e631d1e72aaeb779a189fa331fc5542938` | W1 port mapping not executed | II-W0-05 prep |
 | II-W0-03 | T-IGX-079-D | closed | N/A — documentation | Accepted blob `e1724a91fd61bf079cd890269acd6fb68bfc2692` | `II-W0-A-FORMAL-G6-01` PASS (documentary with W1 deferral) | Closed (OD-II-W0-A-CLOSURE-01) | `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-03_INVARIANT_TRACEABILITY.md` | `00ae3f6b5a882021f500b6424f8213b26263111a` | `a6e3a6e631d1e72aaeb779a189fa331fc5542938` | II-INV-05 message-extension W1 | II-W0-05 prep |
 | II-W0-04 | T-IGX-079-D | closed | N/A — documentation | Accepted blob `2aee4593fdba959e449ba5fa6c6bffe3b53071e2` | `II-W0-A-FORMAL-G6-01` PASS (documentary with W1 deferral) | Closed (OD-II-W0-A-CLOSURE-01) | `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-04_SEMANTIC_OWNERSHIP.md` | `00ae3f6b5a882021f500b6424f8213b26263111a` | `a6e3a6e631d1e72aaeb779a189fa331fc5542938` | Row 9 W1; F-W0A-10 record-only | II-W0-05 prep |
-| II-W0-05 | T-IGX-079-E | plan_pending | N/A — documentation | Corrected plan digest `b40163343535234fc2c241faa4f2b423232147e0463e4e6d77cb7f35bce9632c` (supersedes final `0e133748…`); 50-path write-set & 5 deliverables unchanged; `F-W0B-11` two-phase EVOL-X qualification bound | Not independently accepted | Open | — | — | — | Operator plan approval; Phase B manifest authority; no adoption execution yet | Await `Approved:`; then II-W0-B-DOCUMENTATION-ADOPTION-01 |
-| II-W0-06 | — | — | N/A — documentation | Document candidate prepared; formal acceptance pending | Not independently accepted | Open | — | — | — | Independent review and adoption authority | Review candidate; bind W0 adoption ticket |
-| II-W1-01 | — | — | N/A — baseline | Baseline evidence not yet assessed | Not independently accepted | Open | — | — | — | W0 closure, GATE-II-ENTRY and W1 authority | Await entry; read-only preparation only if authorized |
-| II-W1-02 | — | — | N/A — baseline | Baseline evidence not yet assessed | Not independently accepted | Open | — | — | — | W0 closure, GATE-II-ENTRY and W1 authority | Await entry; read-only preparation only if authorized |
-| II-W1-03 | — | — | N/A — baseline | Baseline evidence not yet assessed | Not independently accepted | Open | — | — | — | W0 closure, GATE-II-ENTRY and W1 authority | Await entry; read-only preparation only if authorized |
-| II-W1-04 | — | — | N/A — baseline | Baseline evidence not yet assessed | Not independently accepted | Open | — | — | — | W0 closure, GATE-II-ENTRY and W1 authority | Await entry; read-only preparation only if authorized |
-| II-W1-05 | — | — | N/A — baseline | Baseline evidence not yet assessed | Not independently accepted | Open | — | — | — | W0 closure, GATE-II-ENTRY and W1 authority | Await entry; read-only preparation only if authorized |
-| II-W1-06 | — | — | N/A — baseline | Baseline evidence not yet assessed | Not independently accepted | Open | — | — | — | W0 closure, GATE-II-ENTRY and W1 authority | Await entry; read-only preparation only if authorized |
-| II-W1-07 | — | — | N/A — baseline | Baseline evidence not yet assessed | Not independently accepted | Open | — | — | — | W0 closure, GATE-II-ENTRY and W1 authority | Await entry; read-only preparation only if authorized |
+| II-W0-05 | T-IGX-079-E | in_progress | N/A — documentation | Documentary implementation published; evidence verified within recorded limitations. Current plan digest `dc782b4e…` (digest approval never given; none needed under M-005); earlier approved digest `b40163343535234fc2c241faa4f2b423232147e0463e4e6d77cb7f35bce9632c` superseded | Phase A documentary PASS @ candidate `a57ca1ede`; Phase B proposal `NOT_ACCEPTED` (proposal SHA `08f9dc3400409d63fc14396190eaaa940ba4fd6cd7cfccc0584737c6417f55f7`); candidate `6ae8b58b6` not pursued; formal G6 `NOT_REACHED` | Open | `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-05_DOCUMENTATION_ADOPTION_REGISTER.md` | `a57ca1ede3efa43fc28da15f33da959bcebbbed7` | `57e8bf769a53c2858b49a48702103c0855625f67` | `T-IGX-150-A` merge; new candidate; owner and baseline acceptances; EVOL-X A8; TEN-IDENTITY; TEN-FINAL; ENT-A-PRD-01; independent qualification; formal G6 | Wait for `T-IGX-150-A` merge, then build the new candidate |
+| II-W0-06 | T-IGX-079-F | plan_approved | N/A — documentation | Adoption proposal and approved plan (digest `c89c189c…`, 2026-12-04); directions and resolutions R4–R11 accepted; adoption not executed | Not independently accepted | Open | `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md` | — | — | II-W0-05 closure; execution, II-FIND-11/12 edits, graph validation, independent review, formal G6 | Execute after II-W0-05 closure |
+| II-W1-01 | T-IGX-140-A | plan_approved | N/A — baseline | Read-only baseline candidate published (existence and static reachability only) | Not independently accepted | Open | `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-01_INVENTORY.md`, `II-W1-01_INVENTORY.csv` | — | `cc9b28955` | W0 closure, GATE-II-ENTRY and W1 authority; behavior not verified; authority M-005 (gate not opened by it) | Await `GATE-II-ENTRY` |
+| II-W1-02 | T-IGX-140-B | plan_approved | N/A — baseline | Plan approved (2026-12-05, published by PR 901); no package work executed | Not independently accepted | Open | `governance/tickets/T-IGX-140-B.md` | — | — | W0 closure, GATE-II-ENTRY and W1 authority; authority M-005 (gate not opened by it) | Await `GATE-II-ENTRY` |
+| II-W1-03 | T-IGX-140-C | plan_approved | N/A — baseline | Plan approved (2026-12-05, published by PR 901); no package work executed | Not independently accepted | Open | `governance/tickets/T-IGX-140-C.md` | — | — | W0 closure, GATE-II-ENTRY and W1 authority; authority M-005 (gate not opened by it) | Await `GATE-II-ENTRY` |
+| II-W1-04 | T-IGX-140-D | plan_approved | N/A — baseline | Plan approved (2026-12-05, published by PR 901); no package work executed | Not independently accepted | Open | `governance/tickets/T-IGX-140-D.md` | — | — | W0 closure, GATE-II-ENTRY and W1 authority; authority M-005 (gate not opened by it) | Await `GATE-II-ENTRY` |
+| II-W1-05 | T-IGX-140-E | plan_approved | N/A — baseline | Plan approved (2026-12-05, published by PR 901); no package work executed | Not independently accepted | Open | `governance/tickets/T-IGX-140-E.md` | — | — | W0 closure, GATE-II-ENTRY and W1 authority; authority M-005 (gate not opened by it) | Await `GATE-II-ENTRY` |
+| II-W1-06 | T-IGX-140-F | plan_approved | N/A — baseline | Plan approved (2026-12-05, published by PR 901); no package work executed | Not independently accepted | Open | `governance/tickets/T-IGX-140-F.md` | — | — | W0 closure, GATE-II-ENTRY and W1 authority; live trials need a second approval; authority M-005 (gate not opened by it) | Await `GATE-II-ENTRY` |
+| II-W1-07 | T-IGX-140-G | plan_approved | N/A — baseline | Plan approved (2026-12-05, published by PR 901); no package work executed | Not independently accepted | Open | `governance/tickets/T-IGX-140-G.md` | — | — | W0 closure, GATE-II-ENTRY and W1 authority; authority M-005 (gate not opened by it) | Await `GATE-II-ENTRY` |
 | II-W2-01 | — | — | Pending W1 | As-built not yet assessed | Not independently accepted | Open | — | — | — | Entry milestone, accepted prerequisites and approved scope | Await eligible wave and W1-refined scope |
 | II-W2-02 | — | — | Pending W1 | As-built not yet assessed | Not independently accepted | Open | — | — | — | Entry milestone, accepted prerequisites and approved scope | Await eligible wave and W1-refined scope |
 | II-W2-03 | — | — | Pending W1 | As-built not yet assessed | Not independently accepted | Open | — | — | — | Entry milestone, accepted prerequisites and approved scope | Await eligible wave and W1-refined scope |
@@ -114,6 +125,22 @@ DevOS ticket lifecycle uses the existing vocabulary: `draft`, `plan_pending`, `p
 | II-W9-07 | — | — | Pending W1 | As-built not yet assessed | Not independently accepted | Open | — | — | — | Entry milestone, accepted prerequisites and approved scope | Await eligible wave and W1-refined scope |
 | II-W9-08 | — | — | Pending W1 | As-built not yet assessed | Not independently accepted | Open | — | — | — | Entry milestone, accepted prerequisites and approved scope | Await eligible wave and W1-refined scope |
 
-## Session continuity and update contract
+## Evidence that closes no package
 
-Read architecture, master roadmap, this register and authoritative evidence at current HEAD. Verify baseline ancestry, source drift, gate and ticket authority, accepted prerequisites, and actual independent evidence. Identify the next eligible batch from the normative graph, not from chat history. Pre-review exact scope and tests before delegation. Update only after evidence exists; distinguish local implementation, reviewed candidate, authorized publication and formal closure. Do not change normative master-roadmap digest to report progress. Material plan changes require existing approval and requalification rules. Record the current baseline, active approved batch, evidence, residual blockers, next eligible batch, required authority, and exact publication reference on each handoff. No status entry grants execution authority.
+| Item | Result |
+|---|---|
+| `coordination/intelligence/` II-0001..II-0003 | Memory and session-history admission evidence and selected Foundation changes, within their recorded scope |
+| II-0004 | Static semantics PASS; independent verdict FAIL on shell capability; not qualified |
+| GitHub Actions run 46705254741 (`Regression gate`, `6e2163be4be3a892a755ab5295f5d5d58feb3941`) | failure; no component defect attributed |
+| GitHub Actions run 46818098802 (`Regression gate`, `c53e535535ffe48f0611bc574399e93844371b55`) | failure; no component defect attributed |
+| ENV-QUALIFIED | Not recorded |
+
+## Counting progress
+
+- Package progress is the number of rows above with a formal closure, out of 69 (now **4/69**; W0 **4/6**).
+- A result IX-R01..IX-R11 ([mapping](../../maintainers/qualification/intelligence_x/INTELLIGENCE_X_REQUIREMENT_TRACE.md#8-historical-packages-6969)) is closed only when every one of its packages is formally closed and the integrated wave evidence is accepted. Plan approval, published candidates, code and tests are not closure.
+- Gates change only by a recorded Operator decision.
+
+## Update contract
+
+Update only after evidence exists and bind ticket, evidence and exact SHA. Distinguish local implementation, reviewed candidate, authorized publication and formal closure. Do not change the ratified Master Roadmap or its digest to report progress; material plan changes follow the existing approval and requalification rules.
