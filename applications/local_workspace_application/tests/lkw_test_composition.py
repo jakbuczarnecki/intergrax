@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from secrets import token_bytes, token_hex
 from typing import Any
@@ -133,13 +133,20 @@ def _use_durable_runtime_document_store(monkeypatch: pytest.MonkeyPatch) -> None
     The product resolves MongoDB when its URI is configured; unit tests have no server, and strict
     composition refuses a volatile store for the effective profile revision and pinning authorities.
     """
+    monkeypatch.setattr(
+        host_runtime_composition, "resolve_lkw_runtime_document_store", durable_runtime_document_store_resolver()
+    )
+
+
+def durable_runtime_document_store_resolver() -> Callable[..., DocumentStore]:
+    """Return a resolver that yields a new file-backed store per call (reuse hook for other composers)."""
     root = _LKW_TEST_PINNING_ROOT.resolve()
 
     def _resolve(settings: object = None) -> DocumentStore:
         root.mkdir(parents=True, exist_ok=True)
         return SqliteFileDocumentStore(root / f"runtime-{uuid4().hex}.sqlite", cursor_secret=token_bytes(32))
 
-    monkeypatch.setattr(host_runtime_composition, "resolve_lkw_runtime_document_store", _resolve)
+    return _resolve
 
 
 _BUILT_HOST_RUNTIMES: list[HarnessHostRuntime] = []
