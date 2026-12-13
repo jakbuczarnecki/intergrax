@@ -252,3 +252,64 @@ def test_declarative_gate_alone_passes_side_effect_tool_without_matching_rule(tm
     decision = enforcer.evaluate_tool_invocation(context=PolicyEvaluationContext(tool_id=TOOL_ID))
     assert decision.action is PolicyRuleAction.ALLOW
     assert decision.matched_rule_ids == ()
+
+
+# --- TLXV3-NV-3: a rule that names a side-effect tool decides whether the tool runs --------------
+
+
+class _CountingEchoHandler(ToolHandler[_In, _Out]):
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def execute(self, request: ToolExecutionRequest[_In]) -> _Out:
+        self.calls += 1
+        return _Out(result=request.input.value + 1)
+
+
+async def _invoke_side_effect_tool(tmp_path, *, action: str):  # noqa: ANN001, ANN202
+    from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+    from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
+    from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+
+    registry = ToolRegistry()
+    handler = _CountingEchoHandler()
+    registry.register(_side_effect_contract(TOOL_ID), handler)
+    invoker = CatalogDeclarativeToolInvoker(
+        tool_invoker=RuntimeToolInvoker(
+            registry=registry, executor=RegistryToolExecutor(registry)
+        ).with_idempotency_store(InMemoryIdempotencyStore()),
+        policy_bundle=_bundle_with_rule(tmp_path, tool_id=TOOL_ID, action=action),
+    )
+    from testing_support.builder import canonical_governed_execution_scope
+
+    invoker.bind_run(user_id="principal-nv3")
+    with canonical_governed_execution_scope(
+        str(mint_run_id()),
+        governance_tenant_id="tenant-1",
+        governance_principal_id="principal-nv3",
+    ) as run_id:
+        result = await invoker.invoke(
+            tenant_id="tenant-1",
+            run_id=str(run_id),
+            task_id=str(mint_task_id()),
+            agent_id="agent-a",
+            tool_id=TOOL_ID,
+            args={"value": 4},
+            idempotency_key="nv3-key",
+        )
+    return result, handler
+
+
+@pytest.mark.asyncio
+async def test_rule_allowing_a_side_effect_tool_executes_it_once(tmp_path) -> None:  # noqa: ANN001
+    result, handler = await _invoke_side_effect_tool(tmp_path, action="allow")
+    assert result.status == "success", result.error
+    assert handler.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_rule_denying_a_side_effect_tool_executes_nothing(tmp_path) -> None:  # noqa: ANN001
+    result, handler = await _invoke_side_effect_tool(tmp_path, action="deny")
+    assert result.status != "success"
+    assert result.error is not None and "rules=test.deny" in result.error
+    assert handler.calls == 0
