@@ -12,6 +12,7 @@ the boundary and the evaluator are not touched; the seed uses the public reposit
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 import pytest
 from intergrax.applications._shared import harness_meaningful_side_effect_authorization_wiring as mse_wiring
@@ -35,12 +36,15 @@ from intergrax.contracts.collaborative_work import (
     PolicyLayerApplicability,
     WorkspaceMembershipRole,
 )
-from intergrax.contracts.meaningful_side_effect_policy import MeaningfulSideEffectPolicyRule
 from intergrax.contracts.orchestration_tool_invocation_mse_operation import (
     CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID,
 )
 from intergrax.contracts.runtime_policy import PolicyAction
-from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
+from intergrax.contracts.runtime_policy_bundle import (
+    PolicyBundleRule,
+    build_immutable_runtime_policy_bundle,
+)
+from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
 
 from local_workspace_application.host import host_runtime_composition
 from local_workspace_application.workspaces.service import ManagedWorkspaceService
@@ -114,18 +118,26 @@ def seed_lkw_ingest_governance(
 
 def lkw_ingest_runtime_policy_evaluator(
     operations: tuple[str, ...] = (LKW_PROOF_INGEST_OPERATION,),
-) -> RuntimePolicyEngine:
-    """Runtime policy with one ALLOW rule per provisioned action, scoped to that exact action."""
-    return RuntimePolicyEngine(
-        meaningful_side_effect_rules=tuple(
-            MeaningfulSideEffectPolicyRule(
+) -> RuntimePolicyBundleEvaluator:
+    """Bundle-backed runtime policy: one exact-match ALLOW rule per provisioned action.
+
+    The evaluator stamps the real bundle id, version and digest on every decision; an unmatched
+    action stays DENY (``no_matching_rule``). No wildcard.
+    """
+    bundle = build_immutable_runtime_policy_bundle(
+        bundle_id="lkw-proof-runtime-policy",
+        version="1",
+        rules=[
+            PolicyBundleRule(
                 rule_id=f"lkw-proof-allow:{operation_id}",
-                decision=PolicyAction.ALLOW,
-                action=operation_id,
+                effect="allow",
+                match_action=operation_id,
             )
             for operation_id in operations
-        )
+        ],
+        issued_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
+    return RuntimePolicyBundleEvaluator(bundle)
 
 
 def use_lkw_ingest_governance_seed(

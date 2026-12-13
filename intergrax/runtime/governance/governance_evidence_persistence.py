@@ -21,6 +21,7 @@ from intergrax.contracts.governed_execution_governance_evidence import (
 )
 from intergrax.contracts.runtime_event import RuntimeEvent
 from intergrax.contracts.runtime_event_type import RuntimeEventType
+from intergrax.runtime.events.spine_payload_codec import prepare_canonical_production_write_event
 
 
 @dataclass
@@ -39,7 +40,7 @@ class InMemoryGovernanceEvidencePersistence(GovernanceEvidencePersistencePort):
             )
         for existing in self.facts:
             if existing.evidence_id == fact.evidence_id:
-                if existing == fact:
+                if _equal_except_recorded_at(existing, fact):
                     return GovernanceEvidencePersistenceOutcome(
                         persisted=True,
                         evidence_id=fact.evidence_id,
@@ -54,6 +55,28 @@ class InMemoryGovernanceEvidencePersistence(GovernanceEvidencePersistencePort):
             persisted=True,
             evidence_id=fact.evidence_id,
         )
+
+
+def _equal_except_recorded_at(first: GovernanceDecisionEvidenceFact, second: GovernanceDecisionEvidenceFact) -> bool:
+    """Same decision re-evaluated for one idempotency key: only the wall-clock stamp may differ."""
+    return first == second.model_copy(update={"recorded_at": first.recorded_at})
+
+
+def _is_replay_of_accepted(accepted: RuntimeEvent, incoming: RuntimeEvent) -> bool:
+    """True when ``incoming`` equals the accepted event in every field except ``timestamp``.
+
+    The accepted event is stored in its canonical prepared form (the port prepares on write), so
+    the incoming event is compared in that same form.
+    """
+    first_timestamp = {"timestamp": accepted.timestamp}
+    try:
+        prepared = prepare_canonical_production_write_event(incoming)
+    except ValueError:
+        prepared = incoming
+    return accepted in (
+        prepared.model_copy(update=first_timestamp),
+        incoming.model_copy(update=first_timestamp),
+    )
 
 
 def _fact_payload(fact: GovernanceDecisionEvidenceFact) -> dict[str, object]:
@@ -113,6 +136,16 @@ class RuntimeEventGovernanceEvidencePersistence(GovernanceEvidencePersistencePor
             payload=_fact_payload(fact),
         )
         try:
+            # The same decision may be evaluated again for one idempotency key (invocation
+            # preparation, then attempt authorization). The deterministic event id is then already
+            # accepted and only the wall-clock timestamp differs: keep the FIRST event unchanged.
+            # Any other difference is not an idempotent replay and goes to ``append`` (refused).
+            accepted = self.evidence_persistence.get_by_event_id(tenant_id=fact.tenant_id, event_id=event.event_id)
+            if accepted is not None and _is_replay_of_accepted(accepted.event, event):
+                return GovernanceEvidencePersistenceOutcome(
+                    persisted=True,
+                    evidence_id=fact.evidence_id,
+                )
             self.evidence_persistence.append(event, tenant_id=fact.tenant_id)
         except EvidencePersistenceBoundaryError as exc:
             return GovernanceEvidencePersistenceOutcome(
