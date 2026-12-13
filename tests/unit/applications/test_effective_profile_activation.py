@@ -9,7 +9,6 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pytest
-
 from intergrax.applications._shared.profile_resolution import (
     EffectiveProfileActivationDependencies,
     EffectiveProfileActivationService,
@@ -18,7 +17,6 @@ from intergrax.applications._shared.profile_resolution import (
     InMemoryEffectiveProfileExecutionPinningStore,
     InMemoryEffectiveProfileRevisionStore,
     activate_materialized_revision,
-    attach_revision_checkpoint_evidence_to_task,
     build_effective_profile_revision_admission,
     inherit_child_execution_pinned_revision,
     materialize_effective_profile_revision,
@@ -40,12 +38,11 @@ from intergrax.applications.contracts.profile_resolution import (
     EffectiveProfileActivationPersistenceError,
     EffectiveProfileActivationRejectedError,
     EffectiveProfileActivationRevisionNotFoundError,
-    EffectiveProfileActivationScopeMismatchError,
     EffectiveProfileRevisionScope,
     mint_effective_profile_revision_id,
 )
 from intergrax.applications.contracts.runtime_inspection.completeness import InspectionCompleteness
-from intergrax.contracts.execution_identity import ExecutionId, mint_execution_id, mint_task_id
+from intergrax.contracts.execution_identity import mint_execution_id, mint_task_id
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.task.task import Task, TaskContext
 from tests.unit.runtime.background_execution.reentry_admission_doubles import InMemoryKVStore
@@ -76,9 +73,7 @@ def _revision(
         resolution,
         scope=scope,
         store=revision_store,
-        predecessor_revision_id=(
-            predecessor.revision_id if predecessor is not None else None
-        ),
+        predecessor_revision_id=(predecessor.revision_id if predecessor is not None else None),
     )
     return revision_store, revision
 
@@ -527,8 +522,15 @@ def test_active_binding_snapshot_is_coherent() -> None:
     assert binding.fingerprint == resolved.fingerprint
 
 
+class _RestartDurableKVStore(InMemoryKVStore):
+    @property
+    def survives_process_restart(self) -> bool:
+        return True
+
+
 def test_kv_active_store_durable_adapter() -> None:
-    backing = InMemoryKVStore()
+    backing = _RestartDurableKVStore()
+    assert KvActiveEffectiveProfileRevisionStore(InMemoryKVStore()).is_durable is False
     revision_store = InMemoryEffectiveProfileRevisionStore()
     _, revision = _revision(store=revision_store)
     active_store = KvActiveEffectiveProfileRevisionStore(backing)

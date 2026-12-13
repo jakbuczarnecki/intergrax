@@ -24,7 +24,7 @@ from intergrax.applications.contracts.profile_resolution.revision import (
 from intergrax.applications.contracts.profile_resolution.revision_id import (
     EffectiveProfileRevisionId,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.contracts.kv_store import DistributedKVStore, kv_store_survives_process_restart
 
 _ACTIVE_KV_PREFIX = "effective_profile_active_revision"
 _ACTIVE_SCHEMA_VERSION = 1
@@ -168,7 +168,7 @@ class KvActiveEffectiveProfileRevisionStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return kv_store_survives_process_restart(self._kv_store)
 
     def get_active(
         self,
@@ -207,11 +207,7 @@ class KvActiveEffectiveProfileRevisionStore:
                     "active effective profile revision persistence failed",
                 ) from exc
         encoded = encode_active_effective_profile_revision_binding(new_binding)
-        expected_raw = (
-            encode_active_effective_profile_revision_binding(current)
-            if current is not None
-            else None
-        )
+        expected_raw = encode_active_effective_profile_revision_binding(current) if current is not None else None
         if not self._kv_store.compare_and_set(
             tenant_id=tenant_id,
             key=key,
