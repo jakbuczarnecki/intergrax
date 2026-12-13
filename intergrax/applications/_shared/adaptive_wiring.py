@@ -90,6 +90,8 @@ def wire_adaptive_profile(
         mutation_store=mutation_store,
         approval_store=approval_store,
     )
+    # Restart reconciliation: activations left pending by a crash resolve to one consistent version.
+    executor.reconcile_activations()
 
     signal_db_path = profile.signal_store_path or default_signal_store_path()
     signal_store = SQLiteSignalStore(db_path=signal_db_path)

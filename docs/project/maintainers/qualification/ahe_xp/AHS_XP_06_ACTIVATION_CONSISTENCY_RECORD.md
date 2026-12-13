@@ -16,7 +16,12 @@ Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNES
 - Idempotency: the same operation identity with the same parameters returns the recorded result without a second mutation. The same identity with different parameters, or a commit for an operation that was never begun, raises `ActivationOperationConflictError` (fail closed).
 - Restart: a pending operation whose pointer is still at the expected version is aborted and may be retried with the same identity; a pending operation whose pointer is already at the new version is committed; any other pointer state marks it superseded. Reconciliation reports whether the active version has status `active`.
 - Rollback restores the previous version recorded in the pointer, retires nothing else, and is idempotent per operation identity.
-- `operation_id` is optional for existing callers; ADAS consumers (AHS-W6-04) must pass it.
+- `operation_id` is optional for existing callers of the executor. The governed AHI path always passes it: `RuntimeArchitectureGovernanceBridge.apply_approved` and `rollback_profile` derive `<tenant_id>/apply/<mutation_id>` and `<tenant_id>/rollback/<mutation_id>`. A repeat of a committed mutation keeps its recorded expected (and rollback target) version, so it replays instead of conflicting.
+- A rollback records its target version at begin and refuses to run when the pointer's previous version is no longer that target.
+- A committed operation replays before promotion is re-decided (`AdaptationExecutor.apply`), so a replay is a pure read of the record.
+- Reconciliation: the pointer must be at the recorded new version, reached from the expected one, to count as committed. On the SQLite store the swap and the record are one transaction, so a pending operation is always aborted (or superseded); only the in-memory test double infers a swap from the pointer. A rollback that crashed and was followed by another activation is never reconciled as committed.
+- `adaptive_wiring.wire_adaptive_profile`, the composition point that builds the SQLite stores and the executor, calls `reconcile_activations()` at start.
+- A failed `BEGIN IMMEDIATE` no longer issues a `ROLLBACK` that masks the original error.
 
 ## Tests
 
@@ -28,7 +33,12 @@ Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNES
 - commit without a begun operation refused (negative witness);
 - crash before the swap reconciles to the previous version and the retry succeeds, across a store restart;
 - crash after the swap reconciles to committed with one active version;
-- rollback restores the recorded previous version, is idempotent, and a stale rollback is refused.
+- rollback restores the recorded previous version, is idempotent, and a stale rollback is refused;
+- a crashed rollback reconciles as aborted, and one superseded by a later apply (v2 to v3) is never committed; a changed rollback target is refused;
+- a committed apply replays without re-deciding promotion; two threads on separate connections activating from the same expected version produce one winner and one recorded abort;
+- `test_activation_consistency_governed_path.py`: the governed bridge records and replays apply and rollback by mutation id; `wire_adaptive_profile` uses the SQLite store and reconciles a pending operation at start.
+
+The tests carry `no_ci` like the other AHI executor tests: SQLite and threading are excluded from the CI gate selection (`scripts/ci/check_ci_gate_test_purity.py`), so they run in the targeted pre-push runs only.
 
 ## Acceptance by the AHI owner
 
@@ -36,6 +46,6 @@ The AHI owner must accept this record and the code at a specific commit SHA (the
 
 ## Out of scope
 
-- Workspace-scoped activation (`commit_workspace_apply`, `commit_workspace_rollback`) keeps its existing compare-and-set without operation identity.
+- Assigned to AHS-W6-04 (activation consumer in ADAS-facing promotion): workspace-scoped activation (`commit_workspace_apply`, `commit_workspace_rollback`) and the tenant rollback called from `agent_design_search/promotion_bridge.py` (`commit_rollback`, `commit_workspace_apply`, `commit_workspace_rollback`) keep their compare-and-set without operation records until that task routes them through `operation_id`. This record claims no operation identity for them.
 - The in-memory store is a test double: its multi-step status changes are not crash-atomic. Durable crash consistency is provided by the SQLite store.
 - The ADAS-side consumer (transactional activation, AHS-W6-04, and rollback verification, AHS-W6-05) is not part of this task.
