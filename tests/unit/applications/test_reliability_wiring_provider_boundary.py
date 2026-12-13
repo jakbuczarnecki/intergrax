@@ -8,19 +8,19 @@ import ast
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications._shared.production_queue_resolver import UnsupportedQueueBackendError
 from intergrax.applications._shared.reliability_assembly_resolver import (
     assert_reliability_assembly_valid,
     validate_reliability_wiring,
 )
-from intergrax.applications._shared.reliability_wiring import wire_application_reliability
+from intergrax.applications._shared.reliability_wiring import (
+    assert_idempotency_store_satisfies_host_topology,
+    wire_application_reliability,
+)
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     ReliabilityProfile,
 )
-from intergrax.applications.contracts.environment_profile.bundles import HostMeta
-from intergrax.applications.contracts.execution_mode import ExecutionMode
-from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.persistence_topology import (
     DeploymentTopology,
     PersistenceTopology,
@@ -35,9 +35,7 @@ from intergrax.runtime.tools.reference_idempotency_store import (
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 REPO = Path(__file__).resolve().parents[3]
-RELIABILITY_WIRING_SOURCE = (
-    REPO / "intergrax" / "applications" / "_shared" / "reliability_wiring.py"
-)
+RELIABILITY_WIRING_SOURCE = REPO / "intergrax" / "applications" / "_shared" / "reliability_wiring.py"
 
 _FORBIDDEN_RELIABILITY_IMPORTS = frozenset(
     {
@@ -88,15 +86,20 @@ def test_resolve_reference_shared_multi_host_returns_none_without_injection() ->
     assert store is None
 
 
-def test_resolve_reference_shared_multi_host_with_db_path_returns_none(tmp_path) -> None:
-    db_path = tmp_path / "must_not_create.db"
+def test_resolve_reference_shared_multi_host_with_db_path_yields_durable_single_host_store(tmp_path) -> None:
+    # An explicit db_path materializes the durable single-host store (2f906ca89); a shared requirement
+    # is then refused by topology validation, never silently satisfied.
     store = resolve_reference_idempotency_store(
         PersistenceTopology.SHARED_MULTI_HOST,
-        db_path=db_path,
+        db_path=tmp_path / "explicit.db",
     )
-    assert store is None
-    assert not db_path.exists()
-    assert list(tmp_path.iterdir()) == []
+    assert store is not None
+    assert resolve_idempotency_store_topology(store) is PersistenceTopology.DURABLE_SINGLE_HOST
+    with pytest.raises(UnsupportedQueueBackendError):
+        assert_idempotency_store_satisfies_host_topology(
+            idempotency_store=store,
+            required_topology=PersistenceTopology.SHARED_MULTI_HOST,
+        )
 
 
 def test_resolve_reference_durable_single_host_with_explicit_db_path(tmp_path) -> None:
@@ -110,15 +113,15 @@ def test_resolve_reference_durable_single_host_with_explicit_db_path(tmp_path) -
     assert db_path.exists()
 
 
-def test_resolve_reference_process_local_ignores_db_path(tmp_path) -> None:
-    db_path = tmp_path / "ignored.db"
+def test_resolve_reference_process_local_with_db_path_yields_durable_store(tmp_path) -> None:
+    db_path = tmp_path / "explicit.db"
     store = resolve_reference_idempotency_store(
         PersistenceTopology.PROCESS_LOCAL,
         db_path=db_path,
     )
     assert store is not None
-    assert resolve_idempotency_store_topology(store) is PersistenceTopology.PROCESS_LOCAL
-    assert not db_path.exists()
+    assert resolve_idempotency_store_topology(store) is PersistenceTopology.DURABLE_SINGLE_HOST
+    assert db_path.exists()
 
 
 def test_wire_application_reliability_accepts_injected_shared_store() -> None:

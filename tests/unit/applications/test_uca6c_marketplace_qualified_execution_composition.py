@@ -818,9 +818,9 @@ def test_governance_scope_deny_zero_materialization_and_pin() -> None:
         tenant_id=_TENANT,
         task_id=_TASK_ID,
     )
-    from intergrax.runtime.agent_governance.errors import CapabilityNotGrantedError
+    from intergrax.runtime.agent_governance.errors import ToolGovernanceDeniedError
 
-    with pytest.raises(CapabilityNotGrantedError):
+    with pytest.raises(ToolGovernanceDeniedError) as denied:
         _with_active_execution_identity(
             execution_id,
             lambda: composition.handler.dispatch_once(
@@ -831,6 +831,7 @@ def test_governance_scope_deny_zero_materialization_and_pin() -> None:
                 integration_configuration_adoption=_adoption(),
             ),
         )
+    assert denied.value.reason == "capability_not_granted"
     assert materialization.count == 0
     assert integration.io_calls == 0
     assert composition.pinning_store.read_all(tenant_id=_TENANT, execution_id=execution_id) == ()

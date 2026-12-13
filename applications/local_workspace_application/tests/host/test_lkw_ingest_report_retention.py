@@ -46,10 +46,11 @@ from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MAN
 from local_workspace_application.tests.background_ingest.test_background_ingest_handler import _sample_job
 from local_workspace_application.tests.lkw_test_composition import (
     LKW_TEST_HOST_TENANT_ID,
+    lkw_admitting_trust_admission,  # noqa: F401
     lkw_strict_host,  # noqa: F401
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host", "lkw_admitting_trust_admission")]
 
 _FACTORY = "local_workspace_application.host.background_worker_factory"
 # Only the agent execution is replaced; the worker composition, handler, store and sweep are real.

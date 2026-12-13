@@ -29,17 +29,24 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         # EC03 settled residual path: its row is pinned to EC03_RESIDUAL_SETTLEMENT_HEAD (4cc2afcb9), which does not
         # contain its latest change (#1808, import hygiene only); a row at a newer head is refused by that pin.
         "stale_row_head:intergrax/runtime/execution/lab_reference_agent_runtime.py",
+        # AFS-W2-08-P49: the durable security audit trail now takes the evidence port, not its governance projection.
+        "stale_row_head:intergrax/applications/_shared/harness_host_runtime.py",
         "stale_row_head:intergrax/runtime/task/root_execution_port.py",
         "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        # AFS-W2-03-P17 changed it (laboratory posture log line); its ledger row is owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
+        # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
+        # AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
+        # AFS-W2-08-P49 gave the strict LKW test composition a file-backed runtime document store; its ledger row is
+        # owned by AFS-W2-08-P53.
+        "stale_row_head:applications/local_workspace_application/tests/lkw_test_composition.py",
         # AFS-W2-08-P50 (EE-final D1a, D2, D6): rowed paths changed by this item; rows are owned elsewhere.
         "stale_row_head:intergrax/debug/app.py",
         "stale_row_head:intergrax/experiments/workflow.py",
         "stale_row_head:intergrax/lab/organization_worker.py",
         "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
         "stale_row_head:intergrax/runtime/execution/runtime.py",
-        # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
-        # AFS-W2-08-P53.
-        "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
@@ -52,6 +59,22 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/runtime/execution/certified_internal_harness_governance_identity.py",
         "intergrax/runtime/execution/compensation_side_effect.py",
         "intergrax/runtime/execution/qualified_capability_execution_composition.py",
+        # AFS-W2-08-P49 test-composition fixes (no replay row; ledger rows are settled by their owner).
+        "applications/legal_application/tests/legal_ac3_projection.py",
+        "applications/local_workspace_application/tests/host/test_lkw_background_canonical_execution.py",
+        "applications/local_workspace_application/tests/host/test_lkw_ingest_report_retention.py",
+        "applications/local_workspace_application/tests/host/test_local_workspace_tool_wiring.py",
+        "applications/local_workspace_application/tests/host/test_strict_host_boot.py",
+        "applications/local_workspace_application/tests/host/test_strict_host_protections.py",
+        # AFS-W2-03-P12 (#1810) derived effective-profile store durability from the real backend; no replay row yet,
+        # the ledger rows are owned by AFS-W2-08-P53.
+        "applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py",
+        "intergrax/applications/_shared/profile_resolution/activation_store.py",
+        "intergrax/applications/_shared/profile_resolution/persistence.py",
+        "intergrax/applications/_shared/profile_resolution/wiring.py",
+        "intergrax/integrations/contracts/document_store_process_durability.py",
+        "intergrax/integrations/providers/document_store/cassandra/adapter.py",
+        "intergrax/integrations/providers/document_store/mongodb/adapter.py",
     }
 )
 
