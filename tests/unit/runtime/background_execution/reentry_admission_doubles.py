@@ -4,7 +4,11 @@
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
+
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.background_execution.admission_wiring import (
     BackgroundExecutionAdmissionDependencies,
@@ -17,6 +21,9 @@ from intergrax.runtime.execution.attempt_lifecycle import (
 from intergrax.runtime.execution.execution_terminal import (
     ExecutionTerminalService,
     InMemoryExecutionTerminalStore,
+)
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
 )
 
 
@@ -58,6 +65,16 @@ class InMemoryKVStore(DistributedKVStore):
         return True
 
 
+_DEFAULT_KV_DIRS: list[tempfile.TemporaryDirectory[str]] = []
+
+
+def durable_default_kv_store() -> SqliteDistributedKVStore:
+    """Genuinely durable default backend (file-backed SQLite) for strict admission compositions."""
+    workdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    _DEFAULT_KV_DIRS.append(workdir)
+    return SqliteDistributedKVStore(Path(workdir.name) / "kv.db")
+
+
 def make_inmemory_admission_dependencies() -> BackgroundExecutionAdmissionDependencies:
     return BackgroundExecutionAdmissionDependencies(
         identity_persistence=wire_background_execution_admission_dependencies(
@@ -72,7 +89,7 @@ def make_kv_admission_dependencies(
     kv_store: DistributedKVStore | None = None,
 ) -> BackgroundExecutionAdmissionDependencies:
     return wire_background_execution_admission_dependencies(
-        kv_store=kv_store or InMemoryKVStore(),
+        kv_store=kv_store or durable_default_kv_store(),
     )
 
 
@@ -80,7 +97,7 @@ def make_document_store_admission_dependencies(
     document_store: InMemoryDocumentStore | None = None,
 ) -> BackgroundExecutionAdmissionDependencies:
     return wire_background_execution_admission_dependencies(
-        document_store=document_store or InMemoryDocumentStore(),
+        document_store=document_store or ProcessRestartQualificationDocumentStore(),
     )
 
 
