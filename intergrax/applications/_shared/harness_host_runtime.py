@@ -232,6 +232,7 @@ from intergrax.runtime.execution.root_execution_transport_detachment_supervision
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from intergrax.runtime.governance.governance_evidence_persistence import RuntimeEventGovernanceEvidencePersistence
 from intergrax.runtime.governance.orchestration_governance_evidence_composition import (
     build_orchestration_governance_evidence_recorder,
     require_strict_orchestration_governance_evidence_persistence,
@@ -771,9 +772,24 @@ def build_harness_host_runtime(
             resolve_security_audit_trail_wiring,
         )
 
+        # The trail reads its stream back (list_positioned_for_run): it needs the evidence port itself, not
+        # the Governance projection (RuntimeEventGovernanceEvidencePersistence) that wraps it.
+        audit_trail_evidence_port = (
+            audit_evidence_persistence.evidence_persistence
+            if isinstance(audit_evidence_persistence, RuntimeEventGovernanceEvidencePersistence)
+            else (
+                audit_evidence_persistence
+                if isinstance(audit_evidence_persistence, EvidencePersistencePort)
+                else (
+                    observability.runtime_event_store
+                    if isinstance(observability.runtime_event_store, EvidencePersistencePort)
+                    else None
+                )
+            )
+        )
         security_audit_trail_wiring = resolve_security_audit_trail_wiring(
             effective_environment,
-            evidence_persistence=audit_evidence_persistence,
+            evidence_persistence=audit_trail_evidence_port,
             tenant_id=resolved_tenant_id or None,
         )
         control_plane_governance = build_harness_control_plane_governance(

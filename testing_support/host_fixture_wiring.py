@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.production_platform_persistence import (
     build_reference_production_platform_persistence,
 )
@@ -15,6 +15,7 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.skills.registry.profile import SkillProfile
+
 from testing_support.builder import MeteringFakeLLMAdapter
 
 
@@ -73,3 +74,78 @@ def install_diagnostic_cursor_secret(monkeypatch: pytest.MonkeyPatch) -> None:
         "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET",
         "unit-test-diagnostic-problem-list-cursor-secret",
     )
+
+
+def install_governed_contractor_otlp_collector_endpoint(monkeypatch: pytest.MonkeyPatch, *, sandbox_root: Path) -> None:
+    """Give a strict governed contractor host the OTLP collector endpoint its deployment declares.
+
+    Strict startup fails closed while ``observability_otlp_endpoint`` is empty (P54, #1272); a strict
+    host test supplies the same non-empty qualification endpoint the package gate uses.
+    """
+    from intergrax.applications._shared.package_wiring import PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT
+
+    monkeypatch.setenv("GOVERNED_CONTRACTOR_OBSERVABILITY_OTLP_ENDPOINT", PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT)
+    install_recording_otlp_transport(monkeypatch)
+    sandbox_root.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(sandbox_root))
+
+
+class RecordingOtlpTransport:
+    """In-process OTLP transport double: records payloads instead of exporting to a collector."""
+
+    def __init__(self) -> None:
+        self.received: list[object] = []
+
+    def export(self, payload: object) -> None:
+        self.received.append(payload)
+
+    def flush(self) -> None:
+        return
+
+    def close(self) -> None:
+        return
+
+
+def install_recording_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> RecordingOtlpTransport:
+    """Replace the OTLP transport factory with a recording double (the seam the strict-host proofs use).
+
+    The endpoint configuration is still validated, so a missing endpoint still fails closed.
+    """
+    from intergrax.contracts.observability_export import OtlpExportConfiguration
+    from intergrax.runtime.observability.exporters.otlp import otlp_transport
+    from intergrax.runtime.observability.exporters.otlp.otlp_configuration import (
+        validate_otlp_export_configuration,
+    )
+
+    recording = RecordingOtlpTransport()
+
+    def _recording_factory(config: OtlpExportConfiguration) -> RecordingOtlpTransport:
+        validate_otlp_export_configuration(config)
+        return recording
+
+    monkeypatch.setattr(otlp_transport, "OtlpTransport", _recording_factory)
+    return recording
+
+
+def install_manifest_contract_authority(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Supply the roster contract authority from the manifest for strict hosts built without a revision."""
+    from intergrax.applications._shared import harness_host_runtime
+    from intergrax.applications._shared.roster_agent_contract_authority import (
+        materialize_manifest_contract_authority_lab_compat,
+    )
+
+    original = harness_host_runtime.wire_application_environment
+
+    def _wire(manifest: object, *args: object, **kwargs: object) -> object:
+        if kwargs.get("agent_contract_authority") is None:
+            kwargs["agent_contract_authority"] = materialize_manifest_contract_authority_lab_compat(manifest)  # type: ignore[arg-type]
+        return original(manifest, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(harness_host_runtime, "wire_application_environment", _wire)
+
+
+def install_strict_slack_inbound_verifier(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Strict hosts refuse an unset inbound verifier mode: select the Slack verifier with a synthetic secret."""
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "eqo-p2c-synthetic-qualification-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")

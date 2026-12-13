@@ -742,7 +742,15 @@ def test_harness_host_runtime_wires_terminal_diagnostic_trigger(
     tmp_path: object,
 ) -> None:
     from testing_support.builder import MeteringFakeLLMAdapter
+    from testing_support.host_fixture_wiring import (
+        install_governed_contractor_otlp_collector_endpoint,
+        install_manifest_contract_authority,
+        install_strict_slack_inbound_verifier,
+    )
 
+    install_governed_contractor_otlp_collector_endpoint(monkeypatch, sandbox_root=tmp_path / "sandbox")  # type: ignore[operator]
+    install_manifest_contract_authority(monkeypatch)
+    install_strict_slack_inbound_verifier(monkeypatch)
     adapter = MeteringFakeLLMAdapter()
 
     def _resolve(
