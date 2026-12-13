@@ -133,7 +133,7 @@ def argv_dsn_offences(source: str) -> list[str]:
         if not isinstance(node, (ast.List, ast.Tuple)) or not _is_argv_shaped(node):
             continue
         for elt in node.elts:
-            line = getattr(elt, "lineno", node.lineno)
+            line = elt.lineno
             for sub in ast.walk(elt):
                 if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
                     text = sub.value
