@@ -243,7 +243,7 @@ def _mounted_paths(routes: object, prefix: str = "") -> set[str]:
     """Collect route paths; FastAPI includes routers lazily (``_IncludedRouter`` has no ``path``)."""
     paths: set[str] = set()
     for route in routes:  # type: ignore[attr-defined]
-        include_context = getattr(route, "include_context", None)
+        include_context = vars(route).get("include_context")
         if include_context is not None:
             paths |= _mounted_paths(route.original_router.routes, prefix + (include_context.prefix or ""))
         else:

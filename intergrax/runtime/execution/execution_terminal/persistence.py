@@ -26,6 +26,7 @@ from intergrax.integrations.contracts.document_store import (
 from intergrax.integrations.contracts.document_store_process_durability import (
     document_store_survives_process_restart,
 )
+from intergrax.runtime.long_running.persistence_contract import checkpoint_store_survives_process_restart
 from intergrax.runtime.task.task_state import TaskState
 
 _KV_KEY_PREFIX = "execution_terminal"
@@ -273,7 +274,7 @@ class CheckpointStoreExecutionTerminalStore(ExecutionTerminalStore):
     def is_durable(self) -> bool:
         # Derived from the injected checkpoint store; a store that does not declare
         # ``survives_process_restart`` as exactly True is not durable.
-        return getattr(self._checkpoint_store, "survives_process_restart", False) is True
+        return checkpoint_store_survives_process_restart(self._checkpoint_store)
 
     def load_record(self, *, tenant_id: str, task_id: str) -> ExecutionTerminalRecord | None:
         return self._checkpoint_store.get_terminal_record(tenant_id=tenant_id, task_id=task_id)
