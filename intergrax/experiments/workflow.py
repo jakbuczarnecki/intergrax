@@ -147,7 +147,7 @@ class ExperimentSession:
 
         from intergrax.dev_support.agent_registry_bootstrap import build_harness_registry
 
-        session = ExperimentSession(trace_db=Path("build/notebook_trace.db"))
+        session = ExperimentSession(trace_db=Path("build/notebook_trace.db"), workspace_id="my-workspace")
         record = session.register(RegisterExperimentRequest(...))
         loop = session.build_nexus_loop(build_harness_registry())
         outcome = await session.run(loop=loop, record=record, message="hello")

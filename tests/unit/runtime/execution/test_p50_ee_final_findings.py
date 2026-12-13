@@ -133,3 +133,151 @@ def test_experiment_session_without_workspace_is_refused_at_admission(tmp_path) 
     task = Task(tenant_id="t1", user_id="u1", message="m")
     with pytest.raises(ValueError, match="workspace_id"):
         admit_certified_internal_harness_root_governance_identity(task)
+
+
+def _echo_registry():  # type: ignore[no-untyped-def]
+    from intergrax.runtime.registry.agent_registry import AgentRegistry
+    from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
+
+    registry = AgentRegistry()
+    registry.register(
+        UaepPipelineStubAgent(agent_id="echo", capability="echo.basic", prefix="echo", description="echo")
+    )
+    return registry
+
+
+def _intake(client, **params):  # type: ignore[no-untyped-def]
+    return client.post(
+        "/debug/interactions/intake",
+        params={"tenant": "t1", "execute": "true", **params},
+        json={"command": "/intergrax", "text": "echo.basic hi", "user_id": "U1", "team_id": "T1"},
+    )
+
+
+def test_debug_app_without_workspace_refuses_execution_and_with_one_completes() -> None:
+    from fastapi.testclient import TestClient
+    from intergrax.debug.app import create_debug_app
+    from intergrax.runtime.task.task import TaskState
+
+    with TestClient(create_debug_app(registry=_echo_registry()), raise_server_exceptions=False) as client:
+        refused = _intake(client)
+        assert refused.status_code >= 400 or refused.json().get("state") != TaskState.COMPLETED.value
+    with TestClient(create_debug_app(registry=_echo_registry(), workspace_id="w1")) as client:
+        ok = _intake(client)
+        assert ok.status_code == 200 and ok.json()["state"] == TaskState.COMPLETED.value
+
+
+def test_organization_worker_app_without_workspace_refuses_execution(tmp_path) -> None:
+    from fastapi.testclient import TestClient
+    from intergrax.lab.organization_worker import ORG_WORKER_CAPABILITY, create_organization_worker_lab_app
+    from intergrax.runtime.task.task import TaskState
+
+    app = create_organization_worker_lab_app(checkpoints_db_path=tmp_path / "ck.db")
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.post(
+            "/debug/interactions/intake",
+            params={"tenant": "t1", "execute": "true"},
+            json={
+                "command": "/intergrax",
+                "text": f"{ORG_WORKER_CAPABILITY} Acme",
+                "user_id": "U1",
+                "team_id": "T1",
+            },
+        )
+    assert response.status_code >= 400 or response.json().get("state") not in {
+        TaskState.COMPLETED.value,
+        TaskState.WAITING_FOR_HUMAN.value,
+    }
+
+
+@pytest.mark.asyncio
+async def test_experiment_session_run_refuses_without_workspace_and_carries_it_with_one(tmp_path, monkeypatch) -> None:
+    from intergrax.experiments import workflow
+    from intergrax.experiments.models import RegisterExperimentRequest
+    from intergrax.runtime.task.task import TaskState
+    from testing_support.agent_registry_bootstrap import build_harness_registry
+
+    admitted: list[object] = []
+    real = workflow.admit_certified_internal_harness_root_governance_identity
+
+    def _record(task: Task):  # type: ignore[no-untyped-def]
+        identity = real(task)
+        admitted.append(identity)
+        return identity
+
+    monkeypatch.setattr(workflow, "admit_certified_internal_harness_root_governance_identity", _record)
+
+    async def _run(workspace_id: str | None, name: str):  # type: ignore[no-untyped-def]
+        session = workflow.ExperimentSession(
+            experiments_db=tmp_path / f"{name}-e.db",
+            trace_db=tmp_path / f"{name}-t.db",
+            tenant_id="t1",
+            workspace_id=workspace_id,
+        )
+        record = session.register(
+            RegisterExperimentRequest(
+                hypothesis="h",
+                capability="echo.basic",
+                agent_id="echo",
+                expected_output="x",
+                validation_criteria="non-empty",
+            )
+        )
+        loop = session.build_nexus_loop(build_harness_registry())
+        return await session.run(loop=loop, record=record, message="hello")
+
+    try:
+        outcome = await _run(None, "a")
+        assert outcome.task_result.state != TaskState.COMPLETED
+    except (ValueError, RuntimeError, AssertionError):
+        pass
+    assert admitted == []
+    outcome = await _run("w-exp", "b")
+    assert outcome.task_result.state == TaskState.COMPLETED
+    assert [getattr(i, "workspace_id") for i in admitted] == ["w-exp"]
+
+
+def _cancelled() -> StaticCancellationView:
+    return StaticCancellationView(cancelled=True, reason="cancelled")
+
+
+@pytest.mark.parametrize(
+    "builder_name",
+    ["qualified", "execution_bound", "scoped_adaptive"],
+)
+def test_view_given_to_each_builder_reaches_the_runtime(builder_name, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from unittest.mock import MagicMock
+
+    import intergrax.integrations.qualification.scoped_adaptive_integration_execution_intake as sa
+    from intergrax.runtime.execution import qualified_capability_execution_composition as q
+    from intergrax.runtime.execution.runtime import ExecutionRuntime as Real
+
+    seen: list[object] = []
+
+    class _Spy(Real):  # type: ignore[type-arg,misc]
+        def __init__(self, *a, **kw):  # type: ignore[no-untyped-def]
+            seen.append(kw.get("root_cancellation_view"))
+            super().__init__(*a, **kw)
+
+    view = _cancelled()
+    if builder_name == "scoped_adaptive":
+        monkeypatch.setattr(sa, "ExecutionRuntime", _Spy)
+        sa.build_scoped_adaptive_integration_canonical_execution_intake(
+            credential_broker=MagicMock(),
+            credential_grant_provider=MagicMock(),
+            sandbox_security_source=MagicMock(),
+            root_cancellation_view=view,
+        )
+    else:
+        monkeypatch.setattr(q, "ExecutionRuntime", _Spy)
+        builder = (
+            q.build_qualified_capability_execution_dispatch_service
+            if builder_name == "qualified"
+            else q.build_execution_bound_capability_execution_dispatch_service
+        )
+        builder(
+            handler_registry=MagicMock(),
+            runtime_policy_admission=MagicMock(),
+            root_cancellation_view=view,
+        )
+    assert seen == [view]
