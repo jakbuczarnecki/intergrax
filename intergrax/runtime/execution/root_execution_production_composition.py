@@ -18,7 +18,16 @@ from typing import Any
 from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
-from intergrax.runtime.execution.harness_task_execution_port import HarnessRootTaskExecutionPort
+from intergrax.runtime.execution.environment_orchestration_materialization import (
+    materialize_host_orchestration_backend,
+)
+from intergrax.runtime.execution.harness_host_orchestration_wiring import (
+    orchestration_application_wiring_target_from_materialization,
+)
+from intergrax.runtime.execution.harness_task_execution_port import (
+    build_harness_root_task_execution_port_from_wiring_target,
+)
+from intergrax.runtime.execution.host_orchestration_loop_init_spec import HostOrchestrationLoopInitSpec
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.root_execution_port import (
@@ -50,7 +59,7 @@ class _AttestingRunner(UnifiedTaskRunner):
 
     def __init__(self, loop: NexusLoop, budget: RunBudget, requested: Mapping[str, Any]) -> None:
         super().__init__(
-            HarnessRootTaskExecutionPort(loop, run_budget=budget),
+            build_harness_root_task_execution_port_from_wiring_target(loop, run_budget=budget),
             admitted_governance_identity_for_task=admitted_governance_identity_for_root_task,
         )
         self._loop = loop
@@ -81,14 +90,16 @@ class NexusRootRunnerFactory:
             if MERGE_STRATEGY_FIELD in configuration
             else (MergeStrategy.CONCAT)
         )
-        loop = NexusLoop(
-            self._registry,
+        # The one owner materialization builds the engine; no second NexusLoop construction site.
+        spec = HostOrchestrationLoopInitSpec(
             max_parallel_nodes=configuration.get(MAX_PARALLEL_NODES_FIELD),
             merge_strategy=merge,
             run_budget=budget,
             production_mode=self._production_mode,
-            lab_first_routable_fallback=not self._production_mode,
         )
+        materialization = materialize_host_orchestration_backend(self._registry, spec)
+        loop = orchestration_application_wiring_target_from_materialization(materialization)
+        assert isinstance(loop, NexusLoop)
         return _AttestingRunner(loop, budget, configuration)
 
 

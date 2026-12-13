@@ -54,7 +54,7 @@ All four are green or closed. No reserved decision was needed. The Execution own
 
 ### Production composition (no longer refuses every configuration)
 
-`intergrax/runtime/execution/root_execution_production_composition.py`: `build_production_root_execution_port(registry)` registers `NexusRootRunnerFactory` with `register_production_runner_factory` and mints the port with `create_production_root_execution_port`. Per run the factory builds one `NexusLoop` under `HarnessRootTaskExecutionPort` and `UnifiedTaskRunner`, with the admitted `RunBudget` and a governance identity derived from the admitted task (tenant, workspace, principal; missing parts fail closed).
+`intergrax/runtime/execution/root_execution_production_composition.py`: `build_production_root_execution_port(registry)` registers `NexusRootRunnerFactory` with `register_production_runner_factory` and mints the port with `create_production_root_execution_port`. Per run the factory builds one `NexusLoop` through the owner's single `materialize_host_orchestration_backend` (no second `NexusLoop(...)` construction site; the module is a listed caller in the DUP-X B4 materialization allowlist) under `HarnessRootTaskExecutionPort` and `UnifiedTaskRunner`, with the admitted `RunBudget` and a governance identity derived from the admitted task (tenant, workspace, principal; missing parts fail closed).
 
 | Field | Engine parameter | Applied by |
 |---|---|---|
