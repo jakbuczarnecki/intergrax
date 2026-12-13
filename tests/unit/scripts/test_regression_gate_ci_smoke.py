@@ -16,16 +16,23 @@ def test_split_command_chain_splits_on_and() -> None:
     assert segments == [["uv", "run"], ["uv", "lock"]]
 
 
-def test_smoke_steps_without_sync_has_five_steps() -> None:
-    steps = smoke_steps(include_uv_sync=False)
-    assert len(steps) == 5
-    names = [step.name for step in steps]
-    assert names[-2] == "Tier boundary: agents reflection (smoke)"
-    assert names[-1] == "Tier boundary: agents tier-3 imports"
+_SMOKE_STEP_NAMES = [
+    "Environment conformance (CI profile)",
+    "CI smoke unit tests",
+    "Tier boundary: agents reflection (smoke)",
+    "Tier boundary: agents tier-3 imports",
+]
 
 
-def test_smoke_steps_with_sync_has_six_steps() -> None:
-    assert len(smoke_steps(include_uv_sync=True)) == 6
+def test_smoke_steps_without_sync_are_the_named_four() -> None:
+    # The lock check step was dropped in f85de935a; conformance (LOCK_CONSISTENCY) and `uv sync --frozen` cover it.
+    assert [step.name for step in smoke_steps(include_uv_sync=False)] == _SMOKE_STEP_NAMES
+
+
+def test_smoke_steps_with_sync_prepend_the_install_step() -> None:
+    names = [step.name for step in smoke_steps(include_uv_sync=True)]
+    assert names[1:] == _SMOKE_STEP_NAMES
+    assert names[0] == "Install dependencies (CI minimal)"
 
 
 def test_smoke_steps_skip_sync_use_direct_python_not_nested_uv() -> None:
