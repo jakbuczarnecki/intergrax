@@ -9,7 +9,7 @@ import base64
 import hashlib
 import hmac
 import os
-from typing import Mapping, Optional
+from collections.abc import Mapping
 
 from intergrax.runtime.interactions.verification.contract import InboundRequestVerifier
 
@@ -28,7 +28,7 @@ class TeamsSignatureVerifier(InboundRequestVerifier):
         self,
         *,
         security_token: str = "",
-        enabled: Optional[bool] = None,
+        enabled: bool | None = None,
     ) -> None:
         self._security_token = security_token.strip()
         if enabled is None:
@@ -82,5 +82,5 @@ def _env_truthy(name: str) -> bool:
     return raw in {"1", "true", "yes", "on"}
 
 
-def resolve_teams_security_token(explicit: Optional[str] = None) -> str:
+def resolve_teams_security_token(explicit: str | None = None) -> str:
     return (explicit or os.environ.get(ENV_TEAMS_SECURITY_TOKEN, "")).strip()

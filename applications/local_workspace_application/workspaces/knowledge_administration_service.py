@@ -6,16 +6,17 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
+from typing import ClassVar, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from local_workspace_application.workspaces.destructive_action_confirmation import (
     DestructiveActionConfirmationError,
     _sign_payload,
     _verify_signed_payload,
 )
-from datetime import UTC, datetime, timedelta
-from enum import StrEnum
-from typing import ClassVar, Protocol
-
 from local_workspace_application.workspaces.knowledge_inspection_operations_service import (
     KnowledgeAccessModeV1,
     KnowledgeInspectionService,
@@ -29,7 +30,6 @@ from local_workspace_application.workspaces.knowledge_inspection_operations_serv
     KnowledgeOperationsService,
     KnowledgeOperationV1,
 )
-from pydantic import BaseModel, ConfigDict, Field
 
 
 class KnowledgeAdministrationActionV1(StrEnum):
@@ -179,10 +179,7 @@ class Sha256KnowledgeAdministrationIdempotencyKeyFactory:
         operation: KnowledgeOperationV1,
         request_id: str,
     ) -> str:
-        material = (
-            f"{tenant_id}\x1f{workspace_id}\x1f{knowledge_item_id}"
-            f"\x1f{operation.value}\x1f{request_id}"
-        )
+        material = f"{tenant_id}\x1f{workspace_id}\x1f{knowledge_item_id}\x1f{operation.value}\x1f{request_id}"
         return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
@@ -225,18 +222,12 @@ class HmacKnowledgeAdministrationConfirmationCodec:
             )
         except DestructiveActionConfirmationError as exc:
             if exc.error_code == "destructive_confirmation_expired":
-                raise KnowledgeAdministrationConfirmationError(
-                    "knowledge_admin_confirmation_expired"
-                ) from exc
-            raise KnowledgeAdministrationConfirmationError(
-                "knowledge_admin_confirmation_invalid"
-            ) from exc
+                raise KnowledgeAdministrationConfirmationError("knowledge_admin_confirmation_expired") from exc
+            raise KnowledgeAdministrationConfirmationError("knowledge_admin_confirmation_invalid") from exc
         try:
             expires_at = datetime.fromtimestamp(int(payload["expires_at"]), tz=UTC)
             if expires_at <= datetime.now(UTC):
-                raise KnowledgeAdministrationConfirmationError(
-                    "knowledge_admin_confirmation_expired"
-                )
+                raise KnowledgeAdministrationConfirmationError("knowledge_admin_confirmation_expired")
             return KnowledgeAdministrationConfirmationV1(
                 token=token,
                 tenant_id=str(payload["tenant_id"]),
@@ -249,9 +240,7 @@ class HmacKnowledgeAdministrationConfirmationCodec:
         except KnowledgeAdministrationConfirmationError:
             raise
         except (KeyError, TypeError, ValueError, OverflowError) as exc:
-            raise KnowledgeAdministrationConfirmationError(
-                "knowledge_admin_confirmation_invalid"
-            ) from exc
+            raise KnowledgeAdministrationConfirmationError("knowledge_admin_confirmation_invalid") from exc
 
 
 class DeterministicKnowledgeAdministrationIntentInterpreter:
@@ -333,9 +322,7 @@ class DeterministicKnowledgeAdministrationIntentInterpreter:
 class KnowledgeAdministrationService:
     """Resolves interpreted intent and delegates every mutation to operations."""
 
-    _OPERATION_BY_ACTION: ClassVar[
-        dict[KnowledgeAdministrationActionV1, KnowledgeOperationV1]
-    ] = {
+    _OPERATION_BY_ACTION: ClassVar[dict[KnowledgeAdministrationActionV1, KnowledgeOperationV1]] = {
         KnowledgeAdministrationActionV1.SYNC: KnowledgeOperationV1.SYNC,
         KnowledgeAdministrationActionV1.RETRY_SYNC: KnowledgeOperationV1.RETRY_SYNC,
         KnowledgeAdministrationActionV1.DISABLE: KnowledgeOperationV1.DISABLE,
@@ -386,10 +373,7 @@ class KnowledgeAdministrationService:
         if (
             inventory.tenant_id != tenant_id
             or inventory.workspace_id != workspace_id
-            or any(
-                item.tenant_id != tenant_id or item.workspace_id != workspace_id
-                for item in inventory.items
-            )
+            or any(item.tenant_id != tenant_id or item.workspace_id != workspace_id for item in inventory.items)
         ):
             return self._error_result(
                 self._fallback_intent(),
@@ -413,9 +397,13 @@ class KnowledgeAdministrationService:
             )
 
         supplied_token = confirmation_token or intent.confirmation_token
-        if confirmation_token and intent.confirmation_token and not hmac.compare_digest(
-            confirmation_token,
-            intent.confirmation_token,
+        if (
+            confirmation_token
+            and intent.confirmation_token
+            and not hmac.compare_digest(
+                confirmation_token,
+                intent.confirmation_token,
+            )
         ):
             return self._error_result(
                 intent,
@@ -518,9 +506,7 @@ class KnowledgeAdministrationService:
             workspace_id=workspace_id,
             knowledge_item_id=item.knowledge_item_id,
             operation=operation,
-            expected_revision=(
-                confirmation.expected_revision if confirmation is not None else item.revision
-            ),
+            expected_revision=(confirmation.expected_revision if confirmation is not None else item.revision),
             idempotency_key_hash=self._idempotency.create(
                 tenant_id=tenant_id,
                 workspace_id=workspace_id,
@@ -528,11 +514,7 @@ class KnowledgeAdministrationService:
                 operation=operation,
                 request_id=request_id,
             ),
-            operation_id=(
-                intent.retry_operation_id
-                if operation is KnowledgeOperationV1.RETRY_SYNC
-                else None
-            ),
+            operation_id=(intent.retry_operation_id if operation is KnowledgeOperationV1.RETRY_SYNC else None),
         )
         try:
             operation_result = await self._operations.execute(command)
@@ -600,11 +582,7 @@ class KnowledgeAdministrationService:
     ) -> _TargetResolution:
         items = self._mode_items(inventory.items, intent.requested_mode)
         if intent.requested_item_id is not None:
-            matches = tuple(
-                item
-                for item in items
-                if item.knowledge_item_id == intent.requested_item_id
-            )
+            matches = tuple(item for item in items if item.knowledge_item_id == intent.requested_item_id)
             return _TargetResolution.from_matches(matches)
 
         target = intent.target_text.strip() if intent.target_text else ""
@@ -617,8 +595,7 @@ class KnowledgeAdministrationService:
         label_matches = tuple(
             item
             for item in items
-            if item.display_label is not None
-            and _normalize(item.display_label) == normalized_target
+            if item.display_label is not None and _normalize(item.display_label) == normalized_target
         )
         return _TargetResolution.from_matches(label_matches)
 
@@ -655,11 +632,7 @@ class KnowledgeAdministrationService:
                     item
                     for item in items
                     if item.lifecycle_state in {"error", "detach_blocked"}
-                    or (
-                        item.runtime_available is False
-                        and item.enabled
-                        and not item.detached
-                    )
+                    or (item.runtime_available is False and item.enabled and not item.detached)
                 )
         return _inventory_with_items(inventory, items)
 
@@ -762,9 +735,7 @@ class KnowledgeAdministrationService:
 
     @staticmethod
     def _fallback_intent() -> KnowledgeAdministrationIntentV1:
-        return KnowledgeAdministrationIntentV1(
-            action=KnowledgeAdministrationActionV1.LIST
-        )
+        return KnowledgeAdministrationIntentV1(action=KnowledgeAdministrationActionV1.LIST)
 
     @staticmethod
     def _result(
@@ -851,11 +822,7 @@ def _inventory_with_items(
         disabled=sum(item.lifecycle_state == "disabled" for item in items),
         attention_required=sum(
             item.lifecycle_state in {"error", "detach_blocked"}
-            or (
-                item.runtime_available is False
-                and item.enabled
-                and not item.detached
-            )
+            or (item.runtime_available is False and item.enabled and not item.detached)
             for item in items
         ),
     )

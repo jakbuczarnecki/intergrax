@@ -13,7 +13,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 
-class CriticalActionKind(str, Enum):
+class CriticalActionKind(str, Enum):  # noqa: UP042
     POLICY_OVERRIDE = "policy_override"
     PRODUCTION_PROMOTION = "production_promotion"
     ADAPTIVE_APPLY = "adaptive_apply"

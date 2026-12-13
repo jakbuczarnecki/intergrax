@@ -40,9 +40,7 @@ def configure_worker_execution_ownership_revocation_trust(
     _TRUST = material
 
 
-def require_worker_execution_ownership_revocation_trust() -> (
-    WorkerExecutionOwnershipRevocationTrustMaterial
-):
+def require_worker_execution_ownership_revocation_trust() -> WorkerExecutionOwnershipRevocationTrustMaterial:
     if _TRUST is None:
         raise WorkerExecutionOwnershipRevocationTrustNotConfiguredError(
             "worker execution ownership revocation trust is not configured",
@@ -50,9 +48,7 @@ def require_worker_execution_ownership_revocation_trust() -> (
     return _TRUST
 
 
-def resolve_worker_execution_revocation_trust_from_environment() -> (
-    WorkerExecutionOwnershipRevocationTrustMaterial
-):
+def resolve_worker_execution_revocation_trust_from_environment() -> WorkerExecutionOwnershipRevocationTrustMaterial:
     raw = os.environ.get(_ENV_MAC_KEY, "").strip()
     if not raw:
         raise WorkerExecutionOwnershipRevocationTrustNotConfiguredError(
@@ -77,9 +73,7 @@ def compute_worker_execution_ownership_revocation_authorization_mac(
     *,
     trust: WorkerExecutionOwnershipRevocationTrustMaterial,
 ) -> str:
-    payload = f"{authorization.authorization_id}:{authorization.authorization_digest}".encode(
-        "utf-8",
-    )
+    payload = f"{authorization.authorization_id}:{authorization.authorization_digest}".encode()
     return hmac.new(trust.mac_key, payload, hashlib.sha256).hexdigest()
 
 

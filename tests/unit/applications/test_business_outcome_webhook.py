@@ -9,7 +9,6 @@ import hmac
 import time
 
 import pytest
-
 from intergrax.applications._shared.business_outcome_webhook_verifier import (
     BusinessOutcomeWebhookVerifier,
 )
@@ -35,7 +34,7 @@ def test_business_outcome_webhook_verifier_accepts_valid_signature(monkeypatch) 
     timestamp = str(int(time.time()))
     digest = hmac.new(
         secret.encode("utf-8"),
-        f"{timestamp}:{body.decode('utf-8')}".encode("utf-8"),
+        f"{timestamp}:{body.decode('utf-8')}".encode(),
         hashlib.sha256,
     ).hexdigest()
     headers = {
