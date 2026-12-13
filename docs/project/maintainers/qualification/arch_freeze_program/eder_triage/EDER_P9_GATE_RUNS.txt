@@ -1,5 +1,10 @@
-AFS-W2-03-P9 gate runs, 2026-12-13, by the non-author reader session (not the author of P5)
-tree: 12cadfc31074eae22e15a121565c881911f848fb (development)
+AFS-W2-03-P9 gate runs, 2026-12-13, by the AFS-W2-03-P9 sub-agent (same parent session local_a107a227-4b62-4408-a894-686a2b04748a as the P5 evidence and the igx-reviewer read; not independent at session level)
+SHA map (each run below ran on a working tree based on the SHA named for its block):
+- 12cadfc31074eae22e15a121565c881911f848fb (development): the four gates, the 23-test combined run, the two mutation runs, the D-0072 symmetry run, the 24-test run and the 271-test batch. The mutation runs used an uncommitted edit, restored afterwards; the log records no commit SHA for them beyond the base tree.
+- fbc8f6208a322ca0ad2bf6e673f53ee8ffc70e46: the re-run after merging development.
+- 650673b6e45c884a20a69bcd704016eb8355f5c9: the guard file alone (12 passed).
+- the 64-test and checker run after raising EDER-N-0005 ran on an uncommitted tree based on 650673b6e (commit bbe81a70c was made afterwards); it was repeated for the correction below.
+No run was repeated for the correction that restored EDER-D-0085 to its development state.
 
 $ uv run python scripts/maintenance/check_intergrax_no_applications_imports.py
 intergrax tier-3 applications import audit: OK
@@ -55,3 +60,9 @@ $ uv run pytest tests/unit/governance/test_ecs_s3_14_exceptions.py tests/unit/go
 64 passed
 $ uv run python scripts/governance/check_enterprise_debt_register.py
 OK: enterprise debt register check
+
+Correction (EDER-D-0085 restored to development state, notes reworded), run on the tree that becomes the correction commit (parent bbe81a70c312c49a76cdee74d667c2b80f2a0445):
+$ uv run python scripts/governance/check_enterprise_debt_register.py
+OK: enterprise debt register check
+$ uv run pytest tests/unit/governance/test_ecs_s3_14_exceptions.py tests/unit/governance/test_ecs_s3_15_disposition.py tests/unit/qualification/test_ec_register_triage.py tests/unit/governance/test_check_enterprise_debt_register.py -q
+64 passed in 17.70s

@@ -1,8 +1,10 @@
-# EDER non-author read of EDER rows (AFS-W2-03, record P9)
+# EDER read of EDER rows by a sub-agent (AFS-W2-03, record P9)
+
+Note on the file name: it keeps "NON_AUTHOR" from the work order. The P5 evidence, this read and the `igx-reviewer` read were made by different sub-agents of ONE parent session (`local_a107a227-4b62-4408-a894-686a2b04748a`). They are not independent at session level, so nothing here is an independent or non-author verification in the register sense.
 
 ## Reader and revision
 
-- Reader: an `igx-implementer` agent session (AFS-W2-03-P9). It wrote none of the fixes, none of the P5 evidence notes and none of the rows read here. It is an agent of the same programme: this read is not a G6 audit and not organisationally independent.
+- Reader: an `igx-implementer` sub-agent (AFS-W2-03-P9) of the same parent session that produced the P5 evidence and the fixes' evidence notes. It wrote none of the fixes and none of the rows read here, but it is not independent of that session. This read is not a G6 audit and not organisationally independent.
 - Revision read and tested: `12cadfc31074eae22e15a121565c881911f848fb` (`development`, includes PR 1780, 1781 and 1795). Gate transcript: `EDER_P9_GATE_RUNS.txt` (same folder), committed with this record.
 - RM = `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`.
 
@@ -21,7 +23,7 @@ All four scripts exit 0 and both test files pass; full output in `EDER_P9_GATE_R
 | EDER-F-0112 | gate green, zero runtime ledger entries, needs audit | `scripts/maintenance/check_intergrax_no_applications_imports.py:35` scans `intergrax/runtime`; `git grep -E "^\s*(from\|import)\s+(intergrax\.applications\|applications)\b" intergrax/runtime` has no hit (only a docstring in `llm_resolver.py:6`); the gate has no ledger or allowlist | gate exit 0; `test_intergrax_no_applications_import_gate` and `test_ec17_lower_layer_no_tier3_imports_ast.py` pass | KEEP OPEN: independent audit missing |
 | EDER-F-0114 | CORE_OWNERSHIP_VIOLATION gone | gate output PASS, 17 core deps | `check_dependency_ownership.py` exit 0; `test_dependency_governance.py` pass | KEEP OPEN: independent audit missing |
 | EDER-F-0115 | audit gate runs, no longer names `uaep.py` | script discovers emitters from `PRODUCT_ROOTS` | `check_runtime_event_tenant_propagation.py` exit 0 | KEEP OPEN: independent audit missing |
-| EDER-D-0085 | `is_durable` derived, non-durable reports False (the two SKILL execution pin stores only; the earlier PARTIAL verdict at `EDER_INDEPENDENT_VERIFICATION_RECORD_AFS_W2_03_B.md:207` concerned the profile stores and does not block) | `execution_pinning_persistence.py:314` (KV via `kv_store_survives_process_restart`), `:411` (doc store, `survives_process_restart is True`); `test_lab_mode_still_allows_in_memory_stores` asserts False for in-memory KV and doc store; strict tests refuse non-durable backends. Mutation: both getters forced to `True`, the file then restored | guard file alone: 12 passed (at `650673b6e`; the 23 of the combined run include other files); with mutation 8 failed, 4 passed (the defect fails the tests); `needs_independent_audit=no` | CLOSE |
+| EDER-D-0085 | `is_durable` derived, non-durable reports False (the two SKILL execution pin stores only; the earlier PARTIAL verdict at `EDER_INDEPENDENT_VERIFICATION_RECORD_AFS_W2_03_B.md:207` concerned the profile stores and does not block) | `execution_pinning_persistence.py:314` (KV via `kv_store_survives_process_restart`), `:411` (doc store, `survives_process_restart is True`); `test_lab_mode_still_allows_in_memory_stores` asserts False for in-memory KV and doc store; strict tests refuse non-durable backends. Mutation: both getters forced to `True`, the file then restored | guard file alone: 12 passed (at `650673b6e`; the 23 of the combined run include other files); with mutation 8 failed, 4 passed (the defect fails the tests); `needs_independent_audit=no` | KEEP OPEN: content looks met; the reader is not independent of the P5/fix session (missing: an independent-session reader re-running guard and mutation at one exact SHA, log committed) |
 | EDER-F-0111 | derived, negative tests exist | same code and tests as D-0085; three negative cases of the condition (in-memory KV, in-memory doc, unattested redis KV) are `test_strict_in_memory_kv_store_is_refused`, `..._in_memory_document_store_...`, `..._redis_without_attestation_...` | pass; row is also INGESTED with open blocker (impact UNKNOWN) | KEEP OPEN: audit, triage blocker |
 | EDER-F-0113 | gate green | `check_agent_registry_bypass.py:12-30` allows only `intergrax.integrations.contracts` leaves; S2d relocation and S2b scope-authority test not found in tracked plans or tests; gate not split | gate exit 0; `test_check_agent_registry_bypass_ast.py`, `test_wa_agent_import_rule.py` pass | KEEP OPEN: S2d/S2b not shown, audit missing |
 | EDER-F-0118 | default-deny fallback | `agent_router.py:59-61` refuses fallback with production_mode; `:141` | `test_fc1_agent_router_posture_and_fallback.py` pass | KEEP OPEN: audit missing |
@@ -56,14 +58,14 @@ Verdict for all 13: no closure, no state change. Missing step stays as in the P5
 
 ## Limits
 
-- One closure (D-0085). `closed_by` is this session (it read the row and edited the register). `reviewed_by` is a separate `igx-reviewer` agent (`a1672cb59317d51d6`), whose second-party read of 2026-12-13 was CLOSE-SUPPORTED; it ran no tests, is of the same programme and gave no G6 audit.
+- No closure. EDER-D-0085 was first closed in this PR and then restored to its development state (TRIAGED): the `igx-reviewer` agent (`a1672cb59317d51d6`) read it second-party (no tests run), but it is a sub-agent of the same parent session, so the closure lacked an independent reader. The evidence is kept in `current_head_evidence` as a reading with verdict "content looks met; NOT closed". Missing step: a reader from a session other than the one that produced the P5 evidence and the fix, re-running the guard file and the mutation at one exact SHA with the log committed.
 - Test results are those of the named files only, once, at `12cadfc31`; no broad suite ran.
-- The transcripts are this session's own and not independently re-run.
+- The transcripts are this sub-agent's own and not independently re-run; the mutation runs were made on a working tree based on `12cadfc31` with an uncommitted edit (restored), and the log has no commit SHA for them.
 - No `closure_condition` was edited. No qualification status changed. No `EXCEPTION_ACCEPTED`, `ACCEPTED_*` or `DEFERRED_*` was used.
 
 ## Register effect
 
-Closed: 1 (EDER-D-0085). Kept open with a recorded read: 18 of the 19 rows examined in depth (F-0112, 0114, 0115, 0111, 0113, 0118, 0126, 0127, 0128, 0136, 0144, 0145, 0157, 0178, 0179, 0140, 0149, D-0072); F-0141 was out of scope. The 13 named rows: unchanged state, 5 get a note.
+Closed: 0. 24 existing rows carry a note (the 19 judged rows and D-0477, D-0486, D-0496, D-0501, D-0562 as listed); 1 new row EDER-N-0005 (INGESTED, profile pin stores). Rows read in depth, all kept open: F-0112, 0114, 0115, 0111, 0113, 0118, 0126, 0127, 0128, 0136, 0144, 0145, 0157, 0178, 0179, 0140, 0149, D-0072, and D-0085 (content looks met; NOT closed); F-0141 was out of scope. The 13 named rows: unchanged state, 5 get a note.
 
 ## Re-check after merging development
 
@@ -71,4 +73,4 @@ Merged `origin/development` (PRs 1803, 1788) into the branch without conflict (h
 
 ## Side finding
 
-The profile pin stores `intergrax/applications/_shared/profile_resolution/persistence.py:134,179,224,272` hard-code `is_durable` True (the defect of D-0085 in a sibling module). Raised as `EDER-N-0005` (INGESTED, no closure); the fix is AFS-W2-03-P12. `reconciliation.json` counts were updated to 1074 rows.
+The profile pin stores `intergrax/applications/_shared/profile_resolution/persistence.py:134,179,224,272` hard-code `is_durable` True (the same defect as the skill pin stores of D-0085, in a sibling module). Raised as `EDER-N-0005` (INGESTED, no closure); the fix is AFS-W2-03-P12. `reconciliation.json` counts were updated to 1074 rows.
