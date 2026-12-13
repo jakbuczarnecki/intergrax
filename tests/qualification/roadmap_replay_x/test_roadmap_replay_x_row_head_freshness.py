@@ -46,6 +46,9 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
         "intergrax/distributed/providers/redis_idempotency_store.py",
+        # AFS-W3-22-P7 projection path clamps the registry by the pinned profiles; no row (owner AFS-W2-08-P53).
+        "intergrax/applications/_shared/registry_projection.py",
+        "intergrax/applications/_shared/registry_projection_descriptor.py",
         # AFS-W2-08-P56 per-tool grants: changed by this item, no row (owner AFS-W2-08-P53).
         "intergrax/applications/_shared/agent_runtime_governance_wiring.py",
         "intergrax/contracts/agent_runtime_governance.py",
