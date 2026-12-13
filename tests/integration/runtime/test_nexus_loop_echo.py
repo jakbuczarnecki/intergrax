@@ -94,7 +94,9 @@ async def test_nexus_loop_runs_echo_agent():
     assert result.metadata.get("validation_valid") is True
     assert result.metadata.get("execution_cost") == 0.0
     assert result.execution_result is not None
-    assert result.execution_result.cost == 0.0
+    # No usage is measured on this path: the cost is unknown (None), and the aggregate says so.
+    assert result.execution_result.cost is None
+    assert result.summary.metrics.unmeasured_executions == 1
     assert result.metadata.get("runtime_events", 0) > 0
     assert len(loop.event_bus.history) > 0
     assert loop.event_bus.history[0].event_type == RuntimeEventType.TASK_CREATED
@@ -153,5 +155,6 @@ async def test_nexus_loop_persists_cost_in_trace(tmp_path):
 
     persisted = trace_store.read_run(run_id, "t1")
     assert persisted.metadata.stats.llm_usage.get("cost") == 0.0
+    assert persisted.metadata.stats.llm_usage.get("unmeasured_executions") == 1
     assert "total_tokens" in persisted.metadata.stats.llm_usage
     assert result.metadata.get("execution_cost") == 0.0

@@ -1,12 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
-from intergrax.runtime.nexus.agents.runtime_answer_mapping import (
-    extract_cost_from_runtime_answer,
-    extract_duration_seconds_from_runtime_answer,
-    runtime_answer_to_agent_result,
-)
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.runtime_cost import (
     aggregate_execution_metrics,
@@ -14,6 +8,11 @@ from intergrax.contracts.runtime_cost import (
 )
 from intergrax.llm_adapters.base.usage_log import LLMRunStats
 from intergrax.llm_adapters.contracts.llm_usage_report import LLMUsageReport
+from intergrax.runtime.nexus.agents.runtime_answer_mapping import (
+    extract_cost_from_runtime_answer,
+    extract_duration_seconds_from_runtime_answer,
+    runtime_answer_to_agent_result,
+)
 from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeStats
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -72,3 +71,29 @@ def test_aggregate_execution_metrics_sums_cost():
     assert metrics.total_tokens == 7
     assert metrics.duration_ms == 400
     assert metrics.as_llm_usage()["cost"] == 7.0
+
+
+def _execution(agent_id: str, cost: float | None) -> AgentExecutionResult:
+    return AgentExecutionResult(
+        agent_id=agent_id,
+        run_id="r-" + agent_id,
+        status=AgentExecutionStatus.COMPLETED,
+        cost=cost,
+    )
+
+
+def test_aggregate_reports_unknown_cost_instead_of_free():
+    metrics = aggregate_execution_metrics([_execution("a", 3.0), _execution("b", None)])
+    assert metrics.cost == 3.0
+    assert metrics.unmeasured_executions == 1
+    assert metrics.as_llm_usage()["unmeasured_executions"] == 1
+
+
+def test_aggregate_measured_zero_is_not_unmeasured():
+    metrics = aggregate_execution_metrics([_execution("a", 0.0)])
+    assert metrics.unmeasured_executions == 0
+    assert metrics.as_llm_usage()["unmeasured_executions"] == 0
+
+
+def test_aggregate_of_nothing_has_no_unmeasured():
+    assert aggregate_execution_metrics([]).unmeasured_executions == 0
