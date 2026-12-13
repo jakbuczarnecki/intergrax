@@ -64,8 +64,8 @@ settings. In production (`INTERGRAX_ENV=prod`), configure all of the following:
 - the production API-key settings already required by the host.
 
 `LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND=auto` selects MongoDB when
-`INTERGRAX_MONGODB_URI` is present. `inmemory` is development/test-only and
-production startup fails instead of silently downgrading. The LLM/runtime
+`INTERGRAX_MONGODB_URI` is present. `inmemory` is development/test-only: the composed host always runs the strict profile and refuses to start with it in every environment, so it is usable only for component-level tests. Production startup
+fails instead of silently downgrading. The LLM/runtime
 provider is configured through the existing `INTERGRAX_LLM_*` contract.
 
 Live Access is optional. A complete connected-source configuration enables it;

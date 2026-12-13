@@ -52,7 +52,6 @@ from local_workspace_application.host.orchestration_decision_requirement_policy 
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.workspaces.document_store_factory import (
-    lkw_runtime_uses_development_in_memory_store,
     resolve_lkw_runtime_document_store,
 )
 
@@ -83,7 +82,6 @@ class LocalWorkspaceHarnessHostRuntimeComposition:
     environment: ApplicationEnvironmentProfile
     document_store: DocumentStore
     runtime: HarnessHostRuntime
-    development_in_memory_store: bool = False
     continuation_state_store: ExecutionContinuationStateStore | None = None
     task_checkpoint_store: TaskCheckpointPersistence | None = None
 
@@ -193,8 +191,6 @@ def build_local_workspace_harness_host_runtime(
     resolved_document_store = (
         document_store if document_store is not None else resolve_lkw_runtime_document_store(settings)
     )
-    # Only a store this host composed itself can be the development in-memory backend.
-    development_in_memory_store = document_store is None and lkw_runtime_uses_development_in_memory_store(settings)
     resolved_tenant = tenant_binding or resolve_local_workspace_host_tenant_binding(
         settings,
     )
@@ -241,7 +237,6 @@ def build_local_workspace_harness_host_runtime(
         environment=resolved_environment,
         document_store=resolved_document_store,
         runtime=runtime,
-        development_in_memory_store=development_in_memory_store,
         continuation_state_store=resolved_continuation,
         task_checkpoint_store=task_checkpoint_store,
     )

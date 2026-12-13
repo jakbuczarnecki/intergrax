@@ -135,7 +135,6 @@ def build_managed_workspace_sync_runtime(
     repository: ManagedWorkspaceRepository,
     existing_message_bus: MessageBus | None = None,
     connected_source_recovery_tenant_ids: tuple[str, ...] = (),
-    allow_volatile_development_stores: bool = False,
 ) -> ManagedWorkspaceSyncRuntime:
     """Prefer an injected MessageBus; otherwise use durable DocumentStoreTaskQueue."""
     runtime_holder: dict[str, ManagedWorkspaceSyncRuntime] = {}
@@ -155,7 +154,6 @@ def build_managed_workspace_sync_runtime(
     )
     admission = wire_background_execution_admission_dependencies(
         document_store=document_store,
-        allow_volatile_development_stores=allow_volatile_development_stores,
     )
 
     def _on_interrupted(_handle: TaskHandle, request: TaskRequest) -> None:

@@ -22,7 +22,6 @@ from fastapi import (
     status,
 )
 from intergrax.applications._shared.fastapi_lifespan import combine_lifespans
-from intergrax.fastapi_core.config import ApiEnvironment
 from intergrax.integrations.contracts.object_storage import ObjectStorage
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.vendor_knowledge.live.bootstrap import (
@@ -523,7 +522,6 @@ def mount_managed_workspace_routes(
     ask_service_v2: WorkspaceAskServiceV2 | None = None,
     host_lifecycle: LocalWorkspaceHostLifecycle | None = None,
     source_scope_authority: LkwSourceScopeAuthority | None = None,
-    development_in_memory_store: bool = False,
 ) -> ManagedWorkspaceService:
     from pathlib import Path
 
@@ -738,10 +736,6 @@ def mount_managed_workspace_routes(
             sync_service=sync_service,
             repository=repository,
             connected_source_recovery_tenant_ids=recovery_tenant_ids,
-            # The host composed the development in-memory backend and this is not PROD.
-            allow_volatile_development_stores=(
-                development_in_memory_store and settings.environment != ApiEnvironment.PROD
-            ),
         )
         app.state.lkw_managed_workspace_sync_runtime = sync_runtime
         # Hosted shutdown stops this worker's intake and drains its claimed tasks (WL-K1-A-07).

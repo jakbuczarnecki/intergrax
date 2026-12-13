@@ -28,26 +28,6 @@ def resolve_lkw_runtime_document_store(
     return resolve_managed_workspace_document_store(backend=backend)
 
 
-def _configured_backend(backend: str) -> str:
-    configured_backend = (os.environ.get("LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND", backend) or "auto").strip().lower()
-    if configured_backend not in {"auto", "mongodb", "inmemory"}:
-        raise ValueError("local_workspace_document_store_backend_invalid")
-    return configured_backend
-
-
-def lkw_runtime_uses_development_in_memory_store(
-    settings: LocalWorkspaceBackendSettings | None = None,
-) -> bool:
-    """Whether the host factory resolves the development-only in-memory backend for these settings.
-
-    Mirrors the backend decision of ``resolve_managed_workspace_document_store`` without building a store.
-    """
-    resolved_settings = settings or LocalWorkspaceBackendSettings.from_env()
-    configured_backend = _configured_backend(resolved_settings.document_store_backend)
-    mongo_uri = (os.environ.get("INTERGRAX_MONGODB_URI") or "").strip()
-    return configured_backend == "inmemory" or (configured_backend == "auto" and not mongo_uri)
-
-
 def resolve_managed_workspace_document_store(
     document_store: DocumentStore | None = None,
     *,
@@ -57,7 +37,9 @@ def resolve_managed_workspace_document_store(
     if document_store is not None:
         return document_store
 
-    configured_backend = _configured_backend(backend)
+    configured_backend = (os.environ.get("LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND", backend) or "auto").strip().lower()
+    if configured_backend not in {"auto", "mongodb", "inmemory"}:
+        raise ValueError("local_workspace_document_store_backend_invalid")
 
     mongo_uri = (os.environ.get("INTERGRAX_MONGODB_URI") or "").strip()
     if configured_backend == "mongodb" or (configured_backend == "auto" and mongo_uri):
