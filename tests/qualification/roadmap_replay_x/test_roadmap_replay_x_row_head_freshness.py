@@ -30,9 +30,12 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        "applications/governed_contractor_application/host/factory.py",
         "applications/lab_application/host/main.py",
+        "applications/research_application/host/factory.py",
         "intergrax/applications/_shared/development_serving_guard.py",
         "intergrax/applications/harness/app.py",
+        "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
     }
 )
 

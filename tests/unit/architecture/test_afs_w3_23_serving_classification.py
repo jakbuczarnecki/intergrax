@@ -221,3 +221,47 @@ def test_retention_composes_nothing_and_deletes_nothing_by_default() -> None:
     )
     with pytest.raises(ValueError, match="tenant"):
         ArtifactRetentionSweepSchedule(lambda: pytest.fail("no queue"), tenant_ids=())
+
+
+# --- include_queue_worker is refused where no queue worker is wired --------------------------------
+
+
+_X = {"host": "X", "setting_env": "X_INCLUDE_QUEUE_WORKER"}
+
+
+def test_refusal_helper_is_strict_only_and_names_the_setting() -> None:
+    from intergrax.applications._shared.unwired_queue_worker_refusal import (
+        UnwiredQueueWorkerConfigurationError,
+        refuse_unwired_queue_worker,
+    )
+
+    refuse_unwired_queue_worker(**_X, include_queue_worker=False, production_mode=True)
+    refuse_unwired_queue_worker(**_X, include_queue_worker=True, production_mode=False)
+    with pytest.raises(UnwiredQueueWorkerConfigurationError, match="X_INCLUDE_QUEUE_WORKER.*no queue worker is wired"):
+        refuse_unwired_queue_worker(**_X, include_queue_worker=True, production_mode=True)
+
+
+def test_research_strict_host_refuses_include_queue_worker() -> None:
+    from dataclasses import replace
+
+    from intergrax.applications._shared.unwired_queue_worker_refusal import UnwiredQueueWorkerConfigurationError
+
+    from research_application.host.factory import create_research_backend_app
+    from research_application.host.settings import ResearchBackendSettings
+
+    settings = replace(ResearchBackendSettings.from_env(), include_queue_worker=True)
+    with pytest.raises(UnwiredQueueWorkerConfigurationError, match="RESEARCH_INCLUDE_QUEUE_WORKER"):
+        create_research_backend_app(registry_projection=None, settings=settings)  # type: ignore[arg-type]
+
+
+def test_governed_contractor_strict_host_refuses_include_queue_worker() -> None:
+    from dataclasses import replace
+
+    from intergrax.applications._shared.unwired_queue_worker_refusal import UnwiredQueueWorkerConfigurationError
+
+    from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+    from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+
+    settings = replace(GovernedContractorBackendSettings.from_env(), include_queue_worker=True)
+    with pytest.raises(UnwiredQueueWorkerConfigurationError, match="GOVERNED_CONTRACTOR_INCLUDE_QUEUE_WORKER"):
+        create_governed_contractor_backend_app(registry_projection=None, settings=settings)  # type: ignore[arg-type]
