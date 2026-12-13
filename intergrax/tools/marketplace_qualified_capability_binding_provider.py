@@ -9,21 +9,23 @@ from datetime import UTC, datetime
 from typing import Final
 
 from intergrax.contracts.capability_catalog.kind import CapabilityKind
+from intergrax.contracts.capability_qualification.qualification_outcome import (
+    CapabilityQualificationOutcome,
+)
 from intergrax.contracts.capability_qualification.qualified_capability_binding import (
     QualifiedCapabilityBindingOutcome,
     QualifiedCapabilityBindingReasonCode,
     QualifiedCapabilityBindingRequest,
     QualifiedCapabilityBindingResult,
-    QualifiedCapabilityExecutionTarget,
 )
 from intergrax.contracts.capability_qualification.qualified_subject import (
     QualifiedCapabilitySubjectKind,
 )
-from intergrax.contracts.capability_qualification.qualification_outcome import (
-    CapabilityQualificationOutcome,
-)
 from intergrax.contracts.marketplace.handoff_traceability import (
     CapabilityHandoffConsumerTarget,
+)
+from intergrax.contracts.tools.marketplace_gap_acquisition_strategy import (
+    MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID as _MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID,
 )
 from intergrax.contracts.tools.marketplace_qualified_capability import (
     MarketplaceQualifiedToolStageIntegrityError,
@@ -42,10 +44,7 @@ from intergrax.tools.marketplace_tool_execution_routing import (
     build_marketplace_tool_execution_target,
 )
 
-MARKETPLACE_TOOL_QUALIFIED_CAPABILITY_BINDING_PROVIDER_ID: Final = (
-    "marketplace.tool.qualified_binding.v1"
-)
-_MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID: Final = "marketplace.gap_acquisition.v1"
+MARKETPLACE_TOOL_QUALIFIED_CAPABILITY_BINDING_PROVIDER_ID: Final = "marketplace.tool.qualified_binding.v1"
 _EXECUTION_TARGET_PREFIX: Final = "marketplace-qualified-tool:v1:"
 
 

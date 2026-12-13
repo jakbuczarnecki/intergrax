@@ -35,8 +35,9 @@ from intergrax.contracts.marketplace.gap_acquisition import (
     MarketplaceGapAcquisitionRequest,
 )
 from intergrax.contracts.marketplace.query_context import MarketplaceQueryContext
-
-MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID = "marketplace.gap_acquisition.v1"
+from intergrax.contracts.tools.marketplace_gap_acquisition_strategy import (
+    MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID,
+)
 
 _MARKETPLACE_ACQUISITION_KINDS = frozenset(
     {CapabilityKind.TOOL, CapabilityKind.SKILL, CapabilityKind.AGENT},
@@ -53,9 +54,7 @@ class MarketplaceGapCapabilityAcquisitionStrategy:
         marketplace_query_context: MarketplaceQueryContext | None = None,
     ) -> None:
         self._port = port
-        self._marketplace_query_context = (
-            marketplace_query_context or MarketplaceQueryContext()
-        )
+        self._marketplace_query_context = marketplace_query_context or MarketplaceQueryContext()
 
     @property
     def strategy_id(self) -> str:
@@ -73,9 +72,7 @@ class MarketplaceGapCapabilityAcquisitionStrategy:
             return True
         return bool(_MARKETPLACE_ACQUISITION_KINDS.intersection(need.kinds))
 
-    def acquire(
-        self, request: CapabilityAcquisitionRequest
-    ) -> CapabilityAcquisitionResult:
+    def acquire(self, request: CapabilityAcquisitionRequest) -> CapabilityAcquisitionResult:
         started_at = datetime.now(tz=UTC)
         need = request.capability_need
         if need is None:
@@ -163,8 +160,7 @@ def _map_domain_result(
             outcome=CapabilityAcquisitionOutcome.NOT_SUPPORTED,
             reason_code=CapabilityAcquisitionReasonCode.STRATEGY_REJECTED,
             started_at=started_at,
-            reason_detail=domain_result.reason_detail
-            or "no marketplace acquisition source",
+            reason_detail=domain_result.reason_detail or "no marketplace acquisition source",
         )
     if outcome is MarketplaceGapAcquisitionOutcome.UNAVAILABLE:
         return _terminal(

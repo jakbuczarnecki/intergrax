@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
-from typing import Final
-
 from intergrax.contracts.capability_catalog._validation import require_non_empty_text
+from intergrax.contracts.tools.marketplace_gap_acquisition_strategy import (
+    MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID as _MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID,
+)
 from intergrax.contracts.tools.marketplace_handoff_reference import (
     MarketplaceHandoffReferenceError,
     derive_marketplace_gap_tool_handoff_id,
@@ -23,8 +24,6 @@ from intergrax.contracts.tools.marketplace_qualified_tool_stage_context import (
     MarketplaceQualifiedToolStageContextResolverNotSupportedError,
     MarketplaceQualifiedToolStageContextResolverUnavailableError,
 )
-
-_MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID: Final = "marketplace.gap_acquisition.v1"
 
 
 class MarketplaceQualifiedToolStageContextResolverImpl:
