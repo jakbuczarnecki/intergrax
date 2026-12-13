@@ -20,6 +20,7 @@ from testing_support.dist_scale_x_p3_wl6_celery_app import (
     read_wl6_celery_metrics,
     set_fault_injection,
 )
+from tests.qualification.dist_scale_x._p3_storm_check import check_wl6_storm_metrics
 from tests.qualification.dist_scale_x._p3_support import (
     WL6_DRAIN_CAP_SECONDS,
     WL6_FAULT_SECONDS,
@@ -136,18 +137,12 @@ def test_p3_wl06_rabbit_m_celery_dispatcher_retry_storm() -> None:
 
     _terminate_all(procs)
     metrics = read_wl6_celery_metrics(state_db)
-    physical = metrics.get("physical_attempts", 0)
-    dispatcher_retries = metrics.get("dispatcher_retries", 0)
-    effects = metrics.get("semantic_effects", 0)
-    duplicate_effects = metrics.get("duplicate_effects", 0)
-    amp = physical / float(max(logical_submissions, 1))
-
-    assert logical_submissions > 40
-    assert effects == logical_submissions, f"semantic effects {effects} != logical submissions {logical_submissions}"
-    assert duplicate_effects == 0, f"{duplicate_effects} duplicate semantic effect(s) recorded"
-    assert physical >= logical_submissions
-    assert dispatcher_retries > 0, "canonical RetryPolicy must schedule retries under fault load"
-    assert amp < 50.0
+    counts = check_wl6_storm_metrics(metrics, logical_submissions)
+    physical = counts.physical
+    dispatcher_retries = counts.dispatcher_retries
+    effects = counts.effects
+    duplicate_effects = counts.duplicate_effects
+    amp = counts.amplification
 
     topology = (
         "P3 WL-6 RabbitMQ M (AMQP broker); retry_owner=queueing.worker.dispatcher.RetryPolicy "

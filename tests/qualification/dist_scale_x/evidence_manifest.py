@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -279,8 +280,45 @@ class DistScaleXManifestInvalidError(ValueError):
     """The manifest would be rejected by the program's own validator."""
 
 
-def write_manifest(repo_root: Path, manifest: DistScaleXEvidenceManifest) -> Path:
-    violations = validate_manifest_mapping(manifest.to_dict(), expected_run_id=manifest.run_id)
+LOCKED_PROFILE_ENV_MARKER = "postgresql:16.6"
+OUT_OF_PROFILE_ENV_MARKER = "out of locked profile"
+_LOCKED_PG_VERSION = re.compile(r"^16\.6(?!\d)")
+_UNDETECTED = object()
+
+
+def environment_claim_violations(environment_definition: str, detected_server_version: str | None) -> tuple[str, ...]:
+    """A locked-profile label (PostgreSQL 16.6) is refused when the server really reached is another version.
+
+    ``None`` means the version could not be read (no DSN, no connection): nothing is verified then, and the
+    definition itself says whether the environment was declared.
+    """
+    if detected_server_version is None:
+        return ()
+    claims_locked = LOCKED_PROFILE_ENV_MARKER in environment_definition
+    labelled_other = OUT_OF_PROFILE_ENV_MARKER in environment_definition
+    if claims_locked and not labelled_other and not _LOCKED_PG_VERSION.match(detected_server_version):
+        return (
+            f"environment_definition claims the locked PostgreSQL 16.6 profile but the detected server is "
+            f"{detected_server_version}; declare the actual environment label",
+        )
+    return ()
+
+
+def write_manifest(
+    repo_root: Path,
+    manifest: DistScaleXEvidenceManifest,
+    *,
+    detected_server_version: str | None | object = _UNDETECTED,
+) -> Path:
+    detected: str | None
+    if detected_server_version is _UNDETECTED:
+        from tests.qualification.dist_scale_x._p2_support import detect_pg_server_version
+
+        detected = detect_pg_server_version()
+    else:
+        detected = detected_server_version if isinstance(detected_server_version, str) else None
+    violations = list(validate_manifest_mapping(manifest.to_dict(), expected_run_id=manifest.run_id))
+    violations.extend(environment_claim_violations(manifest.environment_definition, detected))
     if violations:
         raise DistScaleXManifestInvalidError(
             f"refusing to write invalid manifest {manifest.run_id}: {'; '.join(violations)}",
