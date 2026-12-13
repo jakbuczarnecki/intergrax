@@ -34,4 +34,4 @@ Production cannot promote a profile until AHS-W6-02 lands. The evidence store is
 
 - The Operator, as AHI owner, gave conditional acceptance on 2026-12-13 for the case where independent verification confirms all criteria.
 - The independent review of PR #1883 at 6cc434c9 met all XP-05 criteria. No XP-05 finding is open.
-- The acceptance is bound to the merge commit of PR #1883 after the re-check; it covers no other commit.
+- The acceptance is bound to the merge commit of PR #1883, 522558f4ec453c3a52dc800a176dd391f87b921c, after the re-check; it covers no other commit.

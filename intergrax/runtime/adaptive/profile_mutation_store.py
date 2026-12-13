@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Protocol
@@ -36,6 +37,8 @@ from intergrax.runtime.adaptive.profile_pointer_store import (
     write_workspace_pointer,
 )
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def default_adaptive_profile_db_path(repo_root: Path | None = None) -> Path:
@@ -211,8 +214,11 @@ class InMemoryAdaptiveProfileMutationStore:
             target_version_id=target_version_id,
             expected_active_version_id=expected_active_version_id,
         )
+        recorded = self._operations.get(operation_id)
+        if kind == ActivationOperationKind.ROLLBACK and recorded is not None:
+            probe = probe.model_copy(update={"target_version_id": recorded.target_version_id})
         existing = require_matching_operation(
-            self._operations.get(operation_id),
+            recorded,
             operation_id=operation_id,
             fingerprint=probe.fingerprint(),
         )
@@ -354,6 +360,9 @@ class InMemoryAdaptiveProfileMutationStore:
                 task_class=task_class,
                 artifact_type=artifact_type,
                 expected_active_version_id=expected_active_version_id,
+                recorded_target_version_id=(
+                    self._operations[operation_id].target_version_id if operation_id is not None else None
+                ),
             )
         except Exception as exc:
             self._abort_operation(operation_id, exc)
@@ -368,6 +377,7 @@ class InMemoryAdaptiveProfileMutationStore:
         task_class: str,
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
+        recorded_target_version_id: str | None = None,
     ) -> ProfileActivePointer:
         pointer = self._pointer_store.get_pointer(
             tenant_id=tenant_id,
@@ -378,6 +388,8 @@ class InMemoryAdaptiveProfileMutationStore:
             raise ValueError("No rollback pointer available for active profile version")
         if pointer.active_version_id != expected_active_version_id:
             raise ProfileActivePointerConflictError("active profile pointer changed before rollback")
+        if recorded_target_version_id is not None and pointer.previous_version_id != recorded_target_version_id:
+            raise ProfileActivePointerConflictError("rollback target changed before rollback")
 
         current = self._version_store.get(pointer.active_version_id)
         previous = self._version_store.get(pointer.previous_version_id)
@@ -547,7 +559,8 @@ class SQLiteAdaptiveProfileMutationStore:
             conn.execute("COMMIT")
             return record
         except Exception:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
         finally:
             conn.close()
@@ -581,13 +594,15 @@ class SQLiteAdaptiveProfileMutationStore:
                     operation,
                     pointer=pointer,
                     active_status_ok=active is not None and active.status == ProfileVersionStatus.ACTIVE,
+                    atomic_commit=True,
                 )
                 self._write_operation(conn, resolved)
                 reports.append(report)
             conn.execute("COMMIT")
             return reports
         except Exception:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
         finally:
             conn.close()
@@ -615,8 +630,11 @@ class SQLiteAdaptiveProfileMutationStore:
             target_version_id=target_version_id,
             expected_active_version_id=expected_active_version_id,
         )
+        recorded = self._read_operation(conn, operation_id)
+        if kind == ActivationOperationKind.ROLLBACK and recorded is not None:
+            probe = probe.model_copy(update={"target_version_id": recorded.target_version_id})
         existing = require_matching_operation(
-            self._read_operation(conn, operation_id),
+            recorded,
             operation_id=operation_id,
             fingerprint=probe.fingerprint(),
         )
@@ -659,7 +677,10 @@ class SQLiteAdaptiveProfileMutationStore:
                 )
             conn.execute("COMMIT")
         except Exception:
-            conn.execute("ROLLBACK")
+            # The caller re-raises the original error; the failed abort record is logged, never silent.
+            _LOGGER.exception("Could not record aborted activation operation %r", operation_id)
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
         finally:
             conn.close()
 
@@ -860,7 +881,8 @@ class SQLiteAdaptiveProfileMutationStore:
             conn.execute("COMMIT")
             return result
         except Exception as exc:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             self._abort_operation(operation_id, exc)
             raise
         finally:
@@ -901,6 +923,10 @@ class SQLiteAdaptiveProfileMutationStore:
                 raise ValueError("No rollback pointer available for active profile version")
             if pointer.active_version_id != expected_active_version_id:
                 raise ProfileActivePointerConflictError("active profile pointer changed before rollback")
+            if operation_id is not None:
+                recorded_op = self._read_operation(conn, operation_id)
+                if recorded_op is not None and recorded_op.target_version_id != pointer.previous_version_id:
+                    raise ProfileActivePointerConflictError("rollback target changed before rollback")
 
             current = self._read_version(conn, pointer.active_version_id)
             previous = self._read_version(conn, pointer.previous_version_id)
@@ -942,7 +968,8 @@ class SQLiteAdaptiveProfileMutationStore:
             conn.execute("COMMIT")
             return result
         except Exception as exc:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             self._abort_operation(operation_id, exc)
             raise
         finally:

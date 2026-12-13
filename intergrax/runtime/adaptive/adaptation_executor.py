@@ -227,6 +227,15 @@ class AdaptationExecutor:
         the same identity returns the recorded result, a changed repeat is refused, a crash is reconciled by
         ``reconcile_activations``.
         """
+        replayed = self._replay_committed_apply(
+            operation_id,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            version_id=version_id,
+            expected_active_version_id=expected_active_version_id,
+        )
+        if replayed is not None:
+            return replayed
         record = self._validate_apply_promotion_authority(
             package,
             tenant_id=tenant_id,
@@ -249,15 +258,7 @@ class AdaptationExecutor:
             version_id=version_id,
             approval_store=self._approval_store,
         )
-        if operation_id is not None:
-            existing = self._mutation_store.get_activation(operation_id)
-            already_committed = existing is not None and existing.state == ActivationOperationState.COMMITTED
-        else:
-            already_committed = False
-        if not already_committed and record.status not in {
-            ProfileVersionStatus.SHADOW,
-            ProfileVersionStatus.CANARY,
-        }:
+        if record.status not in {ProfileVersionStatus.SHADOW, ProfileVersionStatus.CANARY}:
             raise ValueError(f"Apply requires shadow or canary status, got {record.status.value}")
         # Production-stage evidence (including canary evaluation) is mandatory even when the
         # version is applied from shadow; the status check above stays the lifecycle guard.
@@ -307,6 +308,16 @@ class AdaptationExecutor:
             artifact_type=artifact_type,
         )
         if operation_id is not None:
+            existing = self._mutation_store.get_activation(operation_id)
+            if existing is not None:
+                target_version_id = existing.target_version_id
+            else:
+                pointer = self._pointer_store.get_pointer(
+                    tenant_id=tenant_id,
+                    task_class=task_class,
+                    artifact_type=artifact_type,
+                )
+                target_version_id = pointer.previous_version_id if pointer is not None else None
             self._mutation_store.begin_activation(
                 ActivationOperation(
                     operation_id=operation_id,
@@ -314,6 +325,7 @@ class AdaptationExecutor:
                     tenant_id=tenant_id,
                     task_class=task_class,
                     artifact_type=artifact_type,
+                    target_version_id=target_version_id,
                     expected_active_version_id=expected_active_version_id,
                 )
             )
@@ -330,6 +342,52 @@ class AdaptationExecutor:
             restored_version_id=swapped.active_version_id,
             artifact_type=artifact_type,
             rolled_back_version_id=swapped.previous_version_id,
+        )
+
+    def get_activation(self, operation_id: str) -> ActivationOperation | None:
+        """Recorded activation operation, or ``None`` (callers derive replay parameters from it)."""
+        return self._mutation_store.get_activation(operation_id)
+
+    def _replay_committed_apply(
+        self,
+        operation_id: str | None,
+        *,
+        tenant_id: str,
+        task_class: str,
+        version_id: str,
+        expected_active_version_id: str | None,
+    ) -> ApplyProfileResult | None:
+        """A committed operation replays its recorded result before any promotion or evidence check."""
+        if operation_id is None:
+            return None
+        existing = self._mutation_store.get_activation(operation_id)
+        if existing is None or existing.state != ActivationOperationState.COMMITTED:
+            return None
+        self._mutation_store.begin_activation(
+            ActivationOperation(
+                operation_id=operation_id,
+                kind=ActivationOperationKind.APPLY,
+                tenant_id=tenant_id,
+                task_class=task_class,
+                artifact_type=existing.artifact_type,
+                target_version_id=version_id,
+                expected_active_version_id=expected_active_version_id,
+            )
+        )
+        swapped = self._mutation_store.commit_apply(
+            tenant_id=tenant_id,
+            task_class=task_class,
+            artifact_type=existing.artifact_type,
+            target_version_id=version_id,
+            expected_active_version_id=expected_active_version_id,
+            operation_id=operation_id,
+        )
+        return ApplyProfileResult(
+            tenant_id=tenant_id,
+            task_class=task_class,
+            applied_version_id=swapped.active_version_id,
+            artifact_type=existing.artifact_type,
+            previous_version_id=swapped.previous_version_id,
         )
 
     def reconcile_activations(self) -> list[ActivationReconciliation]:
