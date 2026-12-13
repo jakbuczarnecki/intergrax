@@ -297,9 +297,27 @@ class GraphExecutor:
     @property
     def production_mode(self) -> bool:
         """Effective posture: the router's, true only if retry engine and handoff coordinator agree."""
-        from intergrax.runtime.nexus.posture_contract import effective_posture
+        return not self.posture_gaps
 
-        return effective_posture(self._router, self._retry_engine, self._handoff)
+    @property
+    def posture_gaps(self) -> tuple[str, ...]:
+        """Roles that keep this executor from reporting production (empty when it is production).
+
+        Covers everything the executor executes with: router, retry engine, handoff, agent engine, the UAEP executor
+        the engine uses, and the context manager.
+        """
+        from intergrax.runtime.nexus.posture_contract import posture_gaps
+
+        return posture_gaps(
+            self._router,
+            {
+                "retry engine": self._retry_engine,
+                "handoff coordinator": self._handoff,
+                "agent engine": self._engine,
+                "UAEP executor": getattr(self._engine, "uaep_executor", None),
+                "context manager": self._context_manager,
+            },
+        )
 
     @property
     def execution_identity(self) -> ActiveExecutionIdentity:
