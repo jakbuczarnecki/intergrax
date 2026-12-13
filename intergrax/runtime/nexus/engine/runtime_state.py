@@ -25,10 +25,10 @@ from intergrax.runtime.nexus.engine.contracts.runtime_state_contract import Runt
 
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
+    from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
     from intergrax.runtime.observability.emitter import ObservabilityEmitter
 
 from intergrax.runtime.nexus.context.context_builder import BuiltContext  # noqa: I001
-from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.ingestion.ingestion_service import IngestionResult
 from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeRequest
 from intergrax.runtime.nexus.session.chat_session import ChatSession

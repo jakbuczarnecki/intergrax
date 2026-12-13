@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from intergrax.context.bootstrap import bootstrap_context_catalog
+from intergrax.context.bootstrap import bootstrap_context_catalog, materialize_context_plugin_registry
 from intergrax.context.orchestrator import ContextOrchestrator
 from intergrax.context.protocols import ContextEngine
 from intergrax.context.registry import ContextPluginRegistry, UnknownContextPluginError, get_context_plugin
@@ -35,7 +35,6 @@ def _resolve_context_plugin_registry_from_environment(
         except UnknownContextPluginError:
             if not spec.strict:
                 raise
-    from intergrax.context.bootstrap import materialize_context_plugin_registry
 
     return materialize_context_plugin_registry(plugin_ids)
 
