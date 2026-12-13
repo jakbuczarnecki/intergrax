@@ -162,10 +162,13 @@ class ExperimentSession:
         trace_db: Path | None = None,
         tenant_id: str = "t1",
         user_id: str = "u1",
+        workspace_id: str | None = None,
         auto_link_runs: bool = True,
     ) -> None:
         self.tenant_id = _require_non_empty_tenant_id(tenant_id)
         self.user_id = user_id
+        # Explicit workspace of the session; ``run`` refuses to admit without one.
+        self.workspace_id = workspace_id
         self.auto_link_runs = auto_link_runs
         self._experiment_store = resolve_experiment_persistence(
             experiment_store=experiment_store,
@@ -246,6 +249,8 @@ class ExperimentSession:
                 capability=capability or authoritative.capability,
             ),
         )
+        if self.workspace_id is not None:
+            task.metadata["workspace_id"] = self.workspace_id
         if authoritative.agent_id:
             task.agent_id = authoritative.agent_id
 

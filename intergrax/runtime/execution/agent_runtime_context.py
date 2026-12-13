@@ -115,6 +115,10 @@ def _enrich_tool_wiring_context(wiring_ctx: ToolWiringContext, config: "RuntimeC
     )
 
 
+class ArtifactProducerIdentityError(ValueError):
+    """Raised when an artifact would be written without an attributable producer agent."""
+
+
 @dataclass(frozen=False)
 class RuntimeContext:
     """
@@ -261,6 +265,12 @@ class RuntimeContext:
         if self.artifact_store is None:
             raise RuntimeError("ArtifactStore not configured.")
 
+        agent_id = (state.request.agent_id or "").strip()
+        if not agent_id:
+            raise ArtifactProducerIdentityError(
+                "artifact provenance requires a non-blank request.agent_id",
+            )
+
         artifact_id = uuid.uuid4().hex
 
         artifact = Artifact(
@@ -273,7 +283,7 @@ class RuntimeContext:
             created_at_utc=SystemTimeProvider.utc_now(),
             data=data,
             size_bytes=len(data),
-            producer=ArtifactProvenance(created_by_agent_id=state.request.agent_id or ""),
+            producer=ArtifactProvenance(created_by_agent_id=agent_id),
             lineage=ArtifactLineage(run_id=state.run_id),
         )
 

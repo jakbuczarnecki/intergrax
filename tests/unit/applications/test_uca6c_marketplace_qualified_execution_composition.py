@@ -4,22 +4,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Mapping, Sequence
+from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
-from pydantic import BaseModel, ConfigDict
-
 from intergrax.applications._shared.integrations.integration_configuration_provenance_reader import (
     PinningStoreExecutionIntegrationConfigurationProvenanceReader,
 )
-from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
-from intergrax.runtime.observability.memory_causal_evidence_persistence import (
-    InMemoryCausalEvidencePersistence,
-)
-from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
 from intergrax.applications._shared.uca6c_marketplace_qualified_execution_composition import (
     Uca6cMarketplaceQualifiedExecutionCompositionError,
     build_production_marketplace_configured_execution_bound_dispatch,
@@ -27,22 +21,26 @@ from intergrax.applications._shared.uca6c_marketplace_qualified_execution_compos
     build_production_marketplace_configured_execution_fulfillment,
     build_production_marketplace_qualified_capability_execution_dispatch,
 )
+from intergrax.autonomous_work.capability_acquisition_ports import (
+    StaticWorkerCapabilityProfileResolver,
+    permissive_capability_policy,
+)
+from intergrax.autonomous_work.in_memory_repository import (
+    InMemoryWorkerPrincipalBindingRepository,
+)
+from intergrax.autonomous_work.in_memory_worker_recovery_obstacle_capability_need_repository import (
+    InMemoryWorkerRecoveryObstacleCapabilityNeedRepository,
+)
 from intergrax.autonomous_work.worker_capability_fulfillment_coordinator import (
     WorkerCapabilityFulfillmentCoordinator,
-)
-from intergrax.contracts.autonomous_work.worker_capability_fulfillment import (
-    WorkerCapabilityFulfillmentDisposition,
-    WorkerCapabilityFulfillmentRequest,
 )
 from intergrax.autonomous_work.worker_configured_capability_fulfillment_service import (
     WorkerConfiguredCapabilityFulfillmentService,
 )
-from intergrax.autonomous_work.worker_qualified_capability_resume_coordinator import (
-    WorkerQualifiedCapabilityResumeCoordinator,
+from intergrax.autonomous_work.worker_recovery_governed_fulfillment_composition import (
+    build_worker_recovery_governed_fulfillment_wiring,
 )
-from intergrax.capability_qualification.qualified_capability_binding_service import (
-    QualifiedCapabilityBindingService,
-)
+from intergrax.contracts.agent_runtime_governance import CapabilityGrant
 from intergrax.contracts.autonomous_work.capability_acquisition import (
     CapabilityAcquisitionDisposition,
     CapabilityAcquisitionReasonCode,
@@ -53,25 +51,18 @@ from intergrax.contracts.autonomous_work.capability_acquisition import (
     WorkerCapabilityCandidateKind,
     derive_worker_capability_candidate_id,
 )
-from intergrax.contracts.capability_catalog import CapabilityKind, CapabilitySourceKind
-from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.autonomous_work.ids import mint_worker_instance_id
 from intergrax.contracts.autonomous_work.profile_reference import initial_profile_version
+from intergrax.contracts.autonomous_work.worker_capability_fulfillment import (
+    WorkerCapabilityFulfillmentDisposition,
+    WorkerCapabilityFulfillmentRequest,
+)
 from intergrax.contracts.autonomous_work.worker_capability_recovery import (
     WorkerCapabilityRecoveryOutcome,
     WorkerCapabilityRecoveryPhase,
-    WorkerCapabilityRecoveryProvenance,
 )
-from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
-    WorkerQualifiedCapabilityResumeRequest,
-)
-from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-    derive_qualified_capability_binding_operation_id,
-)
-from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
-    derive_qualified_capability_execution_request_id,
-    derive_worker_capability_resume_operation_id,
-)
+from intergrax.contracts.capability_catalog import CapabilityKind, CapabilitySourceKind
+from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationRisk
 from intergrax.contracts.execution.bound_capability_execution_dispatch import (
     BoundCapabilityExecutionDispatchRequest,
@@ -88,14 +79,6 @@ from intergrax.contracts.execution_identity import (
     mint_execution_id,
     reset_active_execution_identity,
 )
-from intergrax.contracts.admitted_root_governance_identity import (
-    AdmittedRootGovernanceIdentity,
-)
-from intergrax.runtime.governance.active_execution_governance_identity import (
-    ActiveExecutionGovernanceIdentity,
-    bind_active_execution_governance_identity,
-    reset_active_execution_governance_identity,
-)
 from intergrax.contracts.execution_integration_configuration_provenance import (
     ExecutionIntegrationConfigurationProvenanceMode,
 )
@@ -111,6 +94,9 @@ from intergrax.contracts.tools.qualified_tool_invocation import (
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.contracts.execution_integration_configuration import (
+    ExecutionIntegrationConfigurationAdoption,
+)
 from intergrax.integrations.contracts.existing_capability_configuration import (
     ConfiguredCapabilityBinding,
     ExistingCapabilityConfigurationRealizationResult,
@@ -119,26 +105,31 @@ from intergrax.integrations.contracts.existing_capability_configuration_opportun
     ConfigurationOpportunityRef,
     ExistingCapabilityConfigurationOpportunity,
 )
-from intergrax.integrations.contracts.execution_integration_configuration import (
-    ExecutionIntegrationConfigurationAdoption,
-)
 from intergrax.integrations.execution_bound_integration_resolution import (
     ExecutionBoundIntegrationMaterializationPort,
 )
+from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.execution.execution_bound_catalog_tool_composition import (
     build_execution_bound_catalog_tool_composition,
 )
-from intergrax.runtime.execution.worker_qualified_capability_execution_adapter import (
-    WorkerQualifiedCapabilityExecutionEngineAdapter,
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
 )
 from intergrax.runtime.governance.runtime_execution_policy_admission import (
     AllowingRuntimeExecutionPolicyAdmission,
 )
 from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
+from intergrax.runtime.observability.memory_causal_evidence_persistence import (
+    InMemoryCausalEvidencePersistence,
+)
+from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.sandbox.isolation_gate import SandboxIsolationAvailability
 from intergrax.runtime.tools.scope_policy import StaticToolScopePolicy
-from intergrax.contracts.agent_runtime_governance import CapabilityGrant
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
 )
@@ -147,68 +138,48 @@ from intergrax.tools.marketplace_qualified_capability_binding_provider import (
     MarketplaceToolQualifiedCapabilityBindingProvider,
     execution_target_reference_for_marketplace_qualified_tool,
 )
-from intergrax.tools.marketplace_tool_execution_routing import (
-    build_marketplace_tool_execution_target,
-)
 from intergrax.tools.marketplace_qualified_capability_staging import (
     DocumentStoreMarketplaceQualifiedToolStageRepository,
 )
+from intergrax.tools.marketplace_tool_execution_routing import (
+    build_marketplace_tool_execution_target,
+)
+from intergrax.tools.providers.database.bundle import register_database_tools
 from intergrax.tools.providers.database.contracts import DatabaseQueryInput
 from intergrax.tools.providers.database.service import DATABASE_QUERY_TOOL_ID
-from intergrax.tools.providers.database.bundle import register_database_tools
+from intergrax.tools.qualified_marketplace_tool_activation_resolver import (
+    QualifiedMarketplaceToolActivationOutcome,
+    QualifiedMarketplaceToolActivationResult,
+)
 from intergrax.tools.qualified_marketplace_tool_execution_intent_repository import (
     DocumentStoreQualifiedMarketplaceToolExecutionIntentRepository,
 )
 from intergrax.tools.qualified_tool_invocation_resolver import DefaultQualifiedToolInvocationResolver
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.autonomous_work.worker_recovery_governed_fulfillment_composition import (
-    build_worker_recovery_governed_fulfillment_wiring,
-)
-from intergrax.autonomous_work.in_memory_repository import (
-    InMemoryWorkerPrincipalBindingRepository,
-)
-from intergrax.autonomous_work.in_memory_worker_recovery_obstacle_capability_need_repository import (
-    InMemoryWorkerRecoveryObstacleCapabilityNeedRepository,
-)
-from intergrax.autonomous_work.capability_acquisition_ports import (
-    StaticWorkerCapabilityProfileResolver,
-    permissive_capability_policy,
-)
 from tests.unit.applications.integrations.test_trace_x_p5_r2_p2_persistence import (
     InMemoryKVStore,
-)
-from tests.unit.autonomous_work.test_uca6c_r_production_resume import (
-    _READ,
-    _PRINCIPAL,
-    _WORKSPACE,
-)
-from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import (
-    build_worker_execution_admission_for_uca6c,
-)
-from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
-    _TENANT,
-    _acquisition,
-    _provenance,
-)
-from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
-    _qualification,
-)
-from intergrax.tools.qualified_marketplace_tool_activation_resolver import (
-    QualifiedMarketplaceToolActivationOutcome,
-    QualifiedMarketplaceToolActivationResult,
 )
 from tests.unit.autonomous_work.test_uca6b_worker_capability_recovery import (
     _PROFILE,
 )
+from tests.unit.autonomous_work.test_uca6c_r_production_resume import (
+    _PRINCIPAL,
+    _READ,
+    _WORKSPACE,
+)
+from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
+    _TENANT,
+    _provenance,
+)
+from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import (
+    build_worker_execution_admission_for_uca6c,
+)
 from tests.unit.tools.test_marketplace_gap02_p3_integration import (
     _HOST,
-    _marketplace_acquisition,
     _marketplace_stack,
-    _subject,
 )
 from tests.unit.tools.test_marketplace_qualified_capability_binding_provider import _release
-from unittest.mock import MagicMock
 
 pytestmark = pytest.mark.unit
 
@@ -377,8 +348,7 @@ def _governed_database_catalog_invoker(
                 CapabilityGrant(
                     agent_id=grant_agent_id,
                     tenant_id=_TENANT,
-                    allowed_capabilities=allowed_capabilities
-                    or frozenset({"database"}),
+                    allowed_capabilities=allowed_capabilities or frozenset({"database"}),
                 ),
             ),
         ),
@@ -392,9 +362,7 @@ def _governed_database_catalog_invoker(
 
 
 def _marketplace_database_deps() -> _MarketplaceDeps:
-    store, intent_repo, binding_provider, _activation, _materializer, domain_ref, handoff_id = (
-        _marketplace_stack()
-    )
+    store, intent_repo, binding_provider, _activation, _materializer, domain_ref, handoff_id = _marketplace_stack()
     stage_repo = DocumentStoreMarketplaceQualifiedToolStageRepository(store)
     return _MarketplaceDeps(
         store=store,
@@ -502,10 +470,7 @@ def _record_marketplace_intent(
     tenant: str = _TENANT,
     task_id: TaskId = _TASK_ID,
 ) -> MarketplaceToolExecutionIntent:
-    subject_ref = (
-        "qualified-capability-subject:q:"
-        f"{deps.domain_ref}:h:{deps.handoff_id}"
-    )
+    subject_ref = f"qualified-capability-subject:q:{deps.domain_ref}:h:{deps.handoff_id}"
     resume_id = "resume-p3-r1"
     binding_id = "bind-p3-r1"
     execution_request_id = "exec-req-p3-r1"
@@ -691,10 +656,7 @@ def test_production_marketplace_configured_path_pin_requirement_spine_then_io() 
 
     spine = event_store.list_positioned_for_run(_RUN_ID, tenant_id=_TENANT)
     assert len(spine) == 1
-    assert (
-        spine[0].event.event_type
-        is RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED
-    )
+    assert spine[0].event.event_type is RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED
 
 
 def test_production_marketplace_configured_path_execute_pin_spine_io_reconstruct() -> None:
@@ -780,10 +742,7 @@ def test_production_marketplace_configured_path_execute_pin_spine_io_reconstruct
         == adoption.configured_binding.configuration_fingerprint
     )
     assert reconstructed.effective.provider_id == live_provenance.effective.provider_id
-    assert (
-        reconstructed.effective.integration_category
-        == live_provenance.effective.integration_category
-    )
+    assert reconstructed.effective.integration_category == live_provenance.effective.integration_category
 
 
 def test_production_marketplace_configured_adopted_unsupported_integration_category_rejects_before_io() -> None:
@@ -846,9 +805,6 @@ def test_governance_scope_deny_zero_materialization_and_pin() -> None:
     )
     intent = _record_marketplace_intent(deps)
     execution_id = mint_execution_id()
-    from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-        QualifiedCapabilityExecutionTarget,
-    )
 
     dispatch_request = BoundCapabilityExecutionDispatchRequest(
         execution_request_id=intent.execution_request_id,
@@ -877,9 +833,7 @@ def test_governance_scope_deny_zero_materialization_and_pin() -> None:
         )
     assert materialization.count == 0
     assert integration.io_calls == 0
-    assert (
-        composition.pinning_store.read_all(tenant_id=_TENANT, execution_id=execution_id) == ()
-    )
+    assert composition.pinning_store.read_all(tenant_id=_TENANT, execution_id=execution_id) == ()
 
 
 def test_tenant_mismatch_blocks_materialization_pin_and_io() -> None:
@@ -894,9 +848,6 @@ def test_tenant_mismatch_blocks_materialization_pin_and_io() -> None:
     )
     intent = _record_marketplace_intent(deps, tenant="tenant-a")
     execution_id = mint_execution_id()
-    from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-        QualifiedCapabilityExecutionTarget,
-    )
 
     dispatch_request = BoundCapabilityExecutionDispatchRequest(
         execution_request_id=intent.execution_request_id,
@@ -948,9 +899,6 @@ def test_ordinary_non_configured_marketplace_execution_still_works() -> None:
         deps=deps,
     )
     intent = _record_marketplace_intent(deps)
-    from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-        QualifiedCapabilityExecutionTarget,
-    )
 
     dispatch_request = BoundCapabilityExecutionDispatchRequest(
         execution_request_id=intent.execution_request_id,
@@ -1088,9 +1036,6 @@ def test_configure_existing_adoption_reaches_production_handler() -> None:
     ).adoption
     assert adoption is not None
     execution_id = mint_execution_id()
-    from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-        QualifiedCapabilityExecutionTarget,
-    )
 
     dispatch_request = BoundCapabilityExecutionDispatchRequest(
         execution_request_id=intent.execution_request_id,
@@ -1129,6 +1074,7 @@ def test_governed_fulfillment_wiring_accepts_production_inner_dispatch() -> None
     dispatch, _ = build_production_marketplace_qualified_capability_execution_dispatch(
         composition=composition,
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     need_repo = InMemoryWorkerRecoveryObstacleCapabilityNeedRepository()
     principal_repo = InMemoryWorkerPrincipalBindingRepository()
@@ -1178,11 +1124,10 @@ def test_configure_existing_e2e_execution_bound_fulfillment() -> None:
         catalog_invoker=_governed_database_catalog_invoker(),
         deps=deps,
     )
-    bound_dispatch, bound_delegate = (
-        build_production_marketplace_configured_execution_bound_dispatch(
-            composition=composition,
-            runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
-        )
+    bound_dispatch, bound_delegate = build_production_marketplace_configured_execution_bound_dispatch(
+        composition=composition,
+        runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     worker = mint_worker_instance_id()
     configured_execution = build_production_marketplace_configured_execution_fulfillment(
