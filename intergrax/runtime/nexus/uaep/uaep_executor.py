@@ -129,6 +129,7 @@ from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_e
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_SESSION_ID_KEY
+from intergrax.runtime.sandbox.unconfigured_manager import UnconfiguredSandboxSessionManager
 from intergrax.runtime.task.task_contract import TaskExecutionOptions
 from intergrax.runtime.task.task_metadata_bridge import execution_options_for_request
 from intergrax.runtime.task_memory.delegation_memory import (
@@ -204,9 +205,9 @@ class UAEPExecutor:
         )
         self._governance_service = governance_service
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
-        # Strict posture never defaults the manager (no isolation backend): an unset one is refused at first use.
-        self._sandbox_manager: SandboxSessionManager | None = (
-            sandbox_manager if production_mode else (sandbox_manager or SandboxSessionManager())
+        # Strict posture never defaults the manager (no isolation backend): an unset one is a refusing stand-in.
+        self._sandbox_manager: SandboxSessionManager = sandbox_manager or (
+            UnconfiguredSandboxSessionManager() if production_mode else SandboxSessionManager()
         )
         self._sandbox_isolation_authority = sandbox_isolation_authority
         self._task_memory_store = task_memory_store
@@ -262,10 +263,6 @@ class UAEPExecutor:
 
     @property
     def sandbox_manager(self) -> SandboxSessionManager:
-        if self._sandbox_manager is None:
-            raise UAEPBlockedError(
-                "production_mode requires an explicit sandbox_manager; none was supplied",
-            )
         return self._sandbox_manager
 
     async def execute(
@@ -1260,7 +1257,7 @@ class UAEPExecutor:
         attach_sandbox_session_to_exec_ctx(
             exec_ctx,
             request,
-            sandbox_manager=self.sandbox_manager,
+            sandbox_manager=self._sandbox_manager,
             task_id=task_id,
         )
 
