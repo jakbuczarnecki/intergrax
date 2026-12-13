@@ -17,7 +17,7 @@ One answer in chat is enough. Name the rows accepted as recommended and every de
 ```text
 SFX entry package @ <merge SHA of this file>:
 Group A: accept as recommended. Group B: accept as recommended.
-OD-SFX-08: exclude REF-3. F-3: option (b).
+<ID>: <your deviation>.
 ```
 
 An agent then writes one record per decision with that text as its provenance and updates the decision register (elevated tier). A row that is not named stays open. The signatures may be given before ARCH-FREEZE closes; the gate evaluation then checks whether the freeze changed anything they rely on.
@@ -35,7 +35,7 @@ Two further entry conditions need an Operator **action**, not a signature: PF-3 
 
 ## 3. What OD-SFX-06 accepts
 
-The [independent review record](SFX_ADR_001_006_INDEPENDENT_REVIEW_RECORD.md) covers the ADR text before decision D1 (verdict `ACCEPT_WITH_MINOR_DOC_PATCH`, 0 BLOCKER, CRITICAL or HIGH; all 12 patches applied). The change that adds this package also adds to each ADR a marked section "Amendment 2026-12-13":
+The [independent review record](SFX_ADR_001_006_INDEPENDENT_REVIEW_RECORD.md) covers the ADR text before decision D1 (verdict `ACCEPT_WITH_MINOR_DOC_PATCH`, 0 BLOCKER, CRITICAL or HIGH; all 12 patches applied). The change that adds this package also adds to each ADR a marked section "Amendment 2026-12-13". Section 5 of the review record covers those amendments. The other two checks that the gap analysis (OD-SFX-06 row) asks for also hold: `check_harness_adr.py` reports no finding about ADR-SFX (it still exits 1 on findings about other ADRs), and the GAP-23 citation is in ADR-SFX-006.
 
 | ADR | Amendment |
 |---|---|
@@ -83,10 +83,11 @@ The R2 rows come from [`SFX_R2_ADR_AMENDMENTS_PROPOSED.md`](proposals/SFX_R2_ADR
 | C-SEF-01 | Register SFX as an intake consumer | Under OD-SEF-07 with OD-SFX-10 | Operator as SEF owner |
 | C-SEF-02 | Network restriction (`T-P5-004`) is optional in SEF | Make it mandatory for GATE-SEF-CONSUME | Operator as SEF owner |
 | C-SEF-03 | `CON-E-04` has no SEF task | Assign one | Operator as SEF owner |
+| C-SEF-04 | SEF-X and the READINESS kit are coupled | No decision needed from SFX: it stays on the existing scaffold tools and defines no kit templates | SEF-X and READINESS |
 | ADR-SEF-001, OD-SEF-04 | Acceptance; engineering state binding | Decide in the SEF-X programme; SFX only waits | Operator as SEF owner |
 | OD-SEF-R2 with OD-SFX-R2-01 | Delegated submission and the autonomy envelope | Decide together when SEF-X delivers its package | Operator |
 
-None of these blocks the start. They block the SEF-dependent tasks.
+None of these blocks the start. They block the SEF-dependent tasks; OD-SFX-R2-01 also blocks SFX-U21, which has no SEF gate.
 
 ## 6. Group D: later decisions, listed so that none is a surprise
 
@@ -99,6 +100,7 @@ None of these blocks the start. They block the SEF-dependent tasks.
 | OD-SFX-13 production admission owner | Agent Runtime Governance | Production admission, outside SFX |
 | OD-SFX-11 closure | After SFX-U36 | SFX-U37 |
 | OD-SFX-12 | No subject left after D1; mark closed | none |
+| OD-SFX-21, OD-SFX-R2-GOV-01 | Recorded, but without a formal signature. Optional: sign as recorded | none |
 
 ## 7. Housekeeping decisions
 

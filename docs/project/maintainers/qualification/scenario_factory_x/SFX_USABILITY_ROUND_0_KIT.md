@@ -40,8 +40,9 @@ Store only: code `P-R0-01` to `P-R0-05`, profile, years-in-role band, tool-famil
 
 > We are testing a design, not you. You will try tasks on a mock-up and say aloud what you think. The session takes up to 60 minutes.
 > With your permission we record the screen and your voice. The camera is off unless you choose to turn it on. Only the moderator and the note-taker can open the recording. It is kept at [place] and deleted on [date or event].
+> An AI tool may help us sort the written notes; it gets notes without your name or employer, never the recording.
 > Our report uses a code instead of your name and does not mention your employer. Please do not show or tell us real company data, passwords or keys. Everything on the screen is invented.
-> You can pause, stop or withdraw at any time without giving a reason. If you withdraw, we delete your recording and notes.
+> You can pause, stop or withdraw at any time without giving a reason, also after the session: contact [moderator's contact]. If you withdraw, we delete your recording and notes. Findings that are already in the report without any link to you stay there.
 > Do you agree to take part? Do you agree to the recording?
 
 Record consent before the recording starts: two answers, yes or no. Without consent to recording, continue with written notes only. Keep signed forms with the recordings, never in the repository.
@@ -53,8 +54,6 @@ Written for this kit from the canonical REF-1 scope and oracles; the original re
 > Your company receives about 60 supplier invoices on every working day by e-mail, mostly as PDF files. A clerk reads each one, types the number, supplier, date, lines, net, VAT and total into a system, and looks for the matching purchase order. If the order exists and the amounts, quantities and VAT agree, the invoice moves on.
 > Often something is wrong: the same invoice arrives twice, the VAT rate is not the right one, the order number is missing, or a quantity differs. A person must then decide what to do.
 > You want this to run automatically, except that a person still decides every unclear case. Nothing may be paid, posted or ordered automatically.
-
-Moderator only: the planted error for T1-03 is a wrong match rule shown in the summary. If the prototype plants another field, note which one. Do not tell the participant that an error exists.
 
 ## 5. Session plan (60 minutes)
 
@@ -90,6 +89,14 @@ Read the instruction aloud exactly as written. The full success criteria are in 
 | T1-11 | ENG | 15 | "Using your IDE, get this scenario to a validated blueprint." | Chooses the right step sequence and explains the result |
 | T1-12 | ENG | 10 | "Your session was interrupted. Continue in the Studio (or the IDE) where you left off." | Finds the resume path and the right step (SCR-14) |
 | T1-13 | ENG | 10 | "Make an invalid change to the spec in the file and find the same error in the Studio." | Matches the same error in both places |
+
+**Moderator only.** T1-03 relies on one planted wrong field, for example a wrong match rule. Find it in the prototype before the round and note it; if there is none, T1-03 is `NOT_ATTEMPTED`. Do not tell the participant that an error exists.
+
+**State between participants.** T1-08 needs an approved request, but T1-07 belongs to another participant. Before T1-08 the moderator switches the prototype to the approved state and says: "Assume the approval was given."
+
+**IDE tasks.** A static prototype may not show an IDE. If it has no screen sequence for T1-11 or T1-13, the task is `NOT_ATTEMPTED` and UM-02 has no value. Report that; it is an expected limit of round 0.
+
+The minutes include reading the instruction and the two questions after the task. The participant reads the REF-1 card during the background part.
 
 Allowed prompts: "What are you thinking?", "What do you expect to happen?", "What are you looking for?" Do not explain the interface. Assistance: A0 none, A1 neutral prompt, A2 hint, A3 rescue. A3 makes the task a failure.
 
@@ -128,4 +135,4 @@ Create the report only after real sessions, from the templates in the protocol, 
 - findings `UXF-R0-nn` with severity, screen, participants affected and recommendation;
 - the list of critical concept defects, or the statement that none was observed.
 
-SFX-U38 is accepted when the proxy baseline and the critical concept defects are recorded. The round decides no target (OD-SFX-07), no gate and no qualification. With fewer than five participants, report the number and leave the acceptance to the SFX owner.
+SFX-U38 is accepted when the proxy baseline and the critical concept defects are recorded. The round decides no target (OD-SFX-07), no gate and no qualification. With fewer than five participants it is not accepted: report the number and continue recruiting.

@@ -13,6 +13,8 @@ No execution mandate for SCENARIO-FACTORY-X exists. The Execution Environment no
 
 This record is therefore documentary. It fixes in advance what the start order covers, so that one sentence from the Operator is enough. It is not a permission, and no agent may cite it as one. It adds no artifact that the delivery path checks.
 
+The session under this record prepares evidence. Closure itself is signed by the Operator (OD-SFX-11).
+
 ## 2. Conditions (all required)
 
 | # | Condition | Evidence |
@@ -28,7 +30,8 @@ A missing or unclear record counts as "not met". State on 2026-12-13: conditions
 
 ## 3. Scope once in force
 
-- Tasks SFS-W1-01 to SFS-W6-01 of the delivery specification, in the order its dependencies allow, with their acceptance criteria and evidence.
+- Task SFS-W0-08 first: confirm from the INTELLIGENCE-X closure order that the opened gate covers SFX consumption, and record it.
+- Then tasks SFS-W1-01 to SFS-W6-01 of the delivery specification, in the order its dependencies allow, with their acceptance criteria and evidence. For SFS-W6-01 the scope is the closure evidence, not the closure decision.
 - Task SFS-W2-01 only observes and records the state of GATE-SEF-CONSUME; the work behind that gate belongs to SEF-X.
 - SEF-dependent tasks wait for GATE-SEF-CONSUME. The rest of the graph does not.
 - Delivery through the ordinary path of the core rules: own branch, proportionate tests, pull request, governed merge.
@@ -44,20 +47,22 @@ A missing or unclear record counts as "not met". State on 2026-12-13: conditions
 
 ## 5. Start instruction
 
-Precondition check for the Operator: both gate records are on `development`. Then open a new session on `development` and send:
+Precondition check for the Operator: both gate records and the delivery specification are on `development`. Then open a new session on `development` and send:
 
 ```text
 START SCENARIO-FACTORY-X.
 Specification: docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md
 Confirm GATE-SFX-ENTRY and GATE-INTELLIGENCE-CONSUME from their records on development.
-If either is not recorded as reached, stop and report. Otherwise deliver SFS-W1-01 onward.
+If either is not recorded as reached, stop and report.
+Otherwise record SFS-W0-08 and deliver SFS-W1-01 onward.
 ```
 
 The session then, in this order:
 
-1. Reads the two gate records and stops with `ESCALATION: missing-access` if one is absent.
-2. Opens one durable goal from the specification and starts with SFS-W1-01, the only task of the start set whose other dependencies are already met.
-3. Leaves each task that needs an open Operator decision or GATE-SEF-CONSUME waiting, and continues with the tasks that do not.
+1. Reads the two gate records and the specification on `development`, and stops with `ESCALATION: missing-access` if one is absent.
+2. Opens one durable goal from the specification and completes SFS-W0-08.
+3. Starts SFS-W1-01, the only implementation task that can start first.
+4. Leaves each task that needs an open Operator decision or GATE-SEF-CONSUME waiting, and continues with the tasks that do not.
 
 For the usability round alone, at any time:
 

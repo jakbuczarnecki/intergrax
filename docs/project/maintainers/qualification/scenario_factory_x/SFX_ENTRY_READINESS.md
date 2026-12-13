@@ -13,7 +13,7 @@ This record observes state. It opens no gate and claims no PASS. The [progress r
 | Condition | State | What is prepared | What is missing | Who |
 |---|---|---|---|---|
 | ARCH-FREEZE CLOSED | NOT MET | none possible in SFX | Formal closure. `FREEZE_CERTIFICATION_SHA` is still `TBD` in the [freeze ladder](../ARCH_FREEZE_SHA_LADDER.md) | ARCH-FREEZE, Operator |
-| ADR-SFX-001..006 Accepted (OD-SFX-06) | NOT MET, ready to sign | D1 and R2 amendments written; open questions answered | Signature | Operator |
+| ADR-SFX-001..006 Accepted (OD-SFX-06) | NOT MET | D1 and R2 amendments written and independently reviewed ([review record](SFX_ADR_001_006_INDEPENDENT_REVIEW_RECORD.md), section 5); open questions answered | Signature | Operator |
 | OD-SFX-05, OD-SFX-09, OD-SFX-14 | NOT MET, ready to sign | [Decision package](SFX_ENTRY_DECISION_PACKAGE.md) section 2 | Signatures | Operator |
 | Inventory re-pinned at `FREEZE_CERTIFICATION_SHA` | NOT MET | Drift measured (section 5) | The SHA does not exist yet | SFX, after the certification SHA |
 | GEN set sealed | Digest recorded | [Seal record](SFX_GEN_SET_SEAL.md) | See PF-4 | Operator |
@@ -36,6 +36,7 @@ Not entry conditions: `PRE_IMPLEMENTATION_READY_SHA` (unset; proposal in the dec
 | INTELLIGENCE-X (GATE-INTELLIGENCE-CONSUME) | Yes, SFX-U01..U37 | | | |
 | SEF-X (GATE-SEF-CONSUME) | | SFX-U13, U19, U22, U23, U25, U29, U30, U31, U32, U35, U36 | Yes, through SFX-U36 | |
 | SEF-X delegated submission (OD-SEF-R2) | | SFX-U22, U23, U25 | Yes, through SFX-U36 | |
+| Autonomy envelope (OD-SFX-R2-01, decided with the SEF-X package) | | SFX-U21, U22, U23, U25 | Yes, through SFX-U36 | |
 | ENTERPRISE CAMPAIGN / ECAP | | Re-bind after every post-freeze wave (exit of the wave, not its start) | C-ECAP-01 (OD-ECAP-16) for SFX-U36 | |
 | ADAPTIVE HARNESS | | | | Yes, later consumption |
 | SCENARIO-READINESS-X | | | | Yes, kit templates; the C-RDY-01 non-overlap rule applies to SFX-U30 |
@@ -47,7 +48,7 @@ GATE-SEF-CONSUME is not met: ADR-SEF-001 is `Proposed`, and OD-SEF-04 and OD-SFX
 
 The existing [walkthrough record](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md) is a simulated dry run by an agent. It does not settle PF-3. An agent may prepare the session and write down what the Operator dictates; it may not answer the questions.
 
-**Before:** the skills are marked for manual start only, so type the command yourself. The original REF-1 text ("R0 section 12") is cited by the dry run but is not in the repository; use the REF-1 card in the [round 0 kit](SFX_USABILITY_ROUND_0_KIT.md), section 4, or your own copy of the original, and record which one was used. Use synthetic data only.
+**Before:** the skills are marked for manual start only, so type the command yourself. The original REF-1 text ("R0 section 12") is cited by the dry run but is not in the repository; use the REF-1 card in the [round 0 kit](SFX_USABILITY_ROUND_0_KIT.md), section 4, or your own copy of the original. PF-3 is defined on the REF-1 problem text, so if you use the card, say in the result that you accept it as that text. Use synthetic data only.
 
 1. Start a new session in the repository and type `/sfx-session`. Use the slug `ref1_invoice_automation_op`.
 2. Paste the REF-1 text. Answer the discovery questions yourself.
@@ -62,8 +63,8 @@ The existing [walkthrough record](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md) is a simula
 
 | Field | Value |
 |---|---|
-| Date, client and version, repository SHA | NOT_RUN |
-| REF-1 text used | NOT_RUN |
+| Operator (name), date, client and version, repository SHA | NOT_RUN |
+| REF-1 text used; if the card, accepted as the REF-1 problem text | NOT_RUN |
 | Steps 1 to 8, each OK, PROBLEM or NOT DONE | NOT_RUN |
 | Findings | NOT_RUN |
 | Operator verdict: accepted, accepted with findings, or rejected | NOT_RUN |
@@ -72,12 +73,12 @@ Planned time: about one hour. The MCP mode cannot be tried, because it does not 
 
 ## 4. PF-4: custody of the GEN set
 
-**Finding on 2026-12-13.** The seal record gives the location `D:\Projekty\_wt\_scratch\sfx-gen-set\`. A directory listing showed `_scratch` but no `sfx-gen-set` in it. No file was opened, no digest was computed and no search was made elsewhere, because agents must not go looking for the content. It is unknown whether the set was moved to a safe place or lost. Until the Operator confirms it, the integrity of the set is **unconfirmed**.
+**Finding on 2026-12-13.** The folder named in the [seal record](SFX_GEN_SET_SEAL.md) does not exist: a listing of its parent folder does not show it. No file was opened, no digest was computed and no search was made elsewhere, because agents must not go looking for the content. It is unknown whether the set was moved to a safe place or lost. Until the Operator confirms it, the integrity of the set is **unconfirmed**.
 
 Steps for the Operator or an entitled person who takes no part in SFX design or implementation:
 
 1. Locate `GEN_SET.json` without sharing its content or its path with an SFX session.
-2. Compute the digest. The command shows no content:
+2. Compute the digest in your own terminal, outside any agent session, so that no agent sees the path. The command shows no content:
 
    ```powershell
    certutil -hashfile "<path>\GEN_SET.json" SHA256
@@ -86,7 +87,7 @@ Steps for the Operator or an entitled person who takes no part in SFX design or 
    Expected: `8b6ff8ebbc1a1eb839ffe80b502a6ad7896d38214836077803934ac37d3e6e0d`, size 21,892 bytes.
 3. Move `GEN_SET.json` and `GEN_SET.md` to a place that no agent session can read: a different Windows account, an encrypted container or offline media. Delete other copies. A folder under the same account is not restricted, because agent sessions run under it.
 4. Repeat step 2 after the move.
-5. Update the [seal record](SFX_GEN_SET_SEAL.md): date, custodian, kind of location (not the path), digest result, and whether anyone in an SFX role may have read the file.
+5. Update the [seal record](SFX_GEN_SET_SEAL.md): date, custodian, location, digest result, and whether anyone in an SFX role may have read the file. The seal record requires "the new location recorded". Recommended: record the kind of location and the custodian, let the custodian keep the exact path outside the repository, and state in the same update that this satisfies the requirement.
 
 A matching digest proves integrity, not restricted access. If the file is lost, the digest differs or the content was exposed, the Operator decides whether a new independent author writes a new set. The set is used at SFX-U32, but PF-4 is an entry condition, so this blocks the start.
 
@@ -106,8 +107,8 @@ Moved anchors are in CAP-01, 02, 03, 06, 08, 10, 11, 13, 14, 15 (two), 18, 19 (t
 **Limits.** This is not the re-pin. It shows that the referenced objects exist; it does not check behaviour, contracts or reuse classes. The re-pin must look closely at:
 
 - CAP-08, 15, 30 and 31, classed `REQUALIFICATION_REQUIRED`;
-- CAP-15, whose two anchors moved furthest (13 to 89, 34 to 229), and CAP-24 `task_queue.py` (81 to 199);
-- CAP-25 (`sync_agent_env.py`, `EXTEND_CONTRACT`), which decision D1 takes out of SFX scope.
+- the anchors that moved more than 100 lines: CAP-25 `sync_agent_env.py` (260 to 627), CAP-15 `artifact_ref.py` (34 to 229) and CAP-24 `task_queue.py` (81 to 199);
+- CAP-25 also because decision D1 takes it out of SFX scope (`EXTEND_CONTRACT` no longer applies).
 
 ## 6. SFX-U38
 
@@ -126,6 +127,7 @@ Feasible now: the roadmap gives it no gate, no product input and no Operator dec
 | 7 | Re-pin the inventory at that SHA | SFX session | after the SHA of row 6 exists |
 | 8 | Evaluate and record GATE-SFX-ENTRY | Gate authority | after 2, 3, 4, 6, 7 |
 | 9 | INTELLIGENCE-X W9 closure opens GATE-INTELLIGENCE-CONSUME | INTELLIGENCE-X, Operator | external |
-| 10 | Send the [start instruction](SFX_CONDITIONAL_EXECUTION_MANDATE.md) | Operator | after 1, 8 and 9 |
+| 10 | Confirm that the opened gate covers SFX consumption and record it (SFS-W0-08) | SFX session, as the first step of the start | after 9 |
+| 11 | Send the [start instruction](SFX_CONDITIONAL_EXECUTION_MANDATE.md) | Operator | after 1, 8 and 9; row 10 runs inside that session |
 
-No further preparation campaign is planned between rows 8 to 10 and the first implementation task.
+No further preparation campaign is planned between these rows and the first implementation task.
