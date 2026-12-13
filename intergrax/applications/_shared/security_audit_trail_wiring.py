@@ -38,12 +38,21 @@ def resolve_security_audit_trail_wiring(
     env: ApplicationEnvironmentProfile,
     *,
     evidence_persistence: EvidencePersistencePort | None = None,
+    tenant_id: str | None = None,
 ) -> SecurityAuditTrailWiring:
     """Persist append-only security audit events through the canonical evidence plane.
 
     On a product host with ``immutable_audit_trail_enabled`` the evidence persistence port
     is mandatory and at least two regions must be configured; a missing sink or malformed
     region list raises :class:`SecurityConfigurationError` (no in-memory fallback).
+
+    "Regions" are in-process bookkeeping over ONE primary evidence-plane trail (see
+    ``MultiRegionSecurityAuditTrail``): nothing is replicated to another store, so this is not
+    multi-region durability. Durability is that of the single evidence store.
+
+    Restart: every start appends two bootstrap entries. The per-tenant hash chain head is read back
+    from the stored stream before each append, so the chain continues across restarts. Bootstrap
+    entries are written under ``tenant_id`` (the host tenant), falling back to ``env.profile_id``.
     """
     security = env.security_profile
     if env.application_profile is not ApplicationProfile.PRODUCT:
@@ -66,8 +75,9 @@ def resolve_security_audit_trail_wiring(
 
     durable = EvidencePlaneSecurityAuditTrail(evidence_persistence)
     trail = MultiRegionSecurityAuditTrail(regions=regions, primary=durable)
+    bootstrap_tenant = (tenant_id or "").strip() or env.profile_id
     trail.append(
-        tenant_id=env.profile_id,
+        tenant_id=bootstrap_tenant,
         action="audit_trail.bootstrap",
         actor_id="harness.bootstrap",
         resource="security.audit_trail",
@@ -75,7 +85,7 @@ def resolve_security_audit_trail_wiring(
     )
     trail.seal_prefix()
     trail.append(
-        tenant_id=env.profile_id,
+        tenant_id=bootstrap_tenant,
         action="audit_trail.ready",
         actor_id="harness.bootstrap",
         resource="security.audit_trail",
