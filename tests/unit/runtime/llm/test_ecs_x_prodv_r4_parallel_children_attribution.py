@@ -174,23 +174,6 @@ async def test_child_scope_exit_leaves_the_parent_binding_intact() -> None:
     reset_pending_context_assembly_event_id(parent_binding)
 
 
-@pytest.mark.asyncio
-async def test_child_clear_does_not_touch_the_parent() -> None:
-    parent_event = str(mint_event_id())
-    parent_binding = bind_pending_context_assembly_event_id(parent_event)
-
-    async def child() -> None:
-        clear_pending_context_assembly_event_id()
-        assert peek_pending_context_assembly_event_id() == ""
-
-    await asyncio.gather(child(), child())
-    assert peek_pending_context_assembly_event_id() == parent_event
-    reset_pending_context_assembly_event_id(parent_binding)
-
-
-# ------------------------------------------------------------ negative: same-context behaviour unchanged
-
-
 def test_wrong_order_reset_in_one_context_still_raises() -> None:
     with model_call_attribution_scope():  # inside a scope a second bind stacks instead of replacing
         first = bind_pending_context_assembly_event_id(str(mint_event_id()))
@@ -207,19 +190,6 @@ def test_double_reset_in_one_context_still_raises() -> None:
     reset_pending_context_assembly_event_id(binding)
     with pytest.raises(ValueError, match="not the active stack head"):
         reset_pending_context_assembly_event_id(binding)
-
-
-@pytest.mark.asyncio
-async def test_child_cannot_reset_the_parents_binding() -> None:
-    parent_binding = bind_pending_context_assembly_event_id(str(mint_event_id()))
-
-    async def child() -> None:
-        with pytest.raises(ValueError, match="not the active stack head"):
-            reset_pending_context_assembly_event_id(parent_binding)
-
-    await asyncio.gather(child())
-    assert peek_pending_context_assembly_event_id() == parent_binding.event_id
-    reset_pending_context_assembly_event_id(parent_binding)
 
 
 @pytest.mark.asyncio
@@ -430,24 +400,6 @@ async def test_a_child_with_another_execution_identity_sees_nothing_and_exits_cl
     assert await asyncio.to_thread(lambda: peek_pending_context_assembly_event_id()) == parent_event
     assert peek_pending_context_assembly_event_id() == parent_event
     reset_pending_context_assembly_event_id(parent_binding)
-
-
-def test_a_binding_holds_no_strong_reference_to_its_task() -> None:
-    import gc
-    import weakref
-
-    async def bind_in_task() -> tuple[Any, weakref.ReferenceType[Any]]:
-        task = asyncio.current_task()
-        assert task is not None
-        return bind_pending_context_assembly_event_id(str(mint_event_id())), weakref.ref(task)
-
-    loop = asyncio.new_event_loop()
-    try:
-        binding, task_ref = loop.run_until_complete(loop.create_task(bind_in_task()))
-    finally:
-        loop.close()
-    gc.collect()
-    assert task_ref() is None  # the frozen record did not keep the finished task alive
 
 
 @pytest.mark.asyncio

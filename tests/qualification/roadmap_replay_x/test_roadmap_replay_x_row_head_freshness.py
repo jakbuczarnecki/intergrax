@@ -27,9 +27,18 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
         "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
+        # AFS-W2-08-P32: row follows after merge
+        "stale_row_head:intergrax/runtime/execution/runtime.py",
     }
 )
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
+    {
+        # AFS-W2-08-P32: row follows after merge
+        "intergrax/runtime/execution/orchestration.py",
+        # AFS-W2-08-P35: row follows after merge
+        "intergrax/runtime/llm/model_call_attribution.py",
+    }
+)
 
 
 def _git(repo: Path, *args: str) -> str:

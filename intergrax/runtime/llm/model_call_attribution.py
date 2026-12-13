@@ -5,9 +5,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import threading
-import weakref
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
@@ -48,7 +45,6 @@ class PendingContextAssemblyBinding:
     event_id: str
     execution_id: ExecutionId
     token: Token[str]
-    owner: object = None
 
 
 _pending_context_assembly_bind_stack: ContextVar[tuple[PendingContextAssemblyBinding, ...]] = ContextVar(
@@ -81,44 +77,6 @@ def clear_pending_model_input_messages_hash() -> None:
     _pending_model_input_hash.set("")
 
 
-def _current_binding_owner() -> tuple[weakref.ReferenceType[threading.Thread], weakref.ReferenceType[object] | None]:
-    """Non-owning identity of the running Context: its thread and asyncio task (ECS-X-PRODV-R4)."""
-    try:
-        task: object | None = asyncio.current_task()
-    except RuntimeError:
-        task = None
-    return (weakref.ref(threading.current_thread()), None if task is None else weakref.ref(task))
-
-
-def _owns_binding(binding: PendingContextAssemblyBinding) -> bool:
-    """May this Context reset ``binding.token``? Only where the token was created (same thread and task object)."""
-    owner = binding.owner
-    if not isinstance(owner, tuple):
-        return False
-    thread_ref, task_ref = owner
-    if thread_ref() is not threading.current_thread():
-        return False
-    try:
-        current_task: object | None = asyncio.current_task()
-    except RuntimeError:
-        current_task = None
-    if task_ref is None:
-        return current_task is None
-    return current_task is not None and task_ref() is current_task
-
-
-def _binding_visible(binding: PendingContextAssemblyBinding) -> bool:
-    """Is the binding's pending event id this Context's to see? Same execution identity, or created here."""
-    if _owns_binding(binding):
-        return True
-    active = peek_active_execution_id()
-    return active is not None and binding.execution_id == active
-
-
-def _sync_event_var_to_stack(stack: tuple[PendingContextAssemblyBinding, ...]) -> None:
-    _pending_context_assembly_event_id.set(stack[-1].event_id if stack else "")
-
-
 def _discard_stale_pending_context_bindings_for_execution(execution_id: ExecutionId) -> None:
     while True:
         stack = _pending_context_assembly_bind_stack.get()
@@ -129,34 +87,30 @@ def _discard_stale_pending_context_bindings_for_execution(execution_id: Executio
         _pop_context_assembly_bind_stack_to_depth(len(stack) - 1)
 
 
+def _restore_pending_context_assembly_event_id(binding: PendingContextAssemblyBinding) -> None:
+    """Restore the pending id the binding replaced, in the current Context.
+
+    ``ContextVar.reset(token)`` is valid only in the Context that created the token. A child asyncio task (a parallel
+    graph node) inherits a copy of its parent's binding stack, so it may pop a binding made by the parent; restoring
+    the replaced value with ``set`` gives the same result in the current Context and leaves the parent's Context
+    untouched.
+    """
+    previous = binding.token.old_value
+    _pending_context_assembly_event_id.set("" if previous is Token.MISSING else previous)
+
+
 def _pop_context_assembly_bind_stack_to_depth(depth: int) -> None:
     stack = _pending_context_assembly_bind_stack.get()
     while len(stack) > depth:
         binding = stack[-1]
         stack = stack[:-1]
-        if _owns_binding(binding):
-            _pending_context_assembly_event_id.reset(binding.token)
-        else:
-            # Inherited from another Context (task or thread copy): its Token cannot be reset here. Discard it
-            # in this Context only; the creating Context keeps its own binding untouched.
-            _sync_event_var_to_stack(stack)
+        _restore_pending_context_assembly_event_id(binding)
         _pending_context_assembly_bind_stack.set(stack)
-
-
-def _drop_invisible_inherited_bindings() -> None:
-    """Drop inherited bindings of another execution (parent, sibling) without touching foreign tokens."""
-    stack = _pending_context_assembly_bind_stack.get()
-    kept = tuple(binding for binding in stack if _binding_visible(binding))
-    if len(kept) == len(stack):
-        return
-    _pending_context_assembly_bind_stack.set(kept)
-    _sync_event_var_to_stack(kept)
 
 
 def bind_pending_context_assembly_event_id(event_id: EventId | str) -> PendingContextAssemblyBinding:
     resolved = str(validate_event_id(event_id))
     origin_execution_id = require_active_execution_id()
-    _drop_invisible_inherited_bindings()
     if _model_call_attribution_scope_depth.get() == 0 and _pending_context_assembly_bind_stack.get():
         _pop_context_assembly_bind_stack_to_depth(0)
     token = _pending_context_assembly_event_id.set(resolved)
@@ -164,7 +118,6 @@ def bind_pending_context_assembly_event_id(event_id: EventId | str) -> PendingCo
         event_id=resolved,
         execution_id=origin_execution_id,
         token=token,
-        owner=_current_binding_owner(),
     )
     _pending_context_assembly_bind_stack.set(_pending_context_assembly_bind_stack.get() + (binding,))
     return binding
@@ -172,20 +125,18 @@ def bind_pending_context_assembly_event_id(event_id: EventId | str) -> PendingCo
 
 def reset_pending_context_assembly_event_id(binding: PendingContextAssemblyBinding) -> None:
     stack = _pending_context_assembly_bind_stack.get()
-    if not stack or stack[-1] is not binding or not _owns_binding(binding):
+    if not stack or stack[-1] is not binding:
         raise ValueError("pending context assembly binding is not the active stack head")
-    _pending_context_assembly_event_id.reset(binding.token)
+    _restore_pending_context_assembly_event_id(binding)
     _pending_context_assembly_bind_stack.set(stack[:-1])
 
 
 def peek_pending_context_assembly_event_id() -> str:
     stack = _pending_context_assembly_bind_stack.get()
-    if stack:
-        head = stack[-1]
-        if not _binding_visible(head):
-            # Another execution's binding (parent or sibling): never consumable as this execution's own.
-            return ""
-        return head.event_id
+    active_execution_id = peek_active_execution_id()
+    if stack and active_execution_id is not None and stack[-1].execution_id != active_execution_id:
+        # A binding of another execution (parent or sibling, inherited by a child task) is not this one's own.
+        return ""
     return _pending_context_assembly_event_id.get()
 
 

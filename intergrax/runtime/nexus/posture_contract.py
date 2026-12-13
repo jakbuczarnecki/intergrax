@@ -28,3 +28,10 @@ def require_production_collaborator(owner: str, role: str, collaborator: object)
         f"{owner} with production_mode=True refuses {role} {type(collaborator).__name__} that {shown}; "
         "build it with production_mode=True.",
     )
+
+
+def effective_posture(router: object, *followers: object) -> bool:
+    """Posture of a composite: the router's, and ``True`` only when every follower declares ``True`` as well."""
+    if getattr(router, "production_mode", False) is not True:
+        return False
+    return all(getattr(follower, "production_mode", False) is True for follower in followers)
