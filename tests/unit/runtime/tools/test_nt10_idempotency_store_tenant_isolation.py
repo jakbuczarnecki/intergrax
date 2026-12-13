@@ -101,3 +101,14 @@ def test_redis_same_key_two_tenants_get_distinct_ledger_keys_and_the_same_pair_i
     assert key_a != key_b
     assert key_a == RedisIdempotencyStore._ledger_key("tenant-a", "shared-key")  # noqa: SLF001
     assert key_a == "idempotency:tenant-a:shared-key"
+
+
+def test_redis_key_part_with_separators_keeps_the_historical_ledger_key() -> None:
+    """Existing records keyed by "...:run:...:exec:..." must stay addressable after the collision fix."""
+    assert RedisIdempotencyStore._ledger_key("a", "x:run:1:exec:2") == "idempotency:a:x:run:1:exec:2"  # noqa: SLF001
+    assert RedisIdempotencyStore._ledger_key("a", "50%:done") == "idempotency:a:50%:done"  # noqa: SLF001
+
+
+def test_redis_tenants_with_a_separator_or_the_escape_text_do_not_collide() -> None:
+    assert RedisIdempotencyStore._ledger_key("a:b", "k") != RedisIdempotencyStore._ledger_key("a%3Ab", "k")  # noqa: SLF001
+    assert RedisIdempotencyStore._ledger_key("a%", "k") != RedisIdempotencyStore._ledger_key("a%25", "k")  # noqa: SLF001

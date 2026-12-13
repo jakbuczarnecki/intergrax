@@ -320,11 +320,12 @@ class RedisIdempotencyStore(IdempotencyStore):
 
     @staticmethod
     def _ledger_key(tenant_id: str, key: str) -> str:
-        # Escape the separator (and the escape character) in each part so two (tenant, key) pairs
-        # can never build one ledger key; parts without ":" or "%" keep the historical key.
+        # Escape only the tenant part ("%" first, then ":"), so the first ":" after the prefix always ends it
+        # and the mapping stays injective. The key part is verbatim: keys with ":" or "%" (for example
+        # "...:run:...:exec:...") keep their historical Redis key. Only tenant ids containing ":" or "%" get a
+        # new key.
         tenant_part = tenant_id.replace("%", "%25").replace(":", "%3A")
-        key_part = key.replace("%", "%25").replace(":", "%3A")
-        return f"idempotency:{tenant_part}:{key_part}"
+        return f"idempotency:{tenant_part}:{key}"
 
     @staticmethod
     def _serialize_result(result: ToolExecutionResult[BaseModel]) -> str:
