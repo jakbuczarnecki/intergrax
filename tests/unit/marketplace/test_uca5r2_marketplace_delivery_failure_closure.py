@@ -7,7 +7,6 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.capability_acquisition.acquisition_service import (
     CapabilityAcquisitionService,
 )
@@ -94,9 +93,7 @@ def _discovery_query() -> CapabilityDiscoveryQuery:
     )
 
 
-def _gap_request(
-    *, operation_id: str = "op-uca5r2"
-) -> MarketplaceGapAcquisitionRequest:
+def _gap_request(*, operation_id: str = "op-uca5r2") -> MarketplaceGapAcquisitionRequest:
     return MarketplaceGapAcquisitionRequest(
         operation_id=operation_id,
         gap_id="capability-gap:need-1:canonical-corr",
@@ -107,7 +104,7 @@ def _gap_request(
             intent_summary="tool",
         ),
         discovery_query=_discovery_query(),
-        marketplace_query_context=MarketplaceQueryContext(),
+        marketplace_query_context=MarketplaceQueryContext(tenant_id="tenant-uca5r2"),
         correlation_id="corr-r2",
         causation_id="cause-r2",
     )
@@ -165,9 +162,7 @@ def _gap_service(
 
 
 class _ReserveIdentityConflictAdmission:
-    def reserve(
-        self, envelope: CapabilityHandoffEnvelope
-    ) -> CapabilityHandoffDeliveryAdmissionResult:
+    def reserve(self, envelope: CapabilityHandoffEnvelope) -> CapabilityHandoffDeliveryAdmissionResult:
         raise CapabilityHandoffIdentityConflictError(
             "same handoff_id with different envelope payload",
         )
@@ -188,9 +183,7 @@ def test_r1_identity_conflict_returns_typed_result() -> None:
 
 
 class _ReserveAdmissionErrorAdmission:
-    def reserve(
-        self, envelope: CapabilityHandoffEnvelope
-    ) -> CapabilityHandoffDeliveryAdmissionResult:
+    def reserve(self, envelope: CapabilityHandoffEnvelope) -> CapabilityHandoffDeliveryAdmissionResult:
         raise CapabilityHandoffDeliveryAdmissionError("admission store unavailable")
 
     def mark_delivered(self, handoff_id: str) -> None:
@@ -210,9 +203,7 @@ class _FailingReleaseAdmission:
     def __init__(self) -> None:
         self._inner = InMemoryCapabilityHandoffDeliveryAdmission()
 
-    def reserve(
-        self, envelope: CapabilityHandoffEnvelope
-    ) -> CapabilityHandoffDeliveryAdmissionResult:
+    def reserve(self, envelope: CapabilityHandoffEnvelope) -> CapabilityHandoffDeliveryAdmissionResult:
         return self._inner.reserve(envelope)
 
     def mark_delivered(self, handoff_id: str) -> None:
@@ -244,9 +235,7 @@ class _FailingMarkDeliveredAdmission:
     def __init__(self) -> None:
         self._inner = InMemoryCapabilityHandoffDeliveryAdmission()
 
-    def reserve(
-        self, envelope: CapabilityHandoffEnvelope
-    ) -> CapabilityHandoffDeliveryAdmissionResult:
+    def reserve(self, envelope: CapabilityHandoffEnvelope) -> CapabilityHandoffDeliveryAdmissionResult:
         return self._inner.reserve(envelope)
 
     def mark_delivered(self, handoff_id: str) -> None:
@@ -274,11 +263,7 @@ def test_r4_outcome_uncertain_never_succeeded() -> None:
     ],
 )
 def test_expected_delivery_errors_do_not_escape_port(admission) -> None:
-    consumer = (
-        _FailingConsumer()
-        if isinstance(admission, _FailingReleaseAdmission)
-        else _OkConsumer()
-    )
+    consumer = _FailingConsumer() if isinstance(admission, _FailingReleaseAdmission) else _OkConsumer()
     service = _gap_service(admission=admission, consumer=consumer)
     result = service.acquire_from_gap(_gap_request(operation_id="op-no-escape"))
     assert isinstance(result.outcome, MarketplaceGapAcquisitionOutcome)
@@ -314,7 +299,10 @@ def test_uca_e2e_delivery_admission_failure_closure() -> None:
         requested_at=_CREATED,
     )
     gap_service = _gap_service(admission=_ReserveAdmissionErrorAdmission())
-    strategy = MarketplaceGapCapabilityAcquisitionStrategy(gap_service)
+    strategy = MarketplaceGapCapabilityAcquisitionStrategy(
+        gap_service,
+        marketplace_query_context=MarketplaceQueryContext(tenant_id="tenant-uca5r2"),
+    )
     service = CapabilityAcquisitionService(
         (strategy,),
         authorization=PermitCapabilityAcquisitionAuthorizationPort(),
