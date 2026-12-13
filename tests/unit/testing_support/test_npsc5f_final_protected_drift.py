@@ -62,6 +62,15 @@ def test_final_drift_classifier_breaking_historical_reconstruction_contract() ->
     assert classify_evidence_plane_drift_path(path) is EvidencePlaneDriftClass.BREAKING
 
 
+def test_final_drift_v6_exact_reconstruction_files_qualified_compatible() -> None:
+    base = "intergrax/runtime/observability/reconstruction/"
+    for name in ("bundleless_policy_decisions.py", "policy_provenance_projection.py"):
+        assert classify_evidence_plane_drift_path(base + name) is EvidencePlaneDriftClass.QUALIFIED_COMPATIBLE
+    # Not a directory exclusion: any other reconstruction file stays BREAKING.
+    for name in ("other_projection.py", "bundleless_policy_decisions_extra.py"):
+        assert classify_evidence_plane_drift_path(base + name) is EvidencePlaneDriftClass.BREAKING
+
+
 def test_final_drift_classifier_does_not_flag_whole_runtime_sentinel() -> None:
     assert classify_evidence_plane_drift_path("intergrax/runtime/coordinator.py") is EvidencePlaneDriftClass.UNRELATED
 
