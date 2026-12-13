@@ -5,12 +5,16 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.capability_qualification.qualification_outcome import (
     CapabilityQualificationOutcome,
 )
 from intergrax.contracts.capability_qualification.qualified_subject import (
     QualifiedCapabilitySubjectKind,
     qualified_capability_subject_from_result,
+)
+from intergrax.contracts.tools.marketplace_gap_acquisition_strategy import (
+    MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID,
 )
 from intergrax.contracts.tools.marketplace_qualified_capability import (
     MarketplaceQualifiedToolStageIntegrityError,
@@ -25,24 +29,22 @@ from intergrax.contracts.tools.marketplace_qualified_tool_stage_context import (
     MarketplaceQualifiedToolStageContextResolverNotSupportedError,
     MarketplaceQualifiedToolStageContextResolverUnavailableError,
 )
+from intergrax.contracts.tools.marketplace_tool_execution_intent import (
+    MarketplaceToolExecutionIntent,
+    UcaMarketplaceToolExecutionProvenance,
+)
 from intergrax.contracts.tools.qualified_capability_execution_intent_preparation import (
     QualifiedCapabilityExecutionIntentPreparationOutcome,
     QualifiedCapabilityExecutionIntentPreparationRequest,
     QualifiedCapabilityExecutionIntentPreparationResult,
 )
-from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
-from intergrax.contracts.tools.marketplace_tool_execution_intent import (
-    MarketplaceToolExecutionIntent,
-    UcaMarketplaceToolExecutionProvenance,
-)
 from intergrax.contracts.tools.qualified_marketplace_tool_execution_intent import (
+    MarketplaceToolExecutionIntentRepository,
     QualifiedMarketplaceToolExecutionIntentConflictError,
     QualifiedMarketplaceToolExecutionIntentIntegrityError,
-    MarketplaceToolExecutionIntentRepository,
     QualifiedMarketplaceToolExecutionIntentUnavailableError,
     QualifiedMarketplaceToolExecutionIntentWriteOutcome,
 )
-from intergrax.marketplace.acquisition import MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID
 from intergrax.contracts.tools.qualified_marketplace_tool_operation_selection import (
     QualifiedMarketplaceToolOperationSelectionOutcome,
     QualifiedMarketplaceToolOperationSelector,
@@ -85,9 +87,7 @@ class MarketplaceQualifiedToolExecutionIntentPreparation:
         self._intent_repository = intent_repository
         self._stage_repository = stage_repository
         self._context_resolver = context_resolver
-        self._operation_selector = (
-            operation_selector or DefaultQualifiedMarketplaceToolOperationSelector()
-        )
+        self._operation_selector = operation_selector or DefaultQualifiedMarketplaceToolOperationSelector()
 
     def prepare(
         self,
@@ -174,10 +174,7 @@ class MarketplaceQualifiedToolExecutionIntentPreparation:
             qualified_subject_reference=subject.qualified_subject_reference,
             handoff_id=ctx.handoff_id,
         )
-        if (
-            selection.outcome
-            is not QualifiedMarketplaceToolOperationSelectionOutcome.SELECTED
-        ):
+        if selection.outcome is not QualifiedMarketplaceToolOperationSelectionOutcome.SELECTED:
             return QualifiedCapabilityExecutionIntentPreparationResult(
                 outcome=QualifiedCapabilityExecutionIntentPreparationOutcome.INVALID_OPERATION,
                 reason_detail=selection.reason_detail or "invalid operation",
