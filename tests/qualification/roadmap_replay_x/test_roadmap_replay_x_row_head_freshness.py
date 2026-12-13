@@ -46,6 +46,8 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/applications/_shared/development_serving_guard.py",
         "intergrax/applications/harness/app.py",
         "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
+        "intergrax/runtime/adaptive/adaptation_executor.py",
+        "intergrax/runtime/adaptive/promotion_authority.py",
     }
 )
 
