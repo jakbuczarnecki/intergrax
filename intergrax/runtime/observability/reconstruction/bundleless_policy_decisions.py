@@ -40,6 +40,9 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
         (_Point.INTERRUPT.value, "default.blocking_interrupt"),
         (_Point.INTERRUPT.value, "default.non_blocking_interrupt"),
         (_Point.INTERRUPT.value, "default.interrupt_budget"),
+        # Collaborative Work classification refusals: no operation profile, so no bundle takes part.
+        (_Point.MEANINGFUL_SIDE_EFFECT.value, "collaborative_work.operation_profile.missing"),
+        (_Point.MEANINGFUL_SIDE_EFFECT.value, "collaborative_work.operation_profile.inactive"),
     }
 )
 
