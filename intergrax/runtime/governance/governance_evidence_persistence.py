@@ -161,7 +161,9 @@ class RuntimeEventGovernanceEvidencePersistence(GovernanceEvidencePersistencePor
     def _accepted_event_is_replay(self, event: RuntimeEvent, tenant_id: str) -> bool:
         try:
             accepted = self.evidence_persistence.get_by_event_id(tenant_id=tenant_id, event_id=event.event_id)
-        except (EvidencePersistenceBoundaryError, AttributeError):
+        except (EvidencePersistenceBoundaryError, RuntimeEventPersistenceIntegrityError):
+            # A failed read-back proves nothing: the original refusal stands, never the
+            # read-back error in its place.
             return False
         return accepted is not None and _is_replay_of_accepted(accepted.event, event)
 

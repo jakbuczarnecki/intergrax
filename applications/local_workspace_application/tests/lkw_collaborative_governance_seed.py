@@ -208,7 +208,10 @@ def use_offline_embedding(monkeypatch: pytest.MonkeyPatch) -> None:
 
     Once governance admits ingest, the real ``rag.ingest_document`` handler embeds the chunks; no
     embedding server runs in a unit/integration environment. Only the provider call is replaced:
-    selection, batching, normalization, the vector store and every assertion stay real.
+    selection, batching, normalization, the vector store and every assertion stay real, except
+    that the provider's retry handling is skipped too (the patched method is the retry wrapper)
+    and the vectors are a hash of the text: they carry no semantic meaning, so nothing here
+    proves retrieval quality.
     """
     import hashlib
 

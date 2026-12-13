@@ -60,6 +60,7 @@ from local_workspace_application.model_runtime_proof.stages import (
     validate_tool_call,
 )
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    LKW_PROOF_INGEST_OPERATION,
     use_lkw_ingest_governance_seed,
     use_offline_embedding,
 )
@@ -421,6 +422,8 @@ def test_strict_ingest_without_provisioned_governance_is_refused(
 ) -> None:
     """Same composition as the orchestration node but nothing provisioned: ingest stays refused."""
     _use_proof_strict_composition(monkeypatch)
+    # An embedding provider is available, so a refusal below cannot be a missing provider.
+    use_offline_embedding(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
     config = ModelRuntimeProofConfig(
@@ -437,7 +440,44 @@ def test_strict_ingest_without_provisioned_governance_is_refused(
     )
     import asyncio
 
+    from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+
+    seen_operations: list[object] = []
+    original_get_operation = ManagedWorkspaceRepository.get_operation
+
+    def _recording_get_operation(self, *, tenant_id: str, operation_id: str):
+        operation = original_get_operation(self, tenant_id=tenant_id, operation_id=operation_id)
+        if operation is not None:
+            seen_operations.append(operation)
+        return operation
+
+    monkeypatch.setattr(ManagedWorkspaceRepository, "get_operation", _recording_get_operation)
+
+    from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
+    from intergrax.contracts.runtime_policy import PolicyAction
+
+    from local_workspace_application.workspaces.models import WorkspaceOperationStatus
+
+    gate_results: list[object] = []
+    original_evaluate = CollaborativeWorkEnforcementGate.evaluate
+
+    def _recording_evaluate(self, request):
+        outcome = original_evaluate(self, request)
+        gate_results.append(outcome)
+        return outcome
+
+    monkeypatch.setattr(CollaborativeWorkEnforcementGate, "evaluate", _recording_evaluate)
+
     result = asyncio.run(ModelRuntimeProofRunner(config).run())
+    # The refusal is the governance denial for the ingest operation, not a missing embedding
+    # provider or another indexing failure: the enforcement gate found no operation profile.
+    ingest_results = [item for item in gate_results if item.operation_id == LKW_PROOF_INGEST_OPERATION]
+    assert ingest_results
+    for item in ingest_results:
+        assert item.composition.decision.action is PolicyAction.DENY
+        assert item.composition.decision.policy_rule_id == "collaborative_work.operation_profile.missing"
+    assert seen_operations[-1].status is WorkspaceOperationStatus.FAILED
+    assert seen_operations[-1].error_code == "managed_file_indexing_failed"
     assert result.overall_status is ProofOverallStatus.FAIL
     assert result.fixture.workspace_id is None
     assert result.fixture.indexing_operations == 0
