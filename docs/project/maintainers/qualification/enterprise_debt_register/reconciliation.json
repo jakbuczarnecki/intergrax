@@ -236,18 +236,19 @@
    "P3": 468
   },
   "rows_by_disposition": {
-   "DOC_PATCH_PENDING": 178,
-   "DECISION_PENDING": 74,
+   "DOC_PATCH_PENDING": 137,
+   "DECISION_PENDING": 68,
    "REQUALIFY_PENDING": 20,
-   "ACCEPTED_AS_STATED_RECORD_REQUIRED": 199,
-   "VERIFICATION_PENDING": 36,
-   "FIX_PENDING_AFTER_PDC": 29,
-   "CURRENCY_UNVERIFIED": 161,
-   "STALE_SNAPSHOT_REVERIFY": 33,
+   "ACCEPTED_AS_STATED_RECORD_REQUIRED": 53,
+   "VERIFICATION_PENDING": 33,
+   "CLOSED_VERIFIED": 72,
+   "FIX_PENDING_AFTER_PDC": 25,
+   "EXCEPTION_ACCEPTED": 180,
+   "CURRENCY_UNVERIFIED": 157,
+   "STALE_SNAPSHOT_REVERIFY": 28,
    "DEFERRED_AS_STATED_IMPACT_CLASS_REQUIRED": 2,
-   "DEFERRED_AS_STATED": 23,
-   "TRIAGE_PENDING": 312,
-   "CLOSED_VERIFIED": 6
+   "DEFERRED_AS_STATED": 7,
+   "TRIAGE_PENDING": 291
   },
   "rows_by_next_track": {
    "DOC_PATCH": 222,
@@ -264,9 +265,10 @@
    "tbd": 482
   },
   "rows_by_lifecycle": {
-   "INGESTED": 875,
-   "TRIAGED": 192,
-   "CLOSED": 6
+   "TRIAGED": 319,
+   "INGESTED": 502,
+   "CLOSED": 72,
+   "EXCEPTION_ACCEPTED": 180
   },
   "rows_by_current_head_status": {
    "UNKNOWN": 215,
@@ -639,8 +641,24 @@
   }
  },
  "rows_by_current_head_status": {
+  "UNKNOWN": 215,
   "CHANGED": 667,
-  "UNCHANGED": 191,
-  "UNKNOWN": 215
+  "UNCHANGED": 191
+ },
+ "p10_exception_acceptance": {
+  "note": "AFS-W2-03-P10, an Operator-tier PR: rows set to lifecycle_state EXCEPTION_ACCEPTED apply only on its merge by the Operator; nothing is accepted before that.",
+  "record": "docs/project/maintainers/qualification/arch_freeze_program/eder_triage/EDER_EXCEPTION_ACCEPTANCE_RECORD_AFS_W2_03_P10.md",
+  "rows_exception_accepted": 180,
+  "rows_by_group": {
+   "G01-ROW": 6,
+   "G02-DEFERRED": 16,
+   "G08-ACCEPT-BATCH": 34,
+   "G08-ACCEPT-SINGLE-CONDITIONS": 109,
+   "G08-ACCEPT-SINGLE-NONE": 3,
+   "NAMED": 12
+  },
+  "new_row": "none: EDER-N-0005 is NOT added; tests/unit/qualification/test_ec_register_triage.py pins exactly 1073 rows and this change may not edit tests",
+  "rows_closed_by_this_change": 0,
+  "not_reconciled_here": "triage.rows_by_next_track already differed from the register before this change (pre-existing drift) and is left as it was."
  }
 }
