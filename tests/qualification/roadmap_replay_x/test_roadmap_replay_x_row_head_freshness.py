@@ -192,9 +192,10 @@ def test_real_ledger_without_the_rp4_rows_is_red_for_exactly_their_paths() -> No
 
 
 def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> None:
-    """Seeded negative on the real repository: dropping the RP5 rows brings back exactly the 12 paths they cover,
-    4 as stale row heads (an older row exists: the two EC03 paths, search_controller, root_execution_port) and 8 as
-    unrowed paths. Every other path is covered by a P46 row, so RP5 does not row it a second time."""
+    """Seeded negative on the real repository: dropping the RP5 rows brings back exactly the 5 paths they cover
+    (on top of the pending paths of other owners), 4 as stale row heads (an older row exists: the two EC03 paths,
+    search_controller, root_execution_port) and 1 as unrowed path (experiment_budget). Every other path is covered by a
+    P46 row or owned by another item, so RP5 does not row it a second time."""
     from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import (
         ECS_S2_01_RP5_PROD_DELTA_BATCHES,
         ECS_S2_01_RP5_QUALIFICATION_HEAD,
@@ -203,13 +204,17 @@ def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> No
 
     repo_root = Path(__file__).resolve().parents[3]
     rp5_paths = {path for path, _, _ in ECS_S2_01_RP5_PROD_DELTA_BATCHES}
-    assert len(ECS_S2_01_RP5_PROD_DELTA_BATCHES) == len(rp5_paths) == 12
+    assert len(ECS_S2_01_RP5_PROD_DELTA_BATCHES) == len(rp5_paths) == 5
     rows = tuple(
         r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
     )
     latest = fresh.latest_change_commits(repo_root)
-    stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
-    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    pending_stale = {v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS}
+    stale = (
+        frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
+        - pending_stale
+    )
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest)) - KNOWN_PENDING_RP4_UNROWED_PATHS
     assert stale | unrowed == rp5_paths, sorted((stale | unrowed) ^ rp5_paths)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (4, 8)
+    assert (len(stale), len(unrowed)) == (4, 1)

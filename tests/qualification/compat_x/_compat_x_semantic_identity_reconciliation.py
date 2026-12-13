@@ -63,6 +63,8 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
 # every new candidate attributed one by one in repin_pdc_x_p7_delta.json (#1788, #1792, #1789, #1793, #1794).
 # Re-measured again at 01ba0eda4 (the merged base, after #1810 and #1818 among 13 product files): counts and
 # fingerprint unchanged, no new candidate; 4 wire exclusion ids of profile_resolution/persistence.py moved by line.
+# Then at 564af5d48 (P16, P17, P49, P50, P57): counts and fingerprint unchanged; 6 wire exclusion ids of
+# uaep_executor.py moved by line (+11), 5 of them pinned in repin_pdc_x_p7_delta.json and re-keyed.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7596
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "f7985729ebd5cd45e7394f7fb46b46da0a05db27f2fa8dff6ac8c45d76a17a27"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7597

@@ -2,10 +2,11 @@
 
 - Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`
   (ECS-S2-01, contract C-GATE).
-- Fixed base: `01ba0eda4c89f77166d63f49c862324d357a9fbc` (`development` at #1820, which contains AFS-W2-08-P46 #1814,
-  P47 #1818 and #1810). The branch is `origin/ecs-s2-01-rp4` (PR 1782). First measured at `65338a36b` (#1811), then
-  `development` was merged once (merge commit `5121b7897`) and everything was re-measured at the merged base. No further
-  merge. PR 1828 (STATE-X closed-world red) is on `development` after this base: outside this record and not part of this task.
+- Fixed base: `564af5d48b920a5e3c33070bc5112042571a483f` (`development` after P53-era merges). The branch is
+  `origin/ecs-s2-01-rp4` (PR 1782). History of this record: measured first at `65338a36b`, `development` merged once at
+  `01ba0eda4` (merge `5121b7897`, P46 deduplication), then merged once more at `564af5d48` (merge commit). Everything below is
+  stated at `564af5d48`; later `development` is not chased. PR 1828 (STATE-X closed-world red) is on `development` after the
+  first base: outside this record and not part of this task.
 - Previous re-pin: `REPIN_4.md` (`d977435`). `REPIN_4.md` and earlier records are not edited. Produced by the implementer; not
   an independent verification.
 
@@ -13,38 +14,44 @@
 
 | Gate | Before (merged base, no RP5 rows) | After |
 | --- | --- | --- |
-| REPLAY-X stale row heads | 4 | 0 |
-| REPLAY-X unrowed production paths | 8 | 0 |
-| `KNOWN_PENDING_RP4_VIOLATIONS` / `KNOWN_PENDING_RP4_UNROWED_PATHS` | both non-empty on `development` | both empty, exact-equality assertions kept |
+| REPLAY-X stale row heads (RP5 rows removed from the ledger) | 9 pending (other owners) plus 4 of RP5 | the 9 pending stale heads of other owners only |
+| REPLAY-X unrowed production paths | 22 pending (other owners) plus 1 of RP5 | the 22 pending unrowed paths of other owners only |
+| `KNOWN_PENDING_RP4_VIOLATIONS` / `KNOWN_PENDING_RP4_UNROWED_PATHS` | development at `564af5d48`: 13 / 23 entries (5 of them RP5's) | 9 / 22 entries: not empty. RP5 removed exactly the 5 entries its rows cover; the rest stays with its owner and reason |
 | COMPAT-X raw candidates | 7597 measured against 7585 pinned | 7597 pinned (remainder 7596) |
 | COMPAT-X semantic surfaces / legacy projected / exclusions | 2093 / 1996 / 5504 against 2086 / 1989 / 5499 | pinned at the measured values |
 | COMPAT-X unclassified candidates | 0 | 0 |
 | COMPAT-X `defect.persisted_without_version` | 6 | 6 (see section 5) |
 | TRACE-X registry parity (r5 q04, q05; r6 q02) | red: 2 unknown lab sites | green: both sites anchored on symbol and call |
 
-## 2. REPLAY-X: 12 path-exact rows, the rest belongs to P46
+## 2. REPLAY-X: 5 path-exact rows, the rest belongs to P46 or to P53
 
 Module `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp5_prod_delta.py`, head `01ba0eda4`, wired into
 `_prod_delta_disposition.py`. Measured with the gate's own functions (`latest_change_commits`, `row_head_freshness_violations`,
-`rows_missing_for_changed_paths`). After the merge, PR 1814 (AFS-W2-08-P46, `_afs_w2_08_p46_prod_delta.py`, not edited) already
-rows most of the paths that RP5 first rowed (first version: 53 rows). A per-path measurement (is the path still green if the
-RP5 row is removed) found 51 RP5 rows covered by a P46 row whose head covers the path's latest change; those RP5 rows were
-dropped and the P46 rows are the rows of record (this includes the four nexus posture paths of #1811: `posture_contract.py`,
-`graph_executor.py`, `agent_engine.py`, `context_manager.py`). Rows that came from P46: 59 (module `_afs_w2_08_p46_prod_delta.py`).
-The row text of the dropped paths was not re-read against P46's text; the gate checks only that the head covers the change.
+`rows_missing_for_changed_paths`). The first version had 53 rows. After the merge of `01ba0eda4`, PR 1814 (AFS-W2-08-P46,
+`_afs_w2_08_p46_prod_delta.py`, not edited) already covered 51 of them with a row whose head covers the path's latest change;
+those 51 RP5 rows were dropped (including the four nexus posture paths of #1811). Rows that came from P46: 59. The text of
+the dropped paths was not re-read against P46's text; the gate checks only that the head covers the change.
+At `564af5d48` development assigns the #1810 paths (`profile_resolution/*`, `document_store_process_durability.py`, the
+cassandra and mongodb adapters, `test_lkw_publication_authority_wiring.py`) to AFS-W2-08-P53 (ARCH-FREEZE); the 7 rows RP5
+had written for them were removed so that nothing is rowed twice. Those paths are in the pending set of development again.
 
-Kept in RP5 (12):
+Kept (5 rows):
 
-| Rows | Path | Why RP5 |
-| --- | --- | --- |
-| 2 | `contracts/environment_profile/presets.py` (#1788), `runtime/execution/lab_reference_agent_runtime.py` (#1808) | EC03 accounting paths, P46 left them pending (section 6) |
-| 6 | `applications/_shared/profile_resolution/{activation_store,persistence,wiring}.py`, `integrations/contracts/document_store_process_durability.py`, `integrations/providers/document_store/{cassandra,mongodb}/adapter.py` (#1810 `fcc47d376`) | unrowed, changed after the P46 rows |
-| 1 | `applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py` (#1810) | unrowed (test double of a restart-durable store) |
-| 3 | `runtime/adaptive/agent_design_search/experiment_budget.py`, `search_controller.py`, `runtime/task/root_execution_port.py` (#1818 `9a31a80bf`) | experiment_budget unrowed, the other two stale after P47 |
+| Path | Why RP5 |
+| --- | --- |
+| `contracts/environment_profile/presets.py` (#1788), `runtime/execution/lab_reference_agent_runtime.py` (#1808) | EC03 accounting paths; P46 left them pending (section 6) |
+| `runtime/adaptive/agent_design_search/experiment_budget.py` (unrowed), `search_controller.py`, `runtime/task/root_execution_port.py` (stale), all #1818 `9a31a80bf` | changed by P47 after the P46 rows; development listed them as pending |
+
+None of the five paths changed in `01ba0eda4..564af5d48`, so no row head had to follow.
+
+Pending sets on `development` at `564af5d48` were taken as they are; only the 5 entries of the paths above were removed
+(measured at the merged tree: the gate reports exactly the remaining entries, no more and no less). Every other entry keeps its
+reason: AFS-W2-08-P49 (`harness_host_runtime.py`, LKW test composition and tests), P50 (debug app, workflow, organization worker,
+`agent_runtime_context.py`, `runtime.py` and others), P53 (`nexus_loop.py`, `uaep_executor.py`, #1810 paths), P57
+(reconstruction paths), `redis_idempotency_store.py`.
 
 Seeded negative on the real repository (`test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths`): dropping the
-RP5 rows brings back exactly the 12 paths, 4 as stale heads (the two EC03 paths, `search_controller.py`, `root_execution_port.py`)
-and 8 as unrowed. The RP4 negative stays (four RP4 paths). The pending sets are empty and the exact assertions are kept.
+RP5 rows brings back exactly the 5 paths on top of the pending ones: 4 stale heads (the 2 EC03 paths, `search_controller.py`, `root_execution_port.py`) and 1 unrowed (`experiment_budget.py`). The RP4 negative stays (four RP4 paths).
 
 ## 3. COMPAT-X: 12 new candidates, one by one
 
@@ -81,7 +88,7 @@ classify. The five classifier blobs are unchanged.
 
 Other changes of the pin fixture and constants:
 
-- `measured_at_sha` of the fixture and `PDC_X_P7_REPIN_MEASURED_AT_SHA` name `01ba0eda4` (the merged base; counts valid there).
+- `measured_at_sha` of the fixture and `PDC_X_P7_REPIN_MEASURED_AT_SHA` name `01ba0eda4` (counts valid there); at `564af5d48` the six uaep_executor wire exclusion ids moved by line (+11, #P16/P17 posture log lines), the five pinned ones were re-keyed in the fixture, counts and fingerprint unchanged.
 - 8 pinned exclusion ids moved by line only and were re-keyed (search_controller 4, w2_search 1, context_manager 3): the old
   ids no longer exist, the new ones name the same calls (#1808 import hygiene and #1792 moved the lines).
 - `uaep_executor.py` `model_dump:530:5`: the id is the same string as an old removed id (the call that sat at line 507, then
@@ -164,11 +171,14 @@ EC03-era row.
   an EC03-era row that lost `witness=PASS` or `EC04-DELTA-02` makes the wired-subset check report a violation (red); the
   additive rows themselves must not carry the PASS marker.
 
-## 7. Runs (real exit codes)
+## 7. Runs (real exit codes, revision of each)
 
-See the runs table at the end of the PR description. Intermediate runs only of single files being fixed. The final package
-ran once on the committed tree (13 files, plus the P46 module has no test file of its own).
+- At `01ba0eda4` (before the last merge): TRACE-X r5, r6 and anchored-site files: exit 0 (`rp5-tx3`, 223 s). Valid for inputs that
+  did not change in `01ba0eda4..564af5d48`; the changed inputs were re-run at `564af5d48` (next item).
+- At `564af5d48` (merged tree, committed): the freshness file, the EC03 disposition test file, the replay-x files that read the RP5
+  rows, the five COMPAT-X files and the three TRACE-X files, one package; result in the PR description.
+- `igx_goal test-record` refused the runs (stale lease); they are not recorded in the goal.
 
 ## 8. Validity
 
-The result holds at the base `01ba0eda4` only; `development` was not chased afterwards.
+The result holds at the base `564af5d48` only; `development` was not chased afterwards.
