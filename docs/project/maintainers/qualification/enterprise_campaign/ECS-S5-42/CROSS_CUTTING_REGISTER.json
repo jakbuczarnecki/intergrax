@@ -1,0 +1,4316 @@
+{
+  "input_revision": "0233217605daf0c09971eb9e1c7f72ddf5329830",
+  "item": "ECS-S5-42-D",
+  "rows": [
+    {
+      "basis": "Verdict 5 measured B1 itself and accepted the correction (V4-1 Yes).",
+      "group": "curated",
+      "id": "V4-1",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 21,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| V4-1 B1 count | Yes |"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 29,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| V4-1 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "B1 count wrong"
+    },
+    {
+      "basis": "Verdict 5: row state CLOSED with closure basis present.",
+      "group": "curated",
+      "id": "V4-2",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 22,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| V4-2 CF-NEXUSLOOP-POSTURE | Yes |"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 30,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| V4-2 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Stale CF-NEXUSLOOP-POSTURE row"
+    },
+    {
+      "basis": "Verdict 5 recounted the real sites and accepted the correction.",
+      "group": "curated",
+      "id": "V4-3",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 23,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| V4-3 uvicorn count | Yes |"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 31,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| V4-3 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "uvicorn count scope"
+    },
+    {
+      "basis": "Verdict 5: rows say transcription, not Operator-written; the Operator confirmation itself stays open in the B rows A4-031 and A4-040.",
+      "group": "curated",
+      "id": "V4-4",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 24,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| V4-4 D01 and D02 transcription | Yes |"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 32,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| V4-4 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "D01/D02 are transcriptions, not Operator-written"
+    },
+    {
+      "basis": "Verdict 5 accepted the corrected A2-049 closure scope and blocker.",
+      "group": "curated",
+      "id": "V4-5",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 25,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| V4-5 D07 miss vs A2-049"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 33,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| V4-5 |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A2-049 / D07 detector miss wording"
+    },
+    {
+      "group": "curated",
+      "id": "V4-R1",
+      "refs": [
+        {
+          "line": 26,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| R-1 to R-8 | Yes, as remarks |"
+        }
+      ],
+      "settle": "A delivered guard or documented limit with a negative test, or a recorded justified no-action; verdict 5 accepted it only as a remark.",
+      "severity": "LOW",
+      "source": {
+        "line": 39,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| R-1 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "GraphExecutor _engine private-attribute mutation leaves the AgentExecutor in _strategy_router bound to the original engine",
+      "work": "waits"
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "curated",
+      "id": "V4-R2",
+      "refs": [
+        {
+          "line": 26,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| R-1 to R-8 | Yes, as remarks |"
+        }
+      ],
+      "settle": "An Operator decision to record the limit (D-2) or a delivered check; no agent may accept the limitation.",
+      "severity": "INFO",
+      "source": {
+        "line": 40,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| R-2 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "Declared-only production-mode contract (a wrapper engine can declare production_mode while delegating to a lab engine)",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "V4-R3",
+      "refs": [
+        {
+          "line": 26,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| R-1 to R-8 | Yes, as remarks |"
+        }
+      ],
+      "settle": "Refuse at build (negative test) or record a justified no-action; tied to the Operator confirmation of AF-PKG2-D01 (row EQOA-A4-031).",
+      "severity": "LOW",
+      "source": {
+        "line": 41,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| R-3 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Production UAEP executor without a context engine is accepted at build, fails closed at run",
+      "work": "waits"
+    },
+    {
+      "basis": "A4-042 closed on the per-area V_AUD and verdict 5, which cites R-4 and re-ran its own red control.",
+      "group": "curated",
+      "id": "V4-R4",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 85,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A4-042 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 42,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| R-4 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "default_timezone has no consumer (A4-042)"
+    },
+    {
+      "basis": "Verdict 5: B5 no longer says Operator-tier path.",
+      "group": "curated",
+      "id": "V4-R5",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 26,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| R-1 to R-8 | Yes, as remarks | R-5:"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 43,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| R-5 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A1-021 / roadmap path statement (Operator-tier path)"
+    },
+    {
+      "basis": "Verdict 5 section 3 checked the five rows R4 left blocked, one by one; the five rows stay as B rows of this register.",
+      "group": "curated",
+      "id": "V4-R6",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 28,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "## 3. The five rows R4 left blocked (R-6)"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 44,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| R-6 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Rows that could close as ordinary edits (A1-021, A2-047, A7-013, A2-031, A4-047)"
+    },
+    {
+      "basis": "Verdict 5: MODULE_OWNERS.md has a Basis column, 24 rows (20 owners, 4 NONE).",
+      "group": "curated",
+      "id": "V4-R7",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 26,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "R-7: MODULE_OWNERS.md has a Basis column"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 45,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| R-7 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "WB08 owner standard (20 derived module owners)"
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "curated",
+      "id": "V4-R8",
+      "refs": [
+        {
+          "line": 26,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| R-1 to R-8 | Yes, as remarks |"
+        }
+      ],
+      "settle": "Redelivery or a documented at-most-once limit with a test; an accepted limitation is an Operator decision (D-2).",
+      "severity": "LOW",
+      "source": {
+        "line": 46,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+        "quote": "| R-8 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "LKW-2: an event refused during drain is logged and dropped; in-flight count starts at handler entry",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py",
+        "tests/qualification/state_x/test_state_x_final_r1_closed_world.py"
+      ],
+      "group": "curated",
+      "id": "V5-R5-1",
+      "refs": [],
+      "settle": "Run the two oracle files and the d6_repair files at the current revision and record the result: green gives a requalification record; red gives a fix inside the owner scope (AFS-W2-08 for PR 1808, AHS for PR 1789) or an exact blocker record. Cause of the order dependence is not established in any record.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 171,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "- R5-1 Drift at HEAD"
+      },
+      "status": "OPEN_EC",
+      "test": "the two files above, once, one package; plus the d6_repair files alone and together",
+      "title": "Closed-world oracle files red at HEAD after later PRs (trace_x p4 r5 2 failed; state_x final r1 collection failure; order-dependent d6_repair x2 and one qdrant-extra test)",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "V5-R5-2",
+      "refs": [],
+      "settle": "An independent per-area check of the final blocker text; A2-027 also needs the SKILL-X inventory at the ECS-S6-01 joint revision.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 172,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "- R5-2 A4-015 and A2-027"
+      },
+      "status": "OPEN_EC",
+      "title": "A4-015 and A2-027 have verdict_covers_disposition=False (the per-area V_AUD does not cover the final blocker text)",
+      "work": "waits"
+    },
+    {
+      "basis": "Verdict 5 section 3 checked the class and accepted it.",
+      "group": "curated",
+      "id": "V5-R5-3",
+      "kind": "owner_decision",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 34,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "| A1-021 | qualification status | Yes |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A1-021 says both needs no Operator act and qualification status"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/CAMPAIGN_B_CLOSURE_RECORD.md",
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/build_campaign_b_closure.py"
+      ],
+      "group": "curated",
+      "id": "V5-R5-4",
+      "refs": [],
+      "settle": "Relabel the A7-013 class text in the closure row and record, then --check of the Campaign B builder.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 36,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "| A7-013 | protected path | Imprecise |"
+      },
+      "status": "OPEN_EC",
+      "test": "build_campaign_b_closure.py --check exit 0 after the change; a test that the A7-013 class text names elevated path",
+      "title": "A7-013 should be relabelled elevated path plus a qualification statement (not Operator-reserved)",
+      "work": "now"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/build_campaign_b_closure.py"
+      ],
+      "group": "curated",
+      "id": "V5-R5-5",
+      "refs": [],
+      "settle": "Fill residual_note for EQOA-A4-025 and rebuild; --check of the Campaign B builder.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 174,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "- R5-5 The A4-025 row has a blank"
+      },
+      "status": "OPEN_EC",
+      "test": "build_campaign_b_closure.py --check exit 0; assert residual_note non-empty for every residual row",
+      "title": "A4-025 residual_note is blank although blocker_kind is residual",
+      "work": "now"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-12/EVIDENCE.md"
+      ],
+      "group": "curated",
+      "id": "V5-R5-6",
+      "refs": [],
+      "settle": "A red control for each item (break the guard, show the red test, restore) and an extras run recorded with its exit code.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 175,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "- R5-6 W2 items ECS-S5-05 and ECS-S5-11"
+      },
+      "status": "OPEN_EC",
+      "test": "the item test files of ECS-S5-05 and ECS-S5-11 with one mutation each, exit codes recorded",
+      "title": "W2 items ECS-S5-05 and ECS-S5-11 have no red control by anyone; the A5-002 extras run rests on the V_AUD alone",
+      "work": "now"
+    },
+    {
+      "basis": "The verdict states the record states its pin and calls this only a reading note.",
+      "group": "curated",
+      "id": "V5-R5-7",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 176,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "- R5-7 B1 is pinned to"
+      },
+      "status": "DISPOSITIONED",
+      "title": "B1 is pinned to beb52a902; at HEAD the same function gives 8 unscoped paths"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/CAMPAIGN_B_CLOSURE_RECORD.md",
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/build_campaign_b_closure.py"
+      ],
+      "group": "curated",
+      "id": "V5-R5-8",
+      "refs": [],
+      "settle": "Reword to Transcribed as in the closure record and builder text; --check of the Campaign B builder.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 177,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "- R5-8 Section 3.2 Question column"
+      },
+      "status": "OPEN_EC",
+      "test": "build_campaign_b_closure.py --check exit 0; grep that Decided as transcribed no longer occurs",
+      "title": "Wording Decided as transcribed in the D01/D02/D07 question column",
+      "work": "now"
+    },
+    {
+      "basis": "Re-check V2: N1 CLOSED, mutation N1 killed.",
+      "group": "curated",
+      "id": "DSX-N1",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 103,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+          "quote": "| N1 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 68,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "- **N1 (LOW)**"
+      },
+      "status": "DISPOSITIONED",
+      "title": "metrics_for calls disposition_for without envelope_profile"
+    },
+    {
+      "basis": "Re-check V2: N2 CLOSED. The same survivor is still open as DSX-F7 (the pg pause test).",
+      "group": "curated",
+      "id": "DSX-N2",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 104,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+          "quote": "| N2 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 69,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "- **N2 (LOW)**"
+      },
+      "status": "DISPOSITIONED",
+      "title": "recovered not pinned by a negative case (survivor M5b)"
+    },
+    {
+      "files": [
+        "tests/qualification/dist_scale_x/p3_rabbit_multiprocess_worker.py",
+        "tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py"
+      ],
+      "group": "curated",
+      "id": "DSX-N3",
+      "refs": [
+        {
+          "line": 56,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+          "quote": "### N3: CLOSED WITH RESIDUE"
+        }
+      ],
+      "settle": "Replace hash() in the P3 worker by a stable digest, use the returned bool, and add tests that kill N3e and N3f.",
+      "severity": "LOW",
+      "source": {
+        "line": 70,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "- **N3 (LOW)**"
+      },
+      "status": "OPEN_EC",
+      "test": "new tests that kill N3e and N3f, red first on the current worker, then green; test_dist_scale_x_review_defects.py once",
+      "title": "WL-6 duplicate effects hidden by INSERT OR IGNORE; fault_selected uses hash(); residue: mutations N3e and N3f survive, p3_rabbit_multiprocess_worker keeps hash() and a discarded bool",
+      "work": "now"
+    },
+    {
+      "files": [
+        "tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py"
+      ],
+      "group": "curated",
+      "id": "DSX-N4",
+      "refs": [
+        {
+          "line": 66,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+          "quote": "### N4: CLOSED WITH RESIDUE"
+        }
+      ],
+      "settle": "Make the AST gate check that the disposition is derived, and add tests that kill N4d and N4e.",
+      "severity": "LOW",
+      "source": {
+        "line": 71,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "- **N4 (LOW)**"
+      },
+      "status": "OPEN_EC",
+      "test": "new tests that kill N4d and N4e, red first, then green; the file once",
+      "title": "_DISPOSITION_DERIVED exemption is syntactic only; residue: mutations N4d and N4e survive",
+      "work": "now"
+    },
+    {
+      "basis": "Re-check V2 E1 CLOSED.",
+      "group": "curated",
+      "id": "DSX-E1",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 107,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+          "quote": "| E1 | CLOSED |"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 76,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+        "quote": "### E1: CLOSED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Manifest wl02-p3-92fd56364304 bound a non-ancestor revision"
+    },
+    {
+      "files": [
+        "tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py"
+      ],
+      "group": "curated",
+      "id": "DSX-E2",
+      "refs": [
+        {
+          "line": 108,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+          "quote": "| E2 | CLOSED WITH RESIDUE |"
+        }
+      ],
+      "settle": "Detect the server version in the writer and refuse a locked-profile label on a different server; the two mislabelled manifests stay not citable.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 80,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+        "quote": "### E2: CLOSED WITH RESIDUE"
+      },
+      "status": "OPEN_EC",
+      "test": "a writer test that a native PostgreSQL 17 run cannot carry the locked profile label, red first",
+      "title": "Locked-profile label on a native run: environment is declared, not detected; two pgphys2 manifests stay mislabelled; P4/WL-5 manifests do not name the native server",
+      "work": "now"
+    },
+    {
+      "basis": "Re-check V2 E3 CLOSED.",
+      "group": "curated",
+      "id": "DSX-E3",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 109,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+          "quote": "| E3 | CLOSED |"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 86,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+        "quote": "### E3: CLOSED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "E3 of the S5-34-V verdict"
+    },
+    {
+      "basis": "Resolved in code per the independent review; the missing locked-profile manifests are the blocker DSX-F5.",
+      "group": "curated",
+      "id": "DSX-F1",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 36,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F1 | RESOLVED in code"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Manifests fail the validator; locked-profile manifests never produced"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "DSX-F2",
+      "missing": "A physical WL-7 run with RabbitMQ, Celery and PostgreSQL (infrastructure excluded by the Operator freeze).",
+      "owner": "Operator (environment freeze)",
+      "refs": [
+        {
+          "line": 9,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "Reviewed revision: `1fd30668fcd951c5e1f00094c9817dd16ac4d8e9`"
+        },
+        {
+          "line": 74,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "- **Infrastructure (needs a component the Operator freeze excludes):**"
+        }
+      ],
+      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 37,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F2 | CODE-ONLY"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "WL-7 harness code only; needs a run with RabbitMQ, Celery and PostgreSQL",
+      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "DSX-F3",
+      "missing": "A physical run with RabbitMQ, Celery and PostgreSQL.",
+      "owner": "Operator (environment freeze)",
+      "refs": [
+        {
+          "line": 9,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "Reviewed revision: `1fd30668fcd951c5e1f00094c9817dd16ac4d8e9`"
+        },
+        {
+          "line": 74,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "- **Infrastructure (needs a component the Operator freeze excludes):**"
+        }
+      ],
+      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 38,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F3 | CODE-ONLY"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Monitoring signals corrected in code only; open until a physical run",
+      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+    },
+    {
+      "basis": "Resolved in text per the independent review (file exists at f3ae49ef4).",
+      "group": "curated",
+      "id": "DSX-F4",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 39,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F4 | RESOLVED (text)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Cited file missing at the audit SHA"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "DSX-F5",
+      "missing": "A run of the locked Docker profile (postgresql:16.6 and rabbitmq:3.13-management) with valid manifests.",
+      "owner": "Operator (environment freeze)",
+      "refs": [
+        {
+          "line": 9,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "Reviewed revision: `1fd30668fcd951c5e1f00094c9817dd16ac4d8e9`"
+        },
+        {
+          "line": 74,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "a locked-profile run (Docker `postgresql:16.6` + `rabbitmq:3.13-management`)"
+        }
+      ],
+      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 40,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F5 | NOT RESOLVED"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Rows 7 and 8 without a locked-profile manifest",
+      "unblock": "Lifting or scoping the freeze, or a CI route; a locked-profile run of everything that ran only on native 17.6."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "DSX-F6",
+      "missing": "An Operator decision on publishing .tmp/proof/dist-scale-x/ (not tamper-evident, not on GitHub).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 9,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "Reviewed revision: `1fd30668fcd951c5e1f00094c9817dd16ac4d8e9`"
+        },
+        {
+          "line": 16,
+          "path": "ECS-S5-34/DIST_SCALE_X_FINDING_DISPOSITION.md",
+          "quote": "Decision of the Operator on publishing"
+        }
+      ],
+      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 41,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F6 | PARTLY"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Evidence bundle is local only; publication is an Operator decision",
+      "unblock": "The Operator decision record on publication."
+    },
+    {
+      "files": [
+        "tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py"
+      ],
+      "group": "curated",
+      "id": "DSX-F7",
+      "refs": [],
+      "settle": "Add a non-recovering case that fails when recovered is always true (agent work); the physical Docker run stays an Operator-freeze blocker.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 42,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F7 | CODE-ONLY, weak assertion"
+      },
+      "status": "OPEN_EC",
+      "test": "a unit test with a non-recovering writer that the scenario must report as failed; red against mutation M5b",
+      "title": "PG pause test: survivor M5b (recovered=True always) is not killed; the physical run needs Docker",
+      "work": "now"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "DSX-F8",
+      "missing": "A physical run with Docker and RabbitMQ.",
+      "owner": "Operator (environment freeze)",
+      "refs": [
+        {
+          "line": 9,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "Reviewed revision: `1fd30668fcd951c5e1f00094c9817dd16ac4d8e9`"
+        },
+        {
+          "line": 74,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "- **Infrastructure (needs a component the Operator freeze excludes):**"
+        }
+      ],
+      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 43,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F8 | CODE-ONLY"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "RabbitMQ outage workload: code only; needs Docker and RabbitMQ",
+      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+    },
+    {
+      "group": "curated",
+      "id": "DSX-F9",
+      "refs": [],
+      "settle": "An independent re-review of the J evidence contract; no physical run needed.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 44,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F9 | PARTLY"
+      },
+      "status": "OPEN_EC",
+      "title": "Dimension J reuse test not re-reviewed beyond its unit test",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "DSX-F10",
+      "missing": "A run with RabbitMQ.",
+      "owner": "Operator (environment freeze)",
+      "refs": [
+        {
+          "line": 9,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "Reviewed revision: `1fd30668fcd951c5e1f00094c9817dd16ac4d8e9`"
+        },
+        {
+          "line": 74,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "- **Infrastructure (needs a component the Operator freeze excludes):**"
+        }
+      ],
+      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 45,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F10 | CODE-ONLY"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Resource exhaustion tested with a fake; the RabbitMQ path needs RabbitMQ",
+      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+    },
+    {
+      "basis": "Resolved; mutation M4 bites per the independent review.",
+      "group": "curated",
+      "id": "DSX-F11",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 46,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F11 | RESOLVED |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Skipped batch counted as passed"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "DSX-F12",
+      "missing": "An Operator decision on the open design item F12 (delegation stays, seed does not randomize).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 9,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "Reviewed revision: `1fd30668fcd951c5e1f00094c9817dd16ac4d8e9`"
+        },
+        {
+          "line": 75,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "the open design items F12 and F6"
+        }
+      ],
+      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 47,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F12 | PARTLY"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Chaos matrix delegates; the seed is a label only",
+      "unblock": "The Operator decision record on the open design items F12 and F6."
+    },
+    {
+      "basis": "Resolved in text, spot-checked by the independent review.",
+      "group": "curated",
+      "id": "DSX-F13",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 48,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F13 | RESOLVED (text, spot-checked)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Stale statements"
+    },
+    {
+      "basis": "Resolved in text; commit 9ac74ca38 exists and is cited.",
+      "group": "curated",
+      "id": "DSX-F14",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 49,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F14 | RESOLVED (text)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Pins that are not exact SHAs"
+    },
+    {
+      "basis": "Resolved in text, spot-checked by the independent review.",
+      "group": "curated",
+      "id": "DSX-F15",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 50,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+        "quote": "| F15 | RESOLVED (text, spot-checked)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Manifest path of a different run"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "DSX-WL7-SOAK",
+      "missing": "An Operator decision to accept the 1 h substitute, or a physical run on the joint revision.",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 54,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "revision `5c10fa9d45e03059692e3b016c6049413fae085f`"
+        }
+      ],
+      "revision": "5c10fa9d45e03059692e3b016c6049413fae085f",
+      "severity": "UNRATED",
+      "source": {
+        "line": 39,
+        "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+        "quote": "The WL-7 14400 s run stays `NOT PROVEN`"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "WL-7 14400 s soak NOT PROVEN (B4)",
+      "unblock": "The Operator decision (accept the 1 h substitute) or a physical run on the joint revision; AFS-W6-03 already scopes the audit without the soak."
+    },
+    {
+      "files": [
+        "tests/qualification/dist_scale_x/wl_07_soak_mixed_load.py"
+      ],
+      "group": "curated",
+      "id": "DSX-DSN-ARGV",
+      "refs": [],
+      "settle": "Pass the DSN to the worker by environment or stdin instead of argv; the record states the defect was left in place. Secrets in argv are forbidden by the core rule.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 36,
+        "path": "ECS-S5-34/DIST_SCALE_X_FINDING_DISPOSITION.md",
+        "quote": "wl_07_soak_mixed_load.py"
+      },
+      "status": "OPEN_EC",
+      "test": "a unit test that the worker command line built by the WL-7 driver contains no DSN password, red first",
+      "title": "Pre-existing defect left in place: wl_07_soak_mixed_load.py passes the PostgreSQL DSN, including the password, in the worker argv",
+      "work": "now"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "CUR-B1",
+      "missing": "An Operator decision whether an AI-session review of the same vendor satisfies independence (ACCEPTED review at f3ae49ef4); plus an independent look at the cancel fix at 5c10fa9d4.",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 54,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "revision `5c10fa9d45e03059692e3b016c6049413fae085f`"
+        }
+      ],
+      "revision": "5c10fa9d45e03059692e3b016c6049413fae085f",
+      "severity": "UNRATED",
+      "source": {
+        "line": 58,
+        "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+        "quote": "| B1 (TOOL-LIFE-X independence) |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "TOOL-LIFE-X independence: whether an AI-session reviewer counts as independent",
+      "unblock": "The Operator decision naming which review is accepted as independent, or an independent reviewer assigned by the ECS-S6 orchestrator who files a verdict at 5c10fa9d4."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "CUR-B2",
+      "missing": "An Operator decision on what counts as independent; nothing technical is missing.",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 59,
+          "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+          "quote": "verdict ACCEPTED at `91a3b0bad36b7a6f447063d165788cf335e8cca4`"
+        }
+      ],
+      "revision": "91a3b0bad36b7a6f447063d165788cf335e8cca4",
+      "severity": "UNRATED",
+      "source": {
+        "line": 59,
+        "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+        "quote": "| B2 (SKILL-X independence) |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "SKILL-X independence: AI-session review ACCEPTED at 91a3b0bad; whether it counts is an Operator decision",
+      "unblock": "The Operator decision record on what counts as independent."
+    },
+    {
+      "group": "curated",
+      "id": "CUR-B3",
+      "refs": [],
+      "settle": "The ECS-S6-01 executor runs the two inventories once at the joint qualification revision after igx_goal test-claim and records the result.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 60,
+        "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+        "quote": "| B3 (currency, TOOL-LIFE-X and SKILL-X) |"
+      },
+      "status": "OPEN_EC",
+      "title": "Currency: the TOOL-LIFE-X F8 (67 tests) and SKILL-X inventories not run at the joint revision",
+      "work": "waits"
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "curated",
+      "id": "CUR-B4",
+      "refs": [],
+      "settle": "The external Protocol 03 audit by a reviewer other than the implementer, or an Operator decision that scoped acceptance satisfies L499; the harness defects N3/N4/E2/F7/DSN-in-argv are agent work first.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 61,
+        "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+        "quote": "| B4 (DIST-SCALE-X independence and proof) |"
+      },
+      "status": "OPEN_EC",
+      "title": "DIST-SCALE-X independence and proof: independent review NOT ACCEPTED; Protocol 03 audit not performed",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "CUR-B5",
+      "refs": [],
+      "settle": "ECS-S6-01 records ancestry of each bound revision against the joint revision.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 62,
+        "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+        "quote": "| B5 (ECS-S6-01 ancestry and currency) |"
+      },
+      "status": "OPEN_EC",
+      "title": "ECS-S6-01 ancestry and currency check after B3 and B4",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "TLX-R1",
+      "pr": 1857,
+      "refs": [],
+      "settle": "PR 1857 (ECS-S5-42-P1, open, not merged at the input revision) returns boundary ownership to the old invoker on a failed swap; merged and independently checked, the row can be dispositioned.",
+      "severity": "LOW",
+      "source": {
+        "line": 50,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md",
+        "quote": "| R-1 | LOW, introduced by the fix |"
+      },
+      "status": "OPEN_EC",
+      "title": "with_idempotency_store: failed close after the drain bound leaves the boundary OPEN with its thread alive",
+      "work": "waits"
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "curated",
+      "id": "TLX-R2",
+      "refs": [],
+      "settle": "Process isolation or an external supervisor (the verdict says a thread cannot be killed), or a recorded justified no-action; an accepted limitation is an Operator decision (D-2).",
+      "severity": "LOW",
+      "source": {
+        "line": 51,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md",
+        "quote": "| R-2 | LOW, residual of D-6 |"
+      },
+      "status": "OPEN_EC",
+      "title": "close() is bounded but process exit is not (ThreadPoolExecutor workers are joined at interpreter exit)",
+      "work": "waits"
+    },
+    {
+      "basis": "Per-fetch cancel tokens (PR 1838); the re-review says F1 and F3 are RESOLVED for the fallible paths.",
+      "group": "curated",
+      "id": "TLX-C-F1",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 91,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "F1 and F3 of `TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md` RESOLVED"
+        }
+      ],
+      "severity": "Medium-low",
+      "source": {
+        "line": 76,
+        "path": "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+        "quote": "| F1 | Medium-low |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Two concurrent fetch_query_bounded calls on one store share one boolean; a cancel can be lost"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-34/TOOL_LIFE_X_CANCEL_DEFECT_RECORD.md"
+      ],
+      "group": "curated",
+      "id": "TLX-C-F2",
+      "refs": [],
+      "settle": "A docstring or record statement that the caller must not assume the transaction state after QueryCanceled.",
+      "severity": "Info",
+      "source": {
+        "line": 77,
+        "path": "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+        "quote": "| F2 | Info |"
+      },
+      "status": "OPEN_EC",
+      "test": "none beyond the register --check; the statement is documentation",
+      "title": "Transaction state after a flag-only cancel versus a server cancel is not stated",
+      "work": "now"
+    },
+    {
+      "basis": "The re-review says F3 is RESOLVED for the fallible paths and the asynchronous-exception window is theoretical.",
+      "group": "curated",
+      "id": "TLX-C-F3",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 91,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+          "quote": "F1 and F3 of `TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md` RESOLVED"
+        }
+      ],
+      "severity": "Info",
+      "source": {
+        "line": 78,
+        "path": "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+        "quote": "| F3 | Info |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Asynchronous exception window between _begin_bounded_fetch and try"
+    },
+    {
+      "basis": "The verdict itself states no action required.",
+      "group": "curated",
+      "id": "TLX-C-F4",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 79,
+          "path": "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+          "quote": "| None required. |"
+        }
+      ],
+      "severity": "Info",
+      "source": {
+        "line": 79,
+        "path": "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+        "quote": "| F4 | Info |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Flag read without lock; latency not loss"
+    },
+    {
+      "group": "curated",
+      "id": "TLX-C-F5",
+      "refs": [],
+      "settle": "Optional: one pre-fix physical series on the next qualification pass (needs PostgreSQL); not a blocker per the verdict.",
+      "severity": "Info",
+      "source": {
+        "line": 80,
+        "path": "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+        "quote": "| F5 | Info |"
+      },
+      "status": "OPEN_EC",
+      "title": "Sole-cause claim for the physical 2-of-4 failures rests on a fake",
+      "work": "waits"
+    },
+    {
+      "basis": "Closed in the independent re-check 2 (verdict ACCEPTED at 91a3b0bad).",
+      "group": "curated",
+      "id": "SKX-N1",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "HIGH",
+      "source": {
+        "line": 19,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+        "quote": "| N1 (HIGH) | **Closed** |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "SkillProfile built with enabled_bundles in the research application"
+    },
+    {
+      "basis": "Closed in the independent re-check 2.",
+      "group": "curated",
+      "id": "SKX-D3",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 20,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+        "quote": "| D3 (MEDIUM) | **Closed** |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Bounded tool loop did not compose pinned instructions through Context Engineering for max_iterations == 1"
+    },
+    {
+      "basis": "Closed in the independent re-check 2.",
+      "group": "curated",
+      "id": "SKX-N2",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 21,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+        "quote": "| N2 (MEDIUM) | **Closed** |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Skill definitions: one per shipped skill (153)"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md"
+      ],
+      "group": "curated",
+      "id": "SKX-R6",
+      "refs": [],
+      "settle": "Reword the Current-state note (residual R7, LOW) and mark EX-D1-06 as NOT_COMPOSED (R8, LOW); record wording only.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 22,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+        "quote": "| R6 (record) | **Closed for N1, D3, N2, O1; wording residual** |"
+      },
+      "status": "OPEN_EC",
+      "test": "register --check plus a grep test that the note names EX-D1-06 as NOT_COMPOSED",
+      "title": "Current-state note of the SKILL-X closure reconciliation; wording residual R7",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "SKX-D7",
+      "refs": [],
+      "settle": "Durable operation-id store with a restart test, or a recorded decision.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 34,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+        "quote": "| D7 | **Unchanged**"
+      },
+      "status": "OPEN_EC",
+      "title": "Operation ids of the skill lifecycle service stay in memory (durability open)",
+      "work": "waits"
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "curated",
+      "id": "SKX-D8",
+      "refs": [],
+      "settle": "Wire it into a host, or an Operator-accepted exception (D-2); the line does not say the exception is Operator-accepted.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 35,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+        "quote": "| D8 | **Unchanged**"
+      },
+      "status": "OPEN_EC",
+      "title": "SkillHostLifecycleService constructed only under testing_support (recorded exception EX-D1-06)",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "SKX-D9",
+      "refs": [],
+      "settle": "Wire a sink in a host with a test, or a recorded decision.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 36,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+        "quote": "| D9 | **Unchanged**"
+      },
+      "status": "OPEN_EC",
+      "title": "Optional evidence sink defaults to None; no host sets it",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "S2-F1",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S2-01/GATE_VERDICT.md",
+          "quote": "NOT ACCEPTED"
+        }
+      ],
+      "settle": "Re-pin the 20 compat.shim members and re-run the S2-01 evidence file and the COMPAT-X set; the Operator-reserved classifier sources stay untouched.",
+      "severity": "High",
+      "source": {
+        "line": 70,
+        "path": "ECS-S2-01/GATE_VERDICT.md",
+        "quote": "| F1 | High (blocks S2-01) |"
+      },
+      "status": "OPEN_EC",
+      "title": "ecs_s2_01_gate_passes_on_the_unseeded_tree and 15 further COMPAT-X tests red; compat.shim delta is 20 added not 12",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "S2-F2",
+      "refs": [],
+      "settle": "A recorded run of the 24 files under the bounded runner, at one revision, with exit codes (broad run: Operator mode or CI).",
+      "severity": "High",
+      "source": {
+        "line": 71,
+        "path": "ECS-S2-01/GATE_VERDICT.md",
+        "quote": "| F2 | High |"
+      },
+      "status": "OPEN_EC",
+      "title": "No single recorded run of all 24 COMPAT-X files",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "S2-F3",
+      "refs": [],
+      "settle": "Owners ECS-S2-03, AFS-W2-08-P53, AHS-XP-03/04/07 and ECS-S5-34 (PR 1838) repin or fix their rows.",
+      "severity": "Medium",
+      "source": {
+        "line": 72,
+        "path": "ECS-S2-01/GATE_VERDICT.md",
+        "quote": "| F3 | Medium |"
+      },
+      "status": "OPEN_EC",
+      "title": "Replay gate red: 45 gate entries, 9 new since the pin",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "S2-F4",
+      "refs": [],
+      "settle": "A named owner and process record.",
+      "severity": "Low",
+      "source": {
+        "line": 73,
+        "path": "ECS-S2-01/GATE_VERDICT.md",
+        "quote": "| F4 | Low |"
+      },
+      "status": "OPEN_EC",
+      "title": "No owner or process between merges and the S2-03 settlement of the replay exact-pin test",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "S2-F5",
+      "refs": [],
+      "settle": "A negative control test on the gate function.",
+      "severity": "Low",
+      "source": {
+        "line": 74,
+        "path": "ECS-S2-01/GATE_VERDICT.md",
+        "quote": "| F5 | Low |"
+      },
+      "status": "OPEN_EC",
+      "title": "No negative control on the gate function itself for the EC03 residual branch",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "S2-F6",
+      "refs": [],
+      "settle": "A witness that actually imports the polluting module.",
+      "severity": "Low",
+      "source": {
+        "line": 75,
+        "path": "ECS-S2-01/GATE_VERDICT.md",
+        "quote": "| F6 | Low |"
+      },
+      "status": "OPEN_EC",
+      "title": "GATE-R1 unprotected-run evidence is vacuous",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "S2-F7",
+      "refs": [],
+      "settle": "Add the helper to the identity check; the classifier sources are Operator-reserved (REPIN_5 item 7), so the decision is the Operator's.",
+      "severity": "Low",
+      "source": {
+        "line": 76,
+        "path": "ECS-S2-01/GATE_VERDICT.md",
+        "quote": "| F7 | Low |"
+      },
+      "status": "OPEN_EC",
+      "title": "Classifier helper relocated_application_modules.py is outside the identity check",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "S2-F8",
+      "pr": 1857,
+      "refs": [],
+      "settle": "PR 1857 (ECS-S5-42-P1, open, not merged at the input revision) compares UTF-8 bytes in the six header comparisons with red-first tests; the P46 witnesses are separate work.",
+      "severity": "Low",
+      "source": {
+        "line": 77,
+        "path": "ECS-S2-01/GATE_VERDICT.md",
+        "quote": "| F8 | Low (not S2-01) |"
+      },
+      "status": "OPEN_EC",
+      "title": "RP4 business outcome webhook: non-ASCII signature raises TypeError, no test; P46 rows without a real witness",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "applications/governed_contractor_application/.env.example"
+      ],
+      "group": "curated",
+      "id": "RP5-5b-1",
+      "refs": [],
+      "settle": "A test reading the shipped .env.example default.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 136,
+        "path": "ECS-S2-01/REPIN_5.md",
+        "quote": "1. No witness test: `applications/governed_contractor_application/.env.example`"
+      },
+      "status": "OPEN_EC",
+      "test": "a unit test that parses .env.example and asserts the strict-serving key default",
+      "title": "No test reads the shipped strict-serving key example value",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/runtime/execution/suspended_operation/agent_governance_reentry_grant.py"
+      ],
+      "group": "curated",
+      "id": "RP5-5b-2",
+      "refs": [],
+      "settle": "A test calling the function.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 138,
+        "path": "ECS-S2-01/REPIN_5.md",
+        "quote": "2. No witness test: `runtime/execution/suspended_operation/agent_governance_reentry_grant.py`"
+      },
+      "status": "OPEN_EC",
+      "test": "a unit test that calls prepare_agent_governance_grant_for_reentry",
+      "title": "No test calls prepare_agent_governance_grant_for_reentry",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/runtime/execution/trace_persistence_models_bridge.py"
+      ],
+      "group": "curated",
+      "id": "RP5-5b-3",
+      "refs": [],
+      "settle": "A runtime alias-resolution test.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 140,
+        "path": "ECS-S2-01/REPIN_5.md",
+        "quote": "3. Static witness only:"
+      },
+      "status": "OPEN_EC",
+      "test": "a unit test that resolves the alias at runtime",
+      "title": "trace_persistence_models_bridge __getattr__ alias is only checked by an AST test; sqlite_experience_store change is docstring-only",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/applications/contracts/environment_profile/sub_profiles.py"
+      ],
+      "group": "curated",
+      "id": "RP5-5b-4",
+      "refs": [],
+      "settle": "A grep-and-test that no caller reads the old attribute, or a compatibility accessor.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 142,
+        "path": "ECS-S2-01/REPIN_5.md",
+        "quote": "4. `contracts/environment_profile/sub_profiles.py` (#1788)"
+      },
+      "status": "OPEN_EC",
+      "test": "a test that no caller reads HostDeploymentProfile.business_agents_deploy_enabled",
+      "title": "HostDeploymentProfile lost its typed field business_agents_deploy_enabled; a direct reader breaks",
+      "work": "now"
+    },
+    {
+      "decision": [
+        "D-4"
+      ],
+      "group": "curated",
+      "id": "RP5-5b-5",
+      "refs": [],
+      "settle": "A test pinning the new default or a decision; requirement change is D-4.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 144,
+        "path": "ECS-S2-01/REPIN_5.md",
+        "quote": "5. `agent_design_search/search_controller.py` (#1789)"
+      },
+      "status": "OPEN_EC",
+      "title": "Owner accounting is now the default in search_controller: behaviour change of the default path",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "intergrax/runtime/nexus/tools/invoker.py"
+      ],
+      "group": "curated",
+      "id": "RP5-5b-6",
+      "refs": [],
+      "settle": "A test of the middle branch cancellation.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 146,
+        "path": "ECS-S2-01/REPIN_5.md",
+        "quote": "6. `nexus/tools/invoker.py` (#1795)"
+      },
+      "status": "OPEN_EC",
+      "test": "a unit test that cancels during the middle failure branch",
+      "title": "Middle failure branch of the tool invoker now honours cooperative cancellation",
+      "work": "now"
+    },
+    {
+      "decision": [
+        "D-5"
+      ],
+      "group": "curated",
+      "id": "RP5-5b-7",
+      "pr": 1857,
+      "refs": [],
+      "settle": "PR 1857 covers six comparison sites (open); the classifier part is an owner decision.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 147,
+        "path": "ECS-S2-01/REPIN_5.md",
+        "quote": "7. Carried from `REPIN_4.md`:"
+      },
+      "status": "OPEN_EC",
+      "title": "hmac.compare_digest(str, str) raises TypeError for non-ASCII input in several places; COMPAT-X classifier reads global registry state (classifier sources are Operator-reserved)",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-F1",
+      "refs": [],
+      "settle": "Counters 0 at FCS from an executed run (A5-007 blocker B3) and the register closure.",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 70,
+        "path": "ECS-S5-36/INDEPENDENT_VERDICT_2.md",
+        "quote": "| F1 | MEDIUM |"
+      },
+      "status": "OPEN_EC",
+      "title": "Counter-0 invariant does not hold on current development; EDER-F-0163 stays open",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-F2",
+      "refs": [],
+      "settle": "Classification and targeted replays by ECS-S5-30/31 (blockers B1, B2).",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 71,
+        "path": "ECS-S5-36/INDEPENDENT_VERDICT_2.md",
+        "quote": "| F2 | MEDIUM |"
+      },
+      "status": "OPEN_EC",
+      "title": "The two window paths named by the finding are UNKNOWN and OPEN; the zero depends on the re-pin",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-F3",
+      "refs": [],
+      "settle": "Name an item owner for each in the plan routing.",
+      "severity": "LOW",
+      "source": {
+        "line": 72,
+        "path": "ECS-S5-36/INDEPENDENT_VERDICT_2.md",
+        "quote": "| F3 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Blockers B3, B4, B5 have no item owner; B6 owner item does not cover its subject",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-36/A5_007_DISPOSITION_RECORD.md"
+      ],
+      "group": "curated",
+      "id": "A5-007-F4",
+      "refs": [],
+      "settle": "Correct the count in the disposition record.",
+      "severity": "LOW",
+      "source": {
+        "line": 73,
+        "path": "ECS-S5-36/INDEPENDENT_VERDICT_2.md",
+        "quote": "| F4 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "test": "register --check; a grep test that the record says three commits",
+      "title": "Five bound commits should read three commits",
+      "work": "now"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-36/COUNTER_MEANING.md",
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-36/RUN_RECORD.md"
+      ],
+      "group": "curated",
+      "id": "A5-007-F5",
+      "refs": [],
+      "settle": "Replace the stale PENDING lines by the verdict state.",
+      "severity": "LOW",
+      "source": {
+        "line": 74,
+        "path": "ECS-S5-36/INDEPENDENT_VERDICT_2.md",
+        "quote": "| F5 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "test": "a grep test that neither file contains a PENDING marker for the verdict",
+      "title": "Two stale PENDING lines in COUNTER_MEANING.md and RUN_RECORD.md",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-B1",
+      "refs": [],
+      "settle": "ECS-S5-30 (classification) and ECS-S5-31 (targeted replays and binding).",
+      "severity": "UNRATED",
+      "source": {
+        "line": 9,
+        "path": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
+        "quote": "| B1 | Counters 0 on the current or product-final revision |"
+      },
+      "status": "OPEN_EC",
+      "title": "Counters 0 on the current or product-final revision",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-B2",
+      "refs": [],
+      "settle": "ECS-S5-30 classification, ECS-S5-31 or ECS-S6-01 per class.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 10,
+        "path": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
+        "quote": "| B2 | Replay of the 962-path window"
+      },
+      "status": "OPEN_EC",
+      "title": "Replay of the 962-path window 4dc76c0ea..4cc2afcb9: 951 paths have no evidence",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-B3",
+      "refs": [],
+      "settle": "ECS-S6-01 joint qualification on one revision and the ARCH-FREEZE FCS owner.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 11,
+        "path": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
+        "quote": "| B3 | Counters 0 at FCS from an executed run"
+      },
+      "status": "OPEN_EC",
+      "title": "Counters 0 at FCS from an executed run (register EDER-F-0163 closure)",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-B4",
+      "refs": [],
+      "settle": "A separate verifier after B1 to B3.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 12,
+        "path": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
+        "quote": "| B4 | Independent acceptance of the register closure |"
+      },
+      "status": "OPEN_EC",
+      "title": "Independent acceptance of the register closure",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-B5",
+      "refs": [],
+      "settle": "Roadmap owner (doc change) after B1.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 13,
+        "path": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
+        "quote": "| B5 | Roadmap text correction |"
+      },
+      "status": "OPEN_EC",
+      "title": "Roadmap line 574 states six replay counters 0 without a revision",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A5-007-B6",
+      "refs": [],
+      "settle": "ECS-S5-30 or the gate owner.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 14,
+        "path": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
+        "quote": "| B6 | Non-vacuous `unresolved_replay_blockers` |"
+      },
+      "status": "OPEN_EC",
+      "title": "0 register rows, so 0 is vacuous",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A3-012-L1",
+      "refs": [],
+      "settle": "A TENANT-X gate for the memory control plane, or a decision; the owner item id is wrong in the record (O1).",
+      "severity": "UNRATED",
+      "source": {
+        "line": 54,
+        "path": "ECS-S5-37/INDEPENDENT_VERDICT.md",
+        "quote": "**L1 - memory control plane"
+      },
+      "status": "OPEN_EC",
+      "title": "The memory control plane is not a TENANT-X gate; stays with T-B7-TEN-REVAL",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "A3-012-L2",
+      "refs": [],
+      "settle": "Re-pin the production-delta gate at a later revision.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 61,
+        "path": "ECS-S5-37/INDEPENDENT_VERDICT.md",
+        "quote": "**L2 - production-delta gate"
+      },
+      "status": "OPEN_EC",
+      "title": "The production-delta gate is pinned to 940e6219..5ccb72fc (EQOA-A5-011, DP-59, AFS-W5-01)",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-05",
+      "refs": [],
+      "settle": "Run doctor --ci under the bounded runner and record, or write the exact blocker record naming owner AFS-W3-22.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 25,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 05 | script `doctor --ci`"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-05: doctor --ci hangs over 300 s; not reproduced anywhere",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-06",
+      "refs": [],
+      "settle": "Exact blocker record (Docker excluded by the freeze, owner AFS-W3-22) or a CI result.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 26,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 06 | `tests/integration/runtime/test_diag_final_external_otel_e2e.py"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-06: otel collector needs Docker compose; red on CI, cause undetermined",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-07",
+      "refs": [],
+      "settle": "Exact blocker record (MongoDB replica set) or a CI result.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 27,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 07 | job `durable-diagnostics-external-proof`"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-07: MongoDB replica-set job; proof-worker stub signature",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-08",
+      "refs": [],
+      "settle": "Run on a short path or in CI and record.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 28,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 08 | 15 nodes:"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-08: 13 fresh-clone nodes not run (path too long); one CI node red",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-09",
+      "refs": [],
+      "settle": "Re-render the matrix (owner PT-Q11) with the evidence pin updated.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 29,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 09 | EBH-7 identity gate"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-09: render_ebh7_f10_normative_matrix.py --check prints STALE, exit 1; owner PT-Q11",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-10",
+      "refs": [],
+      "settle": "Re-pin of the replay closure counters (owner PT-Q04).",
+      "severity": "UNRATED",
+      "source": {
+        "line": 30,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 10 | 5 nodes in `roadmap_replay_x`"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-10: 5 failed, 19 passed; closure counters lag the code; owner PT-Q04",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-12",
+      "refs": [],
+      "settle": "Exact blocker record (Docker excluded by the freeze, owner PT-Q09).",
+      "severity": "UNRATED",
+      "source": {
+        "line": 32,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 12 | `dist_scale_x` (3;"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-12: dist_scale_x needs Docker and PostgreSQL; no node ids exist",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-15",
+      "refs": [],
+      "settle": "A recorded COMPAT-X run (see S2-F2) and the register class update by owner T-B7-CMP-REVAL.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 35,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 15 | `tests/qualification/compat_x/`"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-15: COMPAT-X 24 red at 26dcea239, ids not enumerated; whole-layer run needs Operator mode or CI",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "KR-20",
+      "refs": [],
+      "settle": "Enumerate and run the remaining selections and update the register class.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 40,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "| 20 | trace_x composition gates"
+      },
+      "status": "OPEN_EC",
+      "title": "Known red KR-20: three trace_x nodes measured green; the other three selections unmeasured; owner PT-WF",
+      "work": "waits"
+    },
+    {
+      "commit": "86848accb6f482830ea775fc846e5c1d10feb3f0",
+      "group": "curated",
+      "id": "KR-O1",
+      "note": "git grep for getattr(subprocess in scripts/ returns no line at the input revision; the checkpoint gate run is recorded in PR 1841.",
+      "pr": 1777,
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 52,
+        "path": "ECS-S5-38/CLASSIFICATION.md",
+        "quote": "- **O-1 unregistered red:**"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/scripts/test_check_harness_no_getattr_ast.py",
+      "title": "check_harness_no_getattr.py exited 1 with four getattr(subprocess, ...) lines in two scripts"
+    },
+    {
+      "commit": "0233217605daf0c09971eb9e1c7f72ddf5329830",
+      "group": "curated",
+      "id": "MRP-F1",
+      "note": "PR 1852 is merged at the input revision. It fixes the cause named by the verdict; the proof test stays red for other causes (rows MRP-OPPROFILE, MRP-DEFAULT-ALLOW).",
+      "pr": 1852,
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 72,
+        "path": "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
+        "quote": "## Item ECS-S5-39-MRP-F1 (policy bundle carried into the declarative catalog invoker)"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/agents/persistence/test_catalog_declarative_invoker.py",
+      "title": "Strict run config carried no policy bundle: MeaningfulSideEffectAuthorizationRequiredError reason=not_configured"
+    },
+    {
+      "decision": [
+        "D-4"
+      ],
+      "group": "curated",
+      "id": "MRP-OPPROFILE",
+      "refs": [],
+      "settle": "Seed an operation policy profile for the LKW strict host, or an Operator decision on the indexing operation profile (the goal has a live wait operator lkw-indexing-operation-profile).",
+      "severity": "UNRATED",
+      "source": {
+        "line": 98,
+        "path": "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
+        "quote": "operation policy profile missing"
+      },
+      "status": "OPEN_EC",
+      "title": "test_orchestration_with_fake_providers still red: LKW seeds no operation policy profile (enforcement_gate.py:152)",
+      "work": "waits"
+    },
+    {
+      "decision": [
+        "D-4"
+      ],
+      "group": "curated",
+      "id": "MRP-DEFAULT-ALLOW",
+      "refs": [],
+      "settle": "A decision of the default (requirement change, reserved) and then a test; the capability grant check and the side-effect port still refuse on strict LKW.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 84,
+        "path": "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
+        "quote": "### Declarative gate behaviour (open finding, not accepted)"
+      },
+      "status": "OPEN_EC",
+      "title": "The declarative enforcer allows a side-effecting tool that no rule matches; ADR-POLICY-SIDE-EFFECT-001 says fail closed for the other engine",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "MRP-RECON",
+      "refs": [],
+      "settle": "Find and fix the cause in the proof run (a missing policy_bundle_id in the decision provenance) with a red-first test.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 27,
+        "path": "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
+        "quote": "`ExecutionReconstructionIntegrityError`"
+      },
+      "status": "OPEN_EC",
+      "title": "ExecutionReconstructionIntegrityError: policy_bundle_id missing at policy_provenance_projection.py:123 still occurs; cause not the one fixed by PR 1852",
+      "work": "waits"
+    },
+    {
+      "basis": "Independent verification: MET at a84fa5e3692c6c7860213cf24047611b298dc988 (PR 1607). The two observations are not separately tracked in the source.",
+      "group": "curated",
+      "id": "EDER-N-OBS",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 1,
+        "path": "ECS-S5-39/EDER_N_INDEPENDENT_VERIFICATION.md",
+        "quote": "EDER-N-0001"
+      },
+      "status": "DISPOSITIONED",
+      "title": "EDER-N-0001 and EDER-N-0002 MET; observations: intake refusal surfaces as 500 instead of 403; RevisionTrustAdmissionNotComposedError in model_runtime_proof"
+    },
+    {
+      "files": [
+        "tests/unit/qualification/test_ec_register_triage.py"
+      ],
+      "group": "curated",
+      "id": "EDER-N-REG",
+      "refs": [],
+      "settle": "Triage of the three register rows (an elevated debt-register path) so the gate passes.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 54,
+        "path": "ECS-S5-39/EDER_N_DISPOSITION_RECORD.md",
+        "quote": "test_committed_register_is_fully_gated"
+      },
+      "status": "OPEN_EC",
+      "title": "test_ec_register_triage.py::test_committed_register_is_fully_gated fails on development (EDER-F-0134, F-0158, F-0159)",
+      "work": "waits"
+    },
+    {
+      "decision": [
+        "D-5"
+      ],
+      "eqoa": "EQOA-A0-007",
+      "group": "curated",
+      "id": "A0-007",
+      "missing": "The pending AFS-W4-02 RB-2 IIAC activation record bound to G2 (and the G2, R, FCS, M3 rungs), plus the D-5 pin re-promotion where it applies.",
+      "owner": "IIAC owner and ARCH-FREEZE (AFS-W4-02); the activation line is Operator-reserved",
+      "refs": [
+        {
+          "line": 32,
+          "path": "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
+          "quote": "- Owner: IIAC owner and ARCH-FREEZE (AFS-W4-02)"
+        },
+        {
+          "line": 3,
+          "path": "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
+          "quote": "a29a917f6"
+        }
+      ],
+      "revision": "a29a917f6",
+      "severity": "HIGH",
+      "severity_source": {
+        "line": 7,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"HIGH\""
+      },
+      "source": {
+        "line": 31,
+        "path": "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
+        "quote": "- Missing input: the pending AFS-W4-02 RB-2 IIAC activation record"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A0-007: closure condition at FCS/G2 (IN_FORCE record cited; producer view awaits V-AUD)",
+      "unblock": "The activation record bound to G2 and the D-5 pin re-promotion."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "eqoa": "EQOA-A1-017",
+      "group": "curated",
+      "id": "A1-017",
+      "missing": "An Operator decision on the roadmap label, or independent exact-SHA evidence for TOOL-LIFE-X.",
+      "owner": "Operator / TOOL-LIFE-X stage owner",
+      "refs": [
+        {
+          "line": 3,
+          "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+          "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        }
+      ],
+      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "severity": "MEDIUM",
+      "severity_source": {
+        "line": 22,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"MEDIUM\""
+      },
+      "source": {
+        "line": 17,
+        "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+        "quote": "| EQOA-A1-017 | MEDIUM |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A1-017: roadmap labels TOOL-LIFE-X CLOSED - INDEPENDENTLY ACCEPTED; receipt is not independent (BLOCKS kept)",
+      "unblock": "A C-DEC record or a V-AUD report bound to an exact SHA."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "eqoa": "EQOA-A2-017",
+      "group": "curated",
+      "id": "A2-017",
+      "missing": "An up-to-date snapshot plus a C-DEC record, or a V-AUD that re-runs the PDC gate at an exact SHA; the Operator decision to change the impact.",
+      "owner": "PDC-X (Operator decides the impact)",
+      "refs": [
+        {
+          "line": 3,
+          "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+          "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        }
+      ],
+      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "severity": "INFO",
+      "severity_source": {
+        "line": 42,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"INFO\""
+      },
+      "source": {
+        "line": 18,
+        "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+        "quote": "| EQOA-A2-017 | INFO |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A2-017: status snapshot outdated; PDC gate not re-run (BLOCKS kept)",
+      "unblock": "Refreshed snapshot plus C-DEC record, or a V-AUD that re-runs the PDC gate at an exact SHA."
+    },
+    {
+      "decision": [],
+      "eqoa": "EQOA-A3-021",
+      "group": "curated",
+      "id": "A3-021",
+      "missing": "Independent freeze evidence for the 42 FRZ rows.",
+      "owner": "ARCH-FREEZE / PDC-X",
+      "refs": [
+        {
+          "line": 3,
+          "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+          "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        }
+      ],
+      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "severity": "MEDIUM",
+      "severity_source": {
+        "line": 83,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"MEDIUM\""
+      },
+      "source": {
+        "line": 19,
+        "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+        "quote": "| EQOA-A3-021 | MEDIUM |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A3-021: 42 FRZ-OBS/RPL/SEC/REL/REG rows OPEN (BLOCKS kept)",
+      "unblock": "The ARCH-FREEZE audit settled in ECS-S7-07 (C24: not deferred past freeze)."
+    },
+    {
+      "decision": [],
+      "eqoa": "EQOA-A7-005",
+      "group": "curated",
+      "id": "A7-005",
+      "missing": "Independent acceptance of PT-VBN and closure of FRZ-DEBT-01..06.",
+      "owner": "ARCH-FREEZE",
+      "refs": [
+        {
+          "line": 3,
+          "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+          "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        }
+      ],
+      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "severity": "INFO",
+      "severity_source": {
+        "line": 141,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"INFO\""
+      },
+      "source": {
+        "line": 20,
+        "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+        "quote": "| EQOA-A7-005 | INFO |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A7-005: FRZ-DEBT-01..06 OPEN; independent acceptance of PT-VBN not started (BLOCKS kept)",
+      "unblock": "A V-AUD record at an exact SHA."
+    },
+    {
+      "decision": [],
+      "eqoa": "EQOA-A7-029",
+      "group": "curated",
+      "id": "A7-029",
+      "missing": "The Operator decision OD-ARCH-FREEZE-01 (admission and closure text).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 3,
+          "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+          "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        }
+      ],
+      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "severity": "INFO",
+      "severity_source": {
+        "line": 160,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"INFO\""
+      },
+      "source": {
+        "line": 21,
+        "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+        "quote": "| EQOA-A7-029 | INFO |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A7-029: OD-ARCH-FREEZE-01 open (BLOCKS kept); the V-AUD says seven rows are non-open, not six",
+      "unblock": "Its decision record (C-DEC), then independent verification of the rest."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "eqoa": "EQOA-A2-002",
+      "group": "curated",
+      "id": "A2-002",
+      "missing": "An Operator decision on accepted independence, or independent exact-SHA re-audits of the post-corrective stage SHAs.",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 22,
+          "path": "ECS-S5-41/ECS-S5-41_A2-025_MERGE_IDENTITY_V-AUD.md",
+          "quote": "At `961cdefe0` the row in"
+        }
+      ],
+      "revision": "961cdefe0",
+      "severity": "BLOCKER",
+      "severity_source": {
+        "line": 30,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"BLOCKER\""
+      },
+      "source": {
+        "line": 35,
+        "path": "ECS-S5-41/ECS-S5-41_A2-025_MERGE_IDENTITY_V-AUD.md",
+        "quote": "That is an exact blocker owned by the Operator"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A2-002 (and A2-025 merged into it): needs an accepted independence or independent exact-SHA re-audits (BLOCKS ARCH-FREEZE)",
+      "unblock": "The Operator decision or the independent re-audits (blockers CUR-B1..B4 of ECS-S5-34 feed it)."
+    },
+    {
+      "eqoa": "EQOA-A2-001",
+      "group": "curated",
+      "id": "A2-001",
+      "refs": [],
+      "settle": "Blockers CUR-B1 and CUR-B2 (Operator) plus CUR-B3 (ECS-S6-01 currency run) and CUR-B4.",
+      "severity": "HIGH",
+      "severity_source": {
+        "line": 29,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"HIGH\""
+      },
+      "source": {
+        "line": 29,
+        "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+        "quote": "| `EQOA-A2-001` (HIGH,"
+      },
+      "status": "OPEN_EC",
+      "title": "A2-001: not closed; exact-revision evidence bound, independence not established (BLOCKS)",
+      "work": "waits"
+    },
+    {
+      "basis": "Completed requalification at 38e9470039f09c5166c9295fc9fa484c6537fe5a; independent verdict PASS with limits L1 and L2 (separate rows).",
+      "eqoa": "EQOA-A3-012",
+      "group": "curated",
+      "id": "A3-012",
+      "kind": "requalification",
+      "refs": [
+        {
+          "line": 6,
+          "path": "ECS-S5-37/INDEPENDENT_VERDICT.md",
+          "quote": "PASS"
+        }
+      ],
+      "severity": "HIGH",
+      "severity_source": {
+        "line": 75,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"HIGH\""
+      },
+      "source": {
+        "line": 11,
+        "path": "ECS-S5-37/A3_012_DISPOSITION_RECORD.md",
+        "quote": "EQOA-A3-012 (HIGH, CERTIFICATION_DRIFT)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A3-012: TENANT-X certification missed unqualified TASK-scope memory"
+    },
+    {
+      "basis": "ECS-S5-03 records a delivered fix (PT-WA Parts A/B, import audit exit 0 at a29a917f6); the gate run record says the disposition belongs to ECS-S5-03. Verification of dispositions is ECS-S5-44 (open).",
+      "eqoa": "EQOA-A4-003",
+      "group": "curated",
+      "id": "A4-003",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 35,
+          "path": "ECS-S5-03/EVIDENCE.md",
+          "quote": "| EQOA-A4-003 (12 runtime modules import `intergrax.applications`) | BLOCKER | delivered fix |"
+        }
+      ],
+      "severity": "BLOCKER",
+      "severity_source": {
+        "line": 93,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"BLOCKER\""
+      },
+      "source": {
+        "line": 7,
+        "path": "ECS-S5-33/GATE_RUN_RECORD.md",
+        "quote": "EQOA-A4-003 (BLOCKER) and EQOA-A4-004 (HIGH)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A4-003: 12 runtime modules import intergrax.applications"
+    },
+    {
+      "basis": "ECS-S5-03 records a delivered fix (PT-WA Part C; registry-bypass check exit 0). Verification of dispositions is ECS-S5-44 (open).",
+      "eqoa": "EQOA-A4-004",
+      "group": "curated",
+      "id": "A4-004",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 36,
+          "path": "ECS-S5-03/EVIDENCE.md",
+          "quote": "| EQOA-A4-004 (Tier-2 agent seams) | HIGH | delivered fix |"
+        }
+      ],
+      "severity": "HIGH",
+      "severity_source": {
+        "line": 94,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"HIGH\""
+      },
+      "source": {
+        "line": 7,
+        "path": "ECS-S5-33/GATE_RUN_RECORD.md",
+        "quote": "EQOA-A4-003 (BLOCKER) and EQOA-A4-004 (HIGH)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A4-004: Tier-2 agent seams"
+    },
+    {
+      "eqoa": "EQOA-A5-007",
+      "group": "curated",
+      "id": "A5-007",
+      "refs": [],
+      "settle": "Blockers A5-007-B1..B6 (ECS-S5-30/31, ECS-S6-01, ARCH-FREEZE FCS owner, a separate verifier).",
+      "severity": "HIGH",
+      "severity_source": {
+        "line": 126,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"HIGH\""
+      },
+      "source": {
+        "line": 1,
+        "path": "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
+        "quote": "# ECS-S5-36 - EQOA-A5-007 disposition"
+      },
+      "status": "OPEN_EC",
+      "title": "A5-007: completed requalification scoped to 7b85af7ae; the register closure is blocked (B1..B6)",
+      "work": "waits"
+    },
+    {
+      "decision": [
+        "D-5"
+      ],
+      "eqoa": "EQOA-A3-004",
+      "group": "curated",
+      "id": "A3-004",
+      "missing": "Promotion T-B7-PROMOTE-BND / -PRD and the ladder rungs G2, R, FCS, M3 (NOT SET).",
+      "owner": "HIST campaign / ARCH-FREEZE (Operator-reserved promotion)",
+      "refs": [
+        {
+          "line": 7,
+          "path": "ECS-S5-32/INDEPENDENT_VERIFICATION.md",
+          "quote": "NOT ACCEPTED"
+        },
+        {
+          "line": 27,
+          "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+          "quote": "a29a917f6"
+        }
+      ],
+      "revision": "a29a917f6",
+      "severity": "UNRATED",
+      "source": {
+        "line": 34,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| EQOA-A3-004 part 2: the three disagreeing rows"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A3-004 part 2: FRZ-BND-05, FRZ-PRD-07, FRZ-BND-01 disagree; the ladder G2/R/FCS/M3 is NOT SET",
+      "unblock": "The promotion by the owner after the ladder is set."
+    },
+    {
+      "decision": [
+        "D-5"
+      ],
+      "eqoa": "EQOA-A6-004",
+      "group": "curated",
+      "id": "A6-004",
+      "missing": "The Operator D-5 pin re-promotion (pin digest still 0fe966e43a10...1b8b).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 7,
+          "path": "ECS-S5-32/INDEPENDENT_VERIFICATION.md",
+          "quote": "NOT ACCEPTED"
+        },
+        {
+          "line": 44,
+          "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+          "quote": "2b9dd4c47"
+        }
+      ],
+      "revision": "2b9dd4c47",
+      "severity": "UNRATED",
+      "source": {
+        "line": 51,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| EQOA-A6-004 part (b) and pin re-promotion |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A6-004 part (b): D-5 pin re-promotion via iiac_baseline_promotion.py",
+      "unblock": "The D-5 re-promotion through iiac_baseline_promotion.py."
+    },
+    {
+      "decision": [
+        "D-4"
+      ],
+      "group": "curated",
+      "id": "C-SKILL-X",
+      "missing": "An ARCH-FREEZE task that audits SKILL-X (adding a task is a requirement change).",
+      "owner": "ARCH-FREEZE program owner (Operator decision)",
+      "refs": [
+        {
+          "line": 86,
+          "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+          "quote": "552e379845"
+        }
+      ],
+      "revision": "552e379845",
+      "severity": "UNRATED",
+      "source": {
+        "line": 86,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| SKILL-X | FULL_REQUAL_REQUIRED |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Surface SKILL-X: no ARCH-FREEZE task audits it (no V-AUD reference for the AFS-W6-13 closure row)",
+      "unblock": "The Operator decision to add the task."
+    },
+    {
+      "decision": [
+        "D-4"
+      ],
+      "group": "curated",
+      "id": "C-PDC-X",
+      "missing": "An ARCH-FREEZE task that recertifies PDC-X (adding a task is a requirement change).",
+      "owner": "ARCH-FREEZE program owner (Operator decision)",
+      "refs": [
+        {
+          "line": 101,
+          "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+          "quote": "feaa2a87d4"
+        }
+      ],
+      "revision": "feaa2a87d4",
+      "severity": "UNRATED",
+      "source": {
+        "line": 101,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| PDC-X | FULL_REQUAL_REQUIRED |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Surface PDC-X: no ARCH-FREEZE task recertifies it",
+      "unblock": "The Operator decision to add the task."
+    },
+    {
+      "group": "curated",
+      "id": "C-CONFIG-X",
+      "refs": [],
+      "settle": "A surface verdict task (AFS-W6-05, W6-07, W7-02 are row-bound only); an exact blocker record per 1.8 needs owner and unblock input beyond the dossier.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 89,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| CONFIG-X | FULL_REQUAL_REQUIRED |"
+      },
+      "status": "OPEN_EC",
+      "title": "Surface CONFIG-X: no task whose acceptance is the CONFIG-X surface verdict",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "C-GOV-X",
+      "refs": [],
+      "settle": "Same as C-CONFIG-X.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 90,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| GOV-X | FULL_REQUAL_REQUIRED |"
+      },
+      "status": "OPEN_EC",
+      "title": "Surface GOV-X: no task whose acceptance is the GOV-X / GOV-X2 surface verdict",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "C-CTRL-X",
+      "refs": [],
+      "settle": "Same as C-CONFIG-X.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 91,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| CTRL-X | FULL_REQUAL_REQUIRED |"
+      },
+      "status": "OPEN_EC",
+      "title": "Surface CTRL-X: no task whose acceptance is the CTRL-X surface verdict",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "C-COMPAT-X",
+      "refs": [],
+      "settle": "AFS-W7-07 (CMP-REVAL, FRZ-CMP-01..08) after the M3 rung is set (ARCH-FREEZE); see S2-F1.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 95,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| COMPAT-X | FULL_REQUAL_REQUIRED |"
+      },
+      "status": "OPEN_EC",
+      "title": "Surface COMPAT-X: surface requalification AFS-W7-07 planned, M3 NOT SET; part-1 input F1 11 red event-evolution tests",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "C-EBH-567",
+      "refs": [],
+      "settle": "Same as C-CONFIG-X.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 96,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| EBH-5/6/7 | FULL_REQUAL_REQUIRED |"
+      },
+      "status": "OPEN_EC",
+      "title": "Surface EBH-5/6/7: no surface-level requalification task for EBH-5 and EBH-6",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "C-REPLAY-X",
+      "refs": [],
+      "settle": "Ledger rows for the 35 paths (owners per path) and a green gate; see S2-F3.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 97,
+        "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+        "quote": "| ROADMAP-REPLAY-X | FULL_REQUAL_REQUIRED |"
+      },
+      "status": "OPEN_EC",
+      "title": "Surface ROADMAP-REPLAY-X: replay gate red at 3b6cfd043, 35 production paths without a ledger row",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py"
+      ],
+      "group": "curated",
+      "id": "C-VERIF-WORDING",
+      "refs": [],
+      "settle": "Wording fixes in the dossier builder (cosmetic remarks), the Operator reading of dispositioned (recommendation: literal), and the blockers A3-004 / A6-004.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 7,
+        "path": "ECS-S5-32/INDEPENDENT_VERIFICATION.md",
+        "quote": "NOT ACCEPTED"
+      },
+      "status": "OPEN_EC",
+      "test": "build_campaign_c_dossier.py --check exit 0 and test_ecs_s5_32_campaign_c_dossier.py once; the duplicated line asserted absent",
+      "title": "Campaign C dossier NOT ACCEPTED as closure: 2/2 findings dispositioned is NOT MET; remarks V2-5 wording, duplicated Aborted attempt line, TOOL-LIFE-X stale note",
+      "work": "now"
+    },
+    {
+      "files": [
+        "tests/integration/runtime/test_nexus_loop_echo.py",
+        "intergrax/runtime/nexus/nexus_loop.py"
+      ],
+      "group": "curated",
+      "id": "KRT-NEXUS-ECHO",
+      "refs": [],
+      "settle": "Give the three tests an active execution id (or fix the loop precondition) with the file run once; the cause is stated before any posture code.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 70,
+        "path": "ECS-X-PRODV/corrections_r5/RECORD.md",
+        "quote": "`tests/integration/runtime/test_nexus_loop_echo.py` (3)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/integration/runtime/test_nexus_loop_echo.py once",
+      "title": "test_nexus_loop_echo.py (3 tests) red: active ExecutionId required at nexus_loop.py:882",
+      "work": "now"
+    },
+    {
+      "files": [
+        "tests/unit/rag/test_rag_plugin_discovery.py"
+      ],
+      "group": "curated",
+      "id": "KRT-CHUNKER",
+      "refs": [],
+      "settle": "Give the test an embedding provider configuration in its fixture; reported as a real red at HEAD, listed by plug_03/catalog.py and plug_final/catalog.py.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 60,
+        "path": "ECS-S5-27/followup_dw3/DW3_INDEPENDENT_VERIFICATION.md",
+        "quote": "test_external_chunker_entry_point_flows_through_ingest_and_retrieval"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/rag/test_rag_plugin_discovery.py once",
+      "title": "test_external_chunker_entry_point_flows_through_ingest_and_retrieval red: EmbeddingProviderConfigurationError INTERGRAX_EMBEDDING_PROVIDER is unset",
+      "work": "now"
+    },
+    {
+      "files": [
+        "tests/qualification/pdc_x/d6_repair/test_d6_f01_audit_trail_validating_port.py"
+      ],
+      "group": "curated",
+      "id": "KRT-D6-REPAIR",
+      "refs": [],
+      "settle": "Find the shared state between files and isolate it; same work as V5-R5-1.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 171,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "`d6_repair` validating port x2"
+      },
+      "status": "OPEN_EC",
+      "test": "the d6_repair files alone, then together with the oracle files, one package",
+      "title": "Two d6_repair validating-port tests and one qdrant-extra test fail only in a combined run (order-dependent interference)",
+      "work": "now"
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-02",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 1,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-02\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met; ticket state implemented_pending_pt_q02 (PT-Q02 audit not claimed); no routed findings."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-03",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 2,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-03\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met; routed EQOA-A4-003 and EQOA-A4-004 are delivered fixes, gate run in ECS-S5-33 (PASS at a29a917f6)."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-04",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 3,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-04\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met at 6fb11eca9; the stale ticket lifecycle state is an owner observation."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-05",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 4,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-05\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met; 36 passed at 1054041b5."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-06",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 5,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-06\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met; 54 passed at 1054041b5."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-07",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 6,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-07\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "DEFECT recorded, not fixed: 241 passed, 5 failed, 23 skipped; five langchain-ollama cells fail because the extra llm-langchain-ollama is not installed."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-08",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 7,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-08\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-09",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 8,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-09\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met; a single Windows symlink skip is recorded."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-10",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 9,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-10\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-11",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 10,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-11\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-12",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 11,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-12\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Met after correction (2026-12-10): D-1 and D-2 closed by e0707da88; 98+8 tests green at aac3246c6."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-13",
+      "missing": "E4 (EX-D6-01 / F-D6-02, D1-R017): a chosen durable audit backend with external anchor, or an accepted 'stated host duty' text. E5 (D6-11): the tenant-less rule is at tenant_scope.py:31-32, not at defense_plugin.py:101, so flipping allow_unscoped does not close it (V2-9); K1-C recommends deny unless declared global. The PostgreSQL A-05 contract tests (V2-5, V2-6 of ECS-S5-13/INDEPENDENT_VERDICT_2.md) were never run; they need qualification infrastructure. PR #1692 is covered by ECS-S5-13/INDEPENDENT_VERDICT_2.md (PASS WITH FINDINGS, bound to 4a143eb83); its finding V2-4 (RES-AB-5) stays open. A-07 (PR 1725, b1d6fa20b) is covered by the PRODV verdict (PR 1735, ACCEPTED WITH FINDINGS); R1 (PR 1739) corrected LKW-2 and LKW-3; LKW-1 was decided without a change (an injected runtime belongs to its owner). Residual of R1: a Slack event that arrives during the drain is dropped, and tests/host/test_slack_companion_lifecycle.py cannot run without ollama. The vendor_knowledge composition has no production caller. R4: PR 1809 (74d5e8e7c) narrows E4: the product host now composes the durable security audit trail with the product flag on, durability being that of the single evidence store. Still missing for E4: a durable audit backend with an external anchor, or an accepted 'stated host duty' text (the Operator, reserved); without either E4 stays open. E5 and the PostgreSQL A-05 contract tests (V2-5, V2-6) are unchanged. Verdict 4 verified the LKW-2 and LKW-3 corrections of PR 1739 (remark R-8: an event refused during drain is logged and dropped; the in-flight count starts at handler entry).",
+      "owner": "Operator (decisions E4 and E5, named O-6 in the hand-over; the PostgreSQL contract test needs a qualification infrastructure grant)",
+      "refs": [],
+      "revision": "204e16d624a5dfefa31dd89bfb6f75127f64ce0c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 12,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-13\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Partly met: 5 of 7 merged and tested (60 passed). Two exact blockers (WL-K1-A-05..07 for F-1, WL-K1-C-03..04 for F-5) have no commit on development.",
+      "unblock": "The Operator records E4 and E5 (reserved); the PostgreSQL contract tests are run on qualification infrastructure granted by the Operator; verdict 4 (PR 1816) read the LKW-2 and LKW-3 diffs of PR 1739 and ran test_slack_companion_active_work.py and test_injected_sync_runtime_ownership.py (applications/local_workspace_application/tests/hosting/): sound."
+    },
+    {
+      "decision": [
+        "D-3"
+      ],
+      "group": "campaign_b",
+      "id": "B:W2:ECS-S5-14",
+      "missing": "A4-040: decision D-3 (reserved, ECS-S7-07). F-3 is independently verified as MET by ECS-S5-13/INDEPENDENT_VERDICT_2.md (bound to 4a143eb83), with finding V2-8: the identification of F-3 with T-IGX-200-A rests on the shared test file name, no document names the pair.",
+      "owner": "Operator (A4-040, decision D-3)",
+      "refs": [],
+      "revision": "4a143eb83ce74aa23d3f0b3674dd4f71251713e3",
+      "severity": "UNRATED",
+      "source": {
+        "line": 13,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-14\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Part G, G-09 and 052-E met (64 passed at 0dbba5ac5). External blockers: the A4-040 result (D-3 / X-5; does not gate S5/S6) and F-3 (no commit; ticket and owner decision missing).",
+      "unblock": "Operator decision D-3 (ECS-S7-07). V2-8 is a documentation caveat for the record owner (task ECS-S5-14), not a blocker."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A1-021",
+      "missing": "The ARCH-FREEZE program owner chooses: file an audit record for commit 324ad07d6, or relabel the roadmap claim at line 2020 (ENTERPRISE-FREEZE-CONTROL-01, commit 324ad07d6), whose debt-register id is EDER-F-0029. The relabel is an ordinary roadmap edit and needs no Operator act; the audit record route is real. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: qualification status. Relabelling roadmap line 2020 (ENTERPRISE-FREEZE-CONTROL-01, 324ad07d6) from 'independently audited' to a documentation publication changes a qualification-status claim; the row is mirrored and pinned in tests/qualification/roadmap_replay_x/_historical_rows.py and in the replay stage matrix (outside the write scope), and the debt-register row EDER-F-0029 is in a path R4 may not edit. The roadmap is not a protected path (R-5); the class that stops the edit is the qualification status, plus the tests that pin the text.",
+      "owner": "ARCH-FREEZE program owner",
+      "refs": [],
+      "revision": "2409bd441f293d7c7a40f5885a7aee43c1597e66",
+      "severity": "UNRATED",
+      "source": {
+        "line": 14,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A1-021\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "No audit record for commit 324ad07d6 and no relabel by the owner of the roadmap claim at line 2020 (debt-register id EDER-F-0029).",
+      "unblock": "The owner files the record or the relabel; an independent verdict then binds it."
+    },
+    {
+      "decision": [
+        "D-2",
+        "D-4"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-015",
+      "missing": "A decision for rows 8 and 46 between option A (keep and document as an accepted non-strict path; consequence: an ambient environment variable can redirect strict persistence) and option B (require an explicit path in the STRICT profile and refuse otherwise; consequence: every STRICT host and scenario baseline must supply paths; a requirement change). N2 recommends B, delivered as its own item with the host list. Rows 19, 37, 38 are settled; rows 16, 20, 21 are kept and pinned by tests/unit/runtime/nexus/test_ecs_s5_27_n2_posture_rows.py; the pins of rows 20 and 21 do not rest on TRACE-X, whose r5 q04, r5 q05 and r6 q02 nodes are red on development (V2-10, a re-pin item, not repaired here).",
+      "owner": "Governance owner (rows 8 and 46: intergrax/runtime/events/store.py:57 and intergrax/runtime/task_memory/store.py:54)",
+      "refs": [],
+      "revision": "9d2eccada9e7379adeae63eebca9c98e3906e004",
+      "severity": "UNRATED",
+      "source": {
+        "line": 15,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-015\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "N2 (PR 1734, verified by N2-V PR 1746) settled twelve of the fourteen class-R rows; rows 8 (events/store.py:57) and 46 (task_memory/store.py:54) remain with the Governance owner (options A and B, reco",
+      "unblock": "The Governance owner decides A or B (B is a requirement change, reserved D-4; A is an accepted limitation, D-2); for B a delivered change with the host list and negative tests, for A a recorded justification; an independent check binds it."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-044",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 63,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A4-044 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 16,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-044\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Fix 8d4b5b37f; negative tests NT-FC1-01 and NT-FC1-04 proven by mutation."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A5-003",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 64,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A5-003 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 17,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A5-003\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Refuted: no weakening shown; the earlier blocker is cleared."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-030",
+      "missing": "DS-3: a post-correction SHA, the Operator go for AR-54/PT-Q08 and a fresh auditor. SSOT-D3: Operator decision (PROD-Q / TOOL-LIFE-X owner). F-03 and F-04: SKILL-X owner; plan text by the Operator.",
+      "owner": "TOOL-LIFE-X and SKILL-X owners (register owner 'Operator / TOOL-LIFE-X and SKILL-X owners'); the orchestrator role routes the ordinary parts; Operator only for a go that needs an Operator-mode run",
+      "refs": [],
+      "revision": "2409bd441f293d7c7a40f5885a7aee43c1597e66",
+      "severity": "UNRATED",
+      "source": {
+        "line": 18,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-030\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "SSOT-D2 is closed (audited in ECS-S4-02/AUDIT_REPORT.md). DS-3, SSOT-D3, F-03 and F-04 stay open.",
+      "unblock": "The orchestrator routes SSOT-D3, F-03 and F-04 to their owners and designates a fresh auditor (ordinary); the Operator is needed only for a go that needs an Operator-mode run; the independent TOOL-LIFE-X and SKILL-X reviews of ECS-S5-34 bind the result."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-006",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 66,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A4-006 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 19,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-006\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Evidenced no defect; verdict CONFIRMED."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-027",
+      "missing": "A decision for each of five sites that use tenant 'lab': applications/lab_application/serving/fastapi_router.py:23, applications/intergrax_assistant_application/serving/fastapi_router.py:17, applications/poc_template_application/serving/fastapi_router.py:17, applications/lab_application/host/tool_wiring.py:105, applications/lab_application/mcp/server.py:35. Per site: accepted limitation (D-2) or defect. The five sites are unchanged at the refresh base.",
+      "owner": "Operator (reserved decision via PROD-Q; the TENANT-X owner prepares the per-site input)",
+      "refs": [],
+      "revision": "0878776defd7ff8bb9ac7a89efa03333b1e66db9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 20,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-027\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Five sites use tenant_id 'lab' (listed in the COR table).",
+      "unblock": "The Operator decides per site; a defect gets a delivered fix with a negative test, an accepted limitation a D-2 record."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-009",
+      "missing": "An end-to-end proof of the five DTO fields, or an Operator disposition keeping N/A.",
+      "owner": "Tenant platform owner",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 21,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-009\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "No replayed E2E and no Operator disposition.",
+      "unblock": "Run the replay at the joint revision or record the Operator disposition."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-028",
+      "missing": "The Operator EBH-7 decision plus the architectural reconciliation.",
+      "owner": "EBH-7 owner (register owner per the master matrix: EBH-7 / Operator)",
+      "refs": [],
+      "revision": "0878776defd7ff8bb9ac7a89efa03333b1e66db9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 22,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-028\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "EBH-7 decision and architectural reconciliation missing.",
+      "unblock": "Operator decision, then the reconciliation record."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-031",
+      "missing": "The EBH-7 owner's decision to close on the targeted replay, or the Operator-mode EBH-7 replay.",
+      "owner": "EBH-7 owner (register owner per the master matrix: EBH-7)",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 23,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-031\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Routed-proof replay or an Operator EBH-7 disposition missing.",
+      "unblock": "Replay at the joint revision or Operator disposition."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A8-006",
+      "missing": "Domain owners and PROD-Q accept that a pointer satisfies 'a rule section or pointer per hub', or add the sections.",
+      "owner": "PROD-Q domain owners",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 24,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A8-006\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "No tenant/security rule section or pointer per hub.",
+      "unblock": "Domain owners add the sections; an independent check binds them."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A3-027",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 72,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A3-027 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 25,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A3-027\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "P4 oracle met: 9 passed; store-precedence pinning confirmed."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-026",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 73,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A4-026 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 26,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-026\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "P1 oracle met: 22 passed; verifier factory rejects unset or unknown mode."
+    },
+    {
+      "decision": [
+        "D-4"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-031",
+      "missing": "One Operator confirmation of AF-PKG2-D01: option (a), a strict or production UAEPExecutor raises UAEPBlockedError when the context engine or the LLM adapter is missing; the laboratory posture keeps the skip. The register row is a transcription relayed by an orchestrator, not Operator-written (ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, rows AF-PKG2-D01 to AF-PKG2-D07); this record does not say the Operator confirmed it. The code is verified: docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/INDEPENDENT_VERDICT_4.md (PR 1816, head 0d5ac756e, NOT ACCEPTED as a whole; bound to 65338a36b; read from the PR head, the file is merged separately): red control (if False and ... at uaep_executor.py ~384) 3 failed, 1 passed; 4 passed without the control.",
+      "owner": "Operator (confirms AF-PKG2-D01 as transcribed, or amends it; reserved D-4, requirement change: partial hosts stop)",
+      "refs": [],
+      "revision": "65338a36bdff5943dd4535dfab10ea2a8efa6eb0",
+      "severity": "UNRATED",
+      "source": {
+        "line": 27,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-031\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "P2A line 373 had a conditional skip with no fail-closed branch (gap class G-DEC). PR 1781 (09cba1adb) delivered the fail-closed branch for production_mode=True; verdict 4 verified it. The decision AF-",
+      "unblock": "The Operator confirms AF-PKG2-D01 as transcribed or amends it (reserved D-4); an amendment is a new requirement and reopens the row."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-037",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 75,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A4-037 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 28,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-037\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "P3 oracle met: 31 passed."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-047",
+      "missing": "Blocker 2: FRZ-CTL-01 wording in ARCH-FREEZE-owned records. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: qualification status. The FRZ-CTL-01 PASS rows are acceptance statuses in PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md, ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md and ARCH_FREEZE_REQUIREMENT_TRACE.md; rewording them restates a qualification status. The stale test test_r2_sec_baseline_matrix_covers_fifteen_failures is in tests (outside the write scope).",
+      "owner": "ARCH-FREEZE owner",
+      "refs": [],
+      "revision": "4148f6b699de83fd2969cce46a72de814e1d4a7c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 29,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-047\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Refuted at the run revision (probe X1: 46 passed, 15 node ids present). The stale assertion (blocker 1) is corrected by DW1; one record-edit blocker remains.",
+      "unblock": "The owner edits the wording; an independent check binds it."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A5-015",
+      "missing": "An Operator-mode FULL ENT-AUDIT run pinned to a freeze-candidate SHA (the Operator starts it).",
+      "owner": "ARCH-FREEZE owner",
+      "refs": [],
+      "revision": "4148f6b699de83fd2969cce46a72de814e1d4a7c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 30,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A5-015\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Blocker upheld by the verdict.",
+      "unblock": "Operator starts the full run on the freeze-candidate SHA."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-013",
+      "missing": "Close or reword EDER-F-0192 (VERIFICATION_PENDING) and EDER-D-0111 ('await MCP-SERVER-X P8') using the 42-passed run, and state the impact for FRZ-SEC-04 and FRZ-TEN-11. The modules passing does not show they cover every R017 exposure aspect. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: protected path. EDER-F-0192 and EDER-D-0111 live in docs/project/maintainers/qualification/enterprise_debt_register/ (elevated, outside the write scope), and the FRZ-SEC-04 / FRZ-TEN-11 impact statement is a qualification statement. Class: protected path, then qualification status.",
+      "owner": "PDC-X owner D6 (register owner 'PDC-X D6 / Operator' per the master matrix); the orchestrator role assigns the record work",
+      "refs": [],
+      "revision": "4148f6b699de83fd2969cce46a72de814e1d4a7c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 31,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-013\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "42 passed (execution half closed); the ownership close or reword is open.",
+      "unblock": "The PDC-X D6 owner closes or rewords EDER-F-0192 and EDER-D-0111 and states the FRZ-SEC-04 and FRZ-TEN-11 impact (ordinary); the Operator is needed only if the impact moves to or from BLOCKS (D-2); an independent check binds it."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-009",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 79,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A2-009 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 32,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-009\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Already corrected and verified; seeded negative test exists."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A3-011",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 80,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A3-011 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 33,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A3-011\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Corrected and verified. The proof is a real-tree AST gate plus a seeded negative control: N1 (PR 1733) delivered the control and DW3 (PR 1768, 95d52d254) confirmed it (9 files exit 0, 126 passed, 13 s"
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-007",
+      "missing": "Security decision on candidate ECS-S5-19-C01 (intergrax/runtime/execution/context_engine_resolver.py:29 importlib.import_module without a guard): option 1 a guard, option 2 an accepted-risk record.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "8151506f650e3488a08d9a7ffbac46564ed23b4e",
+      "severity": "UNRATED",
+      "source": {
+        "line": 34,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-007\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Closed as scoped; seeded negatives exist. A residual is routed as the new candidate ECS-S5-19-C01.",
+      "unblock": "Operator decision between the two options."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-020",
+      "missing": "The owner decision that the ratified closed list of 59 modules is acceptable (and whether the missing driver check is wanted). The seeded negative control was delivered and verified in DW1; it is not what remains.",
+      "owner": "Integrations owner (EBH-2F)",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 35,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-020\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The closed list is an owner ratification. The seeded negative control was delivered and verified in DW1; what is open is the owner decision that the ratified list is acceptable.",
+      "unblock": "The orchestrator routes the decision to the Integrations owner (EBH-2F); an independent check binds it."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-021",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 83,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A7-021 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 36,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-021\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Already corrected and verified; seeded negatives exist."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-025",
+      "missing": "The CONFIG-X surface owner decides (1) whether to extend the ambient-environment scan from intergrax/runtime to the rest of intergrax/, agents/ and applications/ (needs a classification of their reads) and (2) whether AMBIENT backend, webhook and secret selection from process env is acceptable.",
+      "owner": "CONFIG-X owner (register owner per the master matrix; the CONFIG-X surface owner for module intergrax/globals, assigned by the orchestrator on 2026-12-13)",
+      "refs": [],
+      "revision": "c9dfa5b8099f029438244fe2e5e69f3c5896cb70",
+      "severity": "UNRATED",
+      "source": {
+        "line": 37,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-025\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Gate P1 (118 passed) classifies ambient env reads under intergrax/runtime; it records sites, it does not remove them.",
+      "unblock": "The CONFIG-X surface owner decides the tiers beyond intergrax/runtime and AMBIENT selection (ordinary); accepting AMBIENT selection as a limitation would be a D-2 decision; an independent check binds the result."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-042",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 85,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A4-042 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 38,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-042\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Neutral global-settings defaults proven by one test. An override test and a doc correction were added at COR, after the verdict."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A5-002",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 86,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A5-002 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 39,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A5-002\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "P3b ran 38 passed, 0 skipped with the extras installed (its own run). DW3 (PR 1768, 95d52d254) ran 25 passed, 13 skipped (google.genai absent 7, langchain_core absent 6) and returned CONFIRMED_SCOPED:"
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-043",
+      "missing": "Per surface (DW3, PR 1768: 36 files, 411 passed at 95d52d254): runtime/resilience: CONFIRMED_SCOPED, the records disagree on the certified SHA (W4 recertification 'READY FOR AUDIT (not CLOSED)' at e8b51e2a1 against the roadmap acceptance at f38e455cc); runtime/execution: CONFIRMED_SCOPED, still drifting (34 commits since the baseline, 102 since f38e455cc); the EBH-2E/2G/2H gate set was not run in full; llm_adapters/__init__.py: CONFIRMED, no change after the closure at 6fa751724; the owner accepts the stage assignment; memory/default_memory_control_plane.py: CONFIRMED_SCOPED, closure at 86fafaa24; the owner accepts the stage assignment. Single input: the HARNESS-W4 owner confirms the certified SHA and the stage assignment per surface, then a requalification at the ECS-S6-01 joint revision.",
+      "owner": "HARNESS-W4 owner (register owner per the master matrix: Stage owners (HARNESS, LLM, RAG, Memory))",
+      "refs": [],
+      "revision": "95d52d25491897d35192b83449efb4b1b38cff2c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 40,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-043\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Evidence gap: certified surfaces changed after closure without requalification (27 commits since baseline 258bbf6a).",
+      "unblock": "The HARNESS-W4 owner confirms the SHA per surface; the ECS-S6-01 joint-revision run and an independent check bind it."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-049",
+      "missing": "One Operator confirmation of AF-PKG2-D07. Known detector miss accepted by AF-PKG2-D07 (a transcription, not Operator-written): the detector scope of NT-07 for A2-049 (tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py) is not widened and no fixer ticket is opened; the directory-prefix path was already closed by T-IGX-077-C. The refutation of the classifier claim does not rely on D07; the decision not to fix the miss does, and the register row is a transcription relayed by an orchestrator, not Operator-written (ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, rows AF-PKG2-D01 to AF-PKG2-D07). Accepted limitations with a recorded D-2 decision stay 0.",
+      "owner": "Operator (confirms AF-PKG2-D07 as transcribed, or amends it; reserved D-2, accepted limitation of a finding)",
+      "refs": [],
+      "revision": "beb52a902a8dec69775102a8abfc4d94420d682d",
+      "severity": "UNRATED",
+      "source": {
+        "line": 41,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-049\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Refuted: all six directory prefixes classify an uninventoried module as G_UNCLEAR. A residual was fixed in tests with a negative test at COR.",
+      "unblock": "The Operator confirms AF-PKG2-D07 as transcribed or amends it (the other option is a fixer ticket, ordinary work)."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-034",
+      "missing": "One owner sentence on the retry-budget owner (PROD-Q), a reserved design decision.",
+      "owner": "HARNESS-W4 owner (one sentence); Operator (reserved design decision, PROD-Q)",
+      "refs": [],
+      "revision": "dda5f69752ca5635196ef65af27f6ad9818473b9",
+      "severity": "UNRATED",
+      "source": {
+        "line": 42,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-034\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "No owner sentence for the retry budget (reserved design decision).",
+      "unblock": "The HARNESS-W4 owner states the sentence; the Operator decides the reserved design question; an independent check binds it."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-045",
+      "missing": "The mapping table is delivered by DW2. Missing: the PDC-X D8 artifact-reference owner decides per class whether it is mapped, kept or retired (reserved path).",
+      "owner": "PDC-X owner (D8 artifact reference)",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 43,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-045\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "12 unmapped classes lack a mapping table.",
+      "unblock": "Owner delivers the table; an independent check binds it."
+    },
+    {
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-027",
+      "refs": [],
+      "settle": "The blocker names an EC owner (ECS-S6-01 executor (item executor in an implementer or tester role, routed by the orchestrator role; ECS-S5-34 B3 inventory run); Operator (confirms AF-PKG2-D07); the EC item must deliver its input.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 44,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-027\""
+      },
+      "status": "OPEN_EC",
+      "title": "Roadmap lines were edited at COR (b78241673), after the area verdict. The correction text is now independently verified (W2_INDEPENDENT_VERDICT.md: MET for the text; lines now 568 and 2233). The requa",
+      "work": "waits"
+    },
+    {
+      "decision": [
+        "D-3"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-040",
+      "missing": "One Operator confirmation of AF-PKG2-D02: option (b), a rule per entrypoint class plus a count gate; strict-production paths adopt the hosted serving pattern; development and example serving is a documented limitation. The register row is a transcription relayed by an orchestrator, not Operator-written (ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, rows AF-PKG2-D01 to AF-PKG2-D07); this record does not say the Operator confirmed it. The code is verified: docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/INDEPENDENT_VERDICT_4.md (PR 1816, head 0d5ac756e, NOT ACCEPTED as a whole; bound to 65338a36b; read from the PR head, the file is merged separately): test_afs_w3_23_serving_classification.py 14 passed; red control (if False and execution_mode is ExecutionMode.STRICT in development_serving_guard.py) 3 failed, 11 passed. Count scope (V4-3): the classification is complete for intergrax/ and applications/: 7 uvicorn.run call sites (applications/attestation_demo/host/main.py, applications/intergrax_assistant_application/host/main.py, applications/lab_application/host/main.py, applications/poc_template_application/host/main.py, intergrax/applications/harness/app.py, intergrax/applications/harness/external_project/app.py, intergrax/cli/run.py) plus 1 template string in intergrax/scaffold/new_application.py (the classification document counts 8, the gate tests/unit/architecture/test_afs_w3_23_serving_classification.py pins 7 call sites). R4 searched the whole tree (git grep) and found 4 more direct uvicorn.run calls outside the gate roots: proof_infrastructure/controlled_change_approval_service/__main__.py, proof_infrastructure/controlled_governance_approval_service/__main__.py, proof_infrastructure/controlled_project_status_service/__main__.py, proof_infrastructure/controlled_security_status_service/__main__.py. They are not application entrypoints: the package proof_infrastructure is 'Controlled proof infrastructure outside Intergrax core runtime' (its __init__.py), the services are qualification proof fixtures, and DP-19 and the A4-040 finding concern the hosting of applications. They are out of the finding's subject and are not a residual blocker of this row; they are also not classified, so the sentence 'the tree has eight direct sites' is replaced by the scope above, and the document wording ('8 sites') is a follow-up for the owner of AFS_W3_23_SERVING_AND_RETENTION_CLASSIFICATION.md (outside the R4 write scope). If the Operator wants the proof services under the serving rule it is a change of the rule (follow-up in section 11), not a correction of this row. The older gate test_g01_direct_serving_count.py also scanned agents/ and scripts/; the newer gate does not, and neither has a call there.",
+      "owner": "Operator (confirms AF-PKG2-D02 as transcribed, or amends it; reserved D-3)",
+      "refs": [],
+      "revision": "65338a36bdff5943dd4535dfab10ea2a8efa6eb0",
+      "severity": "UNRATED",
+      "source": {
+        "line": 45,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-040\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Governed by DP-19 (APPLICATION_HOSTING.md:585) plus the G-01 ceiling gate. PR 1780 (3b0c8e485) delivered the serving classification (7 call sites plus 1 template string), the strict-serving refusal an",
+      "unblock": "The Operator confirms AF-PKG2-D02 as transcribed or amends it (reserved D-3); it does not gate S5 or S6."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-019",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 93,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A2-019 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 46,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-019\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Test-side classification defect corrected (#1659, 609ff979b) and requalified; verdicts 1 and 2 PASS."
+    },
+    {
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-030",
+      "refs": [],
+      "settle": "The blocker names an EC owner (Operator (parts b and d); ECS-S5-31 (part c)); the EC item must deliver its input.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 47,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-030\""
+      },
+      "status": "OPEN_EC",
+      "title": "Part (a) is closed; parts (b), (c) and (d) are exact blockers (see the parts table). The S5-24 files are unchanged; this is a consolidation to one owner and one consuming item per part.",
+      "work": "waits"
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A5-012",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 95,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A5-012 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 48,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A5-012\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Requalification completed; verdicts 1 and 2 PASS."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A1-008",
+      "missing": "The proposal is delivered (DW2_A1-008_MATRIX_CORRECTION.md section 2). Missing: the matrix owner applies or rejects it, maps EBH-2E, EBH-2F-R1-R1 and GOV-X1-GR10 (stages without a row) and names the 12 rows.",
+      "owner": "ARCH-FREEZE acceptance-matrix owner",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 49,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A1-008\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Acceptance-matrix gap.",
+      "unblock": "Owner edit plus an independent check."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A1-012",
+      "missing": "A D-2 decision accepting the limitation, or a fix.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "ce8b857c1bcb4c6f4ed43af91a2ef53eb8cfd97d",
+      "severity": "UNRATED",
+      "source": {
+        "line": 50,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A1-012\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The COR label ACCEPTED_SCOPED_LIMITATION has no recorded Operator D-2 decision, so by rule the row is an exact blocker owned by the Operator.",
+      "unblock": "Operator records decision D-2."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A1-015",
+      "missing": "The corrected wording is proposed (DW2_A1-015_COUNT_REPRODUCTION.md). Missing: the PROD-Q stage owner applies it, and an exact 438 needs a collection at 8b3db6763 (ECS-S6-01).",
+      "owner": "PROD-Q stage owner",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 51,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A1-015\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The count 438 is not reproduced.",
+      "unblock": "Owner reproduces or corrects; an independent check binds it."
+    },
+    {
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-023",
+      "refs": [],
+      "settle": "The blocker names an EC owner (ECS-S6-01 executor (item executor in an implementer or tester role, routed by the orchestrator role; the run is Operator-mode or CI, core Test budget)); the EC item must deliver its input.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 52,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-023\""
+      },
+      "status": "OPEN_EC",
+      "title": "The independent replay was supplied by the audit; the closure-record audit and the full P0 scope are open.",
+      "work": "waits"
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-024",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 100,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A2-024 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 53,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-024\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Refuted at ce8b857c1 and re-confirmed at the DRV head (2 platform skips)."
+    },
+    {
+      "decision": [
+        "D-2"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-051",
+      "missing": "QUAL-X owner supplies the original capture or command, or declares it unrecoverable (Operator D-2 if accepted as a limitation).",
+      "owner": "QUAL-X owner",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 54,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-051\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Green at the revision, but the red basis is unrecorded (EDER-F-0080).",
+      "unblock": "Owner supplies the command and mapping; register items settle in ECS-S5-38."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:EQOA-A6-007",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 102,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "| EQOA-A6-007 | CLOSED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 55,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A6-007\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Refuted, scoped to intergrax/ and agents/; negative tests added at COR for the probe defect."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-003",
+      "missing": "The closed-world inventory is delivered (DW2_A7-003_CLOSED_WORLD_INVENTORY.md). Missing: the ARCH-FREEZE owner adds the three ids to the reconciliation or excludes them with a reason, and decides whether DG-002 deferrals are debt.",
+      "owner": "ARCH-FREEZE owner",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 56,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-003\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "No closed-world inventory for DG-001, DG-002, OPEN-BP-01.",
+      "unblock": "Owner delivers the inventory; an independent check binds it."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-007",
+      "missing": "EBH-6 hardcoding owner decides the 17 open rows (Protocol 03 acceptance or ADR); DUP-X register owner supplies the register side.",
+      "owner": "EBH-6 hardcoding owner",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 57,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-007\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Hardcoding and DUP-X register gap.",
+      "unblock": "Owners file the decision and the register entry."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A7-037",
+      "missing": "EBH-7 skip-register owner: the owner field and the entries proposed per site in DW2_A7-037_SKIP_SITES.jsonl. Scope note: the register (tests/qualification/ebh_7/_ebh7_skip_disposition_register.py) is scoped by its own docstring to the nine pytest.skip outcomes observed in GHA L3 run 41231430749; N1 recorded that the 162 skip sites outside it stay outside. Whether those sites need rows is therefore a scope decision of the owner, not a defect of the register.",
+      "owner": "EBH-7 skip-register owner",
+      "refs": [],
+      "revision": "8b223565c3ef5483e9a2ff6a46c7e5a48ce94921",
+      "severity": "UNRATED",
+      "source": {
+        "line": 58,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A7-037\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Skip-register gap.",
+      "unblock": "Owner files the register entry; an independent check binds it."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A2-031",
+      "missing": "DUP-X owner decides whether to annotate or leave the roadmap lines that still say 'FAIL retained' (lines 575, 576, 651, 710, 2240 and 2241 at 95d52d254). The allowlist test passes at 95d52d254 (27 passed, DW3) and DW3 proposes an annotation. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: qualification status. Annotating the roadmap lines that say 'FAIL retained' (575, 576, 651, 710, 2240, 2241) restates the status of the global NPSC allowlist and of the six replay counters; the lines are read by roadmap tests (closure counters, drift, mechanical exit gates) and which annotation is right is the decision of the owner of those counters, who is not named. Class: qualification status.",
+      "owner": "DUP-X owner",
+      "refs": [],
+      "revision": "95d52d25491897d35192b83449efb4b1b38cff2c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 59,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A2-031\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Roadmap lines 542, 618, 679 are an acceptance-time record; drift is not proven.",
+      "unblock": "The DUP-X owner accepts or rejects the proposed annotation; an independent check binds it."
+    },
+    {
+      "group": "campaign_b",
+      "id": "B:EQOA-A3-019",
+      "refs": [],
+      "settle": "The blocker names an EC owner (ARCH-FREEZE evidence reconciliation owner (HRN-01, HRN-02, HRN-07); RAG owner with the PLUG-X owner (HRN-03); PDC-X owner (HRN-08); ECS-S6-01 executor (HRN-04, ); the EC item must deliver its input.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 60,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A3-019\""
+      },
+      "status": "OPEN_EC",
+      "title": "47 PASS rows: 19 have no bound SHA, 28 have a bound SHA with product commits since it. No row is shown wrong; none is shown current.",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-039",
+      "missing": "The owner decision whether the duplicate names stay (execution-evidence owner with the PROD-Q owner; Operator only if names change).",
+      "owner": "Execution-evidence owner",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 61,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-039\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A proven name collision, not a proven defect (low severity). The word defect is withdrawn.",
+      "unblock": "Owner decision; Operator only if the names are changed."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A4-047",
+      "missing": "The scenario contracts owner declares ownership and lists the scenario-facing contract types (classes, not module names) it governs. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: requirement. An ownership declaration that lists the governed scenario contract types defines what the owner is responsible for; it is an owner act, not a correction of a documented fact, and no actor is named for it (the orchestrator assigns one). Class: requirement (ownership scope), not a plain correction.",
+      "owner": "SCENARIO-FACTORY-X (register owner per the master matrix; the scenario contracts owner, assigned by the orchestrator on 2026-12-13)",
+      "refs": [],
+      "revision": "48aaf49c113a80c5b688aac13507859d0c13ed96",
+      "severity": "UNRATED",
+      "source": {
+        "line": 62,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A4-047\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "15 scenario-named modules; no scenario-contract owner is declared.",
+      "unblock": "The scenario contracts owner files the declaration and the list (ordinary); an independent check binds them."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:EQOA-A5-010",
+      "missing": "DUP-X owner confirmation and the Operator-mode semantic matrix run (ENT_AUDIT_X_SEMANTIC=1).",
+      "owner": "DUP-X owner",
+      "refs": [],
+      "revision": "6e0837090cf3301c1fb28e72c70fd3f24b846022",
+      "severity": "UNRATED",
+      "source": {
+        "line": 63,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A5-010\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Three candidate names (GraphEdge, GraphNode, PromotionStage), candidates not duplicates.",
+      "unblock": "Operator-mode matrix run, then the owner judgement."
+    },
+    {
+      "decision": [
+        "D-4"
+      ],
+      "group": "campaign_b",
+      "id": "B:EQOA-A8-020",
+      "missing": "Decision whether tenant_id is required on the Token Optimization receipt attribution (the receipt_id is equal for two tenants today, pinned by a test); the LCI plan owner checks the capabilities plan for the Protocol-v2 remediation item.",
+      "owner": "RAG / LCI owner; Token Optimization owner (register owners per the master matrix); the orchestrator role assigns the decision",
+      "refs": [],
+      "revision": "48aaf49c113a80c5b688aac13507859d0c13ed96",
+      "severity": "UNRATED",
+      "source": {
+        "line": 64,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"EQOA-A8-020\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "LCI trusted tenant is implemented; the receipt tenant count is withdrawn; whether tenant_id is required on CompressionReceipt is open.",
+      "unblock": "The Token Optimization owner decides whether tenant_id is part of the receipt identity (ordinary product design; D-4 only if a stated requirement changes) and delivers a change or a justification; an independent check binds it."
+    },
+    {
+      "decision": [],
+      "group": "campaign_b",
+      "id": "B:CAND:ECS-S5-19-C01",
+      "missing": "Security decision: option 1 guard, option 2 accepted-risk record.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "8151506f650e3488a08d9a7ffbac46564ed23b4e",
+      "severity": "UNRATED",
+      "source": {
+        "line": 77,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"ECS-S5-19-C01\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "intergrax/runtime/execution/context_engine_resolver.py:29 importlib.import_module without a guard; routed blocked.",
+      "unblock": "Operator decision."
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:CF-NEXUSLOOP-POSTURE",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 78,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"CF-NEXUSLOOP-POSTURE\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Product defect candidate, confirmed by the DW1 verdict: NexusLoop built the planner and the retry engine without the production posture its router gets. Delivered by PRs 1708 (planner and retry select"
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:CF-DSN-IN-ARGV",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 79,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"CF-DSN-IN-ARGV\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Secret exposure candidate (a PostgreSQL DSN with a password in the worker process arguments): fixed by PR 1709 (4a143eb83). The workers read the DSN from the environment (tests/qualification/dist_scal"
+    },
+    {
+      "group": "campaign_b",
+      "id": "B:CF-S5-36-BLOCKERS",
+      "refs": [],
+      "settle": "The blocker names an EC owner (ECS-S6-01 executor (item executor in an implementer or tester role, routed by the orchestrator role); ECS-S5-31 (B1, B2); ARCH-FREEZE FCS owner (B3); an indepen); the EC item must deliver its input.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 80,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"CF-S5-36-BLOCKERS\""
+      },
+      "status": "OPEN_EC",
+      "title": "ECS-S5-36 blockers B1 to B6 (A5_007_EXACT_BLOCKERS.md). Owner items named by the record: B1 ECS-S5-30 (classification) and ECS-S5-31 (replays and binding); B2 ECS-S5-30, then ECS-S5-31 or ECS-S6-01 pe",
+      "work": "waits"
+    },
+    {
+      "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
+      "group": "campaign_b",
+      "id": "B:CF-DW1-LOG-PATHS",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+          "quote": "ACCEPTED"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 81,
+        "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+        "quote": "\"CF-DW1-LOG-PATHS\""
+      },
+      "status": "DISPOSITIONED",
+      "title": "Three DW1 logs held a local worktree path and the local user home although DW1_RECORD.md calls them sanitised; no secret was found. The paths were replaced by <worktree> and <user-home>; DW1_RECORD.md"
+    }
+  ],
+  "sources": {
+    "also_cited_outside_rule": [
+      "ECS-S5-03/EVIDENCE.md",
+      "ECS-X-PRODV/corrections_r5/RECORD.md"
+    ],
+    "directories": [
+      "ECS-S5-27",
+      "ECS-S5-32",
+      "ECS-S5-33",
+      "ECS-S5-34",
+      "ECS-S5-35",
+      "ECS-S5-36",
+      "ECS-S5-37",
+      "ECS-S5-38",
+      "ECS-S5-39",
+      "ECS-S5-40",
+      "ECS-S5-41",
+      "ECS-S2-01"
+    ],
+    "matched": [
+      "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+      "ECS-S5-27/CAMPAIGN_B_CLOSURE_RECORD.md",
+      "ECS-S5-27/CAMPAIGN_B_CLOSURE_SUMMARY.json",
+      "ECS-S5-27/doable_work/DW1_a4_015_class_r_rows.jsonl",
+      "ECS-S5-27/doable_work/DW1_INDEPENDENT_VERDICT.md",
+      "ECS-S5-27/doable_work/DW1_RECORD.md",
+      "ECS-S5-27/doable_work/DW2_A1-008_MATRIX_CORRECTION.md",
+      "ECS-S5-27/doable_work/DW2_A1-008_STAGE_TO_FRZ.jsonl",
+      "ECS-S5-27/doable_work/DW2_A1-015_COUNT_REPRODUCTION.md",
+      "ECS-S5-27/doable_work/DW2_A2-043_CLOSURE_SHA_PER_SURFACE.md",
+      "ECS-S5-27/doable_work/DW2_A2-051_SELECTION_SEARCH.md",
+      "ECS-S5-27/doable_work/DW2_A3-019_PASS_ROW_PROOF.md",
+      "ECS-S5-27/doable_work/DW2_A3-019_PASS_ROWS.jsonl",
+      "ECS-S5-27/doable_work/DW2_A4-045_MAPPING_TABLE.md",
+      "ECS-S5-27/doable_work/DW2_A7-003_CLOSED_WORLD_INVENTORY.md",
+      "ECS-S5-27/doable_work/DW2_A7-003_INVENTORY.jsonl",
+      "ECS-S5-27/doable_work/DW2_A7-007_HARDCODING_LIST_CHECK.md",
+      "ECS-S5-27/doable_work/DW2_A7-007_HARDCODING_STATE.jsonl",
+      "ECS-S5-27/doable_work/DW2_A7-037_SKIP_COMPARISON.md",
+      "ECS-S5-27/doable_work/DW2_A7-037_SKIP_SITES.jsonl",
+      "ECS-S5-27/doable_work/DW2_A8-006_HUB_TENANT_POINTERS.md",
+      "ECS-S5-27/doable_work/DW2_INDEPENDENT_VERDICT.md",
+      "ECS-S5-27/followup_dw3/DW3_INDEPENDENT_VERIFICATION.md",
+      "ECS-S5-27/followup_dw3/DW3_RESULTS.jsonl",
+      "ECS-S5-27/followup_n1/FOLLOWUP_N1_RECORD.md",
+      "ECS-S5-27/followup_n2/ECS_S5_27_N2_A4_015_ROW_RECORD.md",
+      "ECS-S5-27/followup_n2/INDEPENDENT_VERDICT.md",
+      "ECS-S5-27/INDEPENDENT_VERDICT.md",
+      "ECS-S5-27/INDEPENDENT_VERDICT_2.md",
+      "ECS-S5-27/INDEPENDENT_VERDICT_3.md",
+      "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+      "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+      "ECS-S5-27/W2_INDEPENDENT_VERDICT.md",
+      "ECS-S5-27/W2_INDEPENDENT_VERDICTS.jsonl",
+      "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
+      "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+      "ECS-S5-32/INDEPENDENT_VERIFICATION.md",
+      "ECS-S5-33/GATE_RUN_RECORD.md",
+      "ECS-S5-34/DIST_SCALE_X_FINDING_DISPOSITION.md",
+      "ECS-S5-34/DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md",
+      "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md",
+      "ECS-S5-34/PHYSICAL_RERUN_20261213.md",
+      "ECS-S5-34/TOOL_LIFE_X_CANCEL_DEFECT_RECORD.md",
+      "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+      "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
+      "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
+      "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
+      "ECS-S5-36/COUNTER_MEANING.md",
+      "ECS-S5-36/INDEPENDENT_VERDICT.md",
+      "ECS-S5-36/INDEPENDENT_VERDICT_2.md",
+      "ECS-S5-36/PATH_REQUALIFICATION.json",
+      "ECS-S5-36/RUN_RECORD.md",
+      "ECS-S5-37/A3_012_DISPOSITION_RECORD.md",
+      "ECS-S5-37/INDEPENDENT_VERDICT.md",
+      "ECS-S5-37/RUN_RECORD.md",
+      "ECS-S5-38/CLASSIFICATION.md",
+      "ECS-S5-38/RUN_RECORD.md",
+      "ECS-S5-39/EDER_N_DISPOSITION_RECORD.md",
+      "ECS-S5-39/EDER_N_INDEPENDENT_VERIFICATION.md",
+      "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
+      "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+      "ECS-S5-40/V_AUD_INDEPENDENT_VERIFICATION.md",
+      "ECS-S5-41/ECS-S5-41_A2-025_MERGE_IDENTITY_V-AUD.md",
+      "ECS-S2-01/COMPAT_EXACT_DELTA.json",
+      "ECS-S2-01/EVIDENCE.md",
+      "ECS-S2-01/GATE_R1.md",
+      "ECS-S2-01/GATE_VERDICT.md",
+      "ECS-S2-01/REPIN_2.md",
+      "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
+      "ECS-S2-01/REPIN_3.md",
+      "ECS-S2-01/REPIN_3_INDEPENDENT_VERDICT.md",
+      "ECS-S2-01/REPIN_4.md",
+      "ECS-S2-01/REPIN_5.md"
+    ],
+    "not_read": {
+      "ECS-S2-01/COMPAT_EXACT_DELTA.json": "Not read: ECS-S2-01 earlier gate and re-pin records; GATE_VERDICT.md and REPIN_5.md (latest) are the cited records.",
+      "ECS-S2-01/EVIDENCE.md": "Not read: ECS-S2-01 earlier gate and re-pin records; GATE_VERDICT.md and REPIN_5.md (latest) are the cited records.",
+      "ECS-S2-01/GATE_R1.md": "Not read: ECS-S2-01 earlier gate and re-pin records; GATE_VERDICT.md and REPIN_5.md (latest) are the cited records.",
+      "ECS-S2-01/REPIN_2.md": "Not read: ECS-S2-01 earlier gate and re-pin records; GATE_VERDICT.md and REPIN_5.md (latest) are the cited records.",
+      "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md": "Not read: ECS-S2-01 earlier gate and re-pin records; GATE_VERDICT.md and REPIN_5.md (latest) are the cited records.",
+      "ECS-S2-01/REPIN_3.md": "Not read: ECS-S2-01 earlier gate and re-pin records; GATE_VERDICT.md and REPIN_5.md (latest) are the cited records.",
+      "ECS-S2-01/REPIN_3_INDEPENDENT_VERDICT.md": "Not read: ECS-S2-01 earlier gate and re-pin records; GATE_VERDICT.md and REPIN_5.md (latest) are the cited records.",
+      "ECS-S2-01/REPIN_4.md": "Not read: ECS-S2-01 earlier gate and re-pin records; GATE_VERDICT.md and REPIN_5.md (latest) are the cited records.",
+      "ECS-S5-27/CAMPAIGN_B_CLOSURE_RECORD.md": "Not read: narrative of CAMPAIGN_B_CLOSURE.jsonl, whose rows are derived mechanically.",
+      "ECS-S5-27/CAMPAIGN_B_CLOSURE_SUMMARY.json": "Not read: counts summary of the JSONL, which is enumerated row by row.",
+      "ECS-S5-27/INDEPENDENT_VERDICT.md": "Not read: earlier verdict or W2 verdict superseded by verdicts 4 and 5 (cited rows use the latest).",
+      "ECS-S5-27/INDEPENDENT_VERDICT_2.md": "Not read: earlier verdict or W2 verdict superseded by verdicts 4 and 5 (cited rows use the latest).",
+      "ECS-S5-27/INDEPENDENT_VERDICT_3.md": "Not read: earlier verdict or W2 verdict superseded by verdicts 4 and 5 (cited rows use the latest).",
+      "ECS-S5-27/W2_INDEPENDENT_VERDICT.md": "Not read: earlier verdict or W2 verdict superseded by verdicts 4 and 5 (cited rows use the latest).",
+      "ECS-S5-27/W2_INDEPENDENT_VERDICTS.jsonl": "Not read: earlier verdict or W2 verdict superseded by verdicts 4 and 5 (cited rows use the latest).",
+      "ECS-S5-27/doable_work/DW1_INDEPENDENT_VERDICT.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW1_RECORD.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW1_a4_015_class_r_rows.jsonl": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A1-008_MATRIX_CORRECTION.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A1-008_STAGE_TO_FRZ.jsonl": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A1-015_COUNT_REPRODUCTION.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A2-043_CLOSURE_SHA_PER_SURFACE.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A2-051_SELECTION_SEARCH.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A3-019_PASS_ROWS.jsonl": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A3-019_PASS_ROW_PROOF.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A4-045_MAPPING_TABLE.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A7-003_CLOSED_WORLD_INVENTORY.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A7-003_INVENTORY.jsonl": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A7-007_HARDCODING_LIST_CHECK.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A7-007_HARDCODING_STATE.jsonl": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A7-037_SKIP_COMPARISON.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A7-037_SKIP_SITES.jsonl": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_A8-006_HUB_TENANT_POINTERS.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/doable_work/DW2_INDEPENDENT_VERDICT.md": "Not read: DW1/DW2 working input of the Campaign B closure; its findings enter through the closure rows and verdict 5, which supersede it.",
+      "ECS-S5-27/followup_dw3/DW3_RESULTS.jsonl": "Not read: Campaign B follow-up record or result data; its state enters through the closure rows and verdict 5.",
+      "ECS-S5-27/followup_n1/FOLLOWUP_N1_RECORD.md": "Not read: Campaign B follow-up record or result data; its state enters through the closure rows and verdict 5.",
+      "ECS-S5-27/followup_n2/ECS_S5_27_N2_A4_015_ROW_RECORD.md": "Not read: Campaign B follow-up record or result data; its state enters through the closure rows and verdict 5.",
+      "ECS-S5-27/followup_n2/INDEPENDENT_VERDICT.md": "Not read: Campaign B follow-up record or result data; its state enters through the closure rows and verdict 5.",
+      "ECS-S5-32/CAMPAIGN_C_DOSSIER.json": "Not read: machine copy of CAMPAIGN_C_DOSSIER.md, which was read.",
+      "ECS-S5-34/DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md": "Not read: producer or earlier review record of ECS-S5-34 superseded by the later recheck or V2 records that rows cite.",
+      "ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md": "Not read: producer or earlier review record of ECS-S5-34 superseded by the later recheck or V2 records that rows cite.",
+      "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X.md": "Not read: producer or earlier review record of ECS-S5-34 superseded by the later recheck or V2 records that rows cite.",
+      "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK.md": "Not read: producer or earlier review record of ECS-S5-34 superseded by the later recheck or V2 records that rows cite.",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X.md": "Not read: producer or earlier review record of ECS-S5-34 superseded by the later recheck or V2 records that rows cite.",
+      "ECS-S5-34/PHYSICAL_RERUN_20261213.md": "Not read: producer or earlier review record of ECS-S5-34 superseded by the later recheck or V2 records that rows cite.",
+      "ECS-S5-34/TOOL_LIFE_X_CANCEL_DEFECT_RECORD.md": "Not read: producer or earlier review record of ECS-S5-34 superseded by the later recheck or V2 records that rows cite.",
+      "ECS-S5-36/COUNTER_MEANING.md": "Not read: run record or supporting record; the disposition, blocker and verdict records of the item were read.",
+      "ECS-S5-36/INDEPENDENT_VERDICT.md": "Not read: run record or supporting record; the disposition, blocker and verdict records of the item were read.",
+      "ECS-S5-36/PATH_REQUALIFICATION.json": "Not read: 8805-line path data; only the disposition and blocker records of ECS-S5-36 were read.",
+      "ECS-S5-36/RUN_RECORD.md": "Not read: run record or supporting record; the disposition, blocker and verdict records of the item were read.",
+      "ECS-S5-37/RUN_RECORD.md": "Not read: run record or supporting record; the disposition, blocker and verdict records of the item were read.",
+      "ECS-S5-38/RUN_RECORD.md": "Not read: run record or supporting record; the disposition, blocker and verdict records of the item were read.",
+      "ECS-S5-40/V_AUD_INDEPENDENT_VERIFICATION.md": "Not read in full: only grepped for its row verdicts; BLOCKS_VERIFICATION_RECORD.md is the cited record."
+    },
+    "read": [
+      "ECS-S2-01/GATE_VERDICT.md",
+      "ECS-S2-01/REPIN_5.md",
+      "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
+      "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
+      "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+      "ECS-S5-27/followup_dw3/DW3_INDEPENDENT_VERIFICATION.md",
+      "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
+      "ECS-S5-32/INDEPENDENT_VERIFICATION.md",
+      "ECS-S5-33/GATE_RUN_RECORD.md",
+      "ECS-S5-34/DIST_SCALE_X_FINDING_DISPOSITION.md",
+      "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md",
+      "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+      "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
+      "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
+      "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
+      "ECS-S5-36/INDEPENDENT_VERDICT_2.md",
+      "ECS-S5-37/A3_012_DISPOSITION_RECORD.md",
+      "ECS-S5-37/INDEPENDENT_VERDICT.md",
+      "ECS-S5-38/CLASSIFICATION.md",
+      "ECS-S5-39/EDER_N_DISPOSITION_RECORD.md",
+      "ECS-S5-39/EDER_N_INDEPENDENT_VERIFICATION.md",
+      "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
+      "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+      "ECS-S5-41/ECS-S5-41_A2-025_MERGE_IDENTITY_V-AUD.md"
+    ],
+    "rule": "Every .md, .json and .jsonl file directly inside, or one directory level below, ECS-S5-27, ECS-S5-32, ECS-S5-33, ECS-S5-34, ECS-S5-35, ECS-S5-36, ECS-S5-37, ECS-S5-38, ECS-S5-39, ECS-S5-40, ECS-S5-41, ECS-S2-01 under docs/project/maintainers/qualification/enterprise_campaign/, except directories whose name starts with 'evidence'. A file is read when a row cites it; otherwise it must be listed in not_read with a reason."
+  },
+  "summary": {
+    "acceptance": {
+      "claim": "Producer view only. No clause is claimed as met by this record.",
+      "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
+      "clause_1_reason": "85 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
+      "clause_2_zero_ec_owned_unresolved_blocker": "MET",
+      "clause_3_independent_verification_recorded": "OPEN",
+      "clause_3_reason": "This is the producer part (ECS-S5-42-D); the independent verification is a separate later item."
+    },
+    "by_severity": {
+      "BLOCKER": 2,
+      "HIGH": 8,
+      "INFO": 8,
+      "LOW": 21,
+      "MEDIUM": 11,
+      "MEDIUM-LOW": 1,
+      "UNRATED": 152
+    },
+    "by_status": {
+      "DISPOSITIONED": 60,
+      "EXACT_BLOCKED": 56,
+      "FIXED": 2,
+      "OPEN_EC": 85
+    },
+    "ec_owned_unresolved_blocker": [],
+    "open_ec_now": [
+      "A5-007-F4",
+      "A5-007-F5",
+      "C-VERIF-WORDING",
+      "DSX-DSN-ARGV",
+      "DSX-E2",
+      "DSX-F7",
+      "DSX-N3",
+      "DSX-N4",
+      "KRT-CHUNKER",
+      "KRT-D6-REPAIR",
+      "KRT-NEXUS-ECHO",
+      "RP5-5b-1",
+      "RP5-5b-2",
+      "RP5-5b-3",
+      "RP5-5b-4",
+      "RP5-5b-6",
+      "SKX-R6",
+      "TLX-C-F2",
+      "V5-R5-1",
+      "V5-R5-4",
+      "V5-R5-5",
+      "V5-R5-6",
+      "V5-R5-8"
+    ],
+    "open_ec_waits": [
+      "A2-001",
+      "A3-012-L1",
+      "A3-012-L2",
+      "A5-007",
+      "A5-007-B1",
+      "A5-007-B2",
+      "A5-007-B3",
+      "A5-007-B4",
+      "A5-007-B5",
+      "A5-007-B6",
+      "A5-007-F1",
+      "A5-007-F2",
+      "A5-007-F3",
+      "B:CF-S5-36-BLOCKERS",
+      "B:EQOA-A2-023",
+      "B:EQOA-A2-027",
+      "B:EQOA-A2-030",
+      "B:EQOA-A3-019",
+      "C-COMPAT-X",
+      "C-CONFIG-X",
+      "C-CTRL-X",
+      "C-EBH-567",
+      "C-GOV-X",
+      "C-REPLAY-X",
+      "CUR-B3",
+      "CUR-B4",
+      "CUR-B5",
+      "DSX-F9",
+      "EDER-N-REG",
+      "KR-05",
+      "KR-06",
+      "KR-07",
+      "KR-08",
+      "KR-09",
+      "KR-10",
+      "KR-12",
+      "KR-15",
+      "KR-20",
+      "MRP-DEFAULT-ALLOW",
+      "MRP-OPPROFILE",
+      "MRP-RECON",
+      "RP5-5b-5",
+      "RP5-5b-7",
+      "S2-F1",
+      "S2-F2",
+      "S2-F3",
+      "S2-F4",
+      "S2-F5",
+      "S2-F6",
+      "S2-F7",
+      "S2-F8",
+      "SKX-D7",
+      "SKX-D8",
+      "SKX-D9",
+      "TLX-C-F5",
+      "TLX-R1",
+      "TLX-R2",
+      "V4-R1",
+      "V4-R2",
+      "V4-R3",
+      "V4-R8",
+      "V5-R5-2"
+    ],
+    "status_by_severity": {
+      "DISPOSITIONED": {
+        "BLOCKER": 1,
+        "HIGH": 3,
+        "INFO": 2,
+        "LOW": 6,
+        "MEDIUM": 6,
+        "MEDIUM-LOW": 1,
+        "UNRATED": 41
+      },
+      "EXACT_BLOCKED": {
+        "BLOCKER": 1,
+        "HIGH": 1,
+        "INFO": 3,
+        "MEDIUM": 2,
+        "UNRATED": 49
+      },
+      "FIXED": {
+        "UNRATED": 2
+      },
+      "OPEN_EC": {
+        "HIGH": 4,
+        "INFO": 3,
+        "LOW": 15,
+        "MEDIUM": 3,
+        "UNRATED": 60
+      }
+    },
+    "total": 203
+  },
+  "version": 1
+}
