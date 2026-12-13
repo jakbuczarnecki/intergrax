@@ -1,86 +1,166 @@
 """II-W0-06 before/after dependency DAG check (Kahn). Run from the repo root:
-python -I .tmp/proof/IIS-W0-06/check_dag.py [out_dir]
-Sources are read from the working tree; nodes/edges are extracted, not typed in,
-except the small EXPLICIT section (the proposed overlay edges and program anchors)."""
+python -I docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check.py.txt [out_dir]
+Method: the BEFORE graph is parsed from the sources at the working tree. The AFTER graph is parsed
+from in-memory copies of those sources to which the `amend` blocks of II-W0-06_PROPOSED_AMENDMENTS.md
+were applied (each anchor must match exactly once). The edge set after minus before must equal the
+`edges` block of II-W0-06_ADOPTION_PACKAGE.md. Mutation runs prove that each negative oracle can fail."""
 import hashlib, json, re, sys
 from collections import defaultdict, deque
 from pathlib import Path
 
-RM = Path("docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md")
-MP = Path("governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md")
-SFX = Path("docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md")
+W0 = Path("docs/project/maintainers/qualification/intelligence_x/w0")
+AMD = W0 / "II-W0-06_PROPOSED_AMENDMENTS.md"
+PKG = W0 / "II-W0-06_ADOPTION_PACKAGE.md"
+RM = "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md"
+MP = "governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md"
+SFX = "docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md"
+SEF = "governance/tickets/plans/ASF-SEF-MASTER-PLAN.md"
+PKT = "docs/project/maintainers/qualification/scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md"
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else ".tmp/proof/IIS-W0-06")
 OUT.mkdir(parents=True, exist_ok=True)
+REJ = re.compile(r"\]\s*\**\s*(?:REJECTED|SUPERSEDED)", re.I)
+EXC = re.compile(r"`([A-Z][A-Z0-9-]+)`(?:\*\*)?\s*(?:—\s*)?(?:excepted|is not a (?:mandatory stage|predecessor))")
 
-def txt(p): return p.read_text(encoding="utf-8").split("\n")
 
-def roadmap_q():
-    L = txt(RM); stages = []; on = False
-    for l in L:
+def read(p): return Path(p).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+def blocks():
+    out = []
+    for m in re.finditer(r"```amend\n(.*?)\n```", read(AMD), re.S):
+        d = dict(re.match(r"([A-Z]+): (.*)", l).groups() for l in m.group(1).split("\n"))
+        out.append({k.lower(): v for k, v in d.items()})
+    return out
+
+
+def apply(mutate=None):
+    """Return {path: text} with the amendments applied. mutate='row_above_gate': AM-01 row goes above
+    SCENARIO-GATE and the quantifier amendments AM-02..AM-04 are skipped."""
+    T = {p: read(p) for p in (RM, SFX, SEF, PKT, MP)}
+    log = []
+    for b in blocks():
+        if mutate == "row_above_gate" and b["am"] in ("AM-02", "AM-03", "AM-04"): continue
+        t = T[b["file"]]
+        if b["kind"] == "replace":
+            n = t.count(b["anchor"]); log.append((b["am"], b["kind"], n)); assert n == 1, (b["am"], n)
+            T[b["file"]] = t.replace(b["anchor"], b["replace"])
+        elif b["kind"] == "insert-after":
+            L = t.split("\n"); ix = [i for i, l in enumerate(L) if l.startswith(b["anchor"])]
+            log.append((b["am"], b["kind"], len(ix))); assert len(ix) == 1, (b["am"], len(ix))
+            at = ix[0] - 1 if (mutate == "row_above_gate" and b["anchor"] == "| **SCENARIO-GATE** |") else ix[0]
+            L.insert(at + 1, b["row"]); T[b["file"]] = "\n".join(L)
+        elif b["kind"] == "append-gate":
+            L = t.split("\n"); n = 0
+            for i, l in enumerate(L):
+                if l.startswith("| External gate |") and b["when"] in l:
+                    L[i] = l.rstrip()[:-1].rstrip() + ", " + b["append"] + " |"; n += 1
+            log.append((b["am"], b["kind"], n)); T[b["file"]] = "\n".join(L)
+    return T, log
+
+
+def rm_rows(text):
+    L = text.split("\n"); rows = []; on = False
+    for i, l in enumerate(L, 1):
         if l.startswith("| Stage | What |"): on = True; continue
         if on and l.startswith("|"):
-            c = l.split("|")[1].strip().strip("*").strip("`")
-            if c and not set(c) <= set("-"): stages.append(c)
-        elif on and stages and not l.startswith("|"): break
-    return stages
+            c = [x.strip() for x in l.strip().strip("|").split("|")]
+            if set(c[0]) <= set("-"): continue
+            rows.append({"id": c[0].strip("*`"), "line": i, "status": c[-1], "text": l})
+        elif on and rows and not l.startswith("|"): break
+    return rows, L
 
-def mp_edges():
-    E = []; cur = None
-    for l in txt(MP):
+
+def dep_clause(text):
+    m = re.search(r"\*\*Depends on:\*\*(.*?)(?:\. |$)", text)
+    return m.group(1) if m else ""
+
+
+def exc_of(text): return set(EXC.findall(text))
+
+
+def roadmap_edges(T):
+    rows, L = rm_rows(T[RM]); ids = [r["id"] for r in rows]
+    iaf, isg = ids.index("ARCH-FREEZE"), ids.index("SCENARIO-GATE")
+    hdr = next(l for l in L if l.startswith("**Scenario gate:**"))
+    af267 = next(l for l in L if l.startswith("| **`ARCH-FREEZE`** |"))
+    exc_af = exc_of(hdr) | exc_of(rows[iaf]["text"]) | exc_of(af267)
+    exc_sg = exc_of(hdr) | exc_of(rows[isg]["text"])
+    mand = lambda rs: [r for r in rs if not REJ.search(r["status"])]
+    E = set(); info = {}
+    Qall = rows[:iaf]; Qm = [r for r in mand(Qall) if r["id"] not in exc_af]
+    for r in Qm: E.add((r["id"], "ARCH-FREEZE"))
+    above_sg = [r for r in mand(rows[:isg]) if r["id"] not in exc_sg and r["id"] != "SCENARIO-GATE"]
+    for r in above_sg: E.add((r["id"], "SCENARIO-GATE"))
+    known = {"ARCH-FREEZE", "GATE-II-ENTRY", "GATE-INTELLIGENCE-CONSUME"}
+    for r in rows[iaf + 1:]:
+        for tkn in re.findall(r"`([A-Z][A-Z0-9-]+)`", dep_clause(r["text"])):
+            if tkn in known: E.add((tkn, r["id"]))
+    info.update(rows=len(rows), rows_above_AF=len(Qall), rows_above_AF_rejected_or_superseded=sum(bool(REJ.search(r["status"])) for r in Qall),
+                set_Q_mandatory=len(Qm), exc_AF=sorted(exc_af), exc_SG=sorted(exc_sg), SG_pred_count=len(above_sg),
+                quantifier_sites_consistent=exc_of(hdr) <= exc_of(rows[iaf]["text"]) | exc_of(af267) | exc_of(hdr))
+    return E, info, rows, iaf, mand
+
+
+def mp_edges(T):
+    E = set(); cur = None; L = T[MP].split("\n")
+    for l in L:
         m = re.match(r"### (II-W\d-\d\d) ", l)
         if m: cur = m.group(1)
         m = re.match(r"\*\*Explicit dependencies:\*\*\s*(.*)", l)
         if m and cur:
-            for d in re.findall(r"II-W\d-\d\d", m.group(1)): E.append((d, cur))
-        if m: E.append(("ENTRY-W" + cur[4], cur))   # every package depends on its wave entry (MP 12)
-    L = txt(MP); i = next(k for k, l in enumerate(L) if l.startswith("| Procedural node |"))
+            for d in re.findall(r"II-W\d-\d\d", m.group(1)): E.add((d, cur))
+            E.add(("ENTRY-W" + cur[4], cur))
+    i = next(k for k, l in enumerate(L) if l.startswith("| Procedural node |"))
     for l in L[i + 2:]:
         if not l.startswith("|"): break
         n, pre = [c.strip() for c in l.strip().strip("|").split("|", 1)]
         for p in re.split(r",\s*", pre):
-            if p and p != "External authorized input": E.append((p, n))
+            if p and p != "External authorized input": E.add((p, n))
     return E
 
-def sfx_units():
-    U = {}; cur = None
-    for l in txt(SFX):
-        m = re.match(r"#### (SFX-U\d\d) - ", l)
-        if m: cur = m.group(1); U[cur] = {"in": [], "gate": []}
-        if cur and l.startswith("| Product input |"): U[cur]["in"] = re.findall(r"SFX-U\d\d", l)
-        if cur and l.startswith("| External gate |"): U[cur]["gate"] = re.findall(r"GATE-[A-Z-]+", l)
-    return U
 
-def build(after):
-    E = set(); q = roadmap_q()
-    assert q[-1] != "ARCH-FREEZE" and "ARCH-FREEZE" in q
-    iq = q.index("ARCH-FREEZE"); Q = q[:iq]
-    for a, b in zip(Q, Q[1:]): E.add((a, b))
-    for s in Q: E.add((s, "ARCH-FREEZE"))
-    tail = q[iq + 1:]                        # SFX, SEF-X, READINESS, SCENARIO-GATE
-    for s in ("SCENARIO-FACTORY-X", "SEF-X", "SCENARIO-READINESS-X"): E.add(("ARCH-FREEZE", s))
-    for s in ("SCENARIO-READINESS-X", "SEF-X"): E.add((s, "SCENARIO-GATE"))   # SEF-X membership: owner decision, kept (conservative)
-    E.add(("ARCH-FREEZE", "SCENARIO-GATE"))   # SFX is excepted from SCENARIO-GATE
-    # Enterprise Campaign: EC-26 needs FCS/M3 produced by ARCH-FREEZE
-    E.add(("ARCH-FREEZE", "EC-CLOSURE"))
-    E |= set(mp_edges())
-    E.add(("ARCH-FREEZE", "GATE-II-ENTRY"))   # MP 4: INTELLIGENCE-X follows ARCH-FREEZE
-    # SFX units
-    U = sfx_units()
-    E.add(("ARCH-FREEZE", "GATE-SFX-ENTRY")); E.add(("SEF-X", "GATE-SEF-CONSUME"))
-    for u, d in U.items():
-        for p in d["in"]: E.add((p, u))
-        for g in d["gate"]: E.add((g, u))
-        if after and "GATE-SFX-ENTRY" in d["gate"]: E.add(("GATE-INTELLIGENCE-CONSUME", u))
-    # SEF independent engineering and HO-2 (human-submit contract stays; autonomy needs OD-SEF-R2)
-    E.add(("ARCH-FREEZE", "SEF-ENGINEERING-INDEPENDENT"))
-    E.add(("HO-2", "HUMAN-SUBMIT")); E.add(("OD-SEF-R2", "AUTONOMOUS-MULTI-SUBMIT")); E.add(("SEF-ACCEPTANCE", "AUTONOMOUS-MULTI-SUBMIT"))
-    if after:
-        E.add(("ARCH-FREEZE", "INTELLIGENCE-X")); E.add(("EC-CLOSURE", "INTELLIGENCE-X"))
-        E.add(("INTELLIGENCE-X", "FOUNDATION-ACCEPTED-S2"))      # II-W0-07 evidence, after AF closure
-        E.add(("FOUNDATION-ACCEPTED-S2", "FOUNDATION-ACCEPTED"))
-        E.add(("GATE-INTELLIGENCE-CONSUME", "GATE-SEF-CONSUME-SCOPED"))  # scoped consumption only
-        E.add(("GATE-SEF-CONSUME", "GATE-SEF-CONSUME-SCOPED"))
-    return E, U, Q
+def sfx_edges(T):
+    E = set(); U = {}; cur = None; auto = set()
+    for l in T[SFX].split("\n"):
+        m = re.match(r"#### (SFX-U\d\d) - ", l)
+        if m: cur = m.group(1); U[cur] = {"gate": []}
+        if cur and l.startswith("| Product input |"):
+            for p in re.findall(r"SFX-U\d\d", l): E.add((p, cur))
+        if cur and l.startswith("| External gate |"):
+            for g in re.findall(r"GATE-[A-Z-]+", l): E.add((g, cur)); U[cur]["gate"].append(g)
+        if cur and l.startswith("| Operator decision |") and "OD-SEF-R2" in l:
+            auto.add(cur)
+            for o in ("OD-SEF-R2", "OD-SFX-R2-01"): E.add((o, cur))
+            E.add(("SEF-ACCEPTANCE", cur))      # SFX roadmap line 44 and R2-W4-07: fails without SEF-X acceptance
+    # HO-2 (SFX roadmap line 95): binding until OD-SEF-R2 and SEF acceptance
+    assert "Only a human submits an intent" in T[SFX]
+    E |= {("OD-SEF-R2", "HO-2-RELEASE"), ("SEF-ACCEPTANCE", "HO-2-RELEASE")}
+    return E, U, auto
+
+
+def overlay_requires(T):
+    """Edges stated as '`N` requires `a`, `b` and `c`' in the AM-01 row and the AM-11 line (both carry 'II-W0-06 overlay')."""
+    E = set()
+    for path in (RM, SEF):
+        for l in T[path].split("\n"):
+            if "II-W0-06 overlay" not in l: continue
+            for m in re.finditer(r"`([A-Z][A-Z0-9-]+)` requires ((?:`[A-Z0-9-]+`(?:, | and )?)+)", l):
+                for s in re.findall(r"`([A-Z0-9-]+)`", m.group(2)): E.add((s, m.group(1)))
+    return E
+
+
+def build(T):
+    E, info, rows, iaf, mand = roadmap_edges(T)
+    E |= mp_edges(T)
+    S, U, auto = sfx_edges(T); E |= S
+    E |= overlay_requires(T)
+    # anchors present in both graphs (sources named in the record, section 4.3)
+    E |= {("ARCH-FREEZE", "EC-CLOSURE"), ("ARCH-FREEZE", "GATE-SFX-ENTRY"), ("SEF-X", "GATE-SEF-CONSUME"),
+          ("ARCH-FREEZE", "SEF-ENGINEERING-INDEPENDENT")}
+    info["sfx_units"] = len(U); info["autonomy_units"] = sorted(auto)
+    info["gated_units"] = sorted(u for u, d in U.items() if "GATE-SFX-ENTRY" in d["gate"])
+    return E, info
+
 
 def kahn(E):
     nodes = {x for e in E for x in e}; indeg = {n: 0 for n in nodes}; adj = defaultdict(list)
@@ -91,7 +171,8 @@ def kahn(E):
         for m in adj[n]:
             indeg[m] -= 1
             if not indeg[m]: dq.append(m)
-    return seen == len(nodes), len(nodes), len(E), sorted(n for n in nodes if indeg[n])
+    return seen == len(nodes), len(nodes), len(E)
+
 
 def anc(E, t):
     par = defaultdict(set)
@@ -102,48 +183,121 @@ def anc(E, t):
             if p not in seen: seen.add(p); st.append(p)
     return seen
 
-def pred(E, t): return sorted(a for a, b in E if b == t)
 
-res = {}
-Eb, U, Q = build(False); Ea, _, _ = build(True)
+def pred(E, t): return {a for a, b in E if b == t}
+
+
+def additive_keep_text():
+    """AM-03 and AM-05 are additive: each replacement must start with its anchor (the PROD-Q / Path B wording and the SFX-P5+ text stay)."""
+    return all(b["replace"].startswith(b["anchor"]) for b in blocks() if b["am"] in ("AM-03", "AM-05") and b["kind"] == "replace")
+
+
+def oracles(Eb, Ea, info):
+    """True = the property holds. Positive P-*, negative N-*."""
+    W0N = sorted({x for e in Ea for x in e if re.fullmatch(r"II-W0-0\d", x)})
+    w0anc = set().union(*(anc(Ea, n) for n in W0N))
+    scoped = "SEF-INTELLIGENCE-ADOPTION-SCOPED"
+    forbid_w0 = {"ARCH-FREEZE", "GATE-II-ENTRY", "FOUNDATION-ACCEPTED", "INTELLIGENCE-X"}
+    au = info["autonomy_units"]
+    return {
+        "N-1_acyclic_before": kahn(Eb)[0], "N-1_acyclic_after": kahn(Ea)[0],
+        "N-2_no_silent_removal": not (Eb - Ea),
+        "N-3a_ARCH-FREEZE_predecessors_unchanged": pred(Eb, "ARCH-FREEZE") == pred(Ea, "ARCH-FREEZE"),
+        "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE": "INTELLIGENCE-X" not in anc(Ea, "ARCH-FREEZE"),
+        "N-3c_ARCH-FREEZE_new_successors_only_declared": ({b for a, b in Ea if a == "ARCH-FREEZE"} - {b for a, b in Eb if a == "ARCH-FREEZE"}) <= {"FOUNDATION-ACCEPTED"},
+        "N-4a_SCENARIO-GATE_predecessors_unchanged": pred(Eb, "SCENARIO-GATE") == pred(Ea, "SCENARIO-GATE"),
+        "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE": not ({"INTELLIGENCE-X", "GATE-INTELLIGENCE-CONSUME", "GATE-II-ENTRY", "FOUNDATION-ACCEPTED"} & anc(Ea, "SCENARIO-GATE")),
+        "N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED": not (forbid_w0 & w0anc),
+        "N-5b_GATE-II-ENTRY_not_ancestor_of_II-W0-06": "GATE-II-ENTRY" not in anc(Ea, "II-W0-06"),
+        "N-6a_HO-2_release_predecessors_unchanged": pred(Eb, "HO-2-RELEASE") == pred(Ea, "HO-2-RELEASE") == {"OD-SEF-R2", "SEF-ACCEPTANCE"},
+        "N-6b_autonomy_units_only_additive_gate": bool(au) and all(pred(Ea, u) - pred(Eb, u) <= {"GATE-INTELLIGENCE-CONSUME"} and pred(Eb, u) <= pred(Ea, u)
+                                                                  and {"OD-SEF-R2", "OD-SFX-R2-01", "SEF-ACCEPTANCE"} <= pred(Ea, u) for u in au),
+        "N-6c_Intelligence_cannot_release_HO-2": not ({"GATE-INTELLIGENCE-CONSUME", "INTELLIGENCE-X", "GATE-II-ENTRY"} & anc(Ea, "HO-2-RELEASE")),
+        "N-7_SFX_not_ancestor_of_SEF-X": not ({"SCENARIO-FACTORY-X", "GATE-SFX-ENTRY"} | {x for x in anc(Ea, "SEF-X") if x.startswith("SFX-U")}) & anc(Ea, "SEF-X"),
+        "N-8_scoped_SEF_not_after_GATE-SEF-CONSUME": "GATE-SEF-CONSUME" not in anc(Ea, scoped),
+        "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor": not ({"GATE-INTELLIGENCE-CONSUME", "INTELLIGENCE-X"} & (anc(Ea, "SEF-ENGINEERING-INDEPENDENT") | anc(Ea, "SEF-X"))),
+        "P-1_scoped_SEF_requires_both": pred(Ea, scoped) == {"GATE-INTELLIGENCE-CONSUME", "SEF-ENGINEERING-INDEPENDENT"},
+        "P-2_FOUNDATION-ACCEPTED_requires": pred(Ea, "FOUNDATION-ACCEPTED") == {"II-W0-06", "ARCH-FREEZE", "EC-CLOSURE"},
+        "P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY": pred(Ea, "INTELLIGENCE-X") == {"GATE-II-ENTRY"} and "FOUNDATION-ACCEPTED" in anc(Ea, "INTELLIGENCE-X"),
+        "P-4_SFX_gated_units_additive": all(pred(Ea, u) - pred(Eb, u) == {"GATE-INTELLIGENCE-CONSUME"} for u in info["gated_units"]) and len(info["gated_units"]) == 37,
+        "P-5_SFX-U38_unchanged": pred(Eb, "SFX-U38") == pred(Ea, "SFX-U38"),
+        "P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor": "SCENARIO-FACTORY-X" not in pred(Ea, "SCENARIO-GATE"),
+        "P-7_additive_amendments_keep_historical_text": additive_keep_text(),
+    }
+
+
+def declared_edges():
+    m = re.search(r"```edges\n(.*?)\n```", read(PKG), re.S)
+    if not m: return set()
+    return {tuple(x.strip() for x in l.split("->")) for l in m.group(1).split("\n") if "->" in l}
+
+
+# ---- real run
+Tb = {p: read(p) for p in (RM, SFX, SEF, PKT, MP)}
+Eb, ib = build(Tb)
+Ta, log = apply()
+Ea, ia = build(Ta)
+res = {"amendments_applied": [list(x) for x in log]}
 for k, E in (("before", Eb), ("after", Ea)):
-    ok, n, m, stuck = kahn(E); res[k] = {"acyclic": ok, "nodes": n, "edges": m, "unsorted": stuck}
-res["added_edges"] = sorted(map(list, Ea - Eb)); res["removed_edges"] = sorted(map(list, Eb - Ea))
-res["set_Q_size"] = len(Q); res["sfx_units"] = len(U)
-res["sfx_gated_by_entry"] = sorted(u for u, d in U.items() if "GATE-SFX-ENTRY" in d["gate"])
-res["sfx_units_with_intelligence_consume_after"] = sorted(u for u in U if ("GATE-INTELLIGENCE-CONSUME", u) in Ea)
-# negative controls: must produce a cycle
-for name, extra in (("SFX_unit_to_GATE_II_ENTRY", ("SFX-U01", "GATE-II-ENTRY")),
-                    ("INTELLIGENCE_X_to_ARCH_FREEZE", ("INTELLIGENCE-X", "ARCH-FREEZE")),
-                    ("INTELLIGENCE_X_to_SCENARIO_GATE_member", ("INTELLIGENCE-X", "Q-MEMBER")),
-                    ("GATE_II_ENTRY_to_II_W0_06", ("GATE-II-ENTRY", "II-W0-06"))):
-    E2 = set(Ea) | {extra}
-    if name == "INTELLIGENCE_X_to_SCENARIO_GATE_member":
-        E2 = set(Ea) | {("INTELLIGENCE-X", Q[0]), }   # INTELLIGENCE-X inside set Q: Q[0] -> ... -> ARCH-FREEZE -> INTELLIGENCE-X
-    res.setdefault("negative_controls", {})[name] = {"cycle_detected": not kahn(E2)[0]}
-# oracle checks on the AFTER graph
-a = anc(Ea, "II-W0-06")
-res["oracle"] = {
- "II-W0-06_ancestors_exclude_ARCH-FREEZE": "ARCH-FREEZE" not in a,
- "II-W0-06_ancestors_exclude_GATE-II-ENTRY": "GATE-II-ENTRY" not in a,
- "INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE": "INTELLIGENCE-X" not in anc(Ea, "ARCH-FREEZE"),
- "INTELLIGENCE-X_not_ancestor_of_SCENARIO-GATE": not ({"INTELLIGENCE-X", "GATE-INTELLIGENCE-CONSUME"} & anc(Ea, "SCENARIO-GATE")),
- "predecessors_SCENARIO-GATE_unchanged": pred(Eb, "SCENARIO-GATE") == pred(Ea, "SCENARIO-GATE"),
- "predecessors_ARCH-FREEZE_unchanged": pred(Eb, "ARCH-FREEZE") == pred(Ea, "ARCH-FREEZE"),
- "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_SEF-ENGINEERING-INDEPENDENT": "GATE-INTELLIGENCE-CONSUME" not in anc(Ea, "SEF-ENGINEERING-INDEPENDENT"),
- "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_SEF-X": "GATE-INTELLIGENCE-CONSUME" not in anc(Ea, "SEF-X"),
- "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_AUTONOMOUS-MULTI-SUBMIT": "GATE-INTELLIGENCE-CONSUME" not in anc(Ea, "AUTONOMOUS-MULTI-SUBMIT"),
- "SFX_not_predecessor_of_SCENARIO-GATE": "SCENARIO-FACTORY-X" not in pred(Ea, "SCENARIO-GATE"),
- "FOUNDATION-ACCEPTED_after_only_via_S2": pred(Ea, "FOUNDATION-ACCEPTED"),
- "predecessors_SCENARIO-FACTORY-X": (pred(Eb, "SCENARIO-FACTORY-X"), pred(Ea, "SCENARIO-FACTORY-X")),
- "predecessors_GATE-SEF-CONSUME": (pred(Eb, "GATE-SEF-CONSUME"), pred(Ea, "GATE-SEF-CONSUME")),
-}
-res["ok"] = (res["before"]["acyclic"] and res["after"]["acyclic"]
-             and all(v["cycle_detected"] for v in res["negative_controls"].values())
-             and all(v for k, v in res["oracle"].items() if isinstance(v, bool)))
+    ok, n, m = kahn(E); res[k] = {"acyclic": ok, "nodes": n, "edges": m}
+res["info_before"] = ib; res["info_after"] = ia
+added, removed = Ea - Eb, Eb - Ea
+decl = declared_edges()
+res["added_edges"] = sorted(map(list, added)); res["removed_edges"] = sorted(map(list, removed))
+res["declared_edges_count"] = len(decl)
+res["declared_equals_added"] = decl == added
+res["declared_minus_added"] = sorted(map(list, decl - added)); res["added_minus_declared"] = sorted(map(list, added - decl))
+res["oracle"] = oracles(Eb, Ea, ia)
+keynodes = ["ARCH-FREEZE", "SCENARIO-GATE", "SCENARIO-FACTORY-X", "SEF-X", "INTELLIGENCE-X", "GATE-II-ENTRY", "FOUNDATION-ACCEPTED",
+            "SEF-INTELLIGENCE-ADOPTION-SCOPED", "GATE-SEF-CONSUME", "GATE-SFX-ENTRY", "SCENARIO-READINESS-X", "EC-CLOSURE", "HO-2-RELEASE", "SFX-U22", "SFX-U38"]
+res["predecessors"] = {n: {"before_count": len(pred(Eb, n)), "after_count": len(pred(Ea, n)),
+                           "before_sha256": hashlib.sha256("\n".join(sorted(pred(Eb, n))).encode()).hexdigest()[:16],
+                           "after_sha256": hashlib.sha256("\n".join(sorted(pred(Ea, n))).encode()).hexdigest()[:16],
+                           "added": sorted(pred(Ea, n) - pred(Eb, n)), "removed": sorted(pred(Eb, n) - pred(Ea, n))} for n in keynodes}
+# mutations: each must make the named oracle(s) FAIL (the control can fail)
+muts = {}
+def mut(name, expect, T=None, extra=(), drop=()):
+    T = T or Ta
+    E, i = build(T); E = (E | set(extra)) - set(drop)
+    o = oracles(Eb, E, i)
+    failed = sorted(k for k, v in o.items() if not v)
+    muts[name] = {"expected_to_fail": expect, "failed": failed, "control_can_fail": all(e in failed for e in expect)}
+Tm, _ = apply("row_above_gate")
+mut("M1_INTELLIGENCE-X_row_above_SCENARIO-GATE_without_quantifier_exclusions", ["N-4a_SCENARIO-GATE_predecessors_unchanged", "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE"], Tm)
+mut("M2_INTELLIGENCE-X_before_ARCH-FREEZE", ["N-1_acyclic_after", "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE"], extra=[("INTELLIGENCE-X", "ARCH-FREEZE")])
+mut("M3_INTELLIGENCE-X_before_FOUNDATION-ACCEPTED_(review_HIGH)", ["N-1_acyclic_after"], extra=[("INTELLIGENCE-X", "FOUNDATION-ACCEPTED")])
+mut("M4_INTELLIGENCE-X_member_of_ARCH-FREEZE_set", ["N-3a_ARCH-FREEZE_predecessors_unchanged", "N-1_acyclic_after"], extra=[("INTELLIGENCE-X", "ARCH-FREEZE")])
+mut("M5_GATE-II-ENTRY_prerequisite_of_II-W0-06", ["N-1_acyclic_after", "N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED", "N-5b_GATE-II-ENTRY_not_ancestor_of_II-W0-06"], extra=[("GATE-II-ENTRY", "II-W0-06")])
+mut("M6_ARCH-FREEZE_prerequisite_of_II-W0-06", ["N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED"], extra=[("ARCH-FREEZE", "II-W0-06")])
+mut("M7_Intelligence_releases_HO-2", ["N-6a_HO-2_release_predecessors_unchanged", "N-6c_Intelligence_cannot_release_HO-2"], extra=[("GATE-INTELLIGENCE-CONSUME", "HO-2-RELEASE")])
+mut("M8_Intelligence_gate_replaces_OD-SEF-R2_on_autonomy_unit", ["N-6b_autonomy_units_only_additive_gate"], extra=[("GATE-INTELLIGENCE-CONSUME", ia["autonomy_units"][0])], drop=[("OD-SEF-R2", ia["autonomy_units"][0])])
+mut("M9_scoped_SEF_requires_GATE-SEF-CONSUME", ["N-8_scoped_SEF_not_after_GATE-SEF-CONSUME", "P-1_scoped_SEF_requires_both"], extra=[("GATE-SEF-CONSUME", "SEF-INTELLIGENCE-ADOPTION-SCOPED")])
+mut("M10_SFX_unit_precedes_SEF-X", ["N-7_SFX_not_ancestor_of_SEF-X"], extra=[("SFX-U01", "SEF-X")])
+mut("M11_Intelligence_gate_before_independent_SEF_engineering", ["N-9_independent_SEF_engineering_has_no_Intelligence_ancestor"], extra=[("GATE-INTELLIGENCE-CONSUME", "SEF-ENGINEERING-INDEPENDENT")])
+mut("M12_SCENARIO-FACTORY-X_predecessor_of_SCENARIO-GATE", ["N-4a_SCENARIO-GATE_predecessors_unchanged", "P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor"], extra=[("SCENARIO-FACTORY-X", "SCENARIO-GATE")])
+res["mutations"] = muts
+
+def blob(t): b = t.encode("utf-8"); return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()[:12]
+def sha(t): return hashlib.sha256(t.encode("utf-8")).hexdigest()[:16]
+res["digests"] = {p: {"blob_before": blob(Tb[p]), "sha256_16_before": sha(Tb[p]), "blob_after_if_applied": blob(Ta[p]), "sha256_16_after_if_applied": sha(Ta[p]),
+                      "changed_by": sorted({b["am"] for b in blocks() if b["file"] == p})} for p in Tb}
+res["mutation_declared_check"] = {"M13_extra_edge_detected_by_equality_check": decl != ((build(Ta)[0] | {("GATE-INTELLIGENCE-CONSUME", "SFX-U38")}) - Eb)}
+res["ok"] = (res["before"]["acyclic"] and res["after"]["acyclic"] and res["declared_equals_added"] and not removed
+             and all(res["oracle"].values()) and all(v["control_can_fail"] for k, v in muts.items() if v["expected_to_fail"])
+             and res["mutation_declared_check"]["M13_extra_edge_detected_by_equality_check"])
+# set Q listing (committed copy: II-W0-06_set_Q.tsv)
+rows, _ = rm_rows(Ta[RM]); iaf = [r["id"] for r in rows].index("ARCH-FREEZE")
+q = ["id\tline_before_amendment\tclass"]
+rb, _ = rm_rows(Tb[RM]); ibf = [r["id"] for r in rb].index("ARCH-FREEZE")
+for r in rb[:ibf]:
+    cls = "EXCLUDED_REJECTED_OR_SUPERSEDED" if REJ.search(r["status"]) else ("EXCLUDED_EXCEPTED" if r["id"] in ib["exc_AF"] else "MANDATORY")
+    q.append(f"{r['id']}\t{r['line']}\t{cls}")
+(OUT / "set_Q.tsv").write_text("\n".join(q) + "\n", encoding="utf-8", newline="\n")
 for k, E in (("before", Eb), ("after", Ea)):
-    (OUT / f"edges_{k}.tsv").write_text("\n".join(f"{x}\t{y}" for x, y in sorted(E)) + "\n", encoding="utf-8")
-(OUT / "dag_check_result.json").write_text(json.dumps(res, indent=1, sort_keys=True), encoding="utf-8")
-for f in sorted(OUT.glob("*")): print(hashlib.sha256(f.read_bytes()).hexdigest()[:16], f.name)
-print(json.dumps({k: res[k] for k in ("before", "after", "ok", "negative_controls", "set_Q_size", "sfx_units")}, indent=1))
-print(json.dumps(res["oracle"], indent=1)); print(len(res["added_edges"]), "added edges")
+    (OUT / f"edges_{k}.tsv").write_text("\n".join(f"{x}\t{y}" for x, y in sorted(E)) + "\n", encoding="utf-8", newline="\n")
+(OUT / "dag_check_result.json").write_text(json.dumps(res, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+for f in sorted(OUT.glob("*")):
+    if f.is_file(): print(hashlib.sha256(f.read_bytes()).hexdigest(), f.name)
+print("ok", res["ok"], res["before"], res["after"], "declared==added", res["declared_equals_added"], len(added), "added", len(removed), "removed")
+print([k for k, v in res["oracle"].items() if not v], "oracle failures")
+print({k: (v["control_can_fail"], v["failed"]) for k, v in muts.items()})
