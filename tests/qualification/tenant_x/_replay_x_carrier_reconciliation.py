@@ -18,8 +18,8 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned AFS-W3-18: +26 carriers (24 ADAS, AsyncTaskHandle, RuntimeEventView) -> 875.
 # Re-pinned AFS-W3-18 (KR-37): +4 provider-invocation and delegated-execution carriers -> 880.
 # Re-pinned AFS-W3-18 (delegated correlation): +1 query carrier -> 881.
-# Re-pinned AFS-W2-08-P61: +5 AHS-XP carriers (#1789, #1792, #1793, #1794, #1796) -> 886.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 886
+# Re-pinned AFS-W2-08-P61: +6 AHS-XP carriers (#1789, #1792, #1793, #1794, #1796, #1837) -> 887.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 887
 # Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
@@ -338,6 +338,11 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         _S,
         "Required tenant of a delegated correlation query; matches and cursors are scoped to it (FRZ-TEN-10).",
     ),
+    "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py::LabPublicationConsent" + _SUFFIX: (
+        _S,
+        "Required non-blank tenant of a LAB publication consent (AHS-XP-03, #1837); publication refuses a consent "
+        "whose tenant differs from the identity tenant.",
+    ),
     "intergrax/memory/contracts/trusted_experience.py::ExperienceScope" + _SUFFIX: (
         _S,
         "Required non-blank owning tenant of a trusted-experience scope (AHS-XP-03, #1793); every store "
@@ -375,9 +380,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 886 class-field surface ids at the AFS-W2-08-P61 re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 887 class-field surface ids at the AFS-W2-08-P61 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "2e44cc12f15bb3ed8a7f24d0af3a20ed8a7e8c089f22ce91e1e017b2e8f53d07"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "bc33c60dc866b70038dad12ad88000fb9a7b0ffb40636bf63cf9e8cb197822e3"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:
