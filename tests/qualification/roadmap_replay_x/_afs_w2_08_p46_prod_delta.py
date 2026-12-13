@@ -54,6 +54,11 @@ AFS_W2_08_P46_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
 
 _EV_1780: Final[str] = "tests/unit/architecture/test_afs_w3_23_serving_classification.py"
 _EV_1788: Final[str] = "tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py"
+# Proven witness (ECS-S5-42-P11 S2-F8-P46): flipping the BusinessAgentDeployment default turns this test red.
+_EV_1788_BAD: Final[str] = (
+    "tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py; "
+    "tests/unit/applications/contracts/test_host_deployment_profile_business_agents_flag.py"
+)
 _EV_1781: Final[str] = (
     "tests/unit/agents/test_uaep_executor_context_assembly_posture.py; "
     "tests/unit/runtime/nexus/test_ecs_x_prodv_r3_posture_and_run_identity.py"
@@ -142,7 +147,7 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "HostDeploymentProfile no longer declares the product field "
         "business_agents_deploy_enabled; it rides on the extra-allowed profile as a product-owned flat scalar "
         "(BusinessAgentDeployment); the key keeps its name and its absent value still means disabled",
-        _EV_1788,
+        _EV_1788_BAD,
     ),
     (
         _H_1788,
@@ -156,7 +161,7 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/applications/contracts/business_agent_deployment.py",
         "AFS-W3-23-P4 #1788: new application-owned model for the business_agents_deploy_enabled key (extra forbidden, "
         "frozen, only flat scalar keys with the business_agents_ prefix) with conversion to HostDeploymentProfile",
-        _EV_1788,
+        _EV_1788_BAD,
     ),
     (
         _H_1788,
@@ -394,7 +399,8 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AHS-XP-05 #1790: the mandatory attestation kinds of a stage are taken from the AHI owner's public port "
         "(attested_evidence_for_stage) instead of a local table; an item with no matching evidence kind is "
         "reported as unsupported, so a gap is never silently dropped",
-        "tests/unit/runtime/adaptive/test_profile_promotion_evidence_xp05.py",
+        "tests/unit/runtime/adaptive/test_profile_promotion_evidence_xp05.py; "
+        "tests/unit/runtime/adaptive/agent_design_search/test_w6_promotion.py",
     ),
     # --- AFS-W2-08-P41 (#1808): runtime/execution import hygiene (and the posture rows of earlier PRs) ---
     (

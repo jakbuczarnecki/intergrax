@@ -346,3 +346,29 @@ def test_ec03_settled_residual_head_is_path_exact(tmp_path: Path, monkeypatch: p
     row = disp.ProdDeltaDisposition(other, "witness=PASS", other, EC03_RESIDUAL_SETTLEMENT_HEAD)
     monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (row,))
     assert disp.scoped_prod_delta_disposition_violations(repo2) == (f"wrong_qualification_head:{other}",)
+
+
+@pytest.mark.parametrize("residual_path", sorted(EC03_SETTLED_RESIDUAL_PATHS))
+@pytest.mark.parametrize(
+    ("head", "wrong"),
+    [
+        pytest.param(EC03_RESIDUAL_SETTLEMENT_HEAD, False, id="settlement-head"),
+        pytest.param(ECS_S2_01_RP5_QUALIFICATION_HEAD, False, id="rp5-head"),
+        pytest.param(EC03_REPLAY_QUALIFICATION_HEAD, True, id="stale-ec03-head"),
+        pytest.param(EC03_LKW_REPLAY_QUALIFICATION_HEAD, True, id="cross-path-lkw-head"),
+        pytest.param(disp.REPLAY_X_L2_QUALIFICATION_HEAD, True, id="unauthorized-head"),
+    ],
+)
+def test_ecs_s2_01_f5_gate_function_judges_the_settled_residual_branch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, residual_path: str, head: str, wrong: bool
+) -> None:
+    """ECS-S2-01 F5: the gate function itself (not a helper) turns red for a wrong head on a settled residual path."""
+    repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
+    row = disp.ProdDeltaDisposition(residual_path, "witness=PASS", residual_path, head)
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "ec03_residual_scoped_paths", lambda: frozenset())
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (row,))
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({residual_path}))
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    expected = (f"wrong_qualification_head:{residual_path}",) if wrong else ()
+    assert disp.scoped_prod_delta_disposition_violations(repo) == expected
