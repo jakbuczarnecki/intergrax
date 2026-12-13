@@ -17,7 +17,7 @@ from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.llm_adapters.base.usage_log import LLMAdapterUsageLog
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
 from intergrax.runtime.adaptive.agent_design_search.contracts import AggregateResourceLimits
-from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
+from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController, _ArmMeter
 from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedVariantStrategy
@@ -262,3 +262,49 @@ async def test_candidate_is_not_refused_after_the_baseline_consumes_tokens() -> 
     assert result.status == "completed"
     assert len(host.tasks) == 2
     assert owner.read_usage(scope).tokens == 3000.0
+
+
+@pytest.mark.asyncio
+async def test_arm_records_carry_the_measured_wall_time_and_parallel_work() -> None:
+    host = _UsageHost(LLMAdapterUsageLog())
+    controller, objective, owner, scope = _search(host)
+    ticks = iter(float(n) * 0.5 for n in range(100))
+    controller._arm_meter = _ArmMeter(clock=lambda: next(ticks))
+    result = await controller.run(objective)
+    assert result.status == "completed"
+    records = owner.records(scope)
+    assert len(records) == 2
+    # Real measurements: a positive wall time and one arm in flight (arms run one after the other).
+    assert all(r.wall_seconds > 0.0 for r in records)
+    assert all(r.parallel_work == 1 for r in records)
+    assert owner.aggregate(scope).wall_seconds == pytest.approx(sum(r.wall_seconds for r in records))
+    assert owner.verify(scope).ok
+
+
+@pytest.mark.asyncio
+async def test_missing_measurement_is_not_measurable_and_fails_closed() -> None:
+    host = _UsageHost(LLMAdapterUsageLog())
+    controller, objective, owner, scope = _search(host)
+
+    def _broken_clock() -> float:
+        raise OSError("no clock")
+
+    controller._arm_meter = _ArmMeter(clock=_broken_clock)
+    result = await controller.run(objective)
+    assert result.status != "completed"
+    assert owner.records(scope) == ()
+    assert owner.read_usage(scope).tokens is None  # unknown, never zero
+    assert not owner.verify(scope).ok
+
+
+def test_arm_meter_reports_peak_parallel_work_of_overlapping_arms() -> None:
+    ticks = iter(float(n) for n in range(10))
+    meter = _ArmMeter(clock=lambda: next(ticks))
+    first, t1 = meter.start()
+    second, t2 = meter.start()
+    a = meter.finish(first, t1)
+    b = meter.finish(second, t2)
+    assert (a.parallel_work, b.parallel_work) == (2, 2)
+    assert a.wall_seconds is not None and a.wall_seconds > 0
+    third, t3 = meter.start()
+    assert meter.finish(third, t3).parallel_work == 1

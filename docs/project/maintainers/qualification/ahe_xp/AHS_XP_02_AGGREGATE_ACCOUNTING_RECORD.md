@@ -45,15 +45,22 @@ The Execution and cost owner accepts, at the merge SHA of this change:
 - the usage-log join: the execution usage log is the canonical per-call usage source and `execution_id_for_run` is the id derivation;
 - the durable event log, its append-only guarantee and the operator-owned `db_path`;
 - the fail-closed rules: unknown usage, unpriced model, or a reported total that differs from the canonical usage blocks admission;
-- the wall-clock and parallel-work dimensions are carried by the record but the ADAS consumer does not yet pass measured values (defaults 0 and 1); this is an open item for the owner acceptance.
+- the wall-clock and parallel-work dimensions: the ADAS consumer measures them on the production arm path (section 6) and the owner refuses to treat a missing measurement as zero.
 
 Until that acceptance is recorded, AHS-XP-02 is delivered but not owner-accepted.
 
 ## 5. Price table pin (W7)
 
-The loader and a schema-validated example exist; **no real vendor price is shipped.**
+- Format: JSON with `schema_version`, `price_ref` (version id), `models` and `digest` (sha256 over the canonical content). Schema 1 (rates only) is the test-fixture format; schema 2 is the product format: per model `providers`, `source_url`, `retrieved_on`, `input_per_1k`, `output_per_1k`. A priced entry needs an https source URL, an ISO retrieval date and both rates; an unpriced entry has `null` rates, no source and no date. The loader refuses a mismatched digest, an invalid schema and, when pinned, a digest other than the pin.
+- Product table: `configs/pricing/model_price_table.json` (`price_ref` `INTERGRAX-MODEL-PRICES-v1-UNPRICED`), 32 model ids from the provider adapters (default and context-window-table models) and the openai-compatible provider configs. **No entry is priced yet**: no verified vendor price was available, and none was invented. Every model is unpriced, its cost is not measurable and admission blocks. The ids and providers are listed in the table itself.
+- Not in the table: Azure OpenAI deployments and AWS Bedrock model ids (configured by the operator at runtime, no id in code) and embedding and reranker models (not on the LLM usage log path).
+- Example: `tests/fixtures/ahs_xp_02/example_price_table.json` (fictional ids, `EXAMPLE-NOT-A-VENDOR-PRICE-v1`) stays a test fixture only.
+- Wiring: `INTERGRAX_PRICE_TABLE` (table file) and `INTERGRAX_PRICE_TABLE_DIGEST` (pin) override; `INTERGRAX_AGGREGATE_ACCOUNTING_DB` selects the durable store. With no table configured the production default loads the product table with the code pin `PRODUCT_PRICE_TABLE_DIGEST` (`owner_accounting_factory.py`); a changed table without a changed pin is refused.
+- Open input: verified prices (input and output per 1k tokens, official vendor URL, retrieval date) for each model id. Adding them changes the table digest and the pin in one reviewed change.
 
-- Format: JSON with `schema_version`, `price_ref` (version id), `models` (`input_per_1k`, `output_per_1k`) and `digest` (sha256 over the canonical content). The loader refuses a mismatched digest, an invalid schema and, when pinned, a digest other than the pin.
-- Example: `tests/fixtures/ahs_xp_02/example_price_table.json` (`price_ref` `EXAMPLE-NOT-A-VENDOR-PRICE-v1`, fictional model ids); it is a test fixture only.
-- Production configuration: `INTERGRAX_AGGREGATE_ACCOUNTING_DB` (durable store), `INTERGRAX_PRICE_TABLE` (table file) and `INTERGRAX_PRICE_TABLE_DIGEST` (pin). Unset, the owner uses an in-memory log and an empty price source: every model is unpriced, its cost is not measurable and admission blocks.
-- **W7 pin:** the production price table (its `price_ref` and digest) is supplied with the protocol approval; it is an input of that approval and is not decided here.
+## 6. Wall-clock and parallel work measurement
+
+- `search_controller.py` (`_ArmMeter`): wall time is the monotonic clock around the arm dispatch; parallel work is the peak number of arms in flight while the arm ran (at least 1, the arm itself).
+- `settle_from_execution` and `reconcile_from_execution` take both values as required arguments (no defaults). `None` means not measurable: the arm stays unknown, blocks further admission and `verify` fails, so the search fails (`accounting_incomplete`). A negative or non-finite value is an error.
+- Tests: `test_arm_records_carry_the_measured_wall_time_and_parallel_work`, `test_missing_measurement_is_not_measurable_and_fails_closed`, `test_arm_meter_reports_peak_parallel_work_of_overlapping_arms` (integration) and the measurement tests of the owner (unit).
+- Not covered: proposal, diagnosis and assessment model calls still record the default wall time (their duration is not reported by the strategy or assessor); this remains open.
