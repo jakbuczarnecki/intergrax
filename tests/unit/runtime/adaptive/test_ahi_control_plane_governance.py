@@ -67,6 +67,7 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
 from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -100,23 +101,27 @@ def _routing_package() -> AdaptationProposalPackage:
         requires_human_approval=False,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        proposal_id=_PROPOSAL_ID,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="routing_tuning",
-            proposal=AdaptiveLoopProposal(
-                envelope=envelope,
-                proposed_change_summary="Recommend routing shift",
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=_PROPOSAL_ID,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="routing_tuning",
+                proposal=AdaptiveLoopProposal(
+                    envelope=envelope,
+                    proposed_change_summary="Recommend routing shift",
+                ),
+                profile_draft=ProfileVersionDraft(
+                    version_id=_VERSION_ID,
+                    artifact_type=ProfileArtifactType.RAG,
+                    artifact_payload={"selected_arm": "rag_tier_deep"},
+                ),
             ),
-            profile_draft=ProfileVersionDraft(
-                version_id=_VERSION_ID,
-                artifact_type=ProfileArtifactType.RAG,
-                artifact_payload={"selected_arm": "rag_tier_deep"},
-            ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
-        passed_all_gates=True,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
+            passed_all_gates=True,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -157,6 +162,8 @@ def _build_stack(
     )
     approval_store = InMemoryPolicyLearningApprovalStore()
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,
