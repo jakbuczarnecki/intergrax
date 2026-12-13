@@ -14,7 +14,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared import harness_host_runtime as harness_host_runtime_module
 from intergrax.applications._shared.diagnostic_read_wiring import (
-    HostDiagnosticReadDependencies,
     build_diagnostic_read_service,
     resolve_host_diagnostic_read_dependencies,
 )
@@ -24,24 +23,14 @@ from intergrax.applications._shared.harness_meaningful_side_effect_authorization
 from intergrax.applications._shared.product_observability_dashboard_wiring import (
     wire_harness_product_observability_dashboard,
 )
-from intergrax.applications._shared.production_platform_persistence import (
-    build_reference_production_platform_persistence,
-)
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.diagnostics.deterministic_problem_grouping import STRATEGY_ID
 from intergrax.runtime.diagnostics.document_store_problem_persistence import (
-    DocumentStoreProblemPersistence,
     wire_problem_persistence,
 )
 from intergrax.runtime.diagnostics.problem_lifecycle import ProblemLifecycleEngine
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
-from intergrax.runtime.execution.continuation.persistence import (
-    ExecutionContinuationDurableBacking,
-    backing_execution_continuation_state_store,
-    execution_continuation_state_store_from_durable_export,
-    export_durable_continuation_state,
-)
 from testing_support.host_fixture_wiring import install_diagnostic_cursor_secret
 from testing_support.runtime.diagnostics.problem_persistence_test_support import (
     TEST_PROBLEM_LIST_CURSOR_SECRET,
@@ -56,19 +45,7 @@ from tests.unit.applications.test_product_observability_dashboard_wiring import 
     _grouping_engine,
 )
 
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.manifest import build_governed_contractor_manifest
-
-
-def _durable_continuation_store_for_tests() -> object:
-    backing = ExecutionContinuationDurableBacking()
-    backing_execution_continuation_state_store(backing)
-    export = export_durable_continuation_state(backing)
-    return execution_continuation_state_store_from_durable_export(export)
-
 
 pytestmark = pytest.mark.unit
 
@@ -76,28 +53,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TENANT_A = "governed_contractor.product"
 _TENANT_B = "tenant-product-host-b"
 _OBSERVED_AT = datetime(2026, 8, 26, 10, 0, tzinfo=UTC)
-
-
-def _strict_governed_contractor_harness_kwargs(
-    *,
-    document_store: InMemoryDocumentStore,
-    tmp_path: Path | None = None,
-) -> dict[str, object]:
-    if tmp_path is None:
-        raise ValueError("tmp_path is required for strict governed contractor harness")
-    kv_path = tmp_path / "strict_host_kv.db"
-    platform = build_reference_production_platform_persistence(db_path=kv_path)
-    return {
-        "document_store": document_store,
-        "key_value_cache": platform.kv_store,
-        "execution_continuation_state_store": _durable_continuation_store_for_tests(),
-    }
-
-
-def _product_env() -> object:
-    settings = GovernedContractorBackendSettings.from_env()
-    manifest = build_governed_contractor_manifest()
-    return manifest.environment or build_governed_contractor_environment_profile(settings)
 
 
 def _seed_problems_via_lifecycle(
@@ -333,45 +288,35 @@ def test_shared_problem_persistence_visible_after_lifecycle_reconcile(
 
 
 def test_durable_problem_persistence_survives_adapter_restart(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
     document_store: InMemoryDocumentStore,
-    strict_composition: DiagFinalHostComposition,
     _stub_host_llm: None,
 ) -> None:
-    first = wire_problem_persistence(list_cursor_secret=TEST_PROBLEM_LIST_CURSOR_SECRET, document_store=document_store)
-    occurrence = document_store_occurrence_persistence_for_tests(document_store)
-    _seed_problems_via_lifecycle(
-        first,
-        occurrence_persistence=occurrence,
-        tenant_id=_TENANT_A,
-        open_count=1,
-        resolved_count=0,
-    )
-    if isinstance(first, DocumentStoreProblemPersistence):
-        first.close()
+    with strict_diag_final_product_host(
+        monkeypatch=monkeypatch,
+        tmp_path=tmp_path / "first",
+        document_store=document_store,
+        inject_violation=False,
+    ) as first_session:
+        first_deps = resolve_host_diagnostic_read_dependencies(first_session.runtime)
+        _seed_problems_via_lifecycle(
+            first_deps.problem_persistence,
+            occurrence_persistence=first_deps.occurrence_persistence,
+            tenant_id=_TENANT_A,
+            open_count=1,
+            resolved_count=0,
+        )
 
-    restarted = wire_problem_persistence(
-        list_cursor_secret=TEST_PROBLEM_LIST_CURSOR_SECRET, document_store=document_store
-    )
-    runtime = strict_composition.runtime
-    deps = resolve_host_diagnostic_read_dependencies(runtime)
-    from intergrax.applications._shared.diagnostic_composition import (
-        DiagnosticComponentOwnership,
-        DiagnosticPersistenceComposition,
-    )
-
-    service = build_diagnostic_read_service(
-        HostDiagnosticReadDependencies(
-            persistence=DiagnosticPersistenceComposition(
-                problem_persistence=restarted,
-                occurrence_persistence=deps.occurrence_persistence,
-                causal_evidence_persistence=deps.causal_evidence_persistence,
-                runtime_event_persistence=deps.runtime_event_persistence,
-                problem_persistence_ownership=DiagnosticComponentOwnership.BORROWED,
-                occurrence_persistence_ownership=(deps.persistence.occurrence_persistence_ownership),
-                causal_evidence_persistence_ownership=(deps.persistence.causal_evidence_persistence_ownership),
-            ),
-            execution_lineage_reader=deps.execution_lineage_reader,
-        ),
-    )
-    listed = service.list_problems(tenant_id=_TENANT_A)
-    assert listed.total_count == 1
+    # A new host runtime over the same persisted store: the problem written before the restart is read back.
+    with strict_diag_final_product_host(
+        monkeypatch=monkeypatch,
+        tmp_path=tmp_path / "second",
+        document_store=document_store,
+        inject_violation=False,
+    ) as restarted_session:
+        assert restarted_session.runtime is not first_session.runtime
+        deps = resolve_host_diagnostic_read_dependencies(restarted_session.runtime)
+        service = build_diagnostic_read_service(deps)
+        listed = service.list_problems(tenant_id=_TENANT_A)
+        assert listed.total_count == 1
