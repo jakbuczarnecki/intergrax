@@ -53,6 +53,14 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
         # AFS-W2-08-P56: tool_profile_applied accessor; its ledger row is owned by AFS-W2-08-P53.
         "stale_row_head:intergrax/runtime/registry/agent_registry.py",
+        # AFS-W2-08-P59: typed tool_profile_applied access and paths changed on development; rows owned by P53.
+        "stale_row_head:intergrax/applications/_shared/agent_runtime_governance_wiring.py",
+        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",
+        "stale_row_head:intergrax/runtime/adaptive/adaptation_executor.py",
+        "stale_row_head:intergrax/memory/trusted_experience_service.py",
+        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+        "stale_row_head:intergrax/memory/contracts/trusted_experience.py",
+        "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
