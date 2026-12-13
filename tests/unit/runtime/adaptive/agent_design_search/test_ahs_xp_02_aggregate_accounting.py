@@ -343,3 +343,11 @@ async def test_seam_path_without_a_clock_leaves_the_arms_unknown() -> None:
     assert owner.records(scope) == ()  # never recorded with 0.0 seconds
     assert owner.read_usage(scope).tokens is None
     assert owner.aggregate(scope).wall_seconds is None
+
+
+def test_settle_without_a_measurement_leaves_the_arm_unknown_not_zero_and_one() -> None:
+    owner, adapter = _setup()
+    adapter.reserve(_SCOPE, "a", tokens=10.0, monetary=1.0, now=_NOW)
+    adapter.settle(_SCOPE, "a", tokens=1.0, monetary=1.0)  # the port form: no measurement given
+    assert owner.records(next(iter(owner._books))) == ()
+    assert adapter.read_usage(_SCOPE).tokens is None

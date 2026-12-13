@@ -270,9 +270,17 @@ def test_usage_log_carries_the_provider_so_a_route_is_priced_on_its_own() -> Non
         ModelUsage("gpt-4o-mini", 10, 5, "openai"),
     )
     source = load_price_table(_PRODUCT)
-    owner = build_owner_accounting(price_table_path=_PRODUCT, execution_usage_logs=[log])
     assert price_usages(usages, source)[0] is None  # the Azure route makes the execution unpriced
-    assert owner.read_usage(_SCOPE).tokens is None
+    owner = build_owner_accounting(price_table_path=_PRODUCT, execution_usage_logs=[log])
+    owner.open_scope(_SCOPE, _LIMITS)  # the owner path only prices what a scope has reserved
+    owner.reserve(_SCOPE, "arm-1", tokens=1000.0, monetary=1.0, now=_NOW)
+    owner.reconcile_from_execution(
+        _SCOPE, "arm-1", execution_id_for_run(run_id), 30.0, wall_seconds=0.5, parallel_work=1
+    )
+    usage = owner.read_usage(_SCOPE)
+    assert usage.monetary is None  # unpriced, never 0
+    assert usage.tokens is None
+    assert not owner.verify(_SCOPE).ok
 
 
 def test_production_default_uses_the_product_table_and_blocks_unpriced_models() -> None:

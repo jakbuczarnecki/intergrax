@@ -94,14 +94,15 @@ class OwnerAggregateAccountingAdapter:
         tokens: float | None,
         monetary: float | None,
         usages: tuple[ModelUsage, ...] | None = None,
-        wall_seconds: float | None,
-        parallel_work: int | None,
+        wall_seconds: float | None = None,
+        parallel_work: int | None = None,
     ) -> None:
         """Reconcile through the owner, from per-model usages when given.
 
         Without ``usages`` the reported totals are reconciled as the execution owner's own;
         an unknown total leaves the arm unknown and blocks further admission. ``wall_seconds`` and
-        ``parallel_work`` are required: ``None`` is not measured and leaves the arm unknown too.
+        ``parallel_work`` default to ``None`` (not measured, never 0 or 1): the arm stays unknown. The
+        defaults only keep the method assignable to the consumer's budget port.
         """
         try:
             if usages is None:

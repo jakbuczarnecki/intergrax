@@ -32,7 +32,7 @@ The explicit `experiment_bridge` is a test seam. Its arms have no execution usag
 
 ## 3. Tests
 
-- `tests/integration/runtime/adaptive/agent_design_search/test_ahs_xp_02_production_accounting.py`: a real LAB search through `CanonicalRootExecutionPort` and `UnifiedTaskRunner`; re-derived totals equal the aggregate; a tampered aggregate and a changed execution record are detected; a reported-versus-recorded token disagreement fails the run; an unpriced model blocks admission; an empty price source blocks every model; the proposal and assessment calls appear in the aggregate; the candidate is not refused after the baseline consumed tokens.
+- `tests/integration/runtime/adaptive/agent_design_search/test_ahs_xp_02_production_accounting.py`: a LAB search arm through `CanonicalRootExecutionPort` and `UnifiedTaskRunner` with a deterministic in-process host double (not a completed LAB run of real providers; see section 9); re-derived totals equal the aggregate; a tampered aggregate and a changed execution record are detected; a reported-versus-recorded token disagreement fails the run; an unpriced model blocks admission; an empty price source blocks every model; the proposal and assessment calls appear in the aggregate; the candidate is not refused after the baseline consumed tokens.
 - `tests/unit/runtime/execution/budget/test_ahs_xp_02_price_table_and_durable_owner.py`: price table schema, digest and pin checks; environment composition; restart survival of the durable owner and append-only triggers; usage-log lookup by execution id.
 - `tests/unit/runtime/adaptive/agent_design_search/test_ahs_xp_02_aggregate_accounting.py`, `test_w5_experiment_budget.py`, `tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py`: regression.
 - Registries: `tests/qualification/ebh_5/_sqlite_touchpoint_registry.py` (count 51) and `tests/qualification/state_x/_state_x_explicit_mechanism_classifications.py` list the new SQLite file.
@@ -72,9 +72,17 @@ Until that acceptance is recorded, AHS-XP-02 is delivered but not owner-accepted
 
 ## 7. Known limits
 
-- Re-derivation equals ADAS-reported totals: the proof needs a completed LAB search, which is deferred to W7-02. No paid run is needed or made here; the unit and integration tests prove the mechanism with test doubles.
+- Re-derivation equals ADAS-reported totals: shown for a completed search on zero-cost in-process routes (section 9). A completed search on real vendor routes is deferred to W7-02 and needs an approved budget; none is made here.
 - Model calls of a component that does not implement `drain_model_usages` are not counted. Today the strategies `RuleBasedVariantStrategy` and `RuleBasedW2VariantStrategy` make no model calls, no production `RubricAssessorPort` implementation exists, and only test doubles implement the drain methods. A production component that makes model calls must implement `drain_model_usages` and `drain_model_wall_seconds` before it is wired; until then its calls are outside the aggregate.
 
 ## 8. Owner acceptance
 
 - The Operator, as Execution and Governance owner, gave conditional acceptance on 2026-12-13, subject to independent verification. The acceptance is bound to the merge commit of PR #1886 after the re-check; it does not cover any other commit.
+
+## 9. Re-derivation evidence (zero-cost LAB search)
+
+- Evidence: `.tmp/proof/AHS-XP-02/run-1/` (`run_proof.py`, `evidence.json`), one run, force-added because `.tmp/` is ignored. Re-run from the repo root with `uv run python .tmp/proof/AHS-XP-02/run-1/run_proof.py`.
+- Scope: the real `AgentDesignSearchController`, `CanonicalRootExecutionPort`, `UnifiedTaskRunner`, `LLMAdapterUsageLog` and the owner. The model route is a deterministic in-process host double that logs usage in the execution usage log; there is no network and no paid call (0 paid calls). Prices come from the fictional example table, not vendor prices.
+- Priced route (`lab-model-arm`): the search completed with 2 arms. The aggregate and the owner's re-derivation from the canonical execution records are identical: 2 executions, 3000 tokens, cost 4.0. The 3000 tokens also equal the totals the arms reported (2 x 1500). `verify` is ok, wall time 0.014 s and peak parallel work 1 were measured.
+- Unpriced route (`model-without-price`): the baseline arm ran, its cost is `None` (unknown, not 0), tokens are `None`, `verify` fails and no second arm is admitted.
+- Limit: this proves the mechanism on a deterministic route. It is not a run on vendor routes; that stays with W7-02.
