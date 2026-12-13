@@ -31,6 +31,7 @@ from intergrax.runtime.nexus.session.in_memory_session_storage import (
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.tools.catalog_dispatch import invoke_catalog_tool_request
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 
 
 class _CatalogDispatchLLMStub(BaseLLMAdapter):
@@ -70,6 +71,7 @@ class CatalogDeclarativeToolInvoker:
     tool_invoker: RuntimeToolInvoker
     binding: CatalogDeclarativeRunBinding = field(default_factory=CatalogDeclarativeRunBinding)
     production_mode: bool = False
+    policy_bundle: RuntimePolicyBundle | None = None
 
     def bind_run(
         self,
@@ -116,6 +118,7 @@ class CatalogDeclarativeToolInvoker:
             enable_websearch=False,
             tool_invoker=host_tool_invoker,
             tenant_id=tenant_id,
+            policy_bundle=self.policy_bundle,
         )
         config.validate()
         ensure_production_run_budget(config)

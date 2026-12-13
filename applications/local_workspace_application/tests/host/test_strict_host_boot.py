@@ -125,7 +125,13 @@ def test_strict_task_tool_invoker_carries_the_host_side_effect_authorization(
     before = _admission_threads()
 
     with TestClient(_boot()):
-        assert invoker_factories[0]() is not None
+        built = invoker_factories[0]()
+        assert built is not None
+        # The invoker's run config authorizes with the policy the host composed (not_configured otherwise).
+        host_bundle = invoker_arguments[0]["policy_bundle"]
+        assert host_bundle is not None
+        assert built.policy_bundle is host_bundle  # type: ignore[attr-defined]
+        assert host_bundle.declarative_policy_runtime is not None
 
     assert _admission_threads() <= before
     assert isinstance(
