@@ -28,6 +28,8 @@ class ReconstructedPolicyDecisionProvenance:
     policy_rule_id: str
     decision: str
     action: str
+    # False: a known bundle-less decision (no bundle evaluated it); bundle fields are empty.
+    policy_bundle_attested: bool = True
 
 
 __all__ = ["ReconstructedPolicyDecisionProvenance"]

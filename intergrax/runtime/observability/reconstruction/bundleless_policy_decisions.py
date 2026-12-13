@@ -1,0 +1,53 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+
+"""Closed registry of policy decisions that are produced without a policy bundle.
+
+Some runtime decisions are not evaluated by an admitted ``ImmutableRuntimePolicyBundle``:
+access-list plans, declarative tool-invocation rules, engine default rules and the plain
+post-run evaluation. Their writers leave bundle provenance empty on purpose (never
+fabricated). Reconstruction may accept an all-empty bundle triple only for a pair listed
+here and then marks the projection as not bundle-attested. Any other decision with a
+missing bundle, and any partial bundle identity, remains an integrity error.
+"""
+
+from __future__ import annotations
+
+from intergrax.contracts.governed_execution_governance_evidence import (
+    GovernedExecutionEvaluationPoint as _Point,
+)
+
+# (evaluation_point value, policy_rule_id); ``None`` rule id = every rule at that point.
+_BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
+    {
+        # Access-list decision of the tool plan: no bundle takes part.
+        (_Point.TOOL_PLAN_OR_ACCESS.value, "tool_access_policy.plan"),
+        # Declarative rule enforcement: rule ids come from the declarative rule set.
+        (_Point.TOOL_INVOCATION_POLICY.value, None),
+        # Plain (non bundle-attested) post-run evaluation.
+        (_Point.POST_RUN.value, "post_run.governance_evaluation"),
+        # Engine default rules, evaluated without a bundle.
+        (_Point.PRE_OUTPUT.value, "default.pre_output_empty"),
+        (_Point.PRE_OUTPUT.value, "default.pre_output_allow"),
+        (_Point.PRE_OUTPUT.value, "kernel.post_allow"),
+        (_Point.PRE_OUTPUT.value, "kernel.missing_policy_engine"),
+        (_Point.PRE_OUTPUT.value, "kernel.permissive_missing_policy"),
+        (_Point.AGENT_DECISION.value, "default.allow"),
+        (_Point.AGENT_DECISION.value, "default.block_complete_on_critical"),
+        (_Point.AGENT_DECISION.value, "default.critical_interrupt"),
+        (_Point.AGENT_DECISION.value, "orchestration.allow_dynamic_replan"),
+        (_Point.AGENT_DECISION.value, "modify_plan_not_supported"),
+        (_Point.INTERRUPT.value, "default.blocking_interrupt"),
+        (_Point.INTERRUPT.value, "default.non_blocking_interrupt"),
+        (_Point.INTERRUPT.value, "default.interrupt_budget"),
+    }
+)
+
+
+def is_known_bundleless_decision(*, evaluation_point: str, policy_rule_id: str) -> bool:
+    point = evaluation_point.strip().lower()
+    rule = policy_rule_id.strip()
+    return (point, rule) in _BUNDLELESS or (point, None) in _BUNDLELESS
+
+
+__all__ = ["is_known_bundleless_decision"]
