@@ -23,10 +23,13 @@ from testing_support.npsc5f_r3_protected_drift import (
 
 # Code-under-test baseline for H1 integrated qualification (immutable; not branch HEAD).
 # HARDENING_9_NPSC5F integrated head pin: absorbs V2/V3/V4 qualified OBS + lower-level drift.
-NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA = "62fdceac2122738751a8a1caeffe16c986dfe47d"
+# AFS-W2-08-P19: advanced from ``62fdceac2`` to ``ba6b32218`` (tip of origin/development) after the per-commit
+# disposition in ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``; durability exception: see the record.
+NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA = "ba6b322185730e6cddcda2a991a10fe3846062d4"
 
 # Qualification-record commit (proof artifacts); may trail ``origin/development`` after push.
-NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA = "c94ba8ffe16e80466637a842e8ce71af854ccb67"
+# The V5 record lands with PR 1727; this pin must be an ancestor of origin/development and descend from the baseline.
+NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA = "ba6b322185730e6cddcda2a991a10fe3846062d4"
 
 _H1_EVENT_SURFACE_CLASSIFICATION_BUCKETS = frozenset("ABCDEFGHIJK")
 
