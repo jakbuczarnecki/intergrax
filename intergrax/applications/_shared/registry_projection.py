@@ -6,8 +6,8 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Final, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -16,38 +16,35 @@ from intergrax.agent_distribution._digest import content_digest_for_model
 from intergrax.agent_distribution.roster import EffectiveRoster, EffectiveRosterEntry
 from intergrax.agent_distribution.runtime_revision import RuntimeRevision
 from intergrax.agent_distribution.stores import RuntimeRevisionStore
+from intergrax.applications._shared.application_composition_context import (
+    ApplicationCompositionContext,
+    composition_for_factory_context,
+)
 from intergrax.applications._shared.registry_snapshot import resolve_registry_snapshot
+from intergrax.applications._shared.roster_agent_contract_authority import (
+    RosterAgentContractAuthority,
+)
 from intergrax.applications._shared.runtime_agent_factory_resolver import (
     RuntimeAgentFactoryResolutionError,
     RuntimeAgentFactoryResolver,
 )
 from intergrax.applications._shared.wiring import (
     BuilderMap,
-    build_application_registry,
-    binding_from_roster_entry,
-    factory_reference_for_roster_entry,
     _index_manifest_bindings,
-)
-from intergrax.applications._shared.application_composition_context import (
-    ApplicationCompositionContext,
-    composition_for_factory_context,
-)
-from intergrax.applications._shared.roster_agent_contract_authority import (
-    RosterAgentContractAuthority,
+    binding_from_roster_entry,
+    build_application_registry,
+    factory_reference_for_roster_entry,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.runtime.attestation.canonical_json import stable_payload_hash
-from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.registry.agent_registry_read_view import freeze_agent_registry
 from intergrax.runtime.registry.harness_snapshot import HarnessRegistrySnapshot
 
 _NON_EMPTY = Field(min_length=1)
 SCHEMA_REGISTRY_PROJECTION_EVIDENCE_V1: Final = "registry_projection_evidence.v1"
-SCHEMA_RUNTIME_REGISTRY_PROJECTION_SNAPSHOT_V1: Final = (
-    "runtime_registry_projection_snapshot.v1"
-)
+SCHEMA_RUNTIME_REGISTRY_PROJECTION_SNAPSHOT_V1: Final = "runtime_registry_projection_snapshot.v1"
 
 
 class RegistryProjectionError(ValueError):
@@ -205,12 +202,8 @@ def _build_context_fingerprint(ctx: ApplicationBuildContext) -> dict[str, object
     tool_profile = environment.tool_profile if environment is not None else None
     return {
         "manifest_app_id": app_id,
-        "skill_profile": (
-            skill_profile.model_dump(mode="json") if skill_profile is not None else None
-        ),
-        "tool_profile": (
-            tool_profile.model_dump(mode="json") if tool_profile is not None else None
-        ),
+        "skill_profile": (skill_profile.model_dump(mode="json") if skill_profile is not None else None),
+        "tool_profile": (tool_profile.model_dump(mode="json") if tool_profile is not None else None),
         "strict_harness": ctx.strict_harness,
     }
 
@@ -265,9 +258,7 @@ class InMemoryRegistryProjectionInputStore:
             existing = self._fingerprints.get(revision_id)
             if existing is not None:
                 if existing != fingerprint:
-                    raise RegistryProjectionError(
-                        f"conflicting frozen projection inputs for {revision_id!r}"
-                    )
+                    raise RegistryProjectionError(f"conflicting frozen projection inputs for {revision_id!r}")
                 return
             self._bundles[revision_id] = bundle
             self._fingerprints[revision_id] = fingerprint
@@ -297,9 +288,7 @@ class InMemoryRuntimeRegistryProjectionStore:
             existing = self._projections.get(revision_id)
             if existing is not None:
                 if self._fingerprints[revision_id] != fingerprint:
-                    raise RegistryProjectionError(
-                        f"conflicting registry projection for {revision_id!r}"
-                    )
+                    raise RegistryProjectionError(f"conflicting registry projection for {revision_id!r}")
                 return
             self._projections[revision_id] = projection
             self._fingerprints[revision_id] = fingerprint
@@ -316,9 +305,7 @@ def _expected_contract_ids(
         binding = binding_from_roster_entry(entry, manifest_bindings)
         contract_id = binding.contract_id
         if contract_id is None:
-            raise RegistryProjectionError(
-                f"enabled roster entry {entry.logical_agent_id!r} lacks contract id"
-            )
+            raise RegistryProjectionError(f"enabled roster entry {entry.logical_agent_id!r} lacks contract id")
         contract_ids.append(contract_id)
     return tuple(sorted(contract_ids))
 
@@ -331,8 +318,7 @@ def _validate_entry_package_digest_trust(
 ) -> None:
     if package_digest not in trusted_package_digests:
         raise RegistryProjectionError(
-            f"roster entry {logical_agent_id!r} package_digest "
-            f"{package_digest!r} is not trusted by runtime revision"
+            f"roster entry {logical_agent_id!r} package_digest {package_digest!r} is not trusted by runtime revision"
         )
 
 
@@ -373,21 +359,15 @@ def _validate_release_authority(bundle: RegistryProjectionInputBundle) -> None:
     if revision.application_id != manifest.app_id:
         raise RegistryProjectionError("runtime revision application_id mismatch with manifest")
     if build_app_id is not None and revision.application_id != build_app_id:
-        raise RegistryProjectionError(
-            "runtime revision application_id mismatch with build context"
-        )
+        raise RegistryProjectionError("runtime revision application_id mismatch with build context")
     if roster.application_id != manifest.app_id:
         raise RegistryProjectionError("effective roster application_id mismatch with manifest")
     if build_app_id is not None and roster.application_id != build_app_id:
-        raise RegistryProjectionError(
-            "effective roster application_id mismatch with build context"
-        )
+        raise RegistryProjectionError("effective roster application_id mismatch with build context")
     if revision.application_environment_id != roster.application_environment_id:
         raise RegistryProjectionError("runtime revision environment mismatch with roster")
     if build_env_id is not None and revision.application_environment_id != build_env_id:
-        raise RegistryProjectionError(
-            "runtime revision environment mismatch with build context"
-        )
+        raise RegistryProjectionError("runtime revision environment mismatch with build context")
     if revision.application_release_id != roster.manifest_release_id:
         raise RegistryProjectionError("runtime revision release mismatch with roster")
     if roster.effective_roster_revision_id is None:
@@ -398,9 +378,7 @@ def _validate_release_authority(bundle: RegistryProjectionInputBundle) -> None:
     artifact_digest = bundle.materialization_artifact_digest
     if revision.materialization_artifact_digest is not None:
         if artifact_digest is None:
-            raise RegistryProjectionError(
-                "projection inputs require materialization artifact identity"
-            )
+            raise RegistryProjectionError("projection inputs require materialization artifact identity")
         if artifact_digest != revision.materialization_artifact_digest:
             raise RegistryProjectionError("materialization artifact digest mismatch")
 
@@ -438,9 +416,7 @@ def _validate_revision_identity(
     if revision.application_id != manifest.app_id:
         raise RegistryProjectionError("runtime revision application_id mismatch with manifest")
     if build_app_id is not None and revision.application_id != build_app_id:
-        raise RegistryProjectionError(
-            "runtime revision application_id mismatch with build context"
-        )
+        raise RegistryProjectionError("runtime revision application_id mismatch with build context")
     if revision.application_environment_id != roster.application_environment_id:
         raise RegistryProjectionError("runtime revision environment mismatch")
     if revision.application_release_id != roster.manifest_release_id:
@@ -451,10 +427,7 @@ def _validate_revision_identity(
         if revision.materialized_runtime_lock_id != frozen_revision.materialized_runtime_lock_id:
             raise RegistryProjectionError("materialized runtime lock id mismatch")
     if frozen_revision.materialized_runtime_lock_digest is not None:
-        if (
-            revision.materialized_runtime_lock_digest
-            != frozen_revision.materialized_runtime_lock_digest
-        ):
+        if revision.materialized_runtime_lock_digest != frozen_revision.materialized_runtime_lock_digest:
             raise RegistryProjectionError("materialized runtime lock digest mismatch")
     if frozen_revision.runtime_graph_digest is not None:
         if revision.runtime_graph_digest != frozen_revision.runtime_graph_digest:
@@ -462,11 +435,25 @@ def _validate_revision_identity(
     if revision.materialization_artifact_digest is not None:
         artifact_digest = bundle.materialization_artifact_digest
         if artifact_digest is None:
-            raise RegistryProjectionError(
-                "projection inputs require materialization artifact identity"
-            )
+            raise RegistryProjectionError("projection inputs require materialization artifact identity")
         if revision.materialization_artifact_digest != artifact_digest:
             raise RegistryProjectionError("materialization artifact digest mismatch")
+
+
+def _projection_composition(
+    bundle: RegistryProjectionInputBundle,
+) -> ApplicationCompositionContext | None:
+    """Composition carrying the pinned skill and tool profiles; none when the context has no environment."""
+    if bundle.composition is not None:
+        return bundle.composition
+    environment = bundle.build_context.environment
+    if environment is None:
+        return None
+    return composition_for_factory_context(
+        bundle.build_context,
+        tool_profile=environment.tool_profile,
+        skill_profile=environment.skill_profile,
+    )
 
 
 def build_registry_projection(
@@ -474,6 +461,7 @@ def build_registry_projection(
 ) -> MaterializedRegistryProjection:
     """Build one immutable registry projection from frozen revision inputs."""
     _validate_revision_bundle(bundle)
+    composition = _projection_composition(bundle)
     try:
         registry = build_application_registry(
             bundle.manifest,
@@ -482,7 +470,7 @@ def build_registry_projection(
             effective_roster=bundle.effective_roster,
             runtime_revision=bundle.runtime_revision,
             factory_resolver=bundle.factory_resolver,
-            composition=bundle.composition,
+            composition=composition,
             roster_contract_authority=bundle.roster_contract_authority,
         )
     except RuntimeAgentFactoryResolutionError as exc:
@@ -490,9 +478,7 @@ def build_registry_projection(
     expected_ids = _expected_contract_ids(bundle)
     registered_ids = tuple(sorted(registry.list_agent_ids()))
     if registered_ids != expected_ids:
-        raise RegistryProjectionError(
-            f"registry agent ids {registered_ids!r} do not match roster {expected_ids!r}"
-        )
+        raise RegistryProjectionError(f"registry agent ids {registered_ids!r} do not match roster {expected_ids!r}")
 
     revision = bundle.runtime_revision
     roster = bundle.effective_roster
@@ -511,16 +497,10 @@ def build_registry_projection(
         registered_agent_ids=registered_ids,
         readiness_token="projection-seed",
     )
-    readiness_token = (
-        f"projection-ready:{revision.runtime_revision_id}:"
-        f"{content_digest_for_model(seed)}"
-    )
+    readiness_token = f"projection-ready:{revision.runtime_revision_id}:{content_digest_for_model(seed)}"
     evidence = seed.model_copy(update={"readiness_token": readiness_token})
-    composition = bundle.composition or composition_for_factory_context(
-        bundle.build_context,
-    )
     harness_snapshot = resolve_registry_snapshot(
-        composition,
+        composition or composition_for_factory_context(bundle.build_context),
         agent_registry=registry,
     )
     return MaterializedRegistryProjection(
@@ -566,15 +546,11 @@ class ApplicationRegistryProjectionCoordinator:
 
             revision = self._revision_store.get_revision(runtime_revision_id)
             if revision is None:
-                raise RegistryProjectionError(
-                    f"runtime revision not found: {runtime_revision_id!r}"
-                )
+                raise RegistryProjectionError(f"runtime revision not found: {runtime_revision_id!r}")
 
             bundle = self._input_store.get(runtime_revision_id)
             if bundle is None:
-                raise RegistryProjectionError(
-                    f"missing frozen projection inputs for {runtime_revision_id!r}"
-                )
+                raise RegistryProjectionError(f"missing frozen projection inputs for {runtime_revision_id!r}")
 
             _validate_revision_identity(revision, bundle)
             projection = build_registry_projection(bundle)
