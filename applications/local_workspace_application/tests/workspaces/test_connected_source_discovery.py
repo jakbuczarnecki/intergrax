@@ -8,6 +8,27 @@ import inspect
 from datetime import UTC, datetime
 
 import pytest
+from intergrax.integrations._shared.in_memory_document_store import (
+    InMemoryDocumentStore,
+)
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.providers.conversation_channel.slack.backend import (
+    SlackConversationChannelBackend,
+)
+from intergrax.integrations.providers.conversation_channel.slack.config import (
+    SlackConversationChannelIntegrationConfig,
+)
+from intergrax.integrations.providers.conversation_channel.slack.integration import (
+    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
+    SlackConversationChannelIntegration,
+)
+from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
+    SlackConversationInventoryPage,
+    SlackConversationKind,
+    SlackConversationSummary,
+)
+from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
+
 from local_workspace_application.workspaces.connected_source_candidate import (
     decode_slack_conversation_candidate_ref,
     encode_slack_conversation_candidate_ref,
@@ -38,27 +59,6 @@ from local_workspace_application.workspaces.knowledge_configuration_service impo
     WorkspaceKnowledgeConfigurationService,
 )
 from local_workspace_application.workspaces.models import Workspace, WorkspaceStatus
-
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
-from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.providers.conversation_channel.slack.backend import (
-    SlackConversationChannelBackend,
-)
-from intergrax.integrations.providers.conversation_channel.slack.config import (
-    SlackConversationChannelIntegrationConfig,
-)
-from intergrax.integrations.providers.conversation_channel.slack.integration import (
-    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
-    SlackConversationChannelIntegration,
-)
-from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
-    SlackConversationInventoryPage,
-    SlackConversationKind,
-    SlackConversationSummary,
-)
-from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
 
 pytestmark = pytest.mark.unit
 
