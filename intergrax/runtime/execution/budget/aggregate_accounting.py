@@ -207,12 +207,19 @@ class AccountingEvent:
 
 
 class AccountingEventLog(Protocol):
+    @property
+    def is_durable(self) -> bool:
+        """True when appended events survive a restart of the process."""
+        ...
+
     def append(self, event: AccountingEvent) -> None: ...
 
     def load(self) -> tuple[AccountingEvent, ...]: ...
 
 
 class InMemoryAccountingEventLog:
+    is_durable = False
+
     def __init__(self) -> None:
         self._events: list[AccountingEvent] = []
 
@@ -381,6 +388,11 @@ class ExecutionAggregateAccounting:
         self._lock = threading.Lock()
         for event in self._store.load():
             self._apply(event)
+
+    @property
+    def is_durable(self) -> bool:
+        """Durability as declared by the event store this owner appends to."""
+        return self._store.is_durable
 
     # -- event application (shared by live writes and replay) -------------------------------------
 

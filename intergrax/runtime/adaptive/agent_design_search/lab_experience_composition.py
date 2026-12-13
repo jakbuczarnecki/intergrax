@@ -173,9 +173,15 @@ def compose_lab_search_controller(
     admission_context: AdasAdmissionContext,
     experiment_bridge: AdasExperimentBridge | None = None,
     production_execution: AdasProductionExecution | None = None,
+    production_mode: bool = True,
     **options: Any,
 ) -> AgentDesignSearchController:
-    """W1 search whose strategy and publication come only from ``experience``."""
+    """W1 search whose strategy and publication come only from ``experience``.
+
+    ``production_mode`` is passed to the controller unchanged. This module states that searches built
+    for production are composed here, so it does not assume LAB: with the default (True) an unset
+    ``INTERGRAX_AGGREGATE_ACCOUNTING_DB`` or a volatile owner is refused; a LAB caller passes False.
+    """
     return AgentDesignSearchController(
         archive=archive,
         static_gate=static_gate,
@@ -188,6 +194,7 @@ def compose_lab_search_controller(
         baseline_merge_strategy=baseline_merge_strategy,
         admission_context=admission_context,
         publication=experience.publication,
+        production_mode=production_mode,
         **options,
     )
 

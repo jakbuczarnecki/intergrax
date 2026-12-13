@@ -84,6 +84,7 @@ async def _run(
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
     objective = sample_w1_objective(baseline=baseline, **(objective_scope or {}))
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),

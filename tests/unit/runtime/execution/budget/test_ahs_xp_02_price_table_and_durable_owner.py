@@ -25,8 +25,10 @@ from intergrax.runtime.execution.budget.owner_accounting_factory import (
     ENV_PRICE_TABLE_DIGEST,
     ENV_PRICE_TABLE_LAB_OVERRIDE,
     PRODUCT_PRICE_TABLE_DIGEST,
+    DurableAccountingStoreRequired,
     build_owner_accounting,
     build_owner_accounting_from_environment,
+    ensure_owner_accounting_durable,
 )
 from intergrax.runtime.execution.budget.price_table import PriceTableError, load_price_table, price_table_digest
 from intergrax.runtime.execution.budget.sqlite_accounting_store import SqliteAccountingEventLog
@@ -284,7 +286,7 @@ def test_usage_log_carries_the_provider_so_a_route_is_priced_on_its_own() -> Non
 
 
 def test_production_default_uses_the_product_table_and_blocks_unpriced_models() -> None:
-    owner = build_owner_accounting_from_environment(environ={})
+    owner = build_owner_accounting_from_environment(environ={}, production_mode=False)
     prices = owner._prices  # type: ignore[attr-defined]
     assert prices.digest == PRODUCT_PRICE_TABLE_DIGEST
     assert prices.price_for("gpt-5-mini", "openai") is None  # unpriced: no verified price, so not measurable
@@ -296,20 +298,27 @@ def test_env_override_of_the_product_pin_requires_the_lab_acknowledgement(
 ) -> None:
     other = {ENV_PRICE_TABLE: str(_TABLE)}
     with pytest.raises(PriceTableError, match="pinned product price table"):
-        build_owner_accounting_from_environment(environ=other)
+        build_owner_accounting_from_environment(environ=other, production_mode=False)
     with pytest.raises(PriceTableError, match="pinned product price table"):
-        build_owner_accounting_from_environment(environ={ENV_PRICE_TABLE_DIGEST: "0" * 64})
+        build_owner_accounting_from_environment(environ={ENV_PRICE_TABLE_DIGEST: "0" * 64}, production_mode=False)
     with pytest.raises(PriceTableError, match="pinned product price table"):
-        build_owner_accounting_from_environment(environ={**other, ENV_PRICE_TABLE_LAB_OVERRIDE: "yes"})
+        build_owner_accounting_from_environment(
+            environ={**other, ENV_PRICE_TABLE_LAB_OVERRIDE: "yes"}, production_mode=False
+        )
     # The product pin itself is not an override.
-    build_owner_accounting_from_environment(environ={ENV_PRICE_TABLE_DIGEST: PRODUCT_PRICE_TABLE_DIGEST})
+    build_owner_accounting_from_environment(
+        environ={ENV_PRICE_TABLE_DIGEST: PRODUCT_PRICE_TABLE_DIGEST}, production_mode=False
+    )
     with caplog.at_level("WARNING"):
-        owner = build_owner_accounting_from_environment(environ={**other, ENV_PRICE_TABLE_LAB_OVERRIDE: "1"})
+        owner = build_owner_accounting_from_environment(
+            environ={**other, ENV_PRICE_TABLE_LAB_OVERRIDE: "1"}, production_mode=False
+        )
     assert owner._prices.price_ref == "EXAMPLE-NOT-A-VENDOR-PRICE-v1"  # type: ignore[attr-defined]
     assert "LAB price table override" in caplog.text
     with pytest.raises(PriceTableError, match="pinned digest"):
         build_owner_accounting_from_environment(
-            environ={**other, ENV_PRICE_TABLE_DIGEST: "0" * 64, ENV_PRICE_TABLE_LAB_OVERRIDE: "1"}
+            environ={**other, ENV_PRICE_TABLE_DIGEST: "0" * 64, ENV_PRICE_TABLE_LAB_OVERRIDE: "1"},
+            production_mode=False,
         )
 
 
@@ -388,6 +397,40 @@ def test_sourced_schema_requires_source_and_date_for_priced_entries(tmp_path: Pa
             load_price_table(_sourced(tmp_path, {"m": bad}))
 
 
+def test_strict_without_durable_store_is_refused_and_names_the_configuration() -> None:
+    with pytest.raises(DurableAccountingStoreRequired, match=ENV_ACCOUNTING_DB):
+        build_owner_accounting_from_environment(environ={})  # production_mode defaults to the safe mode
+    with pytest.raises(DurableAccountingStoreRequired):
+        build_owner_accounting_from_environment(environ={ENV_ACCOUNTING_DB: "  "}, production_mode=True)
+
+
+def test_strict_with_sqlite_store_works_and_survives_reopen(tmp_path: Path) -> None:
+    env = {ENV_ACCOUNTING_DB: str(tmp_path / "acc.sqlite")}
+    owner = build_owner_accounting_from_environment(environ=env, production_mode=True)
+    assert owner.is_durable
+    owner.open_scope(_SCOPE, _LIMITS)
+    reopened = build_owner_accounting_from_environment(environ=env, production_mode=True)
+    assert reopened.read_usage(_SCOPE) == owner.read_usage(_SCOPE)
+    assert _SCOPE in reopened._books  # type: ignore[attr-defined]
+
+
+def test_strict_refuses_a_volatile_injected_owner_and_accepts_a_durable_one(tmp_path: Path) -> None:
+    volatile = build_owner_accounting()
+    assert not volatile.is_durable
+    with pytest.raises(DurableAccountingStoreRequired):
+        ensure_owner_accounting_durable(volatile, production_mode=True)
+    ensure_owner_accounting_durable(volatile, production_mode=False)
+    ensure_owner_accounting_durable(build_owner_accounting(db_path=tmp_path / "d.sqlite"), production_mode=True)
+
+
+def test_non_production_without_store_is_in_memory_with_one_warning(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level("WARNING"):
+        owner = build_owner_accounting_from_environment(environ={}, production_mode=False)
+    assert not owner.is_durable
+    warnings = [r for r in caplog.records if r.levelname == "WARNING" and ENV_ACCOUNTING_DB in r.getMessage()]
+    assert len(warnings) == 1
+
+
 def test_noted_schema_requires_a_reason_for_unpriced_entries(tmp_path: Path) -> None:
     def table(entry: dict[str, object]) -> Path:
         models = {"m": entry}
@@ -407,3 +450,16 @@ def test_noted_schema_requires_a_reason_for_unpriced_entries(tmp_path: Path) -> 
     for bad in (dict(unpriced, note=None), dict(unpriced, note=" "), _entry(), _entry(note=3)):
         with pytest.raises(PriceTableError):
             load_price_table(table(bad))
+
+
+@pytest.mark.parametrize("bad", ["", "   ", ":memory:", "file::memory:", "file:x.db?mode=memory&cache=shared"])
+def test_sqlite_store_refuses_non_persistent_database_names(bad: str) -> None:
+    with pytest.raises(ValueError, match="file path"):
+        SqliteAccountingEventLog(Path(bad) if bad.strip() else bad)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="file path"):
+        build_owner_accounting(db_path=bad)  # type: ignore[arg-type]
+
+
+def test_sqlite_store_on_a_real_file_declares_durable(tmp_path: Path) -> None:
+    with SqliteAccountingEventLog(tmp_path / "ok.sqlite") as log:
+        assert log.is_durable

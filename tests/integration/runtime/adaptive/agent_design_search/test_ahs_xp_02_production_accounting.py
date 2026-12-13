@@ -108,6 +108,7 @@ def _search(
     token_allowance: float = 10_000.0,
     owner=None,  # noqa: ANN001
     strategy=None,  # noqa: ANN001
+    production_mode: bool = False,
 ):
     owner = owner or build_owner_accounting(price_table_path=_PRICE_TABLE, execution_usage_logs=[host.log])
     store = InMemoryProfileVersionStore()
@@ -133,6 +134,7 @@ def _search(
             user_id="user-1",
         ),
         owner_accounting=owner,
+        production_mode=production_mode,
     )
     scope = AccountingScope(
         objective.envelope.tenant_id, objective.envelope.workspace_id, objective.envelope.accepted_scope_ref
@@ -309,6 +311,18 @@ def test_arm_meter_reports_peak_parallel_work_of_overlapping_arms() -> None:
     assert a.wall_seconds is not None and a.wall_seconds > 0
     third, t3 = meter.start()
     assert meter.finish(third, t3).parallel_work == 1
+
+
+def test_strict_controller_refuses_a_volatile_owner_and_accepts_a_durable_one(tmp_path) -> None:  # noqa: ANN001
+    from intergrax.runtime.execution.budget.owner_accounting_factory import DurableAccountingStoreRequired
+
+    host = _UsageHost(LLMAdapterUsageLog())
+    with pytest.raises(DurableAccountingStoreRequired):
+        _search(host, production_mode=True)  # the helper's default owner is in-memory
+    durable = build_owner_accounting(
+        db_path=tmp_path / "x.sqlite", price_table_path=_PRICE_TABLE, execution_usage_logs=[host.log]
+    )
+    _search(host, owner=durable, production_mode=True)
 
 
 class _TimedAssessor:
