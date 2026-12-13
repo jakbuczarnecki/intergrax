@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -65,17 +66,25 @@ def _bump_physical_attempts(state_db: Path) -> None:
 
 
 def _record_effect_once(state_db: Path, logical_id: str) -> bool:
+    """Record the effect row; a second write of the same logical id is counted as a duplicate and returns False."""
     with _state_conn(state_db) as conn:
         cur = conn.execute(
             "INSERT OR IGNORE INTO wl6_effects(logical_id) VALUES(?)",
             (logical_id,),
         )
+        is_new = cur.rowcount > 0
+        if not is_new:
+            conn.execute(
+                "INSERT INTO wl6_metrics(k,v) VALUES('duplicate_effects',1) ON CONFLICT(k) DO UPDATE SET v=v+1"
+            )
         conn.commit()
-        return cur.rowcount > 0
+        return is_new
 
 
 def _transient_fault(logical_id: str) -> bool:
-    return (hash(logical_id) % 100) < _FAULT_RATE_PERCENT
+    # Stable across processes: the built-in hash() of a str is randomized per process.
+    digest = hashlib.sha256(logical_id.encode("utf-8")).digest()
+    return (int.from_bytes(digest[:8], "big") % 100) < _FAULT_RATE_PERCENT
 
 
 def poll_loop(
@@ -105,8 +114,8 @@ def poll_loop(
             raise RuntimeError("tenant payload mismatch")
         if _fault_injection_enabled(state_path) and _transient_fault(logical_id):
             raise RetryableHandlerError("transient broker handler fault")
-        _record_effect_once(state_path, logical_id)
-        return ToolExecutionResult.ok(_Out(logical_id=logical_id))
+        first_effect = _record_effect_once(state_path, logical_id)
+        return ToolExecutionResult.ok(_Out(logical_id=logical_id, ok=first_effect))
 
     registry.register(P3_RABBIT_TASK, handler)
     kv = SqliteDistributedKVStore(Path(kv_db))
@@ -160,9 +169,11 @@ def read_wl6_metrics(state_db: Path) -> dict[str, int]:
     with _state_conn(state_db) as conn:
         attempts = conn.execute("SELECT v FROM wl6_metrics WHERE k='physical_attempts'").fetchone()
         effects = conn.execute("SELECT COUNT(*) FROM wl6_effects").fetchone()
+        duplicates = conn.execute("SELECT v FROM wl6_metrics WHERE k='duplicate_effects'").fetchone()
     return {
         "physical_attempts": int(attempts[0]) if attempts else 0,
         "semantic_effects": int(effects[0]) if effects else 0,
+        "duplicate_effects": int(duplicates[0]) if duplicates else 0,
     }
 
 

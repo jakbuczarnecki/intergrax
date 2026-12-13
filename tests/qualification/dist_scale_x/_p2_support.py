@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from tests.qualification.dist_scale_x.evidence_manifest import (
+    UNDETECTED_ENV_LABEL,
     DistScaleXEvidenceManifest,
     catalog_integrity_digest,
     write_manifest,
@@ -42,7 +43,8 @@ _ACTUAL_ENV_LABEL = os.environ.get(P2_ACTUAL_ENV_LABEL_ENV, "").strip()
 LOCK_ENV_DEFINITION = (
     f"{_LOCK_ENV_BASE}; ACTUAL RUN ENVIRONMENT (out of locked profile): {_ACTUAL_ENV_LABEL}"
     if _ACTUAL_ENV_LABEL
-    else f"{_LOCK_ENV_BASE}; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; "
+    else f"{_LOCK_ENV_BASE}; PostgreSQL server version {UNDETECTED_ENV_LABEL}; "
+    f"ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; "
     f"the locked profile is only claimed, not verified; set {P2_ACTUAL_ENV_LABEL_ENV} for any other environment)"
 )
 LOCK_TOPOLOGY_TEMPLATE = (
@@ -67,6 +69,21 @@ def code_sha() -> str:
 def resolve_pg_dsn() -> str:
     """The DSN from the environment, or an empty string: there is no default and no invented credential."""
     return os.environ.get(P2_POSTGRES_DSN_ENV, "").strip()
+
+
+def detect_pg_server_version(dsn: str | None = None) -> str | None:
+    """The server version the DSN really reaches (``SHOW server_version``), or None when it cannot be read."""
+    dsn = dsn or resolve_pg_dsn()
+    if not dsn:
+        return None
+    try:
+        import psycopg
+
+        with psycopg.connect(dsn, connect_timeout=3) as conn:
+            row = conn.execute("SHOW server_version").fetchone()
+        return str(row[0]).strip() if row and row[0] else None
+    except Exception:
+        return None
 
 
 def pg_port_open(dsn: str | None = None) -> bool:
