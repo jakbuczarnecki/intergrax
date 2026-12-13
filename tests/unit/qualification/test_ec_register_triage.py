@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 from scripts.qualification import ec_register_triage as gate
@@ -62,83 +61,22 @@ def test_gate_changes_no_held_field_and_leaves_later_states_alone() -> None:
     assert gate.apply_gate(closed) == closed
 
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_ACCEPTED_FIELDS = (
-    "acceptance_record",
-    "accepting_authority",
-    "exception_scope_ref",
-    "review_by_or_reopen",
-    "closure_evidence",
-    "closed_at_sha",
-    "closed_by",
-    "reviewed_by",
-)
-
-
-def _exception_problems(row: dict[str, object]) -> list[str]:
-    """What register README section 5 requires of an EXCEPTION_ACCEPTED row (the gate does not check it)."""
-    problems = [f"missing {field}" for field in _ACCEPTED_FIELDS if not row.get(field)]
-    record = str(row.get("acceptance_record") or "")
-    if record:
-        path = _REPO_ROOT / record.split("#", 1)[0].split("@", 1)[0]
-        if not path.is_file():
-            problems.append("acceptance_record file does not exist")
-        elif str(row["reg_id"]).lower() not in path.read_text(encoding="utf-8").lower():
-            problems.append("acceptance_record does not contain the row id")
-    if "operator" not in str(row.get("accepting_authority") or "").lower():
-        problems.append("accepting_authority does not name the Operator")
-    if row.get("frz_arch_freeze_impact") == "UNKNOWN":
-        problems.append("impact class UNKNOWN")
-    if row.get("severity") == "UNRATED":
-        problems.append("severity UNRATED")
-    return problems
-
-
 def test_committed_register_is_fully_gated() -> None:
     assert gate.main(["--check"]) == 0
     text = (gate.DEFAULT_DIR / "register.jsonl").read_text(encoding="utf-8")
     rows = [json.loads(line) for line in text.split("\n") if line.strip()]
-    assert len(rows) == len({row["reg_id"] for row in rows}) == 1074
+    assert len(rows) == len({row["reg_id"] for row in rows}) == 1073
     # The gate covers INGESTED and TRIAGED rows (register README section 5); a CLOSED row keeps what it had.
     assert all(
         (row["lifecycle_state"] == "TRIAGED") == (not row["triage_blockers"])
         for row in rows
         if row["lifecycle_state"] in ("INGESTED", "TRIAGED")
     )
-    assert {row["lifecycle_state"] for row in rows} <= {"INGESTED", "TRIAGED", "CLOSED", "EXCEPTION_ACCEPTED"}
-    for row in rows:
-        if row["lifecycle_state"] == "EXCEPTION_ACCEPTED":
-            assert _exception_problems(row) == [], row["reg_id"]
+    assert {row["lifecycle_state"] for row in rows} <= {"INGESTED", "TRIAGED", "CLOSED"}
     for row in rows:
         if row["lifecycle_state"] == "CLOSED":
             assert all(row[field] for field in ("closure_evidence", "closed_at_sha", "closed_by", "reviewed_by"))
             assert row["reviewed_by"] != row["closed_by"], row["reg_id"]
-
-
-def test_an_exception_accepted_row_lacking_a_required_part_is_rejected() -> None:
-    record = (
-        "docs/project/maintainers/qualification/arch_freeze_program/eder_triage/"
-        "EDER_EXCEPTION_ACCEPTANCE_RECORD_AFS_W2_03_P10.md"
-    )
-    good = _row(
-        reg_id="EDER-D-0043",
-        lifecycle_state="EXCEPTION_ACCEPTED",
-        acceptance_record=record + "#eder-d-0043",
-        accepting_authority="OPERATOR, by merging the Operator-tier PR",
-        exception_scope_ref=record + "#eder-d-0043 (scope)",
-        review_by_or_reopen="Reopen if the cited path changes",
-        closure_evidence="not a closure",
-        closed_at_sha="a" * 40,
-        closed_by="session",
-        reviewed_by="none",
-    )
-    assert _exception_problems(good) == []
-    for field in ("acceptance_record", "accepting_authority", "exception_scope_ref", "review_by_or_reopen"):
-        assert _exception_problems({**good, field: ""}), field
-    assert _exception_problems({**good, "accepting_authority": "a delegate"})
-    assert _exception_problems({**good, "reg_id": "EDER-D-9999"})
-    assert _exception_problems({**good, "frz_arch_freeze_impact": "UNKNOWN"})
-    assert _exception_problems({**good, "severity": "UNRATED"})
 
 
 def test_check_mode_fails_on_a_hand_edited_row(tmp_path) -> None:

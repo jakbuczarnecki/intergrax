@@ -32,9 +32,9 @@
   "open_unknown_split": "605 real OPEN/UNKNOWN entries + 155 NOT_AN_ENTRY rows with currency OPEN/UNKNOWN = 760 (605 + 155 = 760)",
   "a7_entries_total": "1480 = 605 ingested OPEN/UNKNOWN + 26 ingested DEFERRED + 456 accepted (155 A2/register rows + 301 IIAC limitations covered by 39 pointer rows) + 211 resolved/closed/superseded not ingested + 182 not-an-entry rows (155 excluded as OPEN/UNKNOWN, 27 other)",
   "register_rows": "1069 rows = 239 findings + 605 OPEN/UNKNOWN entries + 26 DEFERRED entries + 155 accepted A2/register EXCEPTION rows + 39 IIAC pointer rows + 5 category rows (4 skip, 1 N/A)",
-  "eder_total_with_post_ingest": "1069 initial ingest + 5 POST_INGEST_EDER_N rows (EDER-N-0001..EDER-N-0005, ingest_basis=POST_INGEST_REGISTER_ITEM; EDER-N-0005 added by AFS-W2-03-P10) = 1074 total, matching rows_by_basis below; EQO-E-01"
+  "eder_total_with_post_ingest": "1069 initial ingest + 4 POST_INGEST_EDER_N rows (EDER-N-0001..EDER-N-0004, ingest_basis=POST_INGEST_REGISTER_ITEM) = 1073 total, matching rows_by_basis below; EQO-E-01"
  },
- "rows_total": 1074,
+ "rows_total": 1073,
  "rows_by_basis": {
   "FINDING_OPEN_239": 239,
   "A7_OPEN_UNKNOWN": 605,
@@ -43,11 +43,11 @@
   "IIAC_MANIFEST_POINTER": 39,
   "SKIP_CATEGORY": 4,
   "NA_CATEGORY": 1,
-  "POST_INGEST_EDER_N": 5
+  "POST_INGEST_EDER_N": 4
  },
  "rows_by_record_type": {
   "FINDING": 239,
-  "DEBT_ENTRY": 641,
+  "DEBT_ENTRY": 640,
   "EXCEPTION": 194
  },
  "rows_by_register_class": {
@@ -58,7 +58,7 @@
   "UNVERIFIED": 19,
   "EXCEPTION_CANDIDATE": 332,
   "DEFECT": 9,
-  "DEBT": 357,
+  "DEBT": 356,
   "DECISION_PENDING": 61,
   "SKIP_CATEGORY": 4,
   "NA_DECISION": 1
@@ -67,7 +67,7 @@
   "EDER-F": 239,
   "EDER-D": 786,
   "EDER-X": 44,
-  "EDER-N": 5
+  "EDER-N": 4
  },
  "exclusions": {
   "not_an_entry_open_unknown": 155,
@@ -194,13 +194,13 @@
   "vocabulary_status": "CONFIRMED (DP-47 option a; addendum 4 of eqo_a_remediation/OPERATOR_ANSWERS_CODE_WAVE_TRANSCRIPTION.md, 2026-11-17)",
   "vocabulary_confirmation_scope": "DP-47 vocabulary CONFIRMED (2026-11-17) + OP-EC-01 / OD-EQO-09=A (2026-11-26, T-IGX-090-B): 821 SINGLE_PROPOSED + 120 gap rows set to owner_status=CONFIRMED (941 total); 132 OPERATOR_ONLY preserved until EC-14 D1 (2026-12-07, T-IGX-245-A), which confirmed them (1073 total); accountable_person remains null on all 1073 rows",
   "rows_by_owner_vocabulary_status": {
-   "CONFIRMED": 1074
+   "CONFIRMED": 1073
   },
-  "rows_owner_status_confirmed": 1074,
+  "rows_owner_status_confirmed": 1073,
   "rows_by_owner_status": {
-   "CONFIRMED": 1074
+   "CONFIRMED": 1073
   },
-  "rows_with_owner_ref": 1074,
+  "rows_with_owner_ref": 1073,
   "rows_without_owner_ref": 0,
   "rows_with_accountable_person": 0,
   "owner_status_note": "the merged schema enum has no value PROPOSED_UNCONFIRMED; SINGLE_PROPOSED / SHARED_UNRESOLVED / OPERATOR_ONLY were the initial proposed values alongside owner_vocabulary_status=CONFIRMED (DP-47, 2026-11-17). Under OP-EC-01 / OD-EQO-09=A (2026-11-26, T-IGX-090-B, EQO-E-03), 941 rows (821 SINGLE_PROPOSED + 120 gap mappings) were updated to owner_status=CONFIRMED while 132 OPERATOR_ONLY rows remain preserved and accountable_person stays null on all 1073 rows. Operator decision EC-14 D1 (2026-12-07, T-IGX-245-A; README section 11): the 132 OPERATOR_ONLY rows are confirmed with owner OPERATOR, so all 1073 rows are CONFIRMED.",
@@ -216,7 +216,7 @@
  },
  "triage": {
   "rows_by_severity": {
-   "MEDIUM": 290,
+   "MEDIUM": 289,
    "LOW": 403,
    "HIGH": 14,
    "INFO": 324,
@@ -226,29 +226,28 @@
   "rows_by_impact": {
    "NONE": 147,
    "CONDITIONS": 325,
-   "UNKNOWN": 490,
+   "UNKNOWN": 489,
    "BLOCKS": 112
   },
   "rows_by_priority": {
-   "P2": 378,
+   "P2": 377,
    "P4": 104,
    "P1": 124,
    "P3": 468
   },
   "rows_by_disposition": {
-   "DOC_PATCH_PENDING": 137,
-   "DECISION_PENDING": 68,
+   "DOC_PATCH_PENDING": 178,
+   "DECISION_PENDING": 74,
    "REQUALIFY_PENDING": 20,
-   "ACCEPTED_AS_STATED_RECORD_REQUIRED": 53,
-   "VERIFICATION_PENDING": 33,
-   "CLOSED_VERIFIED": 72,
-   "FIX_PENDING_AFTER_PDC": 25,
-   "EXCEPTION_ACCEPTED": 180,
-   "CURRENCY_UNVERIFIED": 157,
-   "STALE_SNAPSHOT_REVERIFY": 28,
+   "ACCEPTED_AS_STATED_RECORD_REQUIRED": 199,
+   "VERIFICATION_PENDING": 36,
+   "FIX_PENDING_AFTER_PDC": 29,
+   "CURRENCY_UNVERIFIED": 161,
+   "STALE_SNAPSHOT_REVERIFY": 33,
    "DEFERRED_AS_STATED_IMPACT_CLASS_REQUIRED": 2,
-   "DEFERRED_AS_STATED": 7,
-   "TRIAGE_PENDING": 292
+   "DEFERRED_AS_STATED": 23,
+   "TRIAGE_PENDING": 312,
+   "CLOSED_VERIFIED": 6
   },
   "rows_by_next_track": {
    "DOC_PATCH": 222,
@@ -262,16 +261,15 @@
   "rows_by_audit_need": {
    "no": 417,
    "yes": 174,
-   "tbd": 483
+   "tbd": 482
   },
   "rows_by_lifecycle": {
-   "TRIAGED": 319,
-   "INGESTED": 503,
-   "CLOSED": 72,
-   "EXCEPTION_ACCEPTED": 180
+   "INGESTED": 875,
+   "TRIAGED": 192,
+   "CLOSED": 6
   },
   "rows_by_current_head_status": {
-   "UNKNOWN": 216,
+   "UNKNOWN": 215,
    "CHANGED": 667,
    "UNCHANGED": 191
   }
@@ -584,15 +582,14 @@
   "master_rows_path": "ws:WP-12/master_rows.jsonl (not tracked; cited by id)"
  },
  "post_ingest_rows": {
-  "note": "Rows raised after the initial ingest (id prefix EDER-N) by ticket T-IGX-050-M; as of T-IGX-090-B (EQO-E-01), all top-level and downstream breakdowns above are reconciled to rows_total=1073. EDER-N-0005 was added by AFS-W2-03-P10 (proposed by the AFS-W2-03-P9 read); rows_total is now 1074.",
+  "note": "Rows raised after the initial ingest (id prefix EDER-N) by ticket T-IGX-050-M; as of T-IGX-090-B (EQO-E-01), all top-level and downstream breakdowns above are reconciled to rows_total=1073.",
   "rows": [
    "EDER-N-0001",
    "EDER-N-0002",
    "EDER-N-0003",
-   "EDER-N-0004",
-   "EDER-N-0005"
+   "EDER-N-0004"
   ],
-  "rows_total_after": 1074
+  "rows_total_after": 1073
  },
  "not_stated": "At the ingest this field read: DP-54 (standalone ECAP executable) is open; no row or file here states a position. Since 2026-11-17 DP-54 is decided (option a, executable required) and row EDER-N-0004 records it; the executable does not exist.",
  "e01_to_e04_reconciliation": {
@@ -642,24 +639,8 @@
   }
  },
  "rows_by_current_head_status": {
-  "UNKNOWN": 216,
   "CHANGED": 667,
-  "UNCHANGED": 191
- },
- "p10_exception_acceptance": {
-  "note": "AFS-W2-03-P10, an Operator-tier PR: rows set to lifecycle_state EXCEPTION_ACCEPTED apply only on its merge by the Operator; nothing is accepted before that.",
-  "record": "docs/project/maintainers/qualification/arch_freeze_program/eder_triage/EDER_EXCEPTION_ACCEPTANCE_RECORD_AFS_W2_03_P10.md",
-  "rows_exception_accepted": 180,
-  "rows_by_group": {
-   "G01-ROW": 6,
-   "G02-DEFERRED": 16,
-   "G08-ACCEPT-BATCH": 34,
-   "G08-ACCEPT-SINGLE-CONDITIONS": 109,
-   "G08-ACCEPT-SINGLE-NONE": 3,
-   "NAMED": 12
-  },
-  "new_row": "EDER-N-0005 (INGESTED, open; PR 1810 not merged)",
-  "rows_closed_by_this_change": 0,
-  "not_reconciled_here": "triage.rows_by_next_track already differed from the register before this change (pre-existing drift) and is left as it was."
+  "UNCHANGED": 191,
+  "UNKNOWN": 215
  }
 }
