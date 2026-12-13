@@ -84,6 +84,10 @@ from tests.qualification.roadmap_replay_x._ecs_s5_13_res_prod_delta import (
     ECS_S5_13_RES_PROD_DELTA_BATCHES,
     ECS_S5_13_RES_QUALIFICATION_HEAD,
 )
+from tests.qualification.roadmap_replay_x._ecs_x_prodv_r1_prod_delta import (
+    ECS_X_PRODV_R1_PROD_DELTA_BATCHES,
+    ECS_X_PRODV_R1_QUALIFICATION_HEAD,
+)
 from tests.qualification.roadmap_replay_x._ecs_x_prodv_r2_prod_delta import (
     ECS_X_PRODV_R2_PROD_DELTA_BATCHES,
     ECS_X_PRODV_R2_QUALIFICATION_HEAD,
@@ -135,6 +139,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         ECS_S1_16_R1_QUALIFICATION_HEAD,
         AFS_W2_08_P27_QUALIFICATION_HEAD,
         AFS_W3_22_DOCTOR_QUALIFICATION_HEAD,
+        ECS_X_PRODV_R1_QUALIFICATION_HEAD,
         ECS_X_PRODV_R2_QUALIFICATION_HEAD,
     }
 )
@@ -436,6 +441,7 @@ def _rows_from_batches(batches: tuple[tuple[str, ...], ...], head: str) -> list[
 
 _AFS_W2_08_P27_ROWS = _rows_from_batches(AFS_W2_08_P27_PROD_DELTA_BATCHES, AFS_W2_08_P27_QUALIFICATION_HEAD)
 _AFS_W3_22_DOCTOR_ROWS = _rows_from_batches(AFS_W3_22_DOCTOR_PROD_DELTA_BATCHES, AFS_W3_22_DOCTOR_QUALIFICATION_HEAD)
+_ECS_X_PRODV_R1_ROWS = _rows_from_batches(ECS_X_PRODV_R1_PROD_DELTA_BATCHES, ECS_X_PRODV_R1_QUALIFICATION_HEAD)
 _ECS_X_PRODV_R2_ROWS = _rows_from_batches(ECS_X_PRODV_R2_PROD_DELTA_BATCHES, ECS_X_PRODV_R2_QUALIFICATION_HEAD)
 
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
@@ -461,6 +467,7 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_ECS_S1_16_R1_ROWS,
     *_AFS_W2_08_P27_ROWS,
     *_AFS_W3_22_DOCTOR_ROWS,
+    *_ECS_X_PRODV_R1_ROWS,
     *_ECS_X_PRODV_R2_ROWS,
 )
 
