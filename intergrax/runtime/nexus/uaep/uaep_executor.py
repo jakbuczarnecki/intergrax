@@ -204,7 +204,10 @@ class UAEPExecutor:
         )
         self._governance_service = governance_service
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
-        self._sandbox_manager = sandbox_manager or SandboxSessionManager()
+        # Strict posture never defaults the manager (no isolation backend): an unset one is refused at first use.
+        self._sandbox_manager: SandboxSessionManager | None = (
+            sandbox_manager if production_mode else (sandbox_manager or SandboxSessionManager())
+        )
         self._sandbox_isolation_authority = sandbox_isolation_authority
         self._task_memory_store = task_memory_store
         self._memory_limits = memory_limits or TaskMemoryLimits()
@@ -259,6 +262,10 @@ class UAEPExecutor:
 
     @property
     def sandbox_manager(self) -> SandboxSessionManager:
+        if self._sandbox_manager is None:
+            raise UAEPBlockedError(
+                "production_mode requires an explicit sandbox_manager; none was supplied",
+            )
         return self._sandbox_manager
 
     async def execute(
@@ -1253,7 +1260,7 @@ class UAEPExecutor:
         attach_sandbox_session_to_exec_ctx(
             exec_ctx,
             request,
-            sandbox_manager=self._sandbox_manager,
+            sandbox_manager=self.sandbox_manager,
             task_id=task_id,
         )
 
