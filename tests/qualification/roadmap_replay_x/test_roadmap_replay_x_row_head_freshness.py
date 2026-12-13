@@ -26,6 +26,8 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/distributed/providers/redis_idempotency_store.py",  # #1927
         "stale_row_head:intergrax/fastapi_core/execution/adapters/in_flight_adapter.py",  # #1921
         "stale_row_head:intergrax/integrations/registry/catalog.py",  # #1915
+        "stale_row_head:intergrax/memory/stores/sqlite_experience_consent_registry.py",  # ECS-S2-01-F2
+        "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",  # ECS-S2-01-F2
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",  # #1921
         "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",  # #1922
         "stale_row_head:intergrax/runtime/execution/budget/ledger.py",  # #1926
