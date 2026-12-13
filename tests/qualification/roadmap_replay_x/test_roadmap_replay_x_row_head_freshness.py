@@ -40,6 +40,10 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
         "stale_row_head:intergrax/runtime/execution/runtime.py",
         # AFS-W2-08-P59 and paths changed on development since the last re-pin; rows owned by AFS-W2-08-P53.
+        "stale_row_head:applications/local_workspace_application/model_runtime_proof/runner.py",
+        "stale_row_head:applications/local_workspace_application/model_runtime_proof/runtime.py",
+        "stale_row_head:applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+        # AFS-W2-08-P59 and paths changed on development since the last re-pin; rows owned by AFS-W2-08-P53.
         "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",
         "stale_row_head:intergrax/memory/contracts/trusted_experience.py",
         "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",
