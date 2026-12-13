@@ -56,10 +56,11 @@ from local_workspace_application.tests.background_ingest.test_background_ingest_
 )
 from local_workspace_application.tests.lkw_test_composition import (
     LKW_TEST_HOST_TENANT_ID,
+    lkw_admitting_trust_admission,  # noqa: F401
     lkw_strict_host,  # noqa: F401
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host", "lkw_admitting_trust_admission")]
 
 
 @pytest.fixture(autouse=True)

@@ -13,6 +13,10 @@ from intergrax.tools.providers.rag.index_lifecycle_service import (
     RAG_LIST_DOCUMENTS_TOOL_ID,
 )
 
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.environment_profile import build_local_workspace_environment_profile
 from local_workspace_application.host.orchestration_decision_requirement_policy import (
     default_local_workspace_harness_orchestration_decision_requirement_policy,
@@ -58,6 +62,10 @@ def test_factory_runtime_receives_web_url_staging_read_root(
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=InMemoryDocumentStore(),
+        disable_human_decision_persistence=True,  # the product host's explicit acknowledgement
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
         orchestration_decision_requirement_policy=(
             default_local_workspace_harness_orchestration_decision_requirement_policy()
         ),
