@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import subprocess
 from pathlib import Path
@@ -27,6 +28,7 @@ from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import ECS_S
 from tests.qualification.roadmap_replay_x._prod_delta_disposition import (
     REPLAY_X_L2_SCOPED_PROD_DELTA,
     REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS,
+    ProdDeltaDisposition,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -58,6 +60,35 @@ _EC03_ERA_ROWS = tuple(
 )
 
 
+_EC03_PATHS_WITH_A_LATER_ROW: Final[tuple[str, str]] = (
+    "intergrax/applications/contracts/environment_profile/presets.py",
+    "intergrax/runtime/execution/lab_reference_agent_runtime.py",
+)
+
+
+def _ec03_paths_with_a_later_row(rows: tuple[ProdDeltaDisposition, ...], accounting: frozenset[str]) -> list[str]:
+    later = [row.path for row in rows if row.qualification_head_sha == ECS_S2_01_RP5_QUALIFICATION_HEAD]
+    return sorted(path for path in later if path in accounting)
+
+
+def _ec03_era_row_violations(rows: tuple[ProdDeltaDisposition, ...], accepted: frozenset[str]) -> list[str]:
+    """Every row of an EC03 accepted path outside the RP5 head must carry EC04-DELTA-02 and witness=PASS."""
+    era = {row.path: row for row in rows if row.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD}
+    found: list[str] = []
+    if era.keys() & accepted != accepted:
+        found.append("missing_era_rows")
+    for path, row in era.items():
+        if path not in accepted:
+            continue
+        if ec03_batch_witness(row.disposition) != "PASS":
+            found.append(f"witness_not_pass:{path}")
+        if "EC04-DELTA-02" not in row.disposition:
+            found.append(f"marker_missing:{path}")
+        if not row.regression_evidence or "witness=RED" in row.disposition or "witness=MISSING" in row.disposition:
+            found.append(f"bad_row:{path}")
+    return found
+
+
 def _ec03_l2_wired_paths() -> frozenset[str]:
     accounting = ec03_accounting_paths()
     return frozenset(row.path for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path in accounting)
@@ -87,29 +118,53 @@ def test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset() -> None:
     wired = _ec03_l2_wired_paths()
     assert wired == accepted
     assert accepted <= REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS
-    rows = {row.path: row for row in _EC03_ERA_ROWS if row.path in accepted}
-    assert rows.keys() == accepted
-    for _path, row in rows.items():
-        assert ec03_batch_witness(row.disposition) == "PASS"
-        assert "EC04-DELTA-02" in row.disposition
-        assert row.regression_evidence
-        assert "witness=RED" not in row.disposition
-        assert "witness=MISSING" not in row.disposition
+    assert _ec03_era_row_violations(REPLAY_X_L2_SCOPED_PROD_DELTA, accepted) == []
 
 
 def test_ec03_paths_with_a_later_row_keep_exactly_one_ec03_era_row() -> None:
-    """The RP5 rows on EC03 paths are additive: each such path has one EC03-era row and one row at the RP5 head."""
+    """The RP5 rows on EC03 paths are additive: each such path has one EC03-era row and one row at the RP5 head.
+
+    The additive rows claim the later change only; they carry no EC03 ``witness=PASS`` and no EC04-DELTA-02 marker.
+    """
     accounting = ec03_accounting_paths()
-    later = [
-        row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.qualification_head_sha == ECS_S2_01_RP5_QUALIFICATION_HEAD
-    ]
-    on_ec03 = sorted(row.path for row in later if row.path in accounting)
-    assert on_ec03 == [
-        "intergrax/applications/contracts/environment_profile/presets.py",
-        "intergrax/runtime/execution/lab_reference_agent_runtime.py",
-    ]
-    for path in on_ec03:
-        assert [row.path for row in _EC03_ERA_ROWS].count(path) == 1
+    assert _ec03_paths_with_a_later_row(REPLAY_X_L2_SCOPED_PROD_DELTA, accounting) == list(_EC03_PATHS_WITH_A_LATER_ROW)
+    for row in REPLAY_X_L2_SCOPED_PROD_DELTA:
+        if row.qualification_head_sha == ECS_S2_01_RP5_QUALIFICATION_HEAD and row.path in accounting:
+            assert ec03_batch_witness(row.disposition) != "PASS"
+            assert "EC04-DELTA-02" not in row.disposition
+            assert "no EC03 witness=PASS" in row.disposition
+    assert [row.path for row in _EC03_ERA_ROWS].count(_EC03_PATHS_WITH_A_LATER_ROW[0]) == 1
+    assert [row.path for row in _EC03_ERA_ROWS].count(_EC03_PATHS_WITH_A_LATER_ROW[1]) == 1
+
+
+def test_ec03_seeded_negative_a_third_ec03_path_with_a_later_row_is_red() -> None:
+    accounting = ec03_accounting_paths()
+    third = sorted(accounting - set(_EC03_PATHS_WITH_A_LATER_ROW))[0]
+    era = next(row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path == third)
+    extra = dataclasses.replace(era, qualification_head_sha=ECS_S2_01_RP5_QUALIFICATION_HEAD)
+    mutated = (*REPLAY_X_L2_SCOPED_PROD_DELTA, extra)
+    paths = _ec03_paths_with_a_later_row(mutated, accounting)
+    assert paths != list(_EC03_PATHS_WITH_A_LATER_ROW)
+    assert third in paths
+
+
+def test_ec03_seeded_negative_an_era_row_without_its_marker_is_red() -> None:
+    accepted = ec03_accepted_scoped_paths()
+    victim = next(
+        row
+        for row in REPLAY_X_L2_SCOPED_PROD_DELTA
+        if row.path in accepted and row.path not in EC03_SETTLED_RESIDUAL_PATHS
+    )
+    for stripped in (
+        victim.disposition.replace("witness=PASS", "witness=NONE"),
+        victim.disposition.replace("EC04-DELTA-02", "EC04-DELTA-00"),
+    ):
+        assert stripped != victim.disposition
+        mutated = tuple(
+            dataclasses.replace(row, disposition=stripped) if row is victim else row
+            for row in REPLAY_X_L2_SCOPED_PROD_DELTA
+        )
+        assert _ec03_era_row_violations(mutated, accepted) != []
 
 
 def test_ec03_residual_paths_are_not_in_l2_scoped_prod_delta() -> None:
