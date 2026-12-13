@@ -121,6 +121,7 @@ def build_nexus_task_result(
         metrics=TaskExecutionMetrics(
             cost=execution_metrics.cost,
             total_tokens=execution_metrics.total_tokens,
+            unmeasured_executions=execution_metrics.unmeasured_executions,
             runtime_events=resolved_runtime_events,
             task_trace_events=len(trace_emitter.events),
         ),

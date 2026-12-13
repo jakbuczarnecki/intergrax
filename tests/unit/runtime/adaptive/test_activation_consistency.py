@@ -47,6 +47,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveLoopKind,
     AdaptiveLoopProposal,
 )
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -65,20 +66,24 @@ def _package(version_id: str, proposal_id: str) -> AdaptationProposalPackage:
         requires_human_approval=False,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        proposal_id=proposal_id,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="routing_tuning",
-            proposal=AdaptiveLoopProposal(envelope=envelope, proposed_change_summary="shift"),
-            profile_draft=ProfileVersionDraft(
-                version_id=version_id,
-                artifact_type=_RAG,
-                artifact_payload={"selected_arm": version_id},
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=proposal_id,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="routing_tuning",
+                proposal=AdaptiveLoopProposal(envelope=envelope, proposed_change_summary="shift"),
+                profile_draft=ProfileVersionDraft(
+                    version_id=version_id,
+                    artifact_type=_RAG,
+                    artifact_payload={"selected_arm": version_id},
+                ),
             ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
-        passed_all_gates=True,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
+            passed_all_gates=True,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -104,6 +109,8 @@ def _memory_harness() -> _Harness:
     pointers = InMemoryProfileActivePointerStore()
     mutation = InMemoryAdaptiveProfileMutationStore(version_store=versions, pointer_store=pointers)
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=versions,
         pointer_store=pointers,
         lifecycle_manager=ProfileVersionLifecycleManager(versions),
@@ -118,6 +125,8 @@ def _sqlite_harness(db_path: Path) -> _Harness:
         versions = SQLiteProfileVersionStore(db_path=db_path)
         pointers = SQLiteProfileActivePointerStore(db_path=db_path)
         executor = AdaptationExecutor(
+            issued_ledger=LEDGER,
+            evidence_store=EVIDENCE,
             profile_store=versions,
             pointer_store=pointers,
             lifecycle_manager=ProfileVersionLifecycleManager(versions),

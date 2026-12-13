@@ -23,11 +23,19 @@ from intergrax.runtime.adaptive.policy_learning_approval import PolicyLearningAp
 from intergrax.runtime.adaptive.profile_lifecycle import ProfileVersionLifecycleManager
 from intergrax.runtime.adaptive.profile_mutation_store import AdaptiveProfileMutationStore
 from intergrax.runtime.adaptive.profile_pointer_store import ProfileActivePointerStore
+from intergrax.runtime.adaptive.profile_promotion import (
+    ProfileEvidenceReferenceResolver,
+    ProfileEvidenceStore,
+    evaluate_profile_promotion,
+)
 from intergrax.runtime.adaptive.profile_version_store import ProfileVersionStore
 from intergrax.runtime.adaptive.promotion_authority import (
+    IssuedPackageLedger,
     PromotionDecision,
     gates_actually_passed,
     issue_promotion_decision,
+    require_issued_package,
+    require_issued_proposal,
     verify_promotion_decision,
 )
 
@@ -88,12 +96,18 @@ class AdaptationExecutor:
         lifecycle_manager: ProfileVersionLifecycleManager,
         mutation_store: AdaptiveProfileMutationStore,
         approval_store: PolicyLearningApprovalStore | None = None,
+        issued_ledger: IssuedPackageLedger | None = None,
+        evidence_store: ProfileEvidenceStore | None = None,
+        evidence_resolver: ProfileEvidenceReferenceResolver | None = None,
     ) -> None:
         self._profile_store = profile_store
         self._pointer_store = pointer_store
         self._lifecycle_manager = lifecycle_manager
         self._mutation_store = mutation_store
         self._approval_store = approval_store
+        self._issued_ledger = issued_ledger
+        self._evidence_store = evidence_store
+        self._evidence_resolver = evidence_resolver
 
     def shadow(
         self,
@@ -107,6 +121,12 @@ class AdaptationExecutor:
         draft = package.candidate.profile_draft
         if draft is None:
             raise ValueError("Shadow allocation requires a ProfileVersionDraft")
+        require_issued_package(package, tenant_id=tenant_id, task_class=task_class, ledger=self._issued_ledger)
+        self._require_evidence(
+            draft.version_id,
+            source=ProfileVersionStatus.DRAFT,
+            target=ProfileVersionStatus.SHADOW,
+        )
 
         record = self._profile_store.create_from_draft(
             ProfileVersionDraft(
@@ -148,6 +168,16 @@ class AdaptationExecutor:
         )
         if record.status != ProfileVersionStatus.SHADOW:
             raise ValueError(f"Canary promotion requires shadow status, got {record.status.value}")
+        issued = require_issued_proposal(
+            record.created_by,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            ledger=self._issued_ledger,
+        )
+        draft = issued.candidate.profile_draft
+        if draft is None or draft.version_id != version_id:
+            raise ValueError("Canary version does not match the issued proposal draft")
+        self._require_evidence(version_id, source=record.status, target=ProfileVersionStatus.CANARY)
         promoted = self._lifecycle_manager.transition(version_id, target=ProfileVersionStatus.CANARY)
         return CanaryPromotionResult(
             tenant_id=tenant_id,
@@ -229,6 +259,9 @@ class AdaptationExecutor:
             ProfileVersionStatus.CANARY,
         }:
             raise ValueError(f"Apply requires shadow or canary status, got {record.status.value}")
+        # Production-stage evidence (including canary evaluation) is mandatory even when the
+        # version is applied from shadow; the status check above stays the lifecycle guard.
+        self._require_evidence(version_id, source=ProfileVersionStatus.CANARY, target=ProfileVersionStatus.ACTIVE)
         if operation_id is not None:
             self._mutation_store.begin_activation(
                 ActivationOperation(
@@ -335,6 +368,7 @@ class AdaptationExecutor:
     ) -> ProfileVersionRecord:
         if not gates_actually_passed(package):
             raise ValueError("Cannot apply a proposal that failed governance gates")
+        require_issued_package(package, tenant_id=tenant_id, task_class=task_class, ledger=self._issued_ledger)
         draft = package.candidate.profile_draft
         if draft is None:
             raise ValueError("Apply requires a ProfileVersionDraft")
@@ -352,3 +386,23 @@ class AdaptationExecutor:
                 f"created_by {record.created_by!r} != proposal {package.proposal_id!r}"
             )
         return record
+
+    def _require_evidence(
+        self,
+        version_id: str,
+        *,
+        source: ProfileVersionStatus,
+        target: ProfileVersionStatus,
+    ) -> None:
+        """Refuse unless AHI holds a complete evidence bundle for this version and stage."""
+        if self._evidence_store is None:
+            raise ValueError("Promotion evidence refused: no evidence store is configured")
+        bundle = self._evidence_store.get_bundle(version_id, target_status=target)
+        if bundle is None or bundle.version_id != version_id:
+            raise ValueError(f"Promotion evidence refused: no evidence bundle for {version_id!r} -> {target.value}")
+        decision = evaluate_profile_promotion(
+            bundle.model_copy(update={"source_status": source, "target_status": target}),
+            resolver=self._evidence_resolver,
+        )
+        if not decision.approved:
+            raise ValueError("Promotion evidence refused: " + "; ".join(decision.reasons))

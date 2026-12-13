@@ -114,6 +114,7 @@ class PortExperienceMemory:
             confidence=self._confidence,
             limitations=("LAB evidence only",),
             retention=retention,
+            lab_only=True,  # published under a LAB consent: Memory returns it in the LAB environment only
         )
         try:
             self._port.publish(request)

@@ -68,8 +68,9 @@ def test_the_engine_is_built_with_the_requested_fields() -> None:
     assert factory.supported_configuration_fields == ENGINE_SUPPORTED_FIELDS
     runner = factory(RunBudget(max_total_tokens=100), {"merge_strategy": "last_wins", "max_parallel_nodes": 3})
     loop = runner._loop
-    assert loop.graph_executor._max_parallel_nodes == 3
-    assert loop._composer._merge_strategy is MergeStrategy.LAST_WINS
+    # Drift guard: the attestation must equal what the engine reports through its public accessors.
+    assert loop.graph_executor.max_parallel_nodes == 3
+    assert loop.final_response_merge_strategy is MergeStrategy.LAST_WINS
     assert runner.applied_configuration == {"merge_strategy": "last_wins", "max_parallel_nodes": 3}
 
 

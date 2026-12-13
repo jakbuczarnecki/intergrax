@@ -20,6 +20,8 @@ from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.contracts.evaluation_contracts import EvaluatorKind, EvaluatorOutcomeStatus
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.memory.contracts.experience_consent import ExperienceConsentDenied, ExperiencePublicationGrant
+from intergrax.memory.contracts.trusted_experience import ExperienceScope
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
     AdasContinuationGate,
     AdasTrialObservation,
@@ -306,9 +308,21 @@ class AdasExperiencePublisher(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class AdasPublicationSettings:
+    """Publication is on only with a Memory-issued grant of an active, recorded LAB consent."""
+
     publisher: AdasExperiencePublisher
     identity: RequestIdentity
     retention: timedelta
+    grant: ExperiencePublicationGrant
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        raise TypeError("AdasPublicationSettings cannot be subclassed")
+
+    def __post_init__(self) -> None:
+        if type(self.grant) is not ExperiencePublicationGrant:
+            raise TypeError("publication needs a Memory-issued consent grant")
+        if self.grant.scope.tenant_id != self.identity.tenant_id:
+            raise ValueError("publication consent does not match the identity tenant")
 
 
 def _reservation_id(request: AdasRootExecutionRequest) -> str:
@@ -409,6 +423,8 @@ class AgentDesignSearchController:
         self._owner_default = OwnerAggregateAccountingAdapter(
             owner_accounting if owner_accounting is not None else build_owner_accounting_from_environment()
         )
+        if publication is not None and type(publication) is not AdasPublicationSettings:
+            raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
         self._publication = publication
         self._arm_meter = _ArmMeter()
 
@@ -1259,12 +1275,17 @@ class AgentDesignSearchController:
         if settings is None or outcome is SearchSelectionOutcome.ABSTAIN:
             return
         try:
+            # Re-checked at every publication: a revoked consent, a foreign workspace or a non-LAB
+            # environment refuses here, and nothing reaches Memory.
+            settings.grant.assert_active(ExperienceScope(objective.tenant_id, objective.workspace_id))
             settings.publisher.publish(
                 settings.identity,
                 objective=objective,
                 candidate_id=candidate_id,
                 retention=settings.retention,
             )
+        except ExperienceConsentDenied:
+            _LOGGER.info("ADAS experience publication refused: no active LAB consent")
         except ExperiencePublicationDenied:
             _LOGGER.info("ADAS experience publication denied by its authority")
         except Exception as exc:

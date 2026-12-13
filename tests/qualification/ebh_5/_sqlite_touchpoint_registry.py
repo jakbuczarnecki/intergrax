@@ -203,6 +203,12 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "Memory-owned trusted experience persistence (AHS-XP-03) - reference backing of the Memory port",
     ),
     SqliteTouchpointRecord(
+        "intergrax/memory/stores/sqlite_experience_consent_registry.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "Memory-owned registry of Operator consents for LAB experience publication (AHS-XP-03, W7D-7)",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
         SqliteTouchpointClassification.INTERNAL,
         None,
