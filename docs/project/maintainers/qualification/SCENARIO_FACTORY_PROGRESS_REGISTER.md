@@ -28,7 +28,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 
 **Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) OPEN. The recorded GEN digest shows integrity only, not restricted access.
 
-**Pending adoption (not a gate, not a unit blocker):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work has recorded owner acceptance (T-IGX-079-F R8); the adoption (II-W0-06 / IX-R02, including II-FIND-11/12) is not executed and the gate is not reached ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10).
+**Adopted dependency (gate not reached):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work is an external gate of the 37 units that carry GATE-SFX-ENTRY since the adoption of 2026-12-13 (`OD-II-W0-06-ADOPTION-01`; T-IGX-079-F R8; II-W0-06 / IX-R02). II-FIND-11 is still open in a separate batch; independent G6 of II-W0-06 is pending ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10 `CLOSED_ON_ADOPTION`).
 
 ## 2. Reporting waves
 
