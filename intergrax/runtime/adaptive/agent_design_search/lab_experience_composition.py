@@ -7,8 +7,10 @@ Memory-owned ``TrustedExperiencePort`` and from nothing else. The LAB procedural
 is not a default of any search built through this module.
 
 Recall-only is the default. Publication of a sealed outcome stays disabled unless the caller supplies an
-explicit ``LabPublicationConsent`` bound to the identity's tenant and workspace; the Memory port then still
-applies its own publisher grants. W7D-7 consent is pending, so no caller in this repository supplies one.
+explicit ``LabPublicationConsent`` that a Memory-owned consent registry resolves to a recorded, unrevoked
+Operator consent (W7D-7: LAB only). The registry issues the publication grant; every publication re-checks
+it against the objective's tenant and workspace and the LAB environment marker, and the Memory port still
+applies its own publisher grants. No caller in this repository supplies a consent.
 """
 
 from __future__ import annotations
@@ -21,7 +23,8 @@ from typing import Any
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.contracts.orchestration_enums import MergeStrategy
-from intergrax.memory.contracts.trusted_experience import TrustedExperiencePort
+from intergrax.memory.contracts.experience_consent import ExperienceConsentRegistryPort
+from intergrax.memory.contracts.trusted_experience import ExperienceScope, TrustedExperiencePort
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
@@ -63,7 +66,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class LabPublicationConsent:
-    """Explicit authorization to publish LAB experience for one tenant and workspace."""
+    """Reference to a recorded Operator consent for one tenant and workspace; it authorizes nothing by itself."""
 
     consent_ref: str
     tenant_id: str
@@ -131,18 +134,25 @@ def compose_lab_experience(
     archive: AgentDesignArchive,
     identity: RequestIdentity,
     publication_consent: LabPublicationConsent | None = None,
+    consent_registry: ExperienceConsentRegistryPort | None = None,
     retention: timedelta = timedelta(days=90),
     max_age: timedelta = timedelta(days=30),
     confidence: float = DEFAULT_LAB_EXPERIENCE_CONFIDENCE,
     clock: Callable[[], datetime] = _utc_now,
 ) -> LabExperienceComposition:
-    """Default experience source: recall through ``port``; publication only with an explicit consent."""
+    """Default experience source: recall through ``port``; publication only with a recorded, active consent."""
     recaller = build_default_experience_memory(port=port, archive=archive, confidence=confidence)
     publication: AdasPublicationSettings | None = None
     if publication_consent is not None:
         if publication_consent.tenant_id != identity.tenant_id:
             raise ValueError("publication consent does not match the identity tenant")
-        publication = AdasPublicationSettings(publisher=recaller, identity=identity, retention=retention)
+        if consent_registry is None:
+            raise ValueError("publication consent is resolved against a Memory consent registry")
+        grant = consent_registry.authorize(
+            publication_consent.consent_ref,
+            ExperienceScope(publication_consent.tenant_id, publication_consent.workspace_id),
+        )
+        publication = AdasPublicationSettings(publisher=recaller, identity=identity, retention=retention, grant=grant)
     return LabExperienceComposition(
         recaller=recaller,
         strategy=ExperienceGuidedVariantStrategy(memory=recaller, identity=identity, max_age=max_age, clock=clock),

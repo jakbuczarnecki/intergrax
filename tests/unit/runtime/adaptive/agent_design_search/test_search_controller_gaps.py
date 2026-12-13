@@ -12,6 +12,13 @@ from pathlib import Path
 
 import pytest
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
+from intergrax.memory.contracts.experience_consent import (
+    ExperienceConsentDenied,
+    ExperienceEnvironment,
+    ExperiencePublicationGrant,
+)
+from intergrax.memory.contracts.trusted_experience import ExperienceScope
+from intergrax.memory.experience_consent_registry import InMemoryExperienceConsentRegistry
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasTrialObservation
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AdasArmOutput
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
@@ -244,6 +251,34 @@ async def test_bundle_without_selection_keeps_the_earlier_digest_shape() -> None
     assert hashlib.sha256(canonical_json_bytes(payload)).hexdigest() == bundle.bundle_digest
 
 
+def _grant(objective):  # type: ignore[no-untyped-def]
+    scope = ExperienceScope(objective.tenant_id, objective.workspace_id)
+    registry = InMemoryExperienceConsentRegistry(environment=lambda: ExperienceEnvironment.LAB)
+    registry.record_consent("gap-consent", scope, granted_by="operator")
+    return registry.authorize("gap-consent", scope)
+
+
+def test_publication_cannot_be_enabled_without_a_memory_issued_grant() -> None:
+    controller, _, _, _ = _lab_search(_RecordingPort())
+    with pytest.raises(TypeError):
+        AdasPublicationSettings(object(), _IDENTITY, _RETENTION, None)  # type: ignore[arg-type]
+    with pytest.raises(ExperienceConsentDenied):
+        ExperiencePublicationGrant(consent_ref="x", scope=ExperienceScope("tenant-a", "ws-a"), verify=lambda *_: None)
+    with pytest.raises(TypeError):
+        type(controller)(
+            archive=controller._archive,
+            static_gate=controller._static_gate,
+            strategy=controller._strategy,
+            experiment_bridge=controller._bridge,
+            evaluator=controller._evaluator,
+            policy=controller._policy,
+            task_input="t",
+            baseline_merge_strategy=controller._baseline_merge,
+            admission_context=controller._admission_context,
+            publication=object(),  # type: ignore[arg-type]
+        )
+
+
 class _Denies(_Authority):
     def authorize_publication(self, reference):
         return None
@@ -256,7 +291,7 @@ async def test_experience_is_published_only_with_authority_consent(consents: boo
     world = _world(archive)
     if not consents:
         world.memory._authority = _Denies()
-    controller._publication = AdasPublicationSettings(world.memory, _IDENTITY, _RETENTION)
+    controller._publication = AdasPublicationSettings(world.memory, _IDENTITY, _RETENTION, _grant(objective))
     published: list[str] = []
     publish = world.memory.publish
 
