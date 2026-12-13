@@ -808,3 +808,18 @@ def test_the_record_has_the_v3_table():
     for n in range(1, 8):
         assert f"| V3-{n} |" in text
     assert "### 4.8 Settlement of verdict 3 (R3)" in text and V3_FILE.exists()
+
+
+def test_verdict_5_wording_remarks_are_settled():
+    """V5-R5-4, V5-R5-5, V5-R5-8: wording and the blank residual note only."""
+    rows = {r["finding_id"]: r for r in load() if r["kind"] == "finding"}
+    a713 = rows["EQOA-A7-013"]
+    assert a713["r4_point7"]["class"] == "elevated path"
+    assert "Class: elevated path" in a713["blocker"]["required_input"]
+    assert "Class: protected path" not in a713["blocker"]["required_input"]
+    residual = [r for r in rows.values() if r.get("blocker_kind") == "residual"]
+    assert residual and all(r["residual_note"].strip() for r in residual)
+    assert "ambient" in rows["EQOA-A4-025"]["residual_note"]
+    record = (DIR / "CAMPAIGN_B_CLOSURE_RECORD.md").read_text(encoding="utf-8")
+    assert "Decided as transcribed" not in record
+    assert "Transcribed as (AF-PKG2-D01" in record and "Transcribed as (AF-PKG2-D02" in record
