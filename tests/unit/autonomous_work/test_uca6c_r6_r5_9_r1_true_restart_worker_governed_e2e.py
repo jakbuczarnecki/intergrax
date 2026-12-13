@@ -8,9 +8,16 @@ import uuid
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 import pytest
-
+from intergrax.applications._shared.agent_runtime_governance_wiring import (
+    capability_grants_from_application_manifest,
+)
+from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
+    bootstrap_uca6c_code_exec_catalog_tools,
+)
 from intergrax.autonomous_work.capability_acquisition_ports import (
     StaticWorkerCapabilityProfileResolver,
     permissive_capability_policy,
@@ -21,16 +28,27 @@ from intergrax.autonomous_work.host_available_capability_binding_service import 
 from intergrax.autonomous_work.in_memory_repository import (
     InMemoryWorkerPrincipalBindingRepository,
 )
+from intergrax.autonomous_work.lifecycle import WorkerLifecycleService
+from intergrax.autonomous_work.persistence import AutonomousWorkRepositories
+from intergrax.autonomous_work.recovery_orchestration_ports import (
+    CanonicalExecutionOutcomeReader,
+    CanonicalExecutionTerminalDisposition,
+)
 from intergrax.autonomous_work.repository import (
     WorkerInstanceRepository,
     WorkerPrincipalBindingRepository,
 )
-from intergrax.autonomous_work.persistence import AutonomousWorkRepositories
 from intergrax.autonomous_work.worker_capability_direct_reuse_fulfillment_service import (
     WorkerCapabilityDirectReuseFulfillmentService,
 )
+from intergrax.autonomous_work.worker_capability_need_projection import (
+    project_worker_capability_need_to_capability_need,
+)
 from intergrax.autonomous_work.worker_capability_recovery_coordinator import (
     WorkerCapabilityRecoveryCoordinator,
+)
+from intergrax.autonomous_work.worker_recovery_capability_fulfillment_episode_context_ports import (
+    WorkerRecoveryObstacleCapabilityNeedStorePort,
 )
 from intergrax.autonomous_work.worker_recovery_governed_fulfillment_composition import (
     WorkerRecoveryGovernedFulfillmentWiring,
@@ -53,16 +71,13 @@ from intergrax.contracts.autonomous_work.recovery_orchestration import (
     WorkerRecoveryOrchestrationDisposition,
     derive_recovery_episode_id,
 )
-from intergrax.runtime.execution.continuation.durable_restart_identity_correlation import (
-    correlate_durable_restart_execution_identity,
+from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
+    ExecutionTerminalOutcomeByExecutionIdStore,
 )
 from intergrax.contracts.execution.suspended_operation.descriptor import (
     SuspendedExecutionOperationDescriptor,
 )
 from intergrax.contracts.execution_continuation import ExecutionContinuationLookup
-from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
-    ExecutionTerminalOutcomeByExecutionIdStore,
-)
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
@@ -72,10 +87,28 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.runtime.codecraft.artifact_reference import artifact_reference_for_craft
 from intergrax.runtime.codecraft.qualified_capability_binding_provider import (
     CodeCraftQualifiedCapabilityBindingProvider,
 )
+from intergrax.runtime.codecraft.qualified_capability_execution_wiring import (
+    build_codecraft_qualified_capability_execution_composition,
+)
+from intergrax.runtime.execution.continuation.composition import (
+    ExecutionEngineContinuationDependencies,
+)
+from intergrax.runtime.execution.continuation.durable_restart_identity_correlation import (
+    correlate_durable_restart_execution_identity,
+)
+from intergrax.runtime.execution.execution_bound_catalog_tool_composition import (
+    ExecutionBoundCatalogToolComposition,
+    build_execution_bound_catalog_tool_composition,
+)
+from intergrax.runtime.execution.execution_terminal_outcome_by_execution_id import (
+    build_canonical_execution_outcome_reader,
+)
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
@@ -107,31 +140,25 @@ from intergrax.runtime.long_running.resume_planner import (
     build_checkpoint_resume_task,
     execution_identity_from_checkpoint,
 )
+from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
+    InternalOrchestrationContinuation,
+)
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
+from intergrax.runtime.sandbox.durable_sandbox_wiring_binding_resolver import (
+    as_durable_wiring_binding_resolver,
+)
+from intergrax.runtime.sandbox.isolation_gate import sandbox_availability_provider
+from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.active_task_registry_fulfillment_task_context_reader import (
     ActiveTaskRegistryFulfillmentTaskContextReader,
 )
 from intergrax.runtime.task.task import Task, TaskState
-from intergrax.autonomous_work.recovery_orchestration_ports import (
-    CanonicalExecutionOutcomeReader,
-    CanonicalExecutionTerminalDisposition,
+from intergrax.runtime.tools.scope_policy import StaticToolScopePolicy
+from intergrax.runtime.wiring.agent_runtime_governance_factory import (
+    build_agent_runtime_governance_boundary,
 )
-from intergrax.runtime.execution.execution_terminal_outcome_by_execution_id import (
-    build_canonical_execution_outcome_reader,
-)
-from intergrax.autonomous_work.lifecycle import WorkerLifecycleService
-from intergrax.autonomous_work.worker_capability_need_projection import (
-    project_worker_capability_need_to_capability_need,
-)
-from intergrax.autonomous_work.worker_recovery_capability_fulfillment_episode_context_ports import (
-    WorkerRecoveryObstacleCapabilityNeedStorePort,
-)
-from intergrax.runtime.execution.continuation.composition import (
-    ExecutionEngineContinuationDependencies,
-)
-from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
-    InternalOrchestrationContinuation,
-)
+from intergrax.tools.providers.sandbox.bundle import CODE_EXEC_TOOL_ID
 from testing_support.uca6c_r6_r5_9_r1_true_restart_durable_backends import (
     Uca6cTrueRestartDurableBackends,
 )
@@ -150,6 +177,19 @@ from tests.unit.autonomous_work.test_uca6c_r4_real_codecraft_execution import (
     _TASK_ID,
     _TENANT,
 )
+from tests.unit.autonomous_work.test_uca6c_r5_r2_strict_governance_composition import (
+    _codecraft_context,
+    _strict_tool_wiring,
+)
+from tests.unit.autonomous_work.test_uca6c_r6_r5_8_r2_worker_governed_execution_e2e import (
+    _AllowingMsePort,
+    _ArtifactQualification,
+    _continuation_for_worker_pause,
+    _CountingAsyncRecoveryFulfillment,
+    _CountingCodeCraftBindingProvider,
+    _CountingRootLauncher,
+    _CraftAlignedAcquisitionStrategy,
+)
 from tests.unit.autonomous_work.test_uca6c_r6_r5_8_worker_consumer_e2e import (
     _StaticDiscovery,
 )
@@ -157,78 +197,36 @@ from tests.unit.autonomous_work.test_uca6c_r_production_resume import (
     _PRINCIPAL,
     _WORKSPACE,
 )
+from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
+    _RecordingExecutionPort,
+)
 from tests.unit.autonomous_work.test_worker_recovery_orchestration import (
+    _GOAL_ID,
+    _RESP_ID,
+    _WORKER_ID,
     RecordingHumanDecisionPort,
     RecordingRecoveryDispatchPort,
     _clock,
     _orchestration_request,
     _resume_target,
 )
-from tests.unit.autonomous_work.test_worker_recovery_orchestration import (
-    _GOAL_ID,
-    _RESP_ID,
-    _WORKER_ID,
-)
-from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
-    _RecordingExecutionPort,
-)
-from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import (
-    _READ,
-    build_worker_execution_admission_for_uca6c,
-)
-from tests.unit.autonomous_work.test_uca6c_r6_r5_8_r2_worker_governed_execution_e2e import (
-    _AllowingMsePort,
-    _ArtifactQualification,
-    _CountingAsyncRecoveryFulfillment,
-    _CountingCodeCraftBindingProvider,
-    _CountingRootLauncher,
-    _CraftAlignedAcquisitionStrategy,
-    _continuation_for_worker_pause,
-)
-from tests.unit.autonomous_work.test_uca6c_r5_r2_strict_governance_composition import (
-    _codecraft_context,
-    _strict_tool_wiring,
-)
 from tests.unit.autonomous_work.uca6c_r5_r2_strict_fixtures import (
     uca6c_strict_tool_dependency_admission_config,
     uca6c_strict_worker_manifest,
     uca6c_strict_worker_registry,
 )
+from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import (
+    _READ,
+    build_worker_execution_admission_for_uca6c,
+)
 from tests.unit.runtime.execution.test_uca6c_r6_r5_7_sequential_authority_generations import (
-    _CountingToolExecutor,
     _approve_current_pause,
+    _CountingToolExecutor,
     _r57_env_profile,
 )
 from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
     _RecordingGuard,
 )
-from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
-    bootstrap_uca6c_code_exec_catalog_tools,
-)
-from intergrax.runtime.codecraft.qualified_capability_execution_wiring import (
-    build_codecraft_qualified_capability_execution_composition,
-)
-from intergrax.applications._shared.policy_wiring import wire_policy_bundle
-from intergrax.applications._shared.agent_runtime_governance_wiring import (
-    capability_grants_from_application_manifest,
-)
-from intergrax.runtime.execution.execution_bound_catalog_tool_composition import (
-    ExecutionBoundCatalogToolComposition,
-    build_execution_bound_catalog_tool_composition,
-)
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
-from intergrax.runtime.sandbox.durable_sandbox_wiring_binding_resolver import (
-    as_durable_wiring_binding_resolver,
-)
-from intergrax.runtime.sandbox.isolation_gate import sandbox_availability_provider
-from intergrax.runtime.sandbox.manager import SandboxSessionManager
-from intergrax.runtime.tools.scope_policy import StaticToolScopePolicy
-from intergrax.runtime.wiring.agent_runtime_governance_factory import (
-    build_agent_runtime_governance_boundary,
-)
-from intergrax.tools.providers.sandbox.bundle import CODE_EXEC_TOOL_ID
-from intergrax.contracts.idempotency_store import IdempotencyStore
-from typing import cast
 
 pytestmark = pytest.mark.unit
 
@@ -308,13 +306,11 @@ def _missing_capability_discovery() -> _StaticDiscovery:
     need = _aligned_worker_need()
     canonical_id = project_worker_capability_need_to_capability_need(need).need_id
     from intergrax.contracts.capability_catalog.discovery_completion import (
+        DiscoveryCompletionOutcome,
         build_discovery_completion,
     )
     from intergrax.contracts.capability_catalog.federation import (
         CapabilityCatalogFederationCompleteness,
-    )
-    from intergrax.contracts.capability_catalog.discovery_completion import (
-        DiscoveryCompletionOutcome,
     )
 
     completion = build_discovery_completion(
@@ -462,14 +458,11 @@ def _build_governed_stack(
     backend: _CountingToolExecutor,
 ) -> _GovernedStack:
     artifact = artifact_reference_for_craft(craft_id)
-    dispatch, delegate, inner_launcher = (
-        build_qualified_capability_execution_dispatch_service(
-            handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry(
-                (handler,)
-            ),
-            runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
-            terminal_outcome_store=terminal_outcome_store,
-        )
+    dispatch, delegate, inner_launcher = build_qualified_capability_execution_dispatch_service(
+        handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
+        runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        terminal_outcome_store=terminal_outcome_store,
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     root_launcher = _CountingRootLauncher(inner_launcher)
     dispatch = QualifiedCapabilityExecutionDispatchService(
@@ -519,9 +512,7 @@ def _build_governed_stack(
         capability_profile_resolver=profile_resolver,
         authority_admission=authority_admission,
     )
-    async_fulfillment = _CountingAsyncRecoveryFulfillment(
-        inner=wiring.fulfillment_async
-    )
+    async_fulfillment = _CountingAsyncRecoveryFulfillment(inner=wiring.fulfillment_async)
     run_id = mint_run_id()
     attempt_id = mint_attempt_id()
     task = Task(tenant_id=_TENANT, user_id="u1", message="r59-r1", task_id=_TASK_ID)
@@ -715,9 +706,7 @@ def _orch_request_from_durable_worker_recovery_episode(
     episode_repo = bundle.worker_recovery_episode
     episode = episode_repo.get(recovery_episode_id=episode_id)
     assert episode is not None, "durable WorkerRecoveryEpisode missing after Host A"
-    assert episode.resume_target.run_id is not None, (
-        "durable resume target missing canonical run correlation"
-    )
+    assert episode.resume_target.run_id is not None, "durable resume target missing canonical run correlation"
     return replace(
         _orchestration_request(decision=decision),
         resume_target=episode.resume_target,
@@ -763,10 +752,7 @@ async def test_true_restart_worker_governed_host_abc(tmp_path: Path) -> None:
         )
         try:
             first = await host_a.service.orchestrate(orch_request)
-            assert (
-                first.disposition
-                is WorkerRecoveryOrchestrationDisposition.ATTEMPT_DISPATCHED
-            )
+            assert first.disposition is WorkerRecoveryOrchestrationDisposition.ATTEMPT_DISPATCHED
             execution_id = first.episode.last_execution_id
             assert execution_id is not None
             counters_a = _counters(host_a.stack)
@@ -850,13 +836,9 @@ async def test_true_restart_worker_governed_host_abc(tmp_path: Path) -> None:
         assert pending is not None
         reentry = host_b.stack.composition.suspended_work_reentry_coordinator
         assert reentry is not None
-        descriptor_b = reentry.store.load_active_for_continuation(
-            scalars.continuation_id
-        )
+        descriptor_b = reentry.store.load_active_for_continuation(scalars.continuation_id)
         assert descriptor_b is not None
-        assert (
-            str(descriptor_b.suspended_operation_id) == scalars.suspended_operation_id
-        )
+        assert str(descriptor_b.suspended_operation_id) == scalars.suspended_operation_id
         continuation_store = backends.continuation_state_persistence.load_state_store()
         identity_b = correlate_durable_restart_execution_identity(
             checkpoint=checkpoint_b,

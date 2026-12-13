@@ -8,17 +8,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-    QualifiedCapabilityBindingOutcome,
-    QualifiedCapabilityBindingReasonCode,
-    QualifiedCapabilityBindingRequest,
-    derive_qualified_capability_binding_operation_id,
-)
-from intergrax.contracts.capability_qualification.qualified_subject import (
-    QualifiedCapabilitySubject,
-    QualifiedCapabilitySubjectKind,
-    derive_qualified_subject_reference,
+from intergrax.contracts.capability_catalog import (
+    CapabilityDiscoveryIdentity,
+    CapabilityKind,
+    CapabilityLogicalIdentity,
+    CapabilityReleaseIdentity,
+    CapabilitySourceIdentity,
+    CapabilitySourceKind,
 )
 from intergrax.contracts.capability_qualification.qualification_evidence import (
     CapabilityQualificationEvidence,
@@ -32,13 +28,20 @@ from intergrax.contracts.capability_qualification.qualification_reason_code impo
 from intergrax.contracts.capability_qualification.qualification_result import (
     CapabilityQualificationResult,
 )
-from intergrax.contracts.capability_catalog import (
-    CapabilityDiscoveryIdentity,
-    CapabilityKind,
-    CapabilityLogicalIdentity,
-    CapabilityReleaseIdentity,
-    CapabilitySourceIdentity,
-    CapabilitySourceKind,
+from intergrax.contracts.capability_qualification.qualification_subject import (
+    CapabilityQualificationSubjectKind,
+    derive_acquisition_subject_integrity_fingerprint,
+)
+from intergrax.contracts.capability_qualification.qualified_capability_binding import (
+    QualifiedCapabilityBindingOutcome,
+    QualifiedCapabilityBindingReasonCode,
+    QualifiedCapabilityBindingRequest,
+    derive_qualified_capability_binding_operation_id,
+)
+from intergrax.contracts.capability_qualification.qualified_subject import (
+    QualifiedCapabilitySubject,
+    QualifiedCapabilitySubjectKind,
+    derive_qualified_subject_reference,
 )
 from intergrax.contracts.execution_identity import TaskId
 from intergrax.contracts.marketplace.handoff_traceability import (
@@ -163,6 +166,16 @@ def _qualification(
     domain_ref: str,
     qualification_request_id: str = "qual-req-1",
 ) -> CapabilityQualificationResult:
+    subject_kind = CapabilityQualificationSubjectKind.ACQUIRED_CAPABILITY
+    subject_fingerprint = derive_acquisition_subject_integrity_fingerprint(
+        acquisition_request_id=acquisition_id,
+        gap_id="gap-1",
+        strategy_id=_STRATEGY,
+        artifact_reference=None,
+        domain_handoff_reference=domain_ref,
+        correlation_id=None,
+        causation_id=None,
+    )
     return CapabilityQualificationResult(
         qualification_request_id=qualification_request_id,
         acquisition_request_id=acquisition_id,
@@ -173,9 +186,15 @@ def _qualification(
         reason_code=CapabilityQualificationReasonCode.NONE,
         started_at=_NOW,
         completed_at=_NOW,
+        subject_kind=subject_kind,
+        subject_id=domain_ref,
+        subject_integrity_fingerprint=subject_fingerprint,
         evidence=CapabilityQualificationEvidence(
             provider_id="marketplace.tool.qualification.v1",
             qualification_request_id=qualification_request_id,
+            subject_kind=subject_kind,
+            subject_id=domain_ref,
+            subject_integrity_fingerprint=subject_fingerprint,
             acquisition_request_id=acquisition_id,
             acquisition_strategy_id=_STRATEGY,
             gap_id="gap-1",

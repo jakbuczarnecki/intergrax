@@ -121,7 +121,6 @@ from intergrax.runtime.execution.lineage.root_activation import (
 from intergrax.runtime.execution.protected_work_admission import (
     CanonicalHardProtectedWorkAdmission,
     ComposedProtectedWorkAdmission,
-    StaticCancellationView,
 )
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
@@ -328,6 +327,11 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
         self._run_budget_persistence = run_budget_persistence
         self._protected_work_admission_contributors = protected_work_admission_contributors
         self._root_cancellation_view = root_cancellation_view
+        if deadline_authority_resolver is not None and root_cancellation_view is None:
+            raise ValueError(
+                "deadline authority resolver requires a root cancellation view; "
+                "a bounded root must never admit protected work without a real cancellation source",
+            )
         if run_budget_persistence is not None and deadline_authority_resolver is None:
             raise ExecutionDeadlinePersistenceError(
                 "durable run budget persistence requires deadline authority resolver",
@@ -472,7 +476,7 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
         if deadline_resolution is not None:
             cancellation_view = self._root_cancellation_view
             if cancellation_view is None:
-                cancellation_view = StaticCancellationView(cancelled=False)
+                raise ValueError("deadline-bound root requires a root cancellation view")
             monotonic_clock = self._deadline_authority_resolver.monotonic_clock
             canonical_admission = CanonicalHardProtectedWorkAdmission(
                 projection=deadline_resolution.projection,

@@ -41,12 +41,24 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         # AFS-W2-08-P49 gave the strict LKW test composition a file-backed runtime document store; its ledger row is
         # owned by AFS-W2-08-P53.
         "stale_row_head:applications/local_workspace_application/tests/lkw_test_composition.py",
+        # AFS-W2-08-P50 (EE-final D1a, D2, D6): rowed paths changed by this item; rows are owned elsewhere.
+        "stale_row_head:intergrax/debug/app.py",
+        "stale_row_head:intergrax/experiments/workflow.py",
+        "stale_row_head:intergrax/lab/organization_worker.py",
+        "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
+        "stale_row_head:intergrax/runtime/execution/runtime.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
         "intergrax/distributed/providers/redis_idempotency_store.py",
         "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
+        # AFS-W2-08-P50: changed by this item, no row.
+        "intergrax/applications/_shared/uca6c_marketplace_qualified_execution_composition.py",
+        "intergrax/integrations/qualification/scoped_adaptive_integration_execution_intake.py",
+        "intergrax/runtime/execution/certified_internal_harness_governance_identity.py",
+        "intergrax/runtime/execution/compensation_side_effect.py",
+        "intergrax/runtime/execution/qualified_capability_execution_composition.py",
         # AFS-W2-08-P49 test-composition fixes (no replay row; ledger rows are settled by their owner).
         "applications/legal_application/tests/legal_ac3_projection.py",
         "applications/local_workspace_application/tests/host/test_lkw_background_canonical_execution.py",
