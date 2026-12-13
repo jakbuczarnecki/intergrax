@@ -1071,3 +1071,129 @@ def test_p3_hot_pattern_share_in_envelope_for_every_prefix_and_cold_tenants_all_
     for n in (30, 31, 55, 2000):
         served = {p3_cold_tenant(cold, i) for i in range(sum(1 for t in range(1, n + 1) if not p3_use_hot_bucket(t)))}
         assert served == set(cold)
+
+
+_J_ANCHOR_MODULE = "wl_99_synthetic"
+_J_ANCHOR_PATH = f"tests/qualification/dist_scale_x/{_J_ANCHOR_MODULE}.py"
+
+
+def _git(repo: Path, *args: str) -> str:
+    import subprocess
+
+    done = subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=p23",
+            "-c",
+            "user.email=p23@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    return done.stdout.strip()
+
+
+def _commit_anchor_file(repo: Path, source: str, message: str) -> str:
+    target = repo / _J_ANCHOR_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(source, encoding="utf-8", newline="\n")
+    _git(repo, "add", _J_ANCHOR_PATH)
+    _git(repo, "commit", "-m", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def j_repo(tmp_path: Path) -> Path:
+    """A throwaway repository: the production contract is pointed at it, never at the real history."""
+    repo = tmp_path / "j_repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    return repo
+
+
+def test_p5_j_reuse_rejects_a_sha_that_is_not_an_ancestor_of_head(j_repo: Path) -> None:
+    from tests.qualification.dist_scale_x.p5_j_evidence_contract import reuse_evidence_violations
+
+    anchor = f"{_J_ANCHOR_MODULE}::test_cited"
+    base = _commit_anchor_file(j_repo, "def test_cited():\n    pass\n", "base")
+    _git(j_repo, "switch", "-q", "-c", "side")
+    side = _commit_anchor_file(j_repo, "def test_cited():\n    pass\n\n\ndef test_other():\n    pass\n", "side")
+    _git(j_repo, "switch", "-q", "-")
+    _commit_anchor_file(j_repo, "def test_cited():\n    pass\n\n\ndef test_head_only():\n    pass\n", "head")
+
+    # the side commit is a real commit that holds the cited function, but HEAD does not descend from it
+    assert _git(j_repo, "cat-file", "-t", side) == "commit"
+    assert reuse_evidence_violations(side, anchor, j_repo) == (f"{side} is not an ancestor of HEAD",)
+    # control: the same anchor at an ancestor of HEAD is accepted
+    assert reuse_evidence_violations(base, anchor, j_repo) == ()
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "# def test_cited(): a comment is not a definition\ndef test_unrelated():\n    pass\n",
+        'NOTE = "def test_cited(): a string is not a definition"\n\n\ndef test_unrelated():\n    pass\n',
+        "def test_unrelated():\n    test_cited()\n",
+        "def test_cited_and_more():\n    pass\n",
+    ],
+    ids=["comment", "string", "call", "prefix_name"],
+)
+def test_p5_j_reuse_name_must_be_a_real_function_definition(j_repo: Path, source: str) -> None:
+    from tests.qualification.dist_scale_x.p5_j_evidence_contract import reuse_evidence_violations
+
+    sha = _commit_anchor_file(j_repo, source, "only a mention")
+    violations = reuse_evidence_violations(sha, f"{_J_ANCHOR_MODULE}::test_cited", j_repo)
+    assert violations == (f"test_cited missing in {_J_ANCHOR_PATH} at {sha}",)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "def test_cited():\n    pass\n",
+        "async def test_cited():\n    pass\n",
+        "class TestGroup:\n    def test_cited(self):\n        pass\n",
+        "class TestGroup:\n    async def test_cited(self):\n        pass\n",
+    ],
+    ids=["function", "async_function", "method", "async_method"],
+)
+def test_p5_j_reuse_accepts_function_async_and_method_definitions(j_repo: Path, source: str) -> None:
+    from tests.qualification.dist_scale_x.p5_j_evidence_contract import reuse_evidence_violations
+
+    _commit_anchor_file(j_repo, source, "definition")
+    sha = _git(j_repo, "rev-parse", "HEAD")
+    assert reuse_evidence_violations(sha, f"{_J_ANCHOR_MODULE}::test_cited", j_repo) == ()
+
+
+def test_p5_j_reuse_requires_the_cited_test_to_exist_at_head(j_repo: Path) -> None:
+    from tests.qualification.dist_scale_x.p5_j_evidence_contract import reuse_evidence_violations
+
+    anchor = f"{_J_ANCHOR_MODULE}::test_cited"
+    cited = _commit_anchor_file(j_repo, "def test_cited():\n    pass\n", "cited")
+    renamed = _commit_anchor_file(j_repo, "def test_renamed():\n    pass\n", "renamed")
+    assert reuse_evidence_violations(cited, anchor, j_repo) == (f"test_cited missing in {_J_ANCHOR_PATH} at HEAD",)
+    _git(j_repo, "rm", "-q", _J_ANCHOR_PATH)
+    _git(j_repo, "commit", "-q", "-m", "deleted")
+    assert reuse_evidence_violations(renamed, f"{_J_ANCHOR_MODULE}::test_renamed", j_repo) == (
+        f"{_J_ANCHOR_PATH} missing at HEAD",
+    )
+
+
+def test_p5_j_current_entries_resolve_in_this_clone_or_are_not_run() -> None:
+    """Every registered entry resolves at HEAD too; a clone without the history is NOT RUN, not a pass."""
+    from tests.qualification.dist_scale_x import p5_j_evidence_contract as contract
+
+    checked = 0
+    for sha, anchor in contract.J_REUSE_EVIDENCE.values():
+        if not contract.history_available(sha):
+            continue
+        assert contract.reuse_evidence_violations(sha, anchor) == ()
+        checked += 1
+    if checked == 0:
+        pytest.skip("NOT RUN, not a pass: no cited commit is in the local Git history")
