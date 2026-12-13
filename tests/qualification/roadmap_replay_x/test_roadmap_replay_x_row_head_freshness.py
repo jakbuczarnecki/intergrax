@@ -67,6 +67,12 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        # AFS-W2-03-P22: test doubles repaired to the real contracts, no row (owner AFS-W2-08-P53).
+        "applications/local_workspace_application/tests/host/test_deployment_operations.py",
+        "applications/local_workspace_application/tests/host/test_lkw_inmemory_store_refused.py",
+        "applications/local_workspace_application/docs/BUILD_AND_DEPLOY.md",
+        # Format-only change forced by the pre-commit ruff format gate.
+        "intergrax/runtime/background_execution/admission_wiring.py",
         "intergrax/distributed/providers/redis_idempotency_store.py",
         # AFS-W2-03-P15: injected-backend store durability derivation, no row (owner AFS-W2-08-P53).
         "intergrax/applications/_shared/integrations/persistence.py",
