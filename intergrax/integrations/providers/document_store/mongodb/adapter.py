@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.document_store import (
@@ -31,7 +31,7 @@ from intergrax.integrations.providers.document_store.mongodb.config import Mongo
 
 def _cursor_codec_for_config(config: MongoDBIntegrationConfig) -> DocumentQueryCursorCodec:
     database, collection = config.qualified_collection()
-    material = f"{config.uri}:{database}:{collection}".encode("utf-8")
+    material = f"{config.uri}:{database}:{collection}".encode()
     return DocumentQueryCursorCodec(secret=hashlib.sha256(material).digest())
 
 
@@ -56,7 +56,12 @@ class _MongoDBDocumentStore:
     def query_cursor_codec(self) -> DocumentQueryCursorCodec:
         return self._cursor_codec
 
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    @property
+    def survives_process_restart(self) -> bool:
+        """Rows live in the external server (not in this process); a new client reloads them."""
+        return True
+
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         self._require_open()
         return self._client.get(partition_key, row_key)
 
@@ -73,7 +78,7 @@ class _MongoDBDocumentStore:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
+        row_key_prefix: str | None = None,
         cursor: str | None = None,
         row_key_upper_bound: str | None = None,
         data_equalities: Sequence[DocumentDataEquality] = (),
@@ -145,7 +150,8 @@ class _MongoDBDocumentStore:
                                 else (),
                             ),
                         )
-                    ) > 0
+                    )
+                    > 0
                 )
             next_cursor = (
                 self._cursor_codec.encode_v2(
@@ -155,9 +161,7 @@ class _MongoDBDocumentStore:
                     data_equalities=normalized_equalities,
                     sort=normalized_sort,
                     last_row_key=page[-1].row_key,
-                    last_sort_values=document_sort_key_values(page[-1], normalized_sort)
-                    if normalized_sort
-                    else (),
+                    last_sort_values=document_sort_key_values(page[-1], normalized_sort) if normalized_sort else (),
                 )
                 if has_more and page
                 else None
@@ -205,7 +209,8 @@ class _MongoDBDocumentStore:
                         row_key_upper_bound=row_key_upper_bound,
                         data_equalities=normalized_equalities,
                     )
-                ) > 0
+                )
+                > 0
             )
         next_cursor = (
             self._cursor_codec.encode(

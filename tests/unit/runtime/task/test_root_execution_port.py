@@ -225,3 +225,29 @@ def _root_request() -> RootExecutionRequest:
         effective_configuration={"k": 1},
         run_budget=RunBudget(max_total_tokens=100),
     )
+
+
+@pytest.mark.asyncio
+async def test_attempt_id_comes_from_the_identity_authority(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.contracts.execution_identity import mint_attempt_id
+    from intergrax.runtime.execution import identity_authority
+
+    sentinel = mint_attempt_id()
+    monkeypatch.setattr(
+        identity_authority.default_execution_identity_authority,
+        "mint_attempt_identity",
+        lambda: sentinel,
+        raising=False,
+    )
+    port = CanonicalRootExecutionPort(lambda _budget: None)  # type: ignore[arg-type,return-value]
+    outcome = await port.execute(
+        RootExecutionRequest(
+            tenant_id="",
+            user_id="u",
+            agent_id="a",
+            message="m",
+            effective_configuration={"k": 1},
+            run_budget=RunBudget(max_total_tokens=10),
+        )
+    )
+    assert outcome.identity.attempt_id == sentinel
