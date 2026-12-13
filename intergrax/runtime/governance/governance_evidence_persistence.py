@@ -136,27 +136,31 @@ class RuntimeEventGovernanceEvidencePersistence(GovernanceEvidencePersistencePor
             payload=_fact_payload(fact),
         )
         try:
-            # The same decision may be evaluated again for one idempotency key (invocation
-            # preparation, then attempt authorization). The deterministic event id is then already
-            # accepted and only the wall-clock timestamp differs: keep the FIRST event unchanged.
-            # Any other difference is not an idempotent replay and goes to ``append`` (refused).
-            accepted = self.evidence_persistence.get_by_event_id(tenant_id=fact.tenant_id, event_id=event.event_id)
-            if accepted is not None and _is_replay_of_accepted(accepted.event, event):
-                return GovernanceEvidencePersistenceOutcome(
-                    persisted=True,
-                    evidence_id=fact.evidence_id,
-                )
             self.evidence_persistence.append(event, tenant_id=fact.tenant_id)
         except EvidencePersistenceBoundaryError as exc:
-            return GovernanceEvidencePersistenceOutcome(
-                persisted=False,
-                evidence_id=fact.evidence_id,
-                error_code=type(exc).__name__,
-            )
+            # The same decision may be evaluated again for one idempotency key (invocation
+            # preparation, then attempt authorization): the deterministic event id is already
+            # accepted and only the wall-clock timestamp differs. The refusal is overturned only
+            # when the accepted event, read through the port, equals the incoming one in every
+            # field except ``timestamp``; the FIRST event stays unchanged. Anything else stays a
+            # refusal.
+            if not self._accepted_event_is_replay(event, fact.tenant_id):
+                return GovernanceEvidencePersistenceOutcome(
+                    persisted=False,
+                    evidence_id=fact.evidence_id,
+                    error_code=type(exc).__name__,
+                )
         return GovernanceEvidencePersistenceOutcome(
             persisted=True,
             evidence_id=fact.evidence_id,
         )
+
+    def _accepted_event_is_replay(self, event: RuntimeEvent, tenant_id: str) -> bool:
+        try:
+            accepted = self.evidence_persistence.get_by_event_id(tenant_id=tenant_id, event_id=event.event_id)
+        except (EvidencePersistenceBoundaryError, AttributeError):
+            return False
+        return accepted is not None and _is_replay_of_accepted(accepted.event, event)
 
 
 def governance_request_digest_for_admission(

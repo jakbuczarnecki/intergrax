@@ -61,6 +61,7 @@ from local_workspace_application.model_runtime_proof.stages import (
 )
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
     use_lkw_ingest_governance_seed,
+    use_offline_embedding,
 )
 from local_workspace_application.tests.lkw_test_composition import (
     durable_runtime_document_store_resolver,
@@ -365,6 +366,7 @@ def test_orchestration_with_fake_providers(
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
     # Strict hosts refuse ingest until a deployment provisions governance: provision exactly that.
     use_lkw_ingest_governance_seed(monkeypatch, tenant_id="tenant-proof")
+    use_offline_embedding(monkeypatch)
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",

@@ -201,3 +201,23 @@ def use_lkw_ingest_governance_seed(
         return original_build(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(host_runtime_composition, "build_harness_host_runtime", _build_with_evaluator)
+
+
+def use_offline_embedding(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replace the embedding provider call with a deterministic offline vector (test double).
+
+    Once governance admits ingest, the real ``rag.ingest_document`` handler embeds the chunks; no
+    embedding server runs in a unit/integration environment. Only the provider call is replaced:
+    selection, batching, normalization, the vector store and every assertion stay real.
+    """
+    import hashlib
+
+    import numpy as np
+    from intergrax.rag.embedding.engine.embedding_engine import EmbeddingEngine
+
+    def _offline_embed(self: object, provider: object, texts: list[str]) -> object:
+        rows = [np.frombuffer(hashlib.sha256(t.encode()).digest()[:16], dtype=np.uint8) for t in texts]
+        return np.asarray(rows, dtype=np.float32) + 1.0
+
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
+    monkeypatch.setattr(EmbeddingEngine, "_embed_with_retry", _offline_embed)
