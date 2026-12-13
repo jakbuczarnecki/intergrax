@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Protocol
@@ -36,6 +37,8 @@ from intergrax.runtime.adaptive.profile_pointer_store import (
     write_workspace_pointer,
 )
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def default_adaptive_profile_db_path(repo_root: Path | None = None) -> Path:
@@ -674,6 +677,8 @@ class SQLiteAdaptiveProfileMutationStore:
                 )
             conn.execute("COMMIT")
         except Exception:
+            # The caller re-raises the original error; the failed abort record is logged, never silent.
+            _LOGGER.exception("Could not record aborted activation operation %r", operation_id)
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
         finally:

@@ -144,7 +144,7 @@ def reconcile_operation(
         else:
             detail = "pointer moved elsewhere; operation superseded"
         resolved = operation.model_copy(update={"state": state, "detail": detail})
-        consistent = True
+        consistent = active_status_ok
     return (
         ActivationReconciliation(
             operation_id=operation.operation_id,

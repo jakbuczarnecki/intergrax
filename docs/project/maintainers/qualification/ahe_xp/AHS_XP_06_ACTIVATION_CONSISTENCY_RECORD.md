@@ -14,14 +14,14 @@ Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNES
 - Stage 1 records the operation as pending. Stage 2 swaps the pointer and marks the operation committed in one `BEGIN IMMEDIATE` transaction, so a swap never lacks its record.
 - Compare-and-set: a stale `expected_active_version_id` is refused (`ProfileActivePointerConflictError`), the pointer and version statuses stay unchanged, and the operation is recorded as aborted.
 - Idempotency: the same operation identity with the same parameters returns the recorded result without a second mutation. The same identity with different parameters, or a commit for an operation that was never begun, raises `ActivationOperationConflictError` (fail closed).
-- Restart: a pending operation whose pointer is still at the expected version is aborted and may be retried with the same identity; a pending operation whose pointer is already at the new version is committed; any other pointer state marks it superseded. Reconciliation reports whether the active version has status `active`.
+- Restart: a pending operation whose pointer is still at the expected version is aborted and may be retried with the same identity; any other pointer state marks it superseded. Only the in-memory test double commits a pending operation whose pointer is already at the recorded new version; on SQLite a pending operation is never committed by reconciliation (see Reconciliation below). Reconciliation reports `consistent=False` when the active version does not have status `active`, for aborted and committed outcomes alike; the composition point logs such a report at error level.
 - Rollback restores the previous version recorded in the pointer, retires nothing else, and is idempotent per operation identity.
 - `operation_id` is optional for existing callers of the executor. The governed AHI path always passes it: `RuntimeArchitectureGovernanceBridge.apply_approved` and `rollback_profile` derive `<tenant_id>/apply/<mutation_id>` and `<tenant_id>/rollback/<mutation_id>`. A repeat of a committed mutation keeps its recorded expected (and rollback target) version, so it replays instead of conflicting.
 - A rollback records its target version at begin and refuses to run when the pointer's previous version is no longer that target.
 - A committed operation replays before promotion is re-decided (`AdaptationExecutor.apply`), so a replay is a pure read of the record.
 - Reconciliation: the pointer must be at the recorded new version, reached from the expected one, to count as committed. On the SQLite store the swap and the record are one transaction, so a pending operation is always aborted (or superseded); only the in-memory test double infers a swap from the pointer. A rollback that crashed and was followed by another activation is never reconciled as committed.
 - `adaptive_wiring.wire_adaptive_profile`, the composition point that builds the SQLite stores and the executor, calls `reconcile_activations()` at start.
-- A failed `BEGIN IMMEDIATE` no longer issues a `ROLLBACK` that masks the original error.
+- A failed `BEGIN IMMEDIATE` no longer issues a `ROLLBACK` that masks the original error. A failed write of an abort record is logged, not swallowed silently.
 
 ## Tests
 
@@ -38,7 +38,11 @@ Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNES
 - a committed apply replays without re-deciding promotion; two threads on separate connections activating from the same expected version produce one winner and one recorded abort;
 - `test_activation_consistency_governed_path.py`: the governed bridge records and replays apply and rollback by mutation id; `wire_adaptive_profile` uses the SQLite store and reconciles a pending operation at start.
 
-The tests carry `no_ci` like the other AHI executor tests: SQLite and threading are excluded from the CI gate selection (`scripts/ci/check_ci_gate_test_purity.py`), so they run in the targeted pre-push runs only.
+The in-memory cases also run in `test_activation_consistency_inmemory.py` (no SQLite, no threading, no `no_ci`) so CI guards the invariants. The SQLite and threaded tests carry `no_ci` like the other AHI executor tests: SQLite and threading are excluded from the CI gate selection (`scripts/ci/check_ci_gate_test_purity.py`), so they run in the targeted pre-push runs only.
+
+## Residual limits
+
+- Startup reconciliation is not scoped to a tenant and does not guard against operations still in flight in another process: a pending operation of a live process could be marked aborted. The activation commit then fails closed (its retry re-arms the record), so no inconsistent version results.
 
 ## Acceptance by the AHI owner
 
@@ -49,3 +53,10 @@ The AHI owner must accept this record and the code at a specific commit SHA (the
 - Assigned to AHS-W6-04 (activation consumer in ADAS-facing promotion): workspace-scoped activation (`commit_workspace_apply`, `commit_workspace_rollback`) and the tenant rollback called from `agent_design_search/promotion_bridge.py` (`commit_rollback`, `commit_workspace_apply`, `commit_workspace_rollback`) keep their compare-and-set without operation records until that task routes them through `operation_id`. This record claims no operation identity for them.
 - The in-memory store is a test double: its multi-step status changes are not crash-atomic. Durable crash consistency is provided by the SQLite store.
 - The ADAS-side consumer (transactional activation, AHS-W6-04, and rollback verification, AHS-W6-05) is not part of this task.
+
+## Owner acceptance
+
+- The Operator, as AHI owner, gave conditional acceptance on 2026-12-13, subject to independent verification.
+- The independent re-review of PR #1885 at 76daa04c7 met criteria 1 to 4 with no blocking defects; the follow-up commit on that branch fixes its LOW findings.
+- The acceptance is bound to the merge commit of PR #1885.
+- The `promotion_bridge` paths (workspace activation and tenant rollback in `agent_design_search/promotion_bridge.py`) are AHS-W6-04 scope.

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,6 +30,8 @@ from intergrax.runtime.adaptive.profile_version_store import (
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
 from intergrax.runtime.adaptive.signal_store import SQLiteSignalStore, default_signal_store_path
 from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,7 +94,12 @@ def wire_adaptive_profile(
         approval_store=approval_store,
     )
     # Restart reconciliation: activations left pending by a crash resolve to one consistent version.
-    executor.reconcile_activations()
+    for report in executor.reconcile_activations():
+        if not report.consistent:
+            _LOGGER.error(
+                "AHI activation reconciliation found an inconsistent active version: %s",
+                report.model_dump_json(),
+            )
 
     signal_db_path = profile.signal_store_path or default_signal_store_path()
     signal_store = SQLiteSignalStore(db_path=signal_db_path)
