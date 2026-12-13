@@ -48,6 +48,16 @@ ECS_X_PRODV_R2_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
         _EV_R2,
     ),
     (
+        "intergrax/runtime/nexus/execution/graph_executor.py",
+        "ECS-X-PRODV-R2 #1751: a production GraphExecutor refuses a retry engine or handoff coordinator that "
+        "does not declare production_mode is True, and set_retry_policy refuses a retry engine whose "
+        "production_mode is not a bool; a delegated node's request metadata run_id is the active run id "
+        "(canonical, shared by the nodes of a run, nodes told apart by graph_node_id) instead of "
+        "'<task_id>:<node_id>', which is not a valid RunId (AFS-W2-08-P33; sequential nodes only, parallel "
+        "nodes with a context manager are not covered)",
+        f"{_EV_R2}; tests/unit/runtime/nexus/test_p33_delegated_request_run_id.py",
+    ),
+    (
         "intergrax/runtime/nexus/planning/plan_validator.py",
         "ECS-X-PRODV-R2 #1751: validate_nexus_plan takes production_mode (default False, unchanged) and then "
         "also refuses a step naming an agent registered but not routable in production, or a step no routable "
