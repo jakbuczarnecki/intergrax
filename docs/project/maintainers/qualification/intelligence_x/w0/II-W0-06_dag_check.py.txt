@@ -1,0 +1,149 @@
+"""II-W0-06 before/after dependency DAG check (Kahn). Run from the repo root:
+python -I .tmp/proof/IIS-W0-06/check_dag.py [out_dir]
+Sources are read from the working tree; nodes/edges are extracted, not typed in,
+except the small EXPLICIT section (the proposed overlay edges and program anchors)."""
+import hashlib, json, re, sys
+from collections import defaultdict, deque
+from pathlib import Path
+
+RM = Path("docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md")
+MP = Path("governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md")
+SFX = Path("docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md")
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else ".tmp/proof/IIS-W0-06")
+OUT.mkdir(parents=True, exist_ok=True)
+
+def txt(p): return p.read_text(encoding="utf-8").split("\n")
+
+def roadmap_q():
+    L = txt(RM); stages = []; on = False
+    for l in L:
+        if l.startswith("| Stage | What |"): on = True; continue
+        if on and l.startswith("|"):
+            c = l.split("|")[1].strip().strip("*").strip("`")
+            if c and not set(c) <= set("-"): stages.append(c)
+        elif on and stages and not l.startswith("|"): break
+    return stages
+
+def mp_edges():
+    E = []; cur = None
+    for l in txt(MP):
+        m = re.match(r"### (II-W\d-\d\d) ", l)
+        if m: cur = m.group(1)
+        m = re.match(r"\*\*Explicit dependencies:\*\*\s*(.*)", l)
+        if m and cur:
+            for d in re.findall(r"II-W\d-\d\d", m.group(1)): E.append((d, cur))
+        if m: E.append(("ENTRY-W" + cur[4], cur))   # every package depends on its wave entry (MP 12)
+    L = txt(MP); i = next(k for k, l in enumerate(L) if l.startswith("| Procedural node |"))
+    for l in L[i + 2:]:
+        if not l.startswith("|"): break
+        n, pre = [c.strip() for c in l.strip().strip("|").split("|", 1)]
+        for p in re.split(r",\s*", pre):
+            if p and p != "External authorized input": E.append((p, n))
+    return E
+
+def sfx_units():
+    U = {}; cur = None
+    for l in txt(SFX):
+        m = re.match(r"#### (SFX-U\d\d) - ", l)
+        if m: cur = m.group(1); U[cur] = {"in": [], "gate": []}
+        if cur and l.startswith("| Product input |"): U[cur]["in"] = re.findall(r"SFX-U\d\d", l)
+        if cur and l.startswith("| External gate |"): U[cur]["gate"] = re.findall(r"GATE-[A-Z-]+", l)
+    return U
+
+def build(after):
+    E = set(); q = roadmap_q()
+    assert q[-1] != "ARCH-FREEZE" and "ARCH-FREEZE" in q
+    iq = q.index("ARCH-FREEZE"); Q = q[:iq]
+    for a, b in zip(Q, Q[1:]): E.add((a, b))
+    for s in Q: E.add((s, "ARCH-FREEZE"))
+    tail = q[iq + 1:]                        # SFX, SEF-X, READINESS, SCENARIO-GATE
+    for s in ("SCENARIO-FACTORY-X", "SEF-X", "SCENARIO-READINESS-X"): E.add(("ARCH-FREEZE", s))
+    for s in ("SCENARIO-READINESS-X", "SEF-X"): E.add((s, "SCENARIO-GATE"))   # SEF-X membership: owner decision, kept (conservative)
+    E.add(("ARCH-FREEZE", "SCENARIO-GATE"))   # SFX is excepted from SCENARIO-GATE
+    # Enterprise Campaign: EC-26 needs FCS/M3 produced by ARCH-FREEZE
+    E.add(("ARCH-FREEZE", "EC-CLOSURE"))
+    E |= set(mp_edges())
+    E.add(("ARCH-FREEZE", "GATE-II-ENTRY"))   # MP 4: INTELLIGENCE-X follows ARCH-FREEZE
+    # SFX units
+    U = sfx_units()
+    E.add(("ARCH-FREEZE", "GATE-SFX-ENTRY")); E.add(("SEF-X", "GATE-SEF-CONSUME"))
+    for u, d in U.items():
+        for p in d["in"]: E.add((p, u))
+        for g in d["gate"]: E.add((g, u))
+        if after and "GATE-SFX-ENTRY" in d["gate"]: E.add(("GATE-INTELLIGENCE-CONSUME", u))
+    # SEF independent engineering and HO-2 (human-submit contract stays; autonomy needs OD-SEF-R2)
+    E.add(("ARCH-FREEZE", "SEF-ENGINEERING-INDEPENDENT"))
+    E.add(("HO-2", "HUMAN-SUBMIT")); E.add(("OD-SEF-R2", "AUTONOMOUS-MULTI-SUBMIT")); E.add(("SEF-ACCEPTANCE", "AUTONOMOUS-MULTI-SUBMIT"))
+    if after:
+        E.add(("ARCH-FREEZE", "INTELLIGENCE-X")); E.add(("EC-CLOSURE", "INTELLIGENCE-X"))
+        E.add(("INTELLIGENCE-X", "FOUNDATION-ACCEPTED-S2"))      # II-W0-07 evidence, after AF closure
+        E.add(("FOUNDATION-ACCEPTED-S2", "FOUNDATION-ACCEPTED"))
+        E.add(("GATE-INTELLIGENCE-CONSUME", "GATE-SEF-CONSUME-SCOPED"))  # scoped consumption only
+        E.add(("GATE-SEF-CONSUME", "GATE-SEF-CONSUME-SCOPED"))
+    return E, U, Q
+
+def kahn(E):
+    nodes = {x for e in E for x in e}; indeg = {n: 0 for n in nodes}; adj = defaultdict(list)
+    for a, b in E: adj[a].append(b); indeg[b] += 1
+    dq = deque(sorted(n for n in nodes if not indeg[n])); seen = 0
+    while dq:
+        n = dq.popleft(); seen += 1
+        for m in adj[n]:
+            indeg[m] -= 1
+            if not indeg[m]: dq.append(m)
+    return seen == len(nodes), len(nodes), len(E), sorted(n for n in nodes if indeg[n])
+
+def anc(E, t):
+    par = defaultdict(set)
+    for a, b in E: par[b].add(a)
+    seen, st = set(), [t]
+    while st:
+        for p in par[st.pop()]:
+            if p not in seen: seen.add(p); st.append(p)
+    return seen
+
+def pred(E, t): return sorted(a for a, b in E if b == t)
+
+res = {}
+Eb, U, Q = build(False); Ea, _, _ = build(True)
+for k, E in (("before", Eb), ("after", Ea)):
+    ok, n, m, stuck = kahn(E); res[k] = {"acyclic": ok, "nodes": n, "edges": m, "unsorted": stuck}
+res["added_edges"] = sorted(map(list, Ea - Eb)); res["removed_edges"] = sorted(map(list, Eb - Ea))
+res["set_Q_size"] = len(Q); res["sfx_units"] = len(U)
+res["sfx_gated_by_entry"] = sorted(u for u, d in U.items() if "GATE-SFX-ENTRY" in d["gate"])
+res["sfx_units_with_intelligence_consume_after"] = sorted(u for u in U if ("GATE-INTELLIGENCE-CONSUME", u) in Ea)
+# negative controls: must produce a cycle
+for name, extra in (("SFX_unit_to_GATE_II_ENTRY", ("SFX-U01", "GATE-II-ENTRY")),
+                    ("INTELLIGENCE_X_to_ARCH_FREEZE", ("INTELLIGENCE-X", "ARCH-FREEZE")),
+                    ("INTELLIGENCE_X_to_SCENARIO_GATE_member", ("INTELLIGENCE-X", "Q-MEMBER")),
+                    ("GATE_II_ENTRY_to_II_W0_06", ("GATE-II-ENTRY", "II-W0-06"))):
+    E2 = set(Ea) | {extra}
+    if name == "INTELLIGENCE_X_to_SCENARIO_GATE_member":
+        E2 = set(Ea) | {("INTELLIGENCE-X", Q[0]), }   # INTELLIGENCE-X inside set Q: Q[0] -> ... -> ARCH-FREEZE -> INTELLIGENCE-X
+    res.setdefault("negative_controls", {})[name] = {"cycle_detected": not kahn(E2)[0]}
+# oracle checks on the AFTER graph
+a = anc(Ea, "II-W0-06")
+res["oracle"] = {
+ "II-W0-06_ancestors_exclude_ARCH-FREEZE": "ARCH-FREEZE" not in a,
+ "II-W0-06_ancestors_exclude_GATE-II-ENTRY": "GATE-II-ENTRY" not in a,
+ "INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE": "INTELLIGENCE-X" not in anc(Ea, "ARCH-FREEZE"),
+ "INTELLIGENCE-X_not_ancestor_of_SCENARIO-GATE": not ({"INTELLIGENCE-X", "GATE-INTELLIGENCE-CONSUME"} & anc(Ea, "SCENARIO-GATE")),
+ "predecessors_SCENARIO-GATE_unchanged": pred(Eb, "SCENARIO-GATE") == pred(Ea, "SCENARIO-GATE"),
+ "predecessors_ARCH-FREEZE_unchanged": pred(Eb, "ARCH-FREEZE") == pred(Ea, "ARCH-FREEZE"),
+ "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_SEF-ENGINEERING-INDEPENDENT": "GATE-INTELLIGENCE-CONSUME" not in anc(Ea, "SEF-ENGINEERING-INDEPENDENT"),
+ "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_SEF-X": "GATE-INTELLIGENCE-CONSUME" not in anc(Ea, "SEF-X"),
+ "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_AUTONOMOUS-MULTI-SUBMIT": "GATE-INTELLIGENCE-CONSUME" not in anc(Ea, "AUTONOMOUS-MULTI-SUBMIT"),
+ "SFX_not_predecessor_of_SCENARIO-GATE": "SCENARIO-FACTORY-X" not in pred(Ea, "SCENARIO-GATE"),
+ "FOUNDATION-ACCEPTED_after_only_via_S2": pred(Ea, "FOUNDATION-ACCEPTED"),
+ "predecessors_SCENARIO-FACTORY-X": (pred(Eb, "SCENARIO-FACTORY-X"), pred(Ea, "SCENARIO-FACTORY-X")),
+ "predecessors_GATE-SEF-CONSUME": (pred(Eb, "GATE-SEF-CONSUME"), pred(Ea, "GATE-SEF-CONSUME")),
+}
+res["ok"] = (res["before"]["acyclic"] and res["after"]["acyclic"]
+             and all(v["cycle_detected"] for v in res["negative_controls"].values())
+             and all(v for k, v in res["oracle"].items() if isinstance(v, bool)))
+for k, E in (("before", Eb), ("after", Ea)):
+    (OUT / f"edges_{k}.tsv").write_text("\n".join(f"{x}\t{y}" for x, y in sorted(E)) + "\n", encoding="utf-8")
+(OUT / "dag_check_result.json").write_text(json.dumps(res, indent=1, sort_keys=True), encoding="utf-8")
+for f in sorted(OUT.glob("*")): print(hashlib.sha256(f.read_bytes()).hexdigest()[:16], f.name)
+print(json.dumps({k: res[k] for k in ("before", "after", "ok", "negative_controls", "set_Q_size", "sfx_units")}, indent=1))
+print(json.dumps(res["oracle"], indent=1)); print(len(res["added_edges"]), "added edges")

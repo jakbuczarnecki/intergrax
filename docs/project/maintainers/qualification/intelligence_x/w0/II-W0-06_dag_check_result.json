@@ -1,0 +1,316 @@
+{
+ "added_edges": [
+  [
+   "ARCH-FREEZE",
+   "INTELLIGENCE-X"
+  ],
+  [
+   "EC-CLOSURE",
+   "INTELLIGENCE-X"
+  ],
+  [
+   "FOUNDATION-ACCEPTED-S2",
+   "FOUNDATION-ACCEPTED"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "GATE-SEF-CONSUME-SCOPED"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U01"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U02"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U03"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U04"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U05"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U06"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U07"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U08"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U09"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U10"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U11"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U12"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U13"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U14"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U15"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U16"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U17"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U18"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U19"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U20"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U21"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U22"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U23"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U24"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U25"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U26"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U27"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U28"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U29"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U30"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U31"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U32"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U33"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U34"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U35"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U36"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U37"
+  ],
+  [
+   "GATE-SEF-CONSUME",
+   "GATE-SEF-CONSUME-SCOPED"
+  ],
+  [
+   "INTELLIGENCE-X",
+   "FOUNDATION-ACCEPTED-S2"
+  ]
+ ],
+ "after": {
+  "acyclic": true,
+  "edges": 888,
+  "nodes": 319,
+  "unsorted": []
+ },
+ "before": {
+  "acyclic": true,
+  "edges": 845,
+  "nodes": 316,
+  "unsorted": []
+ },
+ "negative_controls": {
+  "GATE_II_ENTRY_to_II_W0_06": {
+   "cycle_detected": true
+  },
+  "INTELLIGENCE_X_to_ARCH_FREEZE": {
+   "cycle_detected": true
+  },
+  "INTELLIGENCE_X_to_SCENARIO_GATE_member": {
+   "cycle_detected": true
+  },
+  "SFX_unit_to_GATE_II_ENTRY": {
+   "cycle_detected": true
+  }
+ },
+ "ok": true,
+ "oracle": {
+  "FOUNDATION-ACCEPTED_after_only_via_S2": [
+   "FOUNDATION-ACCEPTED-S2",
+   "II-W0-06"
+  ],
+  "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_AUTONOMOUS-MULTI-SUBMIT": true,
+  "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_SEF-ENGINEERING-INDEPENDENT": true,
+  "GATE-INTELLIGENCE-CONSUME_not_ancestor_of_SEF-X": true,
+  "II-W0-06_ancestors_exclude_ARCH-FREEZE": true,
+  "II-W0-06_ancestors_exclude_GATE-II-ENTRY": true,
+  "INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE": true,
+  "INTELLIGENCE-X_not_ancestor_of_SCENARIO-GATE": true,
+  "SFX_not_predecessor_of_SCENARIO-GATE": true,
+  "predecessors_ARCH-FREEZE_unchanged": true,
+  "predecessors_GATE-SEF-CONSUME": [
+   [
+    "SEF-X"
+   ],
+   [
+    "SEF-X"
+   ]
+  ],
+  "predecessors_SCENARIO-FACTORY-X": [
+   [
+    "ARCH-FREEZE"
+   ],
+   [
+    "ARCH-FREEZE"
+   ]
+  ],
+  "predecessors_SCENARIO-GATE_unchanged": true
+ },
+ "removed_edges": [],
+ "set_Q_size": 161,
+ "sfx_gated_by_entry": [
+  "SFX-U01",
+  "SFX-U02",
+  "SFX-U03",
+  "SFX-U04",
+  "SFX-U05",
+  "SFX-U06",
+  "SFX-U07",
+  "SFX-U08",
+  "SFX-U09",
+  "SFX-U10",
+  "SFX-U11",
+  "SFX-U12",
+  "SFX-U13",
+  "SFX-U14",
+  "SFX-U15",
+  "SFX-U16",
+  "SFX-U17",
+  "SFX-U18",
+  "SFX-U19",
+  "SFX-U20",
+  "SFX-U21",
+  "SFX-U22",
+  "SFX-U23",
+  "SFX-U24",
+  "SFX-U25",
+  "SFX-U26",
+  "SFX-U27",
+  "SFX-U28",
+  "SFX-U29",
+  "SFX-U30",
+  "SFX-U31",
+  "SFX-U32",
+  "SFX-U33",
+  "SFX-U34",
+  "SFX-U35",
+  "SFX-U36",
+  "SFX-U37"
+ ],
+ "sfx_units": 38,
+ "sfx_units_with_intelligence_consume_after": [
+  "SFX-U01",
+  "SFX-U02",
+  "SFX-U03",
+  "SFX-U04",
+  "SFX-U05",
+  "SFX-U06",
+  "SFX-U07",
+  "SFX-U08",
+  "SFX-U09",
+  "SFX-U10",
+  "SFX-U11",
+  "SFX-U12",
+  "SFX-U13",
+  "SFX-U14",
+  "SFX-U15",
+  "SFX-U16",
+  "SFX-U17",
+  "SFX-U18",
+  "SFX-U19",
+  "SFX-U20",
+  "SFX-U21",
+  "SFX-U22",
+  "SFX-U23",
+  "SFX-U24",
+  "SFX-U25",
+  "SFX-U26",
+  "SFX-U27",
+  "SFX-U28",
+  "SFX-U29",
+  "SFX-U30",
+  "SFX-U31",
+  "SFX-U32",
+  "SFX-U33",
+  "SFX-U34",
+  "SFX-U35",
+  "SFX-U36",
+  "SFX-U37"
+ ]
+}
