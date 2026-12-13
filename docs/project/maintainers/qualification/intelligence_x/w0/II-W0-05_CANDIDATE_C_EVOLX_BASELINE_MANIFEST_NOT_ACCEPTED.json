@@ -1,6 +1,6 @@
 {
   "schema_version": "evol_baseline_manifest.v1",
-  "accepted_at_sha": "4c411534c34026c421952edd46018343e627ba61",
+  "accepted_at_sha": "d343d34baea7ba323dce3abffc2e012abad29cac",
   "digests": [
     [
       "exclusion_register_digest",
@@ -16,11 +16,11 @@
     ],
     [
       "graph_digest",
-      "6072a6ff0bdd30a66c3eb396aeba23166d1cec964dd4c090e19084fb84b534fe"
+      "505b0923134a5d51ba30ce25be4ff44e47200c7023f695be2e3fe7ddaddc3374"
     ],
     [
       "inventory_digest",
-      "98505b4a83dcaa5a6939b1fc797a81d22dd2a8a7a86e81750120a90a43a65560"
+      "155f1ea6c78fbd16de9efff1aac5fcb02782d297f3ba8ad98ea212fcc77005e5"
     ],
     [
       "owner_rules_digest",
