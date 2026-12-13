@@ -132,6 +132,11 @@ def reset_pending_context_assembly_event_id(binding: PendingContextAssemblyBindi
 
 
 def peek_pending_context_assembly_event_id() -> str:
+    stack = _pending_context_assembly_bind_stack.get()
+    active_execution_id = peek_active_execution_id()
+    if stack and active_execution_id is not None and stack[-1].execution_id != active_execution_id:
+        # A binding of another execution (parent or sibling, inherited by a child task) is not this one's own.
+        return ""
     return _pending_context_assembly_event_id.get()
 
 
