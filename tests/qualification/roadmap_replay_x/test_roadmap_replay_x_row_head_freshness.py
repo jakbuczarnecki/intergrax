@@ -3,7 +3,7 @@
 """ECS-S2-01-GATE-R1 (F2): a ledger row's head must contain the latest change of its path.
 
 Seeded negatives run on throwaway git repositories. The real-repository test compares the violations
-with the exact set of paths whose row is still missing or stale and is owned by ECS-S2-01-RP4.
+with the exact set of paths whose row is still missing or stale (empty since ECS-S2-01-RP6).
 """
 
 from __future__ import annotations
@@ -17,139 +17,47 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# Violations the gate reports today at this revision. Each entry carries its owner or reason. ECS-S2-01-RP5 rowed
-# the paths it owns (the two EC03 paths, root_execution_port, search_controller, experiment_budget) and removed
-# exactly those entries; every other entry (AFS-W2-08-P49, P50, P53, P57) stays pending and is not empty.
-# The gate stays exact: any other violation, or a path changed without a row, is red.
+# ECS-S2-01-RP6 rowed every path that was pending here at its fixed base 20d1d3815909, including the paths of other
+# campaigns. The pending sets below hold only the paths that changed on development AFTER that base (PRs 1915,
+# 1920-1922, 1925-1927; the causing PR is in the comment of each entry). Owner of all of them: ECS-S2-01-RP7.
+# Derived from the gate functions at the merged HEAD, not copied.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
-        # AFS-W3-22-P11: slack/teams/discord/telegram contribute conversation_channel to the owning row; the
-        # catalog augment is sink-aware. Ledger row owned by AFS-W2-08-P53.
-        "stale_row_head:intergrax/integrations/registry/catalog.py",
-        # AFS-W2-08-P49: the durable security audit trail now takes the evidence port, not its governance projection.
-        "stale_row_head:intergrax/applications/_shared/harness_host_runtime.py",
-        # AFS-W2-03-P17 changed it (laboratory posture log line); its ledger row is owned by AFS-W2-08-P53.
-        "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
-        # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
-        # AFS-W2-08-P53.
-        "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
-        # AFS-W2-08-P49 gave the strict LKW test composition a file-backed runtime document store; its ledger row is
-        # owned by AFS-W2-08-P53.
-        "stale_row_head:applications/local_workspace_application/tests/lkw_test_composition.py",
-        # AFS-W2-08-P50 (EE-final D1a, D2, D6): rowed paths changed by this item; rows are owned elsewhere.
-        "stale_row_head:intergrax/debug/app.py",
-        "stale_row_head:intergrax/experiments/workflow.py",
-        "stale_row_head:intergrax/lab/organization_worker.py",
-        "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
-        "stale_row_head:intergrax/runtime/execution/runtime.py",
-        # AFS-W2-08-P59 and paths changed on development since the last re-pin; rows owned by AFS-W2-08-P53.
-        "stale_row_head:applications/local_workspace_application/model_runtime_proof/runner.py",
-        "stale_row_head:applications/local_workspace_application/model_runtime_proof/runtime.py",
-        "stale_row_head:applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
-        # AFS-W2-08-P59 and paths changed on development since the last re-pin; rows owned by AFS-W2-08-P53.
-        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",
-        "stale_row_head:intergrax/memory/contracts/trusted_experience.py",
-        "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",
-        "stale_row_head:intergrax/memory/trusted_experience_service.py",
-        "stale_row_head:intergrax/runtime/adaptive/adaptation_executor.py",
-        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
-        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
-        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
-        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-        "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",
-        "stale_row_head:intergrax/runtime/execution/deadline_authority/projection.py",
-        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
-        "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
-        "stale_row_head:intergrax/runtime/task/root_execution_port.py",
-        # AFS-W2-08-P56: tool_profile_applied accessor; its ledger row is owned by AFS-W2-08-P53.
-        "stale_row_head:intergrax/runtime/registry/agent_registry.py",
-        # AFS-W2-03-P15: checkpoint stores declare survives_process_restart; its ledger row is owned by AFS-W2-08-P53.
-        "stale_row_head:intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
-        "stale_row_head:intergrax/runtime/long_running/store.py",
+        "stale_row_head:intergrax/distributed/providers/redis_idempotency_store.py",  # #1927
+        "stale_row_head:intergrax/fastapi_core/execution/adapters/in_flight_adapter.py",  # #1921
+        "stale_row_head:intergrax/integrations/registry/catalog.py",  # #1915
+        "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",  # #1921
+        "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",  # #1922
+        "stale_row_head:intergrax/runtime/execution/budget/ledger.py",  # #1926
+        "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",  # #1927
+        "stale_row_head:intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",  # #1920
+        "stale_row_head:intergrax/runtime/tools/sqlite_idempotency_store.py",  # #1927
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
-        # AFS-W3-22-P11: provider package exports and conversation row contributions, no row (owner AFS-W2-08-P53).
-        "intergrax/integrations/providers/collaboration_suite/google_workspace/__init__.py",
-        "intergrax/integrations/providers/conversation_channel/_shared_row.py",
-        "intergrax/integrations/providers/conversation_channel/discord/register.py",
-        "intergrax/integrations/providers/conversation_channel/register_all.py",
-        "intergrax/integrations/providers/conversation_channel/slack/register.py",
-        "intergrax/integrations/providers/conversation_channel/teams/register.py",
-        "intergrax/integrations/providers/conversation_channel/telegram/register.py",
-        "intergrax/integrations/providers/notification_channel/telegram/__init__.py",
-        "intergrax/integrations/registry/bootstrap_core.py",
-        "intergrax/integrations/registry/bootstrap_extended.py",
-        # AFS-W2-03-P22: test doubles repaired to the real contracts, no row (owner AFS-W2-08-P53).
-        "applications/local_workspace_application/tests/host/test_deployment_operations.py",
-        "applications/local_workspace_application/tests/host/test_lkw_inmemory_store_refused.py",
-        "applications/local_workspace_application/docs/BUILD_AND_DEPLOY.md",
-        # Format-only change forced by the pre-commit ruff format gate.
-        "intergrax/runtime/background_execution/admission_wiring.py",
-        "intergrax/distributed/providers/redis_idempotency_store.py",
-        # AFS-W2-03-P15: injected-backend store durability derivation, no row (owner AFS-W2-08-P53).
-        "intergrax/applications/_shared/integrations/persistence.py",
-        "intergrax/runtime/execution/attempt_lifecycle/persistence.py",
-        "intergrax/runtime/execution/delegated_execution/correlation_persistence.py",
-        "intergrax/runtime/execution/execution_terminal/persistence.py",
-        "intergrax/runtime/execution/lineage/document_store_persistence.py",
-        # Changed on development, no replay row yet (owner AFS-W2-08-P53).
-        "intergrax/llm_adapters/base/usage_log.py",
-        "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
-        "intergrax/runtime/execution/budget/execution_usage_records.py",
-        "intergrax/runtime/execution/budget/owner_accounting_factory.py",
-        "intergrax/runtime/execution/budget/price_table.py",
-        "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
-        "intergrax/runtime/execution/root_execution_production_composition.py",
-        "intergrax/runtime/governance/contracts/stage_approval.py",
-        "intergrax/runtime/governance/sqlite_stage_approval_store.py",
-        # AFS-W3-22-P10: namespaced DocumentStore wrapper level with the contract; no row (owner AFS-W2-08-P53).
-        "intergrax/runtime/vendor_knowledge/sync_runtime.py",
-        # AFS-W3-22-P7 projection path clamps the registry by the pinned profiles; no row (owner AFS-W2-08-P53).
-        "intergrax/applications/_shared/registry_projection.py",
-        "intergrax/applications/_shared/registry_projection_descriptor.py",
-        # AFS-W2-08-P56 per-tool grants: changed by this item, no row (owner AFS-W2-08-P53).
-        "intergrax/applications/_shared/agent_runtime_governance_wiring.py",
-        "intergrax/contracts/agent_runtime_governance.py",
-        "intergrax/runtime/agent_governance/capability_resolver.py",
-        "intergrax/runtime/registry/agent_registry_read_view.py",
-        # AFS-W2-08-P57 bundle-less policy decision reconstruction (no replay row; owner AFS-W2-08-P53).
-        "intergrax/contracts/execution_reconstruction_policy_provenance.py",
-        "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
-        "intergrax/runtime/observability/reconstruction/policy_provenance_projection.py",
-        # AFS-W2-08-P50: changed by this item, no row.
-        "intergrax/applications/_shared/uca6c_marketplace_qualified_execution_composition.py",
-        "intergrax/integrations/qualification/scoped_adaptive_integration_execution_intake.py",
-        "intergrax/runtime/execution/certified_internal_harness_governance_identity.py",
-        "intergrax/runtime/execution/compensation_side_effect.py",
-        "intergrax/runtime/execution/qualified_capability_execution_composition.py",
-        # AFS-W2-08-P49 test-composition fixes (no replay row; ledger rows are settled by their owner).
-        "applications/legal_application/tests/legal_ac3_projection.py",
-        "applications/local_workspace_application/tests/host/test_lkw_background_canonical_execution.py",
-        "applications/local_workspace_application/tests/host/test_lkw_ingest_report_retention.py",
-        "applications/local_workspace_application/tests/host/test_local_workspace_tool_wiring.py",
-        "applications/local_workspace_application/tests/host/test_strict_host_boot.py",
-        "applications/local_workspace_application/tests/host/test_strict_host_protections.py",
-        # AFS-W2-03-P12 (#1810) derived effective-profile store durability from the real backend; no replay row yet,
-        # the ledger rows are owned by AFS-W2-08-P53.
-        "applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py",
-        "intergrax/applications/_shared/profile_resolution/activation_store.py",
-        "intergrax/applications/_shared/profile_resolution/persistence.py",
-        "intergrax/applications/_shared/profile_resolution/wiring.py",
-        "intergrax/integrations/contracts/document_store_process_durability.py",
-        "intergrax/integrations/providers/document_store/cassandra/adapter.py",
-        "intergrax/integrations/providers/document_store/mongodb/adapter.py",
-        # AFS-W3-22-P9 graph slot enforcement operation id and legacy bare-id handling: changed by this item, no
-        # replay row yet (owner AFS-W2-08-P53).
-        "intergrax/contracts/orchestration_consequential_effect_reliability.py",
-        "intergrax/contracts/orchestration_graph_slot_mse_operation.py",
-        "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
-        "intergrax/runtime/human/governed_continuation_grant.py",
-        "intergrax/runtime/nexus/orchestration/governed_consequential_operation.py",
-        "intergrax/runtime/nexus/orchestration/orchestration_graph_meaningful_side_effect.py",
-        "intergrax/runtime/policy/mse_hitl_effect_gate.py",
+        "intergrax/agents/persistence/compensation_queue_worker.py",  # #1927
+        "intergrax/contracts/tools/marketplace_gap_acquisition_strategy.py",  # #1925
+        "intergrax/integrations/providers/collaboration_suite/google_workspace/__init__.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/_shared_row.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/discord/register.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/register_all.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/slack/register.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/teams/register.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/telegram/register.py",  # #1915
+        "intergrax/integrations/providers/notification_channel/telegram/__init__.py",  # #1915
+        "intergrax/integrations/registry/bootstrap_core.py",  # #1915
+        "intergrax/integrations/registry/bootstrap_extended.py",  # #1915
+        "intergrax/marketplace/acquisition/uca_acquisition_strategy.py",  # #1925
+        "intergrax/runtime/execution/budget/persistence.py",  # #1926
+        "intergrax/tools/marketplace_qualified_capability_binding_provider.py",  # #1925
+        "intergrax/tools/marketplace_qualified_capability_qualification_provider.py",  # #1925
+        "intergrax/tools/marketplace_qualified_tool_execution_intent_preparation.py",  # #1925
+        "intergrax/tools/marketplace_qualified_tool_stage_context_resolver.py",  # #1925
     }
+)
+_PENDING_PATHS: frozenset[str] = frozenset(v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS) | (
+    KNOWN_PENDING_RP4_UNROWED_PATHS
 )
 
 
@@ -279,13 +187,18 @@ def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> No
         ECS_S2_01_RP5_PROD_DELTA_BATCHES,
         ECS_S2_01_RP5_QUALIFICATION_HEAD,
     )
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import ECS_S2_01_RP6_QUALIFICATION_HEAD
     from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
 
     repo_root = Path(__file__).resolve().parents[3]
     rp5_paths = {path for path, _, _ in ECS_S2_01_RP5_PROD_DELTA_BATCHES}
     assert len(ECS_S2_01_RP5_PROD_DELTA_BATCHES) == len(rp5_paths) == 5
+    # RP6 re-rowed a path of RP5 whose latest change came after the RP5 head; dropping RP5 must drop that row too.
     rows = tuple(
-        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
+        r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+        if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
+        and not (r.qualification_head_sha == ECS_S2_01_RP6_QUALIFICATION_HEAD and r.path in rp5_paths)
     )
     latest = fresh.latest_change_commits(repo_root)
     # An RP5 path may be pending again (changed after the RP5 head); the seeded negative still counts it as RP5's.
@@ -298,3 +211,54 @@ def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> No
     assert stale | unrowed == rp5_paths, sorted((stale | unrowed) ^ rp5_paths)
     assert not stale & unrowed
     assert (len(stale), len(unrowed)) == (4, 1)
+
+
+def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository (RP6): dropping the RP6 rows brings back exactly the paths they cover.
+
+    Every RP6 path was stale (an older row exists with a head before the latest change) or unrowed (no row) at the
+    RP6 base; none of them is covered by an older row any more, so the gate reports each of them and nothing else.
+    """
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import (
+        ECS_S2_01_RP6_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP6_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp6_paths = {path for path, _, _ in ECS_S2_01_RP6_PROD_DELTA_BATCHES}
+    assert len(ECS_S2_01_RP6_PROD_DELTA_BATCHES) == len(rp6_paths) == 145
+    rows = tuple(
+        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP6_QUALIFICATION_HEAD
+    )
+    latest = fresh.latest_change_commits(repo_root)
+    stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    # the RP7 pending paths stay red as well (their RP6 rows are older than the later change)
+    assert stale | unrowed == rp6_paths | _PENDING_PATHS, sorted((stale | unrowed) ^ (rp6_paths | _PENDING_PATHS))
+    assert not stale & unrowed
+    assert (len(stale), len(unrowed)) == (46, 122)
+
+
+def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
+    """Seeded negative: an RP6 row whose head predates the latest change of its path is reported as stale."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import ECS_S2_01_RP6_QUALIFICATION_HEAD
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
+    victim = "intergrax/runtime/execution/budget/step_usage.py"
+    rows = tuple(
+        ProdDeltaDisposition(
+            path=r.path,
+            disposition=r.disposition,
+            regression_evidence=r.regression_evidence,
+            qualification_head_sha=older if r.path == victim else r.qualification_head_sha,
+        )
+        if r.qualification_head_sha == ECS_S2_01_RP6_QUALIFICATION_HEAD
+        else r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+    )
+    latest = fresh.latest_change_commits(repo_root)
+    found = fresh.row_head_freshness_violations(repo_root, rows, latest)
+    assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)

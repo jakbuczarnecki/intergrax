@@ -73,9 +73,9 @@ def test_every_uaep_id_pinned_for_the_wire_helpers_still_has_the_same_site_text(
 
 
 _RP5_NEW_EXCLUSIONS = (
-    "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump_json:48:1",
+    "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump_json:96:1",
     "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_port_adapter.py"
-    "::module_level.model_dump:81:1",
+    "::module_level.model_dump:94:1",
     "exclusion.wire.intergrax.applications.contracts.business_agent_deployment.py::module_level.model_validate:33:1",
 )
 
