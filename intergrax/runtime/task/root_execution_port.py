@@ -17,7 +17,7 @@ import json
 import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 from uuid import uuid4
 
 from intergrax.contracts.execution_identity import (
@@ -134,6 +134,22 @@ class DefaultRootExecutionAdmission:
         return None
 
 
+@runtime_checkable
+class _DeclaresSupportedFields(Protocol):
+    """A runner factory that declares the configuration fields its runner can apply."""
+
+    @property
+    def supported_configuration_fields(self) -> object: ...
+
+
+@runtime_checkable
+class _AttestsAppliedConfiguration(Protocol):
+    """A runner that attests the configuration it applied."""
+
+    @property
+    def applied_configuration(self) -> object: ...
+
+
 class RootTaskRunner(Protocol):
     """The canonical runner as the port consumes it; the factory supplies the one engine."""
 
@@ -217,7 +233,11 @@ class CanonicalRootExecutionPort:
         refusal = self._admission.refusal(request)
         if refusal is not None:
             return _failed(identity, STAGE_ADMISSION, refusal, dispatched=False)
-        supported = getattr(self._runner_factory, SUPPORTED_FIELDS_ATTRIBUTE, frozenset())
+        supported: Any = (
+            self._runner_factory.supported_configuration_fields
+            if isinstance(self._runner_factory, _DeclaresSupportedFields)
+            else frozenset()
+        )
         unsupported = sorted(set(request.effective_configuration) - set(supported))
         if unsupported:
             # Fail closed: a field the canonical runner cannot apply is refused, never pretended.
@@ -288,7 +308,7 @@ def _from_result(
     runner: RootTaskRunner,
 ) -> RootExecutionOutcome:
     refs = [f"task:{identity.task_id}", f"run:{identity.run_id}"]
-    attested = getattr(runner, "applied_configuration", None)
+    attested = runner.applied_configuration if isinstance(runner, _AttestsAppliedConfiguration) else None
     applied: Mapping[str, Any] = dict(attested) if isinstance(attested, Mapping) else {}
     sandbox_session = result.summary.isolation.sandbox_session_id
     if sandbox_session:
