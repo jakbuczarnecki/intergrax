@@ -24,6 +24,11 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
         (_Point.TOOL_PLAN_OR_ACCESS.value, "tool_access_policy.plan"),
         # Declarative rule enforcement: rule ids come from the declarative rule set.
         (_Point.TOOL_INVOCATION_POLICY.value, None),
+        # Root execution admission by the reference allowing adapter
+        # (AllowingRuntimeExecutionPolicyAdmission, runtime_execution_policy_admission.py): it
+        # takes no bundle, so a host composed without an admitted bundle records it bundle-less.
+        # With an admitted bundle the admission service stamps the real identity instead.
+        (_Point.ROOT_EXECUTION_ADMISSION.value, "test.runtime_execution.allow"),
         # Plain (non bundle-attested) post-run evaluation.
         (_Point.POST_RUN.value, "post_run.governance_evaluation"),
         # Engine default rules, evaluated without a bundle.
