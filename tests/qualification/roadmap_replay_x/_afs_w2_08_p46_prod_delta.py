@@ -53,6 +53,8 @@ AFS_W2_08_P46_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
 )
 
 _EV_1780: Final[str] = "tests/unit/architecture/test_afs_w3_23_serving_classification.py"
+DL: Final[str] = "tests/unit/runtime/execution/deadline_authority/test_narrow_child_deadline_for_budget.py"
+AD: Final[str] = "tests/unit/runtime/adaptive/agent_design_search"
 _EV_1788: Final[str] = "tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py"
 # Proven witness (ECS-S5-42-P11 S2-F8-P46): flipping the BusinessAgentDeployment default turns this test red.
 _EV_1788_BAD: Final[str] = (
@@ -73,7 +75,8 @@ _EV_P41: Final[str] = (
 )
 _P41_NOTE: Final[str] = (
     "AFS-W2-08-P41 #1808: import hygiene and quality gates only (module-level instead of function-local imports, "
-    "ruff line wrapping, type annotations); no behavior change"
+    "ruff line wrapping, type annotations); no behavior change, so there is no behaviour to witness and the cited "
+    "tests are import and construction smoke only, not behaviour witnesses"
 )
 
 # (head, path, disposition, regression evidence)
@@ -99,8 +102,9 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _H_1780,
         "applications/governed_contractor_application/.env.example",
         "AFS-W3-23-P3 #1780: the example default GOVERNED_CONTRACTOR_INCLUDE_QUEUE_WORKER flips from true to false "
-        "so the example does not request a worker the host never wires; documentation of a default, no code path",
-        _EV_1780,
+        "so the example does not request a worker the host never wires; a documented default, no code path; "
+        "the shipped default is pinned by the test, which turns red when the example flips back to true",
+        "applications/governed_contractor_application/tests/host/test_env_example_queue_worker_default.py",
     ),
     (
         _H_1780,
@@ -153,8 +157,9 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _H_1788,
         "intergrax/applications/_shared/business_agent_deploy_wiring.py",
         "AFS-W3-23-P4 #1788: reads the deploy flag through BusinessAgentDeployment instead of the removed generic "
-        "profile attribute; same flag, same name, same default",
-        _EV_1788,
+        "profile attribute; same flag, same name, same default; the product-only guard, the disabled default and "
+        "the deploy-ready check are pinned by the test (ECS-S5-42-P15: each guard turns it red when removed)",
+        "tests/unit/applications/test_business_agent_deploy_wiring.py",
     ),
     (
         _H_1788,
@@ -179,9 +184,10 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _H_WEBHOOK_REVERT,
         "intergrax/applications/_shared/business_outcome_webhook_verifier.py",
         "AFS-W2-09 #1667 production consumers and their removal (AFS-W2-09-R1 ac91518e1): the net change since the "
-        "ledger window base is the Mapping import from collections.abc; the signature comparison "
-        "hmac.compare_digest(expected, signature) is the same as at the window base (the bytes variant of the "
-        "intermediate commit was reverted), so verification semantics are unchanged",
+        "ledger window base is the Mapping import from collections.abc and, since ECS-S5-42-P1 #1861, the comparison "
+        "of hmac.compare_digest over both values encoded with surrogatepass, so a non-ASCII signature header is "
+        "refused as an invalid signature instead of raising TypeError; a valid signature is verified as before; "
+        "the encoding and the comparison are pinned by the test (ECS-S5-42-P15: both mutations turn it red)",
         "tests/unit/applications/test_business_outcome_webhook.py",
     ),
     # --- ECS-X-PRODV-R1 (#1739): worker claim slot ---
@@ -267,7 +273,11 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _H_1792,
         "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
         "AHS-XP-01 #1792: new ADAS adapter that only maps the ADAS request and outcome onto the Execution-owned "
-        "CanonicalRootExecutionPort; no execution logic lives in it",
+        "CanonicalRootExecutionPort; no execution logic lives in it; the run identity and configuration binding "
+        "(a broken binding is not a success), the refused admission mapping and the applied configuration "
+        "attestation are pinned by the unit test (ECS-S5-42-P15 mutations turn it red); the refusal path is also "
+        "pinned by the integration test",
+        f"{AD}/test_canonical_execution_adapter.py; "
         "tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py",
     ),
     (
@@ -275,23 +285,28 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
         "AHS-XP-01 #1792: the search accepts production_execution next to the experiment bridge and resolves the "
         "bridge through resolve_experiment_bridge; an explicit bridge behaves as before; this is the only change "
-        "of the file since the ledger window base",
-        "tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py",
+        "of the file since the ledger window base; the controller refuses no execution path and both paths, and "
+        "builds the production bridge only from production_execution (ECS-S5-42-P15 mutations turn the unit "
+        "test red)",
+        f"{AD}/test_w2_search.py",
     ),
     (
         _H_1792,
         "intergrax/runtime/execution/deadline_authority/projection.py",
         "AHS-XP-01 #1792: new narrow_child_deadline_for_budget reads the requested wall-time limit of a RunBudget "
         "and delegates to narrow_child_deadline_at_utc, so the field read lives in the deadline authority; the "
-        "narrowing arithmetic is unchanged",
-        "tests/unit/runtime/task/test_root_execution_port.py",
+        "narrowing arithmetic is unchanged; the parent bound, the budget bound, the boundary and the no-deadline "
+        "case are pinned by the unit test (ECS-S5-42-P15: min to max and a dropped wall-time argument turn it red)",
+        DL,
     ),
     (
         _H_1792,
         "intergrax/runtime/execution/child.py",
         "AHS-XP-01 #1792: the child deadline is narrowed through narrow_child_deadline_for_budget (same value as "
-        "before); the rest is import order and ruff line wrapping; no change of admission, budget or lineage",
-        "tests/unit/runtime/task/test_root_execution_port.py",
+        "before); the rest is import order and ruff line wrapping; no change of admission, budget or lineage; the "
+        "narrowing value is witnessed through the projection unit test (child delegates to it), the rest of the "
+        "row has no behaviour of its own",
+        DL,
     ),
     (
         _H_1789,
@@ -332,7 +347,9 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/memory/trusted_experience_service.py",
         "AHS-XP-03 #1793: new reference implementation of the port; deny by default (only granted publishers "
         "publish, a refusal stores nothing), retrieval bounded to tenant and workspace with trust, freshness and "
-        "retention, legal hold suspends use and blocks deletion",
+        "retention, legal hold suspends use and blocks deletion; Memory's own clock (not the consumer reference "
+        "time) also expires a record, pinned by the ECS-S5-42-P15 test; the grant check and the scope check turn "
+        "the test red when removed",
         "tests/unit/memory/test_trusted_experience_port.py",
     ),
     (
@@ -347,21 +364,25 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
         "AHS-XP-03 #1793: new ADAS production path to the Memory port; ADAS keeps references only, the archive "
         "re-corroborates every retrieved reference, a refused publication raises and a refused or failing "
-        "retrieval yields an empty truncated recall (fail closed)",
+        "retrieval yields an empty truncated recall (fail closed); the LAB-only flag, the failing recall, the tenant "
+        "guard and the confidence range are pinned by the test (ECS-S5-42-P15: each mutation turns it red)",
         "tests/unit/runtime/adaptive/agent_design_search/test_experience_port_integration.py",
     ),
     (
         _H_1793,
         "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
         "AHS-XP-03 #1793: the strategies take an ExperienceRecaller protocol (recall only) instead of the concrete "
-        "AdasExperienceMemory so the port-backed default and the LAB adapter both fit; recall behavior unchanged",
+        "AdasExperienceMemory so the port-backed default and the LAB adapter both fit; recall behavior unchanged; "
+        "typing Protocol and annotations only, no behavior change, so there is no behaviour to witness; the cited "
+        "test is the integration smoke of the strategies over the adapter, not a witness of this row",
         "tests/unit/runtime/adaptive/agent_design_search/test_experience_port_integration.py",
     ),
     (
         _H_1793,
         "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
         "AHS-XP-03 #1793: documentation only; the store is marked a LAB-only reference index and the Memory-owned "
-        "port is named as the trusted store; no code change",
+        "port is named as the trusted store; no code change, no behaviour to witness; the cited test is the "
+        "integration smoke only",
         "tests/unit/runtime/adaptive/agent_design_search/test_experience_port_integration.py",
     ),
     # --- AHS-XP-04 (#1794): promotion authority ---
@@ -371,7 +392,8 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AHS-XP-04 #1794: new scope-bound PromotionDecision issued by AHI-owned code and re-verified at mutation; "
         "passed_all_gates is cross-checked against the gate results, a package changed after the decision is "
         "refused by digest, and a required human decision that is not recorded (or has no approval store) fails "
-        "closed",
+        "closed; the digest refusal is pinned by the ECS-S5-42-P15 tests (the verifier refuses a changed package, and "
+        "a changed package registered as issued still promotes nothing), which turn red without the digest check",
         "tests/unit/runtime/adaptive/test_promotion_authority_decision.py",
     ),
     (
@@ -380,7 +402,7 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AHS-XP-04 #1794: new decide_promotion port; apply takes the decision (issuing it when absent), verifies it "
         "against the package, tenant, task class, artifact type and version, requires the expected active "
         "version, and uses gates_actually_passed instead of the package flag; every added check refuses, none "
-        "relaxes an existing one",
+        "relaxes an existing one; removing the decision verification in apply turns the test red",
         "tests/unit/runtime/adaptive/test_promotion_authority_decision.py",
     ),
     # --- AHS-XP-05 (#1790): stage-aware evidence ---
@@ -480,8 +502,10 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AFS-W2-03-P13 #1809 (EDER-D-0135): resolve_security_audit_trail_wiring takes the host tenant_id and writes "
         "its two bootstrap entries under it (falling back to env.profile_id), so the per-tenant hash chain "
         "continues across restarts under the host tenant; the docstring states that regions are in-process "
-        "bookkeeping over one evidence trail and not multi-region durability; the wiring itself is unchanged",
-        "tests/unit/applications/test_harness_task_control_wiring.py",
+        "bookkeeping over one evidence trail and not multi-region durability; the wiring itself is unchanged; the "
+        "host tenant, the profile fallback for a missing or blank tenant and the chain across a restart are pinned "
+        "by the test (ECS-S5-42-P15 mutations turn it red)",
+        "tests/unit/applications/test_security_audit_trail_wiring_host_tenant.py",
     ),
     (
         _H_1809,
@@ -523,8 +547,9 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/nexus/context/context_manager.py",
         "ECS-X-PRODV-R5 #1811: the context manager declares production_mode as true only with both a context engine "
         "and an LLM adapter (the canonical assembly path); without them it assembles the lab way and declares "
-        "non-production; assembly itself is unchanged",
-        "tests/unit/runtime/nexus/test_ecs_x_prodv_r5_executor_posture_coverage.py",
+        "non-production; assembly itself is unchanged; the cited R5 coverage test stays green when the declaration "
+        "is mutated, so the declared posture is pinned by the context manager test (ECS-S5-42-P15)",
+        "tests/unit/runtime/nexus/context/test_context_manager_v2.py",
     ),
     # --- AFS-W2-08-P42 (#1812): pre-existing reds fixed at their causes ---
     (
