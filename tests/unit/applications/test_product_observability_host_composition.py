@@ -293,6 +293,8 @@ def test_durable_problem_persistence_survives_adapter_restart(
     document_store: InMemoryDocumentStore,
     _stub_host_llm: None,
 ) -> None:
+    (tmp_path / "first").mkdir()
+    (tmp_path / "second").mkdir()
     with strict_diag_final_product_host(
         monkeypatch=monkeypatch,
         tmp_path=tmp_path / "first",
