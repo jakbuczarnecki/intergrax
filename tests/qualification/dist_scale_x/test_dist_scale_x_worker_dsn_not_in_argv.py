@@ -15,7 +15,7 @@ import pytest
 from tests.qualification.dist_scale_x import (
     test_dist_scale_x_p2_l3_l4_qualification as p2_l3,
 )
-from tests.qualification.dist_scale_x import wl_02_hot_tenant_p3, wl_05_persistence_heavy
+from tests.qualification.dist_scale_x import wl_02_hot_tenant_p3, wl_05_persistence_heavy, wl_07_soak_mixed_load
 from tests.qualification.dist_scale_x._worker_dsn import WORKER_DSN_ENV, worker_env
 
 _DIR = Path(__file__).resolve().parent
@@ -73,6 +73,31 @@ def test_p4_worker_spawns_carry_dsn_in_env_only(fake_popen, tmp_path: Path) -> N
         phase_file=tmp_path / "phase",
     )
     _assert_clean(fake_popen)
+
+
+def test_wl07_worker_launch_carries_the_dsn_in_the_environment_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv(WORKER_DSN_ENV, "")
+    specs = wl_07_soak_mixed_load.worker_launch_specs(
+        dsn=_DSN,
+        queue_schema="dummy_schema",
+        effect_db=tmp_path / "effects.db",
+        duration=60.0,
+        env={"BASE": "1"},
+    )
+    assert len(specs) == 2 * wl_07_soak_mixed_load.WL7_WORKERS
+    queue_workers = [(argv, env) for argv, env in specs if "--effect-db" in argv]
+    assert len(queue_workers) == wl_07_soak_mixed_load.WL7_WORKERS
+    for argv, env in queue_workers:
+        assert env[WORKER_DSN_ENV] == _DSN
+    for argv, env in specs:
+        assert "--dsn" not in argv
+        assert all(_DSN not in arg and _PASSWORD not in arg and "dummy_user" not in arg for arg in argv)
+        assert all(_PASSWORD not in value for key, value in env.items() if key != WORKER_DSN_ENV)
+    celery_envs = [env for argv, env in specs if argv[0] == "celery"]
+    assert celery_envs
+    assert all(WORKER_DSN_ENV not in env or env[WORKER_DSN_ENV] != _DSN for env in celery_envs)
 
 
 def test_worker_env_does_not_mutate_the_base_mapping() -> None:
