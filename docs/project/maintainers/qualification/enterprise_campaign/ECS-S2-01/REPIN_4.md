@@ -24,9 +24,9 @@ not wording.
 Product PRs of the window and their paths (from `git diff` per merge): #1730 `spine_payload_codec.py`; #1737 two
 enterprise-audit impact files; #1739 `companion.py`, two LKW tests, `colocated_worker.py`; #1734 `agent_engine.py`,
 `llm_task_classifier.py`, `rules_task_classifier.py`, `task_classifier.py`, `host_orchestration_planner_classifier_wiring.py`,
-`nexus_loop.py`, `uaep_executor.py`; #1751 (R2) nine nexus paths; #1749 `deadline_scope.py`, `runtime.py`,
+, `uaep_executor.py`; #1751 (R2) nine nexus paths; #1749 `deadline_scope.py`, `runtime.py`,
 `attestation_demo/host/factory.py`; #1752 `cli/doctor.py`; #1755 ten SQLite store paths; #1764 `graph_executor.py`,
-`nexus_loop.py`, `posture_contract.py`; #1761 `orchestration.py`, `runtime.py`; #1769 and #1766
+, `posture_contract.py`; #1761 `orchestration.py`, `runtime.py`; #1769 and #1766
 `model_call_attribution.py`.
 
 New module `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp4_prod_delta.py` (head `d97743572`, wired in
@@ -190,8 +190,8 @@ Identical to `GATE_R1.md` and to `origin/development`; re-checked on the final t
   exemption sets and changed `uaep_executor.py`, `graph_executor.py`, `agent_engine.py`, `posture_contract.py` after the
   revision measured here; later PRs changed the adaptive promotion files and `tools/invoker.py`.
 - Exemption sets, measured with the gate's own functions at the merged HEAD (exact-equality asserts kept):
-  `KNOWN_PENDING_RP4_VIOLATIONS` holds ten stale heads (two application factories, `host_orchestration_planner_classifier_wiring.py`,
-  `agent_engine.py`, `graph_executor.py`, `posture_contract.py`, `tools/invoker.py`, `uaep_executor.py`); the webhook verifier and
+  `KNOWN_PENDING_RP4_VIOLATIONS` holds twelve stale heads (two application factories, `host_orchestration_planner_classifier_wiring.py`,
+  `agent_engine.py`, `graph_executor.py`, `nexus_loop.py`, `posture_contract.py`, `tools/invoker.py`, `uaep_executor.py`, and more); the webhook verifier and
   `colocated_worker.py` entries are gone (rowed here). `KNOWN_PENDING_RP4_UNROWED_PATHS` holds nine unrowed paths (the five of
   #1780/#1781 and the later adaptive, memory, execution and task paths). All of it stays pending and is closed by item ECS-X-PRODV-R5.
 - Seeded negative: dropping the four RP4 rows must bring back their four paths on top of the known unrowed set.
@@ -206,7 +206,7 @@ Identical to `GATE_R1.md` and to `origin/development`; re-checked on the final t
   7585 and the remainder fingerprint differs, so the pinned exclusion ids of the adaptive files and the counters need a
   new COMPAT-X measurement and classification of those candidates. The four classifier sources were not changed. That
   re-pin is a separate item; the COMPAT-X inventory gate is red on `development` for the same reason.
-- Runs at the merged HEAD (one run, no `-n`, `igx_bounded`): the five replay-x files, the five COMPAT-X files and the three
+- Runs (one run at the previous merged base, a re-run of the freshness file after the last merge; no `-n`, `igx_bounded`): the five replay-x files, the five COMPAT-X files and the three
   TRACE-X files: 185 passed, 12 failed, exit 1. Failed: `test_roadmap_replay_x_mechanical_exit_gates.py` (3) and
   `test_roadmap_replay_x_b6_r2_reconciliation.py` (2), because the pending unrowed and stale paths are unrowed (closed by
   ECS-X-PRODV-R5); `test_compat_x_pdc_x_p7_repin_delta.py` (6) and `test_compat_x_rp4_pin_negatives.py` (1), because of the
