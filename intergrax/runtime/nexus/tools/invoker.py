@@ -1913,6 +1913,25 @@ class RuntimeToolInvoker:
             return True
         return False
 
+    def _record_physical_failure_terminal(
+        self,
+        state: RuntimeState,
+        ext_op: ToolExternalOperationAttempt,
+        *,
+        exc: BaseException,
+        effect_boundary: _ExternalEffectBoundary | None,
+    ) -> None:
+        """Single terminal classification for a failed physical attempt (all paths)."""
+        if self._cooperative_cancellation_requested(state):
+            ext_op.request_cancel()
+            ext_op.complete_cancellation_after_termination()
+        elif not self._record_uncertain_physical_terminal(
+            ext_op,
+            exc=exc,
+            effect_boundary=effect_boundary,
+        ):
+            ext_op.mark_failed()
+
     def _submit_physical_attempt(
         self,
         request: ToolExecutionRequest[BaseModel],
@@ -1997,17 +2016,12 @@ class RuntimeToolInvoker:
                 ext_op.mark_unknown()
                 raise
             except BaseException as exc:
-                if self._cooperative_cancellation_requested(state):
-                    ext_op.request_cancel()
-                    ext_op.complete_cancellation_after_termination()
-                elif self._record_uncertain_physical_terminal(
+                self._record_physical_failure_terminal(
+                    state,
                     ext_op,
                     exc=exc,
                     effect_boundary=effect_boundary,
-                ):
-                    pass
-                else:
-                    ext_op.mark_failed()
+                )
                 raise
             else:
                 ext_op.mark_succeeded()
@@ -2084,31 +2098,24 @@ class RuntimeToolInvoker:
                 try:
                     completed = future.result()
                 except BaseException as exc:
-                    if self._record_uncertain_physical_terminal(
+                    self._record_physical_failure_terminal(
+                        state,
                         ext_op,
                         exc=exc,
                         effect_boundary=effect_boundary,
-                    ):
-                        pass
-                    else:
-                        ext_op.mark_failed()
+                    )
                     raise
                 ext_op.mark_succeeded()
                 return completed
             ext_op.mark_unknown()
             raise
         except BaseException as exc:
-            if self._cooperative_cancellation_requested(state):
-                ext_op.request_cancel()
-                ext_op.complete_cancellation_after_termination()
-            elif self._record_uncertain_physical_terminal(
+            self._record_physical_failure_terminal(
+                state,
                 ext_op,
                 exc=exc,
                 effect_boundary=effect_boundary,
-            ):
-                pass
-            else:
-                ext_op.mark_failed()
+            )
             dep_boundary.complete_attached(attempt_handle)
             raise
         else:
