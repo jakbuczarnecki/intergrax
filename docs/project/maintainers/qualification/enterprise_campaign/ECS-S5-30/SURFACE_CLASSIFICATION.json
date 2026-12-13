@@ -14,7 +14,7 @@
    "owner": "ECS-S5-31 (targeted replays and binding) for the scoping of the paths; ARCH-FREEZE AFS-W6-04 (PT-Q05) owns the ROADMAP-REPLAY-X gate",
    "classification_part": "ECS-S5-30 classifies the surface that carries B1 (ROADMAP-REPLAY-X) as FULL_REQUAL_REQUIRED and records the unscoped paths found by a static match (computed.unscoped_paths). It does not scope any path.",
    "done": "The path named in the blocker (sqlite_provider_invocation_store.py) is checked against the ledger files at the pinned base (computed.sqlite_provider_invocation_store_named; the scoping commit e62ffb538 is an ancestor of the base, computed.e62ffb538_is_ancestor_of_base). The static match lists the product paths changed after the window end that no ledger names.",
-   "not_done": "The unscoped-delta gate was not run (replays are forbidden in this item), so the static list is an approximation: it matches path strings, not the gate's rule. Scoping the listed paths belongs to ECS-S5-31 part 2.",
+   "not_done": "The unscoped-delta gate was not run (replays are forbidden in this item), so the static list is an approximation: it matches path strings, not the gate's rule. Scoping the listed paths belongs to ECS-S5-31 (goal item ECS-S5-31-RR).",
    "computed": {
     "method": "path strings in the ledger files vs `git diff --name-status -M 4cc2afcb9..BASE`; a static string match, not the gate: the gate itself was not run",
     "ledger_files": [
@@ -51,8 +51,8 @@
    "state": "CLASSIFIED_REPLAY_OPEN",
    "owner": "ECS-S5-30 classification (this file B2_PATH_CLASSIFICATION.json); replay ECS-S5-31 or ECS-S6-01 per class; evidence open_owner as in PATH_REQUALIFICATION.json",
    "classification_part": "Every path of the window 4dc76c0ea..4cc2afcb9 is classified by change kind and surface membership, machine-readable, with no UNKNOWN (B2_PATH_CLASSIFICATION.json, checked by --check). The path set equals the path set of PATH_REQUALIFICATION.json.",
-   "done": "Class per path: textual or record_text is NO_PRODUCT_DELTA; every other kind is FULL_REQUAL_REQUIRED. The 11 COVERED rows keep their evidence state and are classified like the others.",
-   "not_done": "No replay was run and no evidence was created: the OPEN paths stay OPEN. NO_PRODUCT_DELTA rows rest on AST equality after docstring removal, not on a reading of each diff. The blocker is not closed.",
+   "done": "Class per path: a textual change (AST equal after docstring removal, no rename) or a record_text change (a document that no shipped, copied or read role covers) is NO_PRODUCT_DELTA; every other kind, including any rename and a document under intergrax/ or named by tracked code or a gate, is FULL_REQUAL_REQUIRED. The 11 COVERED rows keep their evidence state and are classified like the others.",
+   "not_done": "No replay was run and no evidence was created: the OPEN paths stay OPEN. NO_PRODUCT_DELTA rows rest on AST equality after docstring removal (code) or on a static search for readers (documents), not on a reading of each diff. The blocker is not closed.",
    "computed": {
     "blocker": "B2",
     "window": {
@@ -60,22 +60,23 @@
      "new": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
      "source": "ECS-S5-36/PATH_REQUALIFICATION.json (rows) and ECS-S2-03/REPLAY_REPIN_WINDOW.json"
     },
-    "rule": "textual or record_text change: NO_PRODUCT_DELTA; added, deleted, moved, behaviour or data change: FULL_REQUAL_REQUIRED. No row is TARGETED_REPLAY: no surface has a TARGETED_REPLAY class at this base, and a path is not lowered for cost. evidence_state is carried from ECS-S5-36 PATH_REQUALIFICATION.json and does not change the class.",
+    "rule": "textual change (AST equal after docstring removal, no rename) or record_text change (a document that no shipped, copied or read role covers, see document_readers): NO_PRODUCT_DELTA; added, deleted, moved (any rename, byte-equal or reformatted), behaviour, data or document_read (a document under intergrax/ or named by tracked code or a gate) change: FULL_REQUAL_REQUIRED. No row is TARGETED_REPLAY: no surface has a TARGETED_REPLAY class at this base, and a path is not lowered for cost. evidence_state is carried from ECS-S5-36 PATH_REQUALIFICATION.json and does not change the class.",
     "state": "CLASSIFIED; replay and evidence still OPEN (this file does not close B2)",
     "path_count": 962,
     "matches_path_requalification_paths": true,
     "totals_by_class": {
-     "FULL_REQUAL_REQUIRED": 932,
-     "NO_PRODUCT_DELTA": 30
+     "FULL_REQUAL_REQUIRED": 950,
+     "NO_PRODUCT_DELTA": 12
     },
     "totals_by_change_kind": {
      "added": 120,
      "behaviour": 788,
      "data": 22,
      "deleted": 1,
-     "moved": 1,
-     "record_text": 20,
-     "textual": 10
+     "document_read": 15,
+     "moved": 4,
+     "record_text": 4,
+     "textual": 8
     },
     "totals_by_evidence_state": {
      "COVERED": 11,
@@ -83,10 +84,10 @@
     },
     "totals_by_class_and_state": {
      "FULL_REQUAL_REQUIRED|COVERED": 11,
-     "FULL_REQUAL_REQUIRED|OPEN": 921,
-     "NO_PRODUCT_DELTA|OPEN": 30
+     "FULL_REQUAL_REQUIRED|OPEN": 939,
+     "NO_PRODUCT_DELTA|OPEN": 12
     },
-    "without_surface": 22
+    "without_surface": 21
    }
   },
   "B6": {
@@ -98,6 +99,52 @@
    "not_done": "The register was not populated and the counter was not changed. Candidate register rows are the B1 unscoped paths (B1 computed.unscoped_paths) and the OPEN FULL_REQUAL_REQUIRED paths of B2_PATH_CLASSIFICATION.json; they are a proposal for the gate owner, not register rows."
   }
  },
+ "unbound_changes": [
+  {
+   "path": ".github/PULL_REQUEST_TEMPLATE.md",
+   "reason": "Template text for pull requests; no surface gate, path set or workflow reads it. Class-neutral."
+  },
+  {
+   "path": ".github/repo-management/repository-metadata.json",
+   "reason": "Repository metadata that sync-repository-metadata.yml applies to GitHub; it is not an input of any surface gate."
+  },
+  {
+   "path": ".github/workflows/arch-freeze-manifest-drift.yml",
+   "reason": "Runs check_arch_freeze_manifest_drift.py; an ARCH-FREEZE manifest gate, not a gate of any of the 18 surfaces."
+  },
+  {
+   "path": ".github/workflows/boundary-gates.yml",
+   "reason": "Runs the PT-G01 tier-boundary and registry-bypass gates (AFS-W3G-09); no surface gate file or path set names it."
+  },
+  {
+   "path": ".github/workflows/file-exchange.yml",
+   "reason": "Runs the file-exchange contract check (scripts/governance); a governance workflow outside the 18 surfaces."
+  },
+  {
+   "path": ".github/workflows/harness-release.yml",
+   "reason": "Runs the harness release and security promote gates; a release workflow, no surface gate names it."
+  },
+  {
+   "path": ".github/workflows/held-path-freeze.yml",
+   "reason": "Runs verify_held_path_freeze; a freeze gate of the held paths, not a surface gate."
+  },
+  {
+   "path": ".github/workflows/llm-adapters-guard.yml",
+   "reason": "Runs the llm_adapters conformance tests; no surface gate or path set contains those tests."
+  },
+  {
+   "path": ".github/workflows/llm-network-smoke.yml",
+   "reason": "Runs one network smoke test of llm_adapters; no surface gate or path set contains it."
+  },
+  {
+   "path": ".github/workflows/rag-guard.yml",
+   "reason": "Runs the rag unit tests and the rag maturity-label check; no surface gate or path set contains them."
+  },
+  {
+   "path": ".github/workflows/sync-repository-metadata.yml",
+   "reason": "Applies repository metadata to GitHub (GitHub settings, Operator-tier); no surface gate reads it."
+  }
+ ],
  "rows": [
   {
    "surface": "TOOL-LIFE-X",
@@ -287,6 +334,80 @@
      "M behaviour intergrax/applications/_shared/mcp_host_execution_transport_cancel.py",
      "A added intergrax/applications/_shared/mcp_invocation_id.py",
      "A added intergrax/applications/_shared/mcp_server_engine.py"
+    ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/agents/harness_reference_agent.py",
+     "M behaviour intergrax/applications/_shared/agent_runtime_governance_wiring.py",
+     "M behaviour intergrax/applications/_shared/application_composition_context.py",
+     "M behaviour intergrax/applications/_shared/decision_wiring.py",
+     "M behaviour intergrax/applications/_shared/environment_wiring.py",
+     "M behaviour intergrax/applications/_shared/evaluation_assembly_resolver.py",
+     "M behaviour intergrax/applications/_shared/evaluation_wiring.py",
+     "M behaviour intergrax/applications/_shared/harness_host_composition.py",
+     "M behaviour intergrax/applications/_shared/harness_host_task_execution_wiring.py",
+     "M behaviour intergrax/applications/_shared/harness_meaningful_side_effect_authorization_wiring.py",
+     "M behaviour intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
+     "M behaviour intergrax/applications/_shared/mcp_harness_principal.py",
+     "M behaviour intergrax/applications/_shared/mcp_host_execution_transport_cancel.py",
+     "A added intergrax/applications/_shared/mcp_invocation_id.py",
+     "A added intergrax/applications/_shared/mcp_server_engine.py",
+     "M behaviour intergrax/applications/_shared/mcp_transport_detachment_supervision_coupling.py",
+     "A added intergrax/applications/_shared/mcp_wire_errors.py",
+     "M behaviour intergrax/applications/_shared/observability_wiring.py",
+     "M behaviour intergrax/applications/_shared/reliability_wiring.py",
+     "M behaviour intergrax/applications/_shared/roster_agent_contract_authority.py",
+     "M behaviour intergrax/applications/_shared/runtime_event_delivery_wiring.py",
+     "M behaviour intergrax/applications/_shared/security_assembly_resolver.py",
+     "A added intergrax/applications/_shared/startup_resource_release.py",
+     "M behaviour intergrax/applications/_shared/strict_production_host_task_execution_wiring.py",
+     "M behaviour intergrax/applications/_shared/task_memory_wiring.py",
+     "M behaviour intergrax/applications/_shared/workspace_cleanup_wiring.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/root.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/sub_profiles.py",
+     "M behaviour intergrax/contracts/agent_contract_meta.py",
+     "M behaviour intergrax/contracts/agent_lifecycle_state.py",
+     "M behaviour intergrax/contracts/agent_run.py",
+     "A added intergrax/contracts/background_egress_guard.py",
+     "M behaviour intergrax/contracts/decision_requirement_policy.py",
+     "A added intergrax/contracts/executed_step_collector.py",
+     "A added intergrax/contracts/mcp_server_definition.py",
+     "M behaviour intergrax/contracts/provider_invocation_store.py",
+     "A added intergrax/contracts/runtime_error_code.py",
+     "M behaviour intergrax/core/catalog_bootstrap.py",
+     "M behaviour intergrax/core/plugin_env.py",
+     "M behaviour intergrax/core/plugins/admission.py",
+     "M behaviour intergrax/core/plugins/discovery.py",
+     "M behaviour intergrax/distributed/contracts/kv_store.py",
+     "R behaviour intergrax/http_auth/harness_principal.py",
+     "M behaviour intergrax/integrations/contracts/base.py",
+     "M textual intergrax/integrations/providers/http_client/allowlist/redirect_policy.py",
+     "M behaviour intergrax/integrations/registry/catalog.py",
+     "M behaviour intergrax/llm_adapters/llm_provider_registry.py",
+     "M behaviour intergrax/runtime/events/event_catalog.py",
+     "M textual intergrax/runtime/events/payloads/canonical.py",
+     "A added intergrax/runtime/execution/decision_finalization_composition.py",
+     "M behaviour intergrax/runtime/execution/environment_host_task_execution.py",
+     "M behaviour intergrax/runtime/execution/environment_orchestration_materialization.py",
+     "M behaviour intergrax/runtime/execution/harness_host_internal_composition.py",
+     "M behaviour intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+     "M behaviour intergrax/runtime/governance/orchestration_governance_evidence_composition.py",
+     "A added intergrax/runtime/governance/post_run_governance_binding.py",
+     "M behaviour intergrax/runtime/nexus/agent_router.py",
+     "M behaviour intergrax/runtime/nexus/engine/runtime_state.py",
+     "M behaviour intergrax/runtime/nexus/tools/runtime_tool_invoker_composition.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_invocation_inner_governance.py",
+     "M behaviour intergrax/runtime/nexus/tracing/tools/tool_invocation.py",
+     "M behaviour intergrax/runtime/nexus/tracing/trace_models.py",
+     "M behaviour intergrax/runtime/registry/agent_routing_policy.py",
+     "M behaviour intergrax/runtime/task/task_trace.py",
+     "M behaviour intergrax/skills/execution_binding.py",
+     "M behaviour intergrax/skills/registry/factory.py",
+     "M behaviour intergrax/skills/registry/runtime.py",
+     "M behaviour intergrax/skills/resolver.py",
+     "M behaviour intergrax/skills/skill_execution_pinning_wiring.py",
+     "M behaviour intergrax/tools/registry/factory.py",
+     "A added intergrax/utils/cooperative_cancellation.py",
+     "A added intergrax/utils/egress_http_clients.py"
     ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
@@ -997,6 +1118,103 @@
      "M behaviour intergrax/applications/_shared/production_process_composition.py",
      "M behaviour intergrax/applications/_shared/profile_resolution/diff_engine.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/agent_distribution/runtime_revision.py",
+     "M behaviour intergrax/agents/uaep_protocol.py",
+     "M behaviour intergrax/applications/_shared/agent_resolution.py",
+     "M behaviour intergrax/applications/_shared/context_wiring.py",
+     "M behaviour intergrax/applications/_shared/environment_conformance.py",
+     "A added intergrax/applications/_shared/import_allowlist.py",
+     "A added intergrax/applications/_shared/import_policy.py",
+     "M behaviour intergrax/applications/_shared/integration_tool_wiring.py",
+     "M behaviour intergrax/applications/_shared/integration_wiring.py",
+     "M behaviour intergrax/applications/_shared/llm_resolver.py",
+     "M behaviour intergrax/applications/_shared/memory_vector_wiring.py",
+     "M behaviour intergrax/applications/_shared/memory_wiring.py",
+     "M behaviour intergrax/applications/_shared/package_wiring.py",
+     "M behaviour intergrax/applications/_shared/production_process_composition.py",
+     "M behaviour intergrax/applications/_shared/profile_resolution/diff_engine.py",
+     "M behaviour intergrax/applications/_shared/rag_runtime_bridge.py",
+     "M behaviour intergrax/applications/_shared/reliability_wiring.py",
+     "M behaviour intergrax/applications/_shared/runtime_event_delivery_wiring.py",
+     "M behaviour intergrax/applications/_shared/runtime_inspection/merge.py",
+     "M behaviour intergrax/applications/_shared/runtime_inspection/redaction.py",
+     "M behaviour intergrax/applications/_shared/sandbox_wiring.py",
+     "M behaviour intergrax/applications/_shared/security_assembly_resolver.py",
+     "M behaviour intergrax/applications/_shared/skill_bridge_wiring.py",
+     "M behaviour intergrax/applications/_shared/tool_wiring.py",
+     "A added intergrax/applications/_shared/wiring_posture.py",
+     "M behaviour intergrax/applications/contracts/agent_ref.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/root.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/sub_profiles.py",
+     "M behaviour intergrax/context/contracts.py",
+     "M behaviour intergrax/context/formatter.py",
+     "M behaviour intergrax/context/planner.py",
+     "A added intergrax/context/policy/egress.py",
+     "M behaviour intergrax/context/provider_lifecycle.py",
+     "M behaviour intergrax/context/session_history.py",
+     "A added intergrax/contracts/agent_binding_errors.py",
+     "M behaviour intergrax/contracts/agent_lifecycle_state.py",
+     "M behaviour intergrax/contracts/agent_run.py",
+     "M behaviour intergrax/contracts/delegated_invocation_correlation.py",
+     "M behaviour intergrax/contracts/runtime_event_type.py",
+     "M behaviour intergrax/core/plugin_env.py",
+     "M behaviour intergrax/core/plugins/admission.py",
+     "M behaviour intergrax/core/plugins/discovery.py",
+     "A added intergrax/core/plugins/installed_digest.py",
+     "A added intergrax/core/security/security_configuration.py",
+     "M behaviour intergrax/globals/settings.py",
+     "M behaviour intergrax/integrations/contracts/base.py",
+     "M behaviour intergrax/integrations/contracts/browser_automation.py",
+     "M behaviour intergrax/integrations/contracts/configured_relational_store_execution.py",
+     "M behaviour intergrax/integrations/contracts/http_client.py",
+     "M behaviour intergrax/integrations/contracts/integration_profile.py",
+     "M behaviour intergrax/integrations/contracts/shipped_manifests.py",
+     "M behaviour intergrax/integrations/registry/catalog.py",
+     "M behaviour intergrax/integrations/relational_store_execution_adapter.py",
+     "A added intergrax/llm_adapters/contracts/capabilities.py",
+     "M behaviour intergrax/prompts/registry/pin_config.py",
+     "M behaviour intergrax/rag/embedding/bootstrap/default_embedding_engine.py",
+     "M behaviour intergrax/rag/embedding/registry/provider_authority.py",
+     "M behaviour intergrax/runtime/events/context_skill_recording.py",
+     "M behaviour intergrax/runtime/execution/agent_runtime_context.py",
+     "M behaviour intergrax/runtime/execution/host_runtime_config.py",
+     "A added intergrax/runtime/nexus/artifacts/spill.py",
+     "M behaviour intergrax/runtime/nexus/budget/budget_ticks.py",
+     "M textual intergrax/runtime/nexus/context/assembly_runtime_deps.py",
+     "M behaviour intergrax/runtime/nexus/context/compile_service.py",
+     "M behaviour intergrax/runtime/nexus/context/context_compiler.py",
+     "M behaviour intergrax/runtime/nexus/context/context_compiler_models.py",
+     "M behaviour intergrax/runtime/nexus/context/context_preflight.py",
+     "M behaviour intergrax/runtime/nexus/context/model_capability.py",
+     "M behaviour intergrax/runtime/nexus/context/provider_handles.py",
+     "M behaviour intergrax/runtime/nexus/context/ucl_orchestration.py",
+     "M behaviour intergrax/runtime/nexus/engine/runtime_state.py",
+     "M behaviour intergrax/runtime/nexus/tools/catalog_context.py",
+     "M behaviour intergrax/runtime/nexus/tools/catalog_dispatch.py",
+     "M behaviour intergrax/runtime/nexus/tools/declarative_policy_hitl_bridge.py",
+     "M behaviour intergrax/runtime/nexus/tools/hierarchical_tool_selector.py",
+     "M behaviour intergrax/runtime/nexus/tools/investigation_proof.py",
+     "M behaviour intergrax/runtime/nexus/tools/invoker.py",
+     "M behaviour intergrax/runtime/nexus/tools/mse_governed_continuation_hitl_bridge.py",
+     "M behaviour intergrax/runtime/nexus/tools/native_tool_plan_alignment.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_catalog_embedder.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_gateway.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_invocation_pattern.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_loop.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_planner_input.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_planner_protocol.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_runtime.py",
+     "M behaviour intergrax/runtime/nexus/tracing/rag/rag_summary.py",
+     "M behaviour intergrax/runtime/nexus/tracing/tools/tool_selection.py",
+     "M behaviour intergrax/runtime/nexus/tracing/tools/tools_summary.py",
+     "M behaviour intergrax/runtime/nexus/tracing/trace_models.py",
+     "M behaviour intergrax/runtime/nexus/tracing/websearch/websearch_summary.py",
+     "M behaviour intergrax/runtime/registry/agent_routing_policy.py",
+     "M behaviour intergrax/runtime/sandbox/hosted_session.py",
+     "M behaviour intergrax/runtime/security/defense_plugin_loader.py",
+     "A added intergrax/tools/contracts/tool_availability.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -1353,6 +1571,47 @@
      "M behaviour intergrax/integrations/registry/catalog.py",
      "A added intergrax/queueing/providers/document_store/task_row_lease.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/applications/_shared/agent_runtime_governance_wiring.py",
+     "M behaviour intergrax/applications/_shared/evaluation_wiring.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/root.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/sub_profiles.py",
+     "M behaviour intergrax/contracts/agent_run.py",
+     "A added intergrax/contracts/background_egress_guard.py",
+     "A added intergrax/contracts/executed_step_collector.py",
+     "M behaviour intergrax/core/catalog_bootstrap.py",
+     "M behaviour intergrax/core/plugin_env.py",
+     "M behaviour intergrax/core/plugins/admission.py",
+     "M behaviour intergrax/core/plugins/discovery.py",
+     "M behaviour intergrax/integrations/contracts/base.py",
+     "M behaviour intergrax/integrations/providers/relational_store/postgresql/session.py",
+     "M behaviour intergrax/integrations/registry/catalog.py",
+     "A added intergrax/queueing/providers/document_store/task_row_lease.py",
+     "M behaviour intergrax/runtime/cancellation/coordinator.py",
+     "M textual intergrax/runtime/events/payloads/canonical.py",
+     "A added intergrax/runtime/events/queue_lifecycle.py",
+     "M behaviour intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+     "A added intergrax/runtime/governance/post_run_governance_binding.py",
+     "M behaviour intergrax/runtime/long_running/notification.py",
+     "M behaviour intergrax/runtime/long_running/runtime_checkpoint.py",
+     "M behaviour intergrax/runtime/long_running/scheduled_resume.py",
+     "M behaviour intergrax/runtime/long_running/scheduled_resume_metadata.py",
+     "A added intergrax/runtime/long_running/uncertain_reconciler.py",
+     "A added intergrax/runtime/long_running/uncertain_store_support.py",
+     "M behaviour intergrax/runtime/nexus/agent_router.py",
+     "M behaviour intergrax/runtime/nexus/engine/runtime_state.py",
+     "M behaviour intergrax/runtime/nexus/errors/error_codes.py",
+     "M behaviour intergrax/runtime/nexus/tools/runtime_tool_invoker_composition.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_invocation_inner_governance.py",
+     "M textual intergrax/runtime/nexus/tools/tool_operation_termination.py",
+     "M behaviour intergrax/runtime/nexus/tracing/tools/tool_invocation.py",
+     "M behaviour intergrax/runtime/nexus/tracing/trace_models.py",
+     "M behaviour intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+     "M behaviour intergrax/runtime/task/task_trace.py",
+     "M behaviour intergrax/runtime/tools/tool_operation_recovery.py",
+     "M behaviour intergrax/skills/execution_binding.py",
+     "M behaviour intergrax/tools/registry/factory.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -1597,8 +1856,9 @@
       "added": 224,
       "behaviour": 707,
       "deleted": 3,
-      "record_text": 1,
-      "textual": 12
+      "document_read": 1,
+      "moved": 2,
+      "textual": 10
      },
      "commit_count": 601,
      "gate_files_changed": 15,
@@ -1671,6 +1931,15 @@
      "A added intergrax/rag/bootstrap/laboratory_selector_opt_in.py",
      "M behaviour intergrax/rag/embedding/bootstrap/default_embedding_engine.py"
     ],
+    "changed_beyond_set": [
+     "A added intergrax/eval/evaluators.py",
+     "M behaviour intergrax/llm/messages.py",
+     "M behaviour intergrax/llm_adapters/tracking/prometheus_push.py",
+     "A added intergrax/queueing/providers/document_store/task_row_lease.py",
+     "M behaviour intergrax/queueing/worker/registry.py",
+     "A added intergrax/rag/bootstrap/laboratory_selector_opt_in.py",
+     "M behaviour intergrax/rag/embedding/bootstrap/default_embedding_engine.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -1680,8 +1949,9 @@
      "added": 224,
      "behaviour": 707,
      "deleted": 3,
-     "record_text": 1,
-     "textual": 12
+     "document_read": 1,
+     "moved": 2,
+     "textual": 10
     },
     "changed_paths": [
      "M behaviour agents/external_contractor_adapter/contract.py",
@@ -1697,7 +1967,7 @@
      "A added applications/governed_contractor_application/host/cli_commands.py",
      "M behaviour applications/governed_contractor_application/host/offline_demo.py",
      "M behaviour applications/local_workspace_application/serving/workspace_routes.py",
-     "R textual intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
+     "R moved intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
      "M behaviour intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/adaptive_wiring.py",
@@ -2029,7 +2299,7 @@
      "M behaviour intergrax/integrations/providers/embedding_provider/openai/register.py",
      "M behaviour intergrax/integrations/providers/governance_approval/client.py",
      "M behaviour intergrax/integrations/providers/graph_store/memgraph/bundle.py",
-     "M record_text intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+     "M document_read intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
      "M behaviour intergrax/integrations/providers/graph_store/neo4j/bundle.py",
      "A added intergrax/integrations/providers/http_client/allowlist/bounded_read.py",
      "M behaviour intergrax/integrations/providers/http_client/allowlist/client.py",
@@ -2594,7 +2864,7 @@
      "M behaviour intergrax/runtime/vendor_knowledge/sync_task.py",
      "M behaviour intergrax/runtime/vendor_knowledge/sync_worker.py",
      "M behaviour intergrax/runtime/wiring/llm_resolver.py",
-     "R textual intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
+     "R moved intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
      "R behaviour intergrax/applications/_shared/docker_templates.py -> intergrax/scaffold/docker_templates.py",
      "A added intergrax/tools/contracts/tool_availability.py",
      "M behaviour intergrax/tools/execution_models.py",
@@ -2652,7 +2922,7 @@
       "behaviour": 1
      },
      "intergrax": {
-      "textual": 1
+      "moved": 1
      },
      "intergrax/applications/_shared": {
       "added": 64,
@@ -2806,7 +3076,7 @@
      },
      "intergrax/integrations/providers/graph_store": {
       "behaviour": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/integrations/providers/http_client": {
       "added": 2,
@@ -3140,7 +3410,7 @@
      },
      "intergrax/scaffold": {
       "behaviour": 1,
-      "textual": 1
+      "moved": 1
      },
      "intergrax/tools": {
       "added": 1,
@@ -3473,7 +3743,7 @@
       "added": 109,
       "behaviour": 528,
       "deleted": 3,
-      "record_text": 1,
+      "document_read": 1,
       "textual": 9
      },
      "commit_count": 371,
@@ -3550,6 +3820,22 @@
      "M behaviour intergrax/llm_adapters/registry/catalog_capabilities.py",
      "M behaviour intergrax/llm_adapters/registry/failover_adapter.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/applications/_shared/async_task_dispatch.py",
+     "M behaviour intergrax/applications/_shared/async_task_index_protocol.py",
+     "M behaviour intergrax/applications/_shared/task_control.py",
+     "A added intergrax/applications/_shared/wiring_posture.py",
+     "M behaviour intergrax/contracts/tools/marketplace_qualified_capability.py",
+     "M behaviour intergrax/core/plugins/admission.py",
+     "M behaviour intergrax/core/plugins/discovery.py",
+     "R behaviour intergrax/http_auth/harness_auth.py",
+     "R behaviour intergrax/http_auth/harness_principal.py",
+     "M behaviour intergrax/llm_adapters/base/base_llm_adapter.py",
+     "A added intergrax/llm_adapters/contracts/capabilities.py",
+     "A added intergrax/llm_adapters/contracts/image_captioning.py",
+     "M behaviour intergrax/llm_adapters/registry/catalog_capabilities.py",
+     "M behaviour intergrax/llm_adapters/registry/failover_adapter.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -3559,7 +3845,7 @@
      "added": 109,
      "behaviour": 528,
      "deleted": 3,
-     "record_text": 1,
+     "document_read": 1,
      "textual": 9
     },
     "changed_paths": [
@@ -3625,7 +3911,7 @@
      "M behaviour intergrax/integrations/providers/embedding_provider/openai/register.py",
      "M behaviour intergrax/integrations/providers/governance_approval/client.py",
      "M behaviour intergrax/integrations/providers/graph_store/memgraph/bundle.py",
-     "M record_text intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+     "M document_read intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
      "M behaviour intergrax/integrations/providers/graph_store/neo4j/bundle.py",
      "A added intergrax/integrations/providers/http_client/allowlist/bounded_read.py",
      "M behaviour intergrax/integrations/providers/http_client/allowlist/client.py",
@@ -4297,7 +4583,7 @@
      },
      "intergrax/integrations/providers/graph_store": {
       "behaviour": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/integrations/providers/http_client": {
       "added": 2,
@@ -4895,14 +5181,14 @@
      "qualified_revision_type": "commit",
      "ancestor_of_base": true,
      "gate_files": 12,
-     "path_set_files": 25,
+     "path_set_files": 117,
      "path_set_dirs": [],
      "changed_by_kind": {
-      "added": 3,
-      "behaviour": 7,
+      "added": 18,
+      "behaviour": 15,
       "data": 1
      },
-     "commit_count": 74,
+     "commit_count": 89,
      "gate_files_changed": 0,
      "record_naming_revision": "docs/project/maintainers/qualification/GOV_X2_GOVERNANCE_EXECUTION_E2E_CERTIFICATION.md"
     }
@@ -4920,45 +5206,164 @@
      "intergrax/contracts/execution_continuation.py",
      "intergrax/contracts/execution_identity.py",
      "intergrax/contracts/execution_intake.py",
+     "intergrax/contracts/governance/__init__.py",
+     "intergrax/contracts/governance/history_continuity.py",
      "intergrax/contracts/root_execution_launch.py",
      "intergrax/contracts/root_execution_operation.py",
      "intergrax/contracts/runtime_execution_admission.py",
      "intergrax/contracts/runtime_execution_policy_admission.py",
      "intergrax/contracts/runtime_policy.py",
+     "intergrax/runtime/governance/__init__.py",
+     "intergrax/runtime/governance/active_execution_authority.py",
+     "intergrax/runtime/governance/active_execution_governance_identity.py",
+     "intergrax/runtime/governance/active_governed_execution_task.py",
+     "intergrax/runtime/governance/canonical_inner_execution_guard.py",
+     "intergrax/runtime/governance/continuity_providers/__init__.py",
+     "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
+     "intergrax/runtime/governance/continuity_providers/credentials.py",
+     "intergrax/runtime/governance/continuity_providers/errors.py",
+     "intergrax/runtime/governance/continuity_providers/primary_register.py",
+     "intergrax/runtime/governance/continuity_providers/spanner_sdk.py",
+     "intergrax/runtime/governance/continuity_providers/targets.py",
+     "intergrax/runtime/governance/continuity_providers/witness_log.py",
+     "intergrax/runtime/governance/contracts/__init__.py",
+     "intergrax/runtime/governance/contracts/metrics_record_dto.py",
+     "intergrax/runtime/governance/contracts/metrics_store.py",
+     "intergrax/runtime/governance/control_plane_mutation_approval.py",
+     "intergrax/runtime/governance/control_plane_mutation_authorization.py",
+     "intergrax/runtime/governance/control_plane_mutation_policy.py",
+     "intergrax/runtime/governance/decision_requirement_policy.py",
+     "intergrax/runtime/governance/declarative_hitl_tool_invocation_approval_evidence.py",
      "intergrax/runtime/governance/default_root_execution_launcher.py",
      "intergrax/runtime/governance/execution_admission_composition.py",
+     "intergrax/runtime/governance/execution_guard.py",
+     "intergrax/runtime/governance/governance_evidence_composition.py",
+     "intergrax/runtime/governance/governance_evidence_persistence.py",
+     "intergrax/runtime/governance/governance_evidence_recorder.py",
+     "intergrax/runtime/governance/governance_identity_projection.py",
+     "intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+     "intergrax/runtime/governance/governed_inference_composition.py",
+     "intergrax/runtime/governance/history_evaluator.py",
+     "intergrax/runtime/governance/history_policy_config.py",
+     "intergrax/runtime/governance/in_memory_metrics_store.py",
+     "intergrax/runtime/governance/invariants/__init__.py",
+     "intergrax/runtime/governance/invariants/default_probe.py",
+     "intergrax/runtime/governance/invariants/pack.py",
+     "intergrax/runtime/governance/invariants/probe.py",
+     "intergrax/runtime/governance/invariants/rules.py",
+     "intergrax/runtime/governance/kernel_step_governance_resolution.py",
      "intergrax/runtime/governance/local_history_continuity.py",
+     "intergrax/runtime/governance/meaningful_side_effect_authorization_composition.py",
+     "intergrax/runtime/governance/mse_governance_evidence_projection.py",
+     "intergrax/runtime/governance/multi_agent_coordination_governance.py",
+     "intergrax/runtime/governance/offline_history_continuity.py",
+     "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+     "intergrax/runtime/governance/orchestration_consequential_effect_reliability_composition.py",
+     "intergrax/runtime/governance/orchestration_decision_bound_effect_composition.py",
+     "intergrax/runtime/governance/orchestration_governance_evidence_composition.py",
+     "intergrax/runtime/governance/orchestration_meaningful_side_effect_composition.py",
+     "intergrax/runtime/governance/physical_delegation_governance.py",
+     "intergrax/runtime/governance/policy_actions.py",
      "intergrax/runtime/governance/post_run_governance_binding.py",
+     "intergrax/runtime/governance/post_run_governance_bridge.py",
      "intergrax/runtime/governance/production_governance_composition.py",
      "intergrax/runtime/governance/root_execution_authority_admission.py",
      "intergrax/runtime/governance/runtime_execution_policy_admission.py",
+     "intergrax/runtime/governance/service.py",
+     "intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+     "intergrax/runtime/governance/structured_inference_pre_model_composition.py",
+     "intergrax/runtime/policy/__init__.py",
+     "intergrax/runtime/policy/agent_decision_enforcement.py",
+     "intergrax/runtime/policy/autonomy_resolver.py",
+     "intergrax/runtime/policy/builtin_catalog.py",
+     "intergrax/runtime/policy/catalog.py",
+     "intergrax/runtime/policy/compliance_profiles.py",
+     "intergrax/runtime/policy/configuration_contract.py",
+     "intergrax/runtime/policy/context_assembly_policy.py",
+     "intergrax/runtime/policy/contribution.py",
+     "intergrax/runtime/policy/data_compliance_policy.py",
+     "intergrax/runtime/policy/declarative_enforcer.py",
+     "intergrax/runtime/policy/declarative_tool_authorization_gate.py",
+     "intergrax/runtime/policy/execution_mode_defaults.py",
+     "intergrax/runtime/policy/hitl_policy_correlation.py",
+     "intergrax/runtime/policy/meaningful_side_effect.py",
+     "intergrax/runtime/policy/meaningful_side_effect_authorization.py",
+     "intergrax/runtime/policy/mse_hitl_effect_gate.py",
+     "intergrax/runtime/policy/org_enforcement.py",
+     "intergrax/runtime/policy/policy_bundle.py",
+     "intergrax/runtime/policy/policy_engine.py",
+     "intergrax/runtime/policy/policy_trace_diagnostics.py",
+     "intergrax/runtime/policy/policy_trace_metadata.py",
+     "intergrax/runtime/policy/pre_context_policy_audit.py",
+     "intergrax/runtime/policy/pre_model_policy_bridge.py",
+     "intergrax/runtime/policy/pre_model_policy_errors.py",
+     "intergrax/runtime/policy/pre_model_policy_evaluate.py",
      "intergrax/runtime/policy/pre_model_policy_evaluation.py",
-     "intergrax/runtime/policy/runtime_policy_engine.py"
+     "intergrax/runtime/policy/pre_model_principal.py",
+     "intergrax/runtime/policy/pre_output_policy_bridge.py",
+     "intergrax/runtime/policy/rules/__init__.py",
+     "intergrax/runtime/policy/rules/evaluation.py",
+     "intergrax/runtime/policy/rules/loader.py",
+     "intergrax/runtime/policy/rules/plugin_loader.py",
+     "intergrax/runtime/policy/rules/provenance.py",
+     "intergrax/runtime/policy/rules/registry.py",
+     "intergrax/runtime/policy/rules/schema.py",
+     "intergrax/runtime/policy/runtime_policy_bundle_evaluator.py",
+     "intergrax/runtime/policy/runtime_policy_engine.py",
+     "intergrax/runtime/policy/side_effect_authorization_errors.py",
+     "intergrax/runtime/policy/tool_policy_resolution.py"
     ],
     "dirs": [],
-    "count_files": 25
+    "count_files": 117
    },
    "second_level_check": {
     "method": "import-only resolution (from/import of intergrax, agents, applications and path literals) one level beyond the path-set files, at the pinned base, against the diff of the first part's revision",
-    "path_set_files_examined": 24,
-    "modules_reached_beyond_set": 61,
+    "path_set_files_examined": 116,
+    "modules_reached_beyond_set": 118,
     "changed_by_kind": {
      "added": 3,
-     "behaviour": 11
+     "behaviour": 21
     },
-    "behaviour_bearing_changed": 14,
+    "behaviour_bearing_changed": 24,
     "examples": [
      "M behaviour applications/governed_contractor_application/host/production_external_work_composition.py",
      "M behaviour applications/governed_contractor_application/tests/host/test_gr7_a2_external_work_erl_bridge.py",
      "M behaviour intergrax/agent_distribution/control_plane_governance.py",
+     "M behaviour intergrax/context/contracts.py",
+     "M behaviour intergrax/contracts/agent_contract_meta.py",
      "M behaviour intergrax/contracts/agent_run.py",
+     "M behaviour intergrax/contracts/decision_requirement_policy.py",
      "A added intergrax/contracts/executed_step_collector.py",
-     "A added intergrax/contracts/governance/history_continuity.py",
+     "M behaviour intergrax/contracts/governed_proof.py",
+     "M behaviour intergrax/contracts/meaningful_side_effect_authorization.py",
      "M behaviour intergrax/contracts/provider_invocation.py",
      "M behaviour intergrax/contracts/provider_invocation_store.py",
+     "M behaviour intergrax/contracts/runtime_event.py",
+     "M behaviour intergrax/contracts/runtime_event_type.py",
+     "A added intergrax/contracts/sanctioned_external_work_operation.py"
+    ],
+    "changed_beyond_set": [
+     "M behaviour applications/governed_contractor_application/host/production_external_work_composition.py",
+     "M behaviour applications/governed_contractor_application/tests/host/test_gr7_a2_external_work_erl_bridge.py",
+     "M behaviour intergrax/agent_distribution/control_plane_governance.py",
+     "M behaviour intergrax/context/contracts.py",
+     "M behaviour intergrax/contracts/agent_contract_meta.py",
+     "M behaviour intergrax/contracts/agent_run.py",
+     "M behaviour intergrax/contracts/decision_requirement_policy.py",
+     "A added intergrax/contracts/executed_step_collector.py",
+     "M behaviour intergrax/contracts/governed_proof.py",
+     "M behaviour intergrax/contracts/meaningful_side_effect_authorization.py",
+     "M behaviour intergrax/contracts/provider_invocation.py",
+     "M behaviour intergrax/contracts/provider_invocation_store.py",
+     "M behaviour intergrax/contracts/runtime_event.py",
+     "M behaviour intergrax/contracts/runtime_event_type.py",
      "A added intergrax/contracts/sanctioned_external_work_operation.py",
+     "A added intergrax/contracts/structured_inference_pre_model_gate.py",
+     "M behaviour intergrax/core/plugins/admission.py",
+     "M behaviour intergrax/core/plugins/discovery.py",
      "M behaviour intergrax/llm/messages.py",
-     "M behaviour intergrax/runtime/governance/policy_actions.py",
+     "M behaviour intergrax/runtime/enterprise_reliability/provider_invocation_lifecycle.py",
+     "M behaviour intergrax/runtime/execution/inference.py",
      "M behaviour intergrax/runtime/replay/policy.py",
      "M behaviour intergrax/runtime/replay/policy_config.py",
      "M behaviour intergrax/runtime/task/task.py"
@@ -4975,17 +5380,24 @@
     "missing_files": [],
     "closure_files": 58,
     "closure_dirs": [],
-    "behaviour_bearing_changed": 11,
-    "uncovered_count": 8,
+    "behaviour_bearing_changed": 34,
+    "uncovered_count": 31,
     "uncovered_examples": [
      ".github/workflows/unit-tests.yml",
      "applications/governed_contractor_application/tests/host/test_gr7_a3_durable_provider_invocation.py",
      "applications/governed_contractor_application/tests/host/test_gr7_a4_unknown_host_state_separation.py",
      "intergrax/contracts/execution_continuation.py",
-     "intergrax/runtime/governance/local_history_continuity.py",
-     "intergrax/runtime/governance/post_run_governance_binding.py",
-     "intergrax/runtime/governance/production_governance_composition.py",
-     "intergrax/runtime/policy/pre_model_policy_evaluation.py"
+     "intergrax/contracts/governance/__init__.py",
+     "intergrax/contracts/governance/history_continuity.py",
+     "intergrax/runtime/governance/continuity_providers/__init__.py",
+     "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
+     "intergrax/runtime/governance/continuity_providers/credentials.py",
+     "intergrax/runtime/governance/continuity_providers/errors.py",
+     "intergrax/runtime/governance/continuity_providers/primary_register.py",
+     "intergrax/runtime/governance/continuity_providers/spanner_sdk.py",
+     "intergrax/runtime/governance/continuity_providers/targets.py",
+     "intergrax/runtime/governance/continuity_providers/witness_log.py",
+     "intergrax/runtime/governance/governance_policy_decision_evidence_recording.py"
     ],
     "covers_every_behaviour_delta": false,
     "changed_gate_files_in_closure": []
@@ -4993,8 +5405,8 @@
    "delta": {
     "base": "5da1f1462bfc8168581bba5ccc2b21e5b0f11160",
     "changed_by_kind": {
-     "added": 3,
-     "behaviour": 7,
+     "added": 18,
+     "behaviour": 15,
      "data": 1
     },
     "changed_paths": [
@@ -5002,13 +5414,36 @@
      "M behaviour applications/governed_contractor_application/tests/host/test_gr7_a3_durable_provider_invocation.py",
      "M behaviour applications/governed_contractor_application/tests/host/test_gr7_a4_unknown_host_state_separation.py",
      "M behaviour intergrax/contracts/execution_continuation.py",
+     "A added intergrax/contracts/governance/__init__.py",
+     "A added intergrax/contracts/governance/history_continuity.py",
+     "A added intergrax/runtime/governance/continuity_providers/__init__.py",
+     "A added intergrax/runtime/governance/continuity_providers/azure_sdk.py",
+     "A added intergrax/runtime/governance/continuity_providers/credentials.py",
+     "A added intergrax/runtime/governance/continuity_providers/errors.py",
+     "A added intergrax/runtime/governance/continuity_providers/primary_register.py",
+     "A added intergrax/runtime/governance/continuity_providers/spanner_sdk.py",
+     "A added intergrax/runtime/governance/continuity_providers/targets.py",
+     "A added intergrax/runtime/governance/continuity_providers/witness_log.py",
      "M behaviour intergrax/runtime/governance/execution_admission_composition.py",
+     "M behaviour intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+     "A added intergrax/runtime/governance/governed_inference_composition.py",
      "A added intergrax/runtime/governance/local_history_continuity.py",
+     "A added intergrax/runtime/governance/mse_governance_evidence_projection.py",
+     "A added intergrax/runtime/governance/offline_history_continuity.py",
+     "M behaviour intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+     "M behaviour intergrax/runtime/governance/orchestration_governance_evidence_composition.py",
+     "M behaviour intergrax/runtime/governance/policy_actions.py",
      "A added intergrax/runtime/governance/post_run_governance_binding.py",
      "A added intergrax/runtime/governance/production_governance_composition.py",
      "M behaviour intergrax/runtime/governance/root_execution_authority_admission.py",
+     "A added intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+     "A added intergrax/runtime/governance/structured_inference_pre_model_composition.py",
+     "M behaviour intergrax/runtime/policy/meaningful_side_effect_authorization.py",
+     "M behaviour intergrax/runtime/policy/pre_context_policy_audit.py",
      "M behaviour intergrax/runtime/policy/pre_model_policy_evaluation.py",
-     "M behaviour intergrax/runtime/policy/runtime_policy_engine.py"
+     "M behaviour intergrax/runtime/policy/pre_output_policy_bridge.py",
+     "M behaviour intergrax/runtime/policy/runtime_policy_engine.py",
+     "M behaviour intergrax/runtime/policy/side_effect_authorization_errors.py"
     ],
     "groups": {
      ".github/workflows": {
@@ -5020,18 +5455,28 @@
      "intergrax/contracts": {
       "behaviour": 1
      },
+     "intergrax/contracts/governance": {
+      "added": 2
+     },
      "intergrax/runtime/governance": {
-      "added": 3,
-      "behaviour": 2
+      "added": 8,
+      "behaviour": 6
+     },
+     "intergrax/runtime/governance/continuity_providers": {
+      "added": 8
      },
      "intergrax/runtime/policy": {
-      "behaviour": 2
+      "behaviour": 6
      }
     },
-    "commit_count": 74,
+    "commit_count": 89,
     "commits": [
+     "10cf9808a AFS-W3-22: keep the compat-X inventory equal to development",
+     "25cf56cdb AFS-W3-22: keep canonical tool dispatch in nexus/tools and add a venv bundle load race test",
+     "d892f1f79 AFS-W2-08-P19: repair runtime and application architecture nodes of the full CI run",
      "d3e29d6d3 AFS-W2-08: split the runtime shard by the nested final-qualification files",
      "a1af8eeff AFS-W2-08: split the runtime gate-tests shard into three shards",
+     "b5e584631 AFS-W2-08: repair remaining architecture guards (violations fixed, stale guards retargeted)",
      "9e0eee93c AFS-W2-08: shard the gate-tests job, add full history, missing extras and PostgreSQL service",
      "4cc2afcb9 Goal engine: no unverifiable active waits; PT-B01 R15 node; AHE-0004 ACCEPTED gate for AHS-W2-01 (#1645)",
      "6614ea927 CI: pt_b01 and pt_b02 dispatch profiles for the PT-B01 and PT-B02 qualification sets (#1640)",
@@ -5055,6 +5500,7 @@
      "d92d2325a ci(governance): lean required checks and slow jobs off PRs into development (T-IGX-173-A)",
      "5d6ce143e ci(governance): run B1 inventory scan once and parallelize governance-fast",
      "d7a91f66c Stamp admitted bundle provenance on pre-LLM policy decisions",
+     "abb201b44 feat(governance): add durable tenant-scoped SQLite execution metrics store",
      "ab4db108d fix(governance): File Exchange acceptance reconciler with first-parent publication and protected-path evidence",
      "804be7809 Compose bundle-attested production GovernanceService and forward it through the bridge",
      "b67131ca9 T-IGX-122-A: collect ADAS unit and integration tests in CI",
@@ -5071,6 +5517,7 @@
      "5b3689e6b chore(af2): throwaway CI probe - DO NOT MERGE",
      "9fe9c9944 ci: pin ubuntu runners to 24.04 in the uv-based workflows",
      "ee8b37925 docs(qual): EBH-7 final re-pin TEST_EXECUTION_SHA to d39a520dd (PDC-X P7, W1')",
+     "6fd2f2198 fix(gates): follow the relocated UAEP in the pre-context policy audit; repair the Neo4j test file (T-IGX-041-B)",
      "0b62781a2 docs(qual): EBH-7 re-pin TEST_EXECUTION_SHA to 146e7acf1 (PDC-X P6, W1 prep)",
      "a4926c3d2 fix(evol-x): consolidated B4 corrective - no declared-field P2 fallback, sealed record keys, frozen P2 evidence, parser hardening",
      "1e28b9e2b Governance tests hotfix (separate from RA-B4): retire stale pre-activation assertions, stop canonical-file pollution, CI history depth.",
@@ -5094,16 +5541,25 @@
      "e8f9302a5 fix(ci): bash syntax in EBH-7 manifest profile gate",
      "9cd45a668 fix(ci): fetch development tip before EBH-7 TEST_EXECUTION checkout for evidence MANIFEST",
      "c2ac2c238 ci(ebh-7 P03): GitHub Actions exact-SHA L3 replay profile ebh7_p3_l3",
+     "6700ff756 Remediate EBH6-BLK-L9-GOV-01 by moving PRE_MODEL PolicyEngine wiring out of execution.",
      "9a94c5d42 feat(ci): complete enterprise quality workflow layers",
      "d9475de28 feat(ci): add pre-push smoke gate and unify regression smoke SSOT",
+     "10804d0e0 fix(tool-life-x): F8 redrive admission, strict production E2E, provider oracle",
      "704f3cf08 ci: harden ci-smoke timeout and document default-branch workflow source",
      "30df3dd29 ci: raise ci-smoke job timeout to prevent spurious cancel",
      "a456acf7a ci: minimal PR gate (ci_smoke only); drop nightly schedule",
+     "a7ecc5065 fix(prod-q): keep Spanner retries and Azure witness admission fail-closed",
+     "dc115a6f0 feat(prod-q): translate continuity operations onto injected SDK sessions",
+     "7c3261fcf fix(prod-q): type offline continuity admission and vendor transports",
+     "3b4726e88 feat(prod-q): add the offline continuity pair behind the existing authority",
+     "02e48d9fa feat(prod-q): add history-continuity activation policy",
      "302e7fa74 fix(prod-q): bound local continuity checks and canonical binding digests",
      "c36a013c2 fix(prod-q): bind local continuity auth and witness checks",
      "fdd7cab8f feat(prod-q): add scoped local ELCR-IIRW continuity",
      "72dd132e2 PROD-Q-R1-PIS-01: SQLite ProviderInvocationStore and atomic dispatch admission.",
-     "4825098e6 PROD-Q-R1-DUR-01: serialized seal durable continuation store façade"
+     "4825098e6 PROD-Q-R1-DUR-01: serialized seal durable continuation store façade",
+     "3799b2d97 fix(trace): prevent dangling governance evidence references",
+     "fa8a4656e fix(trace): preserve governance authorization evidence through governed effect"
     ],
     "gate_files_changed": []
    },
@@ -5170,9 +5626,8 @@
       "added": 195,
       "behaviour": 542,
       "deleted": 3,
-      "moved": 1,
-      "record_text": 1,
-      "textual": 10
+      "moved": 4,
+      "textual": 8
      },
      "commit_count": 573,
      "gate_files_changed": 7,
@@ -5224,6 +5679,15 @@
      "M behaviour intergrax/contracts/runtime_event_type.py",
      "M behaviour intergrax/core/plugins/admission.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/applications/contracts/environment_profile/root.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/sub_profiles.py",
+     "M behaviour intergrax/contracts/agent_contract_meta.py",
+     "M behaviour intergrax/contracts/decision_flow_gate.py",
+     "M behaviour intergrax/contracts/runtime_event.py",
+     "M behaviour intergrax/contracts/runtime_event_type.py",
+     "M behaviour intergrax/core/plugins/admission.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": {
@@ -5234,9 +5698,10 @@
     "missing_files": [],
     "closure_files": 4,
     "closure_dirs": [],
-    "behaviour_bearing_changed": 741,
-    "uncovered_count": 741,
+    "behaviour_bearing_changed": 744,
+    "uncovered_count": 744,
     "uncovered_examples": [
+     "intergrax/application_runtime_graph.py",
      "intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "intergrax/applications/_shared/acp_session_host_wiring.py",
      "intergrax/applications/_shared/adaptive_wiring.py",
@@ -5250,8 +5715,7 @@
      "intergrax/applications/_shared/application_host_orchestration_wiring.py",
      "intergrax/applications/_shared/application_security_wiring.py",
      "intergrax/applications/_shared/async_task_dispatch.py",
-     "intergrax/applications/_shared/async_task_index_protocol.py",
-     "intergrax/applications/_shared/attestation_runtime_bridge.py"
+     "intergrax/applications/_shared/async_task_index_protocol.py"
     ],
     "covers_every_behaviour_delta": false,
     "changed_gate_files_in_closure": [
@@ -5264,12 +5728,11 @@
      "added": 195,
      "behaviour": 542,
      "deleted": 3,
-     "moved": 1,
-     "record_text": 1,
-     "textual": 10
+     "moved": 4,
+     "textual": 8
     },
     "changed_paths": [
-     "R textual intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
+     "R moved intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
      "M behaviour intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/adaptive_wiring.py",
@@ -5459,7 +5922,7 @@
      "M behaviour intergrax/applications/_shared/workspace_cleanup_wiring.py",
      "A added intergrax/applications/harness/__init__.py",
      "R behaviour intergrax/harness/app.py -> intergrax/applications/harness/app.py",
-     "R record_text intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
+     "R moved intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
      "R behaviour intergrax/scaffold/external_project/app.py -> intergrax/applications/harness/external_project/app.py",
      "R behaviour intergrax/harness/lab_fastapi.py -> intergrax/applications/harness/lab_fastapi.py",
      "R moved intergrax/harness/yaml_loader.py -> intergrax/applications/harness/yaml_loader.py",
@@ -6002,7 +6465,7 @@
      "M behaviour intergrax/runtime/vendor_knowledge/sync_task.py",
      "M behaviour intergrax/runtime/vendor_knowledge/sync_worker.py",
      "M behaviour intergrax/runtime/wiring/llm_resolver.py",
-     "R textual intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
+     "R moved intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
      "R behaviour intergrax/applications/_shared/docker_templates.py -> intergrax/scaffold/docker_templates.py",
      "M behaviour intergrax/skills/contracts/skill_profile.py",
      "M textual intergrax/skills/dynamic_acquisition.py",
@@ -6024,7 +6487,7 @@
     ],
     "groups": {
      "intergrax": {
-      "textual": 1
+      "moved": 1
      },
      "intergrax/applications/_shared": {
       "added": 66,
@@ -6048,7 +6511,7 @@
      },
      "intergrax/applications/harness/external_project": {
       "behaviour": 1,
-      "record_text": 1
+      "moved": 1
      },
      "intergrax/context": {
       "behaviour": 8
@@ -6351,7 +6814,7 @@
      },
      "intergrax/scaffold": {
       "behaviour": 1,
-      "textual": 1
+      "moved": 1
      },
      "intergrax/skills": {
       "added": 5,
@@ -6693,9 +7156,9 @@
       "behaviour": 755,
       "data": 3,
       "deleted": 2,
-      "moved": 1,
-      "record_text": 6,
-      "textual": 13
+      "document_read": 5,
+      "moved": 4,
+      "textual": 11
      },
      "commit_count": 638,
      "gate_files_changed": 35,
@@ -6831,6 +7294,17 @@
      "M behaviour intergrax/rag/retrieval/retrieval_result.py",
      "M behaviour intergrax/runtime/attestation/host_attestation.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/context/session_history.py",
+     "M behaviour intergrax/context/trusted_provider_bindings.py",
+     "A added intergrax/core/security/security_configuration.py",
+     "M behaviour intergrax/distributed/contracts/kv_store.py",
+     "M behaviour intergrax/globals/settings.py",
+     "M behaviour intergrax/prompts/registry/yaml_registry.py",
+     "M behaviour intergrax/rag/graph/indexer/heuristic_graph_indexer.py",
+     "M behaviour intergrax/rag/retrieval/retrieval_result.py",
+     "M behaviour intergrax/runtime/attestation/host_attestation.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -6841,16 +7315,16 @@
      "behaviour": 755,
      "data": 3,
      "deleted": 2,
-     "moved": 1,
-     "record_text": 6,
-     "textual": 13
+     "document_read": 5,
+     "moved": 4,
+     "textual": 11
     },
     "changed_paths": [
      "M behaviour agents/model_routing_qualifier/steps/model_routing_job.py",
      "M behaviour agents/tool_selection_qualifier/steps/tool_selection_job.py",
      "M behaviour agents/web_search_qualifier/steps/web_search_job.py",
      "M data applications/governed_contractor_application/.env.example",
-     "M record_text applications/governed_contractor_application/README.md",
+     "M document_read applications/governed_contractor_application/README.md",
      "A added applications/governed_contractor_application/__main__.py",
      "A added applications/governed_contractor_application/deploy/docker-compose-local-qualification/Dockerfile",
      "A added applications/governed_contractor_application/deploy/docker-compose-local-qualification/RUNBOOK.md",
@@ -6862,7 +7336,7 @@
      "A added applications/governed_contractor_application/deploy/linux/single-node-production-profile-v1/intergrax-gca-strict-production.env.example",
      "A added applications/governed_contractor_application/deploy/linux/single-node-production-profile-v1/intergrax-gca-strict-production.service",
      "A added applications/governed_contractor_application/deploy/linux/single-node-production-profile-v1/target-storage-probe.sh",
-     "M record_text applications/governed_contractor_application/docs/BUILD_AND_DEPLOY.md",
+     "M document_read applications/governed_contractor_application/docs/BUILD_AND_DEPLOY.md",
      "M behaviour applications/governed_contractor_application/host/agent_builders.py",
      "A added applications/governed_contractor_application/host/cli_commands.py",
      "M behaviour applications/governed_contractor_application/host/environment_profile.py",
@@ -6929,8 +7403,8 @@
      "M behaviour applications/poc_template_application/mcp/server.py",
      "M behaviour applications/poc_template_application/serving/fastapi_router.py",
      "M behaviour intergrax/agents/reference_harness.py",
-     "R textual intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
-     "M record_text intergrax/applications/USAGE.md",
+     "R moved intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
+     "M document_read intergrax/applications/USAGE.md",
      "M behaviour intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/adaptive_wiring.py",
@@ -7123,7 +7597,7 @@
      "M behaviour intergrax/applications/contracts/graph_spec.py",
      "A added intergrax/applications/harness/__init__.py",
      "R behaviour intergrax/harness/app.py -> intergrax/applications/harness/app.py",
-     "R record_text intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
+     "R moved intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
      "R behaviour intergrax/scaffold/external_project/app.py -> intergrax/applications/harness/external_project/app.py",
      "R behaviour intergrax/harness/lab_fastapi.py -> intergrax/applications/harness/lab_fastapi.py",
      "R moved intergrax/harness/yaml_loader.py -> intergrax/applications/harness/yaml_loader.py",
@@ -7284,7 +7758,7 @@
      "M behaviour intergrax/integrations/providers/embedding_provider/openai/register.py",
      "M behaviour intergrax/integrations/providers/governance_approval/client.py",
      "M behaviour intergrax/integrations/providers/graph_store/memgraph/bundle.py",
-     "M record_text intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+     "M document_read intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
      "M behaviour intergrax/integrations/providers/graph_store/neo4j/bundle.py",
      "A added intergrax/integrations/providers/http_client/allowlist/bounded_read.py",
      "M behaviour intergrax/integrations/providers/http_client/allowlist/client.py",
@@ -7379,7 +7853,7 @@
      "A added intergrax/integrations/relational_bounded_row_accumulation.py",
      "M behaviour intergrax/integrations/relational_store_execution_adapter.py",
      "M behaviour intergrax/llm/messages.py",
-     "M record_text intergrax/llm_adapters/USAGE.md",
+     "M document_read intergrax/llm_adapters/USAGE.md",
      "M behaviour intergrax/llm_adapters/_shared/__init__.py",
      "M behaviour intergrax/llm_adapters/_shared/adapter_response_builders.py",
      "M behaviour intergrax/llm_adapters/_shared/conformance.py",
@@ -7841,7 +8315,7 @@
      "M behaviour intergrax/runtime/tools/sqlite_idempotency_store.py",
      "A added intergrax/runtime/tools/tool_operation_recovery.py",
      "A added intergrax/runtime/tools/tool_operation_retry_classification.py",
-     "R textual intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
+     "R moved intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
      "R behaviour intergrax/applications/_shared/docker_templates.py -> intergrax/scaffold/docker_templates.py",
      "M behaviour intergrax/skills/contracts/skill_profile.py",
      "M textual intergrax/skills/dynamic_acquisition.py",
@@ -7910,7 +8384,7 @@
      "applications/governed_contractor_application": {
       "added": 1,
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/governed_contractor_application/deploy/docker-compose-local-qualification": {
       "added": 6
@@ -7919,7 +8393,7 @@
       "added": 4
      },
      "applications/governed_contractor_application/docs": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/governed_contractor_application/host": {
       "added": 16,
@@ -7961,13 +8435,13 @@
       "behaviour": 1
      },
      "intergrax": {
-      "textual": 1
+      "moved": 1
      },
      "intergrax/agents": {
       "behaviour": 1
      },
      "intergrax/applications": {
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/applications/_shared": {
       "added": 65,
@@ -8000,7 +8474,7 @@
      },
      "intergrax/applications/harness/external_project": {
       "behaviour": 1,
-      "record_text": 1
+      "moved": 1
      },
      "intergrax/applications/scaffold_support": {
       "added": 1,
@@ -8129,7 +8603,7 @@
      },
      "intergrax/integrations/providers/graph_store": {
       "behaviour": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/integrations/providers/http_client": {
       "added": 2,
@@ -8190,7 +8664,7 @@
      },
      "intergrax/llm_adapters": {
       "behaviour": 1,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/llm_adapters/_shared": {
       "added": 1,
@@ -8416,7 +8890,7 @@
      },
      "intergrax/scaffold": {
       "behaviour": 1,
-      "textual": 1
+      "moved": 1
      },
      "intergrax/skills": {
       "added": 5,
@@ -8819,9 +9293,9 @@
       "behaviour": 612,
       "data": 2,
       "deleted": 3,
-      "moved": 1,
-      "record_text": 4,
-      "textual": 9
+      "document_read": 3,
+      "moved": 4,
+      "textual": 7
      },
      "commit_count": 608,
      "gate_files_changed": 17,
@@ -8933,6 +9407,19 @@
      "M behaviour intergrax/skills/integration/contract_resolution.py",
      "M behaviour intergrax/utils/lazy_export.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/agents/harness_reference_agent.py",
+     "M behaviour intergrax/integrations/contracts/base.py",
+     "M behaviour intergrax/integrations/contracts/browser_automation.py",
+     "A added intergrax/integrations/contracts/configured_relational_store_execution.py",
+     "M behaviour intergrax/integrations/contracts/http_client.py",
+     "M behaviour intergrax/integrations/registry/catalog.py",
+     "A added intergrax/integrations/relational_store_execution_adapter.py",
+     "M behaviour intergrax/llm/messages.py",
+     "M behaviour intergrax/llm_adapters/routing/context_bridge.py",
+     "M behaviour intergrax/skills/integration/contract_resolution.py",
+     "M behaviour intergrax/utils/lazy_export.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -8943,13 +9430,13 @@
      "behaviour": 612,
      "data": 2,
      "deleted": 3,
-     "moved": 1,
-     "record_text": 4,
-     "textual": 9
+     "document_read": 3,
+     "moved": 4,
+     "textual": 7
     },
     "changed_paths": [
      "M data applications/governed_contractor_application/.env.example",
-     "M record_text applications/governed_contractor_application/README.md",
+     "M document_read applications/governed_contractor_application/README.md",
      "A added applications/governed_contractor_application/__main__.py",
      "A added applications/governed_contractor_application/deploy/docker-compose-local-qualification/Dockerfile",
      "A added applications/governed_contractor_application/deploy/docker-compose-local-qualification/RUNBOOK.md",
@@ -8961,7 +9448,7 @@
      "A added applications/governed_contractor_application/deploy/linux/single-node-production-profile-v1/intergrax-gca-strict-production.env.example",
      "A added applications/governed_contractor_application/deploy/linux/single-node-production-profile-v1/intergrax-gca-strict-production.service",
      "A added applications/governed_contractor_application/deploy/linux/single-node-production-profile-v1/target-storage-probe.sh",
-     "M record_text applications/governed_contractor_application/docs/BUILD_AND_DEPLOY.md",
+     "M document_read applications/governed_contractor_application/docs/BUILD_AND_DEPLOY.md",
      "M behaviour applications/governed_contractor_application/host/agent_builders.py",
      "A added applications/governed_contractor_application/host/cli_commands.py",
      "M behaviour applications/governed_contractor_application/host/collaborative_work_boundary.py",
@@ -9029,8 +9516,8 @@
      "M behaviour intergrax/agents/persistence/declarative_tool_executor.py",
      "M behaviour intergrax/agents/persistence/idempotency_ledger_bridge.py",
      "M behaviour intergrax/agents/persistence/tool_action_validation.py",
-     "R textual intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
-     "M record_text intergrax/applications/USAGE.md",
+     "R moved intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
+     "M document_read intergrax/applications/USAGE.md",
      "M behaviour intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/adaptive_wiring.py",
@@ -9233,7 +9720,7 @@
      "M behaviour intergrax/applications/contracts/graph_spec.py",
      "A added intergrax/applications/harness/__init__.py",
      "R behaviour intergrax/harness/app.py -> intergrax/applications/harness/app.py",
-     "R record_text intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
+     "R moved intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
      "R behaviour intergrax/scaffold/external_project/app.py -> intergrax/applications/harness/external_project/app.py",
      "R behaviour intergrax/harness/lab_fastapi.py -> intergrax/applications/harness/lab_fastapi.py",
      "R moved intergrax/harness/yaml_loader.py -> intergrax/applications/harness/yaml_loader.py",
@@ -9845,7 +10332,7 @@
      "M behaviour intergrax/runtime/vendor_knowledge/sync_task.py",
      "M behaviour intergrax/runtime/vendor_knowledge/sync_worker.py",
      "M behaviour intergrax/runtime/wiring/llm_resolver.py",
-     "R textual intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
+     "R moved intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
      "R behaviour intergrax/applications/_shared/docker_templates.py -> intergrax/scaffold/docker_templates.py",
      "M behaviour intergrax/tools/execution_models.py",
      "M behaviour intergrax/tools/registry/wiring.py",
@@ -9855,7 +10342,7 @@
      "applications/governed_contractor_application": {
       "added": 1,
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/governed_contractor_application/deploy/docker-compose-local-qualification": {
       "added": 6
@@ -9864,7 +10351,7 @@
       "added": 4
      },
      "applications/governed_contractor_application/docs": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/governed_contractor_application/host": {
       "added": 16,
@@ -9887,7 +10374,7 @@
       "behaviour": 1
      },
      "intergrax": {
-      "textual": 1
+      "moved": 1
      },
      "intergrax/agents/authoring": {
       "behaviour": 3
@@ -9896,7 +10383,7 @@
       "behaviour": 4
      },
      "intergrax/applications": {
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/applications/_shared": {
       "added": 66,
@@ -9930,7 +10417,7 @@
      },
      "intergrax/applications/harness/external_project": {
       "behaviour": 1,
-      "record_text": 1
+      "moved": 1
      },
      "intergrax/applications/scaffold_support": {
       "added": 1,
@@ -10258,7 +10745,7 @@
      },
      "intergrax/scaffold": {
       "behaviour": 1,
-      "textual": 1
+      "moved": 1
      },
      "intergrax/tools": {
       "behaviour": 1
@@ -10537,7 +11024,7 @@
      "qualified_revision_type": "commit",
      "ancestor_of_base": true,
      "gate_files": 13,
-     "path_set_files": 26,
+     "path_set_files": 194,
      "path_set_dirs": [
       "intergrax/applications/_shared/",
       "intergrax/context/",
@@ -10551,44 +11038,213 @@
       "intergrax/tools/registry/"
      ],
      "changed_by_kind": {
-      "added": 35,
-      "behaviour": 334,
+      "added": 39,
+      "behaviour": 362,
       "deleted": 2,
-      "record_text": 1,
-      "textual": 8
+      "document_read": 1,
+      "moved": 2,
+      "textual": 6
      },
-     "commit_count": 329,
+     "commit_count": 343,
      "gate_files_changed": 4,
      "record_naming_revision": "docs/project/maintainers/qualification/DUP_X_CLOSURE_MATRIX.md"
     }
    ],
    "path_set": {
     "files": [
+     "agents/external_contractor_adapter/signals/registry.py",
+     "agents/external_contractor_adapter/tracing/registry.py",
+     "agents/web_search_qualifier/source_selection/composition.py",
      "applications/attestation_demo/host/factory.py",
+     "applications/attestation_demo/host/integration_wiring.py",
+     "applications/attestation_demo/host/tool_wiring.py",
+     "applications/attestation_demo/host/wiring.py",
      "applications/dispute_sim_application/host/factory.py",
+     "applications/dispute_sim_application/host/host_runtime_composition.py",
+     "applications/dispute_sim_application/host/integration_wiring.py",
+     "applications/dispute_sim_application/host/tool_wiring.py",
+     "applications/dispute_sim_application/host/wiring.py",
      "applications/governed_contractor_application/host/factory.py",
+     "applications/governed_contractor_application/host/governed_contractor_host_runtime_composition.py",
+     "applications/governed_contractor_application/host/integration_wiring.py",
+     "applications/governed_contractor_application/host/production_external_work_composition.py",
+     "applications/governed_contractor_application/host/strict_external_work_host_wiring.py",
+     "applications/governed_contractor_application/host/strict_gca_production_process_composition.py",
+     "applications/governed_contractor_application/host/strict_post_run_governance_composition.py",
+     "applications/governed_contractor_application/host/strict_sanctioned_external_work_registry_projection.py",
+     "applications/governed_contractor_application/host/tool_wiring.py",
+     "applications/governed_contractor_application/host/wiring.py",
+     "applications/governed_contractor_application/signals/registry.py",
+     "applications/governed_contractor_application/tracing/registry.py",
      "applications/intergrax_assistant_application/host/factory.py",
+     "applications/intergrax_assistant_application/host/wiring.py",
      "applications/lab_application/host/factory.py",
+     "applications/lab_application/host/integration_wiring.py",
+     "applications/lab_application/host/tool_wiring.py",
+     "applications/lab_application/host/wiring.py",
      "applications/legal_application/host/factory.py",
+     "applications/legal_application/host/host_runtime_composition.py",
+     "applications/legal_application/host/retention_wiring.py",
+     "applications/legal_application/host/tool_wiring.py",
+     "applications/legal_application/host/wiring.py",
      "applications/local_workspace_application/host/factory.py",
+     "applications/local_workspace_application/host/host_runtime_composition.py",
+     "applications/local_workspace_application/host/integration_wiring.py",
+     "applications/local_workspace_application/host/message_bus_wiring.py",
      "applications/local_workspace_application/host/observability_wiring.py",
+     "applications/local_workspace_application/host/tool_wiring.py",
+     "applications/local_workspace_application/host/wiring.py",
      "applications/local_workspace_application/model_runtime_proof/runtime.py",
      "applications/local_workspace_application/slack_companion/dedupe_repository.py",
+     "applications/local_workspace_application/workspaces/connected_source_host_wiring.py",
+     "applications/local_workspace_application/workspaces/connected_source_wiring.py",
+     "applications/local_workspace_application/workspaces/tenant_connection_auth_composition.py",
+     "applications/local_workspace_application/workspaces/vendor_knowledge_extension_composition.py",
      "applications/poc_template_application/host/factory.py",
+     "applications/poc_template_application/host/integration_wiring.py",
+     "applications/poc_template_application/host/tool_wiring.py",
+     "applications/poc_template_application/host/wiring.py",
      "applications/research_application/host/factory.py",
+     "applications/research_application/host/host_runtime_composition.py",
+     "applications/research_application/host/integration_wiring.py",
+     "applications/research_application/host/skill_wiring.py",
+     "applications/research_application/host/tool_wiring.py",
+     "applications/research_application/host/wiring.py",
+     "intergrax/agents/authoring/acp_execution_budget_wiring.py",
+     "intergrax/agents/authoring/patterns/decomposition.py",
+     "intergrax/agents/persistence/checkpoint_wiring.py",
+     "intergrax/agents/persistence/compensation_queue_wiring.py",
+     "intergrax/agents/persistence/idempotency_store_wiring.py",
+     "intergrax/agents/persistence/skill_host_wiring.py",
+     "intergrax/agents/persistence/tool_invoker_wiring.py",
+     "intergrax/applications/contracts/application_registry.py",
+     "intergrax/autonomous_work/worker_capability_fulfillment_composition.py",
+     "intergrax/autonomous_work/worker_qualified_capability_resume_composition.py",
+     "intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py",
+     "intergrax/background_tasks/registry.py",
+     "intergrax/capability_acquisition/acquisition_registry.py",
+     "intergrax/capability_acquisition/registry.py",
+     "intergrax/capability_qualification/qualification_registry.py",
+     "intergrax/capability_qualification/qualified_capability_binding_registry.py",
+     "intergrax/collaborative_work/collaborative_activity_composition.py",
+     "intergrax/collaborative_work/collaborative_activity_source_wiring.py",
+     "intergrax/collaborative_work/context_view_composition.py",
+     "intergrax/collaborative_work/context_view_source_wiring.py",
+     "intergrax/collaborative_work/decision_binding_composition.py",
+     "intergrax/collaborative_work/policy_composition.py",
+     "intergrax/contracts/context_view_composition.py",
+     "intergrax/contracts/decision/integration/composition.py",
+     "intergrax/contracts/decision_artifact_registry.py",
+     "intergrax/contracts/host_orchestration_application_wiring_target.py",
+     "intergrax/contracts/host_orchestration_wiring_capabilities.py",
+     "intergrax/contracts/host_orchestration_wiring_port.py",
+     "intergrax/contracts/migrations/registry.py",
+     "intergrax/contracts/self_healing/adaptive/registry.py",
+     "intergrax/contracts/self_healing/registry.py",
+     "intergrax/contracts/self_healing/workflow/registry.py",
+     "intergrax/contracts/tools/tool_invocation_wiring_resolution.py",
+     "intergrax/core/qualification/functional_qualification_registry.py",
+     "intergrax/dev_support/agent_registry_bootstrap.py",
+     "intergrax/distributed/registry.py",
+     "intergrax/experiments/composition.py",
+     "intergrax/hosting/contracts/service_registry.py",
      "intergrax/integrations/_shared/__init__.py",
+     "intergrax/integrations/_shared/circuit_breaker_registry.py",
      "intergrax/integrations/_shared/config.py",
      "intergrax/integrations/execution_bound_integration_resolution.py",
      "intergrax/integrations/existing_capability_configuration_facade.py",
+     "intergrax/integrations/invocation_bound_configured_relational_wiring_resolver.py",
      "intergrax/integrations/registry/factory.py",
      "intergrax/integrations/registry/plugin_register.py",
+     "intergrax/llm_adapters/_shared/provider_stream_transport_registry.py",
+     "intergrax/llm_adapters/_shared/registry_cancellation_port.py",
+     "intergrax/llm_adapters/llm_provider_registry.py",
+     "intergrax/llm_adapters/routing/composition.py",
+     "intergrax/memory/provider_qualification/in_memory_durability_evidence_registry.py",
+     "intergrax/memory/provider_qualification/in_memory_evidence_registry.py",
+     "intergrax/model_inference/registry/vision_adapter_registry.py",
+     "intergrax/prompts/inventory/registry.py",
+     "intergrax/prompts/registry/prompt_registry_protocol.py",
+     "intergrax/prompts/registry/prompt_registry_resolver.py",
+     "intergrax/prompts/registry/yaml_registry.py",
+     "intergrax/queueing/registry.py",
+     "intergrax/queueing/worker/registry.py",
+     "intergrax/rag/document_loaders/registry/document_handler_registry.py",
+     "intergrax/rag/document_splitters/registry/plugin_registry.py",
+     "intergrax/rag/document_splitters/registry/strategy_registry.py",
+     "intergrax/rag/graph/indexer/plugin_registry.py",
+     "intergrax/rag/profiles/tool_wiring_runtime_sync.py",
+     "intergrax/rag/rerankers/registry/reranker_registry.py",
+     "intergrax/rag/retrievers/registry/retriever_registry.py",
+     "intergrax/runtime/adaptive/agent_design_search/composition.py",
+     "intergrax/runtime/architecture/evaluation_registry_trends.py",
+     "intergrax/runtime/architecture/online_evaluation_registry.py",
+     "intergrax/runtime/architecture/product_kpi_registry.py",
+     "intergrax/runtime/architecture/prompt_composition.py",
+     "intergrax/runtime/architecture/prompt_registry_governance.py",
+     "intergrax/runtime/architecture/retrieval_security_wiring.py",
+     "intergrax/runtime/attestation/kernel_wiring.py",
+     "intergrax/runtime/background_execution/admission_wiring.py",
+     "intergrax/runtime/codecraft/ephemeral_registry.py",
+     "intergrax/runtime/codecraft/qualified_capability_execution_wiring.py",
+     "intergrax/runtime/codecraft/wiring_bound_capability_execution.py",
+     "intergrax/runtime/decision_integration_composition.py",
+     "intergrax/runtime/decision_plugin_composition.py",
+     "intergrax/runtime/decision_verification_composition.py",
+     "intergrax/runtime/diagnostics/diagnostic_extension_registry.py",
+     "intergrax/runtime/diagnostics/reliability/reliability_diagnostic_strategy_composition.py",
+     "intergrax/runtime/external_operations/certified_owner_loss_composition.py",
+     "intergrax/runtime/external_operations/tool_life_durable_single_host_composition.py",
+     "intergrax/runtime/hooks/hook_registry.py",
+     "intergrax/runtime/integrations/registry_v2.py",
+     "intergrax/runtime/invariants/composition.py",
+     "intergrax/runtime/invariants/foundation_composition.py",
+     "intergrax/runtime/long_running/wiring.py",
      "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
+     "intergrax/runtime/nexus/context/canonical_context_composition.py",
      "intergrax/runtime/nexus/context/context_manager.py",
      "intergrax/runtime/nexus/context/uaep_assemble.py",
+     "intergrax/runtime/nexus/context/ucl_artifact_ownership_composition.py",
      "intergrax/runtime/nexus/execution/graph_executor.py",
+     "intergrax/runtime/nexus/observability_wiring.py",
      "intergrax/runtime/nexus/tools/nexus_execution_bound_catalog_tool_invoker.py",
+     "intergrax/runtime/nexus/tools/registry_tool_executor.py",
+     "intergrax/runtime/nexus/tools/runtime_tool_invoker_composition.py",
+     "intergrax/runtime/nexus/tools/tool_invocation_registry.py",
+     "intergrax/runtime/nexus/tools/tool_selection_registry.py",
+     "intergrax/runtime/nexus/tools/uaep_invocation_wiring.py",
+     "intergrax/runtime/notifications/delivery_wiring.py",
+     "intergrax/runtime/persistence/integration_profile_wiring.py",
+     "intergrax/runtime/persistence/sqlite_composition.py",
+     "intergrax/runtime/policy/rules/registry.py",
+     "intergrax/runtime/prediction/forecasting/forecast_registry.py",
+     "intergrax/runtime/prediction/predictive_registry.py",
+     "intergrax/runtime/prevention/actions/action_type_registry.py",
+     "intergrax/runtime/prevention/preventive_registry.py",
+     "intergrax/runtime/registry/agent_registry.py",
+     "intergrax/runtime/registry/agent_registry_read.py",
+     "intergrax/runtime/registry/agent_registry_read_view.py",
+     "intergrax/runtime/replay/policy_registry.py",
+     "intergrax/runtime/resilience/dependency_attempt_boundary_composition.py",
+     "intergrax/runtime/sandbox/durable_sandbox_wiring_binding_resolver.py",
+     "intergrax/runtime/schema/registry.py",
+     "intergrax/runtime/security/defense_registry.py",
+     "intergrax/runtime/self_healing/strategy_registry.py",
+     "intergrax/runtime/task/active_task_registry.py",
+     "intergrax/runtime/task/active_task_registry_fulfillment_task_context_reader.py",
+     "intergrax/runtime/token_optimization/registry.py",
      "intergrax/runtime/transport/bootstrap.py",
+     "intergrax/runtime/vendor_knowledge/adapter_composition.py",
+     "intergrax/runtime/vendor_knowledge/plugin_composition.py",
+     "intergrax/runtime/vendor_knowledge/provider_composition.py",
+     "intergrax/runtime/vendor_knowledge/registry.py",
+     "intergrax/runtime/vendor_knowledge/tenant_connection_factory_registry.py",
      "intergrax/runtime/wiring/llm_resolver.py",
+     "intergrax/runtime/wiring/llm_usage_tracker_composition.py",
+     "intergrax/skills/contracts/skill_registry_read.py",
+     "intergrax/skills/skill_execution_pinning_wiring.py",
+     "intergrax/speech_adapters/registry/speech_adapter_registry.py",
+     "intergrax/tokenizers/registry/tokenizer_registry.py",
      "scripts/maintenance/check_dependency_ownership.py"
     ],
     "dirs": [
@@ -10603,23 +11259,58 @@
      "intergrax/tools/",
      "intergrax/tools/registry/"
     ],
-    "count_files": 26
+    "count_files": 194
    },
    "second_level_check": {
     "method": "import-only resolution (from/import of intergrax, agents, applications and path literals) one level beyond the path-set files, at the pinned base, against the diff of the first part's revision",
-    "path_set_files_examined": 26,
-    "modules_reached_beyond_set": 151,
+    "path_set_files_examined": 194,
+    "modules_reached_beyond_set": 481,
     "changed_by_kind": {
-     "added": 2,
-     "behaviour": 46
+     "added": 8,
+     "behaviour": 94
     },
-    "behaviour_bearing_changed": 48,
+    "behaviour_bearing_changed": 102,
     "examples": [
+     "M behaviour intergrax/agent_distribution/deployment.py",
+     "M behaviour intergrax/agents/authoring/patterns/base.py",
+     "M behaviour intergrax/agents/harness_reference_agent.py",
      "A added intergrax/background_tasks/active_work.py",
+     "M behaviour intergrax/contracts/agent_contract_meta.py",
+     "M behaviour intergrax/contracts/agent_lifecycle_state.py",
+     "M behaviour intergrax/contracts/agent_run.py",
+     "M behaviour intergrax/contracts/decision_flow_gate.py",
+     "M behaviour intergrax/contracts/decision_requirement_policy.py",
+     "M behaviour intergrax/contracts/orchestration_enums.py",
+     "M behaviour intergrax/contracts/provider_invocation_store.py",
+     "M behaviour intergrax/contracts/runtime_event_type.py",
+     "M behaviour intergrax/contracts/runtime_execution_context.py",
+     "M behaviour intergrax/core/plugins/admission.py",
+     "M behaviour intergrax/core/plugins/discovery.py"
+    ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/agent_distribution/deployment.py",
+     "M behaviour intergrax/agents/authoring/patterns/base.py",
+     "M behaviour intergrax/agents/harness_reference_agent.py",
+     "A added intergrax/background_tasks/active_work.py",
+     "M behaviour intergrax/contracts/agent_contract_meta.py",
+     "M behaviour intergrax/contracts/agent_lifecycle_state.py",
+     "M behaviour intergrax/contracts/agent_run.py",
+     "M behaviour intergrax/contracts/decision_flow_gate.py",
+     "M behaviour intergrax/contracts/decision_requirement_policy.py",
+     "M behaviour intergrax/contracts/orchestration_enums.py",
+     "M behaviour intergrax/contracts/provider_invocation_store.py",
+     "M behaviour intergrax/contracts/runtime_event_type.py",
+     "M behaviour intergrax/contracts/runtime_execution_context.py",
+     "M behaviour intergrax/core/plugins/admission.py",
+     "M behaviour intergrax/core/plugins/discovery.py",
+     "M behaviour intergrax/core/plugins/selection_ref.py",
      "M behaviour intergrax/debug/app.py",
      "M behaviour intergrax/distributed/contracts/kv_store.py",
+     "M behaviour intergrax/experiments/persistence_contract.py",
      "M behaviour intergrax/fastapi_core/app_factory.py",
+     "M behaviour intergrax/globals/settings.py",
      "R behaviour intergrax/http_auth/harness_auth.py",
+     "M behaviour intergrax/integrations/_shared/circuit_breaker.py",
      "M behaviour intergrax/integrations/_shared/health.py",
      "M behaviour intergrax/integrations/contracts/base.py",
      "M behaviour intergrax/integrations/contracts/execution_integration_configuration_pinning.py",
@@ -10629,7 +11320,76 @@
      "M behaviour intergrax/llm/messages.py",
      "M behaviour intergrax/llm_adapters/_shared/adapter_response_builders.py",
      "M behaviour intergrax/llm_adapters/base/base_llm_adapter.py",
-     "M behaviour intergrax/llm_adapters/contracts/adapter_response.py"
+     "M behaviour intergrax/llm_adapters/contracts/adapter_response.py",
+     "A added intergrax/llm_adapters/contracts/capabilities.py",
+     "M behaviour intergrax/llm_adapters/contracts/routing_profile.py",
+     "M behaviour intergrax/llm_adapters/registry/catalog_capabilities.py",
+     "M behaviour intergrax/llm_adapters/routing/context_bridge.py",
+     "M behaviour intergrax/llm_adapters/routing/evaluating_adapter.py",
+     "M behaviour intergrax/memory/contracts/provider_durability_evidence.py",
+     "M behaviour intergrax/model_inference/contracts.py",
+     "M behaviour intergrax/prompts/registry/pin_config.py",
+     "M behaviour intergrax/queueing/contracts/task_queue.py",
+     "A added intergrax/runtime/adaptive/agent_design_search/contracts.py",
+     "A added intergrax/runtime/adaptive/agent_design_search/static_gate.py",
+     "A added intergrax/runtime/agent_governance/document_store_audit_sink.py",
+     "M behaviour intergrax/runtime/architecture/evaluation_automation.py",
+     "M behaviour intergrax/runtime/architecture/online_evaluation_models.py",
+     "M behaviour intergrax/runtime/cancellation/coordinator.py",
+     "M behaviour intergrax/runtime/codecraft/qualified_capability_execution_handler.py",
+     "M behaviour intergrax/runtime/decision_flow.py",
+     "M behaviour intergrax/runtime/decision_plugin_pre_load.py",
+     "M behaviour intergrax/runtime/diagnostics/problem_lifecycle.py",
+     "M behaviour intergrax/runtime/hooks/hook_context.py",
+     "M behaviour intergrax/runtime/interactions/router.py",
+     "M behaviour intergrax/runtime/interactions/verification/factory.py",
+     "M behaviour intergrax/runtime/long_running/execution_tree_checkpoint.py",
+     "M behaviour intergrax/runtime/long_running/notification.py",
+     "A added intergrax/runtime/long_running/recurrence.py",
+     "M behaviour intergrax/runtime/long_running/runtime_checkpoint.py",
+     "M behaviour intergrax/runtime/long_running/scheduled_resume.py",
+     "M behaviour intergrax/runtime/long_running/scheduler.py",
+     "M behaviour intergrax/runtime/long_running/store.py",
+     "A added intergrax/runtime/long_running/uncertain_reconciler.py",
+     "M behaviour intergrax/runtime/nexus/agent_router.py",
+     "M behaviour intergrax/runtime/nexus/agents/agent_engine.py",
+     "M behaviour intergrax/runtime/nexus/artifacts/models.py",
+     "M behaviour intergrax/runtime/nexus/context/context_assembler.py",
+     "M behaviour intergrax/runtime/nexus/context/context_models.py",
+     "M behaviour intergrax/runtime/nexus/context/graph_assembly.py",
+     "M behaviour intergrax/runtime/nexus/context/provider_handles.py",
+     "M behaviour intergrax/runtime/nexus/context/runtime_state_handle_bridge.py",
+     "M behaviour intergrax/runtime/nexus/context/shared_task_context.py",
+     "M behaviour intergrax/runtime/nexus/engine/runtime_state.py",
+     "M behaviour intergrax/runtime/nexus/execution/execution_graph.py",
+     "M behaviour intergrax/runtime/nexus/execution/orchestration_node_execution.py",
+     "M behaviour intergrax/runtime/nexus/handoff/coordinator.py",
+     "M behaviour intergrax/runtime/nexus/retry/retry_engine.py",
+     "M behaviour intergrax/runtime/nexus/session/in_memory_session_storage.py",
+     "M behaviour intergrax/runtime/nexus/session/session_manager.py",
+     "M behaviour intergrax/runtime/nexus/tools/catalog_dispatch.py",
+     "M behaviour intergrax/runtime/nexus/tools/continuation_aware_catalog_tool_host.py",
+     "M behaviour intergrax/runtime/nexus/tools/invoker.py",
+     "M behaviour intergrax/runtime/nexus/tools/public_tool_invocation_pattern_bridge.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_invocation_pattern.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_selection.py",
+     "M behaviour intergrax/runtime/nexus/tracing/in_memory_trace_store.py",
+     "M behaviour intergrax/runtime/nexus/tracing/persistence_models.py",
+     "M behaviour intergrax/runtime/nexus/validation/validation_engine.py",
+     "M behaviour intergrax/runtime/persistence/sqlite_opens.py",
+     "M behaviour intergrax/runtime/registry/agent_routing_policy.py",
+     "M behaviour intergrax/runtime/replay/policy_config.py",
+     "M behaviour intergrax/runtime/replay/replay_engine.py",
+     "A added intergrax/runtime/replay/sqlite_replay_store.py",
+     "M behaviour intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+     "M behaviour intergrax/runtime/task/task.py",
+     "M behaviour intergrax/runtime/vendor_knowledge/contribution_catalog.py",
+     "M behaviour intergrax/skills/execution_binding.py",
+     "M behaviour intergrax/skills/execution_pinning_durability.py",
+     "M behaviour intergrax/skills/execution_pinning_persistence.py",
+     "M behaviour intergrax/skills/registry/factory.py",
+     "M behaviour intergrax/skills/registry/runtime.py",
+     "M behaviour intergrax/skills/resolver.py"
     ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
@@ -10684,20 +11444,24 @@
      "intergrax/tools/",
      "intergrax/tools/registry/"
     ],
-    "behaviour_bearing_changed": 371,
-    "uncovered_count": 11,
+    "behaviour_bearing_changed": 406,
+    "uncovered_count": 29,
     "uncovered_examples": [
      "applications/attestation_demo/host/factory.py",
+     "applications/attestation_demo/host/integration_wiring.py",
+     "applications/attestation_demo/host/tool_wiring.py",
      "applications/dispute_sim_application/host/factory.py",
      "applications/governed_contractor_application/host/factory.py",
+     "applications/governed_contractor_application/host/governed_contractor_host_runtime_composition.py",
+     "applications/governed_contractor_application/host/production_external_work_composition.py",
+     "applications/governed_contractor_application/host/strict_external_work_host_wiring.py",
+     "applications/governed_contractor_application/host/strict_gca_production_process_composition.py",
+     "applications/governed_contractor_application/host/strict_post_run_governance_composition.py",
+     "applications/governed_contractor_application/host/strict_sanctioned_external_work_registry_projection.py",
      "applications/intergrax_assistant_application/host/factory.py",
      "applications/legal_application/host/factory.py",
-     "applications/local_workspace_application/host/factory.py",
-     "applications/poc_template_application/host/factory.py",
-     "applications/research_application/host/factory.py",
-     "intergrax/scaffold/docker_templates.py",
-     "scripts/maintenance/check_dependency_ownership.py",
-     "tests/system/functional_diagnostics_q3/search_provider_resolver.py"
+     "applications/legal_application/host/host_runtime_composition.py",
+     "applications/legal_application/host/retention_wiring.py"
     ],
     "covers_every_behaviour_delta": false,
     "changed_gate_files_in_closure": [
@@ -10710,24 +11474,40 @@
    "delta": {
     "base": "5da1f1462bfc8168581bba5ccc2b21e5b0f11160",
     "changed_by_kind": {
-     "added": 35,
-     "behaviour": 334,
+     "added": 39,
+     "behaviour": 362,
      "deleted": 2,
-     "record_text": 1,
-     "textual": 8
+     "document_read": 1,
+     "moved": 2,
+     "textual": 6
     },
     "changed_paths": [
      "M behaviour applications/attestation_demo/host/factory.py",
+     "M behaviour applications/attestation_demo/host/integration_wiring.py",
+     "M behaviour applications/attestation_demo/host/tool_wiring.py",
      "M behaviour applications/dispute_sim_application/host/factory.py",
      "M behaviour applications/governed_contractor_application/host/factory.py",
+     "M behaviour applications/governed_contractor_application/host/governed_contractor_host_runtime_composition.py",
+     "M behaviour applications/governed_contractor_application/host/production_external_work_composition.py",
+     "M behaviour applications/governed_contractor_application/host/strict_external_work_host_wiring.py",
+     "M behaviour applications/governed_contractor_application/host/strict_gca_production_process_composition.py",
+     "A added applications/governed_contractor_application/host/strict_post_run_governance_composition.py",
+     "M behaviour applications/governed_contractor_application/host/strict_sanctioned_external_work_registry_projection.py",
      "M behaviour applications/intergrax_assistant_application/host/factory.py",
      "M behaviour applications/lab_application/host/factory.py",
      "M behaviour applications/legal_application/host/factory.py",
+     "M behaviour applications/legal_application/host/host_runtime_composition.py",
+     "A added applications/legal_application/host/retention_wiring.py",
+     "M behaviour applications/legal_application/host/wiring.py",
      "M behaviour applications/local_workspace_application/host/factory.py",
+     "M behaviour applications/local_workspace_application/host/host_runtime_composition.py",
+     "M behaviour applications/local_workspace_application/host/wiring.py",
      "M behaviour applications/local_workspace_application/model_runtime_proof/runtime.py",
+     "M behaviour applications/local_workspace_application/workspaces/connected_source_wiring.py",
      "M behaviour applications/poc_template_application/host/factory.py",
      "M behaviour applications/research_application/host/factory.py",
-     "R textual intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
+     "M behaviour applications/research_application/host/skill_wiring.py",
+     "R moved intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
      "M behaviour intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/adaptive_wiring.py",
@@ -10884,6 +11664,8 @@
      "M behaviour intergrax/context/session_history.py",
      "M behaviour intergrax/context/source_fragments.py",
      "M behaviour intergrax/context/trusted_provider_bindings.py",
+     "M behaviour intergrax/contracts/host_orchestration_application_wiring_target.py",
+     "A added intergrax/contracts/host_orchestration_wiring_port.py",
      "R behaviour intergrax/applications/_shared/harness_auth.py -> intergrax/http_auth/harness_auth.py",
      "R behaviour intergrax/applications/_shared/harness_principal.py -> intergrax/http_auth/harness_principal.py",
      "M behaviour intergrax/integrations/execution_bound_integration_resolution.py",
@@ -10911,7 +11693,7 @@
      "M behaviour intergrax/integrations/providers/embedding_provider/openai/register.py",
      "M behaviour intergrax/integrations/providers/governance_approval/client.py",
      "M behaviour intergrax/integrations/providers/graph_store/memgraph/bundle.py",
-     "M record_text intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+     "M document_read intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
      "M behaviour intergrax/integrations/providers/graph_store/neo4j/bundle.py",
      "M behaviour intergrax/integrations/providers/http_client/allowlist/client.py",
      "M textual intergrax/integrations/providers/http_client/allowlist/redirect_policy.py",
@@ -10991,6 +11773,14 @@
      "M behaviour intergrax/integrations/providers/wiki_knowledge/confluence/bundle.py",
      "M behaviour intergrax/integrations/providers/wiki_knowledge/confluence/opens.py",
      "M behaviour intergrax/integrations/providers/wiki_knowledge/notion/bundle.py",
+     "M behaviour intergrax/llm_adapters/llm_provider_registry.py",
+     "M behaviour intergrax/model_inference/registry/vision_adapter_registry.py",
+     "M behaviour intergrax/prompts/registry/yaml_registry.py",
+     "M behaviour intergrax/queueing/worker/registry.py",
+     "A added intergrax/runtime/adaptive/agent_design_search/composition.py",
+     "M behaviour intergrax/runtime/architecture/evaluation_registry_trends.py",
+     "M behaviour intergrax/runtime/architecture/online_evaluation_registry.py",
+     "M behaviour intergrax/runtime/codecraft/qualified_capability_execution_wiring.py",
      "M behaviour intergrax/runtime/enterprise_reliability/default_provider_invocation_recovery_policy.py",
      "M behaviour intergrax/runtime/enterprise_reliability/provider_invocation_lifecycle.py",
      "M behaviour intergrax/runtime/enterprise_reliability/provider_invocation_recovery_execution_validation.py",
@@ -11060,21 +11850,28 @@
      "A added intergrax/runtime/governance/production_governance_composition.py",
      "M behaviour intergrax/runtime/governance/root_execution_authority_admission.py",
      "A added intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+     "M behaviour intergrax/runtime/long_running/wiring.py",
      "M behaviour intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
      "M behaviour intergrax/runtime/nexus/context/context_manager.py",
      "M behaviour intergrax/runtime/nexus/context/uaep_assemble.py",
      "M behaviour intergrax/runtime/nexus/execution/graph_executor.py",
+     "M behaviour intergrax/runtime/nexus/observability_wiring.py",
      "M behaviour intergrax/runtime/nexus/tools/nexus_execution_bound_catalog_tool_invoker.py",
+     "M behaviour intergrax/runtime/nexus/tools/runtime_tool_invoker_composition.py",
+     "M behaviour intergrax/runtime/nexus/tools/uaep_invocation_wiring.py",
      "M behaviour intergrax/runtime/observability/event_delivery/runtime_event_delivery.py",
      "M behaviour intergrax/runtime/observability/export_boundary.py",
      "M behaviour intergrax/runtime/observability/exporters/otlp/otlp_transport.py",
      "M behaviour intergrax/runtime/observability/harness_slos.py",
      "M behaviour intergrax/runtime/observability/otlp_http_transport.py",
      "M behaviour intergrax/runtime/observability/qualification_runtime_trace.py",
+     "M behaviour intergrax/runtime/persistence/sqlite_composition.py",
+     "M behaviour intergrax/runtime/registry/agent_registry.py",
      "M behaviour intergrax/runtime/transport/bootstrap.py",
      "M behaviour intergrax/runtime/wiring/llm_resolver.py",
-     "R textual intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
+     "R moved intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
      "R behaviour intergrax/applications/_shared/docker_templates.py -> intergrax/scaffold/docker_templates.py",
+     "M behaviour intergrax/skills/skill_execution_pinning_wiring.py",
      "A added intergrax/tools/contracts/tool_availability.py",
      "M behaviour intergrax/tools/mcp_result_bounds.py",
      "M behaviour intergrax/tools/providers/cloud_platform/contracts.py",
@@ -11100,13 +11897,14 @@
     ],
     "groups": {
      "applications/attestation_demo/host": {
-      "behaviour": 1
+      "behaviour": 3
      },
      "applications/dispute_sim_application/host": {
       "behaviour": 1
      },
      "applications/governed_contractor_application/host": {
-      "behaviour": 1
+      "added": 1,
+      "behaviour": 6
      },
      "applications/intergrax_assistant_application/host": {
       "behaviour": 1
@@ -11115,22 +11913,26 @@
       "behaviour": 1
      },
      "applications/legal_application/host": {
-      "behaviour": 1
+      "added": 1,
+      "behaviour": 3
      },
      "applications/local_workspace_application/host": {
-      "behaviour": 1
+      "behaviour": 3
      },
      "applications/local_workspace_application/model_runtime_proof": {
+      "behaviour": 1
+     },
+     "applications/local_workspace_application/workspaces": {
       "behaviour": 1
      },
      "applications/poc_template_application/host": {
       "behaviour": 1
      },
      "applications/research_application/host": {
-      "behaviour": 1
+      "behaviour": 2
      },
      "intergrax": {
-      "textual": 1
+      "moved": 1
      },
      "intergrax/applications/_shared": {
       "added": 24,
@@ -11158,6 +11960,10 @@
      },
      "intergrax/context/providers": {
       "behaviour": 3
+     },
+     "intergrax/contracts": {
+      "added": 1,
+      "behaviour": 1
      },
      "intergrax/http_auth": {
       "behaviour": 2
@@ -11197,7 +12003,7 @@
      },
      "intergrax/integrations/providers/graph_store": {
       "behaviour": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/integrations/providers/http_client": {
       "behaviour": 1,
@@ -11250,6 +12056,27 @@
      "intergrax/integrations/providers/wiki_knowledge": {
       "behaviour": 3
      },
+     "intergrax/llm_adapters": {
+      "behaviour": 1
+     },
+     "intergrax/model_inference/registry": {
+      "behaviour": 1
+     },
+     "intergrax/prompts/registry": {
+      "behaviour": 1
+     },
+     "intergrax/queueing/worker": {
+      "behaviour": 1
+     },
+     "intergrax/runtime/adaptive/agent_design_search": {
+      "added": 1
+     },
+     "intergrax/runtime/architecture": {
+      "behaviour": 2
+     },
+     "intergrax/runtime/codecraft": {
+      "behaviour": 1
+     },
      "intergrax/runtime/enterprise_reliability": {
       "behaviour": 4
      },
@@ -11280,6 +12107,12 @@
      "intergrax/runtime/governance/continuity_providers": {
       "behaviour": 1
      },
+     "intergrax/runtime/long_running": {
+      "behaviour": 1
+     },
+     "intergrax/runtime/nexus": {
+      "behaviour": 1
+     },
      "intergrax/runtime/nexus/agents": {
       "behaviour": 1
      },
@@ -11290,7 +12123,7 @@
       "behaviour": 1
      },
      "intergrax/runtime/nexus/tools": {
-      "behaviour": 1
+      "behaviour": 3
      },
      "intergrax/runtime/observability": {
       "behaviour": 4
@@ -11301,6 +12134,12 @@
      "intergrax/runtime/observability/exporters": {
       "behaviour": 1
      },
+     "intergrax/runtime/persistence": {
+      "behaviour": 1
+     },
+     "intergrax/runtime/registry": {
+      "behaviour": 1
+     },
      "intergrax/runtime/transport": {
       "behaviour": 1
      },
@@ -11309,7 +12148,10 @@
      },
      "intergrax/scaffold": {
       "behaviour": 1,
-      "textual": 1
+      "moved": 1
+     },
+     "intergrax/skills": {
+      "behaviour": 1
      },
      "intergrax/tools": {
       "behaviour": 1
@@ -11354,7 +12196,7 @@
       "behaviour": 1
      }
     },
-    "commit_count": 329,
+    "commit_count": 343,
     "commits": [
      "8120018b3 ECS-X-POSTURE-HOST: pass the host posture to the planner built from the planning spec (#1717)",
      "933af5845 ECS-X-POSTURE-HANDOFF: handoff target selection follows the router production posture (#1715)",
@@ -11377,6 +12219,7 @@
      "6003cb0db AFS-W3-19: tenant propagation on boundary events (FRZ-TEN-02, FRZ-TEN-07) (#1627)",
      "f94756388 AFS-W3-18: default-tenant removal, AHI approval and delegated correlation tenant scope (FRZ-TEN-10) (#1621)",
      "9ad60aada AFS-W3-18: tenant isolation in the provider-invocation contract and store (KR-37) (#1619)",
+     "ef188d60b ECS-S5-34: SKILL-X re-review fixes (N1, D3, N2, R6) (#1617)",
      "057c6c934 Enforce the LKW retrieval source scope binding authority at the composition root",
      "fbb67a9b6 ECS-S5-39: single Nexus kind enums and single-binder gate for retrieval source scope (#1591)",
      "b7b6dce70 AFS-W3G-09: remove Tier-0 imports of intergrax.applications (44 to 0) (#1543)",
@@ -11386,6 +12229,8 @@
      "da692d36e ECS-S1-12: GCA host post-run governance reads the loop's trace store (#1565)",
      "f7d6a142f AFS-W3-22 D5: strict serving session accepts a MongoDB platform document store (#1560)",
      "e0611b3a5 ECS-S1-11: governance input limits fail closed (#1531)",
+     "d29c8335c AFS-W3-11: durable execution-started marker closes PDC-D7-R015 (#1514)",
+     "fcf3c77d1 AFS-W3-11: recovery RED/GREEN record (RW-RECOVERY) (#1507)",
      "5bc50f5f1 AFS-W3-05: FC-3 selector fail-closed matrix, chained guardrail fix, red/green record (#1509)",
      "2bd347fa0 AFS-W3-14: close EX-L-13 and D5-R002, record owned RW-GATES findings (#1485)",
      "98892d9f8 Tenant isolation closure: re-pin TENANT-X carrier gate and record (AFS-W3-18, AFS-W3-19) (#1437)",
@@ -11405,16 +12250,19 @@
      "c6c428a15 Serve legal and research reference production via the hosted runtime (FRZ-PRD-05) (#1351)",
      "ad4d42fa3 fix(applications): reference lifecycle launcher refuses NOT_COMPOSED trust admission (W-09) (#1342)",
      "6b2751d3e refactor: replace getattr in raw secret gate, e2b client and tamper test with optional_attr (M-002) (#1322)",
+     "c184d0573 EC-17 second pass: W2-08, WB01/04/05/06/11 probes, two gate regressions fixed (M-003) (#1316)",
      "e0b9cecd7 fix: close legal strict host composition gaps (M-003) (#1288)",
      "35be4d7dc fix: refuse unregistered imports in roster certification; record EC-24 baseline (M-003) (#1312)",
      "f80e42ad3 refactor: replace remaining getattr/setattr outside runtime, contracts and queueing (39 files) (#1308)",
      "fce15a595 fix: thread the context manager into the STRICT worker composition (M-002) (#1307)",
+     "c8bfaa9a4 fix: fail closed on the fabricating vision stub; repair Legal intake route test (M-003, A4-017) (#1305)",
      "2c372ddcf fix: bind a durable decision-finalization store in strict hosts (M-002, NT-ROW-151) (#1304)",
      "2b2d06527 fix: resolve the host orchestration LLM under the host tenant (M-002 P33)",
      "c91e2c8ac fix: process exit with unclosed admission boundary, CodeCraft handler close, resume identity tests (M-002) (#1286)",
      "d8a502174 fix: give policy gate audits their own event type (M-002) (#1284)",
      "87e58cd83 fix: forward causal evidence persistence in build_transport and repair red dispatcher and dispute tests (M-002 P23) (#1282)",
      "1532b2421 fix: refuse a missing materialization record before any store write and repair distribution suites (M-002 P37) (#1278)",
+     "9fd071d42 test: repair stale LKW host tests and bind the host tenant in host composition (M-002 P57) (#1281)",
      "20561fffe fix: keep the policy engine out of runtime/execution (M-003) (#1267)",
      "e4cc86f10 fix: keep a failed run summary on withheld results and record the admitted bundle at root admission (M-002 P51)",
      "733e05d8d feat: default legal and research products to self-hosted Qdrant (M-003)",
@@ -11437,15 +12285,18 @@
      "b76a0c3b0 refactor: replace getattr/setattr in runtime, contracts and queueing with typed access (M-002 C-04) (#1197)",
      "0a94c6492 T-IGX-224-A: wire LKW strict host composition from platform ports (#1105)",
      "ccdb3898c fix: bind default debug intake and harness run route to an explicit tenant (W-19) (#1199)",
+     "aea7c64cf refactor: remove getattr from governed contractor application (M-002 C-04) (#1198)",
      "c285aa398 fix: carry composition-owned memory admission evidence into the strict Research host (M-002 C-04)",
      "09009a164 fix: configure tenant, vector store and durable continuation for the strict Research host (M-002 C-04)",
      "a7982d375 fix: close tenant isolation residuals (T-IGX-051-A) (#1191)",
      "aa88ff330 fix: release the admission thread on normal close (T-IGX-374-A) (#1163)",
      "6c6ca0b2a fix(tenant): close tenant residuals on fail-closed hosts (T-IGX-355-A) (#1144)",
      "f581b4321 fix: release the admission thread when host startup fails (T-IGX-320-A) (#1134)",
+     "f0395e69b fix(adaptive): address AHE W2 review follow-ups (T-IGX-311-A) (#1133)",
      "58eda3240 fix(tenant): refuse unauthenticated tenant naming on fail-closed harness routes (T-IGX-301-A) (#1127)",
      "9c7b56a63 fix(governance): refuse a strict post-run accept follow-on before any provider call (T-IGX-281-A) (#1128)",
      "21387334b feat(execution): finish a deferred persisted trace through the orchestration session (T-IGX-298-A) (#1126)",
+     "e58a6b920 feat(adaptive): implement the remaining AHE W2 search scope (T-IGX-310-A) (#1129)",
      "fa54a2345 fix: release the dependency admission thread in every owner (T-IGX-262-A) (#1115)",
      "a67571047 fix(gca): check trust and revocation of the ACTIVE revision before strict serving (T-IGX-228-A) (#1113)",
      "52b16132f fix: EC-06 strict post-run governance can allow and block end to end (#1106)",
@@ -11453,6 +12304,7 @@
      "19544ed24 fix(ci): repair three governance-tier gates (T-IGX-260-A) (#1077)",
      "a0d61f2dc fix(vision): carry provenance on segmentation and OCR tool results (T-IGX-227-A) (#1085)",
      "163da2ce0 fix: keep the due resume on notifier failure and unblock KV pin retry (EC-21, EC-22) (#1089)",
+     "2ccfb487e fix: build the strict post-run trace store through the execution factory (#1097)",
      "5f8cf8c4b T-IGX-185-A: Enterprise Campaign baseline and Nexus gate fix (#1021)",
      "8c5d89381 EC-05..07: governed strict GCA with durable replay stores and post-run governance (#1016)",
      "2d119ca2d feat(retention): compose the artifact sweep in the Legal queue worker (T-IGX-218-A) (#1067)",
@@ -11545,17 +12397,7 @@
      "8e131a1ea Propagate host wiring_fails_closed into MCP composition and identity resolution.",
      "7ff094a24 fix(applications): durable projection CAS compares lifecycle fields (EX-D1-07)",
      "07d81c206 Fix package-gate qualification release ordering on cleanup failure.",
-     "ecf45eb76 Recover guarded sandbox, OTLP, and package-gate lifecycle.",
-     "05f368ec8 Isolate package-gate qualification sandboxes per run with owned cleanup.",
-     "886d40d76 Qualify guarded OTLP and sandbox for CI and DF5 fixtures.",
-     "a06b15e10 Remediate S03 HOST_COMPOSITION Nexus importer gate on fc-train.",
-     "dcb50f0ba Narrow memory tenant scope to STRICT LAB user/LTM only.",
-     "5af26360a Run tenant memory scope admission before backend wiring.",
-     "1643324b1 PT-FC2: run org/session admission before tenant scope check.",
-     "1de7e69ea P0: replay ARCH-FREEZE unpublished paths onto fc-train base.",
-     "3e7bb5773 Forward harness human decision store into tool wiring.",
-     "729ef3c73 Close T-IGX-051-F RW-GATES remainder after EX-L-13.",
-     "39e9118f4 fix(tenant): thread tenant_id into memory platform wiring resolution"
+     "ecf45eb76 Recover guarded sandbox, OTLP, and package-gate lifecycle."
     ],
     "gate_files_changed": [
      "A tests/unit/architecture/test_rw_own05_duplicate_mechanisms.py",
@@ -11677,9 +12519,10 @@
       "behaviour": 889,
       "data": 10,
       "deleted": 3,
-      "moved": 1,
-      "record_text": 11,
-      "textual": 13
+      "document_read": 7,
+      "moved": 4,
+      "record_text": 3,
+      "textual": 11
      },
      "commit_count": 687,
      "gate_files_changed": 29,
@@ -11861,6 +12704,19 @@
      "M behaviour intergrax/llm_adapters/contracts/adapter_response.py",
      "A added intergrax/llm_adapters/contracts/capabilities.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/context/contracts.py",
+     "A added intergrax/core/security/security_configuration.py",
+     "M behaviour intergrax/experiments/models.py",
+     "M behaviour intergrax/experiments/persistence_contract.py",
+     "M behaviour intergrax/experiments/store.py",
+     "R behaviour intergrax/http_auth/harness_auth.py",
+     "R behaviour intergrax/http_auth/harness_principal.py",
+     "M behaviour intergrax/llm/messages.py",
+     "M behaviour intergrax/llm_adapters/base/base_llm_adapter.py",
+     "M behaviour intergrax/llm_adapters/contracts/adapter_response.py",
+     "A added intergrax/llm_adapters/contracts/capabilities.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": {
@@ -11901,12 +12757,13 @@
      "intergrax/skills/",
      "intergrax/tools/"
     ],
-    "behaviour_bearing_changed": 1163,
-    "uncovered_count": 4,
+    "behaviour_bearing_changed": 1173,
+    "uncovered_count": 5,
     "uncovered_examples": [
      "intergrax/core/qualification/campaign_c_requalification.py",
      "intergrax/queueing/providers/document_store/colocated_worker.py",
      "intergrax/queueing/providers/document_store/durable_wake_task_queue.py",
+     "intergrax/scaffold/build_deploy_doc.py",
      "intergrax/scaffold/docker_templates.py"
     ],
     "covers_every_behaviour_delta": false,
@@ -11927,28 +12784,29 @@
      "behaviour": 889,
      "data": 10,
      "deleted": 3,
-     "moved": 1,
-     "record_text": 11,
-     "textual": 13
+     "document_read": 7,
+     "moved": 4,
+     "record_text": 3,
+     "textual": 11
     },
     "changed_paths": [
      "A added applications/governed_contractor_application/host/strict_external_work_authoritative_factory_injection.py",
      "M data applications/local_workspace_application/.env.example",
-     "M record_text applications/local_workspace_application/README.md",
+     "M document_read applications/local_workspace_application/README.md",
      "M behaviour applications/local_workspace_application/background_ingest/contracts.py",
      "M behaviour applications/local_workspace_application/background_ingest/enqueue.py",
      "M behaviour applications/local_workspace_application/background_ingest/worker_handler.py",
      "M behaviour applications/local_workspace_application/benchmarks/local_model_qualification/environment.py",
      "M behaviour applications/local_workspace_application/conversation/interaction_application_service.py",
      "M data applications/local_workspace_application/docker/file-watcher-e2e.compose.yml",
-     "M record_text applications/local_workspace_application/docs/ARCHITECTURE.md",
+     "M document_read applications/local_workspace_application/docs/ARCHITECTURE.md",
      "M record_text applications/local_workspace_application/docs/ASK_WORKSPACE_DISCOVERY.md",
-     "M record_text applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md",
+     "M document_read applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md",
      "M record_text applications/local_workspace_application/docs/KNOWLEDGE_ACCESS_IMPLEMENTATION_CONTRACT.md",
      "M data applications/local_workspace_application/docs/evidence/LKW_PLATFORM_CERTIFICATION_MATRIX.json",
-     "M record_text applications/local_workspace_application/docs/product/QUICKSTART.md",
+     "M document_read applications/local_workspace_application/docs/product/QUICKSTART.md",
      "M record_text applications/local_workspace_application/docs/product/USER_JOURNEY.md",
-     "M record_text applications/local_workspace_application/docs/proof/LKW_PLATFORM_CERTIFICATION_MATRIX.md",
+     "M document_read applications/local_workspace_application/docs/proof/LKW_PLATFORM_CERTIFICATION_MATRIX.md",
      "M behaviour applications/local_workspace_application/file_watcher/runtime.py",
      "M behaviour applications/local_workspace_application/file_watcher/sidecar.py",
      "M behaviour applications/local_workspace_application/host/agent_factories.py",
@@ -12127,8 +12985,8 @@
      "M behaviour intergrax/agents/persistence/declarative_tool_executor.py",
      "M behaviour intergrax/agents/persistence/idempotency_ledger_bridge.py",
      "M behaviour intergrax/agents/persistence/tool_action_validation.py",
-     "R textual intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
-     "M record_text intergrax/applications/USAGE.md",
+     "R moved intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
+     "M document_read intergrax/applications/USAGE.md",
      "M behaviour intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/adaptive_wiring.py",
@@ -12316,7 +13174,7 @@
      "M behaviour intergrax/applications/contracts/graph_spec.py",
      "A added intergrax/applications/harness/__init__.py",
      "R behaviour intergrax/harness/app.py -> intergrax/applications/harness/app.py",
-     "R record_text intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
+     "R moved intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
      "R behaviour intergrax/scaffold/external_project/app.py -> intergrax/applications/harness/external_project/app.py",
      "R behaviour intergrax/harness/lab_fastapi.py -> intergrax/applications/harness/lab_fastapi.py",
      "R moved intergrax/harness/yaml_loader.py -> intergrax/applications/harness/yaml_loader.py",
@@ -12474,7 +13332,7 @@
      "M behaviour intergrax/integrations/providers/embedding_provider/openai/register.py",
      "M behaviour intergrax/integrations/providers/governance_approval/client.py",
      "M behaviour intergrax/integrations/providers/graph_store/memgraph/bundle.py",
-     "M record_text intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+     "M document_read intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
      "M behaviour intergrax/integrations/providers/graph_store/neo4j/bundle.py",
      "A added intergrax/integrations/providers/http_client/allowlist/bounded_read.py",
      "M behaviour intergrax/integrations/providers/http_client/allowlist/client.py",
@@ -13065,7 +13923,7 @@
      "M behaviour intergrax/runtime/vendor_knowledge/sync_task.py",
      "M behaviour intergrax/runtime/vendor_knowledge/sync_worker.py",
      "M behaviour intergrax/runtime/wiring/llm_resolver.py",
-     "R textual intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
+     "R moved intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
      "R behaviour intergrax/applications/_shared/docker_templates.py -> intergrax/scaffold/docker_templates.py",
      "M behaviour intergrax/skills/contracts/skill_profile.py",
      "M textual intergrax/skills/dynamic_acquisition.py",
@@ -13127,7 +13985,7 @@
      "applications/local_workspace_application": {
       "behaviour": 1,
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/local_workspace_application/background_ingest": {
       "behaviour": 3
@@ -13142,16 +14000,18 @@
       "data": 1
      },
      "applications/local_workspace_application/docs": {
-      "record_text": 4
+      "document_read": 2,
+      "record_text": 2
      },
      "applications/local_workspace_application/docs/evidence": {
       "data": 1
      },
      "applications/local_workspace_application/docs/product": {
-      "record_text": 2
+      "document_read": 1,
+      "record_text": 1
      },
      "applications/local_workspace_application/docs/proof": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/local_workspace_application/file_watcher": {
       "behaviour": 2
@@ -13229,7 +14089,7 @@
       "behaviour": 13
      },
      "intergrax": {
-      "textual": 1
+      "moved": 1
      },
      "intergrax/agent_distribution": {
       "added": 8,
@@ -13239,7 +14099,7 @@
       "behaviour": 4
      },
      "intergrax/applications": {
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/applications/_shared": {
       "added": 64,
@@ -13272,7 +14132,7 @@
      },
      "intergrax/applications/harness/external_project": {
       "behaviour": 1,
-      "record_text": 1
+      "moved": 1
      },
      "intergrax/applications/scaffold_support": {
       "added": 1,
@@ -13406,7 +14266,7 @@
      },
      "intergrax/integrations/providers/graph_store": {
       "behaviour": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/integrations/providers/http_client": {
       "added": 2,
@@ -13796,7 +14656,7 @@
      },
      "intergrax/scaffold": {
       "behaviour": 1,
-      "textual": 1
+      "moved": 1
      },
      "intergrax/skills": {
       "added": 5,
@@ -14173,9 +15033,9 @@
       "added": 92,
       "behaviour": 611,
       "deleted": 3,
-      "moved": 1,
-      "record_text": 3,
-      "textual": 13
+      "document_read": 2,
+      "moved": 4,
+      "textual": 11
      },
      "commit_count": 410,
      "gate_files_changed": 34,
@@ -14214,8 +15074,9 @@
       "added": 109,
       "behaviour": 675,
       "deleted": 3,
-      "record_text": 1,
-      "textual": 13
+      "document_read": 1,
+      "moved": 2,
+      "textual": 11
      },
      "commit_count": 434,
      "gate_files_changed": 12,
@@ -14274,9 +15135,10 @@
       "behaviour": 935,
       "data": 24,
       "deleted": 4,
-      "moved": 1,
-      "record_text": 20,
-      "textual": 13
+      "document_read": 16,
+      "moved": 4,
+      "record_text": 3,
+      "textual": 11
      },
      "commit_count": 608,
      "gate_files_changed": 16,
@@ -14427,6 +15289,12 @@
      "M behaviour intergrax/experiments/persistence_contract.py",
      "R behaviour intergrax/http_auth/harness_principal.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/debug/app.py",
+     "M behaviour intergrax/experiments/models.py",
+     "M behaviour intergrax/experiments/persistence_contract.py",
+     "R behaviour intergrax/http_auth/harness_principal.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -14437,15 +15305,16 @@
      "behaviour": 979,
      "data": 24,
      "deleted": 4,
-     "moved": 1,
-     "record_text": 20,
-     "textual": 13
+     "document_read": 16,
+     "moved": 4,
+     "record_text": 3,
+     "textual": 11
     },
     "changed_paths": [
      "M behaviour agents/external_contractor_adapter/external_contractor_adapter_agent.py",
      "M data applications/dispute_sim_application/.env.example",
-     "M record_text applications/dispute_sim_application/README.md",
-     "M record_text applications/dispute_sim_application/docs/BUILD_AND_DEPLOY.md",
+     "M document_read applications/dispute_sim_application/README.md",
+     "M document_read applications/dispute_sim_application/docs/BUILD_AND_DEPLOY.md",
      "M behaviour applications/dispute_sim_application/host/factory.py",
      "M behaviour applications/dispute_sim_application/mcp/server.py",
      "M data applications/dispute_sim_application/pyproject.toml",
@@ -14454,13 +15323,13 @@
      "M behaviour applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
      "M behaviour applications/dispute_sim_application/tests/host/test_dispute_sim_queue_worker_wiring.py",
      "M data applications/governed_contractor_application/.env.example",
-     "M record_text applications/governed_contractor_application/README.md",
+     "M document_read applications/governed_contractor_application/README.md",
      "A added applications/governed_contractor_application/__main__.py",
-     "M record_text applications/governed_contractor_application/deploy/docker-compose-local-qualification/RUNBOOK.md",
+     "M document_read applications/governed_contractor_application/deploy/docker-compose-local-qualification/RUNBOOK.md",
      "M data applications/governed_contractor_application/deploy/docker-compose-local-qualification/docker-compose.yml",
      "M data applications/governed_contractor_application/deploy/docker-compose-local-qualification/intergrax-gca-docker-local-qualification.env.example",
      "M data applications/governed_contractor_application/deploy/linux/single-node-production-profile-v1/intergrax-gca-strict-production.env.example",
-     "M record_text applications/governed_contractor_application/docs/BUILD_AND_DEPLOY.md",
+     "M document_read applications/governed_contractor_application/docs/BUILD_AND_DEPLOY.md",
      "A added applications/governed_contractor_application/host/cli_commands.py",
      "M behaviour applications/governed_contractor_application/host/environment_profile.py",
      "M behaviour applications/governed_contractor_application/host/execution_evidence.py",
@@ -14513,10 +15382,10 @@
      "M behaviour applications/lab_application/mcp/server.py",
      "M behaviour applications/lab_application/serving/fastapi_router.py",
      "M data applications/legal_application/.env.example",
-     "M record_text applications/legal_application/README.md",
+     "M document_read applications/legal_application/README.md",
      "M data applications/legal_application/docker/docker-compose.yml",
-     "M record_text applications/legal_application/docs/BUILD_AND_DEPLOY.md",
-     "M record_text applications/legal_application/host/README.md",
+     "M document_read applications/legal_application/docs/BUILD_AND_DEPLOY.md",
+     "M document_read applications/legal_application/host/README.md",
      "A added applications/legal_application/host/agent_builders.py",
      "M behaviour applications/legal_application/host/factory.py",
      "M behaviour applications/legal_application/host/host_runtime_composition.py",
@@ -14541,7 +15410,7 @@
      "M behaviour applications/legal_application/tests/serving/test_legal_runtime_bridge.py",
      "M behaviour applications/legal_application/tests/serving/test_legal_serving_identity.py",
      "M data applications/local_workspace_application/.env.example",
-     "M record_text applications/local_workspace_application/README.md",
+     "M document_read applications/local_workspace_application/README.md",
      "M behaviour applications/local_workspace_application/background_ingest/contracts.py",
      "M behaviour applications/local_workspace_application/background_ingest/enqueue.py",
      "M behaviour applications/local_workspace_application/background_ingest/worker_handler.py",
@@ -14551,9 +15420,9 @@
      "M record_text applications/local_workspace_application/docs/ASK_WORKSPACE_DISCOVERY.md",
      "M record_text applications/local_workspace_application/docs/KNOWLEDGE_ACCESS_IMPLEMENTATION_CONTRACT.md",
      "M data applications/local_workspace_application/docs/evidence/LKW_PLATFORM_CERTIFICATION_MATRIX.json",
-     "M record_text applications/local_workspace_application/docs/product/QUICKSTART.md",
+     "M document_read applications/local_workspace_application/docs/product/QUICKSTART.md",
      "M record_text applications/local_workspace_application/docs/product/USER_JOURNEY.md",
-     "M record_text applications/local_workspace_application/docs/proof/LKW_PLATFORM_CERTIFICATION_MATRIX.md",
+     "M document_read applications/local_workspace_application/docs/proof/LKW_PLATFORM_CERTIFICATION_MATRIX.md",
      "M behaviour applications/local_workspace_application/file_watcher/runtime.py",
      "M behaviour applications/local_workspace_application/file_watcher/sidecar.py",
      "M behaviour applications/local_workspace_application/host/agent_factories.py",
@@ -14700,9 +15569,9 @@
      "M behaviour applications/poc_template_application/mcp/server.py",
      "M behaviour applications/poc_template_application/serving/fastapi_router.py",
      "M data applications/research_application/.env.example",
-     "M record_text applications/research_application/README.md",
+     "M document_read applications/research_application/README.md",
      "M data applications/research_application/docker/docker-compose.yml",
-     "M record_text applications/research_application/docs/BUILD_AND_DEPLOY.md",
+     "M document_read applications/research_application/docs/BUILD_AND_DEPLOY.md",
      "M behaviour applications/research_application/host/environment_profile.py",
      "M behaviour applications/research_application/host/factory.py",
      "M behaviour applications/research_application/host/main.py",
@@ -14742,8 +15611,8 @@
      "M behaviour intergrax/agents/persistence/declarative_tool_executor.py",
      "M behaviour intergrax/agents/persistence/idempotency_ledger_bridge.py",
      "M behaviour intergrax/agents/persistence/tool_action_validation.py",
-     "R textual intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
-     "M record_text intergrax/applications/USAGE.md",
+     "R moved intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
+     "M document_read intergrax/applications/USAGE.md",
      "M behaviour intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/adaptive_wiring.py",
@@ -14901,7 +15770,7 @@
      "M behaviour intergrax/applications/contracts/graph_spec.py",
      "A added intergrax/applications/harness/__init__.py",
      "R behaviour intergrax/harness/app.py -> intergrax/applications/harness/app.py",
-     "R record_text intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
+     "R moved intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
      "R behaviour intergrax/scaffold/external_project/app.py -> intergrax/applications/harness/external_project/app.py",
      "R behaviour intergrax/harness/lab_fastapi.py -> intergrax/applications/harness/lab_fastapi.py",
      "R moved intergrax/harness/yaml_loader.py -> intergrax/applications/harness/yaml_loader.py",
@@ -15042,7 +15911,7 @@
      "M behaviour intergrax/integrations/providers/embedding_provider/openai/register.py",
      "M behaviour intergrax/integrations/providers/governance_approval/client.py",
      "M behaviour intergrax/integrations/providers/graph_store/memgraph/bundle.py",
-     "M record_text intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+     "M document_read intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
      "M behaviour intergrax/integrations/providers/graph_store/neo4j/bundle.py",
      "M behaviour intergrax/integrations/providers/http_client/allowlist/client.py",
      "M textual intergrax/integrations/providers/http_client/allowlist/redirect_policy.py",
@@ -15125,7 +15994,7 @@
      "M behaviour intergrax/integrations/registry/catalog.py",
      "M behaviour intergrax/integrations/registry/circuit_breakers.py",
      "M behaviour intergrax/llm/messages.py",
-     "M record_text intergrax/llm_adapters/USAGE.md",
+     "M document_read intergrax/llm_adapters/USAGE.md",
      "M behaviour intergrax/llm_adapters/_shared/__init__.py",
      "M behaviour intergrax/llm_adapters/_shared/adapter_response_builders.py",
      "M behaviour intergrax/llm_adapters/_shared/conformance.py",
@@ -15665,7 +16534,7 @@
      "M behaviour intergrax/runtime/vendor_knowledge/sync_task.py",
      "M behaviour intergrax/runtime/vendor_knowledge/sync_worker.py",
      "M behaviour intergrax/runtime/wiring/llm_resolver.py",
-     "R textual intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
+     "R moved intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
      "R behaviour intergrax/applications/_shared/docker_templates.py -> intergrax/scaffold/docker_templates.py",
      "M behaviour intergrax/skills/execution_binding.py",
      "M behaviour intergrax/skills/execution_pinning_durability.py",
@@ -15708,10 +16577,10 @@
      },
      "applications/dispute_sim_application": {
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/dispute_sim_application/docs": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/dispute_sim_application/host": {
       "behaviour": 1
@@ -15728,17 +16597,17 @@
      "applications/governed_contractor_application": {
       "added": 1,
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/governed_contractor_application/deploy/docker-compose-local-qualification": {
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/governed_contractor_application/deploy/linux": {
       "data": 1
      },
      "applications/governed_contractor_application/docs": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/governed_contractor_application/host": {
       "added": 3,
@@ -15777,18 +16646,18 @@
      },
      "applications/legal_application": {
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/legal_application/docker": {
       "data": 1
      },
      "applications/legal_application/docs": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/legal_application/host": {
       "added": 3,
       "behaviour": 5,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/legal_application/mcp": {
       "behaviour": 1
@@ -15807,7 +16676,7 @@
      "applications/local_workspace_application": {
       "behaviour": 1,
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/local_workspace_application/background_ingest": {
       "behaviour": 3
@@ -15828,10 +16697,11 @@
       "data": 1
      },
      "applications/local_workspace_application/docs/product": {
-      "record_text": 2
+      "document_read": 1,
+      "record_text": 1
      },
      "applications/local_workspace_application/docs/proof": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/local_workspace_application/file_watcher": {
       "behaviour": 2
@@ -15919,13 +16789,13 @@
      },
      "applications/research_application": {
       "data": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/research_application/docker": {
       "data": 1
      },
      "applications/research_application/docs": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/research_application/host": {
       "behaviour": 6
@@ -15945,7 +16815,7 @@
       "behaviour": 4
      },
      "intergrax": {
-      "textual": 1
+      "moved": 1
      },
      "intergrax/agent_distribution": {
       "added": 2,
@@ -15955,7 +16825,7 @@
       "behaviour": 4
      },
      "intergrax/applications": {
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/applications/_shared": {
       "added": 24,
@@ -15988,7 +16858,7 @@
      },
      "intergrax/applications/harness/external_project": {
       "behaviour": 1,
-      "record_text": 1
+      "moved": 1
      },
      "intergrax/applications/scaffold_support": {
       "added": 1,
@@ -16132,7 +17002,7 @@
      },
      "intergrax/integrations/providers/graph_store": {
       "behaviour": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/integrations/providers/http_client": {
       "behaviour": 1,
@@ -16193,7 +17063,7 @@
      },
      "intergrax/llm_adapters": {
       "behaviour": 1,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/llm_adapters/_shared": {
       "added": 1,
@@ -16565,7 +17435,7 @@
      },
      "intergrax/scaffold": {
       "behaviour": 1,
-      "textual": 1
+      "moved": 1
      },
      "intergrax/skills": {
       "added": 1,
@@ -16951,7 +17821,7 @@
       "added": 106,
       "behaviour": 452,
       "data": 15,
-      "record_text": 6,
+      "document_read": 6,
       "textual": 5
      },
      "commit_count": 522,
@@ -17565,6 +18435,12 @@
      "M behaviour intergrax/runtime/nexus/planning/task_planner.py",
      "M behaviour intergrax/runtime/nexus/retry/retry_engine.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/runtime/nexus/handoff/coordinator.py",
+     "M behaviour intergrax/runtime/nexus/planning/nexus_llm_plan_builder.py",
+     "M behaviour intergrax/runtime/nexus/planning/task_planner.py",
+     "M behaviour intergrax/runtime/nexus/retry/retry_engine.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": {
@@ -17666,7 +18542,7 @@
      "intergrax/tools/",
      "intergrax/tools/providers/"
     ],
-    "behaviour_bearing_changed": 572,
+    "behaviour_bearing_changed": 578,
     "uncovered_count": 0,
     "uncovered_examples": [],
     "covers_every_behaviour_delta": true,
@@ -17699,11 +18575,11 @@
      "added": 98,
      "behaviour": 458,
      "data": 16,
-     "record_text": 6,
+     "document_read": 6,
      "textual": 6
     },
     "changed_paths": [
-     "M record_text agents/README.md",
+     "M document_read agents/README.md",
      "M behaviour agents/boundary_demo/boundary_demo_agent.py",
      "M data agents/dispute_analyst/notebooks/01_dispute_analyst_experiment.ipynb",
      "M data agents/dispute_intake/notebooks/01_dispute_intake_experiment.ipynb",
@@ -17725,14 +18601,14 @@
      "M behaviour agents/tool_selection_qualifier/tool_selection.py",
      "M behaviour agents/web_search_qualifier/steps/web_search_job.py",
      "M behaviour agents/web_search_qualifier/web_search_qualifier_agent.py",
-     "M record_text applications/USAGE.md",
+     "M document_read applications/USAGE.md",
      "M behaviour applications/attestation_demo/host/factory.py",
      "M behaviour applications/attestation_demo/host/integration_wiring.py",
      "M behaviour applications/attestation_demo/host/tool_wiring.py",
      "M behaviour applications/dispute_sim_application/host/factory.py",
      "M behaviour applications/dispute_sim_application/mcp/server.py",
      "A added applications/governed_contractor_application/__main__.py",
-     "M record_text applications/governed_contractor_application/deploy/docker-compose-local-qualification/RUNBOOK.md",
+     "M document_read applications/governed_contractor_application/deploy/docker-compose-local-qualification/RUNBOOK.md",
      "M data applications/governed_contractor_application/deploy/docker-compose-local-qualification/docker-compose.yml",
      "M data applications/governed_contractor_application/deploy/linux/single-node-production-profile-v1/intergrax-gca-strict-production.env.example",
      "A added applications/governed_contractor_application/host/cli_commands.py",
@@ -17816,7 +18692,7 @@
      "M behaviour intergrax/agents/readiness/scoreboard.py",
      "M behaviour intergrax/agents/readiness/section_40_12_checklist.py",
      "M behaviour intergrax/agents/uaep_protocol.py",
-     "M record_text intergrax/applications/USAGE.md",
+     "M document_read intergrax/applications/USAGE.md",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/agent_resolution.py",
      "A added intergrax/applications/_shared/application_host_orchestration_wiring.py",
@@ -17982,7 +18858,7 @@
      "M behaviour intergrax/integrations/providers/embedding_provider/ollama/register.py",
      "M behaviour intergrax/integrations/providers/embedding_provider/openai/register.py",
      "M behaviour intergrax/integrations/providers/graph_store/memgraph/bundle.py",
-     "M record_text intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+     "M document_read intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
      "M behaviour intergrax/integrations/providers/graph_store/neo4j/bundle.py",
      "M behaviour intergrax/integrations/providers/issue_tracker/gitlab/bundle.py",
      "M behaviour intergrax/integrations/providers/issue_tracker/jira/bundle.py",
@@ -18041,7 +18917,7 @@
      "M behaviour intergrax/integrations/registry/catalog.py",
      "M behaviour intergrax/integrations/registry/circuit_breakers.py",
      "M behaviour intergrax/lab/organization_worker.py",
-     "M record_text intergrax/llm_adapters/USAGE.md",
+     "M document_read intergrax/llm_adapters/USAGE.md",
      "M behaviour intergrax/llm_adapters/_shared/adapter_response_builders.py",
      "M behaviour intergrax/llm_adapters/_shared/conformance.py",
      "M behaviour intergrax/llm_adapters/_shared/openai_completion_mapping.py",
@@ -18290,7 +19166,7 @@
     ],
     "groups": {
      "agents": {
-      "record_text": 1
+      "document_read": 1
      },
      "agents/boundary_demo": {
       "behaviour": 1
@@ -18354,7 +19230,7 @@
      },
      "applications": {
       "added": 1,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/attestation_demo/host": {
       "behaviour": 3
@@ -18370,7 +19246,7 @@
      },
      "applications/governed_contractor_application/deploy/docker-compose-local-qualification": {
       "data": 1,
-      "record_text": 1
+      "document_read": 1
      },
      "applications/governed_contractor_application/deploy/linux": {
       "data": 1
@@ -18483,7 +19359,7 @@
       "behaviour": 2
      },
      "intergrax/applications": {
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/applications/_shared": {
       "added": 13,
@@ -18601,7 +19477,7 @@
      },
      "intergrax/integrations/providers/graph_store": {
       "behaviour": 2,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/integrations/providers/issue_tracker": {
       "behaviour": 2
@@ -18649,7 +19525,7 @@
      },
      "intergrax/llm_adapters": {
       "behaviour": 1,
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/llm_adapters/_shared": {
       "added": 1,
@@ -19175,7 +20051,7 @@
    "replay_or_owner": {
     "owner": "AFS-W6-04 (PT-Q05) with AFS-W5-02 (PT-PB, Operator decision)",
     "owner_task": "AFS-W6-04",
-    "missing_input": "scoping of the unscoped paths (ECS-S5-31 part 2), a non-vacuous blocker register (B6, gate owner), the PT-PB decision",
+    "missing_input": "scoping of the unscoped paths (ECS-S5-31 (goal item ECS-S5-31-RR)), a non-vacuous blocker register (B6, gate owner), the PT-PB decision",
     "open_preconditions": [
      "B1: product paths after the window end that no ledger names (blockers.B1.computed.unscoped_paths)",
      "B6: unresolved_replay_blockers is vacuous (empty register)",
@@ -19326,6 +20202,38 @@
      "M behaviour intergrax/llm_adapters/contracts/routing_profile.py",
      "M behaviour intergrax/llm_adapters/llm_provider_registry.py",
      "M behaviour intergrax/llm_adapters/providers/openai_compat_providers.py"
+    ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/agents/persistence/compensation_enqueue.py",
+     "M behaviour intergrax/agents/persistence/declarative_tool_executor.py",
+     "M behaviour intergrax/agents/persistence/tool_action_validation.py",
+     "M behaviour intergrax/contracts/agent_contract_meta.py",
+     "M behaviour intergrax/contracts/agent_run.py",
+     "A added intergrax/contracts/background_egress_guard.py",
+     "M behaviour intergrax/contracts/decision_flow_gate.py",
+     "M behaviour intergrax/contracts/runtime_execution_context.py",
+     "A added intergrax/core/security/security_configuration.py",
+     "M behaviour intergrax/distributed/contracts/kv_store.py",
+     "M behaviour intergrax/integrations/contracts/base.py",
+     "A added intergrax/llm_adapters/contracts/capabilities.py",
+     "M behaviour intergrax/llm_adapters/contracts/routing_profile.py",
+     "M behaviour intergrax/llm_adapters/llm_provider_registry.py",
+     "M behaviour intergrax/llm_adapters/providers/openai_compat_providers.py",
+     "M behaviour intergrax/llm_adapters/providers/vllm_diagnostics.py",
+     "M behaviour intergrax/llm_adapters/routing/context_bridge.py",
+     "M behaviour intergrax/llm_adapters/routing/evaluating_adapter.py",
+     "M behaviour intergrax/queueing/contracts/task_queue.py",
+     "M behaviour intergrax/queueing/worker/execution.py",
+     "M behaviour intergrax/queueing/worker/registry.py",
+     "M behaviour intergrax/rag/governance/embedding_version_policy.py",
+     "A added intergrax/rag/governance/source_freshness.py",
+     "M behaviour intergrax/rag/retrieval/retrieval_result.py",
+     "M behaviour intergrax/runtime/notifications/backend_contract.py",
+     "M behaviour intergrax/runtime/replay/policy.py",
+     "M behaviour intergrax/runtime/replay/policy_config.py",
+     "M behaviour intergrax/runtime/replay/trace_replay_bridge.py",
+     "M behaviour intergrax/runtime/task/task.py",
+     "M behaviour intergrax/tools/registry/wiring.py"
     ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
@@ -19731,6 +20639,9 @@
     "examples": [
      "M behaviour intergrax/platform/enterprise_audit/validators.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/platform/enterprise_audit/validators.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -19970,6 +20881,63 @@
      "M behaviour intergrax/runtime/architecture/online_evaluation_models.py",
      "M behaviour intergrax/runtime/architecture/online_evaluation_registry.py"
     ],
+    "changed_beyond_set": [
+     "M behaviour intergrax/agent_distribution/control_plane_governance.py",
+     "M behaviour intergrax/agents/harness_reference_agent.py",
+     "M behaviour intergrax/applications/_shared/harness_host_runtime.py",
+     "A added intergrax/applications/_shared/import_allowlist.py",
+     "M behaviour intergrax/applications/_shared/workspace_cleanup_wiring.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/root.py",
+     "M behaviour intergrax/applications/contracts/environment_profile/sub_profiles.py",
+     "M behaviour intergrax/contracts/agent_contract_meta.py",
+     "M behaviour intergrax/contracts/agent_lifecycle_state.py",
+     "M behaviour intergrax/contracts/artifact_ref.py",
+     "A added intergrax/contracts/executed_step_collector.py",
+     "M behaviour intergrax/contracts/orchestration_enums.py",
+     "M behaviour intergrax/contracts/request_identity_spine.py",
+     "M behaviour intergrax/runtime/architecture/online_evaluation_models.py",
+     "M behaviour intergrax/runtime/architecture/online_evaluation_registry.py",
+     "M behaviour intergrax/runtime/decision_flow.py",
+     "M behaviour intergrax/runtime/events/store.py",
+     "M behaviour intergrax/runtime/events/trace_bridge.py",
+     "M behaviour intergrax/runtime/execution/root_execution_child_work_ingress.py",
+     "A added intergrax/runtime/governance/post_run_governance_binding.py",
+     "M behaviour intergrax/runtime/human/persistence_errors.py",
+     "M behaviour intergrax/runtime/long_running/notification.py",
+     "M behaviour intergrax/runtime/nexus/agent_router.py",
+     "M behaviour intergrax/runtime/nexus/agents/agent_engine.py",
+     "M behaviour intergrax/runtime/nexus/context/context_manager.py",
+     "M behaviour intergrax/runtime/nexus/execution/execution_graph.py",
+     "M behaviour intergrax/runtime/nexus/execution/graph_executor.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/graph_runner.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/hitl_runner.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/intake_runner.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/internal_continuation_orchestration.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/lifecycle_bridge.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/long_running_bridge.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/nexus_decision_exposure.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/planning_runner.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/task_events.py",
+     "M behaviour intergrax/runtime/nexus/orchestration/task_finisher.py",
+     "M behaviour intergrax/runtime/nexus/planning/task_planner.py",
+     "M behaviour intergrax/runtime/nexus/response/final_response_composer.py",
+     "M behaviour intergrax/runtime/nexus/retry/retry_engine.py",
+     "M behaviour intergrax/runtime/nexus/task_classifier.py",
+     "M behaviour intergrax/runtime/nexus/tracing/persistence_models.py",
+     "M behaviour intergrax/runtime/nexus/validation/validation_engine.py",
+     "M behaviour intergrax/runtime/observability/qualification_runtime_trace.py",
+     "M behaviour intergrax/runtime/policy/pre_output_policy_bridge.py",
+     "M behaviour intergrax/runtime/policy/runtime_policy_engine.py",
+     "M behaviour intergrax/runtime/registry/agent_routing_policy.py",
+     "M behaviour intergrax/runtime/task/task_trace.py",
+     "M behaviour intergrax/runtime/task_memory/store.py",
+     "M behaviour intergrax/skills/execution_binding.py",
+     "M behaviour intergrax/skills/registry/factory.py",
+     "M behaviour intergrax/skills/registry/runtime.py",
+     "M behaviour intergrax/skills/resolver.py",
+     "A added intergrax/utils/cooperative_cancellation.py",
+     "M behaviour intergrax/utils/lazy_export.py"
+    ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
@@ -20184,9 +21152,10 @@
       "added": 22,
       "behaviour": 302,
       "data": 1,
-      "moved": 1,
-      "record_text": 6,
-      "textual": 8
+      "document_read": 4,
+      "moved": 4,
+      "record_text": 1,
+      "textual": 6
      },
      "commit_count": 361,
      "gate_files_changed": 61,
@@ -20573,9 +21542,10 @@
      "added": 18,
      "behaviour": 165,
      "data": 2,
-     "textual": 4
+     "moved": 1,
+     "textual": 3
     },
-    "behaviour_bearing_changed": 185,
+    "behaviour_bearing_changed": 186,
     "examples": [
      "M behaviour agents/dispute_analyst/tests/test_dispute_analyst_agent.py",
      "M behaviour agents/dispute_intake/tests/test_dispute_intake_agent.py",
@@ -20591,7 +21561,198 @@
      "M behaviour applications/local_workspace_application/tests/test_run_artifact_metadata.py",
      "A added intergrax/agent_distribution/revision_trust_admission.py",
      "M behaviour intergrax/agents/harness_reference_agent.py",
-     "M behaviour intergrax/cli/command_set.py"
+     "R moved intergrax/application_runtime_graph.py"
+    ],
+    "changed_beyond_set": [
+     "M behaviour agents/dispute_analyst/tests/test_dispute_analyst_agent.py",
+     "M behaviour agents/dispute_intake/tests/test_dispute_intake_agent.py",
+     "M behaviour agents/dispute_scenario/tests/test_dispute_scenario_agent.py",
+     "M behaviour agents/dispute_strategist/tests/test_dispute_strategist_agent.py",
+     "M behaviour agents/intergrax_assistant/tests/test_intergrax_assistant_agent.py",
+     "M behaviour agents/legal/tests/test_legal_agent.py",
+     "M behaviour agents/local_indexer/tests/test_local_indexer_agent.py",
+     "M behaviour agents/local_synthesizer/tests/test_local_synthesizer_agent.py",
+     "M behaviour agents/problem_radar/tests/test_problem_radar_agent.py",
+     "M behaviour agents/signoff_probe/tests/test_signoff_probe_agent.py",
+     "M behaviour agents/vendor_discovery/tests/test_vendor_discovery_agent.py",
+     "M behaviour applications/local_workspace_application/tests/test_run_artifact_metadata.py",
+     "A added intergrax/agent_distribution/revision_trust_admission.py",
+     "M behaviour intergrax/agents/harness_reference_agent.py",
+     "R moved intergrax/application_runtime_graph.py",
+     "M behaviour intergrax/cli/command_set.py",
+     "M behaviour intergrax/cli/main.py",
+     "M behaviour intergrax/cli/mvp_evolution.py",
+     "M behaviour intergrax/compat/langchain/documents.py",
+     "M behaviour intergrax/context/formatter.py",
+     "M behaviour intergrax/context/planner.py",
+     "M behaviour intergrax/context/trusted_provider_bindings.py",
+     "A added intergrax/contracts/background_egress_guard.py",
+     "M behaviour intergrax/contracts/host_orchestration_application_wiring_target.py",
+     "M behaviour intergrax/contracts/host_profile_slices.py",
+     "A added intergrax/contracts/middleware_hook_action.py",
+     "M behaviour intergrax/contracts/runtime_event_type.py",
+     "M behaviour intergrax/contracts/runtime_execution_context.py",
+     "M behaviour intergrax/core/plugin_env.py",
+     "A added intergrax/core/plugins/installed_digest.py",
+     "M behaviour intergrax/debug/app.py",
+     "M behaviour intergrax/experiments/persistence_contract.py",
+     "M behaviour intergrax/experiments/store.py",
+     "M behaviour intergrax/fastapi_core/app_factory.py",
+     "M behaviour intergrax/hosting/runner.py",
+     "R behaviour intergrax/http_auth/harness_auth.py",
+     "R behaviour intergrax/http_auth/harness_principal.py",
+     "M behaviour intergrax/integrations/_shared/health.py",
+     "M behaviour intergrax/integrations/contracts/integration_profile.py",
+     "M behaviour intergrax/llm_adapters/_shared/provider_stream_admission.py",
+     "M behaviour intergrax/llm_adapters/_shared/resilience.py",
+     "M behaviour intergrax/llm_adapters/_shared/tool_schema.py",
+     "A added intergrax/llm_adapters/contracts/image_captioning.py",
+     "M behaviour intergrax/llm_adapters/contracts/routing_profile.py",
+     "A added intergrax/llm_adapters/providers/_per_call_client.py",
+     "A added intergrax/llm_adapters/providers/gemini_tool_schema.py",
+     "A added intergrax/llm_adapters/providers/ollama_vision.py",
+     "M behaviour intergrax/llm_adapters/routing/context_bridge.py",
+     "M data intergrax/platform/enterprise_audit/data/enterprise_audit_check_manifest.v1.json",
+     "M data intergrax/platform/enterprise_audit/data/schemas/frz_coverage.v1.schema.json",
+     "M behaviour intergrax/platform/enterprise_audit/digests.py",
+     "M behaviour intergrax/platform/enterprise_audit/evidence.py",
+     "M behaviour intergrax/platform/enterprise_audit/modes.py",
+     "M behaviour intergrax/platform/enterprise_audit/report.py",
+     "M behaviour intergrax/platform/enterprise_audit/runner.py",
+     "M behaviour intergrax/platform/enterprise_audit/sandbox.py",
+     "M behaviour intergrax/platform/enterprise_audit/validators.py",
+     "M behaviour intergrax/platform/enterprise_audit/vbn.py",
+     "M behaviour intergrax/prompts/registry/pin_config.py",
+     "M behaviour intergrax/prompts/registry/yaml_registry.py",
+     "M behaviour intergrax/proof_data/descriptor.py",
+     "M behaviour intergrax/proof_data/transport/http.py",
+     "A added intergrax/queueing/providers/document_store/task_row_lease.py",
+     "M behaviour intergrax/queueing/worker/dispatcher.py",
+     "A added intergrax/rag/bootstrap/laboratory_selector_opt_in.py",
+     "M behaviour intergrax/rag/document_loaders/compat/legacy_runtime_document.py",
+     "M behaviour intergrax/rag/embedding/registry/profile.py",
+     "M behaviour intergrax/rag/embedding/runtime/resolver.py",
+     "M behaviour intergrax/rag/vectorstore/contracts/vector_store.py",
+     "M behaviour intergrax/runtime/adaptive/adaptation_executor.py",
+     "M behaviour intergrax/runtime/adaptive/policy_learning_approval.py",
+     "M behaviour intergrax/runtime/adaptive/profile_mutation_store.py",
+     "M behaviour intergrax/runtime/adaptive/profile_orchestration_resolver.py",
+     "M behaviour intergrax/runtime/adaptive/profile_pointer_store.py",
+     "M behaviour intergrax/runtime/cancellation/coordinator.py",
+     "M behaviour intergrax/runtime/codecraft/qualified_capability_execution_handler.py",
+     "M behaviour intergrax/runtime/codecraft/qualified_capability_execution_wiring.py",
+     "M behaviour intergrax/runtime/decision_exposure_mapping.py",
+     "M behaviour intergrax/runtime/decision_flow.py",
+     "M behaviour intergrax/runtime/decision_flow_host.py",
+     "M behaviour intergrax/runtime/decision_plugin_pre_load.py",
+     "M behaviour intergrax/runtime/diagnostics/document_store_problem_persistence.py",
+     "M behaviour intergrax/runtime/diagnostics/problem_lifecycle.py",
+     "M behaviour intergrax/runtime/enterprise_reliability/default_provider_invocation_recovery_policy.py",
+     "M behaviour intergrax/runtime/enterprise_reliability/provider_invocation_lifecycle.py",
+     "M behaviour intergrax/runtime/enterprise_reliability/provider_invocation_recovery_execution_validation.py",
+     "M behaviour intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",
+     "M behaviour intergrax/runtime/events/context_skill_recording.py",
+     "M behaviour intergrax/runtime/events/event_catalog.py",
+     "M behaviour intergrax/runtime/events/payloads/__init__.py",
+     "M textual intergrax/runtime/events/payloads/canonical.py",
+     "A added intergrax/runtime/events/queue_lifecycle.py",
+     "M behaviour intergrax/runtime/events/spine_payload_codec.py",
+     "M behaviour intergrax/runtime/events/trace_bridge.py",
+     "M behaviour intergrax/runtime/execution/application_environment_context_composition.py",
+     "M behaviour intergrax/runtime/execution/debug_lab_nexus_loop.py",
+     "M behaviour intergrax/runtime/execution/host_runtime_config.py",
+     "M behaviour intergrax/runtime/execution/host_task.py",
+     "M behaviour intergrax/runtime/external_operations/operation_termination.py",
+     "M behaviour intergrax/runtime/governance/continuity_providers/errors.py",
+     "M behaviour intergrax/runtime/governance/execution_admission_composition.py",
+     "M behaviour intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+     "M behaviour intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+     "M behaviour intergrax/runtime/governance/policy_actions.py",
+     "A added intergrax/runtime/governance/post_run_governance_binding.py",
+     "A added intergrax/runtime/governance/production_governance_composition.py",
+     "M behaviour intergrax/runtime/governance/root_execution_authority_admission.py",
+     "A added intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+     "M behaviour intergrax/runtime/interactions/router.py",
+     "M behaviour intergrax/runtime/interactions/verification/factory.py",
+     "M behaviour intergrax/runtime/kernel/step_kernel.py",
+     "M behaviour intergrax/runtime/long_running/coordinator.py",
+     "M behaviour intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+     "M behaviour intergrax/runtime/long_running/topology_recovery_snapshot.py",
+     "A added intergrax/runtime/long_running/uncertain_reconciler.py",
+     "A added intergrax/runtime/long_running/uncertain_store_support.py",
+     "M behaviour intergrax/runtime/long_running/wiring.py",
+     "M behaviour intergrax/runtime/nexus/budget/budget_ticks.py",
+     "M behaviour intergrax/runtime/nexus/context/compile_service.py",
+     "M behaviour intergrax/runtime/nexus/context/context_assembler.py",
+     "M behaviour intergrax/runtime/nexus/context/context_builder.py",
+     "M behaviour intergrax/runtime/nexus/context/context_compiler_models.py",
+     "M behaviour intergrax/runtime/nexus/context/context_models.py",
+     "M behaviour intergrax/runtime/nexus/context/engine_history_layer.py",
+     "M behaviour intergrax/runtime/nexus/context/fragment_bridge.py",
+     "M behaviour intergrax/runtime/nexus/context/graph_assembly.py",
+     "M behaviour intergrax/runtime/nexus/context/model_capability.py",
+     "M behaviour intergrax/runtime/nexus/context/provider_handles.py",
+     "M behaviour intergrax/runtime/nexus/context/runtime_state_handle_bridge.py",
+     "M behaviour intergrax/runtime/nexus/context/ucl_orchestration.py",
+     "M textual intergrax/runtime/nexus/engine/contracts/agent_state.py",
+     "M behaviour intergrax/runtime/nexus/engine/contracts/llm_usage_run_record.py",
+     "M behaviour intergrax/runtime/nexus/execution/execution_graph.py",
+     "M behaviour intergrax/runtime/nexus/ingestion/ingestion_service.py",
+     "M behaviour intergrax/runtime/nexus/prompts/rag_prompt_builder.py",
+     "M behaviour intergrax/runtime/nexus/prompts/user_longterm_memory_prompt_builder.py",
+     "M behaviour intergrax/runtime/nexus/prompts/websearch_prompt_builder.py",
+     "M behaviour intergrax/runtime/nexus/session/session_manager.py",
+     "M behaviour intergrax/runtime/nexus/tools/catalog_context.py",
+     "M behaviour intergrax/runtime/nexus/tools/catalog_dispatch.py",
+     "M behaviour intergrax/runtime/nexus/tools/declarative_policy_hitl_bridge.py",
+     "M behaviour intergrax/runtime/nexus/tools/mse_governed_continuation_hitl_bridge.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_gateway.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_invocation_inner_governance.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_loop.py",
+     "M textual intergrax/runtime/nexus/tools/tool_operation_termination.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_planner_input.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_runtime.py",
+     "M behaviour intergrax/runtime/nexus/tools/tool_selection.py",
+     "M behaviour intergrax/runtime/nexus/tracing/adapters/core_llm_call_recorded.py",
+     "M behaviour intergrax/runtime/nexus/tracing/adapters/llm_routing_attempt.py",
+     "M behaviour intergrax/runtime/nexus/tracing/adapters/llm_usage_finalize.py",
+     "M behaviour intergrax/runtime/nexus/tracing/adapters/llm_usage_snapshot.py",
+     "M behaviour intergrax/runtime/nexus/tracing/adapters/model_catalog_miss.py",
+     "M behaviour intergrax/runtime/nexus/tracing/execution/completion_alignment.py",
+     "M behaviour intergrax/runtime/nexus/tracing/rag/rag_summary.py",
+     "M behaviour intergrax/runtime/nexus/tracing/tools/tool_invocation.py",
+     "M behaviour intergrax/runtime/nexus/tracing/tools/tool_selection.py",
+     "M behaviour intergrax/runtime/nexus/tracing/tools/tools_summary.py",
+     "M behaviour intergrax/runtime/nexus/tracing/websearch/websearch_summary.py",
+     "M behaviour intergrax/runtime/notifications/backend_contract.py",
+     "M behaviour intergrax/runtime/notifications/factory.py",
+     "M behaviour intergrax/runtime/policy/pre_model_policy_evaluation.py",
+     "M behaviour intergrax/runtime/policy/pre_output_policy_bridge.py",
+     "M behaviour intergrax/runtime/policy/runtime_policy_engine.py",
+     "M behaviour intergrax/runtime/prediction/context/predictive_context_aggregator.py",
+     "M behaviour intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+     "M behaviour intergrax/runtime/sandbox/session.py",
+     "M behaviour intergrax/runtime/task/nexus_worker_execution.py",
+     "M behaviour intergrax/runtime/token_optimization/proofs/vllm_prefix_cache_live.py",
+     "M behaviour intergrax/runtime/transport/bootstrap.py",
+     "M behaviour intergrax/runtime/vendor_knowledge/sync_jobs.py",
+     "M behaviour intergrax/runtime/vendor_knowledge/sync_task.py",
+     "M behaviour intergrax/runtime/vendor_knowledge/sync_worker.py",
+     "M behaviour intergrax/scaffold/expand_application.py",
+     "M behaviour intergrax/scaffold/new_agent.py",
+     "M behaviour intergrax/scaffold/new_application.py",
+     "M behaviour intergrax/scaffold/new_context_bundle.py",
+     "M behaviour intergrax/skills/execution_binding.py",
+     "M behaviour intergrax/skills/registry/factory.py",
+     "M behaviour intergrax/skills/resolver.py",
+     "M behaviour intergrax/speech_adapters/providers/elevenlabs_speech.py",
+     "M behaviour intergrax/tools/providers/rag/source_scope_transport.py",
+     "M behaviour intergrax/tools/providers/workspace/service.py",
+     "M behaviour intergrax/tools/registry/factory.py",
+     "A added intergrax/utils/cooperative_cancellation.py",
+     "A added intergrax/utils/egress_http_clients.py",
+     "M behaviour intergrax/utils/lazy_export.py",
+     "M behaviour intergrax/websearch/fetcher/http_fetcher.py"
     ],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
@@ -20602,13 +21763,14 @@
      "added": 22,
      "behaviour": 302,
      "data": 1,
-     "moved": 1,
-     "record_text": 6,
-     "textual": 8
+     "document_read": 4,
+     "moved": 4,
+     "record_text": 1,
+     "textual": 6
     },
     "changed_paths": [
-     "M record_text applications/attestation_demo/README.md",
-     "M record_text applications/attestation_demo/docs/BUILD_AND_DEPLOY.md",
+     "M document_read applications/attestation_demo/README.md",
+     "M document_read applications/attestation_demo/docs/BUILD_AND_DEPLOY.md",
      "M record_text applications/attestation_demo/docs/DOCKER_VERIFY_RUNBOOK.md",
      "M behaviour applications/attestation_demo/host/factory.py",
      "M behaviour applications/attestation_demo/host/integration_wiring.py",
@@ -20625,8 +21787,8 @@
      "M behaviour intergrax/agent_distribution/in_memory_stores.py",
      "M behaviour intergrax/agent_distribution/sqlite_stores.py",
      "M behaviour intergrax/agent_distribution/trust.py",
-     "R textual intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
-     "M record_text intergrax/applications/USAGE.md",
+     "R moved intergrax/applications/_shared/application_runtime_graph.py -> intergrax/application_runtime_graph.py",
+     "M document_read intergrax/applications/USAGE.md",
      "M behaviour intergrax/applications/_shared/acp_runtime_session_hooks.py",
      "M behaviour intergrax/applications/_shared/acp_session_host_wiring.py",
      "M behaviour intergrax/applications/_shared/adaptive_wiring.py",
@@ -20769,7 +21931,7 @@
      "M behaviour intergrax/applications/contracts/graph_spec.py",
      "A added intergrax/applications/harness/__init__.py",
      "R behaviour intergrax/harness/app.py -> intergrax/applications/harness/app.py",
-     "R record_text intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
+     "R moved intergrax/scaffold/external_project/README.md -> intergrax/applications/harness/external_project/README.md",
      "R behaviour intergrax/scaffold/external_project/app.py -> intergrax/applications/harness/external_project/app.py",
      "R behaviour intergrax/harness/lab_fastapi.py -> intergrax/applications/harness/lab_fastapi.py",
      "R moved intergrax/harness/yaml_loader.py -> intergrax/applications/harness/yaml_loader.py",
@@ -20810,7 +21972,7 @@
      "M behaviour intergrax/integrations/providers/embedding_provider/ollama/register.py",
      "M behaviour intergrax/integrations/providers/embedding_provider/openai/register.py",
      "M behaviour intergrax/integrations/providers/governance_approval/client.py",
-     "M record_text intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+     "M document_read intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
      "M behaviour intergrax/integrations/providers/http_client/allowlist/client.py",
      "M textual intergrax/integrations/providers/http_client/allowlist/redirect_policy.py",
      "M behaviour intergrax/integrations/providers/issue_tracker/gitlab/opens.py",
@@ -20938,7 +22100,7 @@
      "M behaviour intergrax/runtime/task/task.py",
      "M behaviour intergrax/runtime/task/worker_bootstrap.py",
      "M behaviour intergrax/runtime/wiring/llm_resolver.py",
-     "R textual intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
+     "R moved intergrax/applications/_shared/build_deploy_doc.py -> intergrax/scaffold/build_deploy_doc.py",
      "R behaviour intergrax/applications/_shared/docker_templates.py -> intergrax/scaffold/docker_templates.py",
      "M behaviour intergrax/skills/host_lifecycle.py",
      "M behaviour intergrax/skills/registry/runtime.py",
@@ -20950,10 +22112,11 @@
     ],
     "groups": {
      "applications/attestation_demo": {
-      "record_text": 1
+      "document_read": 1
      },
      "applications/attestation_demo/docs": {
-      "record_text": 2
+      "document_read": 1,
+      "record_text": 1
      },
      "applications/attestation_demo/host": {
       "behaviour": 3
@@ -20971,13 +22134,13 @@
       "behaviour": 1
      },
      "intergrax": {
-      "textual": 1
+      "moved": 1
      },
      "intergrax/agent_distribution": {
       "behaviour": 5
      },
      "intergrax/applications": {
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/applications/_shared": {
       "added": 16,
@@ -21010,7 +22173,7 @@
      },
      "intergrax/applications/harness/external_project": {
       "behaviour": 1,
-      "record_text": 1
+      "moved": 1
      },
      "intergrax/applications/scaffold_support": {
       "added": 1,
@@ -21080,7 +22243,7 @@
       "behaviour": 1
      },
      "intergrax/integrations/providers/graph_store": {
-      "record_text": 1
+      "document_read": 1
      },
      "intergrax/integrations/providers/http_client": {
       "behaviour": 1,
@@ -21234,7 +22397,7 @@
      },
      "intergrax/scaffold": {
       "behaviour": 1,
-      "textual": 1
+      "moved": 1
      },
      "intergrax/skills": {
       "behaviour": 1
@@ -21581,6 +22744,7 @@
     "changed_by_kind": {},
     "behaviour_bearing_changed": 0,
     "examples": [],
+    "changed_beyond_set": [],
     "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by path from data, and imports deeper than one level are not resolved"
    },
    "witness_check": null,
