@@ -348,6 +348,20 @@ Product code in the window that is not behaviour-neutral for the surrounding sys
 | `ae2ce3a50` | 2026-12-13 | AHS-W0-01-CORR: accepted corrections F-1, F-3, F-4 and C-1..C-8 (#1773) | documents and tests only (no product file); no protected file. |
 | `ba6b32218` | 2026-12-13 | AFS-W2-08-P37: refresh the model_call_attribution.py replay-x row for PR 1766 (#1774) | documents and tests only (no product file); no protected file. |
 
+## Second refresh: development `b3abc2b24` (window `ba6b32218..b3abc2b24`, 16 commits)
+
+Merged into the branch at `dc745e794`. No commit in this window changes a protected path: the r1, r2, r3, r4-quality and Final collectors and the H1 events-surface collector all return empty, so no baseline or pin moves. Per commit (diff files read):
+
+| Commit | Disposition |
+| --- | --- |
+| `a8b89f4d4`, `25c18d302`, `4a71a3c88`, `de9064172`, `b45bbbbc6`, `2193b8100`, `c23930d03`, `b3abc2b24` | documents and tests only |
+| `9140a2bf0`, `d55cf82f5` | `testing_support/decision_e2e/**/source_freeze_baseline.json` data (controlled alignment, model matrix, natural alignment baselines); not a protected path |
+| `86848accb` | scripts and observer tooling plus `testing_support/pytest_admission.py` (getattr/setattr removal); no runtime path |
+| `3b0c8e485` | application hosts and `intergrax/applications/_shared/development_serving_guard.py`: strict development serving refused; no event or evidence file |
+| `09cba1adb` | nexus uaep executor, posture contract, agent engine, graph executor and one execution wiring file: fail closed on unset UAEP context assembly in strict posture (OD-031); stricter, outside every protected path |
+| `d919674b2`, `12cadfc31` | `runtime/adaptive/**` promotion authority and evidence (stricter); outside every protected path |
+| `02f3d12ac` | `runtime/nexus/tools/invoker.py`: one terminal classification helper for both invoker branches; outside every protected path |
+
 ## Freeze action
 
 | Constant | Old | New |
@@ -373,6 +387,16 @@ Run `49016719990`, profile `full`, tested head `ce5268b298646da498740e9bd78d5404
   - `test_npsc5f_final_head_matches_origin_development` (compares HEAD with `origin/development`, so it is red on an unmerged branch);
   - `test_npsc5f_r3_h1_integrated_head_pin_recorded` (red on purpose until the separate H1 pin PR).
 - `gate-governance-tier` and `gate-governance-wiring`: red on `harness_no_getattr` only (41 sites in `scripts/governance`, `scripts/hooks`, `scripts/observer` and `testing_support/pytest_admission.py`, plus 1 in `tests/unit/applications/test_ecs_x_posture_host_planner.py`). None of these files is changed by this PR. `gate-tests` is the aggregate job and is red because of the failures above.
+
+## Local test results for the refresh (which file ran on which commit)
+
+On `86cd0ba19` (branch tree = development `ba6b32218` + this PR; `b3abc2b24` was merged afterwards and changes no protected path):
+
+- passed: H1 reconciliation file 9 and `test_distributed_observability_transport.py` 10 (19 together); p0 reconciliation 16; r1 resignoff 2; r1 event spine reconciliation 8; testing_support final drift 13; r4 quality drift 5; r4 final reconstruction quality 5; r4 final historical reconstruction 5; r1 final commit/tenant integrity 29; r2 final journal ordering 33; final evidence plane qualification 9 passed and 1 failed (`test_npsc5f_final_head_matches_origin_development`, red by design on any branch that is not the origin/development tip).
+- **r3 not completed locally (1700 s timeout, no result); to be proven by CI full at the head.** `test_npsc5f_r3_final_governed_evidence_export.py` repeats the r1/r2/P0/observability suites that passed above; the CI shard r3 is the proof.
+- Not re-pinned and not fixed here: `test_ee_final_enterprise_no_execution_core_drift_since_revalidation` (execution core, needs a human enterprise requalification).
+
+On the merged head `dc745e794` (after `b3abc2b24`), re-run: H1 reconciliation 9, distributed transport 10 (includes `test_harness_runtime_wires_distributed_transport_without_execution_coupling`, fixed by registering the typed extension payload `qualification.w5f.harness`), final drift 13, r4 quality drift 5, p0 reconciliation 16, all passed.
 
 ## Not covered by this record
 
