@@ -56,7 +56,7 @@ The owner records cover S1 only; S2 and S3 stay open.
 |---|---|---|
 | F-02 | Correction note: the manifest (proposal section 6.4, sha256 `120267ce9d82eec9ce4eae0eac1439925a12c90d9101f83a3d28dbfbc31647af`) holds **12** `source_bindings`, all verified by the audit at `a28cf1d2` and at `5525623e`. Section 9 of `II-W0-06_ADOPTION_PACKAGE.md` (and its section 3 row) and item 4 of `II-W0-06_EQO_EC_OWNER_RECORD.md` say "11". The historical text in both is left as written; this note is the correction. The slip changes no count, digest or criterion | this record |
 | F-03 | Stale "AM-12 pending" wording reconciled: capability register (Blockers, Next action, II-W0-06 row), SFX decision register (execution status only), SFX progress register, SFX roadmap sections 3.3 and 3.4 | files named |
-| F-04 | SFX source register row for `T-IGX-079-F.md`: "none until adopted" corrected to the adopted fact; class `PROPOSED` is not reclassified here. Awkward SC-10 parenthetical of `PROP-SFX-ROADMAP-01` rewritten | `SCENARIO_FACTORY_SOURCE_REGISTER.md`, `SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md` |
+| F-04 | SFX source register row for `T-IGX-079-F.md`: "none until adopted" corrected to the adopted fact; class `PROPOSED` is not reclassified here. The SC-10 parenthetical of `PROP-SFX-ROADMAP-01` is left unchanged (the elevated row's recommendation column is not edited in this change) | `SCENARIO_FACTORY_SOURCE_REGISTER.md`, `SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md` |
 | F-07 | Back-reference in `governance/tickets/T-IGX-070-C.md` changed from `../docs/...` to `../../docs/...` | that ticket |
 
 Section 6 of the OD record ("Pending: AM-12") is left as recorded; it is a dated record of that moment, and

@@ -84,7 +84,7 @@ Provenance of every row: Operator chat order "SCENARIO-FACTORY-X final roadmap a
 | OD-SFX-19 | Document upload in v1 and allowed data classes | Synthetic only | SFX-U04, U15 |
 | OD-SFX-20 | Handover of platform-owned findings | Record now with the owners | Platform scope |
 | PROP-SFX-IDE-01 | Isolated product IDE toolkit | Decided by D1 (section 2.1); no longer open | SFX-U28 |
-| PROP-SFX-ROADMAP-01 | Accept this roadmap set and supersede the master plan | Decided by the acceptance order (section 2.2); no longer open. The retained contradictions SC-07 and SC-08 stay open; SC-10 is `CLOSED_ON_ADOPTION` since 2026-12-13 under `OD-II-W0-06-ADOPTION-01` | Normative source |
+| PROP-SFX-ROADMAP-01 | Accept this roadmap set and supersede the master plan | Decided by the acceptance order (section 2.2); no longer open. The retained contradictions SC-07, SC-08 and SC-10 stay open (SC-10 since `CLOSED_ON_ADOPTION` under `OD-II-W0-06-ADOPTION-01`) | Normative source |
 
 ## 5. Other items needing an owner action
 
