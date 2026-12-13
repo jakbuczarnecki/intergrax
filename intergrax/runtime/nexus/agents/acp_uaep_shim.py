@@ -37,8 +37,8 @@ def apply_host_tool_invoker_to_runtime_context(
         resolve_declarative_tool_invoker_from_metadata,
     )
     from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
-        CatalogDeclarativeToolInvoker,
         CatalogHostDeclarativeToolInvoker,
+        CatalogHostPolicyBundleCarrier,
     )
     from intergrax.runtime.nexus.tools.catalog_dispatch import resolve_tool_registry
 
@@ -57,7 +57,7 @@ def apply_host_tool_invoker_to_runtime_context(
     runtime_context.config.tool_invoker = tool_invoker
     # The host invoker carries the policy bundle only when its builder composed the side-effect port;
     # None stays None (fail closed) and a bundle the config already has is never overwritten.
-    if isinstance(invoker, CatalogDeclarativeToolInvoker):
+    if isinstance(invoker, CatalogHostPolicyBundleCarrier):
         if invoker.policy_bundle is not None and runtime_context.config.policy_bundle is None:
             runtime_context.config.policy_bundle = invoker.policy_bundle
     runtime_context.tool_invoker_close_on_context_close = False
