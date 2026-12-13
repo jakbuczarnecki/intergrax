@@ -7,7 +7,6 @@ from __future__ import annotations
 from intergrax.contracts.agent_runtime_governance import (
     AgentIdentity,
     CapabilityGrant,
-    CapabilityGrantResolverPort,
 )
 
 
@@ -35,7 +34,7 @@ def require_capability_granted(
     """Fail closed when capability is not explicitly granted."""
     from intergrax.runtime.agent_governance.errors import CapabilityNotGrantedError
 
-    if grant is None or not grant.is_capability_allowed(capability):
+    if grant is None or not grant.is_tool_allowed(capability, tool_id):
         raise CapabilityNotGrantedError(
             run_id=run_id,
             agent_id=agent_id,

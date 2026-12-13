@@ -19,6 +19,7 @@ from typing import Any
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperienceOutcomeKind,
+    ExperiencePublicationConflict,
     ExperiencePublicationRequest,
     ExperienceRecordStatus,
     ExperienceReference,
@@ -37,6 +38,10 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS trusted_experience (
     tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, experience_id TEXT NOT NULL,
     status TEXT NOT NULL, authorization_id TEXT NOT NULL, expires_at TEXT NOT NULL, payload_json TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, experience_id)
+);
+CREATE TABLE IF NOT EXISTS trusted_experience_tombstones (
+    tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, experience_id TEXT NOT NULL,
     PRIMARY KEY (tenant_id, workspace_id, experience_id)
 );
 CREATE TABLE IF NOT EXISTS trusted_experience_grants (
@@ -98,30 +103,43 @@ class SQLiteTrustedExperienceService:
             raise ExperienceAuthorizationDenied("publisher is not authorized for this tenant and workspace")
         validate_publication(request)
         auth = authorization_for(request)
-        with self._conn:
-            self._conn.execute(
-                "INSERT OR REPLACE INTO trusted_experience VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (
-                    request.scope.tenant_id,
-                    request.scope.workspace_id,
-                    request.experience_id,
-                    ExperienceRecordStatus.TRUSTED.value,
-                    auth.authorization_id,
-                    (request.observed_at + request.retention).isoformat(),
-                    _encode(request),
-                ),
-            )
-            self._conn.execute(
-                "INSERT OR REPLACE INTO trusted_experience_authorizations VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    auth.authorization_id,
-                    auth.scope.tenant_id,
-                    auth.scope.workspace_id,
-                    auth.publisher_id,
-                    auth.experience_id,
-                    auth.granted_at.isoformat(),
-                ),
-            )
+        try:
+            with self._conn:
+                # One statement: refused when the id exists or was deleted; never replaces a record.
+                cur = self._conn.execute(
+                    "INSERT INTO trusted_experience SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS ("
+                    "SELECT 1 FROM trusted_experience_tombstones "
+                    "WHERE tenant_id=? AND workspace_id=? AND experience_id=?)",
+                    (
+                        request.scope.tenant_id,
+                        request.scope.workspace_id,
+                        request.experience_id,
+                        ExperienceRecordStatus.TRUSTED.value,
+                        auth.authorization_id,
+                        (request.observed_at + request.retention).isoformat(),
+                        _encode(request),
+                        request.scope.tenant_id,
+                        request.scope.workspace_id,
+                        request.experience_id,
+                    ),
+                )
+                if cur.rowcount != 1:
+                    raise ExperiencePublicationConflict("experience id was deleted in this scope; publication refused")
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO trusted_experience_authorizations VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        auth.authorization_id,
+                        auth.scope.tenant_id,
+                        auth.scope.workspace_id,
+                        auth.publisher_id,
+                        auth.experience_id,
+                        auth.granted_at.isoformat(),
+                    ),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise ExperiencePublicationConflict(
+                "experience id already exists in this scope; publication refused"
+            ) from exc
         return auth
 
     def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]:
@@ -147,6 +165,11 @@ class SQLiteTrustedExperienceService:
                 "DELETE FROM trusted_experience WHERE tenant_id=? AND workspace_id=? AND experience_id=? AND status=?",
                 (scope.tenant_id, scope.workspace_id, experience_id, ExperienceRecordStatus.TRUSTED.value),
             )
+            if cur.rowcount > 0:
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO trusted_experience_tombstones VALUES (?, ?, ?)",
+                    (scope.tenant_id, scope.workspace_id, experience_id),
+                )
         return cur.rowcount > 0
 
     def place_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool:

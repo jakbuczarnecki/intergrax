@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
 from intergrax.runtime.adaptive.adaptation_models import (
     AdaptationProposalCandidate,
@@ -125,11 +124,14 @@ def test_apply_rejects_failed_governance_gates() -> None:
     record = store.get(version_id)
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_apply_rejects_package_version_mismatch() -> None:
@@ -152,11 +154,14 @@ def test_apply_rejects_package_version_mismatch() -> None:
     assert store.get("draft-v2").status == ProfileVersionStatus.SHADOW
     assert store.get(version_v1) is not None
     assert store.get(version_v1).status == ProfileVersionStatus.SHADOW
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_apply_rejects_proposal_lineage_mismatch() -> None:
@@ -187,11 +192,14 @@ def test_apply_rejects_proposal_lineage_mismatch() -> None:
     record = store.get(_VERSION_ID)
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_apply_rejects_cross_tenant_scope() -> None:
@@ -212,16 +220,22 @@ def test_apply_rejects_cross_tenant_scope() -> None:
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
     assert record.tenant_id == _TENANT_B
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_B,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_B,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_apply_rejects_task_class_mismatch() -> None:
@@ -242,11 +256,14 @@ def test_apply_rejects_task_class_mismatch() -> None:
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
     assert record.task_class == "echo.other"
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_canary_rejects_cross_tenant_scope() -> None:
@@ -259,6 +276,7 @@ def test_canary_rejects_cross_tenant_scope() -> None:
             tenant_id=_TENANT_A,
             task_class=_TASK_CLASS,
             version_id=version_id,
+            artifact_type=ProfileArtifactType.RAG,
         )
 
     record = store.get(version_id)
@@ -301,6 +319,7 @@ def test_valid_canary_succeeds() -> None:
         tenant_id=_TENANT_A,
         task_class=_TASK_CLASS,
         version_id=version_id,
+        artifact_type=ProfileArtifactType.RAG,
     )
 
     assert result.version_id == _VERSION_ID
