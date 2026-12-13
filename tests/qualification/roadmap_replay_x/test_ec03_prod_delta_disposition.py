@@ -54,10 +54,13 @@ def _ec03_authoritative_paths() -> frozenset[str]:
     return frozenset(record["path"] for record in records)
 
 
+_ADDITIVE_HEADS: Final[frozenset[str]] = frozenset({ECS_S2_01_RP5_QUALIFICATION_HEAD, ECS_S2_01_RP6_QUALIFICATION_HEAD})
+
+
 # ECS-S2-01-RP5: a later change of an EC03 path gets its own path-exact row at a later head (freshness gate). Those rows
 # are additive: the EC03-era row of the path stays and is checked below exactly as before.
 _EC03_ERA_ROWS = tuple(
-    row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
+    row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.qualification_head_sha not in _ADDITIVE_HEADS
 )
 
 
@@ -74,7 +77,7 @@ def _ec03_paths_with_a_later_row(rows: tuple[ProdDeltaDisposition, ...], account
 
 def _ec03_era_row_violations(rows: tuple[ProdDeltaDisposition, ...], accepted: frozenset[str]) -> list[str]:
     """Every row of an EC03 accepted path outside the RP5 head must carry EC04-DELTA-02 and witness=PASS."""
-    era = {row.path: row for row in rows if row.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD}
+    era = {row.path: row for row in rows if row.qualification_head_sha not in _ADDITIVE_HEADS}
     found: list[str] = []
     if era.keys() & accepted != accepted:
         found.append("missing_era_rows")
@@ -268,7 +271,12 @@ def test_ec04_r11_lkw_exact_red_to_pass_transition() -> None:
 
 
 def test_ec04_r11_lkw_path_specific_qualification_head() -> None:
-    rows = {row.path: row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path == EC03_LKW_POLICY_WIRING_PATH}
+    all_rows = [row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path == EC03_LKW_POLICY_WIRING_PATH]
+    # exactly one EC03-era row plus exactly one additive RP6 row, nothing else
+    assert sorted(row.qualification_head_sha for row in all_rows) == sorted(
+        [EC03_LKW_REPLAY_QUALIFICATION_HEAD, ECS_S2_01_RP6_QUALIFICATION_HEAD]
+    )
+    rows = {row.path: row for row in all_rows if row.qualification_head_sha != ECS_S2_01_RP6_QUALIFICATION_HEAD}
     assert rows.keys() == {EC03_LKW_POLICY_WIRING_PATH}
     lkw_row = rows[EC03_LKW_POLICY_WIRING_PATH]
     assert lkw_row.qualification_head_sha == EC03_LKW_REPLAY_QUALIFICATION_HEAD
@@ -407,3 +415,35 @@ def test_ecs_s2_01_rp6_relaxed_branch_judges_the_additional_row_of_a_settled_pat
     monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (settlement, additional))
     expected = (f"wrong_qualification_head:{residual_path}",) if wrong else ()
     assert disp.scoped_prod_delta_disposition_violations(repo) == expected
+
+
+@pytest.mark.parametrize(
+    ("era_present", "additional_head", "expected"),
+    [
+        pytest.param(True, ECS_S2_01_RP6_QUALIFICATION_HEAD, (), id="era-row-plus-rp6-row"),
+        pytest.param(True, EC03_RESIDUAL_SETTLEMENT_HEAD, ("wrong_qualification_head",), id="wrong-head-on-lkw-path"),
+        pytest.param(True, ECS_S2_01_RP5_QUALIFICATION_HEAD, ("wrong_qualification_head",), id="rp5-head-on-lkw-path"),
+        pytest.param(False, ECS_S2_01_RP6_QUALIFICATION_HEAD, ("missing_era_row",), id="era-row-missing"),
+    ],
+)
+def test_ecs_s2_01_rp6_lkw_path_keeps_its_era_row_and_allows_one_additive_rp6_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, era_present: bool, additional_head: str, expected: tuple[str, ...]
+) -> None:
+    """RP6 negative: the LKW path needs its LKW-head row; the RP6 head is the only additional head it may carry."""
+    path = EC03_LKW_POLICY_WIRING_PATH
+    repo, pin = _synthetic_delta_repo(tmp_path, path)
+    era = disp.ProdDeltaDisposition(path, "witness=PASS", path, EC03_LKW_REPLAY_QUALIFICATION_HEAD)
+    extra = disp.ProdDeltaDisposition(path, "later change", path, additional_head)
+    rows = (era, extra) if era_present else (extra,)
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "ec03_residual_scoped_paths", lambda: frozenset())
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({path}))
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", rows)
+    violations = disp.scoped_prod_delta_disposition_violations(repo)
+    if expected == ("missing_era_row",):
+        # the gate function cannot see a missing era row; the era-row check of this file does
+        assert violations == ()
+        assert "missing_era_rows" in _ec03_era_row_violations(rows, frozenset({path}))
+    else:
+        assert violations == tuple(f"{e}:{path}" for e in expected)

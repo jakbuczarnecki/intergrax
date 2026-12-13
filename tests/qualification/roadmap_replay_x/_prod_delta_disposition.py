@@ -587,6 +587,10 @@ def _is_net_zero_absent(repo: Path, path: str) -> bool:
     return not _path_in_tree(repo, "HEAD", path) and not _path_in_tree(repo, _DUP_X_PIN, path)
 
 
+# ECS-S2-01-RP6: the only path whose EC03-era row is kept and which carries one additive row at the RP6 head.
+ECS_S2_01_RP6_ADDITIVE_LKW_PATHS: Final[frozenset[str]] = frozenset({EC03_LKW_POLICY_WIRING_PATH})
+
+
 def scoped_prod_delta_disposition_violations(repo: Path) -> tuple[str, ...]:
     violations: list[str] = list(scoped_regression_evidence_violations(repo))
     prod_diff = _prod_diff_paths(repo, "intergrax", "agents", "applications")
@@ -596,7 +600,12 @@ def scoped_prod_delta_disposition_violations(repo: Path) -> tuple[str, ...]:
             violations.append(f"unauthorized_residual_scoped:{row.path}")
         if row.path in prod_diff:
             if row.path == EC03_LKW_POLICY_WIRING_PATH:
-                if row.qualification_head_sha != EC03_LKW_REPLAY_QUALIFICATION_HEAD:
+                # The EC03-era row keeps the LKW head; a later change of the path may carry exactly one more row at
+                # the RP6 head (ECS-S2-01-RP6, explicit pinned path list). Any other head is wrong.
+                allowed = {EC03_LKW_REPLAY_QUALIFICATION_HEAD}
+                if row.path in ECS_S2_01_RP6_ADDITIVE_LKW_PATHS:
+                    allowed.add(ECS_S2_01_RP6_QUALIFICATION_HEAD)
+                if row.qualification_head_sha not in allowed:
                     violations.append(f"wrong_qualification_head:{row.path}")
             elif row.path in EC03_SETTLED_RESIDUAL_PATHS:
                 # The settlement row keeps its head; a later change of the path may carry one more row at the RP5 head
