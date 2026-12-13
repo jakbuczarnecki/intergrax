@@ -38,6 +38,9 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
         # AFS-W2-08-P53.
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
+        # AFS-W2-08-P49 gave the strict LKW test composition a file-backed runtime document store; its ledger row is
+        # owned by AFS-W2-08-P53.
+        "stale_row_head:applications/local_workspace_application/tests/lkw_test_composition.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
@@ -51,6 +54,15 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "applications/local_workspace_application/tests/host/test_local_workspace_tool_wiring.py",
         "applications/local_workspace_application/tests/host/test_strict_host_boot.py",
         "applications/local_workspace_application/tests/host/test_strict_host_protections.py",
+        # AFS-W2-03-P12 (#1810) derived effective-profile store durability from the real backend; no replay row yet,
+        # the ledger rows are owned by AFS-W2-08-P53.
+        "applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py",
+        "intergrax/applications/_shared/profile_resolution/activation_store.py",
+        "intergrax/applications/_shared/profile_resolution/persistence.py",
+        "intergrax/applications/_shared/profile_resolution/wiring.py",
+        "intergrax/integrations/contracts/document_store_process_durability.py",
+        "intergrax/integrations/providers/document_store/cassandra/adapter.py",
+        "intergrax/integrations/providers/document_store/mongodb/adapter.py",
     }
 )
 
