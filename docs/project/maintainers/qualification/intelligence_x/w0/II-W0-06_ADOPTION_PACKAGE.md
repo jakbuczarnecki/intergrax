@@ -52,7 +52,7 @@ Method: every pin of the earlier proposal (`9584309d9331`, status `PROPOSED_PEND
 | GAP-11 | SFX roadmap model | SFX-P5+, `SFX-Wn`, R2 `R2-Wn-nn`, handoff section 5 | canonical `SCENARIO_FACTORY_ROADMAP.md` (blob `43de946b31f2`, ACCEPTED, 38 outcome units `SFX-U01..SFX-U38`); R1/R2 IDs are historical, mapped by each unit's `Historical` row; the master plan is superseded for SFX source of truth by `OD-SFX-ROADMAP-ACCEPTANCE` | The overlay is re-expressed in units (section 3.5). "SFX-P5+" equals the 37 units whose `External gate` contains `GATE-SFX-ENTRY` (all but SFX-U38) |
 | GAP-12 | Fast-start wording | packet 4 item 4 says READINESS starts "the sole mandatory predecessor of SCENARIO-GATE ... in parallel with SEF-X W1 and SFX-W3" | unchanged text; `SFX-W3` has no meaning in the unit model | II-FIND-12 amendment must also re-point or annotate `SFX-W3` (section 3.6) |
 | GAP-13 | SFX master plan blob | `41650185` | unchanged, but no longer the SFX source of truth (SFX source register 2.3, L2 bindings still point to it) | Edits belong to the units and the register, not to the master plan (digest binding stays verifiable) |
-| GAP-14 | Old DAG numbers (annex: 274 nodes/702 edges, then 402/988) | session artifacts, scripts untracked | Re-derived here from the sources: 280/783 before, 282/826 after; script and result are committed (section 5) | The annex numbers are not reused |
+| GAP-14 | Old DAG numbers (annex: 274 nodes/702 edges, then 402/988) | session artifacts, scripts untracked | Re-derived here from the sources: 280/783 before, 305/848 after; script and result are committed (section 5) | The annex numbers are not reused |
 | GAP-15 | Proposal 6.4 manifest ownership | open | The manifest is intact (section 1.1, SCOPED manifest row); what is stale is its Cursor-path cross-reference | Re-pinned via GAP-05 |
 
 ### 1.3 Findings introduced by the rebase (decisions needed, not assumed)
@@ -155,7 +155,7 @@ The class column is the R6 classification, re-read from proposal 6.3 (where the 
 | C03 | SCOPED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Finite manifest subset only | EQO campaign obligations outside the manifest are not Foundation predicates; conservative pending counts stay open | FINITE_SCOPED_OBLIGATION_SET: PASS on every obligation of this criterion's subset of the finite manifest (sha256 120267ce9d82eec9...); obligations outside the manifest are not required for Intelligence entry | Included as a finite subset: the concern (Campaign B workstream execution) is campaign accounting wider than Intelligence entry; the manifest enumerates what matters, the rest is excluded | All twelve Campaign B work areas are executed, not only registered. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
 | C04 | SCOPED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Finite manifest subset only | EQO campaign obligations outside the manifest are not Foundation predicates; conservative pending counts stay open | FINITE_SCOPED_OBLIGATION_SET: PASS on every obligation of this criterion's subset of the finite manifest (sha256 120267ce9d82eec9...); obligations outside the manifest are not required for Intelligence entry | Included as a finite subset: the concern (Campaign C closure and replay) is campaign accounting wider than Intelligence entry; the manifest enumerates what matters, the rest is excluded | Both Campaign C finding IDs are disposed and the required replay is executed. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
 | C05 | SCOPED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Finite manifest subset only | EQO campaign obligations outside the manifest are not Foundation predicates; conservative pending counts stay open | FINITE_SCOPED_OBLIGATION_SET: PASS on every obligation of this criterion's subset of the finite manifest (sha256 120267ce9d82eec9...); obligations outside the manifest are not required for Intelligence entry | Included as a finite subset: the concern (EDER evidence-debt disposition) is campaign accounting wider than Intelligence entry; the manifest enumerates what matters, the rest is excluded | All 1073 evidence-debt rows (1069 + 4) have a disposition; triage gate rules below. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
-| C06 | INHERITED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Through AF mandatory scope only | No EQO-specific evidence demanded beyond AF | INHERITED_FROM_AF_MANDATORY_SCOPE: PASS follows from the AF mandatory scope (RM499 rows and MEP-AF2 N4); no separate evidence required | Included by inheritance: the concern (FRZ mandatory criteria) is already covered by AF mandatory scope; a separate gate would duplicate it (C23) | Every mandatory FRZ criterion has evidence on the current product and no architecture criterion required by N4 | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
+| C06 | INHERITED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Through AF mandatory scope only | No EQO-specific evidence demanded beyond AF | INHERITED_FROM_AF_MANDATORY_SCOPE: PASS follows from the AF mandatory scope (RM499 rows and MEP-AF2 N4); no separate evidence required | Included by inheritance: the concern (FRZ mandatory criteria) is already covered by AF mandatory scope; a separate gate would duplicate the AF rows (RM499 rows and MEP-AF2 N4) | Every mandatory FRZ criterion has evidence on the current product and no architecture criterion required by N4 | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
 | C07 | SCOPED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Finite manifest subset only | EQO campaign obligations outside the manifest are not Foundation predicates; conservative pending counts stay open | FINITE_SCOPED_OBLIGATION_SET: PASS on every obligation of this criterion's subset of the finite manifest (sha256 120267ce9d82eec9...); obligations outside the manifest are not required for Intelligence entry | Included as a finite subset: the concern (unresolved BLOCKER findings) is campaign accounting wider than Intelligence entry; the manifest enumerates what matters, the rest is excluded | No unresolved BLOCKER-severity finding remains. A merge without a gate run does not remove a blocker. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
 | C08 | REQUIRED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Whole criterion | None: no subset is accepted | MANDATORY_FOUNDATION_PREDICATE: PASS on the qualified revision with exact-SHA evidence; historical status alone does not count | Included in full: the concern (critical invariant violation) is an invariant of the revision Intelligence builds on, so no weaker form is acceptable | Absence of a critical-invariant violation is verified on the qualified revision. Evidence from an unpublished | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
 | C09 | SCOPED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Finite manifest subset only | EQO campaign obligations outside the manifest are not Foundation predicates; conservative pending counts stay open | FINITE_SCOPED_OBLIGATION_SET: PASS on every obligation of this criterion's subset of the finite manifest (sha256 120267ce9d82eec9...); obligations outside the manifest are not required for Intelligence entry | Included as a finite subset: the concern (required requalifications) is campaign accounting wider than Intelligence entry; the manifest enumerates what matters, the rest is excluded | All required requalifications are done. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
@@ -173,8 +173,8 @@ The class column is the R6 classification, re-read from proposal 6.3 (where the 
 | C21 | SCOPED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Finite manifest subset only | EQO campaign obligations outside the manifest are not Foundation predicates; conservative pending counts stay open | FINITE_SCOPED_OBLIGATION_SET: PASS on every obligation of this criterion's subset of the finite manifest (sha256 120267ce9d82eec9...); obligations outside the manifest are not required for Intelligence entry | Included as a finite subset: the concern (publication of qualified code) is campaign accounting wider than Intelligence entry; the manifest enumerates what matters, the rest is excluded | All qualified code and evidence is published on the integration branch. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
 | C22 | REQUIRED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Whole criterion | None: no subset is accepted | MANDATORY_FOUNDATION_PREDICATE: PASS on the qualified revision with exact-SHA evidence; historical status alone does not count | Included in full: the concern (canonical document consistency) is an invariant of the revision Intelligence builds on, so no weaker form is acceptable | Consistency with the canonical architecture documents is verified after the product changes. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
 | C23 | SCOPED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Finite manifest subset only | EQO campaign obligations outside the manifest are not Foundation predicates; conservative pending counts stay open | FINITE_SCOPED_OBLIGATION_SET: PASS on every obligation of this criterion's subset of the finite manifest (sha256 120267ce9d82eec9...); obligations outside the manifest are not required for Intelligence entry | Included as a finite subset: the concern (single implementation owner) is campaign accounting wider than Intelligence entry; the manifest enumerates what matters, the rest is excluded | Each functionality has one implementation owner across both roadmaps; verified. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
-| C24 | INHERITED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Through AF mandatory scope only | No EQO-specific evidence demanded beyond AF | INHERITED_FROM_AF_MANDATORY_SCOPE: PASS follows from the AF mandatory scope (RM499 rows and MEP-AF2 N4); no separate evidence required | Included by inheritance: the concern (impact-freeze findings) is already covered by AF mandatory scope; a separate gate would duplicate it (C23) | No finding has unknown freeze impact; open BLOCKS impacts are not deferred past freeze. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
-| C25 | NO_ADDITIONAL_GATE | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | None | Terminal record is not an Intelligence-entry predicate; the graph still places full EC closure before `FOUNDATION-ACCEPTED` (stricter superset) | NO_ADDITIONAL_FOUNDATION_GATE: No Foundation gate: the record's existence is not evaluated at S1 | Excluded as an independent gate: the concern (terminal EQO closure record) is a terminal EQO record, not a predicate of Intelligence entry | The EQO closure record exists. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
+| C24 | INHERITED | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | Through AF mandatory scope only | No EQO-specific evidence demanded beyond AF | INHERITED_FROM_AF_MANDATORY_SCOPE: PASS follows from the AF mandatory scope (RM499 rows and MEP-AF2 N4); no separate evidence required | Included by inheritance: the concern (impact-freeze findings) is already covered by AF mandatory scope; a separate gate would duplicate the AF rows (RM499 rows and MEP-AF2 N4) | No finding has unknown freeze impact; open BLOCKS impacts are not deferred past freeze. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
+| C25 | NO_ADDITIONAL_GATE | EQO owner | `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` @ `e60b65b1dd54` | None | Terminal record is not an Intelligence-entry predicate; the graph has no C25 node and `EC-CLOSURE` is not an ancestor of `FOUNDATION-ACCEPTED` | NO_ADDITIONAL_FOUNDATION_GATE: No Foundation gate: the record's existence is not evaluated at S1 | Excluded as an independent gate: the concern (terminal EQO closure record) is a terminal EQO record, not a predicate of Intelligence entry | The EQO closure record exists. | `EQO_MASTER_CLOSURE_MATRIX.md` @ `aa51b849dfca`; EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c` | EVIDENCE_PENDING (S2) |
 
 ### 2.3 Finite SCOPED manifest and residuals
 
@@ -191,12 +191,13 @@ Proposal IDs `AM-nn` are the amendments; their exact diffs are in [`II-W0-06_PRO
 
 ### 3.1 Predecessor sets before and after (parsed from the sources; machine-readable in `II-W0-06_dag_check_result.json`, key `predecessors`)
 
-Model (master plan sections 6.1 and 12, which the overlay follows): the **W0 packages** (documentation and adoption, including II-W0-06) are separate from `INTELLIGENCE-X` **W1 and later**. `II-W0-06 -> FOUNDATION-ACCEPTED`, `ARCH-FREEZE -> FOUNDATION-ACCEPTED` (`AF --> EF`) and `EC-CLOSURE -> FOUNDATION-ACCEPTED` (`EQ --> EF`); `FOUNDATION-ACCEPTED -> GATE-II-ENTRY`; `GATE-II-ENTRY -> INTELLIGENCE-X`. So W0 has no `ARCH-FREEZE` ancestor, and `INTELLIGENCE-X` W1+ is after `ARCH-FREEZE` through `GATE-II-ENTRY` only. Reconciliation note: master plan section 12 lists only `II-W0-06` as a predecessor of `FOUNDATION-ACCEPTED`, while section 6.1 adds `AF --> EF` and `EQ --> EF`; the sources do not contradict each other (section 12 is the procedural list, section 6.1 the dependency picture), and the overlay states the union explicitly (AM-01). The graph uses full `EC-CLOSURE`, the stricter superset of the scoped C01-C25 binding.
+Model (master plan sections 6.1 and 12, which the overlay follows): the **W0 packages** (documentation and adoption, including II-W0-06) are separate from `INTELLIGENCE-X` **W1 and later**. `II-W0-06 -> FOUNDATION-ACCEPTED`, `ARCH-FREEZE -> FOUNDATION-ACCEPTED` (`AF --> EF`) and `EC-EVIDENCE-SCOPED -> FOUNDATION-ACCEPTED` (`EQ --> EF`: "EC/EQO evidence"); `FOUNDATION-ACCEPTED -> GATE-II-ENTRY`; `GATE-II-ENTRY -> INTELLIGENCE-X`. So W0 has no `ARCH-FREEZE` ancestor, and `INTELLIGENCE-X` W1+ is after `ARCH-FREEZE` through `GATE-II-ENTRY` only. Reconciliation note: master plan section 12 lists only `II-W0-06` as a predecessor of `FOUNDATION-ACCEPTED`, while section 6.1 adds `AF --> EF` and `EQ --> EF`; the sources do not contradict each other (section 12 is the procedural list, section 6.1 the dependency picture), and the overlay states the union explicitly (AM-01). The EC predecessor is the **scoped** node `EC-EVIDENCE-SCOPED`, whose predecessors are exactly the 22 REQUIRED and SCOPED classes of the section 2.2 binding (`EQO-C01..C05, C07..C23`; C06 and C24 are INHERITED from `ARCH-FREEZE`, C25 is NO_ADDITIONAL_GATE). Master plan section 6.1 says "EC/EQO evidence", not full closure, and the Foundation row of the delivery specification ("ARCH-FREEZE formally closed") names no EC closure. Requiring the full `EC-CLOSURE` instead would be a stricter reading that contradicts R5 and the D-3 classes; it is offered only as owner decision D-3a, not chosen here.
 
 | Row / node | Predecessor set before | Predecessor set after (proposed) | AM |
 |---|---|---|---|
 | `INTELLIGENCE-X` (W1+) | none: no row exists in the roadmap | `GATE-II-ENTRY` (`GATE-II-ENTRY` itself needs `AUTH-W1` and `FOUNDATION-ACCEPTED`); W0 packages are not covered | AM-01 |
-| `FOUNDATION-ACCEPTED` | `II-W0-06` | `II-W0-06`, `ARCH-FREEZE`, `EC-CLOSURE` | AM-01 |
+| `FOUNDATION-ACCEPTED` | `II-W0-06` | `II-W0-06`, `ARCH-FREEZE`, `EC-EVIDENCE-SCOPED` | AM-01 |
+| `EC-EVIDENCE-SCOPED` (new node, scoped EC evidence) | none (not defined) | `EQO-C01`..`EQO-C05`, `EQO-C07`..`EQO-C23` (22 classes, REQUIRED and SCOPED of section 2.2); `EC-CLOSURE` is not an ancestor | AM-01 |
 | `GATE-II-ENTRY` | `AUTH-W1`, `FOUNDATION-ACCEPTED` | unchanged | none |
 | `ARCH-FREEZE` | 126 mandatory stage rows above it (set Q: 126 of 161 rows; 35 `REJECTED`/`SUPERSEDED` lineage rows excluded, see `II-W0-06_set_Q.tsv`) (the `SCENARIO-FACTORY-X` exception of line 7 does not bite here: that row is below `ARCH-FREEZE`); sha256-16 `c0b04d06526546e0` | identical set, sha256-16 `c0b04d06526546e0`; exclusion `INTELLIGENCE-X` recorded at lines 7, 267, 582 | AM-02, AM-03 |
 | `SCENARIO-READINESS-X` | `ARCH-FREEZE` | unchanged | none |
@@ -262,7 +263,7 @@ Line 582 is the `ARCH-FREEZE` row of section 3; its quantifier sentence is the a
 | Item | Before | After | AM |
 |---|---|---|---|
 | EC closure predecessor set | EC-26 needs FCS/M3 produced by `ARCH-FREEZE` (so EC closure does not imply AF closure, and Campaign D is not a predecessor of AF closure) | unchanged | none |
-| Intelligence dependency | none | `FOUNDATION-ACCEPTED` (and through `GATE-II-ENTRY` the W1+ part of `INTELLIGENCE-X`) follows `ARCH-FREEZE` and EC evidence per binding. The DAG models the stricter superset (full EC closure) and stays acyclic; the scoped binding of section 2.2 is weaker | AM-01, AM-13 |
+| Intelligence dependency | none | `FOUNDATION-ACCEPTED` (and through `GATE-II-ENTRY` the W1+ part of `INTELLIGENCE-X`) follows `ARCH-FREEZE` and the scoped EC evidence of the section 2.2 binding (`EC-EVIDENCE-SCOPED`); full EC closure is not required (D-3a) | AM-01, AM-13 |
 | C01-C25 classes (X-24) | classes held only in the old proposal and an uncommitted plan | section 2.2: 25 classes, committed source | AM-13 |
 
 ### 3.5 SFX R1/R2 (canonical `SCENARIO_FACTORY_ROADMAP.md` `43de946b31f2`; historical `SFX-MASTER-PLAN.md` `416501851641`, R2 amendments `69e8c86c97af` and `421bb0967d64`)
@@ -303,7 +304,7 @@ Subject: `T-IGX-070-C.md` (blob `5bcbbb85ef42`), digest `5b15f41e` against expec
 
 ### 4.1 Mechanism
 
-No existing repository checker covers the cross-program graph (`scripts/enterprise_audit` modules address other graphs and were not reused). A small reproducible check is committed: [`II-W0-06_dag_check.py.txt`](II-W0-06_dag_check.py.txt) (sha256 `adce689b451c77402b0a28e0e49c6ef72baa379a6c33c3bc2d476de70a526d1a`), stored with a `.txt` suffix so the repository linters do not treat it as product code. Run from the repository root: `python -I docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check.py.txt .tmp/proof/IIS-W0-06`.
+No existing repository checker covers the cross-program graph (`scripts/enterprise_audit` modules address other graphs and were not reused). A small reproducible check is committed: [`II-W0-06_dag_check.py.txt`](II-W0-06_dag_check.py.txt) (sha256 `7328217d106a37205f7310a63853c8ea7323eb307a52eefa6a85da229d87439f`), stored with a `.txt` suffix so the repository linters do not treat it as product code. Run from the repository root: `python -I docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check.py.txt .tmp/proof/IIS-W0-06`.
 
 How it works:
 
@@ -313,14 +314,16 @@ How it works:
 4. **Acyclicity:** Kahn's topological sort (all nodes consumed means acyclic) on both graphs.
 5. **Oracles and mutations:** section 6. Each negative oracle is re-run on mutated copies; the mutation must make it fail.
 
-### 4.2 Result (raw output: `II-W0-06_dag_check_result.json`, sha256 `5636dfa3d0eb1af2133d5ade8938ab4b334f5f8b67033f85236589943c25bfe4`)
+### 4.2 Result (raw output: `II-W0-06_dag_check_result.json`, sha256 `664b4685ba5470ba1e0415993c2bf3bf647d342e2a11c46ab14793fa542fd5be`)
 
 | Graph | Nodes | Edges | Acyclic |
 |---|---|---|---|
 | Before | 280 | 783 | yes |
-| After | 282 | 826 | yes |
+| After | 305 | 848 | yes |
 
-Added edges: 43, removed: 0. Declared set equals added set: `False`. The added edges are the 37 `GATE-INTELLIGENCE-CONSUME -> SFX-U01..U37` edges and the six listed below; `edges_before.tsv` (sha256 `334ca649d599a6975fbdb5196a6ae6b1d345b844d24dfc1a6e5c9a15e6e96d07`) and `edges_after.tsv` (sha256 `7b9d6172eba79ff109290df1f4b28edaad0420ee7d0b56e43c628e8c9674775e`) regenerate from the command above (LF-normalized files, under `.tmp/proof/IIS-W0-06/`).
+Added edges: 65, removed: 0. Declared set equals added set: `true`. Overall `ok`: `true`. The added edges are the 37 `GATE-INTELLIGENCE-CONSUME -> SFX-U01..U37` edges, the 22 `EQO-Cnn -> EC-EVIDENCE-SCOPED` edges and the six listed in section 4.3 as non-SFX, non-class edges; `edges_before.tsv` (sha256 `334ca649d599a6975fbdb5196a6ae6b1d345b844d24dfc1a6e5c9a15e6e96d07`) and `edges_after.tsv` (sha256 `135908fc3c6980113deb0286526b999eaf99c591d0dd86cfec42df7fc493a69b`) regenerate from the command above (LF-normalized files, under `.tmp/proof/IIS-W0-06/`).
+
+Record consistency: the numbers and the sha256 values of this section are checked by `python -I <script> --verify-record` (it recomputes the sha256 of the committed script and `_result.json`, compares the committed JSON with the figures above, and compares the `edges` block to the committed `added_edges`). Run it after any change.
 
 ### 4.3 Declared overlay edges (machine-checked against the graph)
 
@@ -328,7 +331,29 @@ The block below is parsed by the script. Every line is an edge that the amendmen
 
 ```edges
 ARCH-FREEZE -> FOUNDATION-ACCEPTED
-EC-CLOSURE -> FOUNDATION-ACCEPTED
+EC-EVIDENCE-SCOPED -> FOUNDATION-ACCEPTED
+EQO-C01 -> EC-EVIDENCE-SCOPED
+EQO-C02 -> EC-EVIDENCE-SCOPED
+EQO-C03 -> EC-EVIDENCE-SCOPED
+EQO-C04 -> EC-EVIDENCE-SCOPED
+EQO-C05 -> EC-EVIDENCE-SCOPED
+EQO-C07 -> EC-EVIDENCE-SCOPED
+EQO-C08 -> EC-EVIDENCE-SCOPED
+EQO-C09 -> EC-EVIDENCE-SCOPED
+EQO-C10 -> EC-EVIDENCE-SCOPED
+EQO-C11 -> EC-EVIDENCE-SCOPED
+EQO-C12 -> EC-EVIDENCE-SCOPED
+EQO-C13 -> EC-EVIDENCE-SCOPED
+EQO-C14 -> EC-EVIDENCE-SCOPED
+EQO-C15 -> EC-EVIDENCE-SCOPED
+EQO-C16 -> EC-EVIDENCE-SCOPED
+EQO-C17 -> EC-EVIDENCE-SCOPED
+EQO-C18 -> EC-EVIDENCE-SCOPED
+EQO-C19 -> EC-EVIDENCE-SCOPED
+EQO-C20 -> EC-EVIDENCE-SCOPED
+EQO-C21 -> EC-EVIDENCE-SCOPED
+EQO-C22 -> EC-EVIDENCE-SCOPED
+EQO-C23 -> EC-EVIDENCE-SCOPED
 GATE-II-ENTRY -> INTELLIGENCE-X
 GATE-INTELLIGENCE-CONSUME -> SCENARIO-FACTORY-X
 GATE-INTELLIGENCE-CONSUME -> SEF-INTELLIGENCE-ADOPTION-SCOPED
@@ -372,7 +397,7 @@ GATE-INTELLIGENCE-CONSUME -> SFX-U37
 SEF-ENGINEERING-INDEPENDENT -> SEF-INTELLIGENCE-ADOPTION-SCOPED
 ```
 
-Edge provenance: `ARCH-FREEZE -> FOUNDATION-ACCEPTED`, `EC-CLOSURE -> FOUNDATION-ACCEPTED` from the AM-01 row sentence "`FOUNDATION-ACCEPTED` requires `II-W0-06`, `ARCH-FREEZE` and `EC-CLOSURE`" (`II-W0-06 -> FOUNDATION-ACCEPTED` already exists in master plan section 12); `GATE-II-ENTRY -> INTELLIGENCE-X` from the AM-01 `Depends on` clause; `GATE-INTELLIGENCE-CONSUME -> SCENARIO-FACTORY-X` from AM-05; the 37 unit edges from AM-08; the two `SEF-INTELLIGENCE-ADOPTION-SCOPED` edges from AM-11.
+Edge provenance: `ARCH-FREEZE -> FOUNDATION-ACCEPTED`, `EC-EVIDENCE-SCOPED -> FOUNDATION-ACCEPTED` from the AM-01 row sentence "`FOUNDATION-ACCEPTED` requires `II-W0-06`, `ARCH-FREEZE` and `EC-EVIDENCE-SCOPED`"; the 22 `EQO-Cnn -> EC-EVIDENCE-SCOPED` edges from the next AM-01 sentence (the classes are parsed from section 2.2 by oracle P-2b) (`II-W0-06 -> FOUNDATION-ACCEPTED` already exists in master plan section 12); `GATE-II-ENTRY -> INTELLIGENCE-X` from the AM-01 `Depends on` clause; `GATE-INTELLIGENCE-CONSUME -> SCENARIO-FACTORY-X` from AM-05; the 37 unit edges from AM-08; the two `SEF-INTELLIGENCE-ADOPTION-SCOPED` edges from AM-11.
 
 ## 5. Finite criteria manifest and document digests
 
@@ -400,7 +425,7 @@ No other criterion is part of the manifest. S2 and S3 are outside it.
 
 | Document | Blob | SHA-256 (16) | Touched by | Before -> after if applied (blob / sha256-16) |
 |---|---|---|---|---|
-| `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` | `450c54a22b19` | `952b190757b7dfb1` | AM-01..AM-06 | `450c54a22b19` / `952b190757b7dfb1` -> `36d1509aa1eb` / `8b0955211c76ec68` |
+| `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` | `450c54a22b19` | `952b190757b7dfb1` | AM-01..AM-06 | `450c54a22b19` / `952b190757b7dfb1` -> `ac920d25aae0` / `7e305085576b6e5f` |
 | `docs/project/maintainers/qualification/ARCH_FREEZE_ROADMAP.md` | `0e394fdae962` | `af0237ec9082a5b0` | none (record only) | unchanged |
 | `.../arch_freeze_program/MEP-AF2_v2.1.md` | `c6c7034c988b` | `c7ad43f1fe22e3de` | none | unchanged |
 | `.../arch_freeze_program/ARCH_FREEZE_NODE_LEDGER.md` | `955f8b40e4a4` | `3eaa57aaec70b813` | none | unchanged |
@@ -433,7 +458,7 @@ All graph oracles are computed by the check on the graphs parsed from the source
 | # | Oracle (spec IIS-W0-06) | Evidence | Result |
 |---|---|---|---|
 | P-1 | Scoped SEF consumption requires Intelligence and independent SEF work, not SFX admission | key `P-1_scoped_SEF_requires_both`: predecessors of `SEF-INTELLIGENCE-ADOPTION-SCOPED` are exactly `GATE-INTELLIGENCE-CONSUME`, `SEF-ENGINEERING-INDEPENDENT` | PASS (proposal) |
-| P-2 | `INTELLIGENCE-X` follows Foundation: W1+ needs `GATE-II-ENTRY`, which needs `FOUNDATION-ACCEPTED`, which needs `II-W0-06`, `ARCH-FREEZE`, `EC-CLOSURE` | keys `P-2_FOUNDATION-ACCEPTED_requires`, `P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY` | PASS (proposal) |
+| P-2 | `INTELLIGENCE-X` follows Foundation: W1+ needs `GATE-II-ENTRY`, which needs `FOUNDATION-ACCEPTED`, which needs `II-W0-06`, `ARCH-FREEZE`, `EC-EVIDENCE-SCOPED` (the 22 REQUIRED/SCOPED classes) | keys `P-2_FOUNDATION-ACCEPTED_requires`, `P-2b`, `P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY` | PASS (proposal) |
 | P-3 | SFX-P5+ requires both entry conditions after adoption | key `P-4_SFX_gated_units_additive`: all 37 gated units gain exactly `GATE-INTELLIGENCE-CONSUME` and keep `GATE-SFX-ENTRY`; key `P-5_SFX-U38_unchanged` | PASS (proposal) |
 | P-4 | Independent SEF work preserved | keys `N-9_independent_SEF_engineering_has_no_Intelligence_ancestor`, `N-7_SFX_not_ancestor_of_SEF-X` | PASS |
 | P-5 | Approved finite criteria manifest | section 5.1 (9 rows, closed) | PREPARED; approval is an owner act |
@@ -447,12 +472,13 @@ All graph oracles are computed by the check on the graphs parsed from the source
 |---|---|---|---|
 | N-1 | Dependency cycle | keys `N-1_acyclic_before`, `N-1_acyclic_after` (Kahn); mutations M2, M3, M5 produce cycles | PASS |
 | N-2 | Silent digest change | section 5.2 lists every touched document with before and after-if-applied digests; this PR edits none of them (`git diff` of the PR touches only the new records); key `N-2_no_silent_removal` (no edge removed); the plan digest `c89c189c...` is re-computed and unchanged | PASS |
-| N-3 | Expansion of ARCH-FREEZE | keys `N-3a` (predecessor set parsed before and after the amendments is identical), `N-3b` (`INTELLIGENCE-X` is not an ancestor), `N-3c` (the only new successor is `FOUNDATION-ACCEPTED`) | PASS |
+| N-3 | Expansion of ARCH-FREEZE | keys `N-3a` (predecessor set parsed before and after the amendments is identical), `N-3b` (`INTELLIGENCE-X` is not an ancestor), `N-3c` (the only new successor is `FOUNDATION-ACCEPTED`); M13 shows N-3a and N-3b fail when the exclusion text is removed | PASS |
 | N-4 | Expansion of SCENARIO-GATE | keys `N-4a` (predecessor set identical, 129 members), `N-4b` (no Intelligence node is an ancestor); `P-6` (`SCENARIO-FACTORY-X` stays excepted) | PASS |
 | N-5 | Actual `GATE-II-ENTRY` (or AF, `FOUNDATION-ACCEPTED`) as a prerequisite of W0 | keys `N-5a` (no W0 package has `ARCH-FREEZE`, `GATE-II-ENTRY`, `FOUNDATION-ACCEPTED` or `INTELLIGENCE-X` among its ancestors), `N-5b`. The Operator's order and the spec both confirm that actual AF/EC satisfaction is not required | PASS |
 | N-6 | Bypass of HO-2 | keys `N-6a` (`HO-2-RELEASE` still needs exactly `OD-SEF-R2` and `SEF-ACCEPTANCE`), `N-6b` (the units SFX-U22, SFX-U23, SFX-U25 that name OD-SEF-R2 keep `OD-SEF-R2`, `OD-SFX-R2-01`, `SEF-ACCEPTANCE` and gain only `GATE-INTELLIGENCE-CONSUME`), `N-6c` (no Intelligence node precedes `HO-2-RELEASE`); `GATE-INTELLIGENCE-CONSUME` is an additional condition on those units, never a substitute | PASS |
 | N-7 | SEF made dependent on SFX or on SFX admission | keys `N-7`, `N-8_scoped_SEF_not_after_GATE-SEF-CONSUME` | PASS |
-| N-8 | Undefined criteria | Every one of the 46 + 13 + 25 rows has ID, owner, source, scope, limitations, required verdict, locator, pending status (section 2); SCOPED obligations are enumerated in the pinned manifest | PASS |
+| N-11 | Full `EC-CLOSURE` silently required by `FOUNDATION-ACCEPTED` (contradicting R5 and D-3) | key `N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED`; M14 makes it fail; section 3.1 and D-3a | PASS |
+| N-8 | Undefined criteria | Every one of the 46 + 25 rows has ID, owner, source, scope, accepted limitations, required verdict, locator, pending status (sections 2.1, 2.2); the 13 N rows carry the same fields with `Coverage by RM499 rows` in place of accepted limitations: their limitation is none (bound by reference, no weaker form) (section 2.1.1); SCOPED obligations are enumerated in the pinned manifest | PASS |
 | N-9 | Inferred acceptance | All verdicts are proposals; no evidence cell is a pass; R4-R11 are cited as given, with re-ratification requested | PASS |
 | N-10 | Missing authority | Each amendment names its ratifier (section 7); nothing is applied | PASS |
 
@@ -465,6 +491,9 @@ Each run changes the amended copies or the after edge set and re-evaluates the o
 | M10 | SFX unit precedes SEF-X | `N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE`, `N-7_SFX_not_ancestor_of_SEF-X`, `N-9_independent_SEF_engineering_has_no_Intelligence_ancestor` | yes |
 | M11 | Intelligence gate before independent SEF engineering | `N-9_independent_SEF_engineering_has_no_Intelligence_ancestor` | yes |
 | M12 | SCENARIO-FACTORY-X predecessor of SCENARIO-GATE | `N-4a_SCENARIO-GATE_predecessors_unchanged`, `N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE`, `P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor` | yes |
+| M13 | INTELLIGENCE-X row above ARCH-FREEZE with AM-02 and AM-03 text removed | `N-3a_ARCH-FREEZE_predecessors_unchanged`, `N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE`, `N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE`, `N-9_independent_SEF_engineering_has_no_Intelligence_ancestor`, `P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY` | yes |
+| M14 | full EC-CLOSURE required by FOUNDATION-ACCEPTED | `N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED`, `P-2_FOUNDATION-ACCEPTED_requires` | yes |
+| M15 | scoped EC class dropped | `P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes` | yes |
 | M1 | INTELLIGENCE-X row above SCENARIO-GATE without quantifier exclusions | `N-4a_SCENARIO-GATE_predecessors_unchanged`, `N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE` | yes |
 | M2 | INTELLIGENCE-X before ARCH-FREEZE | `N-1_acyclic_after`, `N-3a_ARCH-FREEZE_predecessors_unchanged`, `N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE`, `N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE`, `N-9_independent_SEF_engineering_has_no_Intelligence_ancestor` | yes |
 | M3 | INTELLIGENCE-X before FOUNDATION-ACCEPTED (review HIGH) | `N-1_acyclic_after`, `P-2_FOUNDATION-ACCEPTED_requires` | yes |
@@ -474,9 +503,9 @@ Each run changes the amended copies or the after edge set and re-evaluates the o
 | M7 | Intelligence releases HO-2 | `N-6a_HO-2_release_predecessors_unchanged`, `N-6c_Intelligence_cannot_release_HO-2` | yes |
 | M8 | Intelligence gate replaces OD-SEF-R2 on autonomy unit | `N-2_no_silent_removal`, `N-6b_autonomy_units_only_additive_gate` | yes |
 | M9 | scoped SEF requires GATE-SEF-CONSUME | `N-8_scoped_SEF_not_after_GATE-SEF-CONSUME`, `P-1_scoped_SEF_requires_both` | yes |
-| M13 | one undeclared extra overlay edge (`GATE-INTELLIGENCE-CONSUME -> SFX-U38`) | declared-edge equality check: `True` (detected) | yes |
+| M16 | one undeclared extra overlay edge (`GATE-INTELLIGENCE-CONSUME -> SFX-U38`) | declared-edge equality check: `True` (detected) | yes |
 
-M3 is the review's HIGH finding: `INTELLIGENCE-X` placed before `FOUNDATION-ACCEPTED` makes a cycle and is rejected. M1 moves the `INTELLIGENCE-X` row above `SCENARIO-GATE` without the quantifier exclusions (AM-02..AM-04) and shows why the exclusions and the placement after `SCENARIO-GATE` are both needed.
+M13 is the text-level proof for N-3: the `INTELLIGENCE-X` row is placed above `ARCH-FREEZE` and AM-02 and AM-03 (the quantifier exclusions) are removed from the amendment text, the quantifier parse then puts `INTELLIGENCE-X` into the `ARCH-FREEZE` predecessor set and N-3a and N-3b fail because of the text. M14 and M15 show that N-10 and P-2b can fail. M3 is the review's HIGH finding: `INTELLIGENCE-X` placed before `FOUNDATION-ACCEPTED` makes a cycle and is rejected. M1 moves the `INTELLIGENCE-X` row above `SCENARIO-GATE` without the quantifier exclusions (AM-02..AM-04) and shows why the exclusions and the placement after `SCENARIO-GATE` are both needed.
 
 ## 7. Decisions for the Operator and program owners
 
@@ -486,6 +515,7 @@ All roles are presently held by one person; the independence owed under the earl
 |---|---|---|---|
 | D-1 | Foundation binding S1: the 46 RM499 rows stay mandatory AF predicates, MEP-AF2 N1-N13 are bound by reference through `ARCH-FREEZE` = CLOSED, and `INTELLIGENCE-X` is outside both (AM-13). The AF owner also says whether N5-N13 need explicit rows | Operator and ARCH-FREEZE owner | Ratify. Record separately from S2 |
 | D-2 | Roadmap registration of `INTELLIGENCE-X` after `SCENARIO-GATE` and the three quantifier exclusions (AM-01..AM-04). The Operator's authorization is required because roadmap section 2.2 reserves a new canonical stage row to the Operator | Operator, roadmap owner and ARCH-FREEZE owner | Ratify; place the row after `SCENARIO-GATE` (F-5) so the "rows above" quantifiers are untouched |
+| D-3a | Whether `FOUNDATION-ACCEPTED` needs scoped EC evidence (`EC-EVIDENCE-SCOPED`, this package, consistent with R5, master plan section 6.1 "EC/EQO evidence" and the specification's Foundation row) or the full `EC-CLOSURE` (stricter; contradicts the SCOPED/INHERITED/NO_ADDITIONAL_GATE classes of D-3) | Operator and EQO owner | Scoped, as proposed; choose full closure only by an explicit decision |
 | D-3 | C01-C25 classes, required verdicts and the finite SCOPED manifest (section 2.2, 2.3), including that the manifest bindings were re-verified | Operator and EQO / Enterprise Campaign owner | Ratify on the committed criteria file; keep FA-G-05 as an open II-W0-05 residual |
 | D-4 | Additive gate in unit terms for the 37 units (AM-07, AM-08) | SFX owner | Ratify |
 | D-4a | SFX-U01, SFX-U28 and SFX-U32 (F-1): each whole unit takes the additive gate, or the SFX owner splits it | SFX owner | Whole unit; a split changes the accepted unit structure |
@@ -517,7 +547,7 @@ Source: `INTELLIGENCE-X-MASTER-PLAN.md` @ `03ed43dc12f3`, section 4 (lines 95-10
 
 | Item (MP section 4) | Treatment | Where |
 |---|---|---|
-| Register `INTELLIGENCE-X` after `ARCH-FREEZE` and required EC acceptance; except it from the `ARCH-FREEZE` and `SCENARIO-GATE` quantifiers; preserve previous predecessor sets, Path B and `PROD-Q` | Reconciled: row after `SCENARIO-GATE`; `FOUNDATION-ACCEPTED` needs `ARCH-FREEZE` and `EC-CLOSURE`; `PROD-Q` wording kept (AM-03 is additive) | AM-01..AM-04, oracles N-3, N-4, P-7 |
+| Register `INTELLIGENCE-X` after `ARCH-FREEZE` and required EC acceptance; except it from the `ARCH-FREEZE` and `SCENARIO-GATE` quantifiers; preserve previous predecessor sets, Path B and `PROD-Q` | Reconciled: row after `SCENARIO-GATE`; `FOUNDATION-ACCEPTED` needs `ARCH-FREEZE` and scoped EC evidence (`EC-EVIDENCE-SCOPED`); `PROD-Q` wording kept (AM-03 is additive) | AM-01..AM-04, oracles N-3, N-4, P-7 |
 | Additional scoped SFX-P5+ gate by an approved versioned overlay with explicit precedence | Reconciled in unit terms: `GATE-INTELLIGENCE-CONSUME` on the 37 `GATE-SFX-ENTRY` units | AM-05, AM-07, AM-08 |
 | `GATE-SFX-FULL` | Preserved: evaluated by SFX-U36, never an entry condition (SFX roadmap line 134); no amendment touches it | AM-07 note |
 | HO-2, CON-N-01, OD-SEF-R2, OD-SFX-R2-01 | Preserved; the autonomy units gain only an additive predecessor | oracle N-6 |

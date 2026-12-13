@@ -1,5 +1,5 @@
 """II-W0-06 before/after dependency DAG check (Kahn). Run from the repo root:
-python -I docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check.py.txt [out_dir]
+python -I docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check.py.txt [out_dir | --verify-record]
 Method: the BEFORE graph is parsed from the sources at the working tree. The AFTER graph is parsed
 from in-memory copies of those sources to which the `amend` blocks of II-W0-06_PROPOSED_AMENDMENTS.md
 were applied (each anchor must match exactly once). The edge set after minus before must equal the
@@ -16,6 +16,30 @@ MP = "governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md"
 SFX = "docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md"
 SEF = "governance/tickets/plans/ASF-SEF-MASTER-PLAN.md"
 PKT = "docs/project/maintainers/qualification/scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md"
+
+
+def verify_record():
+    """--verify-record: the figures and hashes stated in the package equal the committed files (no generation)."""
+    pkg = PKG.read_text(encoding="utf-8").replace("\r\n", "\n")
+    jf = W0 / "II-W0-06_dag_check_result.json"; sf = W0 / "II-W0-06_dag_check.py.txt"
+    r = json.loads(jf.read_text(encoding="utf-8"))
+    h = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
+    sec = re.search(r"### 4\.2 Result.*?(?=### 4\.3)", pkg, re.S).group(0)
+    blk = re.search(r"```edges\n(.*?)\n```", pkg, re.S).group(1).split("\n")
+    chk = {
+        "result_sha256": f"sha256 `{h(jf)}`" in sec,
+        "script_sha256": f"(sha256 `{h(sf)}`)" in pkg,
+        "declared_flag": f"Declared set equals added set: `{str(r['declared_equals_added']).lower()}`" in sec,
+        "ok_flag": f"Overall `ok`: `{str(r['ok']).lower()}`" in sec,
+        "counts": f"| Before | {r['before']['nodes']} | {r['before']['edges']} |" in sec and f"| After | {r['after']['nodes']} | {r['after']['edges']} |" in sec,
+        "added_count": f"Added edges: {len(r['added_edges'])}, removed: {len(r['removed_edges'])}." in sec,
+        "edges_block": sorted(blk) == sorted(f"{a} -> {b}" for a, b in r["added_edges"]),
+        "json_ok": r["ok"] is True,
+    }
+    print(json.dumps(chk, indent=1)); sys.exit(0 if all(chk.values()) else 1)
+
+
+if sys.argv[1:2] == ["--verify-record"]: verify_record()
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else ".tmp/proof/IIS-W0-06")
 OUT.mkdir(parents=True, exist_ok=True)
 REJ = re.compile(r"\]\s*\**\s*(?:REJECTED|SUPERSEDED)", re.I)
@@ -40,6 +64,7 @@ def apply(mutate=None):
     log = []
     for b in blocks():
         if mutate == "row_above_gate" and b["am"] in ("AM-02", "AM-03", "AM-04"): continue
+        if mutate == "row_above_af_no_am03" and b["am"] in ("AM-02", "AM-03"): continue
         t = T[b["file"]]
         if b["kind"] == "replace":
             n = t.count(b["anchor"]); log.append((b["am"], b["kind"], n)); assert n == 1, (b["am"], n)
@@ -48,6 +73,8 @@ def apply(mutate=None):
             L = t.split("\n"); ix = [i for i, l in enumerate(L) if l.startswith(b["anchor"])]
             log.append((b["am"], b["kind"], len(ix))); assert len(ix) == 1, (b["am"], len(ix))
             at = ix[0] - 1 if (mutate == "row_above_gate" and b["anchor"] == "| **SCENARIO-GATE** |") else ix[0]
+            if mutate and mutate.startswith("row_above_af") and b["anchor"] == "| **SCENARIO-GATE** |":
+                j = next(k for k, l in enumerate(L) if l.startswith("| **ARCH-FREEZE** |")); at = j - 1
             L.insert(at + 1, b["row"]); T[b["file"]] = "\n".join(L)
         elif b["kind"] == "append-gate":
             L = t.split("\n"); n = 0
@@ -187,6 +214,11 @@ def anc(E, t):
 def pred(E, t): return {a for a, b in E if b == t}
 
 
+def scoped_ec_classes():
+    """REQUIRED and SCOPED classes parsed from section 2.2 of the package (the D-3 binding table)."""
+    return {"EQO-" + m.group(1) for m in re.finditer(r"^\| (C\d\d) \| (?:REQUIRED|SCOPED) \|", read(PKG), re.M)}
+
+
 def additive_keep_text():
     """AM-03 and AM-05 are additive: each replacement must start with its anchor (the PROD-Q / Path B wording and the SFX-P5+ text stay)."""
     return all(b["replace"].startswith(b["anchor"]) for b in blocks() if b["am"] in ("AM-03", "AM-05") and b["kind"] == "replace")
@@ -217,7 +249,9 @@ def oracles(Eb, Ea, info):
         "N-8_scoped_SEF_not_after_GATE-SEF-CONSUME": "GATE-SEF-CONSUME" not in anc(Ea, scoped),
         "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor": not ({"GATE-INTELLIGENCE-CONSUME", "INTELLIGENCE-X"} & (anc(Ea, "SEF-ENGINEERING-INDEPENDENT") | anc(Ea, "SEF-X"))),
         "P-1_scoped_SEF_requires_both": pred(Ea, scoped) == {"GATE-INTELLIGENCE-CONSUME", "SEF-ENGINEERING-INDEPENDENT"},
-        "P-2_FOUNDATION-ACCEPTED_requires": pred(Ea, "FOUNDATION-ACCEPTED") == {"II-W0-06", "ARCH-FREEZE", "EC-CLOSURE"},
+        "P-2_FOUNDATION-ACCEPTED_requires": pred(Ea, "FOUNDATION-ACCEPTED") == {"II-W0-06", "ARCH-FREEZE", "EC-EVIDENCE-SCOPED"},
+        "P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes": pred(Ea, "EC-EVIDENCE-SCOPED") == scoped_ec_classes() and len(scoped_ec_classes()) == 22,
+        "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED": "EC-CLOSURE" not in anc(Ea, "FOUNDATION-ACCEPTED"),
         "P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY": pred(Ea, "INTELLIGENCE-X") == {"GATE-II-ENTRY"} and "FOUNDATION-ACCEPTED" in anc(Ea, "INTELLIGENCE-X"),
         "P-4_SFX_gated_units_additive": all(pred(Ea, u) - pred(Eb, u) == {"GATE-INTELLIGENCE-CONSUME"} for u in info["gated_units"]) and len(info["gated_units"]) == 37,
         "P-5_SFX-U38_unchanged": pred(Eb, "SFX-U38") == pred(Ea, "SFX-U38"),
@@ -249,7 +283,7 @@ res["declared_equals_added"] = decl == added
 res["declared_minus_added"] = sorted(map(list, decl - added)); res["added_minus_declared"] = sorted(map(list, added - decl))
 res["oracle"] = oracles(Eb, Ea, ia)
 keynodes = ["ARCH-FREEZE", "SCENARIO-GATE", "SCENARIO-FACTORY-X", "SEF-X", "INTELLIGENCE-X", "GATE-II-ENTRY", "FOUNDATION-ACCEPTED",
-            "SEF-INTELLIGENCE-ADOPTION-SCOPED", "GATE-SEF-CONSUME", "GATE-SFX-ENTRY", "SCENARIO-READINESS-X", "EC-CLOSURE", "HO-2-RELEASE", "SFX-U22", "SFX-U38"]
+            "SEF-INTELLIGENCE-ADOPTION-SCOPED", "GATE-SEF-CONSUME", "GATE-SFX-ENTRY", "SCENARIO-READINESS-X", "EC-CLOSURE", "EC-EVIDENCE-SCOPED", "HO-2-RELEASE", "SFX-U22", "SFX-U38"]
 res["predecessors"] = {n: {"before_count": len(pred(Eb, n)), "after_count": len(pred(Ea, n)),
                            "before_sha256": hashlib.sha256("\n".join(sorted(pred(Eb, n))).encode()).hexdigest()[:16],
                            "after_sha256": hashlib.sha256("\n".join(sorted(pred(Ea, n))).encode()).hexdigest()[:16],
@@ -275,16 +309,20 @@ mut("M9_scoped_SEF_requires_GATE-SEF-CONSUME", ["N-8_scoped_SEF_not_after_GATE-S
 mut("M10_SFX_unit_precedes_SEF-X", ["N-7_SFX_not_ancestor_of_SEF-X"], extra=[("SFX-U01", "SEF-X")])
 mut("M11_Intelligence_gate_before_independent_SEF_engineering", ["N-9_independent_SEF_engineering_has_no_Intelligence_ancestor"], extra=[("GATE-INTELLIGENCE-CONSUME", "SEF-ENGINEERING-INDEPENDENT")])
 mut("M12_SCENARIO-FACTORY-X_predecessor_of_SCENARIO-GATE", ["N-4a_SCENARIO-GATE_predecessors_unchanged", "P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor"], extra=[("SCENARIO-FACTORY-X", "SCENARIO-GATE")])
+Tm2, _ = apply("row_above_af_no_am03")
+mut("M13_INTELLIGENCE-X_row_above_ARCH-FREEZE_with_AM-02_and_AM-03_text_removed", ["N-3a_ARCH-FREEZE_predecessors_unchanged", "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE"], Tm2)
+mut("M14_full_EC-CLOSURE_required_by_FOUNDATION-ACCEPTED", ["N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED", "P-2_FOUNDATION-ACCEPTED_requires"], extra=[("EC-CLOSURE", "FOUNDATION-ACCEPTED")])
+mut("M15_scoped_EC_class_dropped", ["P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes"], drop=[("EQO-C08", "EC-EVIDENCE-SCOPED")])
 res["mutations"] = muts
 
 def blob(t): b = t.encode("utf-8"); return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()[:12]
 def sha(t): return hashlib.sha256(t.encode("utf-8")).hexdigest()[:16]
 res["digests"] = {p: {"blob_before": blob(Tb[p]), "sha256_16_before": sha(Tb[p]), "blob_after_if_applied": blob(Ta[p]), "sha256_16_after_if_applied": sha(Ta[p]),
                       "changed_by": sorted({b["am"] for b in blocks() if b["file"] == p})} for p in Tb}
-res["mutation_declared_check"] = {"M13_extra_edge_detected_by_equality_check": decl != ((build(Ta)[0] | {("GATE-INTELLIGENCE-CONSUME", "SFX-U38")}) - Eb)}
+res["mutation_declared_check"] = {"M16_extra_edge_detected_by_equality_check": decl != ((build(Ta)[0] | {("GATE-INTELLIGENCE-CONSUME", "SFX-U38")}) - Eb)}
 res["ok"] = (res["before"]["acyclic"] and res["after"]["acyclic"] and res["declared_equals_added"] and not removed
              and all(res["oracle"].values()) and all(v["control_can_fail"] for k, v in muts.items() if v["expected_to_fail"])
-             and res["mutation_declared_check"]["M13_extra_edge_detected_by_equality_check"])
+             and res["mutation_declared_check"]["M16_extra_edge_detected_by_equality_check"])
 # set Q listing (committed copy: II-W0-06_set_Q.tsv)
 rows, _ = rm_rows(Ta[RM]); iaf = [r["id"] for r in rows].index("ARCH-FREEZE")
 q = ["id\tline_before_amendment\tclass"]

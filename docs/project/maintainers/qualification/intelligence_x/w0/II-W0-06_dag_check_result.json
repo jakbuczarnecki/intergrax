@@ -5,8 +5,96 @@
    "FOUNDATION-ACCEPTED"
   ],
   [
-   "EC-CLOSURE",
+   "EC-EVIDENCE-SCOPED",
    "FOUNDATION-ACCEPTED"
+  ],
+  [
+   "EQO-C01",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C02",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C03",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C04",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C05",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C07",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C08",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C09",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C10",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C11",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C12",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C13",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C14",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C15",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C16",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C17",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C18",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C19",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C20",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C21",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C22",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C23",
+   "EC-EVIDENCE-SCOPED"
   ],
   [
    "GATE-II-ENTRY",
@@ -176,8 +264,8 @@
  "added_minus_declared": [],
  "after": {
   "acyclic": true,
-  "edges": 826,
-  "nodes": 282
+  "edges": 848,
+  "nodes": 305
  },
  "amendments_applied": [
   [
@@ -256,12 +344,12 @@
   "edges": 783,
   "nodes": 280
  },
- "declared_edges_count": 43,
+ "declared_edges_count": 65,
  "declared_equals_added": true,
  "declared_minus_added": [],
  "digests": {
   "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md": {
-   "blob_after_if_applied": "36d1509aa1eb",
+   "blob_after_if_applied": "ac920d25aae0",
    "blob_before": "450c54a22b19",
    "changed_by": [
     "AM-01",
@@ -271,7 +359,7 @@
     "AM-05",
     "AM-06"
    ],
-   "sha256_16_after_if_applied": "8b0955211c76ec68",
+   "sha256_16_after_if_applied": "7e305085576b6e5f",
    "sha256_16_before": "952b190757b7dfb1"
   },
   "docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md": {
@@ -431,7 +519,7 @@
   "sfx_units": 38
  },
  "mutation_declared_check": {
-  "M13_extra_edge_detected_by_equality_check": true
+  "M16_extra_edge_detected_by_equality_check": true
  },
  "mutations": {
   "M10_SFX_unit_precedes_SEF-X": {
@@ -464,6 +552,40 @@
     "N-4a_SCENARIO-GATE_predecessors_unchanged",
     "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE",
     "P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor"
+   ]
+  },
+  "M13_INTELLIGENCE-X_row_above_ARCH-FREEZE_with_AM-02_and_AM-03_text_removed": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-3a_ARCH-FREEZE_predecessors_unchanged",
+    "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE"
+   ],
+   "failed": [
+    "N-3a_ARCH-FREEZE_predecessors_unchanged",
+    "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE",
+    "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE",
+    "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor",
+    "P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY"
+   ]
+  },
+  "M14_full_EC-CLOSURE_required_by_FOUNDATION-ACCEPTED": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED",
+    "P-2_FOUNDATION-ACCEPTED_requires"
+   ],
+   "failed": [
+    "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED",
+    "P-2_FOUNDATION-ACCEPTED_requires"
+   ]
+  },
+  "M15_scoped_EC_class_dropped": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes"
+   ],
+   "failed": [
+    "P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes"
    ]
   },
   "M1_INTELLIGENCE-X_row_above_SCENARIO-GATE_without_quantifier_exclusions": {
@@ -573,6 +695,7 @@
  },
  "ok": true,
  "oracle": {
+  "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED": true,
   "N-1_acyclic_after": true,
   "N-1_acyclic_before": true,
   "N-2_no_silent_removal": true,
@@ -591,6 +714,7 @@
   "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor": true,
   "P-1_scoped_SEF_requires_both": true,
   "P-2_FOUNDATION-ACCEPTED_requires": true,
+  "P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes": true,
   "P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY": true,
   "P-4_SFX_gated_units_additive": true,
   "P-5_SFX-U38_unchanged": true,
@@ -614,13 +738,44 @@
    "before_sha256": "382d66cca226731e",
    "removed": []
   },
+  "EC-EVIDENCE-SCOPED": {
+   "added": [
+    "EQO-C01",
+    "EQO-C02",
+    "EQO-C03",
+    "EQO-C04",
+    "EQO-C05",
+    "EQO-C07",
+    "EQO-C08",
+    "EQO-C09",
+    "EQO-C10",
+    "EQO-C11",
+    "EQO-C12",
+    "EQO-C13",
+    "EQO-C14",
+    "EQO-C15",
+    "EQO-C16",
+    "EQO-C17",
+    "EQO-C18",
+    "EQO-C19",
+    "EQO-C20",
+    "EQO-C21",
+    "EQO-C22",
+    "EQO-C23"
+   ],
+   "after_count": 22,
+   "after_sha256": "20925510ee021611",
+   "before_count": 0,
+   "before_sha256": "e3b0c44298fc1c14",
+   "removed": []
+  },
   "FOUNDATION-ACCEPTED": {
    "added": [
     "ARCH-FREEZE",
-    "EC-CLOSURE"
+    "EC-EVIDENCE-SCOPED"
    ],
    "after_count": 3,
-   "after_sha256": "e227fea7112c2735",
+   "after_sha256": "83f505d797266a90",
    "before_count": 1,
    "before_sha256": "593c6f160991b4a7",
    "removed": []
