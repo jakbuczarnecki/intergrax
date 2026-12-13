@@ -216,11 +216,11 @@ def test_no_open_row_waits_on_a_roadmap_item_that_is_done(tmp_path: Path, monkey
         assert not B._BARE_DONE_ITEM.search(row["settle"]), row["id"]
 
     def wait_on_done(data: dict) -> None:
-        row = next(r for r in data["rows"] if r["id"] == "S2-F3")
+        row = next(r for r in data["rows"] if r["id"] == "S2-F3-RP7")
         row["settle"] = "ECS-S2-03 is a roadmap item not yet started."
 
     _curated_with(tmp_path, monkeypatch, wait_on_done)
-    with pytest.raises(B.RegisterError, match=r"S2-F3: OPEN_EC waits on ECS-S2-03, which is done"):
+    with pytest.raises(B.RegisterError, match=r"S2-F3-RP7: OPEN_EC waits on ECS-S2-03, which is done"):
         B.build(ROOT, verify_git=False)
 
     def b_row_waits_on_done(data: dict) -> None:
