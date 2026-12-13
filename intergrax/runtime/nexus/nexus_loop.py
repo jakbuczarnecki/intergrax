@@ -418,6 +418,7 @@ class NexusLoop:
                 ("classifier", classifier),
                 ("planner", planner),
                 ("retry engine", retry_engine),
+                ("graph executor", graph_executor),
             ):
                 if supplied is not None:
                     require_production_collaborator("NexusLoop", role, supplied)
