@@ -8,6 +8,8 @@ between the ADAS request and outcome and the Execution-owned port.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
     AdasRootExecutionOutcome,
@@ -85,3 +87,34 @@ def build_production_experiment_bridge(
 ) -> AdasExperimentBridge:
     """Default production bridge; a test-owned port is refused."""
     return AdasExperimentBridge(CanonicalAdasRootExecutionAdapter(port, agent_id=agent_id, user_id=user_id))
+
+
+@dataclass(frozen=True, slots=True)
+class AdasProductionExecution:
+    """Production execution binding: the Execution-owned port plus the identity ADAS arms run as."""
+
+    port: CanonicalRootExecutionPort
+    agent_id: str
+    user_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.port, CanonicalRootExecutionPort):
+            raise TypeError("production execution requires the Execution-owned CanonicalRootExecutionPort")
+
+
+def resolve_experiment_bridge(
+    experiment_bridge: AdasExperimentBridge | None,
+    production_execution: AdasProductionExecution | None,
+) -> AdasExperimentBridge:
+    """Production execution is the default path; an explicit bridge is the test seam. Neither: fail closed."""
+    if experiment_bridge is not None and production_execution is not None:
+        raise ValueError("pass either experiment_bridge (tests) or production_execution, not both")
+    if production_execution is not None:
+        return build_production_experiment_bridge(
+            production_execution.port,
+            agent_id=production_execution.agent_id,
+            user_id=production_execution.user_id,
+        )
+    if experiment_bridge is None:
+        raise ValueError("an execution path is required: production_execution (default) or experiment_bridge (tests)")
+    return experiment_bridge
