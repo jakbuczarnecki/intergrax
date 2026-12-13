@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import hashlib
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 
+from intergrax.memory.contracts.experience_consent import ExperienceEnvironment, experience_environment_from_env
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperienceMemoryError,
@@ -31,14 +32,27 @@ from intergrax.memory.contracts.trusted_experience import (
 _Key = tuple[str, str, str]
 
 
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
 def select_references(
-    records: Iterable[TrustedExperienceRecord], query: ExperienceRetrievalQuery
+    records: Iterable[TrustedExperienceRecord],
+    query: ExperienceRetrievalQuery,
+    *,
+    environment: ExperienceEnvironment,
 ) -> tuple[ExperienceReference, ...]:
-    """Scope, trust, freshness, retention and confidence selection shared by every Memory backing."""
+    """Scope, environment, trust, freshness, retention and confidence selection shared by every Memory backing.
+
+    ``environment`` is Memory's own deployment marker, never a consumer claim: LAB-only records are
+    returned in the LAB environment only.
+    """
     found: list[ExperienceReference] = []
     for rec in records:
         req = rec.request
         if req.scope != query.scope or rec.status is not ExperienceRecordStatus.TRUSTED:
+            continue
+        if req.lab_only and environment is not ExperienceEnvironment.LAB:
             continue
         if (req.task_class, req.domain) != (query.task_class, query.domain):
             continue
@@ -63,7 +77,9 @@ def select_references(
     return tuple(found[: max(query.limit, 0)])
 
 
-def validate_publication(request: ExperiencePublicationRequest) -> None:
+def validate_publication(request: ExperiencePublicationRequest, *, environment: ExperienceEnvironment) -> None:
+    if request.lab_only and environment is not ExperienceEnvironment.LAB:
+        raise ExperienceAuthorizationDenied("LAB-only experience is published in the LAB environment only")
     if request.retention.total_seconds() <= 0:
         raise ExperienceMemoryError("retention must be positive")
     if not 0.0 <= request.confidence <= 1.0:
@@ -72,7 +88,7 @@ def validate_publication(request: ExperiencePublicationRequest) -> None:
         raise ExperienceMemoryError("evaluation references and provenance are required")
 
 
-def authorization_for(request: ExperiencePublicationRequest) -> PublicationAuthorization:
+def authorization_for(request: ExperiencePublicationRequest, *, granted_at: datetime) -> PublicationAuthorization:
     digest = hashlib.sha256(
         f"{request.scope.tenant_id}|{request.scope.workspace_id}|{request.publisher_id}|{request.experience_id}".encode()
     ).hexdigest()[:24]
@@ -81,12 +97,20 @@ def authorization_for(request: ExperiencePublicationRequest) -> PublicationAutho
         scope=request.scope,
         publisher_id=request.publisher_id,
         experience_id=request.experience_id,
-        granted_at=request.observed_at,
+        granted_at=granted_at,
     )
 
 
 class InMemoryTrustedExperienceService:
-    def __init__(self, *, authorized_publishers: dict[ExperienceScope, frozenset[str]] | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        authorized_publishers: dict[ExperienceScope, frozenset[str]] | None = None,
+        clock: Callable[[], datetime] = _utc_now,
+        environment: Callable[[], ExperienceEnvironment] = experience_environment_from_env,
+    ) -> None:
+        self._clock = clock
+        self._environment = environment
         self._grants = dict(authorized_publishers or {})
         self._records: dict[_Key, TrustedExperienceRecord] = {}
         self._deleted: set[_Key] = set()  # tombstones: a deleted id is never republished
@@ -100,8 +124,8 @@ class InMemoryTrustedExperienceService:
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
         if request.publisher_id not in self._grants.get(request.scope, frozenset()):
             raise ExperienceAuthorizationDenied("publisher is not authorized for this tenant and workspace")
-        validate_publication(request)
-        auth = authorization_for(request)
+        validate_publication(request, environment=self._environment())
+        auth = authorization_for(request, granted_at=self._clock())
         with self._lock:
             key = self._key(request.scope, request.experience_id)
             if key in self._records or key in self._deleted:
@@ -118,7 +142,7 @@ class InMemoryTrustedExperienceService:
     def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]:
         with self._lock:
             records = list(self._records.values())
-        return select_references(records, query)
+        return select_references(records, query, environment=self._environment())
 
     def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
         with self._lock:

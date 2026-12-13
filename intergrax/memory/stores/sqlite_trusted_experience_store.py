@@ -11,11 +11,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
+from collections.abc import Callable
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from intergrax.memory.contracts.experience_consent import ExperienceEnvironment, experience_environment_from_env
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperienceOutcomeKind,
@@ -55,6 +58,10 @@ CREATE TABLE IF NOT EXISTS trusted_experience_authorizations (
 """
 
 
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
 def _encode(request: ExperiencePublicationRequest) -> str:
     data: dict[str, Any] = asdict(request)
     data["observed_at"] = request.observed_at.isoformat()
@@ -77,32 +84,48 @@ def _decode(payload: str) -> ExperiencePublicationRequest:
 class SQLiteTrustedExperienceService:
     """Memory-owned durable implementation of ``TrustedExperiencePort``."""
 
-    def __init__(self, db_path: str) -> None:
+    def __init__(
+        self,
+        db_path: str,
+        *,
+        clock: Callable[[], datetime] = _utc_now,
+        environment: Callable[[], ExperienceEnvironment] = experience_environment_from_env,
+    ) -> None:
         path = Path(db_path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        self._clock = clock
+        self._environment = environment
+        # One connection is shared across threads (check_same_thread=False); every use holds this lock.
+        self._lock = threading.RLock()
         self._conn = sqlite3.connect(str(path), check_same_thread=False)
-        self._conn.executescript(_SCHEMA)
-        self._conn.commit()
+        with self._lock:
+            self._conn.executescript(_SCHEMA)
+            self._conn.commit()
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
     def grant_publisher(self, scope: ExperienceScope, publisher_id: str) -> None:
-        with self._conn:
+        with self._lock, self._conn:
             self._conn.execute(
                 "INSERT OR IGNORE INTO trusted_experience_grants VALUES (?, ?, ?)",
                 (scope.tenant_id, scope.workspace_id, publisher_id),
             )
 
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
+        with self._lock:
+            return self._publish_locked(request)
+
+    def _publish_locked(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
         granted = self._conn.execute(
             "SELECT 1 FROM trusted_experience_grants WHERE tenant_id=? AND workspace_id=? AND publisher_id=?",
             (request.scope.tenant_id, request.scope.workspace_id, request.publisher_id),
         ).fetchone()
         if granted is None:
             raise ExperienceAuthorizationDenied("publisher is not authorized for this tenant and workspace")
-        validate_publication(request)
-        auth = authorization_for(request)
+        validate_publication(request, environment=self._environment())
+        auth = authorization_for(request, granted_at=self._clock())
         try:
             with self._conn:
                 # One statement: refused when the id exists or was deleted; never replaces a record.
@@ -143,11 +166,12 @@ class SQLiteTrustedExperienceService:
         return auth
 
     def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]:
-        rows = self._conn.execute(
-            "SELECT status, authorization_id, expires_at, payload_json FROM trusted_experience "
-            "WHERE tenant_id=? AND workspace_id=?",
-            (query.scope.tenant_id, query.scope.workspace_id),
-        ).fetchall()
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT status, authorization_id, expires_at, payload_json FROM trusted_experience "
+                "WHERE tenant_id=? AND workspace_id=?",
+                (query.scope.tenant_id, query.scope.workspace_id),
+            ).fetchall()
         records = [
             TrustedExperienceRecord(
                 request=_decode(payload),
@@ -157,10 +181,10 @@ class SQLiteTrustedExperienceService:
             )
             for status, auth_id, expires, payload in rows
         ]
-        return select_references(records, query)
+        return select_references(records, query, environment=self._environment())
 
     def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
-        with self._conn:
+        with self._lock, self._conn:
             cur = self._conn.execute(
                 "DELETE FROM trusted_experience WHERE tenant_id=? AND workspace_id=? AND experience_id=? AND status=?",
                 (scope.tenant_id, scope.workspace_id, experience_id, ExperienceRecordStatus.TRUSTED.value),
@@ -181,7 +205,7 @@ class SQLiteTrustedExperienceService:
     def _set_status(
         self, scope: ExperienceScope, experience_id: str, expected: ExperienceRecordStatus, new: ExperienceRecordStatus
     ) -> bool:
-        with self._conn:
+        with self._lock, self._conn:
             cur = self._conn.execute(
                 "UPDATE trusted_experience SET status=? WHERE tenant_id=? AND workspace_id=? "
                 "AND experience_id=? AND status=?",

@@ -89,6 +89,8 @@ class ExperiencePublicationRequest:
     limitations: tuple[str, ...]
     retention: timedelta
     deletion_requirement: str = "delete_on_request"
+    # LAB-only experience is published under a LAB consent; Memory publishes and returns it in LAB only.
+    lab_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)

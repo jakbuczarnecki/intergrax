@@ -29,12 +29,12 @@ This file records the Operator's consent W7D-7. It changes no code and no status
 
 - A consent applies to exactly one tenant and one workspace, those named in `tenant_id` and `workspace_id` of the `LabPublicationConsent`, and is identified by its `consent_ref`.
 - The tenant must equal the tenant of the `RequestIdentity` of the composed search. A consent for one tenant and workspace is no consent for another.
-- The code checks the tenant against the identity. The workspace is carried in the consent and enforced by the Memory port's exact tenant and workspace scoping; the composition root does not compare it with the identity itself.
+- The code checks the tenant against the identity and, at every publication, the consent workspace against the objective workspace. Superseded detail: see "W7D-7 consent enforcement" in `AHS_XP_03_TRUSTED_EXPERIENCE_RECORD.md` (recorded consent in a Memory registry, LAB marker, revocation re-checked at each publication).
 
 ## Revocation
 
-- Revocation is withdrawal of the consent: the caller stops supplying `LabPublicationConsent` to `compose_lab_experience`. The composition is then recall-only and publishes nothing.
-- Revocation applies to the consent identified by its `consent_ref`, for its tenant and workspace. It takes effect for every composition built after the withdrawal; a composition already built keeps the publication settings it was built with until it is rebuilt.
+- Revocation is withdrawal of the consent in the Memory consent registry (`revoke`). A revoked consent refuses further publication at once, also for a composition built earlier.
+- Revocation applies to the consent identified by its `consent_ref`, for its tenant and workspace. It is never reinstated.
 - Revocation does not itself delete experiences already published. Their retention, legal hold and deletion follow the Memory port.
 
 ## Effect on the pending item
