@@ -8,23 +8,24 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationAuthorizationEvidence
+from intergrax.runtime.adaptive.activation_consistency import ActivationOperationState
 from intergrax.runtime.adaptive.adaptation_executor import (
     AdaptationExecutor,
     ApplyProfileResult,
     RollbackProfileResult,
 )
 from intergrax.runtime.adaptive.adaptation_models import AdaptationProposalPackage
+from intergrax.runtime.adaptive.contracts import ProfileArtifactType
 from intergrax.runtime.adaptive.control_plane_governance import (
     AhiGovernanceBlockedError,
     AhiTenantScopeResolver,
+    DirectAhiTenantScopeResolver,
     authorize_scoped_ahi_control_plane_mutation,
     build_apply_profile_mutation_request,
     build_rollback_profile_mutation_request,
-    DirectAhiTenantScopeResolver,
     enforce_ahi_authorization_result,
     validate_ahi_principal_tenant_authority,
 )
-from intergrax.runtime.adaptive.contracts import ProfileArtifactType
 from intergrax.runtime.adaptive.profile_pointer_store import ProfileActivePointerStore
 from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveGovernanceReport,
@@ -196,6 +197,11 @@ class RuntimeArchitectureGovernanceBridge:
             artifact_type=artifact_type,
         )
         current_active_version_id = pointer.active_version_id if pointer is not None else None
+        operation_id = f"{tenant_id}/apply/{mutation_id}"
+        recorded = executor.get_activation(operation_id)
+        if recorded is not None and recorded.state == ActivationOperationState.COMMITTED:
+            # A repeat of a committed activation keeps its recorded expected version (idempotent replay).
+            current_active_version_id = recorded.expected_active_version_id
 
         boundary = self._require_mutation_authorization_boundary()
         request = build_apply_profile_mutation_request(
@@ -222,6 +228,7 @@ class RuntimeArchitectureGovernanceBridge:
             task_class=task_class,
             version_id=version_id,
             expected_active_version_id=current_active_version_id,
+            operation_id=operation_id,
         )
         return GovernedApplyProfileResult(
             apply_result=apply_result,
@@ -258,6 +265,12 @@ class RuntimeArchitectureGovernanceBridge:
 
         current_active_version_id = pointer.active_version_id
         rollback_target_version_id = pointer.previous_version_id
+        operation_id = f"{tenant_id}/rollback/{mutation_id}"
+        recorded = executor.get_activation(operation_id)
+        if recorded is not None and recorded.state == ActivationOperationState.COMMITTED:
+            # A repeat of a committed rollback keeps its recorded expected and target versions.
+            current_active_version_id = recorded.expected_active_version_id or current_active_version_id
+            rollback_target_version_id = recorded.target_version_id or rollback_target_version_id
 
         boundary = self._require_mutation_authorization_boundary()
         request = build_rollback_profile_mutation_request(
@@ -283,6 +296,7 @@ class RuntimeArchitectureGovernanceBridge:
             task_class=task_class,
             artifact_type=artifact_type,
             expected_active_version_id=current_active_version_id,
+            operation_id=operation_id,
         )
         return GovernedRollbackProfileResult(
             rollback_result=rollback_result,

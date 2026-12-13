@@ -6,15 +6,30 @@ See LICENSE. This notice does not claim ownership of third-party or contributor-
 
 # Partners and Pilots
 
-If your team runs a **private or controlled knowledge workflow** - approved sources, grounded answers, explicit access boundaries, source and evidence traceability, reviewable execution, and repeatability where it matters - a bounded pilot can answer a concrete decision question:
+**Automate what your business systems don't.**
 
-**Can Intergrax make this workflow useful, controlled, and reviewable enough to justify deeper adoption or integration?**
+Most companies already have the systems they need. The expensive problems sit between them: manual operations, scattered data, lost revenue, unjustified costs, inconsistencies, and exceptions that wait for a person. Intergrax looks for customers and partners who have such a problem and want to work on a governed AI solution for it.
 
-That is the purpose of a partner or design-partner discussion: a focused look at one real workflow against current evidence and boundaries. The public repository does not grant a right to run that workflow.
+A first discussion is meant to answer one question: **can Intergrax solve this problem in a way that is useful, controlled, and reviewable enough to justify a deeper step?**
 
-Intergrax is strongest today at **governed private knowledge workflows** where teams need combinations of approved knowledge, grounded results, explicit access boundaries, evidence traceability, and reviewable execution. LKW is the **Active reference product** (**Backend Product Alpha / MVP**, **PARTIAL**). Not every listed capability is fully production-qualified; a pilot is how you judge fit for your specific workflow.
+## What we can work on together
 
-Primary audience: a CTO, partner, integrator, or design partner with one concrete workflow to discuss. This page does not authorize an evaluation run, install, or pilot. Those activities require separate written permission.
+| Area | Typical problem |
+|------|-----------------|
+| **Business process automation** | People move information and decisions between systems by hand |
+| **Integration of existing systems** | Systems work separately, but the process crosses all of them |
+| **Lost revenue and excess cost** | Work that was never billed, charges nobody can justify, terms that were not applied |
+| **Data reconciliation** | Two or more systems disagree, and nobody knows which one is right |
+| **Operational exceptions** | Non-standard cases leave the process and wait for manual handling |
+| **Custom business AI solutions** | A specific problem that no product on your list covers |
+
+These are areas for cooperation, **not a list of available products**. No business solution from Intergrax is commercially available today, and fit is assessed case by case.
+
+**Who this is for:** **companies** with a concrete business problem and someone who owns it; **software houses and integrators** who see such problems at their customers and want to build a solution together; and **design partners** ready to shape a solution on one real process.
+
+**Current state:** Intergrax is **proprietary, source-visible** software under **active R&D**. The platform is the execution foundation for these solutions; Scenario Factory, the planned way to produce them, is **not yet implemented**. Local Knowledge Workspace (LKW) is a historical reference application (**Backend Product Alpha / MVP**, **PARTIAL**) and a source of technical evidence, not an offer under active development.
+
+This page does not authorize an evaluation run, install, or pilot, and the public repository does not grant a right to run one. Those activities require separate written permission.
 
 ---
 
@@ -23,11 +38,11 @@ Primary audience: a CTO, partner, integrator, or design partner with one concret
 A useful starting point is simple:
 
 - **one team** with an identifiable domain owner;
-- **one concrete knowledge-intensive workflow** (not a platform wish list);
-- a clear picture of what information or actions the workflow uses today; and
+- **one concrete business process or workflow** (not a platform wish list);
+- a clear picture of which systems, information, and actions it involves today; and
 - a stated problem - why the current approach is insufficient.
 
-You do not need a completed pilot brief for the first conversation. Send **3–5 sentences** covering who the user or team is, what workflow they want to improve, what information or actions are involved, why the current approach falls short, and what result would make an evaluation worthwhile.
+You do not need a completed pilot brief for the first conversation. Send **3–5 sentences** covering who the user or team is, what process or problem they want to improve, which systems and actions are involved, why the current approach falls short, and what result would make an evaluation worthwhile.
 
 **Email:** [jakbu.czarnecki.83@gmail.com](mailto:jakbu.czarnecki.83@gmail.com)
 
@@ -37,9 +52,9 @@ You do not need a completed pilot brief for the first conversation. Send **3–5
 
 A bounded pilot is an evaluation, not a guarantee. Appropriate decision questions include:
 
-- Do representative users get **useful grounded results** from approved sources?
-- Are **expected source references and evidence** present?
-- Are **forbidden or unauthorized sources excluded** as designed?
+- Does the solution **find or resolve real cases** of the agreed problem?
+- Are its findings **correct and backed by evidence** from the source systems?
+- Are **forbidden actions and unauthorized sources excluded** as designed?
 - Is the resulting behavior **reviewable** by a domain owner or reviewer?
 - Is setup and execution **repeatable enough** for the evaluated workflow?
 - Do users judge the result **useful enough to reuse**?
@@ -49,25 +64,12 @@ Answers to these questions - with evidence - are the pilot's value. They support
 
 ---
 
-## Recommended starting shape: Governed Knowledge Pilot
+<a id="recommended-starting-shape-governed-knowledge-pilot"></a>
+## Recommended starting shape: one business problem
 
-**Governed Knowledge Pilot** is a recommended bounded evaluation shape, not a formal commercial program, product tier, or guaranteed offer. Not every proposal will be accepted; fit depends on workflow clarity, scope, evidence, and current boundaries.
+Start with one problem, not a program. This is a recommended bounded evaluation shape, not a formal commercial program, product tier, or guaranteed offer. Not every proposal will be accepted; fit depends on problem clarity, scope, evidence, and current boundaries. The shape: one team, one concrete business problem, the existing systems it crosses, representative authorized data and cases (including exceptions), and explicit access, action, and evidence requirements → bounded evaluation → evidence → **CONTINUE / REVISE / STOP**.
 
-Conceptual shape:
-
-```text
-one team
-+ one concrete knowledge-intensive workflow
-+ one workspace / bounded environment
-+ representative approved knowledge
-+ explicit access and evidence requirements
-+ representative questions or tasks
-→ bounded evaluation
-→ evidence
-→ CONTINUE / REVISE / STOP
-```
-
-This aligns with Intergrax's **strongest current fit**: private governed knowledge workspaces where approved sources, grounded answers, access boundaries, and reviewability matter. Other engagement types - specialized AI applications, evidence-aware integration, platform capability evaluation - are possible; see [USE_CASES](../overview/USE_CASES.md) for fit classes.
+A governed knowledge workflow - approved sources, grounded answers, reviewable evidence - remains a possible shape when the problem is about knowledge. See [USE_CASES](../overview/USE_CASES.md) for technical fit classes.
 
 ---
 
@@ -75,8 +77,8 @@ This aligns with Intergrax's **strongest current fit**: private governed knowled
 
 Within current boundaries, Intergrax can provide:
 
-- **bounded workflow and technical fit assessment** against current evidence;
-- **scoped configuration or implementation** for the agreed evaluation where appropriate;
+- **bounded problem, workflow, and technical fit assessment** against current evidence;
+- **design of an individual business solution**, with scoped configuration or implementation for the agreed evaluation where appropriate;
 - **governed boundary definition** - allowed actions, forbidden actions, and approval points;
 - **reviewable evidence and proof artifacts** where supported;
 - **documented gap assessment** - what worked, what did not, and what remains missing; and
@@ -90,7 +92,7 @@ This does not include free custom development, SLA, production support, certific
 
 Keep the partner side lightweight:
 
-- **one concrete workflow** with a clear current-state description;
+- **one concrete business problem or workflow** with a clear current-state description;
 - **identifiable users** or a domain owner who can judge results;
 - **representative authorized data, knowledge, or integration access** within agreed boundaries;
 - **feedback** on fit, evidence, and gaps during the evaluation;
@@ -117,7 +119,7 @@ flowchart LR
     F -->|Insufficient fit or value| I[STOP]
 ```
 
-1. **Workflow note** - Send 3–5 sentences describing users, workflow, problem, and desired result.
+1. **Workflow note** - Send 3–5 sentences describing users, workflow, systems, problem, and desired result.
 2. **Fit discussion** - Confirm workflow clarity, mutual interest, and current evidence fit.
 3. **Scope and evidence** - Define allowed and forbidden actions, approvals, environment, and what evidence the evaluation must produce. Complete a concise pilot brief at this stage if proceeding.
 4. **Bounded evaluation** - Run a pilot only after separate written permission, or under an earlier license that covers that copy. [LICENSE](../../../LICENSE) does not grant an evaluation-only pilot.
@@ -132,8 +134,8 @@ Labels such as **pilot**, **sandbox**, **test**, or **proof of concept** do not 
 
 After the bounded evaluation, review:
 
-- useful task completion on representative questions or tasks;
-- evidence and citation correctness;
+- useful results on representative cases, including exceptions;
+- correctness of findings and of the evidence behind them;
 - policy and permission behavior - unauthorized sources excluded as designed;
 - setup repeatability;
 - restart and recovery behavior where applicable;
@@ -207,8 +209,8 @@ Send **3–5 sentences** describing:
 
 - user or team;
 - workflow;
-- current problem;
-- information or actions involved; and
+- current problem and what it costs you, if you know;
+- systems, information, or actions involved; and
 - desired result.
 
 You may contact first. You do not need a completed pilot brief or a long document review before the initial conversation.
@@ -238,9 +240,11 @@ These documents describe methods and evidence. They do not authorize a run, inst
 
 | Question | Answer |
 |----------|--------|
-| Strongest current engagement | Governed private knowledge workflow using LKW |
-| Recommended pilot shape | Governed Knowledge Pilot (bounded evaluation, not a formal program) |
-| Partner fit | One concrete workflow, identifiable users, authorized data, boundaries, evidence needs, decision owner |
+| What we look for | One real business problem between existing systems |
+| Who it is for | Companies, software houses, integrators, design partners |
+| Recommended pilot shape | One business problem (bounded evaluation, not a formal program) |
+| Available products | None commercially available today |
+| Partner fit | One concrete problem, identifiable users, authorized data, boundaries, evidence needs, decision owner |
 | Current evidence | [PROOFS](../proofs/PROOFS.md) |
 | Permission route | [Collaboration](COLLABORATION.md) and [LICENSE](../../../LICENSE) |
 | Contact | [jakbu.czarnecki.83@gmail.com](mailto:jakbu.czarnecki.83@gmail.com) |

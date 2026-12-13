@@ -19,6 +19,7 @@ from intergrax.dev_support.agent_registry_bootstrap import (
 from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
     admit_certified_internal_harness_root_governance_identity,
+    bind_certified_internal_harness_workspace,
 )
 from intergrax.runtime.execution.debug_lab_nexus_loop import build_lab_organization_nexus_loop
 from intergrax.runtime.execution.nexus_host_execution_from_wiring_target import (
@@ -89,12 +90,18 @@ def create_organization_worker_lab_app(
     registry: AgentRegistry | None = None,
     notification_adapter: NotificationAdapter | None = None,
     task_enricher: Callable[[Task], Task] | None = enrich_organization_worker_task,
+    workspace_id: str | None = None,
 ):
     """
     Debug API pre-wired for Organization Worker (§38).
 
     Intake → Nexus → HITL pause → notification → ``POST …/human-response`` resume.
     """
+    admit_identity = (
+        admit_certified_internal_harness_root_governance_identity
+        if workspace_id is None
+        else bind_certified_internal_harness_workspace(workspace_id)
+    )
     resolved_registry = registry or build_organization_worker_registry()
     checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     nexus_loop = build_lab_organization_nexus_loop(
@@ -108,7 +115,7 @@ def create_organization_worker_lab_app(
                 nexus_loop,
                 orchestration_triggers=frozenset({ORG_WORKER_CAPABILITY}),
                 root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
-                admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+                admit_root_governance_identity=admit_identity,
             )
         ),
         verifier=create_inbound_verifier(lab_opt_in=_LAB_ORG_WORKER_INBOUND_VERIFIER_OPT_IN),
@@ -120,7 +127,7 @@ def create_organization_worker_lab_app(
             nexus_loop,
             orchestration_triggers=frozenset({ORG_WORKER_CAPABILITY}),
             root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
-            admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+            admit_root_governance_identity=admit_identity,
         ),
         checkpoint_store=checkpoint_store,
     )

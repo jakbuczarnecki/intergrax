@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator, Sequence
 from typing import Any
 
@@ -447,3 +448,112 @@ def test_failed_fetch_clears_cancel_state_for_next_fetch() -> None:
     conn.hook = lambda index: None
     rows, _t, _r = store.fetch_query_bounded("SELECT id FROM t", max_rows=10, max_result_bytes=10_000)
     assert rows == tuple(_ROWS)
+
+
+# Two bounded fetches in progress on one store (two threads). Each fetch pauses at its
+# second row; the test decides when each one continues. A cancel must reach every fetch
+# in progress at the time of the request, and no fetch started later.
+
+
+class _Gate:
+    def __init__(self) -> None:
+        self.reached = threading.Event()
+        self.release = threading.Event()
+
+
+class _GatedConnection(_CancelFakeConnection):
+    def __init__(self, rows: list[dict[str, Any]], gates: list[_Gate]) -> None:
+        super().__init__(rows)
+        self._gates = gates
+
+    def cursor(self, name: str | None = None, *args: object, **kwargs: object) -> _IterableCursor:
+        assert name is not None
+        gate = self._gates[self.cursors_opened]
+        self.cursors_opened += 1
+
+        def _hook(index: int) -> None:
+            if index == 1:
+                gate.reached.set()
+                assert gate.release.wait(10)
+
+        return _HookCursor(self._rows, _hook)
+
+
+class _FetchThread:
+    def __init__(self, store: _PostgreSQLRelationalStore) -> None:
+        self.rows: tuple[Any, ...] | None = None
+        self.error: BaseException | None = None
+        self._thread = threading.Thread(target=self._run, args=(store,), daemon=True)
+
+    def _run(self, store: _PostgreSQLRelationalStore) -> None:
+        try:
+            self.rows, _truncated, _reason = store.fetch_query_bounded(
+                "SELECT id FROM t", max_rows=10, max_result_bytes=10_000
+            )
+        except BaseException as exc:
+            self.error = exc
+
+    def start(self, gate: _Gate) -> None:
+        self._thread.start()
+        assert gate.reached.wait(10)
+
+    def finish(self, gate: _Gate) -> None:
+        gate.release.set()
+        self._thread.join(10)
+        assert not self._thread.is_alive()
+
+
+def _two_fetch_setup() -> tuple[_PostgreSQLRelationalStore, _GatedConnection, list[_Gate]]:
+    gates = [_Gate(), _Gate()]
+    conn = _GatedConnection(_ROWS, gates)
+    return _store(conn), conn, gates
+
+
+def test_cancel_reaches_fetch_b_after_fetch_a_ended() -> None:
+    from psycopg import errors
+
+    store, conn, (gate_a, gate_b) = _two_fetch_setup()
+    fetch_a, fetch_b = _FetchThread(store), _FetchThread(store)
+    fetch_a.start(gate_a)
+    fetch_b.start(gate_b)
+    fetch_a.finish(gate_a)  # A ends while B is still streaming
+    assert fetch_a.error is None
+    assert fetch_a.rows == tuple(_ROWS)
+
+    store.cancel_backend()
+    fetch_b.finish(gate_b)
+    assert isinstance(fetch_b.error, errors.QueryCanceled)
+    assert conn.cancel_calls == 1
+
+
+def test_cancel_with_both_fetches_active_reaches_both_when_a_ends_first() -> None:
+    from psycopg import errors
+
+    store, conn, (gate_a, gate_b) = _two_fetch_setup()
+    fetch_a, fetch_b = _FetchThread(store), _FetchThread(store)
+    fetch_a.start(gate_a)
+    fetch_b.start(gate_b)
+
+    store.cancel_backend()
+    fetch_a.finish(gate_a)  # A ends first and must not clear B's pending cancel
+    fetch_b.finish(gate_b)
+    assert isinstance(fetch_a.error, errors.QueryCanceled)
+    assert isinstance(fetch_b.error, errors.QueryCanceled)
+    assert conn.cancel_calls == 1
+
+
+def test_fetch_b_started_after_cancel_of_a_is_not_canceled_and_a_still_is() -> None:
+    from psycopg import errors
+
+    store, conn, (gate_a, gate_b) = _two_fetch_setup()
+    fetch_a, fetch_b = _FetchThread(store), _FetchThread(store)
+    fetch_a.start(gate_a)
+
+    store.cancel_backend()  # only A is in progress
+    fetch_b.start(gate_b)  # B starts later and must not clear A's cancel
+    fetch_b.finish(gate_b)
+    fetch_a.finish(gate_a)
+    assert fetch_b.error is None
+    assert fetch_b.rows == tuple(_ROWS)
+    assert isinstance(fetch_a.error, errors.QueryCanceled)
+    assert conn.cancel_calls == 1

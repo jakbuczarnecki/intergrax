@@ -18,6 +18,9 @@ from intergrax.contracts.meaningful_side_effect import (
     MeaningfulSideEffectKind,
     MeaningfulSideEffectRequest,
 )
+from intergrax.contracts.orchestration_graph_slot_mse_operation import (
+    ORCHESTRATION_GRAPH_SLOT_ACTION_PREFIX,
+)
 from intergrax.contracts.orchestration_topology import OrchestrationSlotId
 from intergrax.runtime.governance.active_execution_governance_identity import (
     require_active_execution_governance_identity,
@@ -28,8 +31,6 @@ from intergrax.runtime.governance.active_governed_execution_task import (
 from intergrax.runtime.governance.governance_identity_projection import (
     validate_governance_identity_projection,
 )
-
-ORCHESTRATION_GRAPH_SLOT_ACTION_PREFIX = "orchestration.graph_slot"
 
 
 def build_orchestration_graph_slot_meaningful_side_effect_request(
@@ -85,7 +86,12 @@ def build_orchestration_graph_slot_enforcement_request(
     operation_id: str,
     resource_scope: str,
 ) -> CollaborativeWorkEnforcementRequest:
-    """Wrap a typed side-effect request for canonical MSE authorization."""
+    """Wrap a typed side-effect request for canonical MSE authorization.
+
+    The enforcement gate requires ``request.action == profile.operation_id``, so the enforcement
+    operation id is the side-effect action itself. The ``operation_id`` argument is kept for
+    callers and only validated: the bare value is a legacy id (AFS-W3-22-P9).
+    """
     governance_identity = require_active_execution_governance_identity()
     host_task = peek_governed_execution_task()
     if host_task is None:
@@ -107,7 +113,7 @@ def build_orchestration_graph_slot_enforcement_request(
     return CollaborativeWorkEnforcementRequest(
         tenant_id=tenant_id,
         workspace_id=workspace_id,
-        operation_id=normalized_operation,
+        operation_id=side_effect.action,
         acting_principal_id=governance_identity.principal_id,
         resource_scope=normalized_resource,
         membership_resolution_mode=MembershipResolutionMode.CANONICAL_PRINCIPAL,

@@ -9,6 +9,7 @@ from intergrax.contracts.autonomous_work.scoped_adaptive_integration_execution i
     ScopedAdaptiveIntegrationExecutionHandoff,
     ScopedAdaptiveIntegrationExecutionRuntimeEnvelope,
 )
+from intergrax.contracts.execution_deadline import ExecutionCancellationView
 from intergrax.contracts.execution_intake import CanonicalExecutionIntakePort
 from intergrax.contracts.execution_request import ExecutionRequest
 from intergrax.integrations.contracts.credential import ExecutionBoundCredentialGrantProvider
@@ -35,6 +36,7 @@ def build_scoped_adaptive_integration_canonical_execution_intake(
     credential_broker: ScopedCredentialBroker,
     credential_grant_provider: ExecutionBoundCredentialGrantProvider,
     sandbox_security_source: SandboxSecurityCapable,
+    root_cancellation_view: ExecutionCancellationView,
     effect_preparer: ScopedAdaptedIntegrationEffectRequestPort | None = None,
 ) -> tuple[
     CanonicalExecutionRuntimeAdapter[
@@ -55,7 +57,7 @@ def build_scoped_adaptive_integration_canonical_execution_intake(
         effect_preparer=effect_preparer or ReferenceScopedAdaptedIntegrationEffectRequestPreparer(),
         effect_executor=canonical_executor,
     )
-    runtime = ExecutionRuntime(delegate)
+    runtime = ExecutionRuntime(delegate, root_cancellation_view=root_cancellation_view)
     intake: CanonicalExecutionIntakePort[
         ExecutionRequest[
             ScopedAdaptiveIntegrationExecutionHandoff,

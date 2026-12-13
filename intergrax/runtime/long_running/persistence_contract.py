@@ -6,26 +6,23 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import Protocol, runtime_checkable
 
 from intergrax.runtime.long_running.models import TaskCheckpoint
-from intergrax.runtime.long_running.scheduler_claim import SchedulerActionClaim
 from intergrax.runtime.long_running.scheduled_resume import (
-    ScheduledResume,
     ScheduledResumePersistence,
 )
+from intergrax.runtime.long_running.scheduler_claim import SchedulerActionClaim
 
 
 class TaskCheckpointReader(ABC):
     """Read-only checkpoint access for debug surfaces and resume workflows."""
 
     @abstractmethod
-    def list_for_task(self, task_id: str, tenant_id: str) -> List[TaskCheckpoint]:
-        ...
+    def list_for_task(self, task_id: str, tenant_id: str) -> list[TaskCheckpoint]: ...
 
     @abstractmethod
-    def get_latest(self, task_id: str, tenant_id: str) -> Optional[TaskCheckpoint]:
-        ...
+    def get_latest(self, task_id: str, tenant_id: str) -> TaskCheckpoint | None: ...
 
     @abstractmethod
     def get_by_token(
@@ -33,11 +30,10 @@ class TaskCheckpointReader(ABC):
         task_id: str,
         tenant_id: str,
         resume_token: str,
-    ) -> Optional[TaskCheckpoint]:
-        ...
+    ) -> TaskCheckpoint | None: ...
 
     @abstractmethod
-    def list_paused(self) -> List[TaskCheckpoint]:
+    def list_paused(self) -> list[TaskCheckpoint]:
         """Latest checkpoint per task where state is a long-running pause."""
         ...
 
@@ -77,7 +73,7 @@ class SchedulerLedger(ABC):
         lease_seconds: int,
         *,
         action: str,
-    ) -> Optional[SchedulerActionClaim]:
+    ) -> SchedulerActionClaim | None:
         """
         Atomically acquire ownership for one scheduler action.
 
@@ -89,3 +85,19 @@ class SchedulerLedger(ABC):
     def complete_action(self, claim: SchedulerActionClaim) -> None:
         """Fence-validated durable completion for a claimed scheduler action."""
         ...
+
+
+@runtime_checkable
+class ProcessRestartDurableCheckpointStore(Protocol):
+    """Checkpoint store that declares whether its rows survive process termination."""
+
+    @property
+    def survives_process_restart(self) -> bool:
+        """When True, a new client instance can reload the same logical dataset."""
+
+
+def checkpoint_store_survives_process_restart(checkpoint_store: object) -> bool:
+    """True only when the store declares ``survives_process_restart`` as exactly True."""
+    if isinstance(checkpoint_store, ProcessRestartDurableCheckpointStore):
+        return checkpoint_store.survives_process_restart is True
+    return False

@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
-
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.routable_tier2_agent import RoutableTier2Agent
 from intergrax.contracts.task_envelope import TaskEnvelope
@@ -29,19 +27,22 @@ class AgentRegistryReadView:
     def get_contract(self, agent_id: str) -> AgentContract:
         return self._delegate.get_contract(agent_id)
 
+    def tool_profile_applied(self, agent_id: str) -> bool:
+        return self._delegate.tool_profile_applied(agent_id)
+
     def has(self, agent_id: str) -> bool:
         return self._delegate.has(agent_id)
 
-    def list_agent_ids(self) -> List[str]:
+    def list_agent_ids(self) -> list[str]:
         return self._delegate.list_agent_ids()
 
-    def list_contracts(self) -> List[AgentContract]:
+    def list_contracts(self) -> list[AgentContract]:
         return self._delegate.list_contracts()
 
     def is_routable(self, agent_id: str, *, production_mode: bool = False) -> bool:
         return self._delegate.is_routable(agent_id, production_mode=production_mode)
 
-    def list_routable_agent_ids(self, *, production_mode: bool = False) -> List[str]:
+    def list_routable_agent_ids(self, *, production_mode: bool = False) -> list[str]:
         return self._delegate.list_routable_agent_ids(production_mode=production_mode)
 
     def find_by_capability(
@@ -49,7 +50,7 @@ class AgentRegistryReadView:
         capability: str,
         *,
         production_mode: bool = False,
-    ) -> List[Tier2Agent]:
+    ) -> list[Tier2Agent]:
         return self._delegate.find_by_capability(
             capability,
             production_mode=production_mode,
@@ -60,7 +61,7 @@ class AgentRegistryReadView:
         task_context: TaskEnvelope,
         *,
         production_mode: bool = False,
-    ) -> Optional[RoutableTier2Agent]:
+    ) -> RoutableTier2Agent | None:
         return self._delegate.find_best_match(
             task_context,
             production_mode=production_mode,

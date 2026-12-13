@@ -8,83 +8,25 @@ import json
 import time
 from dataclasses import replace
 from pathlib import Path
+from secrets import token_bytes
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from local_workspace_application.host.environment_profile import (
-    build_local_workspace_environment_profile,
+from acme_reference_vk_plugin.constants import (
+    ACME_DEFAULT_COLLECTION_ID,
+    ACME_REFERENCE_MARKER,
+    ACME_REFERENCE_PROVIDER_ID,
 )
-from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
-from local_workspace_application.host.lkw_task_enricher import (
-    build_lkw_combined_task_enricher,
-)
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
-from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
-from local_workspace_application.serving import workspace_routes
-from local_workspace_application.serving.workspace_routes import (
-    mount_managed_workspace_routes,
-)
-from local_workspace_application.workspaces.connected_source_host_wiring import (
-    build_connected_source_host_bundle,
-)
-from local_workspace_application.workspaces.connected_source_models import (
-    RemoteResourceTypeV1,
-)
-from local_workspace_application.workspaces.document_indexing import (
-    WorkspaceDocumentIndexingService,
-)
-from local_workspace_application.workspaces.knowledge_configuration_mutation_engine import (
-    WorkspaceKnowledgeConfigurationMutationEngine,
-)
-from local_workspace_application.workspaces.knowledge_configuration_models import (
-    WorkspaceConnectionAttachment,
-    WorkspaceConnectionAttachmentStatusV1,
-    WorkspaceKnowledgeMutationOperationV1,
-)
-from local_workspace_application.workspaces.knowledge_configuration_service import (
-    WorkspaceKnowledgeConfigurationService,
-)
-from local_workspace_application.workspaces.knowledge_configuration_handlers import (
-    AttachConnectionMutationHandler,
-    CreateIndexedSourceMutationHandler,
-    DisableIndexedSourceMutationHandler,
-)
-from local_workspace_application.workspaces.knowledge_connection_detachment_handler import (
-    DetachConnectionMutationHandler,
-)
-from local_workspace_application.workspaces.knowledge_live_access_handlers import (
-    CreateLiveAccessBindingMutationHandler,
-    DetachLiveAccessBindingMutationHandler,
-    DisableLiveAccessBindingMutationHandler,
-)
-from local_workspace_application.workspaces.knowledge_query_policy_handlers import (
-    UpdateQueryPolicyMutationHandler,
-)
-from local_workspace_application.workspaces.models import Workspace, WorkspaceStatus
-from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-from local_workspace_application.workspaces.service import ManagedWorkspaceService
-
 from applications.local_workspace_application.tests.workspaces.rag_e2e_support import (
+    _NOW,
     _PREFIX,
-    _RecordingFakeLLM,
-    _RecordingSecretsStore,
     _SIGNING_KEY,
     _TENANT,
     _WORKSPACE,
-    _NOW,
+    _RecordingFakeLLM,
+    _RecordingSecretsStore,
 )
-from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.runtime.vendor_knowledge.live.bootstrap import (
     build_vendor_knowledge_live_registration_registry,
@@ -100,12 +42,71 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnectionAdministrativeStatus,
     TenantConnectionService,
 )
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
+from testing_support.host_fixture_wiring import install_recording_otlp_transport
 
-from acme_reference_vk_plugin.constants import (
-    ACME_DEFAULT_COLLECTION_ID,
-    ACME_REFERENCE_MARKER,
-    ACME_REFERENCE_PROVIDER_ID,
+from local_workspace_application.host.environment_profile import (
+    build_local_workspace_environment_profile,
 )
+from local_workspace_application.host.host_runtime_composition import (
+    build_local_workspace_harness_host_runtime,
+)
+from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
+from local_workspace_application.host.lkw_task_enricher import (
+    build_lkw_combined_task_enricher,
+)
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.host.source_scope_authority import LkwSourceScopeAuthority
+from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
+from local_workspace_application.serving import workspace_routes
+from local_workspace_application.serving.workspace_routes import (
+    mount_managed_workspace_routes,
+)
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_lkw_ingest_governance_seed,
+    use_offline_embedding,
+)
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
+from local_workspace_application.workspaces.connected_source_host_wiring import (
+    build_connected_source_host_bundle,
+)
+from local_workspace_application.workspaces.connected_source_models import (
+    RemoteResourceTypeV1,
+)
+from local_workspace_application.workspaces.document_indexing import (
+    WorkspaceDocumentIndexingService,
+)
+from local_workspace_application.workspaces.knowledge_configuration_handlers import (
+    AttachConnectionMutationHandler,
+    CreateIndexedSourceMutationHandler,
+    DisableIndexedSourceMutationHandler,
+)
+from local_workspace_application.workspaces.knowledge_configuration_models import (
+    WorkspaceConnectionAttachment,
+    WorkspaceConnectionAttachmentStatusV1,
+    WorkspaceKnowledgeMutationOperationV1,
+)
+from local_workspace_application.workspaces.knowledge_configuration_mutation_engine import (
+    WorkspaceKnowledgeConfigurationMutationEngine,
+)
+from local_workspace_application.workspaces.knowledge_configuration_service import (
+    WorkspaceKnowledgeConfigurationService,
+)
+from local_workspace_application.workspaces.knowledge_connection_detachment_handler import (
+    DetachConnectionMutationHandler,
+)
+from local_workspace_application.workspaces.knowledge_live_access_handlers import (
+    CreateLiveAccessBindingMutationHandler,
+    DetachLiveAccessBindingMutationHandler,
+    DisableLiveAccessBindingMutationHandler,
+)
+from local_workspace_application.workspaces.knowledge_query_policy_handlers import (
+    UpdateQueryPolicyMutationHandler,
+)
+from local_workspace_application.workspaces.models import Workspace, WorkspaceStatus
+from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+from local_workspace_application.workspaces.service import ManagedWorkspaceService
 
 pytestmark = [
     pytest.mark.integration,
@@ -144,9 +145,34 @@ def _drain_sync(client: TestClient, repo: ManagedWorkspaceRepository, operation_
     raise AssertionError("sync_timeout")
 
 
+class _NoLiveLookup:
+    """The indexed proof never resolves a live resource; reaching the lookup is a proof failure."""
+
+    async def get_remote_resource(self, *, tenant_id: str, connection_ref: str, remote_resource_id: str) -> None:
+        raise AssertionError("live_resource_lookup_not_expected_in_indexed_proof")
+
+
+def _build_task_executor(env, harness_runtime, lifecycle: LocalWorkspaceHostLifecycle) -> LocalWorkspaceTaskExecutor:
+    """The LKW product executor: the host execution seam behind the source scope authority."""
+    task_enricher = build_lkw_combined_task_enricher(
+        env,
+        default_capability="local.workspace.search",
+        agent_checkpoint_store=harness_runtime.agent_checkpoint_store,
+        compensation_queue_store=harness_runtime.compensation_queue_store,
+        idempotency_store=harness_runtime.reliability.idempotency_store,
+    )
+    return LocalWorkspaceTaskExecutor(
+        LkwSourceScopeAuthority().guard(harness_runtime.execution),
+        task_enricher=task_enricher,
+        readiness=lifecycle,
+    )
+
+
 @pytest.fixture
-def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest):
+    request.getfixturevalue("lkw_strict_host")
+    install_recording_otlp_transport(monkeypatch)
+    store = SqliteFileDocumentStore(tmp_path / "documents.sqlite", cursor_secret=token_bytes(32))
     data_home = tmp_path / "lkw-data"
     sqlite_dir = tmp_path / "sqlite"
     shadow_dir = tmp_path / "shadow"
@@ -154,7 +180,12 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     for path in (data_home, sqlite_dir, shadow_dir, user_docs):
         path.mkdir(parents=True, exist_ok=True)
 
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    # Strict host composition: ``lkw_strict_host`` supplies the stable vector store; the host tenant is the test tenant.
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", _TENANT)
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "acme-proof-operator")
+    # Strict hosts refuse ingest until a deployment provisions governance: provision exactly that.
+    use_lkw_ingest_governance_seed(monkeypatch, tenant_id=_TENANT, workspace_ids=(_WORKSPACE,))
+    use_offline_embedding(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
     monkeypatch.setenv("INTERGRAX_RAG_CHUNKING_STRATEGY", "recursive")
@@ -180,27 +211,17 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         tenant_connection_bootstrap_tenant_ids=(_TENANT,),
     )
     env = build_local_workspace_environment_profile(settings)
-    harness_runtime = build_harness_host_runtime(
-        LOCAL_WORKSPACE_APPLICATION_MANIFEST,
-        env,
+    host_composition = build_local_workspace_harness_host_runtime(
         settings=settings,
-        tenant_id=_TENANT,
+        registry_projection=build_lkw_test_registry_projection(settings),
+        environment=env,
+        document_store=store,
     )
+    harness_runtime = host_composition.runtime
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
-    task_enricher = build_lkw_combined_task_enricher(
-        env,
-        default_capability="local.workspace.search",
-        agent_checkpoint_store=harness_runtime.agent_checkpoint_store,
-        compensation_queue_store=harness_runtime.compensation_queue_store,
-        idempotency_store=harness_runtime.reliability.idempotency_store,
-    )
-    task_executor = LocalWorkspaceTaskExecutor(
-        harness_runtime._internal_composition._orchestration_backend,  # noqa: SLF001
-        task_enricher=task_enricher,
-        readiness=lifecycle,
-    )
+    task_executor = _build_task_executor(env, harness_runtime, lifecycle)
     repo = ManagedWorkspaceRepository(store)
     workspace_service = ManagedWorkspaceService(repo)
     configuration_service = WorkspaceKnowledgeConfigurationService(repo, workspace_service)
@@ -209,18 +230,10 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         workspace_service,
         configuration_service,
         {
-            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (
-                CreateIndexedSourceMutationHandler()
-            ),
-            WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE: (
-                DisableIndexedSourceMutationHandler()
-            ),
-            WorkspaceKnowledgeMutationOperationV1.ATTACH_CONNECTION: (
-                AttachConnectionMutationHandler()
-            ),
-            WorkspaceKnowledgeMutationOperationV1.DETACH_CONNECTION: (
-                DetachConnectionMutationHandler()
-            ),
+            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (CreateIndexedSourceMutationHandler()),
+            WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE: (DisableIndexedSourceMutationHandler()),
+            WorkspaceKnowledgeMutationOperationV1.ATTACH_CONNECTION: (AttachConnectionMutationHandler()),
+            WorkspaceKnowledgeMutationOperationV1.DETACH_CONNECTION: (DetachConnectionMutationHandler()),
             WorkspaceKnowledgeMutationOperationV1.CREATE_LIVE_ACCESS_BINDING: (
                 CreateLiveAccessBindingMutationHandler()
             ),
@@ -230,9 +243,7 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             WorkspaceKnowledgeMutationOperationV1.DETACH_LIVE_ACCESS_BINDING: (
                 DetachLiveAccessBindingMutationHandler()
             ),
-            WorkspaceKnowledgeMutationOperationV1.UPDATE_QUERY_POLICY: (
-                UpdateQueryPolicyMutationHandler()
-            ),
+            WorkspaceKnowledgeMutationOperationV1.UPDATE_QUERY_POLICY: (UpdateQueryPolicyMutationHandler()),
         },
     )
     repo.put_workspace(
@@ -327,6 +338,7 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         tenant_connection_factory_registry=factory_registry,
         llm_adapter=llm,
         vectorstore_manager=harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager,
+        live_access_remote_resource_lookup_port=_NoLiveLookup(),
     )
     app.state.lkw_tenant_source_catalog = host_bundle.tenant_source_catalog
     with TestClient(app) as client:
@@ -418,11 +430,7 @@ def test_acme_reference_external_provider_full_proof(acme_reference_e2e_env) -> 
     body = ask.json()
     assert body["citations"]
     assert ACME_REFERENCE_MARKER in body["citations"][0]["excerpt"]
-    assert any(
-        ACME_REFERENCE_MARKER in content
-        for message in llm.messages
-        for _, content in message
-    )
+    assert any(ACME_REFERENCE_MARKER in content for message in llm.messages for _, content in message)
 
     wrong_tenant = client.post(
         f"{_PREFIX}/workspaces/{_WORKSPACE}/search",
@@ -458,18 +466,7 @@ def test_acme_reference_restart_rehydration_search_ask(acme_reference_e2e_env) -
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
     env = build_local_workspace_environment_profile(settings)
-    task_enricher = build_lkw_combined_task_enricher(
-        env,
-        default_capability="local.workspace.search",
-        agent_checkpoint_store=harness_runtime.agent_checkpoint_store,
-        compensation_queue_store=harness_runtime.compensation_queue_store,
-        idempotency_store=harness_runtime.reliability.idempotency_store,
-    )
-    task_executor = LocalWorkspaceTaskExecutor(
-        harness_runtime._internal_composition._orchestration_backend,  # noqa: SLF001
-        task_enricher=task_enricher,
-        readiness=lifecycle,
-    )
+    task_executor = _build_task_executor(env, harness_runtime, lifecycle)
     indexing = WorkspaceDocumentIndexingService(repo, task_executor)
     workspace_service = acme_reference_e2e_env["workspace_service"]
     configuration_service = acme_reference_e2e_env["configuration_service"]
@@ -498,6 +495,7 @@ def test_acme_reference_restart_rehydration_search_ask(acme_reference_e2e_env) -
         tenant_connection_factory_registry=factory_registry,
         llm_adapter=llm,
         vectorstore_manager=harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager,
+        live_access_remote_resource_lookup_port=_NoLiveLookup(),
     )
     with TestClient(restarted) as restarted_client:
         search = restarted_client.post(
@@ -506,10 +504,7 @@ def test_acme_reference_restart_rehydration_search_ask(acme_reference_e2e_env) -
             json={"query": ACME_REFERENCE_MARKER, "limit": 10},
         )
         assert search.status_code == 200, search.text
-        assert any(
-            ACME_REFERENCE_MARKER in (hit.get("snippet") or "")
-            for hit in search.json()["results"]
-        )
+        assert any(ACME_REFERENCE_MARKER in (hit.get("snippet") or "") for hit in search.json()["results"])
         ask = restarted_client.post(
             f"{_PREFIX}/workspaces/{_WORKSPACE}/ask",
             headers={"X-Tenant-Id": _TENANT, "Idempotency-Key": "acme-ext3-restart-ask"},
@@ -536,13 +531,13 @@ def test_builtin_parity_and_live_unchanged_with_external_plugin() -> None:
         discover_entry_points=True,
     )
     assert len(build_default_vendor_knowledge_adapter_registry().registered_keys()) == 12
-    assert len(build_default_vendor_knowledge_source_plugin_registry().list_plugins()) == 12
-    assert sum(len(item.connection_factories) for item in disabled.list_contributions()) == 7
-    assert sum(len(item.connection_factories) for item in enabled.list_contributions()) == 8
+    # 12 adapter-backed sources + 4 live-only sources (change_approval, governance_approval,
+    # project_status, security_status); the adapter registry above stays at 12.
+    assert len(build_default_vendor_knowledge_source_plugin_registry().list_plugins()) == 16
+    assert sum(len(item.connection_factories) for item in disabled.list_contributions()) == 10
+    assert sum(len(item.connection_factories) for item in enabled.list_contributions()) == 11
     live_disabled = build_vendor_knowledge_live_registration_registry()
     live_enabled = build_vendor_knowledge_live_registration_registry(
         discover_entry_points=True,
     )
-    assert len(live_disabled.list_registrations()) == len(
-        live_enabled.list_registrations()
-    )
+    assert len(live_disabled.list_registrations()) == len(live_enabled.list_registrations())

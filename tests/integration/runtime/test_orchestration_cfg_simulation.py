@@ -10,16 +10,14 @@ generic acceptance stubs. No Tier-2/Tier-3 product implementation required.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
-
-from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     OrchestrationProfile,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
-from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
 from intergrax.applications.contracts.graph_spec import (
     ApplicationGraphSpec,
     GraphEdge,
@@ -27,10 +25,24 @@ from intergrax.applications.contracts.graph_spec import (
     GraphNode,
 )
 from intergrax.applications.contracts.intent_route import IntentRoute
+from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
+from intergrax.runtime.execution.attempt_lifecycle.persistence import (
+    DocumentStoreAttemptLifecycleStore,
+)
+from intergrax.runtime.execution.execution_terminal import ExecutionTerminalService
+from intergrax.runtime.execution.execution_terminal.persistence import (
+    DocumentStoreExecutionTerminalStore,
+)
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
+from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
+from testing_support.root_execution import handle_task_in_root_execution
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.integration, pytest.mark.gate]
 
@@ -117,7 +129,8 @@ def _simulation_loop() -> NexusLoop:
 async def test_cfg06_sequential_pipeline_two_agents() -> None:
     """CFG-06: orchestration token → graph_spec seed → sequential execution."""
     loop = _simulation_loop()
-    result = await loop.handle_task(
+    result = await handle_task_in_root_execution(
+        loop,
         Task(
             tenant_id="org-sim",
             user_id="operator-1",
@@ -138,11 +151,9 @@ async def test_cfg06_sequential_pipeline_two_agents() -> None:
 async def test_cfg04_free_text_rules_route_to_pipeline() -> None:
     """CFG-04: session narrative (PL) → rules classifier → pipeline graph."""
     loop = _simulation_loop()
-    message = (
-        "Mamy podwykonawcę XYZ który domaga się zapłaty za wadliwe prace. "
-        "Wysłał pismo z wezwaniem. Jak odpisać?"
-    )
-    result = await loop.handle_task(
+    message = "Mamy podwykonawcę XYZ który domaga się zapłaty za wadliwe prace. Wysłał pismo z wezwaniem. Jak odpisać?"
+    result = await handle_task_in_root_execution(
+        loop,
         Task(
             tenant_id="org-sim",
             user_id="operator-1",
@@ -235,7 +246,8 @@ async def test_cfg07_three_agent_sequential_graph() -> None:
         _three_agent_registry(),
         env=_three_agent_sequential_environment(),
     )
-    result = await loop.handle_task(
+    result = await handle_task_in_root_execution(
+        loop,
         Task(
             tenant_id="org-sim",
             user_id="operator-1",
@@ -258,7 +270,8 @@ async def test_cfg08_three_agent_parallel_graph() -> None:
         _three_agent_registry(),
         env=_three_agent_parallel_environment(),
     )
-    result = await loop.handle_task(
+    result = await handle_task_in_root_execution(
+        loop,
         Task(
             tenant_id="org-sim",
             user_id="operator-1",
@@ -349,7 +362,8 @@ async def test_cfg17_swarm_parallel_graph() -> None:
         _three_agent_registry(),
         env=_swarm_parallel_environment(),
     )
-    result = await loop.handle_task(
+    result = await handle_task_in_root_execution(
+        loop,
         Task(
             tenant_id="org-sim",
             user_id="operator-1",
@@ -365,7 +379,7 @@ async def test_cfg17_swarm_parallel_graph() -> None:
 
 
 @pytest.mark.asyncio
-async def test_cfg20_strict_multi_agent_pipeline() -> None:
+async def test_cfg20_strict_multi_agent_pipeline(tmp_path: Path) -> None:
     """CFG-20: strict_multi_agent_defaults completes structured two-agent graph."""
     env = _strict_multi_agent_environment()
     assert env.execution_mode is ExecutionMode.STRICT
@@ -373,19 +387,28 @@ async def test_cfg20_strict_multi_agent_pipeline() -> None:
     assert env.decision_profile.flow.verify_graph_final is True
     from intergrax.runtime.execution.continuation.persistence import (
         ExecutionContinuationDurableBacking,
-        export_durable_continuation_state,
         execution_continuation_state_store_from_durable_export,
+        export_durable_continuation_state,
     )
 
     continuation_store = execution_continuation_state_store_from_durable_export(
         export_durable_continuation_state(ExecutionContinuationDurableBacking()),
     )
+    durable_documents = ProcessRestartQualificationDocumentStore()
     loop = build_nexus_loop_from_environment(
         _simulation_registry(),
         env=env,
         execution_continuation_state_store=continuation_store,
+        attempt_lifecycle_store=DocumentStoreAttemptLifecycleStore(durable_documents),
+        execution_terminal=ExecutionTerminalService(
+            DocumentStoreExecutionTerminalStore(durable_documents),
+        ),
+        runtime_events_db_path=tmp_path / "runtime_events.db",
+        task_memory_db_path=tmp_path / "task_memory.db",
+        human_decision_store=SQLiteHumanDecisionStore(db_path=tmp_path / "human_decisions.db"),
     )
-    result = await loop.handle_task(
+    result = await handle_task_in_root_execution(
+        loop,
         Task(
             tenant_id="org-sim",
             user_id="operator-1",
@@ -402,7 +425,8 @@ async def test_cfg20_strict_multi_agent_pipeline() -> None:
 async def test_cfg18_single_route_not_replaced_by_graph() -> None:
     """CFG-18: intake capability must not trigger graph_spec seed."""
     loop = _simulation_loop()
-    result = await loop.handle_task(
+    result = await handle_task_in_root_execution(
+        loop,
         Task(
             tenant_id="org-sim",
             user_id="operator-1",

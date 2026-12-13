@@ -11,14 +11,18 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
+from collections.abc import Callable
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from intergrax.memory.contracts.experience_consent import ExperienceEnvironment, experience_environment_from_env
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperienceOutcomeKind,
+    ExperiencePublicationConflict,
     ExperiencePublicationRequest,
     ExperienceRecordStatus,
     ExperienceReference,
@@ -39,6 +43,10 @@ CREATE TABLE IF NOT EXISTS trusted_experience (
     status TEXT NOT NULL, authorization_id TEXT NOT NULL, expires_at TEXT NOT NULL, payload_json TEXT NOT NULL,
     PRIMARY KEY (tenant_id, workspace_id, experience_id)
 );
+CREATE TABLE IF NOT EXISTS trusted_experience_tombstones (
+    tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, experience_id TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, experience_id)
+);
 CREATE TABLE IF NOT EXISTS trusted_experience_grants (
     tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, publisher_id TEXT NOT NULL,
     PRIMARY KEY (tenant_id, workspace_id, publisher_id)
@@ -48,6 +56,10 @@ CREATE TABLE IF NOT EXISTS trusted_experience_authorizations (
     publisher_id TEXT NOT NULL, experience_id TEXT NOT NULL, granted_at TEXT NOT NULL
 );
 """
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 def _encode(request: ExperiencePublicationRequest) -> str:
@@ -72,64 +84,94 @@ def _decode(payload: str) -> ExperiencePublicationRequest:
 class SQLiteTrustedExperienceService:
     """Memory-owned durable implementation of ``TrustedExperiencePort``."""
 
-    def __init__(self, db_path: str) -> None:
+    def __init__(
+        self,
+        db_path: str,
+        *,
+        clock: Callable[[], datetime] = _utc_now,
+        environment: Callable[[], ExperienceEnvironment] = experience_environment_from_env,
+    ) -> None:
         path = Path(db_path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        self._clock = clock
+        self._environment = environment
+        # One connection is shared across threads (check_same_thread=False); every use holds this lock.
+        self._lock = threading.RLock()
         self._conn = sqlite3.connect(str(path), check_same_thread=False)
-        self._conn.executescript(_SCHEMA)
-        self._conn.commit()
+        with self._lock:
+            self._conn.executescript(_SCHEMA)
+            self._conn.commit()
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
     def grant_publisher(self, scope: ExperienceScope, publisher_id: str) -> None:
-        with self._conn:
+        with self._lock, self._conn:
             self._conn.execute(
                 "INSERT OR IGNORE INTO trusted_experience_grants VALUES (?, ?, ?)",
                 (scope.tenant_id, scope.workspace_id, publisher_id),
             )
 
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
+        with self._lock:
+            return self._publish_locked(request)
+
+    def _publish_locked(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
         granted = self._conn.execute(
             "SELECT 1 FROM trusted_experience_grants WHERE tenant_id=? AND workspace_id=? AND publisher_id=?",
             (request.scope.tenant_id, request.scope.workspace_id, request.publisher_id),
         ).fetchone()
         if granted is None:
             raise ExperienceAuthorizationDenied("publisher is not authorized for this tenant and workspace")
-        validate_publication(request)
-        auth = authorization_for(request)
-        with self._conn:
-            self._conn.execute(
-                "INSERT OR REPLACE INTO trusted_experience VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (
-                    request.scope.tenant_id,
-                    request.scope.workspace_id,
-                    request.experience_id,
-                    ExperienceRecordStatus.TRUSTED.value,
-                    auth.authorization_id,
-                    (request.observed_at + request.retention).isoformat(),
-                    _encode(request),
-                ),
-            )
-            self._conn.execute(
-                "INSERT OR REPLACE INTO trusted_experience_authorizations VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    auth.authorization_id,
-                    auth.scope.tenant_id,
-                    auth.scope.workspace_id,
-                    auth.publisher_id,
-                    auth.experience_id,
-                    auth.granted_at.isoformat(),
-                ),
-            )
+        validate_publication(request, environment=self._environment())
+        auth = authorization_for(request, granted_at=self._clock())
+        try:
+            with self._conn:
+                # One statement: refused when the id exists or was deleted; never replaces a record.
+                cur = self._conn.execute(
+                    "INSERT INTO trusted_experience SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS ("
+                    "SELECT 1 FROM trusted_experience_tombstones "
+                    "WHERE tenant_id=? AND workspace_id=? AND experience_id=?)",
+                    (
+                        request.scope.tenant_id,
+                        request.scope.workspace_id,
+                        request.experience_id,
+                        ExperienceRecordStatus.TRUSTED.value,
+                        auth.authorization_id,
+                        (request.observed_at + request.retention).isoformat(),
+                        _encode(request),
+                        request.scope.tenant_id,
+                        request.scope.workspace_id,
+                        request.experience_id,
+                    ),
+                )
+                if cur.rowcount != 1:
+                    raise ExperiencePublicationConflict("experience id was deleted in this scope; publication refused")
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO trusted_experience_authorizations VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        auth.authorization_id,
+                        auth.scope.tenant_id,
+                        auth.scope.workspace_id,
+                        auth.publisher_id,
+                        auth.experience_id,
+                        auth.granted_at.isoformat(),
+                    ),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise ExperiencePublicationConflict(
+                "experience id already exists in this scope; publication refused"
+            ) from exc
         return auth
 
     def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]:
-        rows = self._conn.execute(
-            "SELECT status, authorization_id, expires_at, payload_json FROM trusted_experience "
-            "WHERE tenant_id=? AND workspace_id=?",
-            (query.scope.tenant_id, query.scope.workspace_id),
-        ).fetchall()
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT status, authorization_id, expires_at, payload_json FROM trusted_experience "
+                "WHERE tenant_id=? AND workspace_id=?",
+                (query.scope.tenant_id, query.scope.workspace_id),
+            ).fetchall()
         records = [
             TrustedExperienceRecord(
                 request=_decode(payload),
@@ -139,14 +181,19 @@ class SQLiteTrustedExperienceService:
             )
             for status, auth_id, expires, payload in rows
         ]
-        return select_references(records, query)
+        return select_references(records, query, environment=self._environment(), now=self._clock())
 
     def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
-        with self._conn:
+        with self._lock, self._conn:
             cur = self._conn.execute(
                 "DELETE FROM trusted_experience WHERE tenant_id=? AND workspace_id=? AND experience_id=? AND status=?",
                 (scope.tenant_id, scope.workspace_id, experience_id, ExperienceRecordStatus.TRUSTED.value),
             )
+            if cur.rowcount > 0:
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO trusted_experience_tombstones VALUES (?, ?, ?)",
+                    (scope.tenant_id, scope.workspace_id, experience_id),
+                )
         return cur.rowcount > 0
 
     def place_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool:
@@ -158,7 +205,7 @@ class SQLiteTrustedExperienceService:
     def _set_status(
         self, scope: ExperienceScope, experience_id: str, expected: ExperienceRecordStatus, new: ExperienceRecordStatus
     ) -> bool:
-        with self._conn:
+        with self._lock, self._conn:
             cur = self._conn.execute(
                 "UPDATE trusted_experience SET status=? WHERE tenant_id=? AND workspace_id=? "
                 "AND experience_id=? AND status=?",

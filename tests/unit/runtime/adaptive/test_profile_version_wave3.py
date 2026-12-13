@@ -42,6 +42,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
 )
 from intergrax.runtime.architecture.online_evaluation_registry import InMemoryOnlineEvaluationRegistry
 from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -74,14 +75,18 @@ def _sample_package(*, passed: bool = True) -> AdaptationProposalPackage:
         ),
         profile_draft=_sample_draft(),
     )
-    return AdaptationProposalPackage(
-        candidate=candidate,
-        envelope_gate=AdaptiveLoopGateResult(
-            loop_id=envelope.loop_id,
-            passed=True,
-            reasons=[],
-        ),
-        passed_all_gates=passed,
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            candidate=candidate,
+            envelope_gate=AdaptiveLoopGateResult(
+                loop_id=envelope.loop_id,
+                passed=True,
+                reasons=[],
+            ),
+            passed_all_gates=passed,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -149,6 +154,8 @@ def test_adaptation_executor_shadow_allocates_candidate_version() -> None:
         pointer_store=pointer_store,
     )
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,
@@ -172,6 +179,8 @@ def test_adaptation_executor_shadow_rejects_failed_gate() -> None:
         pointer_store=pointer_store,
     )
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,

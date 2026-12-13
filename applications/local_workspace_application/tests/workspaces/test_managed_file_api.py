@@ -11,9 +11,11 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.object_storage import StoredObject
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import (
     _prepare_managed_file_batch_candidate,
@@ -108,7 +110,7 @@ def _assert_safe_response(payload: dict[str, object]) -> None:
 
 @pytest.fixture
 def api_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     storage = FakeObjectStorage()
     data_home = tmp_path / "data"
@@ -239,10 +241,7 @@ def test_too_many_files_and_storage_unavailable(api_bundle, tmp_path: Path, monk
     client, _, settings = api_bundle
     tenant = f"t-{uuid.uuid4().hex[:8]}"
     workspace_id = _create_workspace(client, tenant)
-    files = [
-        ("files", (f"{i}.pdf", b"x", "application/pdf"))
-        for i in range(settings.managed_file_max_batch_files + 1)
-    ]
+    files = [("files", (f"{i}.pdf", b"x", "application/pdf")) for i in range(settings.managed_file_max_batch_files + 1)]
     too_many = client.post(
         f"{_PREFIX}/workspaces/{workspace_id}/knowledge/files",
         headers=_headers(tenant, idempotency="many"),
@@ -250,7 +249,7 @@ def test_too_many_files_and_storage_unavailable(api_bundle, tmp_path: Path, monk
     )
     assert too_many.status_code == 413
 
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data2"
     data_home.mkdir()
@@ -491,6 +490,7 @@ async def test_upload_read_failure_bound_into_fingerprint() -> None:
 
     from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
     from intergrax.tools.registry.wiring import ToolWiringContext
+
     from local_workspace_application.workspaces.knowledge_intake import KnowledgeIntakeService
     from local_workspace_application.workspaces.managed_files import ManagedFileSourceResolver
     from local_workspace_application.workspaces.models import Workspace, WorkspaceStatus
@@ -518,7 +518,7 @@ async def test_upload_read_failure_bound_into_fingerprint() -> None:
     )
     assert failed.request_fingerprint != complete.request_fingerprint
 
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_workspace(
         Workspace(

@@ -17,6 +17,10 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentDesignArchiveError,
     InMemoryAgentDesignArchive,
 )
+from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (
+    AdasProductionExecution,
+    CanonicalAdasRootExecutionAdapter,
+)
 from intergrax.runtime.adaptive.agent_design_search.composition import (
     CompositionRejected,
     W2EvaluatedParent,
@@ -46,6 +50,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 
 from .lab_eval import LAB_DATASET_DIGEST, LAB_MARKERS, LAB_TASK_INPUT, lab_admission, lab_evaluator
+from .root_port_seam import accept_seam_ports, seam_root_execution_port
 from .test_search_controller import AdasLabBudgetLedger
 from .test_static_gate import w2_objective
 
@@ -406,3 +411,68 @@ def test_lineage_rejects_parents_of_another_run(tmp_path: Path) -> None:
     foreign = stored.model_copy(update={"search_run_id": "run-other", "composite_id": "comp-x"})
     with pytest.raises(AgentDesignArchiveError):
         lab.store.append_composite(foreign, archive=lab.archive, **scope)
+
+
+class _NeverCalledFactory:
+    """Runner factory of a seam port; these tests only compose the controller and never execute."""
+
+    supported_configuration_fields = frozenset({"merge_strategy", "max_parallel_nodes"})
+
+    def __call__(self, _budget: object, _configuration: dict) -> Any:  # type: ignore[type-arg]
+        raise AssertionError("composition must not execute")
+
+
+def _w2_controller(tmp_path: Path, **execution: Any) -> W2DesignSearchController:
+    profiles = InMemoryProfileVersionStore()
+    return W2DesignSearchController(
+        archive=InMemoryAgentDesignArchive(),
+        store=InMemoryW2Store(),
+        static_gate=AgentStaticGate(profiles),
+        strategy=RuleBasedW2VariantStrategy(),
+        evaluator=lab_evaluator(),
+        ledger=AdasLabBudgetLedger(),
+        accounting=SQLiteAdasAggregateAccounting(tmp_path / "accounting.db"),
+        task_input=LAB_TASK_INPUT,
+        admission_context=lab_admission(),
+        **execution,
+    )
+
+
+def test_w2_search_without_an_execution_path_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="an execution path is required"):
+        _w2_controller(tmp_path)
+
+
+def test_w2_search_with_both_execution_paths_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    accept_seam_ports(monkeypatch)
+    production = AdasProductionExecution(
+        seam_root_execution_port(_NeverCalledFactory()),  # type: ignore[arg-type]
+        agent_id="agent-1",
+        user_id="user-1",
+    )
+    with pytest.raises(ValueError, match="not both"):
+        _w2_controller(
+            tmp_path,
+            experiment_bridge=AdasExperimentBridge(_Port()),
+            production_execution=production,
+        )
+
+
+def test_w2_search_with_production_execution_builds_the_owner_port_bridge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    accept_seam_ports(monkeypatch)
+    production = AdasProductionExecution(
+        seam_root_execution_port(_NeverCalledFactory()),  # type: ignore[arg-type]
+        agent_id="agent-1",
+        user_id="user-1",
+    )
+    controller = _w2_controller(tmp_path, production_execution=production)
+    bridge = controller._bridge
+    assert isinstance(bridge, AdasExperimentBridge)
+    assert isinstance(bridge._port, CanonicalAdasRootExecutionAdapter)
+
+
+def test_w2_search_with_an_explicit_bridge_uses_that_bridge(tmp_path: Path) -> None:
+    bridge = AdasExperimentBridge(_Port())
+    assert _w2_controller(tmp_path, experiment_bridge=bridge)._bridge is bridge

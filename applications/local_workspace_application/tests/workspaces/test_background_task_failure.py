@@ -7,7 +7,6 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import (
     DocumentStoreTaskQueue,
@@ -24,6 +23,9 @@ from intergrax.runtime.background_execution.admission_wiring import (
 )
 from intergrax.runtime.observability.document_store_causal_evidence_persistence import (
     wire_causal_evidence_persistence,
+)
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
 )
 
 from local_workspace_application.workspaces.background_task_failure import (
@@ -150,7 +152,7 @@ def test_raising_handler_ends_operation_failed_without_exception_text(
     operation_type: WorkspaceOperationType,
     request_factory,
 ) -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed(repo, operation_type=operation_type)
     runtime = build_managed_workspace_sync_runtime(
@@ -178,7 +180,7 @@ def test_raising_handler_ends_operation_failed_without_exception_text(
 
 
 def test_payload_tenant_differing_from_row_tenant_changes_nothing() -> None:
-    repo = ManagedWorkspaceRepository(InMemoryDocumentStore())
+    repo = ManagedWorkspaceRepository(ProcessRestartQualificationDocumentStore())
     _seed(repo, operation_type=WorkspaceOperationType.SOURCE_SYNC)
 
     request = _sync_request(tenant_id=TENANT, row_tenant_id=OTHER_TENANT)
@@ -190,7 +192,7 @@ def test_payload_tenant_differing_from_row_tenant_changes_nothing() -> None:
 
 
 def test_completed_operation_is_not_overwritten() -> None:
-    repo = ManagedWorkspaceRepository(InMemoryDocumentStore())
+    repo = ManagedWorkspaceRepository(ProcessRestartQualificationDocumentStore())
     _seed(
         repo,
         operation_type=WorkspaceOperationType.SOURCE_SYNC,
@@ -201,7 +203,7 @@ def test_completed_operation_is_not_overwritten() -> None:
 
 
 def test_superseded_enqueue_generation_changes_nothing() -> None:
-    repo = ManagedWorkspaceRepository(InMemoryDocumentStore())
+    repo = ManagedWorkspaceRepository(ProcessRestartQualificationDocumentStore())
     _seed(repo, operation_type=WorkspaceOperationType.SOURCE_SYNC)
     repo.allocate_connected_source_sync_enqueue_generation(
         tenant_id=TENANT,
@@ -217,7 +219,7 @@ def test_superseded_enqueue_generation_changes_nothing() -> None:
 
 
 def test_terminal_failure_is_not_reported_while_the_queue_will_retry() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
 

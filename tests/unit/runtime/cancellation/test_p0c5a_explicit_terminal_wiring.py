@@ -6,11 +6,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
 from intergrax.applications._shared.task_control import governed_resume_checkpoint_task
 from intergrax.applications._shared.task_control_wiring import (
     resolve_harness_task_control_execution_terminal,
@@ -38,13 +36,13 @@ from intergrax.runtime.execution.execution_terminal.durability_policy import (
 from intergrax.runtime.execution.execution_terminal.persistence import (
     CheckpointStoreExecutionTerminalStore as AdapterClass,
 )
+from intergrax.runtime.governance.control_plane_mutation_authorization import (
+    ControlPlaneMutationAuthorizationBoundary,
+)
 from intergrax.runtime.long_running.execution_tree_checkpoint import minimal_runtime_checkpoint
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
-from intergrax.runtime.governance.control_plane_mutation_authorization import (
-    ControlPlaneMutationAuthorizationBoundary,
-)
 from intergrax.runtime.task.task import Task, TaskState
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -58,8 +56,11 @@ _TENANT = "tenant-p0c5a"
 class _FakeTerminalCapableCheckpointStore(TaskCheckpointPersistence):
     """Deterministic durable store with terminal capability — not SQLite."""
 
+    # Explicit declaration of this custom provider; the terminal store derives durability from it.
+    survives_process_restart = True
+
     def __init__(self) -> None:
-        self._records: Dict[tuple[str, str], ExecutionTerminalRecord] = {}
+        self._records: dict[tuple[str, str], ExecutionTerminalRecord] = {}
 
     def list_for_task(self, task_id: str, tenant_id: str) -> list[TaskCheckpoint]:
         return []

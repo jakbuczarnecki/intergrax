@@ -7,7 +7,7 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any
 
 from intergrax.llm.messages import ChatMessage, compute_model_facing_messages_hash
 from intergrax.llm_adapters.contracts.llm_provider import llm_provider_slug
@@ -25,21 +25,24 @@ def require_llm_usage_trackable(candidate: object) -> LLMUsageTrackable:
     """Runtime guard for ``LLMUsageTrackable`` before usage-tracker registration."""
     if not isinstance(candidate, LLMUsageTrackable):
         raise TypeError(
-            "LLMUsageTracker.register_adapter requires LLMUsageTrackable "
-            "(provider, model, and usage stats reader)"
+            "LLMUsageTracker.register_adapter requires LLMUsageTrackable (provider, model, and usage stats reader)"
         )
     return candidate
 
 
 class LLMAdapterUsageLog(LLMRunStatsReader):
     def __init__(self) -> None:
-        self._run_stats: Dict[str, LLMRunStats] = {}
+        self._run_stats: dict[str, LLMRunStats] = {}
+        # Per-run, per-model token tally: the canonical per-call usage an owner re-prices (AHS-XP-02).
+        self._run_model_usage: dict[str, dict[str, tuple[int, int]]] = {}
+        # The same tally keyed by (provider, model): a route is priced on its own provider.
+        self._run_route_usage: dict[str, dict[tuple[str, str], tuple[int, int]]] = {}
 
     def begin_call(
         self,
-        run_id: Optional[str] = None,
+        run_id: str | None = None,
         *,
-        adapter: Optional[LLMAdapter] = None,
+        adapter: LLMAdapter | None = None,
         messages: Sequence[ChatMessage] | None = None,
     ) -> LLMCallStats:
         """
@@ -79,8 +82,8 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
         input_tokens: int,
         output_tokens: int,
         success: bool = True,
-        error_type: Optional[str] = None,
-        finish_reason: Optional[str] = None,
+        error_type: str | None = None,
+        finish_reason: str | None = None,
     ) -> None:
         """
         Finish one LLM call and aggregate into per-run stats.
@@ -108,6 +111,14 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
         if st is None:
             st = LLMRunStats()
             self._run_stats[call.run_id] = st
+
+        by_model = self._run_model_usage.setdefault(call.run_id, {})
+        prior_in, prior_out = by_model.get(call.model, (0, 0))
+        by_model[call.model] = (prior_in + call.input_tokens, prior_out + call.output_tokens)
+        by_route = self._run_route_usage.setdefault(call.run_id, {})
+        route = (call.provider or "", call.model)
+        route_in, route_out = by_route.get(route, (0, 0))
+        by_route[route] = (route_in + call.input_tokens, route_out + call.output_tokens)
 
         st.calls += 1
         st.input_tokens += call.input_tokens
@@ -145,7 +156,7 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
             model_input_messages_hash=call.model_input_messages_hash,
         )
 
-    def get_run_stats(self, run_id: Optional[str] = None) -> LLMRunStats | None:
+    def get_run_stats(self, run_id: str | None = None) -> LLMRunStats | None:
         """
         Get aggregated stats for a given run_id.
         Returns None if no stats exist for that run_id.
@@ -172,24 +183,48 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
             errors=st.errors,
         )
 
-    def get_all_run_stats(self) -> Dict[str, LLMRunStats]:
+    def get_run_model_usage(self, run_id: str) -> dict[str, tuple[int, int]] | None:
+        """Input and output tokens per model of one run; ``None`` when the run recorded no call.
+
+        A call made without an attributed model is keyed by the empty string: the consumer must
+        treat such usage as not priceable.
+        """
+        usage = self._run_model_usage.get(run_id)
+        return None if usage is None else dict(usage)
+
+    def get_run_route_usage(self, run_id: str) -> dict[tuple[str, str], tuple[int, int]] | None:
+        """Input and output tokens per (provider, model) of one run; ``None`` when no call was recorded.
+
+        A provider or model that was not attributed is the empty string; such usage is not priceable.
+        """
+        usage = self._run_route_usage.get(run_id)
+        return None if usage is None else dict(usage)
+
+    def known_run_ids(self) -> tuple[str, ...]:
+        return tuple(self._run_model_usage)
+
+    def get_all_run_stats(self) -> dict[str, LLMRunStats]:
         """
         Get a shallow copy of all aggregated run stats.
         """
         return dict(self._run_stats)
 
-    def reset_run_stats(self, run_id: Optional[str] = None) -> None:
+    def reset_run_stats(self, run_id: str | None = None) -> None:
         """
         Reset stats for a specific run_id (or 'general' if None).
         """
         if run_id is None:
             self._run_stats.clear()
+            self._run_model_usage.clear()
+            self._run_route_usage.clear()
             return
 
         rid = run_id or "general"
         self._run_stats.pop(rid, None)
+        self._run_model_usage.pop(rid, None)
+        self._run_route_usage.pop(rid, None)
 
-    def export_run_stats_dict(self, run_id: Optional[str] = None) -> Dict[str, Any]:
+    def export_run_stats_dict(self, run_id: str | None = None) -> dict[str, Any]:
         """
         Export aggregated stats to a JSON-serializable dict.
         Helpful for trace / logging.
@@ -230,13 +265,13 @@ class LLMCallStats:
     duration_ms: int = 0
 
     success: bool = True
-    error_type: Optional[str] = None
+    error_type: str | None = None
 
     # observability (set when begin_call(..., adapter=self))
     provider: str = ""
     model: str = ""
     model_input_messages_hash: str = ""
-    finish_reason: Optional[str] = None
+    finish_reason: str | None = None
 
 
 __all__ = [

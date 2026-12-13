@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import sqlite3
 from collections.abc import Callable
@@ -15,6 +16,8 @@ from intergrax.queueing.worker.execution import RetryableHandlerError
 # Counts only faults the handler injects; lock-conflict retries share the dispatcher hook and are not faults.
 INJECTED_FAULTS_METRIC = "injected_faults"
 DISPATCHER_RETRIES_METRIC = "dispatcher_retries"
+# A second effect write for one logical id: the effect happened twice. Never a legitimate retry outcome.
+DUPLICATE_EFFECTS_METRIC = "duplicate_effects"
 FAULT_RATE_PERCENT = int(os.environ.get("DIST_SCALE_X_P3_WL6_FAULT_PERCENT", "20"))
 
 
@@ -86,6 +89,7 @@ def read_wl6_celery_metrics(state_db: Path) -> dict[str, int]:
         effects = conn.execute("SELECT COUNT(*) FROM wl6_semantic_effects").fetchone()
     out = {str(k): int(v) for k, v in rows}
     out["semantic_effects"] = int(effects[0]) if effects else 0
+    out[DUPLICATE_EFFECTS_METRIC] = out.get(DUPLICATE_EFFECTS_METRIC, 0)
     return out
 
 
@@ -102,15 +106,25 @@ def record_attempt(state_db: Path, logical_id: str) -> int:
     return int(row[0]) if row else 1
 
 
-def record_effect(state_db: Path, logical_id: str) -> None:
+def record_effect(state_db: Path, logical_id: str) -> bool:
+    """Record the semantic effect of ``logical_id``; True when new, False (and counted) when it already existed."""
     with _state_conn(state_db) as conn:
-        conn.execute("INSERT OR IGNORE INTO wl6_semantic_effects(logical_id) VALUES(?)", (logical_id,))
+        cursor = conn.execute("INSERT OR IGNORE INTO wl6_semantic_effects(logical_id) VALUES(?)", (logical_id,))
+        is_new = cursor.rowcount == 1
+        if not is_new:
+            conn.execute(
+                "INSERT INTO wl6_metrics(k,v) VALUES(?,1) ON CONFLICT(k) DO UPDATE SET v=v+1",
+                (DUPLICATE_EFFECTS_METRIC,),
+            )
         conn.commit()
+    return is_new
 
 
 def fault_selected(logical_id: str, rate_percent: int | None = None) -> bool:
     rate = FAULT_RATE_PERCENT if rate_percent is None else rate_percent
-    return (hash(logical_id) % 100) < rate
+    # Stable across processes (the built-in hash() of a str is randomized per process).
+    digest = hashlib.sha256(logical_id.encode("utf-8")).digest()
+    return (int.from_bytes(digest[:8], "big") % 100) < rate
 
 
 def inject_fault_if_selected(state_db: Path, logical_id: str, attempt_num: int) -> None:

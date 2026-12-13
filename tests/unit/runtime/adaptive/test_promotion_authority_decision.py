@@ -23,6 +23,11 @@ from intergrax.runtime.adaptive.profile_lifecycle import ProfileVersionLifecycle
 from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
 from intergrax.runtime.adaptive.profile_pointer_store import InMemoryProfileActivePointerStore
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from intergrax.runtime.adaptive.promotion_authority import (
+    issue_promotion_decision,
+    package_digest,
+    verify_promotion_decision,
+)
 from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveAuthorityLevel,
     AdaptiveLoopEnvelope,
@@ -30,6 +35,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveLoopKind,
     AdaptiveLoopProposal,
 )
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -57,24 +63,28 @@ def _package(
         requires_human_approval=human,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        proposal_id=_P,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="e",
-            proposal=AdaptiveLoopProposal(
-                envelope=envelope,
-                proposed_change_summary="s",
-                human_approver_id="h" if human else None,
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=_P,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="e",
+                proposal=AdaptiveLoopProposal(
+                    envelope=envelope,
+                    proposed_change_summary="s",
+                    human_approver_id="h" if human else None,
+                ),
+                profile_draft=ProfileVersionDraft(
+                    version_id=version_id,
+                    artifact_type=artifact_type,
+                    artifact_payload={"a": 1},
+                ),
             ),
-            profile_draft=ProfileVersionDraft(
-                version_id=version_id,
-                artifact_type=artifact_type,
-                artifact_payload={"a": 1},
-            ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=envelope_passed),
-        passed_all_gates=passed_all_gates,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=envelope_passed),
+            passed_all_gates=passed_all_gates,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -83,6 +93,8 @@ def _build(*, with_approval_store: bool = True):
     pointers = InMemoryProfileActivePointerStore()
     approvals = InMemoryPolicyLearningApprovalStore() if with_approval_store else None
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointers,
         lifecycle_manager=ProfileVersionLifecycleManager(store),
@@ -112,6 +124,27 @@ def test_forged_gate_flag_is_refused() -> None:
     _assert_untouched(store, pointers)
 
 
+def test_forged_gate_flag_is_refused_in_shadow() -> None:
+    executor, store, _pointers, _ = _build()
+    forged = _package(envelope_passed=False, passed_all_gates=True)
+    with pytest.raises(ValueError, match="failed governance gates"):
+        executor.shadow(forged, tenant_id=_T, task_class=_TC)
+    assert store.get(_V) is None
+
+
+def test_canary_refuses_artifact_type_mismatch() -> None:
+    executor, store, _pointers, _ = _build()
+    executor.shadow(_package(), tenant_id=_T, task_class=_TC)
+    with pytest.raises(ValueError, match="artifact_type mismatch"):
+        executor.canary(
+            tenant_id=_T,
+            task_class=_TC,
+            version_id=_V,
+            artifact_type=ProfileArtifactType.LLM_ROUTING,
+        )
+    assert store.get(_V).status == ProfileVersionStatus.SHADOW
+
+
 def test_unpassed_gates_refused_without_decision() -> None:
     executor, store, pointers, _ = _build()
     executor.shadow(_package(), tenant_id=_T, task_class=_TC)
@@ -138,12 +171,13 @@ def test_decision_is_bound_to_exact_version_tenant_task_and_package() -> None:
     executor.shadow(other, tenant_id=_T, task_class=_TC)
     with pytest.raises(ValueError, match="mismatch|does not match"):
         _apply(executor, other, version_id="draft-v2", decision=decision)
+    LEDGER.register(package)
     with pytest.raises(ValueError, match="tenant mismatch"):
         _apply(executor, package, tenant_id="tenant_b", decision=decision)
     with pytest.raises(ValueError, match="task_class mismatch"):
         _apply(executor, package, task_class="echo.other", decision=decision)
     tampered = package.model_copy(update={"gate_reasons": ["changed after decision"]})
-    with pytest.raises(ValueError, match="does not match the proposal package"):
+    with pytest.raises(ValueError, match="does not match the proposal package|differs from the package issued"):
         _apply(executor, tampered, decision=decision)
     _assert_untouched(store, pointers)
 
@@ -218,3 +252,47 @@ def test_rollback_checks_scope_of_expected_version() -> None:
             expected_active_version_id=_V,
         )
     assert store.get(_V).status == ProfileVersionStatus.ACTIVE
+
+
+def test_digest_mismatch_is_refused_by_the_decision_verifier() -> None:
+    package = _package()
+    decision = issue_promotion_decision(
+        package,
+        tenant_id=_T,
+        task_class=_TC,
+        artifact_type=ProfileArtifactType.RAG,
+        version_id=_V,
+        approval_store=None,
+    )
+    tampered = package.model_copy(update={"gate_reasons": ["changed after decision"]})
+    assert package_digest(tampered) != decision.package_digest
+    with pytest.raises(ValueError, match="does not match the proposal package"):
+        verify_promotion_decision(
+            decision,
+            tampered,
+            tenant_id=_T,
+            task_class=_TC,
+            artifact_type=ProfileArtifactType.RAG,
+            version_id=_V,
+            approval_store=None,
+        )
+    verify_promotion_decision(
+        decision,
+        package,
+        tenant_id=_T,
+        task_class=_TC,
+        artifact_type=ProfileArtifactType.RAG,
+        version_id=_V,
+        approval_store=None,
+    )
+
+
+def test_digest_mismatch_promotes_nothing_even_when_the_changed_package_is_issued() -> None:
+    executor, store, pointers, _ = _build()
+    package = _package()
+    executor.shadow(package, tenant_id=_T, task_class=_TC)
+    decision = executor.decide_promotion(package, tenant_id=_T, task_class=_TC, version_id=_V)
+    tampered = LEDGER.register(package.model_copy(update={"gate_reasons": ["changed after decision"]}))
+    with pytest.raises(ValueError, match="does not match the proposal package"):
+        _apply(executor, tampered, decision=decision)
+    _assert_untouched(store, pointers)

@@ -300,6 +300,7 @@ async def test_cancelled_candidate_dispatch_is_recorded_and_costed() -> None:
 def test_history_without_a_gate_that_reads_it_is_rejected() -> None:
     with pytest.raises(ValueError):
         AgentDesignSearchController(
+            production_mode=False,
             archive=None,
             static_gate=None,
             strategy=None,

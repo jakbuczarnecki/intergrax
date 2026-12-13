@@ -4,16 +4,17 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from dataclasses import replace
 from unittest.mock import MagicMock
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from local_workspace_application.host.readiness import LocalWorkspaceReadinessSnapshot
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import mount_managed_workspace_routes
@@ -88,11 +89,7 @@ def _inventory(*, items: tuple[KnowledgeInventoryItemV1, ...]) -> KnowledgeInven
             disabled=sum(item.lifecycle_state == "disabled" for item in items),
             attention_required=sum(
                 item.lifecycle_state in {"error", "detach_blocked"}
-                or (
-                    item.runtime_available is False
-                    and item.enabled
-                    and not item.detached
-                )
+                or (item.runtime_available is False and item.enabled and not item.detached)
                 for item in items
             ),
         ),
@@ -170,7 +167,7 @@ def _live_item(
 
 @pytest.fixture
 def api_bundle(tmp_path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()
@@ -404,9 +401,7 @@ def test_generic_suggested_question_without_label(api_bundle) -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["suggested_question"] == (
-        "What are the key points in my connected knowledge?"
-    )
+    assert body["suggested_question"] == ("What are the key points in my connected knowledge?")
 
 
 def test_tenant_isolation_returns_404(api_bundle) -> None:

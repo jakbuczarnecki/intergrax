@@ -222,6 +222,7 @@ async def _world(tmp_path: Path | None = None) -> _World:
     )
     objective = sample_w1_objective(baseline=baseline)
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(versions),
         strategy=RuleBasedVariantStrategy(),

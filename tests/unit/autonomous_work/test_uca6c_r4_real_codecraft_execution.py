@@ -5,22 +5,12 @@
 from __future__ import annotations
 
 import ast
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
-from intergrax.autonomous_work.worker_qualified_capability_resume_coordinator import (
-    WorkerQualifiedCapabilityResumeCoordinator,
-)
-from intergrax.capability_qualification.qualified_capability_binding_service import (
-    QualifiedCapabilityBindingService,
-)
 from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
     WorkerQualifiedCapabilityExecutionDisposition,
     WorkerQualifiedCapabilityExecutionRequest,
-    WorkerQualifiedCapabilityResumeOutcome,
     derive_qualified_capability_execution_request_id,
     derive_worker_capability_resume_operation_id,
 )
@@ -31,7 +21,6 @@ from intergrax.contracts.capability_qualification.qualified_capability_binding i
 from intergrax.contracts.codecraft.bound_capability_execution import (
     CodeCraftBoundCapabilityExecutionOutcome,
     CodeCraftBoundCapabilityExecutionRequest,
-    CodeCraftBoundCapabilityExecutionResult,
 )
 from intergrax.contracts.execution.qualified_capability_execution_dispatch import (
     QualifiedCapabilityExecutionDispatchDisposition,
@@ -44,12 +33,10 @@ from intergrax.runtime.codecraft.qualified_capability_binding_provider import (
 from intergrax.runtime.codecraft.qualified_capability_execution_handler import (
     CodeCraftQualifiedCapabilityExecutionHandler,
 )
-from intergrax.runtime.codecraft.qualified_capability_execution_wiring import (
-    build_codecraft_qualified_capability_execution_handler,
-)
 from intergrax.runtime.codecraft.wiring_bound_capability_execution import (
     WiringCodeCraftBoundCapabilityExecution,
 )
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
@@ -79,15 +66,12 @@ from tests.unit.autonomous_work.test_uca6c_r_production_resume import (
     _wiring,
 )
 from tests.unit.autonomous_work.uca6c_bound_execution_fixtures import (
-    RecordingCodeCraftBoundCapabilityExecution,
     recording_codecraft_execution_handler,
 )
 
 pytestmark = pytest.mark.unit
 
-_HANDLER_PATH = Path(
-    "intergrax/runtime/codecraft/qualified_capability_execution_handler.py"
-)
+_HANDLER_PATH = Path("intergrax/runtime/codecraft/qualified_capability_execution_handler.py")
 _TASK_ID = TaskId("task_" + "e" * 32)
 
 
@@ -122,6 +106,7 @@ def test_distinct_execution_request_ids_invoke_twice() -> None:
     dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     adapter = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
     target = _bound_target(ctx)
@@ -166,12 +151,11 @@ def test_stale_artifact_at_execution_unavailable() -> None:
     assert isinstance(registry, EphemeralToolRegistryStore)
     registry.dispose(_CRAFT_ID)
     execution_port = WiringCodeCraftBoundCapabilityExecution(ctx)
-    handler = CodeCraftQualifiedCapabilityExecutionHandler(
-        execution_port=execution_port
-    )
+    handler = CodeCraftQualifiedCapabilityExecutionHandler(execution_port=execution_port)
     dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     adapter = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
     admitted, decision, scopes = _execution_governance()
@@ -203,9 +187,7 @@ def test_stale_artifact_at_execution_unavailable() -> None:
             collaborative_authority_scopes=scopes,
         ),
     )
-    assert (
-        result.disposition is WorkerQualifiedCapabilityExecutionDisposition.UNAVAILABLE
-    )
+    assert result.disposition is WorkerQualifiedCapabilityExecutionDisposition.UNAVAILABLE
     assert execution_port.runtime_execution_calls == 0
 
 
@@ -218,6 +200,7 @@ def test_port_failure_maps_failed_without_runtime_invocation_count() -> None:
     dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     adapter = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
     result = _execute_once(adapter, ctx)
@@ -256,6 +239,7 @@ def test_custom_binding_handler_without_aw_changes() -> None:
     dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((custom,)),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     from intergrax.contracts.capability_qualification.qualified_capability_binding import (
         QualifiedCapabilityExecutionTarget,
@@ -308,13 +292,13 @@ def test_production_wiring_port_requires_active_execution_id(tmp_path: Path) -> 
         mint_run_id,
         reset_active_execution_identity,
     )
+    from intergrax.runtime.codecraft.ownership import CodeCraftSessionOwnership
+    from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
     from intergrax.runtime.governance.active_execution_governance_identity import (
         ActiveExecutionGovernanceIdentity,
         bind_active_execution_governance_identity,
         reset_active_execution_governance_identity,
     )
-    from intergrax.runtime.codecraft.ownership import CodeCraftSessionOwnership
-    from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
     from intergrax.runtime.sandbox.session import SandboxSession
     from intergrax.tools.registry.wiring import ToolWiringContext
     from testing_support.codecraft_execution_environment import (

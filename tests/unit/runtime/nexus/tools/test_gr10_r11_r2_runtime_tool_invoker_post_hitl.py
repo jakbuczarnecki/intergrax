@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -73,6 +71,7 @@ from intergrax.runtime.nexus.tools.tool_invocation_meaningful_side_effect import
 from intergrax.runtime.task.task import Task
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.execution_models import ToolExecutionRequest
+from pydantic import BaseModel
 from testing_support.builder import (
     build_runtime_state_for_tests,
     canonical_run_id_for_tests,
@@ -288,7 +287,7 @@ def test_invoker_post_hitl_resumed_missing_grant_zero_provider_calls() -> None:
         attempt_id=attempt_id,
         execution_id=execution_id,
         side_effect_scope_id="probe.side_effect:s1",
-        operation_id=ORCHESTRATION_TOOL_MSE_OPERATION_ID,
+        operation_id=f"{ORCHESTRATION_TOOL_MSE_OPERATION_ID}:probe.side_effect",
         resource_scope="probe.side_effect",
         policy_bundle_id=_BUNDLE_ID,
         policy_bundle_version=_BUNDLE_V,
@@ -350,7 +349,7 @@ def test_invoker_post_hitl_resumed_matching_grant_provider_once() -> None:
         attempt_id=attempt_id,
         execution_id=execution_id,
         side_effect_scope_id="probe.side_effect:s1",
-        operation_id=ORCHESTRATION_TOOL_MSE_OPERATION_ID,
+        operation_id=f"{ORCHESTRATION_TOOL_MSE_OPERATION_ID}:probe.side_effect",
         resource_scope="probe.side_effect",
         policy_bundle_id=_BUNDLE_ID,
         policy_bundle_version=_BUNDLE_V,
@@ -370,27 +369,25 @@ def test_invoker_post_hitl_resumed_matching_grant_provider_once() -> None:
         )
     )
     task = Task(tenant_id="test-tenant", user_id="u1", message="x", task_id=task_id)
-    task.runtime.governance.governed_continuation_grant = (
-        GovernedContinuationApprovalGrant.model_validate(
-            {
-                "grant_id": "gcg_r11r2_tool",
-                "continuation_request_id": continuation_id,
-                "side_effect_scope_id": "probe.side_effect:s1",
-                "task_id": task_id,
-                "run_id": validate_run_id(run_id),
-                "attempt_id": attempt_id,
-                "execution_id": execution_id,
-                "operation_id": ORCHESTRATION_TOOL_MSE_OPERATION_ID,
-                "resource_scope": "probe.side_effect",
-                "policy_rule_id": _POLICY_RULE,
-                "policy_bundle_id": _BUNDLE_ID,
-                "policy_bundle_version": _BUNDLE_V,
-                "policy_bundle_digest": _BUNDLE_D,
-                "pause_id": "pause-tool-ok",
-                "human_request_id": "hr-tool-ok",
-                "approved_at": "2026-09-20T00:00:00+00:00",
-            }
-        )
+    task.runtime.governance.governed_continuation_grant = GovernedContinuationApprovalGrant.model_validate(
+        {
+            "grant_id": "gcg_r11r2_tool",
+            "continuation_request_id": continuation_id,
+            "side_effect_scope_id": "probe.side_effect:s1",
+            "task_id": task_id,
+            "run_id": validate_run_id(run_id),
+            "attempt_id": attempt_id,
+            "execution_id": execution_id,
+            "operation_id": f"{ORCHESTRATION_TOOL_MSE_OPERATION_ID}:probe.side_effect",
+            "resource_scope": "probe.side_effect",
+            "policy_rule_id": _POLICY_RULE,
+            "policy_bundle_id": _BUNDLE_ID,
+            "policy_bundle_version": _BUNDLE_V,
+            "policy_bundle_digest": _BUNDLE_D,
+            "pause_id": "pause-tool-ok",
+            "human_request_id": "hr-tool-ok",
+            "approved_at": "2026-09-20T00:00:00+00:00",
+        }
     )
     _invoke(
         invoker,

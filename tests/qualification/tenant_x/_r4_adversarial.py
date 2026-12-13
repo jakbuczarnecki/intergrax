@@ -7,8 +7,6 @@ from __future__ import annotations
 from unittest.mock import Mock
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.contracts.collaborative_work import (
     EffectiveAuthorityRequest,
     MembershipResolutionMode,
@@ -35,7 +33,6 @@ from intergrax.contracts.functional_evidence.tenant import (
 from intergrax.contracts.runtime_event import RuntimeEvent
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskRequest
 from intergrax.runtime.background_execution.bootstrap import (
     BackgroundExecutionTenantMismatchError,
@@ -46,8 +43,8 @@ from intergrax.runtime.background_execution.identity_persistence import (
 )
 from intergrax.runtime.background_execution.transport_ref import BackgroundTransportExecutionRef
 from intergrax.runtime.context_lifecycle.contracts import ModelCallExecutionScope
-from intergrax.runtime.events.payloads.canonical import ContextAssemblyPayloadV4, LlmCallPayloadV3
 from intergrax.runtime.events.payload_registry import runtime_event_with_payload
+from intergrax.runtime.events.payloads.canonical import ContextAssemblyPayloadV4, LlmCallPayloadV3
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.llm.model_context_attribution import try_attribute_model_call_to_context
 from intergrax.runtime.vendor_knowledge.sync_jobs import (
@@ -58,6 +55,10 @@ from intergrax.runtime.vendor_knowledge.sync_jobs import (
 from intergrax.runtime.vendor_knowledge.sync_models import KnowledgeSyncMode
 from intergrax.runtime.vendor_knowledge.sync_runtime import build_vendor_knowledge_sync_runtime
 from intergrax.runtime.vendor_knowledge.sync_worker import make_vendor_knowledge_sync_worker_handler
+from pydantic import ValidationError
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 
 def _kv() -> DistributedKVStore:
@@ -215,7 +216,7 @@ def assert_background_blank_transport_rejects() -> None:
 
 
 def assert_vendor_queue_request_tenant_mismatch_rejects() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     runtime = build_vendor_knowledge_sync_runtime(
         document_store=store,
         binding_service=Mock(),

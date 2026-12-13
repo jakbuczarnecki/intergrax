@@ -110,5 +110,5 @@ ECS-S6-01. **No replay PASS is claimed for the window.**
 
 ## Limits
 
-- One revision, one platform, one run. Independent verdict PENDING.
+- One revision, one platform, one run. Independent verdict recorded: `INDEPENDENT_VERDICT_2.md` (second round, bound to PR 1660 head `ddaf1d8c5`), PASS with limits, scoped to the counters at `7b85af7ae`; not a replay PASS, the zero does not hold on later development, and the EQOA-A5-007 register row stays open.
 - The tests were run on `7b85af7ae`, not on the revision that carries this record.

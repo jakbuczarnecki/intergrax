@@ -15,6 +15,10 @@ from intergrax.contracts.agent_run_enums import StepNextAction, TerminalReason
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.execution.budget.step_usage import (
+    build_step_runtime_answer,
+    mark_step_usage,
+)
 
 if TYPE_CHECKING:
     from intergrax.agents.authoring.patterns.base import CognitiveAgent
@@ -124,15 +128,19 @@ async def execute_cognitive_step_via_acp(
     exec_ctx: RuntimeExecutionContext,
 ) -> StepOutput:
     step_ctx = build_step_context_from_uaep(agent, step, exec_ctx)
+    usage_mark = mark_step_usage()
     outcome = await agent.on_next_step(step_ctx)
     exec_ctx.metadata[AcpRunContextKey.LAST_OUTCOME] = outcome.model_dump(mode="json")
     acp_blob = extract_acp_state_blob(step_ctx.state_snapshot)
     exec_ctx.metadata[ACP_STATE_KEY] = acp_blob
     step_output = step_output_from_outcome(step, outcome)
-    exec_ctx.metadata["runtime_answer"] = {
-        "run_id": exec_ctx.run_id,
-        "answer": step_output.summary,
-    }
+    # Typed so UaepExecutor._build_answer accepts it. Usage is this step's ledger difference;
+    # when it cannot be measured the stats stay unset (unknown cost, never a fabricated 0.0).
+    exec_ctx.metadata["runtime_answer"] = build_step_runtime_answer(
+        run_id=exec_ctx.run_id,
+        answer=step_output.summary,
+        mark=usage_mark,
+    )
     return step_output
 
 

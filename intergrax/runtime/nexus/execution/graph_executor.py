@@ -201,6 +201,21 @@ class _GraphNodeChildResult:
     handoff_extras: list[HandoffExtra]
 
 
+class _CurrentEngineAgentExecutor:
+    """Agentic router delegate bound to the executor's current engine (one source for posture and execution)."""
+
+    __slots__ = ("_owner",)
+
+    def __init__(self, owner: GraphExecutor) -> None:
+        self._owner = owner
+
+    async def execute[InputT, OutputT, ExecutedT](
+        self,
+        request: ExecutionRequest[InputT, OutputT],
+    ) -> ExecutedT:
+        return await AgentExecutor(self._owner._engine).execute(request)  # noqa: SLF001
+
+
 class _GraphNodeChildDelegate:
     __slots__ = ("_executor",)
 
@@ -290,9 +305,14 @@ class GraphExecutor:
         self._execution_tree_recorder: ExecutionTreeRecorder | None = None
         self._graph_node_child_delegate = _GraphNodeChildDelegate(self)
         self._strategy_router = StrategyExecutionRouter(
-            agent_executor=AgentExecutor(self._engine),
+            agent_executor=_CurrentEngineAgentExecutor(self),
         )
         self._runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None
+
+    @property
+    def max_parallel_nodes(self) -> int | None:
+        """Read-only: the parallel node limit this scheduler applies (None: engine default)."""
+        return self._max_parallel_nodes
 
     @property
     def production_mode(self) -> bool:
@@ -306,7 +326,7 @@ class GraphExecutor:
         Covers everything the executor executes with: router, retry engine, handoff, agent engine, the UAEP executor
         the engine uses, and the context manager.
         """
-        from intergrax.runtime.nexus.posture_contract import posture_gaps
+        from intergrax.runtime.nexus.posture_contract import posture_gaps, uaep_executor_of
 
         return posture_gaps(
             self._router,
@@ -314,7 +334,7 @@ class GraphExecutor:
                 "retry engine": self._retry_engine,
                 "handoff coordinator": self._handoff,
                 "agent engine": self._engine,
-                "UAEP executor": getattr(self._engine, "uaep_executor", None),
+                "UAEP executor": uaep_executor_of(self._engine),
                 "context manager": self._context_manager,
             },
         )

@@ -45,7 +45,6 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
 )
 from intergrax.contracts.provider_invocation import ProviderInvocationStatus
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.providers.delegated_execution.subprocess.bundle import (
     SUBPROCESS_DELEGATED_EXECUTION_PROVIDER_ID,
     create_subprocess_delegated_execution_provider,
@@ -92,6 +91,9 @@ from intergrax.runtime.execution.delegated_execution.status_service import (
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.utils.attribute_access import optional
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -205,13 +207,13 @@ async def _run_delegated_durable(
     provider: SubprocessDelegatedExecutionProvider,
     *,
     payload: SubprocessEchoPayload,
-    document_store: InMemoryDocumentStore | None = None,
+    document_store: ProcessRestartQualificationDocumentStore | None = None,
 ) -> tuple[
     DelegatedExecutionOutcome[SubprocessEchoResult],
     DocumentStoreDelegatedInvocationCorrelationStore,
     DelegatedExecutionService[SubprocessEchoPayload, SubprocessEchoResult],
 ]:
-    doc = document_store or InMemoryDocumentStore()
+    doc = document_store or ProcessRestartQualificationDocumentStore()
     store = DocumentStoreDelegatedInvocationCorrelationStore(doc)
     service = delegated_execution_service(
         provider,

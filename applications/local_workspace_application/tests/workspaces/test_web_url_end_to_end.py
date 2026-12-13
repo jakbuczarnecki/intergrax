@@ -19,9 +19,6 @@ from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
 )
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import (
     build_adapter_response,
@@ -39,6 +36,9 @@ from intergrax.websearch.capture.contracts import (
     WebContentCaptureRequest,
 )
 from intergrax.websearch.capture.url_policy import WebUrlAccessPolicy
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
@@ -263,7 +263,7 @@ class _FakeExecutor:
 
 @pytest.fixture
 def e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()
@@ -343,7 +343,7 @@ def e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 @pytest.fixture
 def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     data_home = tmp_path / "lkw-data"
     sqlite_dir = tmp_path / "sqlite"
     shadow_dir = tmp_path / "shadow"

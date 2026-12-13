@@ -388,3 +388,12 @@ def test_sec_r1_explicit_local_dev_bypass(
 
     client = TestClient(app)
     assert client.get("/protected").status_code == 200
+
+
+@pytest.mark.parametrize("provided", ["kéy", "key\ud800", "中文"])
+def test_non_ascii_provided_key_is_refused_not_raised(provided: str) -> None:
+    assert is_harness_api_key_valid(x_api_key=provided, expected_api_key="secret-key") is False
+
+
+def test_non_ascii_expected_key_still_matches_identical_value() -> None:
+    assert is_harness_api_key_valid(x_api_key="kéy-中", expected_api_key="kéy-中")

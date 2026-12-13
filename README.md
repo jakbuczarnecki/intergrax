@@ -1,16 +1,15 @@
 # Intergrax
 
-**Beyond AI agents. Toward governed autonomous organizations.**
+**Automate what your business systems don't.**
 
-Intergrax is being built so organizations can entrust AI with increasingly
-complex work and real responsibility - step by step - and, in the long run, let
-AI organize work around a mission.
+Intergrax focuses on governed AI solutions for the problems that live between existing
+enterprise systems: manual operations, scattered data, lost revenue, unjustified costs,
+inconsistencies, and business exceptions. They build on a governed foundation for AI
+that acts: policy, authority, and evidence - not the model alone - decide what may proceed.
 
-Intergrax is a governed foundation for AI that acts: policy, authority, and
-evidence - not the model alone - decide what may proceed. Governance is the
-means; AI that can be trusted with real work is the goal.
+North Star: **Beyond AI agents. Toward governed autonomous organizations.**
 
-**[Business problems](#the-problem)** · **[Where it stands today](#where-intergrax-stands-today)** · **[Explore and evaluate](#explore-and-evaluate)** · **[Scenario Proofs](docs/project/proofs/PROOF_LIBRARY.md)** · **[North Star](#north-star-autonomous-organization)** · **[Bring a challenge](#bring-a-real-enterprise-ai-challenge)** · **[License](#license-and-collaboration)**
+**[Business problems](#the-problem)** · **[Scenario Factory](#planned-product-scenario-factory)** · **[Where it stands today](#where-intergrax-stands-today)** · **[Explore and evaluate](#explore-and-evaluate)** · **[Scenario Proofs](docs/project/proofs/PROOF_LIBRARY.md)** · **[North Star](#north-star-autonomous-organization)** · **[Bring a business problem](#bring-a-real-enterprise-ai-challenge)** · **[License](#license-and-collaboration)**
 
 [![Proprietary — all rights reserved](https://img.shields.io/badge/proprietary-all%20rights%20reserved-6c5ce7.svg)](LICENSE)
 [![Active R&D](https://img.shields.io/badge/active-R%26D-0969da.svg)](#license-and-collaboration)
@@ -25,12 +24,21 @@ means; AI that can be trusted with real work is the goal.
 <a id="what-intergrax-is-working-toward"></a>
 ## Mission and direction
 
-Intergrax helps teams build specialized AI applications where policy, authority,
-and evidence can determine whether an answer or action is allowed to proceed -
-instead of leaving that decision entirely to the model.
+Most companies already own the systems they need. Losses appear between them, where people copy data, reconcile records, chase exceptions, and miss what no single system can see. Intergrax works on that gap, without asking a company to replace its systems.
+
+- **Business Scenarios are the products.** Each one is meant to solve a specific business problem across existing systems. Together they form the target product catalog; none is commercially available today.
+- **[Scenario Factory](#planned-product-scenario-factory) is the leading product direction** - the mechanism meant to turn a business problem into a designed and checked Business Scenario. Status: **planned, not yet implemented**.
+- **The Intergrax platform is the execution foundation**, not the main commercial offer. Intergrax helps teams build specialized AI applications where policy, authority, and evidence can determine whether an answer or action is allowed to proceed.
+- **[Autonomous Organization](#north-star-autonomous-organization) is the long-term vision**, approached step by step by composing proven business competencies.
+
+A **Business Scenario** is a product that solves a customer's problem. A **[Scenario Proof](#scenario-proofs)** is evidence that tests a bounded claim. One does not imply the other.
+
+**Is one of these problems yours?** [Bring it to Intergrax](#bring-a-real-enterprise-ai-challenge).
 
 <a id="the-problem"></a>
 ## Business problems Intergrax is working on
+
+The commercial focus is on problems between systems: repetitive manual work, data that does not reconcile, revenue that is never billed or recovered, costs nobody can justify, and exceptions that wait for a person. The table lists the problems with existing work in this repository; most concern whether AI can be trusted to act, which any such solution depends on.
 
 | Business problem | Potential value if solved | Intergrax approach | Current status |
 | --- | --- | --- | --- |
@@ -59,25 +67,11 @@ instead of leaving that decision entirely to the model.
 <a id="the-approach"></a>
 ### The method: from real problem to reusable capability
 
-- A **Scenario Proof** is a falsification attempt against a bounded claim.
-  PASS, FAIL, and UNRESOLVED have to be earned; a scenario becomes a proof only
-  after a verified run is accepted.
-- Not every problem becomes a Scenario Proof, and not every gap becomes a
-  platform mechanism. Where a scenario exposes a missing mechanism and the
-  architecture decision and qualification show it is genuinely shared, it is
-  built **once, in the platform**, as a reusable capability - not as a local
-  workaround inside the scenario.
-- Reusing those capabilities across the next scenarios and products is the
-  hypothesis Intergrax is testing in the open; it is a design direction, not a
-  measured result.
+- A **Scenario Proof** is a falsification attempt against a bounded claim. PASS, FAIL, and UNRESOLVED have to be earned; a scenario becomes a proof only after a verified run is accepted.
+- Not every problem becomes a Scenario Proof, and not every gap becomes a platform mechanism. Where a scenario exposes a missing mechanism and the architecture decision and qualification show it is genuinely shared, it is built **once, in the platform**, as a reusable capability - not as a local workaround inside the scenario.
+- Reusing those capabilities across the next scenarios and products is the hypothesis Intergrax is testing in the open; it is a design direction, not a measured result.
 
-Intergrax is evolving toward governed autonomous AI systems and persistent
-**Virtual Workers** that own responsibilities and goals across many executions,
-with **bounded active context** and **selective retrieval** over long-running
-responsibility — not full-history replay into every model call.
-This is **canonical architecture / implementation roadmap** direction — the
-Virtual Worker runtime, control plane, and Virtual Workforce product are
-**not implemented yet**.
+Intergrax is evolving toward governed autonomous AI systems and persistent **Virtual Workers** that own responsibilities and goals across many executions, with **bounded active context** and **selective retrieval** over long-running responsibility — not full-history replay into every model call. This is **canonical architecture / implementation roadmap** direction — the Virtual Worker runtime, control plane, and Virtual Workforce product are **not implemented yet**.
 
 ## Where Intergrax stands today
 
@@ -86,7 +80,7 @@ Virtual Worker runtime, control plane, and Virtual Workforce product are
 | **Implemented** (within stated scopes) | Governed Execution core; Observability core; Multiplayer AI enterprise core MP-1…MP-7; multiple Platform Extensibility slices | [Platform capabilities](#platform-capabilities) · [Strategic directions](#future-strategic-directions) |
 | **Bounded proof** | Governed Evidence Decision Proof; LKW Product Quick Start, Trusted Ask, and Core Platform Proof; Token Optimization (bounded, offline). Recorded at earlier revisions - **historical** evidence; not re-verified at the current revision | [PROOFS](docs/project/proofs/PROOFS.md) |
 | **Scenario in implementation** | AI Incident Investigation; Indirect Prompt Injection; Payment Uncertainty Recovery - none is an accepted Scenario Proof | [Proof Library](docs/project/proofs/PROOF_LIBRARY.md) |
-| **In design** | 34 selected enterprise problems for future scenarios; Scenario Factory (planned, not implemented) | [Scenario Catalog](docs/project/maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md) · [Scenario Factory](docs/project/overview/SCENARIO_FACTORY.md) |
+| **In design** | Business Scenarios as the target product catalog; 34 selected enterprise problems for future scenarios; Scenario Factory (planned, not implemented) | [Scenario Catalog](docs/project/maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md) · [Scenario Factory](docs/project/overview/SCENARIO_FACTORY.md) |
 | **Business hypothesis** | Automating decision-heavy processes; gradually delegating real responsibility to AI; faster delivery of each next governed AI product; real-user and commercial value | [Why Intergrax](docs/project/overview/WHY_INTERGRAX.md) |
 | **Strategic vision** | Virtual Workers, Virtual Workforce, Autonomous Organization (North Star) | [Strategic evolution](#strategic-evolution-and-north-star) |
 
@@ -102,7 +96,7 @@ The ecosystem view below shows the earlier product-portfolio framing: Local Know
 
 [View full-size diagram](docs/project/assets/public/readme/fullsize/intergrax-ecosystem-hero.md)
 
-**Current reality:** development follows the Scenario Proof-first direction above. [Local Knowledge Workspace](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) is the earlier reference application at **Backend Product Alpha / MVP** and the source of part of the bounded proof paths; LKW product development is not an active direction. **Real-user validation** and **commercial validation** remain incomplete. Additional portfolio directions are **selected pre-bootstrap** only - their presence does not imply implementation or runtime proof.
+**Current reality:** the leading direction is commercial: Business Scenarios as products, with Scenario Factory as the planned way to produce them. Scenario Proofs remain the evidence track. [Local Knowledge Workspace](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) is the earlier reference application at **Backend Product Alpha / MVP** and the source of part of the bounded proof paths; LKW product development is not an active direction. **Real-user validation** and **commercial validation** remain incomplete. Additional portfolio directions are **selected pre-bootstrap** only - their presence does not imply implementation or runtime proof.
 
 <a id="explore-and-evaluate"></a>
 <a id="quick-evaluation"></a>
@@ -121,7 +115,7 @@ You can evaluate a lot without running anything:
 2. **Inspect the evidence** - [PROOFS](docs/project/proofs/PROOFS.md): what is implemented, what is boundedly proven, and what is not claimed.
 3. **Discover the vision** - [North Star: Autonomous Organization](#north-star-autonomous-organization).
 4. **Understand the architecture** - [Architecture Overview](docs/project/architecture/ARCHITECTURE_OVERVIEW.md) and [the platform sections below](#explore-the-intergrax-platform).
-5. **Bring a challenge** - [propose a real enterprise AI problem](#bring-a-real-enterprise-ai-challenge).
+5. **Bring a business problem** - [describe what your systems do not handle](#bring-a-real-enterprise-ai-challenge).
 
 The [LKW Product Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md)
 documents one verified local run of the earlier reference application (answer
@@ -139,7 +133,7 @@ See [Try LKW](#try-lkw).
 | Scenario explorer | [Proof Library](docs/project/proofs/PROOF_LIBRARY.md) | Explore difficult real-world problems and their Scenario Proof status |
 | Technical Reviewer | [PROOFS](docs/project/proofs/PROOFS.md) | Audit evidence and public claims - what is implemented / boundedly proven |
 | Investor / Strategic Evaluator | [Why Intergrax](docs/project/overview/WHY_INTERGRAX.md) | Understand the platform thesis, the Scenario Proof-first direction, and open validation gates |
-| Design Partner / Integrator | [Partners](docs/project/community/PARTNERS.md) | Discuss one workflow. Evaluation and pilots require separate written permission |
+| Design Partner / Integrator | [Partners](docs/project/community/PARTNERS.md) | Discuss one business problem or a joint solution. Evaluation and pilots require separate written permission |
 
 <a href="docs/project/assets/public/readme/fullsize/intergrax-three-entry-points.md">
 <picture>
@@ -195,7 +189,7 @@ They are **not** a marketing demo, feature showcase, or product claim. Product, 
 
 ### Planned product: Scenario Factory
 
-**Status:** `Planned` - `Not yet implemented`. Scenario Factory is a planned product layer that is designed to turn a business need into a designed and checked scenario on the governed Intergrax platform. It is **not** a Scenario Proof, it is **not** available today, and it is not a call to action: the actions on this page are the [Explore and evaluate](#explore-and-evaluate) paths.
+**Status:** `Planned` - `Not yet implemented`. Scenario Factory is the **leading product direction** of Intergrax: a planned product layer that is designed to turn a business need into a designed and checked Business Scenario on the governed Intergrax platform. Business Scenarios are the intended products; Scenario Factory is how they are meant to be produced. It is **not** a Scenario Proof, it is **not** available today, and it is not a call to action: the actions on this page are the [Explore and evaluate](#explore-and-evaluate) paths.
 
 <a href="docs/project/assets/public/scenario-factory/fullsize/scenario-factory-hero.md">
 <picture>
@@ -316,7 +310,7 @@ for the complete responsibility model.
 
 ## Local Knowledge Workspace (LKW)
 
-LKW is the earlier reference application built on Intergrax and the source of part of its bounded proofs. LKW product development is not an active direction: the material below is kept as historical reference, and platform development follows the Scenario Proof-first direction.
+LKW is the earlier reference application built on Intergrax and the source of part of its bounded proofs. LKW product development is not an active direction: the material below is kept as historical reference, and current product work follows the Business Scenario direction.
 
 ### Product workflow
 
@@ -403,7 +397,7 @@ lack established runtime proof:
 | **Agent Marketplace** | Future ecosystem layer - discovery and distribution over governed Agent Distribution / Platform Extensibility | **FUTURE PRODUCT - NOT SHIPPED TODAY** | [Agent Marketplace concept](docs/project/overview/AGENT_MARKETPLACE.md) |
 | **Capability Catalog & Discovery** | Governed federated discovery of Agent, Skill, and Tool candidates for dynamic capability selection and autonomous work | **Architecture frozen — implementation planned** | [Capability Catalog & Discovery architecture](docs/project/architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md) |
 | **Integrax Intelligence** | Cross-domain horizontal capability composing existing platform domains into goal-driven execution (`INTELLIGENCE-X`); not a second runtime or tier | **Architecture and Master Roadmap ratified (OD-INTELLIGENCE-01)** — complete runtime implementation and qualification **not established**; W1 **NOT_AUTHORIZED** | [Architecture hub](docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md) · [Master Roadmap](governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md) · [Execution Register](docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md) |
-| **Scenario Factory** | Planned product layer: from a business need to a designed and checked scenario on the governed platform. Proposal-only IDE toolkit; not a Scenario Proof | **PLANNED - NOT YET IMPLEMENTED** - no product code, no Scenario Studio | [Scenario Factory overview](docs/project/overview/SCENARIO_FACTORY.md) |
+| **Scenario Factory** | Leading product direction. Planned product layer: from a business need to a designed and checked scenario on the governed platform. Proposal-only IDE toolkit; not a Scenario Proof | **PLANNED - NOT YET IMPLEMENTED** - no product code, no Scenario Studio | [Scenario Factory overview](docs/project/overview/SCENARIO_FACTORY.md) |
 | **Autonomous Organization** | North Star program — mission-driven emergence of capabilities, responsibilities, and structure under governance | **Strategic Initiative — not an implemented organizational runtime** | [Autonomous Organization](docs/project/overview/AUTONOMOUS_ORGANIZATION.md) |
 
 ### North Star: Autonomous Organization
@@ -427,12 +421,13 @@ Mission → Capabilities → Responsibilities → Organization → Execution →
 <a id="bring-a-real-enterprise-ai-challenge"></a>
 ## Bring a real enterprise AI challenge
 
-**Bring a real enterprise AI challenge.** If your organization has a difficult
-problem where AI would have to decide or act - and a wrong answer or action
-would be costly - you can submit it for consideration:
+**Tell us what your business systems don't handle.** Potential customers and partners can bring a real problem: manual work between systems, data that does not reconcile, lost revenue, unexplained costs, or exceptions that keep returning. A hard case where AI would have to decide or act, and a wrong action would be costly, is welcome too.
 
-- [Propose a scenario](https://github.com/jakbuczarnecki/intergrax/issues/new?template=scenario_proposal.yml) (public GitHub issue form - do not include confidential data)
-- discuss it through [Partners](docs/project/community/PARTNERS.md) or [Collaboration](docs/project/community/COLLABORATION.md)
+- **Customers, software houses, integrators, design partners:** [send 3–5 sentences by email](docs/project/community/PARTNERS.md#start-a-discussion). See [Partners](docs/project/community/PARTNERS.md) for what a cooperation can cover.
+- **Public proposal:** [propose a scenario](https://github.com/jakbuczarnecki/intergrax/issues/new?template=scenario_proposal.yml) for the Proof Library (public GitHub issue form - do not include confidential data).
+- **Contribution and permission routes:** [Collaboration](docs/project/community/COLLABORATION.md).
+
+A submission starts a conversation. It is not a commitment to deliver and does not grant permission to run the software.
 
 ## License and collaboration
 

@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
+import sys
 from collections.abc import Iterator
 
 import pytest
@@ -96,3 +98,38 @@ def test_unpatched_reader_is_detected(monkeypatch: pytest.MonkeyPatch) -> None:
     assert state.uninstalled_targets() == [
         "tests.qualification.compat_x._compat_x_closed_world.list_registered_payload_schema_ids"
     ]
+
+
+_WITNESS_SENTINEL = "IGX_UNPROTECTED_WITNESS="
+_WITNESS_CODE = (
+    "import json\n"
+    "import tests.qualification.compat_x._compat_x_closed_world as cw\n"
+    "from tests.qualification.compat_x import _compat_x_clean_registry_state as state\n"
+    "import intergrax.runtime.security.security_audit_trail  # noqa: F401  the polluting module\n"
+    "unprotected = [c.candidate_id for c in cw._registry_event_candidates()]\n"
+    "state.install()\n"
+    "protected = [c.candidate_id for c in cw._registry_event_candidates()]\n"
+    f"print({_WITNESS_SENTINEL!r} + json.dumps({{'unprotected': unprotected, 'protected': protected}}))\n"
+)
+
+
+def test_unprotected_run_with_the_polluter_differs_from_the_protected_one() -> None:
+    """ECS-S2-01 F6: in a child process (no state leaks into this one) the unprotected count is larger."""
+    done = subprocess.run(
+        [sys.executable, "-c", _WITNESS_CODE],
+        cwd=state._REPO_ROOT,
+        env=state._child_env(),
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    lines = [ln for ln in done.stdout.splitlines() if ln.startswith(_WITNESS_SENTINEL)]
+    assert len(lines) == 1, done.stdout
+    seen = json.loads(lines[0][len(_WITNESS_SENTINEL) :])
+    polluter_candidate = f"event.payload.{_POLLUTER_ID}"
+    assert polluter_candidate in seen["unprotected"]
+    assert polluter_candidate not in seen["protected"]
+    assert len(seen["unprotected"]) > len(seen["protected"])
+    assert set(seen["unprotected"]) - set(seen["protected"]) == {polluter_candidate}

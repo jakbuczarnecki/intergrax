@@ -20,19 +20,27 @@ from intergrax.contracts.execution_identity import (
     mint_execution_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.lifecycle_handoff.ack import DomainLifecycleHandoffDisposition
 from intergrax.llm.messages import ChatMessage
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 from intergrax.runtime.nexus.config_types import ToolSelectionMode
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.tools import plan_context_invocation
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+from intergrax.skills.catalog import SkillCatalogEntry, SkillPackageResolution
+from intergrax.skills.core.contracts import SkillManifest
 from intergrax.skills.execution_binding import (
     InMemorySkillExecutionPinningStore,
     bind_resolved_skill_pack,
 )
+from intergrax.skills.handoff_operation_store import InMemorySkillHandoffOperationStore
+from intergrax.skills.host_lifecycle import SkillHostLifecycleService, SkillLifecycleOutcome
+from intergrax.skills.identity import SkillPackageCandidate
 from intergrax.skills.registry.bootstrap import register_default_skills, reset_default_skills_for_tests
 from intergrax.skills.registry.factory import build_registry_from_profile
 from intergrax.skills.registry.profile import SkillProfile
+from intergrax.skills.registry.provenance import SkillRuntimeBindingMetadata
+from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.core.tool_plan import ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
 from intergrax.tools.registry import ToolRegistry
@@ -172,3 +180,156 @@ async def test_d3_pinned_instructions_reach_the_single_pass_planner(
         if prompts.resolve_localized(instruction_id).system.strip() not in text
     ]
     assert missing == []
+
+
+# ---------------------------------------------------------------- SKILL-X D7: handoff operations behind a store port
+
+_D7_SOURCE = "official.intergrax.d7"
+_D7_SKILL = "skills.d7.search"
+_D7_PACKAGE = "pkg:skill/d7-search"
+
+
+def _d7_resolution(version: str, digest_char: str) -> SkillPackageResolution:
+    return SkillPackageResolution(
+        entry=SkillCatalogEntry(
+            catalog_entry_id="entry-d7",
+            catalog_source_id=_D7_SOURCE,
+            logical_skill_id=_D7_SKILL,
+            package_reference=_D7_PACKAGE,
+            display_name="D7 search skill",
+        ),
+        package_candidate=SkillPackageCandidate(
+            logical_skill_id=_D7_SKILL,
+            package_reference=_D7_PACKAGE,
+            package_version=version,
+            package_digest="sha256:" + digest_char * 64,
+        ),
+    )
+
+
+class _D7Materializer:
+    def __init__(self, registry: SkillRegistry, *, fail: bool = False) -> None:
+        self._registry = registry
+        self._fail = fail
+        self.calls = 0
+
+    def materialize(self, resolution: SkillPackageResolution) -> tuple[str, SkillRuntimeBindingMetadata]:
+        self.calls += 1
+        candidate = resolution.package_candidate
+        assert candidate.package_digest is not None
+        binding = SkillRuntimeBindingMetadata(
+            catalog_source_id=_D7_SOURCE,
+            logical_skill_id=candidate.logical_skill_id,
+            package_reference=candidate.package_reference,
+            version_label=candidate.package_version,
+            content_digest=candidate.package_digest,
+        )
+        self._registry.register(
+            SkillManifest(skill_id=candidate.logical_skill_id, version=candidate.package_version, description="d7"),
+            binding=binding,
+        )
+        if self._fail:
+            raise RuntimeError("simulated materialization failure")
+        return candidate.logical_skill_id, binding
+
+
+def _d7_bind(service: SkillHostLifecycleService, materializer: _D7Materializer, operation_id: str = "op-install"):
+    return service.bind(
+        operation_id=operation_id,
+        host_profile_id=service.host_profile_id,
+        resolved=_d7_resolution("1.0.0", "a"),
+        materializer=materializer,  # type: ignore[arg-type]
+    )
+
+
+def _d7_upgrade(service: SkillHostLifecycleService, materializer: _D7Materializer, operation_id: str = "op-upgrade"):
+    return service.upgrade_skill(
+        operation_id=operation_id,
+        host_profile_id=service.host_profile_id,
+        resolved=_d7_resolution("1.1.0", "b"),
+        materializer=materializer,  # type: ignore[arg-type]
+    )
+
+
+def test_d7_second_service_over_the_same_store_sees_a_bind_as_already_done() -> None:
+    store = InMemorySkillHandoffOperationStore()
+    first = SkillHostLifecycleService(host_profile_id="host-d7", handoff_operation_store=store)
+    assert _d7_bind(first, _D7Materializer(first.registry)).disposition is DomainLifecycleHandoffDisposition.ACCEPTED
+
+    # A restarted service: new instance, registry restored (same registry object), same durable store.
+    second = SkillHostLifecycleService(
+        host_profile_id="host-d7", registry=first.registry, handoff_operation_store=store
+    )
+    materializer = _D7Materializer(second.registry)
+    replay = _d7_bind(second, materializer)
+    assert replay.disposition is DomainLifecycleHandoffDisposition.ACCEPTED
+    assert replay.reason_detail == "idempotent handoff replay"
+    assert materializer.calls == 0
+
+
+def test_d7_second_service_over_the_same_store_sees_an_upgrade_as_already_done() -> None:
+    store = InMemorySkillHandoffOperationStore()
+    first = SkillHostLifecycleService(host_profile_id="host-d7", handoff_operation_store=store)
+    _d7_bind(first, _D7Materializer(first.registry))
+    assert _d7_upgrade(first, _D7Materializer(first.registry)).outcome is SkillLifecycleOutcome.APPLIED
+
+    second = SkillHostLifecycleService(
+        host_profile_id="host-d7", registry=first.registry, handoff_operation_store=store
+    )
+    materializer = _D7Materializer(second.registry)
+    replay = _d7_upgrade(second, materializer)
+    assert replay.outcome is SkillLifecycleOutcome.NOOP
+    assert materializer.calls == 0
+
+
+def test_d7_replayed_operation_with_an_unrestored_registry_fails_closed_not_applied_again() -> None:
+    """The store durably says "done"; with an empty registry that means REJECTED, never a second application."""
+    store = InMemorySkillHandoffOperationStore()
+    first = SkillHostLifecycleService(host_profile_id="host-d7", handoff_operation_store=store)
+    _d7_bind(first, _D7Materializer(first.registry))
+
+    second = SkillHostLifecycleService(host_profile_id="host-d7", handoff_operation_store=store)
+    materializer = _D7Materializer(second.registry)
+    replay = _d7_bind(second, materializer)
+    assert replay.disposition is DomainLifecycleHandoffDisposition.REJECTED
+    assert replay.reason_detail == "idempotent handoff without bound skill"
+    assert materializer.calls == 0
+
+
+def test_d7_default_in_memory_store_stays_isolated_per_instance() -> None:
+    first = SkillHostLifecycleService(host_profile_id="host-d7")
+    second = SkillHostLifecycleService(host_profile_id="host-d7")
+    assert first.handoff_operation_store is not second.handoff_operation_store
+    _d7_bind(first, _D7Materializer(first.registry))
+    materializer = _D7Materializer(second.registry)
+    assert _d7_bind(second, materializer).disposition is DomainLifecycleHandoffDisposition.ACCEPTED
+    assert materializer.calls == 1
+
+
+def test_d7_a_failed_operation_is_not_recorded_and_stays_replayable() -> None:
+    store = InMemorySkillHandoffOperationStore()
+    service = SkillHostLifecycleService(host_profile_id="host-d7", handoff_operation_store=store)
+    failed = _d7_bind(service, _D7Materializer(service.registry, fail=True))
+    assert failed.disposition is DomainLifecycleHandoffDisposition.REJECTED
+    assert not store.contains("host-d7", "op-install")
+
+    retry = _D7Materializer(service.registry)
+    assert _d7_bind(service, retry).disposition is DomainLifecycleHandoffDisposition.ACCEPTED
+    assert retry.calls == 1
+    assert store.contains("host-d7", "op-install")
+
+    assert _d7_upgrade(service, _D7Materializer(service.registry, fail=True)).outcome is SkillLifecycleOutcome.REJECTED
+    assert not store.contains("host-d7", "op-upgrade")
+
+
+def test_d7_two_host_profiles_sharing_one_store_do_not_collide() -> None:
+    store = InMemorySkillHandoffOperationStore()
+    host_a = SkillHostLifecycleService(host_profile_id="host-a", handoff_operation_store=store)
+    host_b = SkillHostLifecycleService(host_profile_id="host-b", handoff_operation_store=store)
+    _d7_bind(host_a, _D7Materializer(host_a.registry), "op-shared")
+    assert store.contains("host-a", "op-shared")
+    assert not store.contains("host-b", "op-shared")
+
+    materializer = _D7Materializer(host_b.registry)
+    assert _d7_bind(host_b, materializer, "op-shared").disposition is DomainLifecycleHandoffDisposition.ACCEPTED
+    assert materializer.calls == 1

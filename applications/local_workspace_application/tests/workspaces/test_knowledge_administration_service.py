@@ -546,3 +546,24 @@ def test_confirmation_codec_rejects_empty_secret_and_invalid_contract() -> None:
             expected_revision=-1,
             expires_at=_NOW,
         )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("supplied", ["tóken", "\ud800"])
+async def test_non_ascii_confirmation_token_is_rejected_not_raised(supplied: str) -> None:
+    intent = KnowledgeAdministrationIntentV1(
+        action=KnowledgeAdministrationActionV1.DETACH,
+        target_text="Confluence",
+        confirmation_token="ascii-token",
+    )
+    service, _, operations, _ = _service(_inventory((_item(),)), intent)
+    result = await service.handle(
+        tenant_id=_TENANT,
+        workspace_id=_WORKSPACE,
+        request_id="request-non-ascii",
+        utterance="detach Confluence",
+        confirmation_token=supplied,
+    )
+    assert result.status is KnowledgeAdministrationStatusV1.REJECTED
+    assert result.message_code == "knowledge_admin_confirmation_invalid"
+    assert operations.commands == []

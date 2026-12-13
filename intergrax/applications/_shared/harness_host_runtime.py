@@ -232,6 +232,7 @@ from intergrax.runtime.execution.root_execution_transport_detachment_supervision
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from intergrax.runtime.governance.governance_evidence_persistence import RuntimeEventGovernanceEvidencePersistence
 from intergrax.runtime.governance.orchestration_governance_evidence_composition import (
     build_orchestration_governance_evidence_recorder,
     require_strict_orchestration_governance_evidence_persistence,
@@ -639,6 +640,7 @@ def build_harness_host_runtime(
         idempotency_store=reliability_wiring.idempotency_store,
         meaningful_side_effect_authorization=resolved_meaningful_side_effect_authorization,
         tool_life_execution_recovery=tool_life_bootstrap.wiring,
+        policy_bundle=env_wiring.composition.policy_bundle,
     )
     try:
         resolved_agent_checkpoint_store = resolve_host_agent_checkpoint_store(
@@ -756,10 +758,16 @@ def build_harness_host_runtime(
             orchestration_host=orchestration_host,
             materialized_dependencies=host_diagnostic_dependencies,
         )
-        audit_evidence_persistence = strict_governance_evidence_persistence or (
-            observability.runtime_event_store
-            if isinstance(observability.runtime_event_store, EvidencePersistencePort)
-            else None
+        # The audit trail reads and writes the evidence plane itself: it needs the EvidencePersistencePort,
+        # not the GR-8 governance projection that the strict composition wraps around it.
+        audit_evidence_persistence = (
+            strict_governance_evidence_persistence.evidence_persistence
+            if isinstance(strict_governance_evidence_persistence, RuntimeEventGovernanceEvidencePersistence)
+            else (
+                observability.runtime_event_store
+                if isinstance(observability.runtime_event_store, EvidencePersistencePort)
+                else None
+            )
         )
         assert_product_host_security_configuration(
             effective_environment,

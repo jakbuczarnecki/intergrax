@@ -259,6 +259,7 @@ def _controller(port: FinalResponseLabRootPort) -> tuple[AgentDesignSearchContro
     archive = InMemoryAgentDesignArchive()
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
@@ -325,6 +326,7 @@ def _search_controller(
     archive: InMemoryAgentDesignArchive,
 ) -> AgentDesignSearchController:
     return AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
@@ -493,6 +495,7 @@ def _lab_search(
     archive = AppendRecordingArchive()
     policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger or AdasLabBudgetLedger())
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(store),
         strategy=strategy or RuleBasedVariantStrategy(),
@@ -756,6 +759,23 @@ async def test_roots_dispatch_sequentially_without_retry() -> None:
     assert failing.labels == ["baseline"]
 
 
+@pytest.mark.asyncio
+async def test_token_budget_refusal_prevents_any_additional_dispatch() -> None:
+    """N06 at controller level: after the token budget is refused, no further root is dispatched or selected."""
+    port = HookLabRootPort()
+    controller, objective, _, archive = _lab_search(port, token_allowance=10.0)
+    result = await controller.run(objective)
+    assert port.events == ["start:baseline", "end:baseline"]
+    assert len(port.requests) == 1
+    assert result.status == "failed"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == "admission_rejected_budget"
+    assert result.candidate_execution_ref is None
+    assert result.resource_accounting.root_executions_consumed == 1
+    assert archive.sealed_appends == []
+
+
 @pytest.mark.parametrize(
     ("mismatch", "reason"),
     [
@@ -795,3 +815,27 @@ async def test_baseline_binding_mismatch_blocks_dispatch(mismatch: str, reason: 
     assert result.structured_stop_reason.reason_code == "baseline binding rejected"
     assert result.structured_stop_reason.detail == reason
     assert result.resource_accounting == ResourceAccountingEvidence()
+
+
+def test_default_controller_without_a_durable_accounting_store_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.runtime.execution.budget.owner_accounting_factory import (
+        ENV_ACCOUNTING_DB,
+        DurableAccountingStoreRequired,
+    )
+
+    monkeypatch.delenv(ENV_ACCOUNTING_DB, raising=False)
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    objective = sample_w1_objective(baseline=baseline)
+    with pytest.raises(DurableAccountingStoreRequired, match=ENV_ACCOUNTING_DB):
+        AgentDesignSearchController(  # no production_mode argument: the safe default applies
+            archive=InMemoryAgentDesignArchive(),
+            static_gate=AgentStaticGate(store),
+            strategy=RuleBasedVariantStrategy(),
+            experiment_bridge=AdasExperimentBridge(FinalResponseLabRootPort()),
+            evaluator=lab_evaluator(),
+            policy=AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger()),
+            task_input="lab-task",
+            baseline_merge_strategy=MergeStrategy.LAST_WINS,
+            admission_context=lab_admission(),
+        )

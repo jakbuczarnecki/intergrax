@@ -24,11 +24,11 @@ Independent verdict: see `INDEPENDENT_VERDICT.md` (earlier wording FAIL; re-verd
   counter is expected to be non-zero there; this was not run.
 - That the product-final or FCS revision is clean; counters 0 at FCS from an executed run is the register closure
   and is not met.
-- The coverage rule of `PATH_REQUALIFICATION.json` has no ancestry condition (five bound commits are off the run
-  revision's ancestry); "covered" rows keep class UNKNOWN and are bookkeeping, not replay.
+- The coverage rule of `PATH_REQUALIFICATION.json` has no ancestry condition (three bound commits, carrying five evidence
+  entries, are off the run revision's ancestry); "covered" rows keep class UNKNOWN and are bookkeeping, not replay.
 - That the product behaves correctly: the counters are accounting and consistency gates, not behavioural tests.
 - That the previous executor's run exists as evidence: its logs were lost.
-- An independent verdict: PENDING.
+- An independent verdict beyond the limits recorded here: Independent verdict `INDEPENDENT_VERDICT_2.md` (second round, bound to PR 1660 head `ddaf1d8c5`): PASS with limits, scoped to the counters at `7b85af7ae`. It is not a replay PASS (951 of 962 window paths have no evidence), the zero does not hold on later development, `unresolved_replay_blockers` is vacuous (0 register rows), and it does not make the EQOA-A5-007 register row closable. The first verdict (`INDEPENDENT_VERDICT.md`) was FAIL on the earlier A5-007 wording.
 
 Disposition of A5-007 (completed requalification, scoped to the counters at `7b85af7ae`) is in
 `A5_007_DISPOSITION_RECORD.md`; the remainder is in `A5_007_EXACT_BLOCKERS.md`.

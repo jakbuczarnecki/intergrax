@@ -26,6 +26,7 @@ from intergrax.contracts.execution_continuation import ExecutionContinuationErro
 from intergrax.contracts.meaningful_side_effect_authorization import MeaningfulSideEffectAuthorizationPort
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
 from local_workspace_application.host import (
@@ -55,6 +56,14 @@ _ADMISSION_THREAD = "dependency-admission-boundary"
 def strict_configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     store = SqliteFileDocumentStore(tmp_path / "documents.sqlite", cursor_secret=token_bytes(32))
     monkeypatch.setattr(document_store_factory, "resolve_managed_workspace_document_store", lambda *a, **k: store)
+    # Activation is not under test: the reference launcher refuses a NOT_COMPOSED trust admission (W-09),
+    # so the process composition carries the same admitting test stub the other host lifecycle tests use.
+    compose = background_worker_main.create_reference_production_process_composition
+    monkeypatch.setattr(
+        background_worker_main,
+        "create_reference_production_process_composition",
+        lambda *a, **k: with_admitting_trust_admission(compose(*a, **k)),
+    )
     monkeypatch.chdir(tmp_path)
     for name, value in {
         "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET": token_hex(32),
@@ -116,7 +125,13 @@ def test_strict_task_tool_invoker_carries_the_host_side_effect_authorization(
     before = _admission_threads()
 
     with TestClient(_boot()):
-        assert invoker_factories[0]() is not None
+        built = invoker_factories[0]()
+        assert built is not None
+        # The invoker's run config authorizes with the policy the host composed (not_configured otherwise).
+        host_bundle = invoker_arguments[0]["policy_bundle"]
+        assert host_bundle is not None
+        assert built.policy_bundle is host_bundle  # type: ignore[attr-defined]
+        assert host_bundle.declarative_policy_runtime is not None
 
     assert _admission_threads() <= before
     assert isinstance(

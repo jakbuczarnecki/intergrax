@@ -223,6 +223,106 @@ def test_retention_composes_nothing_and_deletes_nothing_by_default() -> None:
         ArtifactRetentionSweepSchedule(lambda: pytest.fail("no queue"), tenant_ids=())
 
 
+# --- W-10 fail-closed gate: a composed artifact store needs composed retention (AFS-W3-23-P6) -----
+
+_ARTIFACT_STORE_COMPOSERS = frozenset(
+    {"open_artifact_store_at", "open_sqlite_artifact_store", "SQLiteArtifactStore", "InMemoryArtifactStore"},
+)
+_RETENTION_COMPOSERS = frozenset({"compose_worker_artifact_services", "require_worker_retention_composition"})
+
+
+def _called_names(tree: ast.Module) -> set[str]:
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Name):
+                names.add(func.id)
+            elif isinstance(func, ast.Attribute):
+                names.add(func.attr)
+    return names
+
+
+def _composes_retention(trees: list[ast.Module]) -> bool:
+    for tree in trees:
+        if _called_names(tree) & _RETENTION_COMPOSERS:
+            return True
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and any(k.arg == "artifact_sweep_tenant_ids" for k in node.keywords):
+                return True
+    return False
+
+
+def _is_strict_production_host(application_root: Path) -> bool:
+    main = application_root / "host" / "main.py"
+    if not main.is_file():
+        return False
+    tree = ast.parse(main.read_text(encoding="utf-8-sig"))
+    return "StrictProductionAsgiPlaceholder" in _called_names(tree)
+
+
+def _hosts_with_store_without_retention(repo_root: Path) -> list[str]:
+    offenders: list[str] = []
+    for application in sorted((repo_root / "applications").iterdir()):
+        if not application.is_dir() or not _is_strict_production_host(application):
+            continue
+        trees = [
+            ast.parse(path.read_text(encoding="utf-8-sig"))
+            for path in sorted(application.rglob("*.py"))
+            if "tests" not in path.relative_to(application).parts
+        ]
+        composes_store = any(_called_names(tree) & _ARTIFACT_STORE_COMPOSERS for tree in trees)
+        if composes_store and not _composes_retention(trees):
+            offenders.append(application.name)
+    return offenders
+
+
+def test_no_strict_production_host_composes_an_artifact_store_without_retention() -> None:
+    assert _hosts_with_store_without_retention(_REPO_ROOT) == []
+
+
+def test_gate_covers_the_two_composing_hosts_as_the_passing_case() -> None:
+    for application in sorted(_RETENTION_COMPOSING_HOSTS):
+        root = _REPO_ROOT / "applications" / application
+        assert _is_strict_production_host(root)
+        trees = [tree for _, tree in _host_sources(application)]
+        assert any(_called_names(tree) & _ARTIFACT_STORE_COMPOSERS for tree in trees)
+        assert _composes_retention(trees)
+
+
+def _write_host(root: Path, files: dict[str, str]) -> None:
+    host = root / "applications" / "zz_host"
+    (host / "host").mkdir(parents=True)
+    (host / "host" / "main.py").write_text("app = StrictProductionAsgiPlaceholder(application_package='zz')\n")
+    for name, source in files.items():
+        (host / name).write_text(source, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "store = open_artifact_store_at(path)\n",
+        "store = mod.SQLiteArtifactStore(path)\n",
+        "store = InMemoryArtifactStore()\n",
+    ],
+    ids=["open-at", "attribute", "in-memory"],
+)
+def test_seeded_host_with_store_and_no_retention_fails_the_gate(tmp_path: Path, source: str) -> None:
+    _write_host(tmp_path, {"host/wiring.py": source})
+    assert _hosts_with_store_without_retention(tmp_path) == ["zz_host"]
+
+
+def test_seeded_host_with_store_and_retention_passes_and_non_strict_host_is_ignored(tmp_path: Path) -> None:
+    source = "store = open_artifact_store_at(p)\ncompose_worker_artifact_services(r, artifact_store=store)\n"
+    _write_host(tmp_path, {"host/wiring.py": source})
+    assert _hosts_with_store_without_retention(tmp_path) == []
+    other = tmp_path / "applications" / "zz_lab" / "host"
+    other.mkdir(parents=True)
+    (other / "main.py").write_text("app = None\n")
+    (other / "wiring.py").write_text("store = open_artifact_store_at(p)\n")
+    assert _hosts_with_store_without_retention(tmp_path) == []
+
+
 # --- include_queue_worker is refused where no queue worker is wired --------------------------------
 
 

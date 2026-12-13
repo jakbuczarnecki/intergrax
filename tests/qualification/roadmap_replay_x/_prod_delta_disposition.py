@@ -45,6 +45,10 @@ from tests.qualification.roadmap_replay_x._afs_w2_08_p35_prod_delta import (
     AFS_W2_08_P35_PROD_DELTA_BATCHES,
     AFS_W2_08_P35_QUALIFICATION_HEAD,
 )
+from tests.qualification.roadmap_replay_x._afs_w2_08_p46_prod_delta import (
+    AFS_W2_08_P46_PROD_DELTA_ROWS,
+    AFS_W2_08_P46_QUALIFICATION_HEADS,
+)
 from tests.qualification.roadmap_replay_x._afs_w2_08_prod_delta import (
     AFS_W2_08_PROD_DELTA_BATCHES,
     AFS_W2_08_QUALIFICATION_HEAD,
@@ -87,6 +91,14 @@ from tests.qualification.roadmap_replay_x._ecs_s2_01_rp3_prod_delta import (
     ECS_S2_01_RP3_A07_QUALIFICATION_HEAD,
     ECS_S2_01_RP3_PROD_DELTA_BATCHES,
     ECS_S2_01_RP3_QUALIFICATION_HEAD,
+)
+from tests.qualification.roadmap_replay_x._ecs_s2_01_rp4_prod_delta import (
+    ECS_S2_01_RP4_PROD_DELTA_BATCHES,
+    ECS_S2_01_RP4_QUALIFICATION_HEAD,
+)
+from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import (
+    ECS_S2_01_RP5_PROD_DELTA_BATCHES,
+    ECS_S2_01_RP5_QUALIFICATION_HEAD,
 )
 from tests.qualification.roadmap_replay_x._ecs_s5_13_res_prod_delta import (
     ECS_S5_13_RES_PROD_DELTA_BATCHES,
@@ -160,7 +172,10 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         ECS_X_PRODV_R3_QUALIFICATION_HEAD,
         AFS_W2_08_P32_QUALIFICATION_HEAD,
         AFS_W2_08_P35_QUALIFICATION_HEAD,
+        ECS_S2_01_RP4_QUALIFICATION_HEAD,
+        ECS_S2_01_RP5_QUALIFICATION_HEAD,
         ECS_X_PRODV_R4_QUALIFICATION_HEAD,
+        *AFS_W2_08_P46_QUALIFICATION_HEADS,
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
@@ -466,7 +481,34 @@ _ECS_X_PRODV_R2_ROWS = _rows_from_batches(ECS_X_PRODV_R2_PROD_DELTA_BATCHES, ECS
 _ECS_X_PRODV_R3_ROWS = _rows_from_batches(ECS_X_PRODV_R3_PROD_DELTA_BATCHES, ECS_X_PRODV_R3_QUALIFICATION_HEAD)
 _AFS_W2_08_P32_ROWS = _rows_from_batches(AFS_W2_08_P32_PROD_DELTA_BATCHES, AFS_W2_08_P32_QUALIFICATION_HEAD)
 _AFS_W2_08_P35_ROWS = _rows_from_batches(AFS_W2_08_P35_PROD_DELTA_BATCHES, AFS_W2_08_P35_QUALIFICATION_HEAD)
+_ECS_S2_01_RP4_ROWS = [
+    ProdDeltaDisposition(
+        path=path,
+        disposition=disposition,
+        regression_evidence=regression_evidence,
+        qualification_head_sha=ECS_S2_01_RP4_QUALIFICATION_HEAD,
+    )
+    for path, disposition, regression_evidence in ECS_S2_01_RP4_PROD_DELTA_BATCHES
+]
+_ECS_S2_01_RP5_ROWS = [
+    ProdDeltaDisposition(
+        path=path,
+        disposition=disposition,
+        regression_evidence=regression_evidence,
+        qualification_head_sha=ECS_S2_01_RP5_QUALIFICATION_HEAD,
+    )
+    for path, disposition, regression_evidence in ECS_S2_01_RP5_PROD_DELTA_BATCHES
+]
 _ECS_X_PRODV_R4_ROWS = _rows_from_batches(ECS_X_PRODV_R4_PROD_DELTA_BATCHES, ECS_X_PRODV_R4_QUALIFICATION_HEAD)
+_AFS_W2_08_P46_ROWS: list[ProdDeltaDisposition] = [
+    ProdDeltaDisposition(
+        path=path,
+        disposition=disposition,
+        regression_evidence=regression_evidence,
+        qualification_head_sha=head,
+    )
+    for head, path, disposition, regression_evidence in AFS_W2_08_P46_PROD_DELTA_ROWS
+]
 
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     _CTRL_X_L2,
@@ -496,7 +538,10 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_ECS_X_PRODV_R3_ROWS,
     *_AFS_W2_08_P32_ROWS,
     *_AFS_W2_08_P35_ROWS,
+    *_ECS_S2_01_RP4_ROWS,
+    *_ECS_S2_01_RP5_ROWS,
     *_ECS_X_PRODV_R4_ROWS,
+    *_AFS_W2_08_P46_ROWS,
 )
 
 REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(
@@ -539,7 +584,9 @@ def scoped_prod_delta_disposition_violations(repo: Path) -> tuple[str, ...]:
                 if row.qualification_head_sha != EC03_LKW_REPLAY_QUALIFICATION_HEAD:
                     violations.append(f"wrong_qualification_head:{row.path}")
             elif row.path in EC03_SETTLED_RESIDUAL_PATHS:
-                if row.qualification_head_sha != EC03_RESIDUAL_SETTLEMENT_HEAD:
+                # The settlement row keeps its head; a later change of the path may carry one more row at the RP5 head
+                # (ECS-S2-01-RP5), which the freshness gate requires. Any other head is wrong.
+                if row.qualification_head_sha not in {EC03_RESIDUAL_SETTLEMENT_HEAD, ECS_S2_01_RP5_QUALIFICATION_HEAD}:
                     violations.append(f"wrong_qualification_head:{row.path}")
             elif row.qualification_head_sha in {EC03_LKW_REPLAY_QUALIFICATION_HEAD, EC03_RESIDUAL_SETTLEMENT_HEAD}:
                 violations.append(f"wrong_qualification_head:{row.path}")

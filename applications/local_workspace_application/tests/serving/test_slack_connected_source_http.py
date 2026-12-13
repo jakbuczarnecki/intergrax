@@ -11,6 +11,21 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from intergrax.integrations.providers.conversation_channel.slack.integration import (
+    SlackConversationChannelIntegration,
+)
+from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
+    DEFAULT_MESSAGE_MAX_CHARS,
+    SlackConversationInventoryPage,
+    SlackConversationKind,
+    SlackConversationMessagePage,
+    SlackConversationSourceWindow,
+    SlackConversationSummary,
+)
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
@@ -43,21 +58,6 @@ from local_workspace_application.workspaces.sync_runtime import (
 )
 from local_workspace_application.workspaces.sync_service import (
     ManagedWorkspaceSyncService,
-)
-
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
-from intergrax.integrations.providers.conversation_channel.slack.integration import (
-    SlackConversationChannelIntegration,
-)
-from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
-    DEFAULT_MESSAGE_MAX_CHARS,
-    SlackConversationInventoryPage,
-    SlackConversationKind,
-    SlackConversationMessagePage,
-    SlackConversationSummary,
-    SlackConversationSourceWindow,
 )
 
 pytestmark = pytest.mark.unit
@@ -122,7 +122,7 @@ class _FakeExecutor:
 
 @pytest.fixture
 def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()
@@ -258,7 +258,9 @@ def _disable_created(client, created, *, if_match: str = "WKC/2", idempotency: s
     return binding_id, response
 
 
-def _reactivate_after_disable(client, binding_id: str, *, if_match: str = "WKC/3", idempotency: str = "idem-reactivate"):
+def _reactivate_after_disable(
+    client, binding_id: str, *, if_match: str = "WKC/3", idempotency: str = "idem-reactivate"
+):
     response = client.post(
         f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/indexed-sources",
         headers=_headers(if_match=if_match, idempotency=idempotency),
@@ -475,7 +477,11 @@ def test_delete_error_mappings(
     ],
 )
 def test_post_lifecycle_error_mappings(
-    api_client, monkeypatch, setup: str, expected_status: int, expected_detail: str,
+    api_client,
+    monkeypatch,
+    setup: str,
+    expected_status: int,
+    expected_detail: str,
 ) -> None:
     client, wiring, _ = api_client
     if setup in ("inactive_port", "projection"):
@@ -488,6 +494,7 @@ def test_post_lifecycle_error_mappings(
 
         monkeypatch.setattr(wiring.indexed_source_lifecycle_service, "activate_indexed_source", _raise)
     else:
+
         class _WrongBinding:
             binding_id = "ksb-wrong"
 
@@ -535,20 +542,28 @@ def test_delete_recovery_required_returns_503(api_client) -> None:
     assert head is not None
     repo.put_knowledge_configuration_mutation_if_absent(
         WorkspaceKnowledgeMutationRecord(
-            mutation_id="mutation-recover", tenant_id=_TENANT, workspace_id=_WORKSPACE,
+            mutation_id="mutation-recover",
+            tenant_id=_TENANT,
+            workspace_id=_WORKSPACE,
             operation=WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE,
-            idempotency_key_hash="a" * 64, normalized_request_hash="b" * 64,
-            semantic_identity_hash="c" * 64, target_revision=head.committed_revision + 1,
-            status=WorkspaceKnowledgeMutationStatusV1.PREPARED, created_at=_NOW, updated_at=_NOW,
+            idempotency_key_hash="a" * 64,
+            normalized_request_hash="b" * 64,
+            semantic_identity_hash="c" * 64,
+            target_revision=head.committed_revision + 1,
+            status=WorkspaceKnowledgeMutationStatusV1.PREPARED,
+            created_at=_NOW,
+            updated_at=_NOW,
         )
     )
     repo.replace_knowledge_configuration_head_if_match(
         expected=head,
-        replacement=head.model_copy(update={
-            "pending_revision": head.committed_revision + 1,
-            "pending_mutation_id": "mutation-recover",
-            "updated_at": _NOW,
-        }),
+        replacement=head.model_copy(
+            update={
+                "pending_revision": head.committed_revision + 1,
+                "pending_mutation_id": "mutation-recover",
+                "updated_at": _NOW,
+            }
+        ),
     )
     response = client.delete(
         f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/indexed-sources/{binding_id}",
@@ -579,9 +594,7 @@ def test_post_tenant_binding_unavailable_returns_409(api_client, monkeypatch) ->
     monkeypatch.setattr(
         wiring.tenant_binding_service,
         "create_or_get_equivalent",
-        lambda binding: (_ for _ in ()).throw(
-            ConnectedSourceBindingError("knowledge_source_binding_unavailable")
-        ),
+        lambda binding: (_ for _ in ()).throw(ConnectedSourceBindingError("knowledge_source_binding_unavailable")),
     )
     activate_called = False
     original_activate = wiring.indexed_source_lifecycle_service.activate_indexed_source
@@ -601,7 +614,9 @@ def test_post_tenant_binding_unavailable_returns_409(api_client, monkeypatch) ->
     assert response.status_code == 409, response.text
     assert response.json()["detail"] == "knowledge_source_binding_unavailable"
     assert activate_called is False
-    assert len(repo.list_knowledge_configuration_mutations(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == mutations_before
+    assert (
+        len(repo.list_knowledge_configuration_mutations(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == mutations_before
+    )
     assert repo.list_sources(tenant_id=_TENANT, workspace_id=_WORKSPACE) == []
 
 
@@ -611,20 +626,28 @@ def test_post_recovery_required_returns_503(api_client) -> None:
     assert head is not None
     repo.put_knowledge_configuration_mutation_if_absent(
         WorkspaceKnowledgeMutationRecord(
-            mutation_id="mutation-recover-create", tenant_id=_TENANT, workspace_id=_WORKSPACE,
+            mutation_id="mutation-recover-create",
+            tenant_id=_TENANT,
+            workspace_id=_WORKSPACE,
             operation=WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE,
-            idempotency_key_hash="a" * 64, normalized_request_hash="b" * 64,
-            semantic_identity_hash="c" * 64, target_revision=head.committed_revision + 1,
-            status=WorkspaceKnowledgeMutationStatusV1.PREPARED, created_at=_NOW, updated_at=_NOW,
+            idempotency_key_hash="a" * 64,
+            normalized_request_hash="b" * 64,
+            semantic_identity_hash="c" * 64,
+            target_revision=head.committed_revision + 1,
+            status=WorkspaceKnowledgeMutationStatusV1.PREPARED,
+            created_at=_NOW,
+            updated_at=_NOW,
         )
     )
     repo.replace_knowledge_configuration_head_if_match(
         expected=head,
-        replacement=head.model_copy(update={
-            "pending_revision": head.committed_revision + 1,
-            "pending_mutation_id": "mutation-recover-create",
-            "updated_at": _NOW,
-        }),
+        replacement=head.model_copy(
+            update={
+                "pending_revision": head.committed_revision + 1,
+                "pending_mutation_id": "mutation-recover-create",
+                "updated_at": _NOW,
+            }
+        ),
     )
     response = client.post(
         f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/indexed-sources",
@@ -659,6 +682,10 @@ def test_explicit_connected_source_wiring_registry_precedes_host_bundle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Explicit mount wiring registry B must win over host-bundle registry A."""
+    from intergrax.runtime.vendor_knowledge.connections import (
+        KnowledgeConnectionRegistry,
+    )
+
     from local_workspace_application.workspaces.connected_source_host_wiring import (
         ConnectedSourceHostBundle,
         ConnectedSourceHostReadiness,
@@ -674,11 +701,7 @@ def test_explicit_connected_source_wiring_registry_precedes_host_bundle(
     )
     from local_workspace_application.workspaces.service import ManagedWorkspaceService
 
-    from intergrax.runtime.vendor_knowledge.connections import (
-        KnowledgeConnectionRegistry,
-    )
-
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()

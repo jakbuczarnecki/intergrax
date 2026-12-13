@@ -11,9 +11,11 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskQueue, TaskRequest, TaskResult, TaskStatus
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import mount_managed_workspace_routes
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
@@ -128,7 +130,7 @@ def api_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     )
     monkeypatch.setenv("DATA_HOME", str(data_home))
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(docs.resolve()))
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     settings = replace(
         LocalWorkspaceBackendSettings.from_env(),
@@ -197,7 +199,7 @@ def test_list_empty_and_missing_workspace(tmp_path: Path, monkeypatch: pytest.Mo
     data_home.mkdir()
     monkeypatch.setenv("DATA_HOME", str(data_home))
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(tmp_path))
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     settings = replace(
         LocalWorkspaceBackendSettings.from_env(),
@@ -251,7 +253,7 @@ def test_list_cross_tenant_and_invalid_registry(api_bundle, tmp_path: Path, monk
     config.write_text("{bad", encoding="utf-8")
     monkeypatch.setenv("DATA_HOME", str(bad_home))
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(docs.resolve()))
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     bad_settings = replace(
         LocalWorkspaceBackendSettings.from_env(),
@@ -352,7 +354,7 @@ def test_embedded_path_in_public_fields_returns_503_without_path_leak(
     )
     monkeypatch.setenv("DATA_HOME", str(data_home))
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(docs.resolve()))
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     settings = replace(
         LocalWorkspaceBackendSettings.from_env(),
@@ -469,7 +471,7 @@ def test_accept_dispatch_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     )
     monkeypatch.setenv("DATA_HOME", str(data_home))
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(docs.resolve()))
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     settings = replace(
         LocalWorkspaceBackendSettings.from_env(),

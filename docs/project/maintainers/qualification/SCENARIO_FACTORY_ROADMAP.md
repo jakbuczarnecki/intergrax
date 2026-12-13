@@ -129,8 +129,9 @@ The table is a summary. Annex MP §7.7 holds the detail, including how each rule
 | Gate | Class | Conditions |
 |---|---|---|
 | ARCH-FREEZE CLOSED | External gate (inside GATE-SFX-ENTRY) | Owned by [ARCH-FREEZE](ARCH_FREEZE_ROADMAP.md). Not confirmed closed at the baseline |
-| GATE-SFX-ENTRY | External gate of every unit except the pre-implementation item SFX-U38 | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed; PF-3 settled (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, result recorded); PF-4 settled (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner; a matching digest is no evidence of restricted access). PF-3 and PF-4 are open (F-04). A further accepted but not yet adopted dependency is recorded in section 3.4 |
+| GATE-SFX-ENTRY | External gate of every unit except the pre-implementation item SFX-U38 | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed; PF-3 settled (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, result recorded); PF-4 settled (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner; a matching digest is no evidence of restricted access). PF-3 and PF-4 are open (F-04). A further adopted external gate, GATE-INTELLIGENCE-CONSUME, applies to every unit that carries GATE-SFX-ENTRY (section 3.4) |
 | GATE-SEF-CONSUME | External gate of the units that consume SEF-X (assisted and delegated handoff, agentic reference runs) | ADR-SEF-001 Accepted; OD-SEF-04 (FSM to ticket binding) resolved; CON-N-01..05 and CON-E-01/02/04/05 implemented; SEF GATE-SEF-FULL; SEF scoped B6 (T-P12-003); OD-SFX-10 signed; SEF records SFX as intake consumer (C-SEF-01); dispositions of C-SEF-01, C-SEF-02 and C-SEF-03 (MP §3.3-§3.4) |
+| GATE-INTELLIGENCE-CONSUME | External gate of every unit that carries GATE-SFX-ENTRY (37 units, SFX-U01..SFX-U37; SFX-U38 excluded) | Opened by the W9 closure order of INTELLIGENCE-X (master plan section 5); not part of GATE-SFX-ENTRY; additive: a unit that also carries GATE-SEF-CONSUME needs both gates. Adopted by [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) (AM-07, AM-08); the gate is not reached |
 | GATE-SFX-FULL | Final certification, evaluated by SFX-U36; never an entry condition | REF-1 (full scope with three-way matching), REF-2, REF-3 and the GEN set verified end to end in `AGENTIC_ENGINEERING` on Accepted and certified SEF-X mechanisms (GATE-SEF-CONSUME including GATE-SEF-FULL and SEF scoped B6); HO-1..7 green; network restriction proven (C-SEF-02). Scaffold-only runs do not count |
 | Internal demo gate | Qualification of demonstration use | Satisfied by the SFX-U18 evidence; sandbox POC packaging only; not factory certification |
 
@@ -138,23 +139,23 @@ The table is a summary. Annex MP §7.7 holds the detail, including how each rule
 
 | Program | Relation |
 |---|---|
-| SEF-X | SFX consumes it; one-way edge (OD-SFX-10 open); SEF-X does not depend on SFX. Open conflicts C-SEF-01 (consumer registration), C-SEF-02 (egress enforcement is optional on the SEF side), C-SEF-03 (`VerificationRecord` has no SEF task), C-SEF-04 (READINESS kit coupling) |
+| SEF-X | SFX consumes it; one-way edge (OD-SFX-10 open); SEF-X does not depend on SFX. Open conflicts C-SEF-01..03 (the `GATE-SEF-CONSUME` dispositions, chosen by OD-II-W0-06-G6-CLOSURE-01): C-SEF-01 (consumer registration), C-SEF-02 (egress enforcement is optional on the SEF side), C-SEF-03 (`VerificationRecord` has no SEF task); and C-SEF-04 (READINESS kit coupling) |
 | Enterprise Campaign / ECAP | Every post-freeze wave ends with a re-bind: ECAP A1-A8 delta audit, D1-D6 classification, IIAC ACT-N11 audited re-bind, independent review. C-ECAP-01 (ECAP section 16 applicability) is OPEN and blocks the certification re-bind in SFX-U36 until OD-ECAP-16 |
-| Integrax Intelligence | Consumer relation; additive rule for historical SFX-P5+ work accepted by the SFX owner, adoption (IX-R02) not executed (section 3.4, SC-10). II-W8-07 delivers a consumer contract with a reference adopter, not an SFX product build. INTELLIGENCE-X does not depend on completing SFX |
+| Integrax Intelligence | Consumer relation; additive rule for historical SFX-P5+ work accepted by the SFX owner and adopted (IX-R02) under [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) (section 3.4, SC-10). II-W8-07 delivers a consumer contract with a reference adopter, not an SFX product build. INTELLIGENCE-X does not depend on completing SFX |
 | Adaptive Harness Evolution | No SFX entry dependency: the [AHE roadmap](../plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md) states that AHE completion is not a mandatory prerequisite for starting Scenario Factory. Optional consumption through accepted public contracts, no private adaptive harness; AHE-W8-03 (Scenario Factory integration) is AHE-owned work and adds no SFX unit or gate |
 | SCENARIO-READINESS-X | Runs in parallel; SFX does not block it, defines no Delivery Kit template and does not duplicate its settlement reference (C-RDY-01). Consuming its kit templates later is optional and adds no SFX dependency |
 | SCENARIO-GATE | SFX is not a predecessor; the gate is needed only for production admission of a generated scenario |
 | PROD-Q | Live provider qualification per integration before any production use |
 
-Only the gates of section 3.2 are binding cross-programme dependencies of the graph; a shared platform alone creates none. Accepted but not implemented: the rule of section 3.4. Real integrations: SEF-X consumption, and SCENARIO-GATE and PROD-Q for production admission outside SFX. Optional later consumption: Adaptive Harness Evolution and READINESS kit templates. The recorded findings II-FIND-11 and II-FIND-12 keep their open state.
+Only the gates of section 3.2 are binding cross-programme dependencies of the graph; a shared platform alone creates none. Adopted, gate not reached: `GATE-INTELLIGENCE-CONSUME` (section 3.2, section 3.4). Real integrations: SEF-X consumption, and SCENARIO-GATE and PROD-Q for production admission outside SFX. Optional later consumption: Adaptive Harness Evolution and READINESS kit templates. The recorded findings II-FIND-11 and II-FIND-12 were reconciled after the adoption: II-FIND-12 by AM-09 and II-FIND-11 by AM-12 (PR #1887, merge `55eff1a9b4053c8dabbeaa4dfbe451c90406a2ef`).
 
-### 3.4 Pending adoption note: `GATE-INTELLIGENCE-CONSUME`
+### 3.4 Adopted dependency: GATE-INTELLIGENCE-CONSUME
 
-This is not a gate of this roadmap today: it is not part of GATE-SFX-ENTRY, not a step of any critical path and not a unit blocker. Its status is **proposed, owner acceptance recorded, adoption not executed**.
+Since the adoption below it is a gate of this roadmap: an external gate of every unit that carries GATE-SFX-ENTRY (section 3.2 and the `External gate` row of each unit; SFX-U38 is not gated). It is not part of GATE-SFX-ENTRY itself. Adoption record: **adopted** on 2026-12-13 by the Operator, also acting as SFX owner (D-4, D-4a, D-4b), under [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) (package `II-W0-06_ADOPTION_PACKAGE.md` @ `a28cf1d2`). The independent G6 audit of II-W0-06 was accepted as CONDITIONAL PASS under `OD-II-W0-06-G6-CLOSURE-01` (2026-12-13); the gate is not reached.
 
 - Accepted record: [`T-IGX-079-F`](../../../../governance/tickets/T-IGX-079-F.md) R8 (2026-12-04): the work then numbered SFX-P5+ needs the GATE-SFX-ENTRY predicates and this gate; R1/R2 unchanged.
-- Unexecuted: the adoption (II-W0-06, product result IX-R02), including the SFX dependency overlay and the II-FIND-11 and II-FIND-12 edits. Approval of its plan is not execution. II-FIND-12 corrects "sole predecessor" wording to "required, not only", so the predecessors listed here must not be read as the only possible future ones.
-- The [INTELLIGENCE-X roadmap](intelligence_x/INTELLIGENCE_X_ROADMAP.md) states that SFX-P5+ consumption takes effect only through that adopted dependency and that the gate record belongs to the Operator / authorized certifier ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The gate is not reached. Open item: SC-10.
+- Adoption (II-W0-06, product result IX-R02) executed under OD-II-W0-06-ADOPTION-01: the SFX dependency overlay (AM-05, AM-07, AM-08) and the II-FIND-12 wording (AM-09) are applied; the II-FIND-11 edit (`T-IGX-070-C`, AM-12) was executed in its own batch, PR #1887 (merge `55eff1a9b4053c8dabbeaa4dfbe451c90406a2ef`). II-FIND-12 corrects "sole predecessor" wording to "required, not only", so the predecessors listed here must not be read as the only possible future ones.
+- The [INTELLIGENCE-X roadmap](intelligence_x/INTELLIGENCE_X_ROADMAP.md) states that SFX-P5+ consumption takes effect only through that adopted dependency and that the gate record belongs to the Operator / authorized certifier ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The gate is not reached. SC-10 is `CLOSED_ON_ADOPTION`.
 
 ## 4. Canonical product graph
 
@@ -198,7 +199,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Every SFX artifact has one typed, versioned contract and one reproducible digest |
 | Scope | Tier-2 package `agents/scenario_factory` inside the tier boundaries; contracts CON-01..17 with measurable goal and acceptance fields; canonicalizer (RFC 8785), schema export and drift check |
 | Product input | none |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -216,7 +217,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Scenario work survives interruption and is append-only, concurrency-safe and tenant-isolated on the existing platform stores |
 | Scope | Adapters over Collaborative Work, Session and long-running execution; lifecycle record with compare-and-swap; mission, iteration, evaluation and comparison views (no second store); session state `SfxSessionState` |
 | Product input | SFX-U01 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -234,7 +235,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A user validates, inspects and canonicalizes scenario artifacts through the one service layer, offline within L0/L1, and the Tier-3 host boots in LAB |
 | Scope | Service layer; `sfx` CLI (validate, show, canonicalize); Tier-3 host `applications/scenario_studio_application`; operation catalog for `MANUAL` and `ASSISTED` work |
 | Product input | SFX-U01, SFX-U02 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-05 (entry gate) |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -252,7 +253,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Every source of a scenario is recorded with provenance, classification and rights and is screened before use |
 | Scope | `SourceIntakeManifest` and validation; upload scanning and quarantine against malware and zip bombs (T-R2-07); no secret values in the manifest |
 | Product input | SFX-U01, SFX-U02, SFX-U03 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-19 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -270,7 +271,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A business problem becomes an editable understanding, measurable goals and a validated, versioned business specification |
 | Scope | Discovery agent (AgentContract lifecycle STAGING explicit) running in LAB via NexusLoop; goal-first interview; specification author and deterministic validator; missing acceptance truth blocks |
 | Product input | SFX-U01, SFX-U02, SFX-U04 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-07 (acceptance; the source decides it at the exit of the UX phase, with the SFX-U38 baseline as input) |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -288,7 +289,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A specification is resolved closed-world to platform capabilities and composed into a versioned blueprint that a human approves |
 | Scope | Deterministic resolver (catalog and UCA gap classes); blueprint and L2 profile composer (LAB, fixture adapters, egress deny, budgets); integration setup with secret references only; versioning and semantic diff; human approval as a decision binding |
 | Product input | SFX-U01, SFX-U02, SFX-U05 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-17 (approval doors), OD-SFX-18 (self-approval) |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -308,7 +309,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Every blueprint has a test plan whose business oracles and negative inputs are independent of the generated code |
 | Scope | `ScenarioTestPlan` with business oracles, negative and adversarial cases; test planner over EvalRunner, proof runner and conformance |
 | Product input | SFX-U05, SFX-U06 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -326,7 +327,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | An approved blueprint yields a conformant, reproducible skeleton through the single `EngineeringHandoffPort` |
 | Scope | `EngineeringHandoffPort`; `DETERMINISTIC_SCAFFOLD` adapter without a model; scaffold results labelled as not a POC |
 | Product input | SFX-U06 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -344,7 +345,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Engineering work is tracked as durable jobs with retry, dead-letter and idempotency |
 | Scope | Assignment, execution link, long-running checkpoint, DLQ; no copy of an engineering state machine |
 | Product input | SFX-U02, SFX-U08 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -362,7 +363,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A generated package that escalates, leaks, escapes its workspace or carries vulnerable dependencies is rejected |
 | Scope | No-self-escalation AST gates (reusing `agent_lifecycle_bypass_ast.py`); SAST and dependency gates with allowlist; scaffold write confinement and L2 egress deny; non-production lifecycle on every generated agent contract |
 | Product input | SFX-U08 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-14 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -380,7 +381,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | An approved scenario package runs at L2 only through `execute_scenario_task` and the Intergrax Runtime |
 | Scope | Runner adapter over EvalRunner, proof runner and conformance; no SFX execution path |
 | Product input | SFX-U06, SFX-U07, SFX-U08, SFX-U10 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -398,7 +399,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Each run receives a business verdict from independent oracles, separate from the code verdict |
 | Scope | Business outcome evaluator and `ScenarioEvaluationVerdict`; verdict values `PASS`, `FAIL`, `INSUFFICIENT_EVIDENCE`, `BLOCKED_POLICY`, `BLOCKED_ENVIRONMENT`; engineering evidence consumed, never reissued |
 | Product input | SFX-U07, SFX-U11 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -418,7 +419,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A human submits an engineering intent, SEF-X builds the business logic, and SFX verifies the returned bundle |
 | Scope | `AGENTIC_ENGINEERING` adapter behind the same port, flag-gated: intent draft, human submit (HO-2), job tracking by reference, bundle verification HO-1..7, boundary recovery, workspace lease and egress evidence on the agentic path |
 | Product input | SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-10, OD-SFX-17 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -436,7 +437,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | An authenticated human or client performs every SFX operation through the API or MCP with one authorization path |
 | Scope | Studio API v1 (JWT bearer, explicit CORS, OpenAPI export); MCP surface (streamable HTTP) with explicit allowlist; same service functions as the CLI |
 | Product input | SFX-U03, SFX-U05, SFX-U06, SFX-U09, SFX-U11, SFX-U12 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-17 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -454,7 +455,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Hostile input, cross-tenant access, secret leakage, budget abuse and unsafe retry fail closed on the assisted product |
 | Scope | Adversarial suite over discovery, uploads, retrieval, authorization, tenancy, secrets, budgets and retries; T-R2 threat families applicable without a grant |
 | Product input | SFX-U04, SFX-U05, SFX-U11, SFX-U14 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-19 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -472,7 +473,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | The three doors produce identical artifacts, errors, transitions and side effects |
 | Scope | Parity suite PC-1..6 over the whole operation set |
 | Product input | SFX-U03, SFX-U14 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -490,7 +491,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A business user walks the full lifecycle in the browser, sees sources and evidence, and approves with full information |
 | Scope | Web foundation (Vite, React, TypeScript, lint, typecheck, design system), generated client, path-filtered CI; screens Describe to Configure and Approve to Improve; approval inbox; version history; source and evidence trace; SPA hosting in the Tier-3 host |
 | Product input | SFX-U14, SFX-U18, SFX-U38 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-05, OD-SFX-14 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -508,7 +509,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A run yields a report whose every fact traces to evidence, and a portable sandbox package that an independent party replays |
 | Scope | Run reporter over the evidence read port; portable POC bundle; sandbox demonstration packaging labelled `NOT PRODUCTION`, tenant-bound, without production credentials or public production URL |
 | Product input | SFX-U11, SFX-U12 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-R2-04 (demonstration use only) |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -528,7 +529,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Invoices are verified against existing purchase orders in the LAB sandbox, from stated problem to evidence report, with a human submitting engineering (milestone M2) |
 | Scope | Section 6.1: problem intake, source intake, discovery, measurable goals, specification, capability resolution, blueprint, human approval, engineering handoff, human submit (HO-2), canonical LAB execution, independent business evaluation, results and evidence report; deterministic scaffold baseline then agentic run; two-way matching |
 | Product input | SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U18 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-07 (accuracy threshold judged in SFX-U29) |
 | Qualification | SFX-U15 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -548,7 +549,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Several candidates of one scenario are planned, compared on predeclared metrics, and a champion is kept without security regression |
 | Scope | Improvement hypothesis and candidate planner (projection only); champion comparison; comparison reports; previous champion and every failure retained |
 | Product input | SFX-U02, SFX-U12 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -566,7 +567,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A human issues an immutable, bounded grant; SFX records and enforces it and never issues, widens or renews it |
 | Scope | `AutonomyEnvelope` bound to the approval record (CON-13); budgets (cost, deadline, iterations, parallel candidates); revocation and expiry; envelope operations in the operation catalog |
 | Product input | SFX-U01, SFX-U02, SFX-U03 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-R2-01 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -584,7 +585,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Derived engineering intents are submitted within a grant that SEF-X validates; without the grant mechanism submission fails |
 | Scope | Grant-bound derived intents through the same port; no bypass of HO-2 outside the grant |
 | Product input | SFX-U13, SFX-U21 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SEF-R2, OD-SFX-R2-01 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -602,7 +603,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Within an approved grant the product iterates: engineer, test, evaluate, compare, improve, and stops in a controlled way |
 | Scope | Mission driver with STOP rules (section 7); iterative candidate improvement; champion preservation; revocation; grant-bypass and driver adversarial hardening |
 | Product input | SFX-U12, SFX-U20, SFX-U21, SFX-U22 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SEF-R2, OD-SFX-R2-01 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -620,7 +621,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A human watches, pauses, stops and revokes a mission with the same behaviour on every door |
 | Scope | Mission cockpit in the Studio; pause and stop; mission operations in API, CLI and MCP under PC-1..6 |
 | Product input | SFX-U14, SFX-U16, SFX-U17, SFX-U21 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -638,7 +639,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | REF-1 runs as a grant-bounded improvement mission that selects a champion and stops within its limits (milestone M3) |
 | Scope | AutonomyEnvelope, delegated intents, approved grant, mission driver, iterative candidate improvement, result comparison, champion selection, budgets and limits, controlled stop, revocation, independent regression evaluation |
 | Product input | SFX-U19, SFX-U23 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SEF-R2, OD-SFX-R2-01 |
 | Qualification | SFX-U15 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -658,7 +659,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A client receives a sourced value estimate and a delivery briefing that states production as separate work |
 | Scope | ROI and value model with declared inputs; commercial handoff report; commercial pilot limits; self-service documented only |
 | Product input | SFX-U18, SFX-U20 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -676,7 +677,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A scenario can be catalogued, cloned and exported as an admission dossier that is explicitly not an admission |
 | Scope | Tier-2 catalog sidecar (metadata only), reuse and clone; admission dossier export (artifacts and digests, engineering evidence bundle, qualification records, security gate results, PROD-Q integration list, known limitations) |
 | Product input | SFX-U10, SFX-U15, SFX-U18 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-18 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -694,7 +695,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | A user works from the IDE through an explicitly installed and invoked product extension with the same contracts, authorization and artifacts as the Studio |
 | Scope | `sfx` CLI (offline for permitted operations), live MCP surface and a product extension over the shared SFX service layer; no change to the shared Execution Environment (section 9) |
 | Product input | SFX-U03, SFX-U14, SFX-U16 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -714,7 +715,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | REF-1 meets its full business scope, including three-way matching |
 | Scope | Extends SFX-U19 with a goods-receipt document or equivalent proof of fulfilment; Studio walkthrough, HTML report, ROI estimate, cost and latency measurement, admission dossier |
 | Product input | SFX-U17, SFX-U19, SFX-U26, SFX-U27 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-07 |
 | Qualification | SFX-U15 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -732,7 +733,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Order events are synchronized between two fixture systems with schema mapping and drift handling |
 | Scope | Stub HTTP adapters only; idempotent delivery, retry and DLQ; no duplication of the SCENARIO-READINESS-X settlement reference (C-RDY-01); both engineering modes |
 | Product input | SFX-U13, SFX-U17, SFX-U18, SFX-U27 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-08, OD-SFX-07 |
 | Qualification | SFX-U15 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -750,7 +751,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Policy questions are answered with citations and nothing takes effect without human approval |
 | Scope | Tenant-scoped retrieval, mandatory citations, confidence threshold, approval before any effect; both engineering modes |
 | Product input | SFX-U04, SFX-U13, SFX-U17, SFX-U18, SFX-U27 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-08, OD-SFX-07 |
 | Qualification | SFX-U15 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -768,7 +769,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | The factory solves unseen problems without having been tuned on them |
 | Scope | GEN reveal, digest recomputation, run and metrics G-1..G-5 by an independent evaluator; rules of section 8.2 |
 | Product input | SFX-U29 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-07 |
 | Qualification | SFX-U30, SFX-U31 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -786,7 +787,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Business users and engineers reach their results safely and within the targets |
 | Scope | Three think-aloud rounds tied to REF-1..3 with five participants each; refinement backlog; mission cockpit rehearsal |
 | Product input | SFX-U17, SFX-U24, SFX-U28 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-07 |
 | Qualification | SFX-U29, SFX-U30, SFX-U31 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -804,7 +805,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Performance, autonomy and cost are measured, not claimed |
 | Scope | M-1..M-9 and AUTO-01..12 at a pinned SHA in a recorded environment |
 | Product input | SFX-U25, SFX-U29, SFX-U30, SFX-U31 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -822,7 +823,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | Behaviour across engineering backends is reported honestly |
 | Scope | Backend matrix over two backends where qualified; non-equivalence stated |
 | Product input | SFX-U13 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | none |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
@@ -842,7 +843,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | The whole factory is independently qualified and certified as a product (milestone M4) |
 | Scope | GATE-SFX-FULL evaluation; R1 and R2 traceability replay; SEF-X consumption and grant evidence; changed-since architecture audit; ECAP and IIAC re-bind; independent product certification |
 | Product input | SFX-U15, SFX-U16, SFX-U19, SFX-U22, SFX-U24, SFX-U25, SFX-U26, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35 |
-| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
+| External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-06, OD-SFX-09, OD-ECAP-16 |
 | Qualification | none |
 | Final certification | evaluates GATE-SFX-FULL |
@@ -860,7 +861,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Outcome | SFX is formally closed with published evidence (milestone M5); this is not production admission |
 | Scope | Evidence publication, complete SHA ladder, Operator closure, platform roadmap row update |
 | Product input | SFX-U36 |
-| External gate | GATE-SFX-ENTRY |
+| External gate | GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-11 |
 | Qualification | none |
 | Final certification | none |
@@ -1133,7 +1134,7 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 | SC-07 | OD-SEF-04 has two meanings | SEF plan and MP §3.3; R2 decision register; MP §18.6 | none | Delegated submit is named only OD-SEF-R2 in the graph; OD-SEF-04 keeps the SEF meaning inside GATE-SEF-CONSUME. The conflicting wording in the sources stays | Sections 3.2, 4 | RETAINED_OPEN | none | SEF-X owner |
 | SC-08 | OD-ECAP-16 cited without a decision record | SFX documents; ECAP | none | Kept as an open decision of SFX-U36 | SFX-U36; decision register | RETAINED_OPEN | Blocks certification only | ECAP owner / Operator |
 | SC-09 | Mapping R2-W3-05 to P5-07 and P10-01 gives a cycle when read as node identity | R2 WBS; R2 requirement file | D2 | Split: offline operation catalog in SFX-U03, envelope operations in SFX-U21, API in SFX-U14; historical IDs are never nodes | SFX-U03, SFX-U14, SFX-U21 | RESOLVED | No cycle | none |
-| SC-10 | GATE-INTELLIGENCE-CONSUME accepted by record but not adopted | T-IGX-079-F; INTELLIGENCE-X roadmap; SFX capability pair; MP | none | Recorded as accepted, not adopted, not a gate of the graph | Section 3.4 | RETAINED_OPEN | none until adoption | INTELLIGENCE-X owner / Operator |
+| SC-10 | GATE-INTELLIGENCE-CONSUME accepted by record but not adopted | T-IGX-079-F; INTELLIGENCE-X roadmap; SFX capability pair; MP | OD-II-W0-06-ADOPTION-01 | Adopted by OD-II-W0-06-ADOPTION-01 (2026-12-13); gate of the 37 units carrying GATE-SFX-ENTRY | Section 3.4 | CLOSED_ON_ADOPTION | none | INTELLIGENCE-X owner / Operator |
 | SC-11 | Three-way match required in MP §12 and optional in the R2 plan | MP §12; R2 REF/GEN plan | D3 | Two scopes: two-way suffices for the assisted POC; three-way is mandatory for full qualification | Sections 6.1, 6.2; SFX-U19, SFX-U29 | RESOLVED | Two units | none |
 
 ### 13.2 Review findings
@@ -1150,3 +1151,9 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 | N-03 | Historical and current blob and SHA bindings | Listed | Source register §2.2 |
 | N-04 | Independent review | Not claimed here: it belongs to the reviewer | none |
 | N-05 | Role of the JSON traceability registers | Historical snapshots; the trace is canonical | Source register §2 |
+
+## Amendment log
+
+| Version | Date | Amendments | Authority |
+|---|---|---|---|
+| A1 | 2026-12-13 | AM-07, AM-08 of `II-W0-06_PROPOSED_AMENDMENTS.md` (gate record, section 3.2 row, section 3.4, SC-10, the `External gate` row of SFX-U01..SFX-U37). Base blob `43de946b31f2`; mechanical result (AM-07 replace and AM-08) blob `4498dd4c0536`. SFX-U38 and GATE-SFX-FULL unchanged. Adoption consequences (not part of the AM texts): section 3.3 row and paragraph after it, the text of section 3.4 and the `Resolving decision` cell of SC-10 are made consistent with the adoption | [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) |

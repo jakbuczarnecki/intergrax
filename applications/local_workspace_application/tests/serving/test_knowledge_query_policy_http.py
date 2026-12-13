@@ -15,10 +15,12 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from intergrax.fastapi_core.context import RequestContext
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.base import IntegrationCategory
 from pydantic import ValidationError
 from starlette.middleware.base import BaseHTTPMiddleware
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.knowledge_configuration_http import (
@@ -141,7 +143,7 @@ def _build_stack(
     workspaces: dict[tuple[str, str], Workspace] | None = None,
     with_context_middleware: bool = False,
 ) -> tuple[TestClient, ManagedWorkspaceRepository, WorkspaceQueryPolicyService, WorkspaceKnowledgeConfigurationService]:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     ws_map = {(_TENANT, _WORKSPACE): _workspace()} if workspaces is None else workspaces
     for ws in ws_map.values():
@@ -832,7 +834,7 @@ class _FakeExecutor:
 def test_host_wiring_mounts_routes_without_provider_dependencies(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()

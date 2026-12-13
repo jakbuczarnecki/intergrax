@@ -125,7 +125,13 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
         operation_id: str,
         idempotency_key: str,
         execute: Callable[[], Awaitable[T]],
+        legacy_idempotency_keys: tuple[str, ...] = (),
     ) -> T:
+        self._refuse_when_recorded_under_legacy_key(
+            slot_id=slot_id,
+            idempotency_key=idempotency_key,
+            legacy_idempotency_keys=legacy_idempotency_keys,
+        )
         invocation = self._mint_invocation(
             slot_id=slot_id,
             operation_id=operation_id,
@@ -186,6 +192,31 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
 
         self._persist_outcome(invocation, status, detail, operation_id)
         return result
+
+    def _refuse_when_recorded_under_legacy_key(
+        self,
+        *,
+        slot_id: str,
+        idempotency_key: str,
+        legacy_idempotency_keys: tuple[str, ...],
+    ) -> None:
+        """Fail closed when the effect was already recorded under a pre-upgrade key."""
+        for legacy_key in legacy_idempotency_keys:
+            if legacy_key == idempotency_key:
+                continue
+            legacy_invocation_id = orchestration_slot_invocation_id(
+                tenant_id=self.tenant_id,
+                provider_id=self.provider_id,
+                slot_id=slot_id,
+                idempotency_key=legacy_key,
+            )
+            legacy_outcome = self.store.get_outcome(legacy_invocation_id, tenant_id=self.tenant_id)
+            if legacy_outcome is not None:
+                self._raise_for_persisted_outcome(legacy_outcome)
+            if self.store.get_invocation(legacy_invocation_id, tenant_id=self.tenant_id) is not None:
+                raise OrchestrationConsequentialEffectUncertaintyError(
+                    "durable invocation intent without persisted outcome — effect may have occurred",
+                )
 
     @staticmethod
     def _raise_for_persisted_outcome(outcome: ProviderInvocationOutcome) -> None:

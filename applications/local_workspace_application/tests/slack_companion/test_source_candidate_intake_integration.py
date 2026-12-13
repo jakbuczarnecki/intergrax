@@ -14,8 +14,6 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.conversation_channel import (
     ConversationActor,
     ConversationAddress,
@@ -24,6 +22,10 @@ from intergrax.integrations.contracts.conversation_channel import (
     InboundConversationEvent,
     OutboundConversationMessage,
 )
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import mount_managed_workspace_routes
 from local_workspace_application.slack_companion.ask_client import (
@@ -144,14 +146,12 @@ def test_slack_source_candidate_intake_integration(
         f"{folder_a.resolve()};{folder_b.resolve()}",
     )
 
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     settings = replace(
         LocalWorkspaceBackendSettings.from_env(),
         data_home=str(data_home),
-        allowed_read_roots=frozenset(
-            {str(folder_a.resolve()), str(folder_b.resolve())}
-        ),
+        allowed_read_roots=frozenset({str(folder_a.resolve()), str(folder_b.resolve())}),
     )
     executor = _FakeExecutor()
     sync = ManagedWorkspaceSyncService(repo, executor)  # type: ignore[arg-type]
@@ -187,18 +187,13 @@ def test_slack_source_candidate_intake_integration(
             def __init__(self, inner: httpx.AsyncBaseTransport) -> None:
                 self._inner = inner
 
-            async def handle_async_request(
-                self, request: httpx.Request
-            ) -> httpx.Response:
+            async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
                 path = request.url.path
                 if path.endswith("/ask"):
                     ask_paths.append(path)
                 if path.endswith("/source-candidates") and request.method == "GET":
                     list_paths.append(path)
-                if (
-                    "/knowledge/source-candidates/" in path
-                    and request.method == "POST"
-                ):
+                if "/knowledge/source-candidates/" in path and request.method == "POST":
                     accept_paths.append(path)
                 return await self._inner.handle_async_request(request)
 
@@ -225,7 +220,7 @@ def test_slack_source_candidate_intake_integration(
                 tenant_id="tenant-a",
                 active_workspace_id=workspace_id,
             ),
-            dedupe=SlackEventDedupeRepository(InMemoryDocumentStore()),
+            dedupe=SlackEventDedupeRepository(ProcessRestartQualificationDocumentStore()),
             ask_client=ask_client,
             send=send,
         )
@@ -244,9 +239,7 @@ def test_slack_source_candidate_intake_integration(
         assert ask_paths == []
         assert len(list_paths) == 2
         assert len(accept_paths) == 1
-        assert accept_paths[0].endswith(
-            f"/workspaces/{workspace_id}/knowledge/source-candidates/product_docs"
-        )
+        assert accept_paths[0].endswith(f"/workspaces/{workspace_id}/knowledge/source-candidates/product_docs")
 
         list_text = outbound[0]
         assert "Available source candidates:" in list_text
@@ -267,9 +260,7 @@ def test_slack_source_candidate_intake_integration(
         assert "indexed" not in accept_text.casefold()
         assert "completed" not in accept_text.casefold()
 
-        inputs = repo.list_knowledge_inputs(
-            tenant_id="tenant-a", workspace_id=workspace_id
-        )
+        inputs = repo.list_knowledge_inputs(tenant_id="tenant-a", workspace_id=workspace_id)
         assert len(inputs) == 1
         assert inputs[0].input_kind is KnowledgeInputKind.SOURCE_CANDIDATE
         sources = repo.list_sources(tenant_id="tenant-a", workspace_id=workspace_id)
@@ -281,8 +272,7 @@ def test_slack_source_candidate_intake_integration(
         operations = [
             op
             for op in repo.list_operations(tenant_id="tenant-a")
-            if op.operation_type is WorkspaceOperationType.KNOWLEDGE_INGESTION
-            and op.workspace_id == workspace_id
+            if op.operation_type is WorkspaceOperationType.KNOWLEDGE_INGESTION and op.workspace_id == workspace_id
         ]
         assert len(operations) == 1
         assert operations[0].queue_task_id
@@ -313,16 +303,6 @@ def test_slack_source_candidate_intake_integration(
         assert payload["source_id"] == sources[0].source_id
         assert payload["operation_id"] == operations[0].operation_id
 
-        assert (
-            len(
-                repo.list_knowledge_inputs(
-                    tenant_id="tenant-a", workspace_id=workspace_id
-                )
-            )
-            == 1
-        )
-        assert (
-            len(repo.list_sources(tenant_id="tenant-a", workspace_id=workspace_id))
-            == 1
-        )
+        assert len(repo.list_knowledge_inputs(tenant_id="tenant-a", workspace_id=workspace_id)) == 1
+        assert len(repo.list_sources(tenant_id="tenant-a", workspace_id=workspace_id)) == 1
         assert ask_paths == []

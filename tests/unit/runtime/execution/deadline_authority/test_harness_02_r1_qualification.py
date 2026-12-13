@@ -6,11 +6,9 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from unittest.mock import MagicMock
+from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_deadline.admission import (
@@ -32,6 +30,7 @@ from intergrax.contracts.execution_retry import (
     ExecutionRetryEligibilityRequest,
 )
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.runtime.execution.attempt_lifecycle import (
     AttemptLifecycleService,
     InMemoryAttemptLifecycleStore,
@@ -65,8 +64,6 @@ from intergrax.runtime.execution.protected_work_admission import (
 )
 from intergrax.runtime.execution.retry.policy import evaluate_execution_retry_eligibility
 from intergrax.runtime.execution.runtime import ExecutionRuntime, RootExecutionContext
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 
 pytestmark = pytest.mark.unit
@@ -183,7 +180,7 @@ def _resolver(
 def test_q01_root_creates_authority_once_cas() -> None:
     persistence = InMemoryExecutionDeadlinePersistence()
     run_id = mint_run_id()
-    utc = _FakeUtcClock(datetime(2026, 1, 1, tzinfo=timezone.utc))
+    utc = _FakeUtcClock(datetime(2026, 1, 1, tzinfo=UTC))
     resolver = _resolver(persistence, utc=utc, monotonic=_FakeMonotonicClock())
     first = resolver.resolve_for_root(
         tenant_id="t1",
@@ -218,7 +215,7 @@ async def test_q03_new_attempt_same_run_preserves_deadline() -> None:
     persistence = _CreateCountingPersistence()
     tenant_id = "T"
     run_id = mint_run_id()
-    utc = _FakeUtcClock(datetime(2026, 1, 15, 9, 0, tzinfo=timezone.utc))
+    utc = _FakeUtcClock(datetime(2026, 1, 15, 9, 0, tzinfo=UTC))
     monotonic = _FakeMonotonicClock(50.0)
     resolver = _resolver(persistence, utc=utc, monotonic=monotonic)
     lifecycle = AttemptLifecycleService(InMemoryAttemptLifecycleStore())
@@ -249,6 +246,7 @@ async def test_q03_new_attempt_same_run_preserves_deadline() -> None:
         _ProbeDelegate(),
         run_budget=RunBudget(max_wall_time_seconds=30.0),
         deadline_authority_resolver=resolver,
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     ).execute(
         object(),
         RootExecutionContext(
@@ -279,6 +277,7 @@ async def test_q03_new_attempt_same_run_preserves_deadline() -> None:
         _ProbeDelegate(),
         run_budget=RunBudget(max_wall_time_seconds=999.0),
         deadline_authority_resolver=resolver,
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     ).execute(
         object(),
         RootExecutionContext(
@@ -298,9 +297,7 @@ async def test_q03_new_attempt_same_run_preserves_deadline() -> None:
     assert snapshot_a1.run_id == run_id
     assert snapshot_a2.run_id == run_id
     assert snapshot_a1.deadline_at_utc == snapshot_a2.deadline_at_utc
-    assert (
-        snapshot_a1.authority_created_at_utc == snapshot_a2.authority_created_at_utc
-    )
+    assert snapshot_a1.authority_created_at_utc == snapshot_a2.authority_created_at_utc
     assert observed_deadline_at_utc[0] == snapshot_a1.deadline_at_utc
     assert observed_deadline_at_utc[1] == snapshot_a1.deadline_at_utc
     assert persistence.cas_create_calls == 1
@@ -310,7 +307,7 @@ async def test_q03_new_attempt_same_run_preserves_deadline() -> None:
 def test_q02_resume_preserves_deadline() -> None:
     persistence = InMemoryExecutionDeadlinePersistence()
     run_id = mint_run_id()
-    utc = _FakeUtcClock(datetime(2026, 2, 1, 12, 0, tzinfo=timezone.utc))
+    utc = _FakeUtcClock(datetime(2026, 2, 1, 12, 0, tzinfo=UTC))
     resolver = _resolver(persistence, utc=utc, monotonic=_FakeMonotonicClock())
     created = resolver.resolve_for_root(
         tenant_id="t1",
@@ -329,7 +326,7 @@ def test_q02_resume_preserves_deadline() -> None:
 
 def test_q04_new_run_new_authority() -> None:
     persistence = InMemoryExecutionDeadlinePersistence()
-    utc = _FakeUtcClock(datetime(2026, 3, 1, tzinfo=timezone.utc))
+    utc = _FakeUtcClock(datetime(2026, 3, 1, tzinfo=UTC))
     resolver = _resolver(persistence, utc=utc, monotonic=_FakeMonotonicClock())
     run_a = mint_run_id()
     run_b = mint_run_id()
@@ -352,7 +349,7 @@ def test_q04_new_run_new_authority() -> None:
 def test_q13_missing_authority_on_existing_run_fails_closed() -> None:
     persistence = InMemoryExecutionDeadlinePersistence()
     run_id = mint_run_id()
-    utc = _FakeUtcClock(datetime(2026, 4, 1, tzinfo=timezone.utc))
+    utc = _FakeUtcClock(datetime(2026, 4, 1, tzinfo=UTC))
     resolver = _resolver(persistence, utc=utc, monotonic=_FakeMonotonicClock())
     with pytest.raises(Exception, match="missing durable execution deadline"):
         resolver.resolve_for_root(
@@ -367,7 +364,7 @@ def test_q14_parallel_workers_same_deadline() -> None:
     kv = _KV()
     persistence = KvExecutionDeadlinePersistence(kv)
     run_id = mint_run_id()
-    utc = _FakeUtcClock(datetime(2026, 5, 1, tzinfo=timezone.utc))
+    utc = _FakeUtcClock(datetime(2026, 5, 1, tzinfo=UTC))
     barrier = threading.Barrier(2)
     results: list[datetime | None] = []
 
@@ -397,8 +394,8 @@ def test_q14_parallel_workers_same_deadline() -> None:
 
 
 def test_q12_retry_backoff_respects_deadline_utc() -> None:
-    deadline = datetime(2026, 6, 1, 12, 0, 30, tzinfo=timezone.utc)
-    now = datetime(2026, 6, 1, 12, 0, 28, tzinfo=timezone.utc)
+    deadline = datetime(2026, 6, 1, 12, 0, 30, tzinfo=UTC)
+    now = datetime(2026, 6, 1, 12, 0, 28, tzinfo=UTC)
     result = evaluate_execution_retry_eligibility(
         ExecutionRetryEligibilityRequest(
             classification=ExecutionFailureClassification(
@@ -423,7 +420,7 @@ class _AlwaysAvailableContributor(ExecutionProtectedWorkAdmissionPort):
 def test_q17_custom_available_cannot_override_expired() -> None:
     monotonic = _FakeMonotonicClock(1.0)
     projection = ExecutionDeadlineProjection(
-        deadline_at_utc=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        deadline_at_utc=datetime(2020, 1, 1, tzinfo=UTC),
         remaining_seconds=0.0,
         is_expired=True,
         global_deadline_monotonic=1.0,
@@ -436,10 +433,7 @@ def test_q17_custom_available_cannot_override_expired() -> None:
         ),
         contributors=(_AlwaysAvailableContributor(),),
     )
-    assert (
-        composed.assert_can_start_protected_work()
-        is ExecutionProtectedWorkAdmissionResult.EXPIRED
-    )
+    assert composed.assert_can_start_protected_work() is ExecutionProtectedWorkAdmissionResult.EXPIRED
 
 
 def test_q17_custom_available_cannot_override_cancelled() -> None:
@@ -458,16 +452,13 @@ def test_q17_custom_available_cannot_override_cancelled() -> None:
         ),
         contributors=(_AlwaysAvailableContributor(),),
     )
-    assert (
-        composed.assert_can_start_protected_work()
-        is ExecutionProtectedWorkAdmissionResult.CANCELLED
-    )
+    assert composed.assert_can_start_protected_work() is ExecutionProtectedWorkAdmissionResult.CANCELLED
 
 
 def test_q11_provider_timeout_bounded_by_remaining() -> None:
     monotonic = _FakeMonotonicClock(100.0)
     projection = ExecutionDeadlineProjection(
-        deadline_at_utc=datetime(2026, 1, 1, 0, 0, 4, tzinfo=timezone.utc),
+        deadline_at_utc=datetime(2026, 1, 1, 0, 0, 4, tzinfo=UTC),
         remaining_seconds=4.0,
         is_expired=False,
         global_deadline_monotonic=104.0,
@@ -490,7 +481,7 @@ def test_q11_provider_timeout_bounded_by_remaining() -> None:
 def test_q10_expired_blocks_llm_execute() -> None:
     monotonic = _FakeMonotonicClock(1.0)
     projection = ExecutionDeadlineProjection(
-        deadline_at_utc=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        deadline_at_utc=datetime(2020, 1, 1, tzinfo=UTC),
         remaining_seconds=0.0,
         is_expired=True,
         global_deadline_monotonic=1.0,
@@ -548,8 +539,8 @@ def test_naive_deadline_rejected_on_decode() -> None:
     snapshot = ExecutionDeadlineAuthoritySnapshot(
         schema_version=EXECUTION_DEADLINE_AUTHORITY_SCHEMA_VERSION,
         run_id=mint_run_id(),
-        deadline_at_utc=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        authority_created_at_utc=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        deadline_at_utc=datetime(2026, 1, 1, tzinfo=UTC),
+        authority_created_at_utc=datetime(2026, 1, 1, tzinfo=UTC),
         policy_max_wall_time_seconds=1.0,
     )
     raw = encode_execution_deadline_authority_snapshot(snapshot)
@@ -560,8 +551,8 @@ def test_naive_deadline_rejected_on_decode() -> None:
 
 def test_expired_projection_non_negative_remaining() -> None:
     projection = project_deadline_at_utc(
-        datetime(2020, 1, 1, tzinfo=timezone.utc),
-        utc_clock=_FakeUtcClock(datetime(2026, 1, 1, tzinfo=timezone.utc)),
+        datetime(2020, 1, 1, tzinfo=UTC),
+        utc_clock=_FakeUtcClock(datetime(2026, 1, 1, tzinfo=UTC)),
         monotonic_clock=_FakeMonotonicClock(),
     )
     assert projection.is_expired

@@ -306,6 +306,9 @@ def test_r1_q17_rejected_snapshot_zero_task_mutation(tmp_path: Path) -> None:
 
 
 class _FakeTerminalCapableCheckpointStore(TaskCheckpointPersistence):
+    # Explicit declaration of this custom provider; the terminal store derives durability from it.
+    survives_process_restart = True
+
     def __init__(self) -> None:
         self._records: dict[tuple[str, str], ExecutionTerminalRecord] = {}
 
