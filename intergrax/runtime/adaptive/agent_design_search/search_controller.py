@@ -65,8 +65,8 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasBudgetRefusal,
-    AdasExperimentLimits,
     AdasExperimentScope,
+    experiment_limits_from_aggregate,
     is_known_amount,
 )
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence, SelectionPolicy
@@ -1031,7 +1031,7 @@ class AgentDesignSearchController:
         """Injected settings, else the owner port opened with the objective's authorized limits."""
         if self._accounting is not None:
             return self._accounting
-        limits = AdasExperimentLimits.from_aggregate_limits(objective.aggregate_limits)
+        limits = experiment_limits_from_aggregate(objective.aggregate_limits)
         self._owner_default.open_scope(AdasExperimentScope.from_envelope(objective.envelope), limits)
         return AdasAccountingSettings(
             accounting=self._owner_default,

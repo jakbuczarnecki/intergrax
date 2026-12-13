@@ -19,6 +19,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasExperimentBudgetGuard,
     AdasExperimentLimits,
     AdasExperimentScope,
+    experiment_limits_from_aggregate,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.search_policy import (
@@ -146,7 +147,7 @@ def test_limits_reject_unbounded_values(changes: dict[str, object]) -> None:
 def _guarded_policy(
     policy: AgentDesignSearchPolicy, accounting: object, **changes: object
 ) -> AdasExperimentBudgetGuard:
-    limits = replace(AdasExperimentLimits.from_aggregate_limits(policy.objective.aggregate_limits), **changes)
+    limits = replace(experiment_limits_from_aggregate(policy.objective.aggregate_limits), **changes)
     guard = AdasExperimentBudgetGuard(AdasExperimentScope.from_envelope(policy.objective.envelope), limits, accounting)
     policy.aggregate_guard = guard
     return guard
