@@ -178,3 +178,61 @@ def test_sup_08g_discovery_with_provenance_passes_its_trust_policy(
     with pytest.raises(_StopAfterFirstCheck):
         _build_configured(tmp_path, monkeypatch, plugin_provenance=provenance)
     assert seen == [policy]
+
+
+# --- AFS-W2-03-P13: the declared durable security audit trail is composed by the host (EDER-D-0135) ---
+
+_AUDIT_TENANT = "afs-w3-13"
+
+
+def test_p13a_product_host_composes_durable_trail_and_sink_receives_event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _stub_llm: None
+) -> None:
+    runtime = _build_configured(tmp_path, monkeypatch)
+    try:
+        wiring = runtime.security_audit_trail
+        assert wiring is not None and wiring.enabled and wiring.trail is not None
+        assert wiring.report is not None and wiring.report.replicated
+        wiring.trail.append(
+            tenant_id=_AUDIT_TENANT,
+            action="p13.sink_probe",
+            actor_id="test",
+            resource="p13",
+        )
+        actions = [e.action for e in wiring.trail.list_entries(tenant_id=_AUDIT_TENANT)]
+        assert actions[:2] == ["audit_trail.bootstrap", "audit_trail.ready"]
+        assert "p13.sink_probe" in actions
+    finally:
+        runtime.close()
+
+
+def test_p13b_trail_survives_restart_and_keeps_chain_and_tenant_scope(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _stub_llm: None
+) -> None:
+    first = _build_configured(tmp_path, monkeypatch)
+    try:
+        assert first.security_audit_trail is not None and first.security_audit_trail.trail is not None
+        first.security_audit_trail.trail.append(
+            tenant_id=_AUDIT_TENANT, action="p13.before_restart", actor_id="test", resource="p13"
+        )
+    finally:
+        first.close()
+    second = _build_configured(tmp_path, monkeypatch)
+    try:
+        assert second.security_audit_trail is not None and second.security_audit_trail.trail is not None
+        trail = second.security_audit_trail.trail
+        actions = [e.action for e in trail.list_entries(tenant_id=_AUDIT_TENANT)]
+        assert "p13.before_restart" in actions
+        assert actions.count("audit_trail.bootstrap") == 2
+        assert trail.list_entries(tenant_id="some-other-tenant") == ()
+        durable = trail._primary  # type: ignore[attr-defined]
+        assert durable.verify_chain(_AUDIT_TENANT).fully_chained
+    finally:
+        second.close()
+
+
+def test_p13c_lab_host_composes_no_trail() -> None:
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="afs.p13.lab")
+    settings = LabApplicationSettings(include_echo=True, include_mock_agents=False)
+    runtime = build_harness_host_runtime(build_lab_manifest(settings), env, settings=settings, use_in_memory_trace=True)
+    assert runtime.security_audit_trail is None
