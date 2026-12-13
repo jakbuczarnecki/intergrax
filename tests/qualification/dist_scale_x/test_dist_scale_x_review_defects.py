@@ -270,6 +270,21 @@ def test_pg_pause_scenario_counts_every_write_and_checks_recovery() -> None:
     assert outcome.duration_seconds >= 0.05
 
 
+def test_pg_pause_scenario_reports_not_recovered_when_the_post_unpause_write_fails() -> None:
+    from tests.qualification.dist_scale_x.p5_network_unavailable import run_pg_pause_scenario
+
+    outcome = run_pg_pause_scenario(
+        pause=lambda: None,
+        unpause=lambda: None,
+        execute=lambda op_index: _Result("still down"),
+        writes=3,
+        interval_s=0.01,
+        pause_seconds=1.0,
+    )
+    assert outcome.errors == 3 and outcome.successes == 0
+    assert outcome.recovered is False
+
+
 def test_rabbit_outage_scenario_runs_workload_during_the_outage() -> None:
     from tests.qualification.dist_scale_x.p5_network_unavailable import run_outage_workload
 
@@ -593,6 +608,103 @@ def test_wl07_metrics_pin_the_envelope_keys_the_locked_records_name() -> None:
     # a complete envelope that is not a PASS (here: one worker) never claims completeness
     failed = profile.metrics_for(_fake_run(workers=1), envelope_complete=True, min_envelope_seconds=14400)
     assert failed.extra["soak_complete_envelope"] == 0.0
+    # an 80 s run claimed complete under the 1 h profile is a FAIL, so it never reports a complete envelope
+    short_under_1h = profile.metrics_for(
+        _fake_run(),
+        envelope_complete=True,
+        min_envelope_seconds=3600,
+        envelope_profile=profile.ENVELOPE_PROFILE_1H,
+    )
+    assert short_under_1h.extra["soak_complete_envelope"] == 0.0
+
+
+def _disposition_flows_from_marker(path: Path, function_name: str, marker: str) -> bool:
+    """True when the ``disposition=`` argument written by ``function_name`` derives from ``marker``."""
+    source = path.read_text(encoding="utf-8")
+    for function in ast.walk(ast.parse(source)):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef) or function.name != function_name:
+            continue
+        assigned: dict[str, str] = {}
+        for node in ast.walk(function):
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                assigned[node.targets[0].id] = ast.unparse(node.value)
+        for node in ast.walk(function):
+            if isinstance(node, ast.keyword) and node.arg == "disposition":
+                value = ast.unparse(node.value)
+                if isinstance(node.value, ast.Name):
+                    value = assigned.get(node.value.id, "")
+                if marker in value:
+                    return True
+    return False
+
+
+def test_disposition_exempted_files_pass_a_derived_disposition_to_the_manifest() -> None:
+    """The exemption is only sound while the written disposition is computed from the checked values."""
+    root = Path(__file__).resolve().parent
+    for (file_name, _test), (function, marker) in _DISPOSITION_DERIVED.items():
+        if marker not in {"EvidenceDisposition.FAIL", "disposition_for("}:
+            continue  # the roundtrip entry validates the written file itself
+        assert _disposition_flows_from_marker(root / file_name, function, marker), (file_name, function)
+
+
+def test_disposition_flow_check_rejects_a_constant_disposition(tmp_path: Path) -> None:
+    sample = tmp_path / "sample.py"
+    sample.write_text(
+        "def derived(r):\n    d = disposition_for(r)\n    write(disposition=d)\n\n"
+        "def constant(r):\n    d = disposition_for(r)\n    write(disposition=EvidenceDisposition.PASS)\n",
+        encoding="utf-8",
+    )
+    assert _disposition_flows_from_marker(sample, "derived", "disposition_for(")
+    assert not _disposition_flows_from_marker(sample, "constant", "disposition_for(")
+
+
+def test_wl6_duplicate_effect_is_observable_and_counted(tmp_path: Path) -> None:
+    from testing_support import dist_scale_x_wl6_state as state
+
+    db = tmp_path / "state.db"
+    assert state.read_wl6_celery_metrics(db)[state.DUPLICATE_EFFECTS_METRIC] == 0
+    assert state.record_effect(db, "id-a") is True
+    assert state.record_effect(db, "id-b") is True
+    assert state.read_wl6_celery_metrics(db)[state.DUPLICATE_EFFECTS_METRIC] == 0
+    assert state.record_effect(db, "id-a") is False
+    assert state.record_effect(db, "id-a") is False
+    metrics = state.read_wl6_celery_metrics(db)
+    assert metrics[state.DUPLICATE_EFFECTS_METRIC] == 2
+    assert metrics["semantic_effects"] == 2
+
+
+def test_wl6_broker_storm_fails_on_a_duplicate_effect() -> None:
+    source = (Path(__file__).resolve().parent / "wl_06_rabbit_broker_storm.py").read_text(encoding="utf-8")
+    assert "duplicate_effects == 0" in source
+    assert '"duplicate_effects": float(duplicate_effects)' in source
+
+
+def test_wl6_fault_selection_is_stable_across_processes() -> None:
+    import os
+    import subprocess
+    import sys
+
+    from testing_support import dist_scale_x_wl6_state as state
+
+    code = (
+        "from testing_support import dist_scale_x_wl6_state as s;"
+        "print(','.join(str(int(s.fault_selected(f'id-{n}', 20))) for n in range(200)))"
+    )
+    repo_root = Path(__file__).resolve().parents[3]
+
+    def _run(seed: str) -> str:
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        out = subprocess.run(
+            [sys.executable, "-c", code], cwd=repo_root, env=env, capture_output=True, text=True, check=True
+        )
+        return out.stdout.strip()
+
+    first, second = _run("1"), _run("2")
+    assert first == second
+    here = ",".join(str(int(state.fault_selected(f"id-{n}", 20))) for n in range(200))
+    assert here == first
+    selected = first.count("1")
+    assert 10 <= selected <= 80  # roughly the 20% rate over 200 ids
 
 
 def test_ordering_gate_exemption_is_scoped_to_the_function_body(tmp_path: Path) -> None:
@@ -630,6 +742,9 @@ def test_actual_environment_label_is_part_of_the_environment_definition() -> Non
 
     locked = _run(None)
     assert "out of locked profile" not in locked[0]
+    # without a label the manifest never silently claims the locked profile: it says the environment is undeclared
+    assert "ACTUAL RUN ENVIRONMENT NOT DECLARED" in locked[0]
+    assert locked[1].startswith(locked[0])
     labelled = _run("native PostgreSQL 17.6 on Windows")
     assert labelled[0].endswith("out of locked profile): native PostgreSQL 17.6 on Windows")
     assert labelled[1].startswith(labelled[0])

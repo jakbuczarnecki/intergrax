@@ -38,3 +38,17 @@ None in product code in this item. The harness changes are confined to `T/`, `DI
 ## Tests of this item
 
 `T/test_dist_scale_x_wl07_followup_defects.py` (44 tests, fake backends; against `16533be31` the file fails at collection because `combined_rss_bytes`, `blocked_reasons`, `MIN_LATENCY_SAMPLES` and `CHAOS_DELEGATES` do not exist, and against the first revision of this PR `process_tree_rss_bytes` does not exist; RED by import), `T/test_dist_scale_x_review_defects.py`, `T/test_dist_scale_x_l1_catalog_integrity.py`, `T/test_dist_scale_x_l2_evidence_contract_gates.py`. Counts are in the PR description.
+
+## Findings of `INDEPENDENT_REVIEW_S5_34_V.md` (ECS-S5-34-T2)
+
+State of every row: **corrected, awaiting independent re-check.** Nothing here is accepted; no `INDEPENDENT_*` file was edited and no physical workload was run.
+
+| Id | State | Correction (tests in `T/test_dist_scale_x_review_defects.py`) |
+| --- | --- | --- |
+| N1 `metrics_for` ignores the envelope profile | corrected, awaiting independent re-check | `wl07_profile.py` passes `envelope_profile` to `disposition_for`; extended `test_wl07_metrics_pin_the_envelope_keys_the_locked_records_name` (80 s run under the 1 h profile reports 0.0) |
+| N2 mutation M5b (`recovered=True`) survives | corrected, awaiting independent re-check | `test_pg_pause_scenario_reports_not_recovered_when_the_post_unpause_write_fails`; red under the mutation, restored |
+| N3 WL-6 duplicate effects hidden, `hash()` per process | corrected, awaiting independent re-check | `record_effect` returns whether the effect was new and counts duplicates in `duplicate_effects`; `wl_06_rabbit_broker_storm.py` asserts 0 and records it; `fault_selected` uses a SHA-256 digest. Tests `test_wl6_duplicate_effect_is_observable_and_counted`, `test_wl6_broker_storm_fails_on_a_duplicate_effect`, `test_wl6_fault_selection_is_stable_across_processes` (two `PYTHONHASHSEED` values). The storm itself was not run |
+| N4 `_DISPOSITION_DERIVED` exemption | corrected, awaiting independent re-check | `test_disposition_exempted_files_pass_a_derived_disposition_to_the_manifest` requires that the `disposition=` argument of the WL-5 and WL-7 writers derives from `EvidenceDisposition.FAIL` / `disposition_for(`; negative case `test_disposition_flow_check_rejects_a_constant_disposition`. The check is syntactic (data flow by name), not a proof of the derivation's content |
+| E1 manifest binds a commit outside `development` | text corrected, awaiting independent re-check | stated in `DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md`; manifests untouched |
+| E2 locked-profile label on a native run | text and harness corrected, awaiting independent re-check | the two manifests must not be cited as locked-profile evidence; new manifests state `ACTUAL RUN ENVIRONMENT NOT DECLARED` unless the label variable is set |
+| E3 wrong run named as the non-pass | text corrected, awaiting independent re-check | the non-pass is pgphys3 (0.8909); pgphys4 passed (0.8667) |
