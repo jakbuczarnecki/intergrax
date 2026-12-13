@@ -17,12 +17,38 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# ECS-S2-01-RP6 rowed every path that was pending here (stale row head or no row at all) at the fixed base of RP6,
-# including the paths owned by AFS-W2-08-P49, P50, P53, P57 and the other campaigns, because this is the final
-# re-pin before ECS-S6-01 and no other open pull request touches a replay path. The pending sets are therefore
-# empty and the gate is exact at zero: any stale row head or any changed path without a row is red.
-KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset()
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
+# ECS-S2-01-RP6 rowed every path that was pending here at its fixed base 20d1d3815909, including the paths of other
+# campaigns. The pending sets below hold only the paths that changed on development AFTER that base. Owner of all of
+# them: ECS-S2-01-RP7. Derived from the gate functions at the merged HEAD, not copied.
+KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
+    {
+        # owner ECS-S2-01-RP7; causing PR in the comment
+        "stale_row_head:intergrax/fastapi_core/execution/adapters/in_flight_adapter.py",  # #1921
+        "stale_row_head:intergrax/integrations/registry/catalog.py",  # #1915
+        "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",  # #1921
+        "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",  # #1922
+        "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",  # #1920
+        "stale_row_head:intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",  # #1920
+    }
+)
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
+    {
+        # all #1915 (AFS-W3-22-P11), owner ECS-S2-01-RP7
+        "intergrax/integrations/providers/collaboration_suite/google_workspace/__init__.py",
+        "intergrax/integrations/providers/conversation_channel/_shared_row.py",
+        "intergrax/integrations/providers/conversation_channel/discord/register.py",
+        "intergrax/integrations/providers/conversation_channel/register_all.py",
+        "intergrax/integrations/providers/conversation_channel/slack/register.py",
+        "intergrax/integrations/providers/conversation_channel/teams/register.py",
+        "intergrax/integrations/providers/conversation_channel/telegram/register.py",
+        "intergrax/integrations/providers/notification_channel/telegram/__init__.py",
+        "intergrax/integrations/registry/bootstrap_core.py",
+        "intergrax/integrations/registry/bootstrap_extended.py",
+    }
+)
+_PENDING_PATHS: frozenset[str] = frozenset(v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS) | (
+    KNOWN_PENDING_RP4_UNROWED_PATHS
+)
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -198,9 +224,10 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     latest = fresh.latest_change_commits(repo_root)
     stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
-    assert stale | unrowed == rp6_paths, sorted((stale | unrowed) ^ rp6_paths)
+    # the RP7 pending paths stay red as well (their RP6 rows are older than the later change)
+    assert stale | unrowed == rp6_paths | _PENDING_PATHS, sorted((stale | unrowed) ^ (rp6_paths | _PENDING_PATHS))
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (41, 104)
+    assert (len(stale), len(unrowed)) == (45, 114)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
@@ -223,4 +250,5 @@ def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
         for r in REPLAY_X_L2_SCOPED_PROD_DELTA
     )
     latest = fresh.latest_change_commits(repo_root)
-    assert fresh.row_head_freshness_violations(repo_root, rows, latest) == (f"stale_row_head:{victim}",)
+    found = fresh.row_head_freshness_violations(repo_root, rows, latest)
+    assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)
