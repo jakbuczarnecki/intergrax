@@ -109,7 +109,7 @@ def _port(host: _Host, **kwargs: object) -> CanonicalRootExecutionPort:
 
 
 @pytest.mark.asyncio
-async def test_search_runs_baseline_and_candidate_through_the_owner_port_by_default() -> None:
+async def test_search_runs_baseline_and_candidate_through_the_seam_port_not_production() -> None:
     host = _Host()
     controller, objective = _controller(
         production_execution=AdasProductionExecution(_port(host), agent_id="agent-1", user_id="user-1"),
