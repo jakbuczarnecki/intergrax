@@ -201,12 +201,13 @@ Identical to `GATE_R1.md` and to `origin/development`; re-checked on the final t
   `repin_pdc_x_p7_delta.json`, `measured_at_sha` and `PDC_X_P7_REPIN_MEASURED_AT_SHA` set to `09cba1adbc75487e949cc7409d77c2c6abc8137b`.
   The five classifier sources are unchanged. TRACE-X: the anchored lookup needs no change.
 - Also re-pinned: `tools/invoker.py` `model_dump_json` 2312 to 2319 (#1795, line only).
-- Not line-only, not repaired here: `intergrax/runtime/adaptive/promotion_authority.py` (new file from a later development PR) adds one
-  candidate (`wire.persistence`, `model_dump_json:48:1`), so the raw count is 7586 against the pinned 7585 and the remainder
-  fingerprint differs. This needs its own COMPAT-X re-pin (counters, fingerprint, fixture lists) and is not part of this
-  reconciliation; the inventory gate is red on `development` for the same reason.
+- Not line-only, not repaired here: later development PRs (adaptive `promotion_authority.py`, `agent_design_search/*`,
+  memory trusted-experience files) add new wire candidates. At the merged base the raw count is 7597 against the pinned
+  7585 and the remainder fingerprint differs, so the pinned exclusion ids of the adaptive files and the counters need a
+  new COMPAT-X measurement and classification of those candidates. The four classifier sources were not changed. That
+  re-pin is a separate item; the COMPAT-X inventory gate is red on `development` for the same reason.
 - Runs at the merged HEAD (one run, no `-n`, `igx_bounded`): the five replay-x files, the five COMPAT-X files and the three
-  TRACE-X files: 188 passed, 9 failed, exit 1. Failed: `test_roadmap_replay_x_mechanical_exit_gates.py` (3) and
-  `test_roadmap_replay_x_b6_r2_reconciliation.py` (2), because the pending unrowed and stale paths above are unrowed
-  (closed by ECS-X-PRODV-R5); `test_compat_x_pdc_x_p7_repin_delta.py` (4), because of the `promotion_authority.py` candidate.
-  The freshness file, the RP4 pin negatives, determinism, schema, inventory gates and all TRACE-X tests pass.
+  TRACE-X files: 185 passed, 12 failed, exit 1. Failed: `test_roadmap_replay_x_mechanical_exit_gates.py` (3) and
+  `test_roadmap_replay_x_b6_r2_reconciliation.py` (2), because the pending unrowed and stale paths are unrowed (closed by
+  ECS-X-PRODV-R5); `test_compat_x_pdc_x_p7_repin_delta.py` (6) and `test_compat_x_rp4_pin_negatives.py` (1), because of the
+  new candidates above. Passing: the freshness file (exact sets), determinism, schema, inventory gates, all TRACE-X tests.
