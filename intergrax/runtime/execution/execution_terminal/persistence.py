@@ -8,6 +8,7 @@ import json
 import threading
 from dataclasses import dataclass
 
+from intergrax.contracts.execution_identity import RunId, validate_run_id
 from intergrax.contracts.execution_terminal import (
     ExecutionTerminalConflictError,
     ExecutionTerminalError,
@@ -16,12 +17,14 @@ from intergrax.contracts.execution_terminal import (
     ExecutionTerminalRecord,
     ExecutionTerminalStore,
 )
-from intergrax.contracts.execution_identity import RunId, validate_run_id
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.contracts.kv_store import DistributedKVStore, kv_store_survives_process_restart
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
     DocumentRecord,
     DocumentStore,
+)
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
 )
 from intergrax.runtime.task.task_state import TaskState
 
@@ -205,7 +208,7 @@ class KvExecutionTerminalStore(ExecutionTerminalStore):
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return kv_store_survives_process_restart(self._kv_store)
 
     def load_record(self, *, tenant_id: str, task_id: str) -> ExecutionTerminalRecord | None:
         raw = self._kv_store.get(tenant_id=tenant_id, key=_kv_storage_key(task_id))
@@ -235,7 +238,7 @@ class DocumentStoreExecutionTerminalStore(ExecutionTerminalStore):
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def load_record(self, *, tenant_id: str, task_id: str) -> ExecutionTerminalRecord | None:
         record = self._document_store.get(_document_partition(tenant_id), task_id)
@@ -268,7 +271,9 @@ class CheckpointStoreExecutionTerminalStore(ExecutionTerminalStore):
 
     @property
     def is_durable(self) -> bool:
-        return True
+        # Derived from the injected checkpoint store; a store that does not declare
+        # ``survives_process_restart`` as exactly True is not durable.
+        return getattr(self._checkpoint_store, "survives_process_restart", False) is True
 
     def load_record(self, *, tenant_id: str, task_id: str) -> ExecutionTerminalRecord | None:
         return self._checkpoint_store.get_terminal_record(tenant_id=tenant_id, task_id=task_id)
@@ -296,14 +301,10 @@ def wire_execution_terminal_store(
     checkpoint_store: ExecutionTerminalPersistenceCapability | None = None,
 ) -> ExecutionTerminalStore:
     """Platform composition boundary: storage capability → terminal store."""
-    provided = sum(
-        capability is not None
-        for capability in (kv_store, document_store, checkpoint_store)
-    )
+    provided = sum(capability is not None for capability in (kv_store, document_store, checkpoint_store))
     if provided > 1:
         raise ValueError(
-            "wire_execution_terminal_store accepts kv_store, document_store, or "
-            "checkpoint_store, not multiple",
+            "wire_execution_terminal_store accepts kv_store, document_store, or checkpoint_store, not multiple",
         )
     if kv_store is not None:
         return KvExecutionTerminalStore(kv_store)

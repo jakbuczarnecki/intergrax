@@ -29,6 +29,9 @@ from intergrax.integrations.contracts.document_store import (
     DocumentQueryCursorCodec,
     DocumentRecord,
 )
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
 from intergrax.integrations.contracts.document_store_query_cursor_provider import (
     DocumentStoreQueryCursorProvider,
 )
@@ -64,9 +67,7 @@ def _document_to_row(document: DocumentRecord) -> _PartitionRow:
 def _row_batch_to_document_batch(
     batch: _PartitionAtomicRowBatch,
 ) -> PartitionAtomicBatch:
-    on_created_ops: list[
-        PartitionPutIfAbsentOnCreated | PartitionReplaceIfMatchOnCreated
-    ] = []
+    on_created_ops: list[PartitionPutIfAbsentOnCreated | PartitionReplaceIfMatchOnCreated] = []
     for op in batch.on_created_ops:
         if isinstance(op, _PartitionPutIfAbsentOnCreated):
             on_created_ops.append(
@@ -110,9 +111,7 @@ class _DocumentStorePartitionAtomicRowStore:
     def put_if_absent(self, row: _PartitionRow) -> bool:
         return self._document_store.put_if_absent(_row_to_document(row))
 
-    def replace_if_match(
-        self, expected: _PartitionRow, replacement: _PartitionRow
-    ) -> bool:
+    def replace_if_match(self, expected: _PartitionRow, replacement: _PartitionRow) -> bool:
         return self._document_store.replace_if_match(
             expected=_row_to_document(expected),
             replacement=_row_to_document(replacement),
@@ -144,10 +143,8 @@ class _DocumentStorePartitionAtomicRowStore:
         self,
         batch: _PartitionAtomicRowBatch,
     ) -> _PartitionAtomicRowBatchResult:
-        result: PartitionAtomicBatchResult = (
-            self._document_store.execute_partition_atomic_batch(
-                _row_batch_to_document_batch(batch),
-            )
+        result: PartitionAtomicBatchResult = self._document_store.execute_partition_atomic_batch(
+            _row_batch_to_document_batch(batch),
         )
         return _PartitionAtomicRowBatchResult(primary_created=result.primary_created)
 
@@ -170,14 +167,13 @@ class DocumentStoreExecutionLineagePersistence(ExecutionLineagePersistence):
                 "execution lineage persistence requires ConditionalDocumentStore",
             )
         cursor_codec = document_query_cursor_codec
-        if cursor_codec is None and isinstance(
-            document_store, DocumentStoreQueryCursorProvider
-        ):
+        if cursor_codec is None and isinstance(document_store, DocumentStoreQueryCursorProvider):
             cursor_codec = document_store.query_cursor_codec
         if cursor_codec is None:
             raise ExecutionLineageConfigurationError(
                 "execution lineage persistence requires document query cursor codec",
             )
+        self._document_store = document_store
         self._logic = _ExecutionLineageStoreLogic(
             _DocumentStorePartitionAtomicRowStore(
                 document_store,
@@ -187,7 +183,7 @@ class DocumentStoreExecutionLineagePersistence(ExecutionLineagePersistence):
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def open_attempt(
         self,
@@ -213,9 +209,7 @@ class DocumentStoreExecutionLineagePersistence(ExecutionLineagePersistence):
         root_execution_id: ExecutionId,
         predecessor_root_execution_id: ExecutionId | None = None,
     ) -> ExecutionLineageSegmentRecord:
-        return self._logic.open_segment(
-            scope, root_execution_id, predecessor_root_execution_id
-        )
+        return self._logic.open_segment(scope, root_execution_id, predecessor_root_execution_id)
 
     def admit_root(
         self,
@@ -292,9 +286,7 @@ class DocumentStoreExecutionLineagePersistence(ExecutionLineagePersistence):
     ) -> ExecutionLineageAttemptState | None:
         return self._logic.read_attempt_lineage_state(scope)
 
-    def read_seal(
-        self, scope: ExecutionLineageAttemptScope
-    ) -> ExecutionLineageSealRecord | None:
+    def read_seal(self, scope: ExecutionLineageAttemptScope) -> ExecutionLineageSealRecord | None:
         return self._logic.read_seal(scope)
 
     def read_discovery_run_state(
