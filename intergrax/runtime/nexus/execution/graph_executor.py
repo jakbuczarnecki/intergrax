@@ -306,7 +306,7 @@ class GraphExecutor:
         Covers everything the executor executes with: router, retry engine, handoff, agent engine, the UAEP executor
         the engine uses, and the context manager.
         """
-        from intergrax.runtime.nexus.posture_contract import posture_gaps
+        from intergrax.runtime.nexus.posture_contract import posture_gaps, uaep_executor_of
 
         return posture_gaps(
             self._router,
@@ -314,7 +314,7 @@ class GraphExecutor:
                 "retry engine": self._retry_engine,
                 "handoff coordinator": self._handoff,
                 "agent engine": self._engine,
-                "UAEP executor": getattr(self._engine, "uaep_executor", None),
+                "UAEP executor": uaep_executor_of(self._engine),
                 "context manager": self._context_manager,
             },
         )

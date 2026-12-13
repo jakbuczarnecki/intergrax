@@ -1,5 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
+from typing import Protocol, runtime_checkable
+
 import pytest
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
@@ -19,15 +21,20 @@ from poc_template_application.host.settings import PocTemplateApplicationSetting
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 
+@runtime_checkable
+class _IncludedRoute(Protocol):
+    include_context: object
+    original_router: object
+
+
 def _mounted_paths(routes, prefix: str = "") -> set[str]:  # type: ignore[no-untyped-def]
     """Collect route paths; FastAPI includes routers lazily (``_IncludedRouter`` has no ``path``)."""
     paths: set[str] = set()
     for route in routes:
-        include_context = getattr(route, "include_context", None)
-        if include_context is not None:
+        if isinstance(route, _IncludedRoute) and route.include_context is not None:
             paths |= _mounted_paths(
-                route.original_router.routes,
-                prefix + (include_context.prefix or ""),
+                route.original_router.routes,  # type: ignore[attr-defined]
+                prefix + (route.include_context.prefix or ""),  # type: ignore[attr-defined]
             )
         else:
             paths.add(prefix + route.path)

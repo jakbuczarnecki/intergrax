@@ -5,14 +5,18 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from intergrax.contracts.execution_deadline.clock import MonotonicClockPort, UtcClockPort
 from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
 from intergrax.contracts.execution_deadline.snapshot import ExecutionDeadlineAuthoritySnapshot
 
-if TYPE_CHECKING:
-    from intergrax.runtime.nexus.budget.budget_models import RunBudget
+
+class WallTimeBudget(Protocol):
+    """Structural view of a requested budget: only its wall-time limit is read here."""
+
+    @property
+    def max_wall_time_seconds(self) -> float | None: ...
 
 
 def project_execution_deadline(
@@ -96,7 +100,7 @@ def narrow_child_deadline_at_utc(
 def narrow_child_deadline_for_budget(
     parent_deadline_at_utc: datetime | None,
     *,
-    requested_budget: RunBudget | None,
+    requested_budget: WallTimeBudget | None,
     utc_clock: UtcClockPort,
 ) -> datetime | None:
     """Narrow the parent deadline by the child's requested wall-time budget (field read stays here)."""
