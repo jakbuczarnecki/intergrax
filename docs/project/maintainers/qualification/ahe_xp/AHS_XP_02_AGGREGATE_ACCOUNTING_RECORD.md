@@ -77,7 +77,9 @@ Until that acceptance is recorded, AHS-XP-02 is delivered but not owner-accepted
 
 ## 8. Owner acceptance
 
-- The Operator, as Execution and Governance owner, gave conditional acceptance on 2026-12-13, subject to independent verification. The acceptance is bound to the merge commit of PR #1886 after the re-check; it does not cover any other commit.
+- The Operator, as Execution and Governance owner, gave conditional acceptance on 2026-12-13, subject to independent verification. The acceptance is bound to the merge commit of PR #1886, `54a7372b6e92619a2c87f5b24c3292f8b033434a`; it does not cover any other commit.
+- Basis: the Operator's AHS-XP-02 decision (the architectural direction is accepted) and the independent re-review of PR #1886 (PASS_WITH_FINDINGS; the Low findings were closed in `ae000bee0`).
+- No qualification PASS is claimed by this record. The run on vendor routes is deferred to W7-02.
 
 ## 9. Re-derivation evidence (zero-cost LAB search)
 
