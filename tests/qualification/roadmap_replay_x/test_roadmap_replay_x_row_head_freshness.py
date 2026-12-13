@@ -31,11 +31,20 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/execution/lab_reference_agent_runtime.py",
         "stale_row_head:intergrax/runtime/task/root_execution_port.py",
         "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        # AFS-W2-03-P15 (pending AFS-W2-08-P53 row): checkpoint stores declare survives_process_restart.
+        "stale_row_head:intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+        "stale_row_head:intergrax/runtime/long_running/store.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
         "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
+        # AFS-W2-03-P15 (pending AFS-W2-08-P53 rows): injected-backend store durability derivation.
+        "intergrax/applications/_shared/integrations/persistence.py",
+        "intergrax/runtime/execution/attempt_lifecycle/persistence.py",
+        "intergrax/runtime/execution/delegated_execution/correlation_persistence.py",
+        "intergrax/runtime/execution/execution_terminal/persistence.py",
+        "intergrax/runtime/execution/lineage/document_store_persistence.py",
     }
 )
 
