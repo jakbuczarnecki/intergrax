@@ -757,10 +757,16 @@ def build_harness_host_runtime(
             orchestration_host=orchestration_host,
             materialized_dependencies=host_diagnostic_dependencies,
         )
-        audit_evidence_persistence = strict_governance_evidence_persistence or (
-            observability.runtime_event_store
-            if isinstance(observability.runtime_event_store, EvidencePersistencePort)
-            else None
+        # The audit trail reads and writes the evidence plane itself: it needs the EvidencePersistencePort,
+        # not the GR-8 governance projection that the strict composition wraps around it.
+        audit_evidence_persistence = (
+            strict_governance_evidence_persistence.evidence_persistence
+            if isinstance(strict_governance_evidence_persistence, RuntimeEventGovernanceEvidencePersistence)
+            else (
+                observability.runtime_event_store
+                if isinstance(observability.runtime_event_store, EvidencePersistencePort)
+                else None
+            )
         )
         assert_product_host_security_configuration(
             effective_environment,
@@ -772,24 +778,9 @@ def build_harness_host_runtime(
             resolve_security_audit_trail_wiring,
         )
 
-        # The trail reads its stream back (list_positioned_for_run): it needs the evidence port itself, not
-        # the Governance projection (RuntimeEventGovernanceEvidencePersistence) that wraps it.
-        audit_trail_evidence_port = (
-            audit_evidence_persistence.evidence_persistence
-            if isinstance(audit_evidence_persistence, RuntimeEventGovernanceEvidencePersistence)
-            else (
-                audit_evidence_persistence
-                if isinstance(audit_evidence_persistence, EvidencePersistencePort)
-                else (
-                    observability.runtime_event_store
-                    if isinstance(observability.runtime_event_store, EvidencePersistencePort)
-                    else None
-                )
-            )
-        )
         security_audit_trail_wiring = resolve_security_audit_trail_wiring(
             effective_environment,
-            evidence_persistence=audit_trail_evidence_port,
+            evidence_persistence=audit_evidence_persistence,
             tenant_id=resolved_tenant_id or None,
         )
         control_plane_governance = build_harness_control_plane_governance(
