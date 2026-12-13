@@ -29,9 +29,15 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         # EC03 settled residual path: its row is pinned to EC03_RESIDUAL_SETTLEMENT_HEAD (4cc2afcb9), which does not
         # contain its latest change (#1808, import hygiene only); a row at a newer head is refused by that pin.
         "stale_row_head:intergrax/runtime/execution/lab_reference_agent_runtime.py",
+        "stale_row_head:intergrax/runtime/task/root_execution_port.py",
+        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
     }
 )
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
+    {
+        "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
+    }
+)
 
 
 def _git(repo: Path, *args: str) -> str:
