@@ -605,6 +605,11 @@ def test_shutdown_after_grant_before_claim_maps_to_closed_and_releases_once() ->
         thread = threading.Thread(target=_acquire)
         thread.start()
         assert admission.acquire_entered.wait(timeout=5)
+        # The caller must already wait on the future, so the gate first catches it after result().
+        deadline = time.monotonic() + 5
+        while not boundary._pending_acquire_futures and time.monotonic() < deadline:
+            time.sleep(0.005)
+        assert boundary._pending_acquire_futures
         gated.arm()
         admission.unblock_admission_acquire()
         assert admission.permit_created.wait(timeout=5)
