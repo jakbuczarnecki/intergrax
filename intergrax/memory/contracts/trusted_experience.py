@@ -112,6 +112,7 @@ class ExperienceReference:
     observed_at: datetime
     evaluation_refs: tuple[str, ...]
     provenance_ref: str
+    applicable_conditions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

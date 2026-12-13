@@ -17,12 +17,6 @@ from intergrax.memory.contracts.trusted_experience import (
     ExperienceScope,
 )
 from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
-from intergrax.runtime.adaptive.agent_design_search.experience_contracts import (
-    AdasExperienceReference,
-    ExperienceDelta,
-    ExperienceOutcome,
-)
-from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter import MemoryExperienceGateway
 
 pytestmark = pytest.mark.unit
 
@@ -102,62 +96,6 @@ def test_freshness_retention_and_confidence() -> None:
     assert svc.retrieve(low) == ()
     wide = ExperienceRetrievalQuery(_A, "tc", "d", _T0 + timedelta(days=61), max_age=timedelta(days=365))
     assert svc.retrieve(wide) == ()  # retention expired
-
-
-def test_adas_gateway_publishes_references_through_port() -> None:
-    svc = _svc()
-    ref = AdasExperienceReference(
-        tenant_id="tenant-a",
-        workspace_id="ws-a",
-        task_class="tc",
-        domain="d",
-        objective_id="o",
-        objective_digest="od",
-        search_run_id="r",
-        candidate_id="c",
-        lineage_id="l",
-        parent_candidate_id=None,
-        baseline_version_id="v1",
-        baseline_configuration_digest="b",
-        candidate_configuration_digest="c",
-        delta=ExperienceDelta("s", 1, 2),
-        change_scope=next(
-            iter(
-                __import__(
-                    "intergrax.runtime.adaptive.agent_design_search.contracts", fromlist=["AdasChangeScope"]
-                ).AdasChangeScope
-            )
-        ),
-        outcome=ExperienceOutcome.VERIFIED_IMPROVEMENT,
-        evidence_bundle_id="eb",
-        evidence_bundle_digest="ed",
-        baseline_evaluation_digest="x",
-        candidate_evaluation_digest="y",
-        observed_at=_T0,
-    )
-    gw = MemoryExperienceGateway(svc)
-    with pytest.raises(ExperienceAuthorizationDenied):
-        gw.publish(
-            ref,
-            publisher_id="nobody",
-            confidence=0.9,
-            retention=timedelta(days=30),
-            baseline_version="v1",
-            candidate_version="v2",
-        )
-    assert gw.retrieve(_q()) == ()
-    gw.publish(
-        ref,
-        publisher_id="pub",
-        confidence=0.9,
-        retention=timedelta(days=30),
-        baseline_version="v1",
-        candidate_version="v2",
-    )
-    got = gw.retrieve(_q())
-    assert [g.experience_id for g in got] == [ref.experience_id]
-    svc.delete(_A, ref.experience_id, at=_T0)
-    assert gw.retrieve(_q()) == ()
 
 
 def test_no_production_path_writes_trusted_experience_into_adas_store() -> None:

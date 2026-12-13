@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import threading
+from collections.abc import Iterable
 from dataclasses import replace
 from datetime import datetime
 
@@ -29,6 +30,60 @@ from intergrax.memory.contracts.trusted_experience import (
 _Key = tuple[str, str, str]
 
 
+def select_references(
+    records: Iterable[TrustedExperienceRecord], query: ExperienceRetrievalQuery
+) -> tuple[ExperienceReference, ...]:
+    """Scope, trust, freshness, retention and confidence selection shared by every Memory backing."""
+    found: list[ExperienceReference] = []
+    for rec in records:
+        req = rec.request
+        if req.scope != query.scope or rec.status is not ExperienceRecordStatus.TRUSTED:
+            continue
+        if (req.task_class, req.domain) != (query.task_class, query.domain):
+            continue
+        age = query.reference_time - req.observed_at
+        if age.total_seconds() < 0 or age > query.max_age or query.reference_time >= rec.expires_at:
+            continue
+        if req.confidence < query.min_confidence:
+            continue
+        found.append(
+            ExperienceReference(
+                experience_id=req.experience_id,
+                scope=req.scope,
+                outcome=req.outcome,
+                confidence=req.confidence,
+                observed_at=req.observed_at,
+                evaluation_refs=req.evaluation_refs,
+                provenance_ref=req.provenance_ref,
+                applicable_conditions=req.applicable_conditions,
+            )
+        )
+    found.sort(key=lambda r: (-r.confidence, -r.observed_at.timestamp(), r.experience_id))
+    return tuple(found[: max(query.limit, 0)])
+
+
+def validate_publication(request: ExperiencePublicationRequest) -> None:
+    if request.retention.total_seconds() <= 0:
+        raise ExperienceMemoryError("retention must be positive")
+    if not 0.0 <= request.confidence <= 1.0:
+        raise ExperienceMemoryError("confidence must be within 0..1")
+    if not request.evaluation_refs or not request.provenance_ref.strip():
+        raise ExperienceMemoryError("evaluation references and provenance are required")
+
+
+def authorization_for(request: ExperiencePublicationRequest) -> PublicationAuthorization:
+    digest = hashlib.sha256(
+        f"{request.scope.tenant_id}|{request.scope.workspace_id}|{request.publisher_id}|{request.experience_id}".encode()
+    ).hexdigest()[:24]
+    return PublicationAuthorization(
+        authorization_id=f"pub-{digest}",
+        scope=request.scope,
+        publisher_id=request.publisher_id,
+        experience_id=request.experience_id,
+        granted_at=request.observed_at,
+    )
+
+
 class InMemoryTrustedExperienceService:
     def __init__(self, *, authorized_publishers: dict[ExperienceScope, frozenset[str]] | None = None) -> None:
         self._grants = dict(authorized_publishers or {})
@@ -43,22 +98,8 @@ class InMemoryTrustedExperienceService:
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
         if request.publisher_id not in self._grants.get(request.scope, frozenset()):
             raise ExperienceAuthorizationDenied("publisher is not authorized for this tenant and workspace")
-        if request.retention.total_seconds() <= 0:
-            raise ExperienceMemoryError("retention must be positive")
-        if not 0.0 <= request.confidence <= 1.0:
-            raise ExperienceMemoryError("confidence must be within 0..1")
-        if not request.evaluation_refs or not request.provenance_ref.strip():
-            raise ExperienceMemoryError("evaluation references and provenance are required")
-        digest = hashlib.sha256(
-            f"{request.scope.tenant_id}|{request.scope.workspace_id}|{request.publisher_id}|{request.experience_id}".encode()
-        ).hexdigest()[:24]
-        auth = PublicationAuthorization(
-            authorization_id=f"pub-{digest}",
-            scope=request.scope,
-            publisher_id=request.publisher_id,
-            experience_id=request.experience_id,
-            granted_at=request.observed_at,
-        )
+        validate_publication(request)
+        auth = authorization_for(request)
         with self._lock:
             self._records[self._key(request.scope, request.experience_id)] = TrustedExperienceRecord(
                 request=request,
@@ -70,33 +111,9 @@ class InMemoryTrustedExperienceService:
         return auth
 
     def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]:
-        found: list[ExperienceReference] = []
         with self._lock:
             records = list(self._records.values())
-        for rec in records:
-            req = rec.request
-            if req.scope != query.scope or rec.status is not ExperienceRecordStatus.TRUSTED:
-                continue
-            if (req.task_class, req.domain) != (query.task_class, query.domain):
-                continue
-            age = query.reference_time - req.observed_at
-            if age.total_seconds() < 0 or age > query.max_age or query.reference_time >= rec.expires_at:
-                continue
-            if req.confidence < query.min_confidence:
-                continue
-            found.append(
-                ExperienceReference(
-                    experience_id=req.experience_id,
-                    scope=req.scope,
-                    outcome=req.outcome,
-                    confidence=req.confidence,
-                    observed_at=req.observed_at,
-                    evaluation_refs=req.evaluation_refs,
-                    provenance_ref=req.provenance_ref,
-                )
-            )
-        found.sort(key=lambda r: (-r.confidence, -r.observed_at.timestamp(), r.experience_id))
-        return tuple(found[: max(query.limit, 0)])
+        return select_references(records, query)
 
     def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
         with self._lock:
