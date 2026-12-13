@@ -14,11 +14,14 @@ from intergrax.contracts.attempt_lifecycle import (
     AttemptTransitionReason,
 )
 from intergrax.contracts.execution_identity import RunId, validate_attempt_id, validate_run_id
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.contracts.kv_store import DistributedKVStore, kv_store_survives_process_restart
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
     DocumentRecord,
     DocumentStore,
+)
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
 )
 
 _KV_KEY_PREFIX = "attempt_lifecycle"
@@ -43,13 +46,9 @@ def encode_attempt_lifecycle_state(state: AttemptLifecycleState) -> bytes:
         "schema_version": _SCHEMA_VERSION,
         "run_id": str(state.run_id),
         "active_attempt_id": str(state.active_attempt_id),
-        "previous_attempt_id": (
-            str(state.previous_attempt_id) if state.previous_attempt_id is not None else None
-        ),
+        "previous_attempt_id": (str(state.previous_attempt_id) if state.previous_attempt_id is not None else None),
         "generation": state.generation,
-        "transition_reason": (
-            state.transition_reason.value if state.transition_reason is not None else None
-        ),
+        "transition_reason": (state.transition_reason.value if state.transition_reason is not None else None),
     }
     return json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
 
@@ -135,7 +134,7 @@ class KvAttemptLifecycleStore(AttemptLifecycleStore):
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return kv_store_survives_process_restart(self._kv_store)
 
     def load_raw(self, *, tenant_id: str, run_id: RunId) -> bytes | None:
         return self._kv_store.get(tenant_id=tenant_id, key=_kv_storage_key(run_id))
@@ -168,7 +167,7 @@ class DocumentStoreAttemptLifecycleStore(AttemptLifecycleStore):
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def load_raw(self, *, tenant_id: str, run_id: RunId) -> bytes | None:
         record = self._document_store.get(_document_partition(tenant_id), _document_row_key(run_id))

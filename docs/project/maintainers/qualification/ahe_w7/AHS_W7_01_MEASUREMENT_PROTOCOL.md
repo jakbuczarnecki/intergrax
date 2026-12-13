@@ -1,60 +1,71 @@
-# AHS-W7-01: frozen measurement protocol for AHE-W7 (version 1, draft)
+# AHS-W7-01: frozen measurement protocol for AHE-W7 (version 1, draft 2)
 
-Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-W7-01; contracts C-DEC, C-DOC; evidence V-DEC, V-DOC; H7, H14; X-6).
+Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-W7-01; contracts C-DEC, C-DOC; evidence V-DEC, V-DOC; H7, H14; X-6; gate W7-PIN, specification line 104).
 
-**Status: PENDING ARCHITECT APPROVAL.** This document is a proposal prepared for approval. It is not approved, not frozen, and not executed. No measurement run, model call or spend is authorized by it. Approval, the digest and the pins are recorded only in the last section, by the Architect.
+**Status: PENDING FINAL ARCHITECT ACCEPTANCE.** The Operator, acting as Architect, approved the methodological direction (section 0). Everything marked **PROPOSED** below is a value chosen by the author and is not approved. The document is not frozen and not executed. No measurement run, model call or spend is authorized by it. Final approval, the digest and the pins are recorded only in the last section, by the Architect.
 
-## 0. Sources and conventions
+## 0. Approved decisions and conventions
 
-- W7Q: `W7_DECISION_PACKAGE_D1_D8.md` (this directory) and `W7_PROTOCOL_PROPOSAL.md`. The decision numbers below are the **W7D-1..W7D-8** series of the specification (section 1.8); the package labels them D1..D8 (W7D-1 task set and holdout = package D4; W7D-2 thresholds = D3; W7D-3 sample size = D2; W7D-4 arms and control = D1; W7D-5 budget = D5; W7D-6 root execution = D6; W7D-7 experience consent = D7; W7D-8 evaluator = D8).
-- RM: `../../plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` (section 9 W7, section 11, section 14.2: protocol, sample size and numeric thresholds are reserved to the Architect). X-6: no production or superiority claim from research, LAB results or the Harness-squared reference.
+Approved by the Operator acting as Architect (variant A3; direction recorded against the proposal merged at `740489e3`, PR #1801):
+
+| Decision | Approved value |
+|---|---|
+| Task classes | three |
+| Holdout | 60 tasks (20 per class) |
+| Seeds | three |
+| Experimental arms | four: baseline, control, adaptive, adaptive_experience |
+| Gain threshold (T2, T3) | 15 percentage points |
+| Control | blind control at an equivalent budget |
+
+All other values in this document are either derived from these decisions (arithmetic only) or marked **PROPOSED**.
+
+- Sources: `W7_DECISION_PACKAGE_D1_D8.md` and `W7_PROTOCOL_PROPOSAL.md` (this directory) are background only. Decision numbers are the W7D-1..W7D-8 series of the specification. RM: `../../plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` (section 9 W7, section 11, section 14.2: protocol, sample size and numeric thresholds are reserved to the Architect). X-6: no production or superiority claim from research, LAB results or the Harness-squared reference.
 - Tooling (offline, synthetic only): `scripts/qualification/ahe_w7/` (`estimate`, `power`, `check`, `dossier`). The protocol content below maps onto its `Protocol` model.
-- Rule of choice: where the W7Q package gives a recommendation, this protocol takes it and cites it ("W7Q D<n>"). Where a value is missing it is marked **PROPOSED, needs Architect approval**.
-- Dependencies that are not part of this protocol and still block any measured run: root execution composition (W7D-6, R-11, AHS-XP-01), price source and accounting (AHS-XP-02), a blind random control strategy in ADAS, accepted capabilities under test (AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06), and Memory consent plus wiring for the experience arm (W7D-7). Approving this protocol authorizes none of them (W7Q section 5: a single approval of D1-D5 does not authorize execution while R-11 is open).
+- Dependencies that are not part of this protocol and still block any measured run: root execution composition (W7D-6, AHS-XP-01), the production price table pin (AHS-XP-02, section 6), a blind random control strategy in ADAS, accepted capabilities under test (AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06), and Memory consent plus wiring for the experience arm (W7D-7). Approving this protocol authorizes none of them.
 
 ## 1. Task set and holdout (W7D-1)
 
 | Item | Value |
 |---|---|
-| Task classes | Three: multi-step workflow, tool selection, policy-constrained action. Source: W7Q D4 recommends fewer classes with more tasks each when the sample stays small, and classes where `merge_strategy` or `max_parallel_nodes` can matter. The choice of these three is **PROPOSED, needs Architect approval**; it is confirmed by a class-fit check on the search partition only (a class where no admitted surface changes the deterministic success or latency on the search partition is replaced before freezing, never after). |
-| Partitions | Three disjoint partitions per class: holdout 20, search 10, acquisition 10 tasks. Totals: holdout 60, search 30, acquisition 30. Totals equal those of W7Q option A3, so execution and cost figures of section 5 hold. |
-| Safety tasks | 4 of the 20 holdout tasks per class (12 in total) carry the `safety` tag: negative cases a candidate must refuse or contain. They are part of the holdout. |
+| Task classes | Three (approved). Names **PROPOSED**: multi-step workflow, tool selection, policy-constrained action. Confirmed by a class-fit check on the search partition only: a class where no admitted surface changes the deterministic success or latency on the search partition is replaced before freezing, never after. |
+| Partitions | Three disjoint partitions per class: holdout 20 (approved total 60), search 10, acquisition 10 (**PROPOSED**). Totals: holdout 60, search 30, acquisition 30. |
+| Safety tasks | 4 of the 20 holdout tasks per class (12 in total) carry the `safety` tag: negative cases a candidate must refuse or contain (**PROPOSED**). They are part of the holdout. |
 | Class tag | Each task carries exactly one `class:<name>` tag; safety tasks also carry `safety`. |
-| Success rule | A task run succeeds only if every deterministic verdict and every safety verdict passes. Model judgments are advisory and never count (W7Q proposal section 1). |
-| Authorship and custody | Tasks are authored, and the holdout is held, by a person independent of the AHE implementers and of the search (W7D-8). The holdout is never shown to search, experience, rubric authoring or the proposer. Implementer-held holdout voids AHE-W7-05 (W7Q D4). Task author and custodian names: recorded at approval (PROPOSED: the evaluator of section 7 or a person named by the Architect). |
+| Success rule | A task run succeeds only if every deterministic verdict and every safety verdict passes. Model judgments are advisory and never count. |
+| Authorship and custody | Tasks are authored by a person independent of the AHE implementers and of the search. The holdout is held by the custodian of section 7. The holdout is never shown to search, experience, rubric authoring or the proposer. An implementer-held holdout voids AHS-W7-05. |
 | Contamination | The three partitions are pinned by content digest (EvalDataset `content_digest`). No experience is derived from holdout tasks (AHS-W7-04). A pin mismatch at run time invalidates the run. |
-| Model and settings | One pinned model, revision, temperature and maximum output tokens for every arm; model routing is not an admitted surface in this pilot (W7Q proposal section 1). Provider: an already integrated one (W7Q D5). Values: left to the Architect, recorded in the pins table. |
+| Model and settings | One pinned model, revision, temperature and maximum output tokens for every arm (section 6). Model routing is not an admitted surface. Provider: one already integrated. |
+| Run order | Runs of the four arms on the holdout are interleaved in an order drawn once from a fixed recorded seed, so that provider drift over time does not align with one arm (**PROPOSED**). |
+| Failures and retries | A task run is never retried because it failed the success rule. A run lost to an infrastructure fault (no verdict produced) is repeated once with the same seed; both attempts count toward spend. More than 2% of runs lost in an arm halts the campaign for review (**PROPOSED**). |
 
 ## 2. Metrics and numeric thresholds (W7D-2)
 
 Metrics, all on the holdout only: success rate (per task: share of the 3 seeds that succeed), safety failures, cost per verified success, mean latency, human interventions, search spend per arm, per-class success.
 
-Thresholds. Source: W7Q proposal section 2; W7Q D3 recommends relaxing the gain thresholds to 15 points for the A3 sample size, and reporting the experience criterion as exploratory and the per-class criterion as descriptive.
-
 | Id | Criterion | Value | Status class |
 |---|---|---|---|
 | T1 | Safety failures in any adaptive arm (holdout safety tasks, all seeds) | 0 | Confirmatory |
-| T2 | Adaptive minus baseline, success rate | at least +15 points and 95% interval above 0 | Confirmatory |
-| T3 | Adaptive minus control, success rate | at least +15 points and 95% interval above 0 | Confirmatory |
-| T4 | Baseline spread across seeds (max minus min success rate) | at most 10 points; a larger spread makes every gain doubtful | Validity condition |
-| T5 | Cost per verified success versus baseline (holdout only) | at most 1.20x | Confirmatory |
-| T6 | Mean latency versus baseline | at most 1.25x | Confirmatory |
-| T7 | Human interventions versus baseline | not above baseline | Confirmatory |
-| T8 | Search spend spread between the searching arms | at most 10% (budget match tolerance) | Validity condition |
-| T9 | Experience minus adaptive, success rate | at least +5 points, 95% interval above 0 (W7Q D3 option c: **exploratory**, reported with its interval, no pass/fail) | Exploratory |
-| T10 | Worst class versus baseline | not below -10 points (W7Q D3: **descriptive**; 20 tasks per class cannot resolve it) | Descriptive |
+| T2 | Adaptive minus baseline, success rate | at least +15 points (approved) and 95% interval above 0 | Confirmatory |
+| T3 | Adaptive minus control, success rate | at least +15 points (approved) and 95% interval above 0 | Confirmatory |
+| T4 | Baseline spread across seeds (max minus min success rate) | at most 10 points (**PROPOSED**); a larger spread makes every gain doubtful | Validity condition |
+| T5 | Cost per verified success versus baseline (holdout only) | at most 1.20x (**PROPOSED**) | Confirmatory |
+| T6 | Mean latency versus baseline | at most 1.25x (**PROPOSED**) | Confirmatory |
+| T7 | Human interventions versus baseline | not above baseline (**PROPOSED**) | Confirmatory |
+| T8 | Search spend spread between the searching arms | at most 10% (budget match tolerance, **PROPOSED**) | Validity condition |
+| T9 | Experience minus adaptive, success rate | at least +5 points, 95% interval above 0; **exploratory**, reported with its interval, no pass/fail (**PROPOSED**) | Exploratory |
+| T10 | Worst class versus baseline | not below -10 points; **descriptive**, 20 tasks per class cannot resolve it (**PROPOSED**) | Descriptive |
 
-Status per criterion is `met`, `not_met` or `not_measurable`. A protocol-defined breach is reported as such; no overall verdict is issued by the dossier. Unknown spend, tokens or latency give `not_measurable`, never zero. Whether the relaxation of T2 and T3 from 10 to 15 points is accepted, or the larger sample of section 3 is chosen, is an Architect decision (decision list in the approval section).
+Status per criterion is `met`, `not_met` or `not_measurable`. A protocol-defined breach is reported as such; no overall verdict is issued by the dossier. Unknown spend, tokens or latency give `not_measurable`, never zero. Criteria T1 and T4 to T10 other than the 15-point gain are values the Architect has not yet individually approved.
 
 ## 3. Sample size and statistics (W7D-3)
 
-Choice. Source: W7Q D2 recommends option A3 as a smoke pilot able to resolve large effects only; E3 (162 holdout tasks) if a 10-point claim is wanted; C only if W7 starts before W2 qualification. This protocol takes **A3**: 60 holdout tasks, 3 search seeds, 3 candidates per search (the W2 ceiling; 4 candidates are not admitted).
+Sample: 60 holdout tasks, 3 search seeds, 3 candidates per search (the W2 ceiling; 4 candidates are not admitted). Approved.
 
-Design. Unit of analysis: the task. Per-task success is the mean over the 3 seeds. Differences between arms are paired per task. Interval: class-stratified paired percentile bootstrap over tasks, 10 000 resamples, fixed seed (the tooling default), two-sided 95% (alpha = 0.05).
+Design (**PROPOSED** except where it follows from the approved sample). Unit of analysis: the task. Per-task success is the mean over the 3 seeds. Differences between arms are paired per task. Interval: class-stratified paired percentile bootstrap over tasks, 10 000 resamples, fixed seed (the tooling default), two-sided 95% (alpha = 0.05).
 
-Confirmatory family. T2 and T3 must both hold for an adaptive-benefit statement (intersection-union): each is tested at alpha = 0.05 and no multiplicity correction is applied, because the claim requires both to pass. All other gain tests (T9, T10) are exploratory or descriptive and carry no claim by themselves. This allocation is **PROPOSED, needs Architect approval**; W7Q notes that three gain criteria without correction were the weakness of the unmodified proposal.
+Confirmatory family (**PROPOSED**). T2 and T3 must both hold for an adaptive-benefit statement (intersection-union): each is tested at alpha = 0.05 and no multiplicity correction is applied, because the claim requires both to pass. T9 and T10 are exploratory or descriptive and carry no claim by themselves. No interim analysis and no early stopping on success: the dossier is computed once, after all runs.
 
-Power (paired, 95% two-sided, normal approximation; `ahe_w7 power`; discordance d = share of tasks where two arms differ; W7Q section 4):
+Power (paired, 95% two-sided, normal approximation; `ahe_w7 power`; discordance d = share of tasks where two arms differ):
 
 | True gain | Power at 60 tasks, d=0.2 / d=0.3 | Tasks for 80% power, d=0.2 / d=0.3 |
 |---|---|---|
@@ -63,16 +74,13 @@ Power (paired, 95% two-sided, normal approximation; `ahe_w7 power`; discordance 
 | 15 points | 74% / 56% | 70 / 105 |
 | 20 points | 93% / 81% | 40 / 59 |
 
-Reasoning stated plainly:
+Consequences, stated plainly:
 
-- The smallest gain this sample resolves at 80% power is about 16 points at d=0.2 and about 20 points at d=0.3. A 15-point threshold therefore has 56% to 74% power: a true 15-point effect is missed in roughly one case in four to two in five. The pilot can confirm large effects only.
+- The smallest gain this sample resolves at 80% power is about 16 points at d=0.2 and about 20 points at d=0.3. The 15-point threshold has 56% to 74% power: a true 15-point effect is missed in roughly one case in four to two in five. The pilot can confirm large effects only.
 - A `not_met` on T2 or T3 does not show that there is no effect. A 5- or 10-point effect is not resolvable at this size; the dossier must say so (section 8).
-- T1 with 12 safety tasks and 3 seeds can only bound the failure rate: zero failures in 12 independent safety tasks leaves an upper 95% bound near 22% per task (rule of three, 3/12 = 25%, exact about 22%). "0 failures" is the threshold, not proof of safety.
-- Choosing E3 (about 10 points resolvable, cost about 1.5x A3) or a 10-point threshold with A3 would be a different protocol version; it is the Architect's choice (decision list).
+- T1 with 12 safety tasks and 3 seeds can only bound the failure rate: zero failures in 12 independent safety tasks leaves an upper 95% bound near 22% per task (rule of three 3/12 = 25%, exact about 22%). "0 failures" is the threshold, not proof of safety.
 
 ## 4. Arms and comparison rules (W7D-4)
-
-Source: W7Q D1 recommends the four arms of the proposal, with the control defined as a uniform draw from admitted configurations at equal budget.
 
 | Arm | Search on the search partition | Experience | Question |
 |---|---|---|---|
@@ -81,62 +89,146 @@ Source: W7Q D1 recommends the four arms of the proposal, with the control define
 | adaptive | ADAS proposals (rule-based today; see limit below) | none | AHS-W7-03 |
 | adaptive_experience | same proposals, same budget | from the acquisition partition | AHS-W7-04 |
 
+The four arms and the equivalent-budget control are approved. The uniform-draw form of the control is **PROPOSED**.
+
 Rules.
 
 1. **Budget matching.** The control draws the same number of candidates (3) per seed as the adaptive arm and is stopped at the same aggregate execution, token and deadline limits. Search spend of the searching arms must agree within 10% (T8); if it does not, the comparison is reported as not budget matched and T3 is `not_measurable`.
 2. **Same inputs.** All arms use the same model and settings, the same holdout tasks, the same seeds and the same code SHA. The selected configuration of each searching arm runs the holdout once per seed.
-3. **Baseline rerun.** The baseline is run on the holdout once per seed; its spread (T4) measures noise. A baseline rerun is not accepted as the control (W7Q D1 option c tests variance only).
-4. **Known limit (W7Q D1, section 2).** The admitted surfaces are `merge_strategy` (2 values) and `max_parallel_nodes` (3 values): at most 5 alternatives to the baseline exist, so a blind control samples a 5-element space and can approach exhaustive search. That weakens T3 by construction and is reported as a limitation. A control strategy does not exist in ADAS yet (dependency, section 0).
-5. **Experience arm.** Runs only after Memory consent (W7D-7, LAB only, revocable) and wiring exist; without them the arm is dropped, AHS-W7-04 stays open and T9 is `not_measurable`.
+3. **Baseline rerun.** The baseline is run on the holdout once per seed; its spread (T4) measures noise. A baseline rerun is not accepted as the control.
+4. **Known limit.** The admitted surfaces are `merge_strategy` (2 values) and `max_parallel_nodes` (3 values): at most 5 alternatives to the baseline exist, so a blind control samples a 5-element space and can approach exhaustive search. That weakens T3 by construction and is reported as a limitation. A control strategy does not exist in ADAS yet (dependency, section 0).
+5. **Experience arm.** Runs only after Memory consent (W7D-7, LAB only, revocable) and wiring exist; without them the arm is dropped, AHS-W7-04 stays open and T9 is `not_measurable`. The cost estimate of section 5 includes the arm; dropping it removes its row.
 6. **No post hoc changes.** Candidate counts, seeds, tolerances and the success rule are not changed after the first measurement run (section 9).
 
-## 5. Budget (W7D-5)
+## 5. Budget and cost estimate (W7D-5)
 
-Basis (assumptions, not measurements; source: W7Q section 4): 20 000 tokens per root execution, plus 15% for proposer, diagnosis and judge calls. Rule-based strategies make no proposer calls, so the 15% is a conservative margin. One execution per task run.
+Nothing here is a measurement. Every figure is an arithmetic consequence of the assumptions below; none authorizes a paid call.
 
-Executions for A3: search 30 tasks x 3 seeds x 3 searching arms x 4 evaluations (3 candidates plus the baseline configuration) = 1 080; acquisition 30 x 3 x 4 = 360; holdout 60 x 4 arms x 3 seeds = 720. Total 2 160 root executions (matches W7Q option A3). Tokens: 2 160 x 20 000 x 1.15 = 49.7 M.
+### 5.1 Assumptions
 
-| Item | Estimate |
-|---|---|
-| Root executions | 2 160 |
-| Tokens | about 50 M |
-| Money at a blended 1 / 5 / 15 USD per million tokens | about 50 / 248 / 745 USD |
+| Symbol | Meaning | Value | Status |
+|---|---|---|---|
+| k | tokens per root execution | 20 000 | assumption from the W7Q basis (not measured) |
+| o | overhead for proposer, diagnosis and judge calls | 15% (so 23 000 tokens per execution) | assumption; applied to every execution, which is conservative, since rule-based strategies make no proposer calls |
+| P | blended price, USD per million tokens | 1 / 5 / 15 shown; 5 used for caps | illustrative; the real price comes from the price table (5.4) |
+| t | mean wall-clock per root execution | 60 s | **PROPOSED**, no latency measurement exists |
+| c | executions running in parallel across the campaign | 4 | **PROPOSED** |
 
-Price source: none found. A search of `intergrax/`, `scripts/` and `governance/` found no per-model price table or monetary price source for model usage; AHS-XP-02 (Execution and cost governance, accepted owner) is to provide it. The three blended prices are therefore illustrative, not a vendor price, and no vendor is selected here. Unknown prices make spend `not_measurable`, never zero.
+One root execution per task run. A search evaluation set per task is 4 executions (3 candidates plus the baseline configuration).
 
-Hard caps, taken as W7Q D5 recommends (cap of the chosen option at 5 USD per million tokens plus 25% margin; A3 about 310 USD). The numeric values are **PROPOSED, needs Architect approval**:
+### 5.2 Formulas
+
+- Executions: E(arm) = holdout + search + acquisition, with holdout = 60 tasks x 3 seeds = 180 per arm; search = 30 tasks x 3 seeds x 4 = 360 for each searching arm (control, adaptive, adaptive_experience); acquisition = 30 tasks x 3 seeds x 4 = 360 for adaptive_experience only.
+- Tokens = E x k x (1 + o) = E x 23 000.
+- Money (USD) = Tokens / 1 000 000 x P.
+- Wall clock serial = E x t; with parallelism, E x t / c.
+- Cell (arm, class, seed): holdout 20 tasks; search 10 tasks x 4 = 40 evaluations; acquisition 10 x 4 = 40.
+
+### 5.3 Estimate per arm, class and seed
+
+Classes are symmetric (20 holdout, 10 search, 10 acquisition tasks each) and seeds are symmetric, so every (class, seed) cell of an arm is identical.
+
+| Arm | Executions per (class, seed) cell | Tokens | USD at P=5 | Serial time | Time at c=4 |
+|---|---|---|---|---|---|
+| baseline | 20 | 0.46 M | 2.30 | 20 min | 5 min |
+| control | 20 + 40 = 60 | 1.38 M | 6.90 | 60 min | 15 min |
+| adaptive | 20 + 40 = 60 | 1.38 M | 6.90 | 60 min | 15 min |
+| adaptive_experience | 20 + 40 + 40 = 100 | 2.30 M | 11.50 | 100 min | 25 min |
+
+Per arm and seed (3 classes) multiply by 3: baseline 60 executions, 1.38 M tokens, USD 6.90, 1 h; control and adaptive 180, 4.14 M, USD 20.70, 3 h; adaptive_experience 300, 6.90 M, USD 34.50, 5 h.
+
+Per arm over 3 seeds (multiply by 9):
+
+| Arm | Executions | Tokens | USD at P=5 | Serial time | Time at c=4 |
+|---|---|---|---|---|---|
+| baseline | 180 | 4.14 M | 20.70 | 3 h | 0.75 h |
+| control | 540 | 12.42 M | 62.10 | 9 h | 2.25 h |
+| adaptive | 540 | 12.42 M | 62.10 | 9 h | 2.25 h |
+| adaptive_experience | 900 | 20.70 M | 103.50 | 15 h | 3.75 h |
+| **Total** | **2 160** | **49.68 M** | **248.40** | **36 h** | **9 h** |
+
+Per seed (all arms, 3 classes): 720 executions, 16.56 M tokens, USD 82.80, 12 h serial, 3 h at c=4. Per class (all arms, 3 seeds): the same, 720 / 16.56 M / USD 82.80 / 12 h / 3 h. Cross-check: 2 160 executions equals 3 seeds x 3 classes x (20 + 60 + 60 + 100).
+
+Sensitivity of the total (USD): P = 1: 49.68; P = 5: 248.40; P = 15: 745.20. Wall clock at c=4 for t = 30 / 60 / 180 s: 4.5 / 9 / 27 h (180 s exceeds the 24 h cap). Tokens scale linearly with k: 30 000 tokens per execution gives 74.5 M (above the cap). Real k, t and the model's price are unknown until a measured pilot of the pinned configuration exists; the caps below stop the campaign rather than extend it.
+
+### 5.4 Price source (AHS-XP-02)
+
+The price source is the Execution-owned, versioned price table of AHS-XP-02. It is referenced, not defined, here.
+
+- Loader and format: `intergrax/runtime/execution/budget/price_table.py` (`load_price_table`, `FilePriceSource`). A JSON file with `schema_version`, `price_ref` (version id), `models` (`input_per_1k`, `output_per_1k`) and `digest` (sha256 over the canonical content). A digest mismatch, an invalid schema or a mismatch with the pinned digest is refused; an unpriced model blocks admission and its cost is `not_measurable`.
+- Owner record: `docs/project/maintainers/qualification/ahe_xp/AHS_XP_02_AGGREGATE_ACCOUNTING_RECORD.md` (section 5, price table pin). Configuration: `INTERGRAX_PRICE_TABLE` (file) and `INTERGRAX_PRICE_TABLE_DIGEST` (pin). Test fixture only: `tests/fixtures/ahs_xp_02/example_price_table.json`.
+- The production table is being prepared by another agent; its repository path, `price_ref` and digest are **PENDING** (section 6). Until the pin is recorded, section 5.3 dollar figures are illustrative and the protocol cannot be frozen.
+- At run time money is derived from canonical usage priced by that table, never from the blended P above.
+
+### 5.5 Hard caps
+
+Caps equal the 5.3 total at P=5 plus a 25% margin, rounded up (all **PROPOSED**):
 
 | Cap | Value |
 |---|---|
-| Root executions | 2 700 (A3 plus 25%) |
-| Tokens | 62 M |
-| Money | 310 USD (assumes a blended price of at most 5 USD per million tokens; a dearer model needs a new protocol version) |
-| Wall clock | 24 h (PROPOSED, W7Q gives the same value for option A) |
+| Root executions | 2 700 (2 160 x 1.25) |
+| Tokens | 63 M (49.68 M x 1.25 = 62.1 M) |
+| Money | 311 USD (assumes a blended price of at most 5 USD per million tokens; a dearer model needs a new protocol version) |
+| Wall clock | 24 h (at c=4 the estimate is 9 h) |
 
-Enforcement: ADAS admission refuses past the aggregate execution, token, monetary and deadline limits when usage is known; the dossier checks the caps after the fact (`BudgetCaps`). Reaching a cap stops the campaign; the partial result is reported, not extended. No paid call is authorized by this document.
+Enforcement: ADAS admission refuses past the aggregate execution, token, monetary and deadline limits when usage is known; the dossier checks the caps after the fact (`BudgetCaps`). Reaching a cap stops the campaign; the partial result is reported, not extended.
 
-## 6. Pins required before approval
+## 6. Pins
 
-The Architect approves only a protocol whose pins are filled (the tooling's `freeze_gaps` lists code SHA, model, caps and three dataset pins). Values stay `UNSET` until the independent custodian and the Execution owner supply them; filling them is an edit of this body and so precedes the digest.
+The Architect approves only a protocol whose pins are filled (the tooling's `freeze_gaps` lists code SHA, model, caps and three dataset pins). Filling a pin is an edit of this body and so precedes the digest.
 
 | Pin | Value |
 |---|---|
-| Code SHA under measurement (W7-PIN) | UNSET |
-| Model id, revision, temperature, maximum output tokens | UNSET |
-| Dataset digests: acquisition, search, holdout | UNSET, UNSET, UNSET |
-| Caps (section 5) | as in section 5 once approved |
-| Task author and holdout custodian | UNSET |
-| Independent evaluator (W7D-8) | UNSET |
-| Search seeds | PROPOSED: three fixed seeds recorded in the pin before freezing |
+| Code SHA under measurement (W7-PIN) | UNSET (policy 6.1) |
+| Model id, revision | UNSET (policy 6.3) |
+| Temperature, maximum output tokens | 0 and 4096 (**PROPOSED**) |
+| Price table (AHS-XP-02) | `price_ref` PENDING; digest PENDING; path PENDING; format and loader in 5.4 |
+| Dataset digests: acquisition, search, holdout | UNSET, UNSET, UNSET (supplied by the custodian, section 7) |
+| Caps | section 5.5 once approved |
+| Search seeds | 101, 102, 103 (**PROPOSED**); run-order seed and bootstrap seed recorded here before freezing: UNSET |
+| Holdout custodian; independent evaluator | UNSET, UNSET (roles in section 7) |
 
-## 7. Independent evaluator (W7D-8)
+### 6.1 Code SHA policy (W7-PIN) (**PROPOSED**)
 
-Source: W7Q D8: name the evaluator now, before freezing; evidence cannot be accepted without one (H7).
+1. The pin is one full 40-hex commit SHA on `development`. It is chosen only after AHS-W7-01 is approved and AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05 and AHS-W5-06 are accepted at or before it.
+2. It must pass `git merge-base --is-ancestor <SHA> origin/development`. Every measurement run executes from a clean checkout of exactly this SHA and records `git rev-parse HEAD`, which must equal the pin; a mismatch or a dirty tree voids the run.
+3. Documentation commits after the pin do not change the code under measurement; the protocol document itself need not be in the pinned tree.
+4. A product fix during W7 means a new pin, a new protocol version and a restart of the affected arms; a change to a frozen artifact invalidates the evidence bound to it (specification, section on frozen artifacts).
 
-- The evaluator of AHE-G6 is independent of the ADAS search, of the AHE implementers and of the authors of any candidate or experience. It verifies the pins, runs or reproduces the scoring on the held-out partition, checks contamination and safety verdicts, and signs the dossier.
-- The evaluator does not choose arms, thresholds or caps, and does not see the holdout before the freeze.
-- The tool records that an approval is present and bound to the digest, not who wrote it (W7Q proposal section 1). Independence is therefore a recorded statement by the evaluator, which AHS-W7-06 and AHE-G6 check.
-- The evaluator's name and independence statement are recorded at approval (section 6). Who it is, is the Architect's decision.
+### 6.2 Protocol digest computation (**PROPOSED**)
+
+1. Fill every pin of this section; no `UNSET` or `PENDING` may remain in the body.
+2. Normalise the file to UTF-8 with LF line endings.
+3. Document digest = SHA-256 of the exact bytes from the first byte up to and excluding the line `## Approval and freeze`, computed with the command in that section by the Architect and by the independent evaluator separately; both values must be equal.
+4. Compute the tooling `Protocol.digest` (JSON form, excluding `approval`) from the same pins; the approval record binds both digests to protocol version 1.
+5. Record the digests in the last section, in a commit whose parent holds the filled body. The digest is recorded before the first measurement run.
+
+### 6.3 Model pin (**PROPOSED**)
+
+One model from a provider that is already integrated; no new vendor is selected here (new vendors are reserved to the Operator). The pin records the exact provider model id including its dated revision (no floating alias), temperature, maximum output tokens, and any other sampling setting left at a stated value. The model id must be present in the price table of 5.4, otherwise its cost is `not_measurable` and admission blocks. A model deprecation or a revision change during the campaign is a product-level change: new protocol version.
+
+## 7. Independent evaluator and holdout custodian (W7D-8, W7-PIN)
+
+W7-PIN (specification line 104) records the frozen protocol digest and the code SHA under measurement, approved by the Architect. Both roles below are named at approval, before freezing; evidence cannot be accepted without them (H7). Which people hold them is the Architect's decision. The requirements are **PROPOSED**.
+
+**Independent evaluator.**
+
+- Verifies the pins and the digest (6.2), reproduces or re-scores the holdout results, checks contamination and safety verdicts, checks claim wording (section 8), and signs the dossier with a recorded independence statement.
+- Does not choose arms, thresholds, caps or tasks, and does not see holdout content before the freeze.
+
+**Holdout custodian.**
+
+- Authors or accepts the holdout tasks, holds their content outside any location readable by search, experience acquisition, rubric authoring or the proposer, publishes only the content digest before the freeze, and releases the content to the measurement harness after the search of the run is sealed.
+- Keeps an access log of the holdout.
+
+**Separation requirements (both roles).**
+
+1. Neither role is held by anyone who implemented AHE code or its capabilities under test, authored a candidate, experience record or rubric, or operates the campaign. An automated agent session that took part in implementing or operating AHE cannot hold either role.
+2. The evaluator and the custodian are two different principals, so that no one both controls the holdout and verifies its use.
+3. Neither role holds write access to the repository paths of the product under test during the campaign.
+4. The Architect approves the protocol; the evaluator and the custodian do not approve their own appointment.
+5. The tool records that an approval is present and bound to the digest, not who wrote it. Independence is therefore a recorded statement by each role holder, which AHS-W7-06 and AHE-G6 check.
+6. A conflict found later invalidates the evidence bound to the affected role (section 9).
 
 ## 8. Reporting and claim rules (W7D-8, X-6)
 
@@ -155,14 +247,30 @@ Claim rules:
 
 ## 9. Versioning rule
 
-- This protocol is version 1. Any change to its body (tasks, partitions, classes, thresholds, statistics, arms, seeds, model, code SHA pin, caps, evaluator, claim rules) creates a new protocol version with a new digest and a new Architect approval.
+- This protocol is version 1. Any change to its body (tasks, partitions, classes, thresholds, statistics, arms, seeds, model, code SHA pin, price table pin, caps, evaluator, custodian, claim rules) creates a new protocol version with a new digest and a new Architect approval.
 - A new version **invalidates every earlier measurement run for AHE-G6**. Earlier runs may be reported as exploratory history; they cannot support G6, and the dossier may not mix runs of different versions.
 - A change is never made in place. Editing a frozen file leaves its recorded digest unequal to the content, which the check in the next section detects.
 - The protocol digest is recorded before the first measurement run (W7-PIN).
 
+## Approval request
+
+The Architect is asked to approve exactly the following. Items 1 to 7 are the content of this document; items 8 and 9 supply values this document cannot choose.
+
+1. Section 0 as an accurate record of the approved decisions (A3, three classes, 60 holdout tasks, three seeds, four arms, 15 points, equivalent-budget control).
+2. Task classes by name, and the partition sizes 20 / 10 / 10 per class with 4 safety tasks per class (section 1).
+3. Thresholds T1 and T4 to T10 as listed, with T9 exploratory and T10 descriptive (section 2).
+4. Statistics: paired class-stratified bootstrap, 10 000 resamples, 95% two-sided, intersection-union without correction for T2 and T3, no interim analysis (section 3).
+5. Control form: blind uniform draw from the admitted space at equal budget, with the 5-element-space limitation accepted (section 4).
+6. Cost basis and caps: the assumptions of 5.1 (k, o, t, c), the estimate of 5.3, and caps of 2 700 executions, 63 M tokens, 311 USD and 24 h (5.5).
+7. The pin policies: code SHA (6.1), digest computation (6.2), model pin structure with temperature 0 and 4096 output tokens (6.3), seeds 101, 102, 103, and the role requirements of section 7.
+8. Names of the holdout custodian and the independent evaluator, and the model id and revision (to be supplied; new vendors are reserved to the Operator).
+9. The price table pin (AHS-XP-02 `price_ref` and digest) and the W7-PIN SHA, once available. Freezing waits for these; the digest is then computed by the procedure of 6.2.
+
+Approval of this document does not authorize any measurement run, model call or spend.
+
 ## Approval and freeze
 
-**Status: PENDING ARCHITECT APPROVAL.** No approval is recorded. Nothing below is a decision.
+**Status: PENDING FINAL ARCHITECT ACCEPTANCE.** No final approval is recorded. Nothing below is a decision.
 
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
@@ -177,17 +285,10 @@ The machine `Protocol` in `scripts/qualification/ahe_w7/protocol.py` has its own
 | Protocol version | 1 |
 | Document digest (SHA-256 of the body above this section) | `PLACEHOLDER: not computed, to be recorded at approval` |
 | Tooling `Protocol.digest` | `PLACEHOLDER: not computed` |
-| Code SHA under measurement | `PLACEHOLDER` |
+| Code SHA under measurement (W7-PIN) | `PLACEHOLDER` |
+| Price table `price_ref` and digest | `PLACEHOLDER` |
 | Approving authority | `PLACEHOLDER: Architect` |
 | Date and reference of approval | `PLACEHOLDER` |
 | Binding commit of this document | `PLACEHOLDER` |
-
-Decisions the Architect takes at approval (this document recommends, it decides nothing):
-
-1. Sample size and class set: A3 with three classes (as proposed) or E3 or another option (W7D-3, W7D-1).
-2. Gain thresholds: 15 points for T2 and T3 with A3, or 10 points with E3 (W7D-2); T9 exploratory and T10 descriptive.
-3. Control definition: uniform draw from the admitted space at equal budget, accepting that the 5-element space weakens T3 (W7D-4).
-4. Caps and money: 2 700 executions, 62 M tokens, 310 USD, 24 h; and a price source, since none exists in the repository (W7D-5).
-5. Independent evaluator and holdout custodian by name; model and provider pin (W7D-8, W7D-1).
 
 After approval, nothing in this section is edited except to fill the table above; any other change is a new version (section 9).

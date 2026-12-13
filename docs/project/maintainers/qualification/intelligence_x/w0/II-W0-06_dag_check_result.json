@@ -1,0 +1,890 @@
+{
+ "added_edges": [
+  [
+   "ARCH-FREEZE",
+   "FOUNDATION-ACCEPTED"
+  ],
+  [
+   "EC-EVIDENCE-SCOPED",
+   "FOUNDATION-ACCEPTED"
+  ],
+  [
+   "EQO-C01",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C02",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C03",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C04",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C05",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C07",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C08",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C09",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C10",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C11",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C12",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C13",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C14",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C15",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C16",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C17",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C18",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C19",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C20",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C21",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C22",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "EQO-C23",
+   "EC-EVIDENCE-SCOPED"
+  ],
+  [
+   "GATE-II-ENTRY",
+   "INTELLIGENCE-X"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SCENARIO-FACTORY-X"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SEF-INTELLIGENCE-ADOPTION-SCOPED"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U01"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U02"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U03"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U04"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U05"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U06"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U07"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U08"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U09"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U10"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U11"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U12"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U13"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U14"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U15"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U16"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U17"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U18"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U19"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U20"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U21"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U22"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U23"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U24"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U25"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U26"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U27"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U28"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U29"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U30"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U31"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U32"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U33"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U34"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U35"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U36"
+  ],
+  [
+   "GATE-INTELLIGENCE-CONSUME",
+   "SFX-U37"
+  ],
+  [
+   "SEF-ENGINEERING-INDEPENDENT",
+   "SEF-INTELLIGENCE-ADOPTION-SCOPED"
+  ]
+ ],
+ "added_minus_declared": [],
+ "after": {
+  "acyclic": true,
+  "edges": 848,
+  "nodes": 305
+ },
+ "amendments_applied": [
+  [
+   "AM-01",
+   "insert-after",
+   1
+  ],
+  [
+   "AM-01",
+   "insert-after",
+   1
+  ],
+  [
+   "AM-02",
+   "replace",
+   1
+  ],
+  [
+   "AM-03",
+   "replace",
+   1
+  ],
+  [
+   "AM-03",
+   "replace",
+   1
+  ],
+  [
+   "AM-04",
+   "replace",
+   1
+  ],
+  [
+   "AM-04",
+   "replace",
+   1
+  ],
+  [
+   "AM-05",
+   "replace",
+   1
+  ],
+  [
+   "AM-05",
+   "replace",
+   1
+  ],
+  [
+   "AM-06",
+   "replace",
+   1
+  ],
+  [
+   "AM-07",
+   "replace",
+   1
+  ],
+  [
+   "AM-08",
+   "append-gate",
+   37
+  ],
+  [
+   "AM-09",
+   "replace",
+   1
+  ],
+  [
+   "AM-11",
+   "insert-after",
+   1
+  ]
+ ],
+ "before": {
+  "acyclic": true,
+  "edges": 783,
+  "nodes": 280
+ },
+ "declared_edges_count": 65,
+ "declared_equals_added": true,
+ "declared_minus_added": [],
+ "digests": {
+  "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md": {
+   "blob_after_if_applied": "ac920d25aae0",
+   "blob_before": "450c54a22b19",
+   "changed_by": [
+    "AM-01",
+    "AM-02",
+    "AM-03",
+    "AM-04",
+    "AM-05",
+    "AM-06"
+   ],
+   "sha256_16_after_if_applied": "7e305085576b6e5f",
+   "sha256_16_before": "952b190757b7dfb1"
+  },
+  "docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md": {
+   "blob_after_if_applied": "4498dd4c0536",
+   "blob_before": "43de946b31f2",
+   "changed_by": [
+    "AM-07",
+    "AM-08"
+   ],
+   "sha256_16_after_if_applied": "6c88bae79297df21",
+   "sha256_16_before": "92c9f5b4fd52e17e"
+  },
+  "docs/project/maintainers/qualification/scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md": {
+   "blob_after_if_applied": "a31984ec52e7",
+   "blob_before": "17c47bb46341",
+   "changed_by": [
+    "AM-09"
+   ],
+   "sha256_16_after_if_applied": "36fb117f9c20c1a6",
+   "sha256_16_before": "56b3fae0fd8ece10"
+  },
+  "governance/tickets/plans/ASF-SEF-MASTER-PLAN.md": {
+   "blob_after_if_applied": "1ad04b09f5f4",
+   "blob_before": "2bb03394ad2f",
+   "changed_by": [
+    "AM-11"
+   ],
+   "sha256_16_after_if_applied": "b61688acba6f4885",
+   "sha256_16_before": "db3386be2b139e43"
+  },
+  "governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md": {
+   "blob_after_if_applied": "03ed43dc12f3",
+   "blob_before": "03ed43dc12f3",
+   "changed_by": [],
+   "sha256_16_after_if_applied": "b99118260b31e462",
+   "sha256_16_before": "b99118260b31e462"
+  }
+ },
+ "info_after": {
+  "SG_pred_count": 129,
+  "autonomy_units": [
+   "SFX-U22",
+   "SFX-U23",
+   "SFX-U25"
+  ],
+  "exc_AF": [
+   "INTELLIGENCE-X",
+   "SCENARIO-FACTORY-X"
+  ],
+  "exc_SG": [
+   "INTELLIGENCE-X",
+   "SCENARIO-FACTORY-X"
+  ],
+  "gated_units": [
+   "SFX-U01",
+   "SFX-U02",
+   "SFX-U03",
+   "SFX-U04",
+   "SFX-U05",
+   "SFX-U06",
+   "SFX-U07",
+   "SFX-U08",
+   "SFX-U09",
+   "SFX-U10",
+   "SFX-U11",
+   "SFX-U12",
+   "SFX-U13",
+   "SFX-U14",
+   "SFX-U15",
+   "SFX-U16",
+   "SFX-U17",
+   "SFX-U18",
+   "SFX-U19",
+   "SFX-U20",
+   "SFX-U21",
+   "SFX-U22",
+   "SFX-U23",
+   "SFX-U24",
+   "SFX-U25",
+   "SFX-U26",
+   "SFX-U27",
+   "SFX-U28",
+   "SFX-U29",
+   "SFX-U30",
+   "SFX-U31",
+   "SFX-U32",
+   "SFX-U33",
+   "SFX-U34",
+   "SFX-U35",
+   "SFX-U36",
+   "SFX-U37"
+  ],
+  "quantifier_sites_consistent": true,
+  "rows": 167,
+  "rows_above_AF": 161,
+  "rows_above_AF_rejected_or_superseded": 35,
+  "set_Q_mandatory": 126,
+  "sfx_units": 38
+ },
+ "info_before": {
+  "SG_pred_count": 129,
+  "autonomy_units": [
+   "SFX-U22",
+   "SFX-U23",
+   "SFX-U25"
+  ],
+  "exc_AF": [
+   "SCENARIO-FACTORY-X"
+  ],
+  "exc_SG": [
+   "SCENARIO-FACTORY-X"
+  ],
+  "gated_units": [
+   "SFX-U01",
+   "SFX-U02",
+   "SFX-U03",
+   "SFX-U04",
+   "SFX-U05",
+   "SFX-U06",
+   "SFX-U07",
+   "SFX-U08",
+   "SFX-U09",
+   "SFX-U10",
+   "SFX-U11",
+   "SFX-U12",
+   "SFX-U13",
+   "SFX-U14",
+   "SFX-U15",
+   "SFX-U16",
+   "SFX-U17",
+   "SFX-U18",
+   "SFX-U19",
+   "SFX-U20",
+   "SFX-U21",
+   "SFX-U22",
+   "SFX-U23",
+   "SFX-U24",
+   "SFX-U25",
+   "SFX-U26",
+   "SFX-U27",
+   "SFX-U28",
+   "SFX-U29",
+   "SFX-U30",
+   "SFX-U31",
+   "SFX-U32",
+   "SFX-U33",
+   "SFX-U34",
+   "SFX-U35",
+   "SFX-U36",
+   "SFX-U37"
+  ],
+  "quantifier_sites_consistent": true,
+  "rows": 166,
+  "rows_above_AF": 161,
+  "rows_above_AF_rejected_or_superseded": 35,
+  "set_Q_mandatory": 126,
+  "sfx_units": 38
+ },
+ "mutation_declared_check": {
+  "M16_extra_edge_detected_by_equality_check": true
+ },
+ "mutations": {
+  "M10_SFX_unit_precedes_SEF-X": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-7_SFX_not_ancestor_of_SEF-X"
+   ],
+   "failed": [
+    "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE",
+    "N-7_SFX_not_ancestor_of_SEF-X",
+    "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor"
+   ]
+  },
+  "M11_Intelligence_gate_before_independent_SEF_engineering": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor"
+   ],
+   "failed": [
+    "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor"
+   ]
+  },
+  "M12_SCENARIO-FACTORY-X_predecessor_of_SCENARIO-GATE": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-4a_SCENARIO-GATE_predecessors_unchanged",
+    "P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor"
+   ],
+   "failed": [
+    "N-4a_SCENARIO-GATE_predecessors_unchanged",
+    "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE",
+    "P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor"
+   ]
+  },
+  "M13_INTELLIGENCE-X_row_above_ARCH-FREEZE_with_AM-02_and_AM-03_text_removed": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-3a_ARCH-FREEZE_predecessors_unchanged",
+    "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE"
+   ],
+   "failed": [
+    "N-3a_ARCH-FREEZE_predecessors_unchanged",
+    "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE",
+    "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE",
+    "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor",
+    "P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY"
+   ]
+  },
+  "M14_full_EC-CLOSURE_required_by_FOUNDATION-ACCEPTED": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED",
+    "P-2_FOUNDATION-ACCEPTED_requires"
+   ],
+   "failed": [
+    "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED",
+    "P-2_FOUNDATION-ACCEPTED_requires"
+   ]
+  },
+  "M15_scoped_EC_class_dropped": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes"
+   ],
+   "failed": [
+    "P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes"
+   ]
+  },
+  "M1_INTELLIGENCE-X_row_above_SCENARIO-GATE_without_quantifier_exclusions": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-4a_SCENARIO-GATE_predecessors_unchanged",
+    "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE"
+   ],
+   "failed": [
+    "N-4a_SCENARIO-GATE_predecessors_unchanged",
+    "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE"
+   ]
+  },
+  "M2_INTELLIGENCE-X_before_ARCH-FREEZE": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-1_acyclic_after",
+    "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE"
+   ],
+   "failed": [
+    "N-1_acyclic_after",
+    "N-3a_ARCH-FREEZE_predecessors_unchanged",
+    "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE",
+    "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE",
+    "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor"
+   ]
+  },
+  "M3_INTELLIGENCE-X_before_FOUNDATION-ACCEPTED_(review_HIGH)": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-1_acyclic_after"
+   ],
+   "failed": [
+    "N-1_acyclic_after",
+    "P-2_FOUNDATION-ACCEPTED_requires"
+   ]
+  },
+  "M4_INTELLIGENCE-X_member_of_ARCH-FREEZE_set": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-3a_ARCH-FREEZE_predecessors_unchanged",
+    "N-1_acyclic_after"
+   ],
+   "failed": [
+    "N-1_acyclic_after",
+    "N-3a_ARCH-FREEZE_predecessors_unchanged",
+    "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE",
+    "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE",
+    "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor"
+   ]
+  },
+  "M5_GATE-II-ENTRY_prerequisite_of_II-W0-06": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-1_acyclic_after",
+    "N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED",
+    "N-5b_GATE-II-ENTRY_not_ancestor_of_II-W0-06"
+   ],
+   "failed": [
+    "N-1_acyclic_after",
+    "N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED",
+    "N-5b_GATE-II-ENTRY_not_ancestor_of_II-W0-06"
+   ]
+  },
+  "M6_ARCH-FREEZE_prerequisite_of_II-W0-06": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED"
+   ],
+   "failed": [
+    "N-3c_ARCH-FREEZE_new_successors_only_declared",
+    "N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED"
+   ]
+  },
+  "M7_Intelligence_releases_HO-2": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-6a_HO-2_release_predecessors_unchanged",
+    "N-6c_Intelligence_cannot_release_HO-2"
+   ],
+   "failed": [
+    "N-6a_HO-2_release_predecessors_unchanged",
+    "N-6c_Intelligence_cannot_release_HO-2"
+   ]
+  },
+  "M8_Intelligence_gate_replaces_OD-SEF-R2_on_autonomy_unit": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-6b_autonomy_units_only_additive_gate"
+   ],
+   "failed": [
+    "N-2_no_silent_removal",
+    "N-6b_autonomy_units_only_additive_gate"
+   ]
+  },
+  "M9_scoped_SEF_requires_GATE-SEF-CONSUME": {
+   "control_can_fail": true,
+   "expected_to_fail": [
+    "N-8_scoped_SEF_not_after_GATE-SEF-CONSUME",
+    "P-1_scoped_SEF_requires_both"
+   ],
+   "failed": [
+    "N-8_scoped_SEF_not_after_GATE-SEF-CONSUME",
+    "P-1_scoped_SEF_requires_both"
+   ]
+  }
+ },
+ "ok": true,
+ "oracle": {
+  "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED": true,
+  "N-1_acyclic_after": true,
+  "N-1_acyclic_before": true,
+  "N-2_no_silent_removal": true,
+  "N-3a_ARCH-FREEZE_predecessors_unchanged": true,
+  "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE": true,
+  "N-3c_ARCH-FREEZE_new_successors_only_declared": true,
+  "N-4a_SCENARIO-GATE_predecessors_unchanged": true,
+  "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE": true,
+  "N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED": true,
+  "N-5b_GATE-II-ENTRY_not_ancestor_of_II-W0-06": true,
+  "N-6a_HO-2_release_predecessors_unchanged": true,
+  "N-6b_autonomy_units_only_additive_gate": true,
+  "N-6c_Intelligence_cannot_release_HO-2": true,
+  "N-7_SFX_not_ancestor_of_SEF-X": true,
+  "N-8_scoped_SEF_not_after_GATE-SEF-CONSUME": true,
+  "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor": true,
+  "P-1_scoped_SEF_requires_both": true,
+  "P-2_FOUNDATION-ACCEPTED_requires": true,
+  "P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes": true,
+  "P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY": true,
+  "P-4_SFX_gated_units_additive": true,
+  "P-5_SFX-U38_unchanged": true,
+  "P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor": true,
+  "P-7_additive_amendments_keep_historical_text": true
+ },
+ "predecessors": {
+  "ARCH-FREEZE": {
+   "added": [],
+   "after_count": 126,
+   "after_sha256": "c0b04d06526546e0",
+   "before_count": 126,
+   "before_sha256": "c0b04d06526546e0",
+   "removed": []
+  },
+  "EC-CLOSURE": {
+   "added": [],
+   "after_count": 1,
+   "after_sha256": "382d66cca226731e",
+   "before_count": 1,
+   "before_sha256": "382d66cca226731e",
+   "removed": []
+  },
+  "EC-EVIDENCE-SCOPED": {
+   "added": [
+    "EQO-C01",
+    "EQO-C02",
+    "EQO-C03",
+    "EQO-C04",
+    "EQO-C05",
+    "EQO-C07",
+    "EQO-C08",
+    "EQO-C09",
+    "EQO-C10",
+    "EQO-C11",
+    "EQO-C12",
+    "EQO-C13",
+    "EQO-C14",
+    "EQO-C15",
+    "EQO-C16",
+    "EQO-C17",
+    "EQO-C18",
+    "EQO-C19",
+    "EQO-C20",
+    "EQO-C21",
+    "EQO-C22",
+    "EQO-C23"
+   ],
+   "after_count": 22,
+   "after_sha256": "20925510ee021611",
+   "before_count": 0,
+   "before_sha256": "e3b0c44298fc1c14",
+   "removed": []
+  },
+  "FOUNDATION-ACCEPTED": {
+   "added": [
+    "ARCH-FREEZE",
+    "EC-EVIDENCE-SCOPED"
+   ],
+   "after_count": 3,
+   "after_sha256": "83f505d797266a90",
+   "before_count": 1,
+   "before_sha256": "593c6f160991b4a7",
+   "removed": []
+  },
+  "GATE-II-ENTRY": {
+   "added": [],
+   "after_count": 2,
+   "after_sha256": "239f469e6b2b1b12",
+   "before_count": 2,
+   "before_sha256": "239f469e6b2b1b12",
+   "removed": []
+  },
+  "GATE-SEF-CONSUME": {
+   "added": [],
+   "after_count": 1,
+   "after_sha256": "7c31c54cf4726634",
+   "before_count": 1,
+   "before_sha256": "7c31c54cf4726634",
+   "removed": []
+  },
+  "GATE-SFX-ENTRY": {
+   "added": [],
+   "after_count": 1,
+   "after_sha256": "382d66cca226731e",
+   "before_count": 1,
+   "before_sha256": "382d66cca226731e",
+   "removed": []
+  },
+  "HO-2-RELEASE": {
+   "added": [],
+   "after_count": 2,
+   "after_sha256": "fac1bd6e39ea0995",
+   "before_count": 2,
+   "before_sha256": "fac1bd6e39ea0995",
+   "removed": []
+  },
+  "INTELLIGENCE-X": {
+   "added": [
+    "GATE-II-ENTRY"
+   ],
+   "after_count": 1,
+   "after_sha256": "6ada977e6251c341",
+   "before_count": 0,
+   "before_sha256": "e3b0c44298fc1c14",
+   "removed": []
+  },
+  "SCENARIO-FACTORY-X": {
+   "added": [
+    "GATE-INTELLIGENCE-CONSUME"
+   ],
+   "after_count": 2,
+   "after_sha256": "e9a0edd8bc46c478",
+   "before_count": 1,
+   "before_sha256": "382d66cca226731e",
+   "removed": []
+  },
+  "SCENARIO-GATE": {
+   "added": [],
+   "after_count": 129,
+   "after_sha256": "b271c64c729c6658",
+   "before_count": 129,
+   "before_sha256": "b271c64c729c6658",
+   "removed": []
+  },
+  "SCENARIO-READINESS-X": {
+   "added": [],
+   "after_count": 1,
+   "after_sha256": "382d66cca226731e",
+   "before_count": 1,
+   "before_sha256": "382d66cca226731e",
+   "removed": []
+  },
+  "SEF-INTELLIGENCE-ADOPTION-SCOPED": {
+   "added": [
+    "GATE-INTELLIGENCE-CONSUME",
+    "SEF-ENGINEERING-INDEPENDENT"
+   ],
+   "after_count": 2,
+   "after_sha256": "9c80eab445549911",
+   "before_count": 0,
+   "before_sha256": "e3b0c44298fc1c14",
+   "removed": []
+  },
+  "SEF-X": {
+   "added": [],
+   "after_count": 1,
+   "after_sha256": "382d66cca226731e",
+   "before_count": 1,
+   "before_sha256": "382d66cca226731e",
+   "removed": []
+  },
+  "SFX-U22": {
+   "added": [
+    "GATE-INTELLIGENCE-CONSUME"
+   ],
+   "after_count": 8,
+   "after_sha256": "73126e529f026dcf",
+   "before_count": 7,
+   "before_sha256": "3643e75e0b3765e3",
+   "removed": []
+  },
+  "SFX-U38": {
+   "added": [],
+   "after_count": 0,
+   "after_sha256": "e3b0c44298fc1c14",
+   "before_count": 0,
+   "before_sha256": "e3b0c44298fc1c14",
+   "removed": []
+  }
+ },
+ "removed_edges": []
+}

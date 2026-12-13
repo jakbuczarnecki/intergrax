@@ -1333,7 +1333,7 @@ OPERATOR_DECISIONS = (
         "OD-031",
         "Operator only",
         ("EQOA-A4-031",),
-        "Decided as transcribed (AF-PKG2-D01 of ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, option (a): a strict or production UAEPExecutor raises UAEPBlockedError when the context engine or the LLM adapter is missing; the laboratory posture keeps the skip). The register row says it is a transcription of the Operator chat order of 2026-12-13, relayed by the orchestrator, not Operator-written. PR 1781 (09cba1adb) delivered the change. Is the transcription enough authority, and is the delivery correct?",
+        "Transcribed as (AF-PKG2-D01 of ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, option (a): a strict or production UAEPExecutor raises UAEPBlockedError when the context engine or the LLM adapter is missing; the laboratory posture keeps the skip). The register row says it is a transcription of the Operator chat order of 2026-12-13, relayed by the orchestrator, not Operator-written. PR 1781 (09cba1adb) delivered the change. Is the transcription enough authority, and is the delivery correct?",
         "No new option. The Operator confirms AF-PKG2-D01 as transcribed, or amends it. Verdict 4 (PR 1816) read the diff of PR 1781 and ran tests/unit/agents/test_uaep_executor_context_assembly_posture.py with a red control (3 failed, 1 passed): the code part is verified.",
         "A4-031 is CLOSED_WITH_RESIDUAL_BLOCKERS: the code is verified; the residual is this one confirmation (the register row is a transcription relayed by an orchestrator, not Operator-written).",
     ),
@@ -1341,7 +1341,7 @@ OPERATOR_DECISIONS = (
         "D-3",
         "Operator only",
         ("EQOA-A4-040",),
-        "Decided as transcribed (AF-PKG2-D02, option (b): a rule per entrypoint class plus a count gate; the classification counts eight direct serving sites (7 uvicorn.run call sites in intergrax/ and applications/ plus one template string in intergrax/scaffold/new_application.py; verdict 4, V4-3); strict-production paths adopt the hosted serving pattern; development and example serving is a documented limitation). The register row is a transcription relayed by the orchestrator, not Operator-written. PR 1780 (3b0c8e485) delivered the classification (AFS_W3_23_SERVING_AND_RETENTION_CLASSIFICATION.md), the strict-serving refusal and a gate. Is the transcription enough authority, and is the delivery correct?",
+        "Transcribed as (AF-PKG2-D02, option (b): a rule per entrypoint class plus a count gate; the classification counts eight direct serving sites (7 uvicorn.run call sites in intergrax/ and applications/ plus one template string in intergrax/scaffold/new_application.py; verdict 4, V4-3); strict-production paths adopt the hosted serving pattern; development and example serving is a documented limitation). The register row is a transcription relayed by the orchestrator, not Operator-written. PR 1780 (3b0c8e485) delivered the classification (AFS_W3_23_SERVING_AND_RETENTION_CLASSIFICATION.md), the strict-serving refusal and a gate. Is the transcription enough authority, and is the delivery correct?",
         "No new option. The Operator confirms AF-PKG2-D02 as transcribed, or amends it. Verdict 4 (PR 1816) read the diff of PR 1780 and ran tests/unit/architecture/test_afs_w3_23_serving_classification.py with a red control (3 failed, 11 passed): the code part is verified.",
         "Does not gate S5 or S6; A4-040 is CLOSED_WITH_RESIDUAL_BLOCKERS: the code is verified; the residual is this one confirmation (a transcription relayed by an orchestrator, not Operator-written).",
     ),
@@ -4114,9 +4114,9 @@ POINT7 = {
         "rewording them restates a qualification status. The stale test test_r2_sec_baseline_matrix_covers_fifteen_failures is in tests (outside the write scope).",
     ),
     "EQOA-A7-013": (
-        "protected path",
+        "elevated path",
         "EDER-F-0192 and EDER-D-0111 live in docs/project/maintainers/qualification/enterprise_debt_register/ (elevated, outside the write scope), and the FRZ-SEC-04 / FRZ-TEN-11 impact "
-        "statement is a qualification statement. Class: protected path, then qualification status.",
+        "statement is a qualification statement. Class: elevated path (independent review, agent-mergeable; not Operator-reserved) plus a qualification statement.",
     ),
     "EQOA-A2-031": (
         "qualification status",
@@ -4458,6 +4458,14 @@ def apply_r4(rows):
         "The .env.example comment block added by R3 is verified by verdict 4 (R-4); the values are unchanged. Not covered: none beyond the neutral defaults and the comment block.",
     )
     need("verified by verdict 4" in a442["closure_scope"], "A4-042 closure scope was not updated")
+    a425 = by["EQOA-A4-025"]
+    need(
+        a425["blocker_kind"] == "residual" and not a425["residual_note"], "A4-025 residual_note changed; update V5-R5-5"
+    )
+    a425["residual_note"] = (
+        "The ambient-environment gate (P1) records the reads under intergrax/runtime and removes none; the scan is not extended to the rest of intergrax/, agents/ and applications/, "
+        "and whether AMBIENT backend, webhook and secret selection from process env is acceptable is undecided (CONFIG-X owner; see the blocker)."
+    )
     a442["residual_note"] = (
         "GlobalSettings.default_timezone has no consumer in intergrax/ (verdict 4, R-4); the comment block does not claim one for it."
     )

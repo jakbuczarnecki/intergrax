@@ -326,7 +326,16 @@ class RuntimeToolInvoker:
         except Exception:
             self._dependency_attempt_boundary = transferred_boundary
             raise
-        self.close()
+        try:
+            self.close()
+        except Exception:
+            # The drain bound expired: the swap failed and this invoker stays installed. Keep
+            # the boundary owned by an object that can close it (this invoker, whose later
+            # close() completes once the workers return) and discard the unused replacement.
+            replacement._release_dependency_attempt_boundary_ownership()
+            self._dependency_attempt_boundary = transferred_boundary
+            replacement.close()
+            raise
         return replacement
 
     @property

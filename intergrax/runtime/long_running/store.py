@@ -82,6 +82,11 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
         self._db_path = db_path
         self._ensure_schema()
 
+    @property
+    def survives_process_restart(self) -> bool:
+        """Declared durability of this checkpoint backend (file-backed SQLite; ``:memory:`` is not durable)."""
+        return str(self._db_path) != ":memory:"
+
     def _connection(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self._db_path)
         conn.row_factory = sqlite3.Row

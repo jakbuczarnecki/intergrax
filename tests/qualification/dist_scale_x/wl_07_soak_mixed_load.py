@@ -63,6 +63,53 @@ def _spawn(args: list[str], env: dict[str, str]) -> subprocess.Popen[bytes]:
     return subprocess.Popen([sys.executable, "-m", *args], cwd=_REPO_ROOT, env=env)
 
 
+def worker_launch_specs(
+    *,
+    dsn: str,
+    queue_schema: str,
+    effect_db: Path,
+    duration: float,
+    env: dict[str, str],
+) -> list[tuple[list[str], dict[str, str]]]:
+    """Module arguments and child environment of every WL-7 worker; the DSN is only ever in an environment."""
+    specs: list[tuple[list[str], dict[str, str]]] = []
+    for index in range(WL7_WORKERS):
+        specs.append(
+            (
+                [
+                    "tests.qualification.dist_scale_x.p3_multiprocess_worker",
+                    "--schema",
+                    queue_schema,
+                    "--task-name",
+                    _QUEUE_TASK,
+                    "--effect-db",
+                    str(effect_db),
+                    "--stop-idle-s",
+                    str(duration + 300),
+                ],
+                worker_env(dsn, env),
+            )
+        )
+        specs.append(
+            (
+                [
+                    "celery",
+                    "-A",
+                    "testing_support.dist_scale_x_p3_wl6_celery_app",
+                    "worker",
+                    "-n",
+                    f"dist-scale-x-wl7-{index}-{uuid.uuid4().hex[:6]}@%h",
+                    "--pool=solo",
+                    "-c",
+                    "1",
+                    "--loglevel=warning",
+                ],
+                env,
+            )
+        )
+    return specs
+
+
 def _stop(procs: list[subprocess.Popen[bytes]]) -> None:
     for proc in procs:
         if proc.poll() is None:
@@ -156,40 +203,14 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
 
     procs: list[subprocess.Popen[bytes]] = []
     try:
-        for index in range(WL7_WORKERS):
-            procs.append(
-                _spawn(
-                    [
-                        "tests.qualification.dist_scale_x.p3_multiprocess_worker",
-                        "--schema",
-                        queue_schema,
-                        "--task-name",
-                        _QUEUE_TASK,
-                        "--effect-db",
-                        str(session / "effects.db"),
-                        "--stop-idle-s",
-                        str(duration + 300),
-                    ],
-                    worker_env(dsn, env),
-                )
-            )
-            procs.append(
-                _spawn(
-                    [
-                        "celery",
-                        "-A",
-                        "testing_support.dist_scale_x_p3_wl6_celery_app",
-                        "worker",
-                        "-n",
-                        f"dist-scale-x-wl7-{index}-{uuid.uuid4().hex[:6]}@%h",
-                        "--pool=solo",
-                        "-c",
-                        "1",
-                        "--loglevel=warning",
-                    ],
-                    env,
-                )
-            )
+        for args, worker_environment in worker_launch_specs(
+            dsn=dsn,
+            queue_schema=queue_schema,
+            effect_db=session / "effects.db",
+            duration=duration,
+            env=env,
+        ):
+            procs.append(_spawn(args, worker_environment))
         time.sleep(4.0)
         queue_slices = QueueSlices(queue, task_name=_QUEUE_TASK)
         persistence = PersistenceSlice(dsn=dsn, schema=schema)

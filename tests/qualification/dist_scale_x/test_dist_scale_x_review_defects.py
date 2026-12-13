@@ -12,6 +12,7 @@ import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import pytest
 from tests.qualification.dist_scale_x import _p6_support
@@ -618,23 +619,79 @@ def test_wl07_metrics_pin_the_envelope_keys_the_locked_records_name() -> None:
     assert short_under_1h.extra["soak_complete_envelope"] == 0.0
 
 
+def _binds_constant(node: ast.AST) -> bool:
+    """True when a condition can be decided without reading any run value."""
+    if isinstance(node, ast.BoolOp):
+        return any(isinstance(v, ast.Constant) or _binds_constant(v) for v in node.values)
+    reads_run_value = any(isinstance(n, ast.Name | ast.Attribute | ast.Call | ast.Subscript) for n in ast.walk(node))
+    return not reads_run_value
+
+
+def _is_disposition_constant(node: ast.AST) -> bool:
+    return (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "EvidenceDisposition"
+        and node.attr in {"PASS", "FAIL"}
+    )
+
+
+def _is_derived_disposition(node: ast.AST, bindings: dict[str, list[ast.AST | None]], seen: frozenset[str]) -> bool:
+    """A disposition is derived when it is a ``disposition_for(...)`` call, or a PASS/FAIL choice made by a condition
+    that reads a run value, or a name every binding of which is derived. Anything else (a constant, a subscript or
+    tuple that discards the computed value, a condition that is constant) is not."""
+    if isinstance(node, ast.Call):
+        func = node.func
+        name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
+        return name == "disposition_for" and bool(node.args or node.keywords)
+    if isinstance(node, ast.IfExp):
+        branches = (node.body, node.orelse)
+        return (
+            all(_is_disposition_constant(b) for b in branches)
+            and {b.attr for b in branches if isinstance(b, ast.Attribute)} == {"PASS", "FAIL"}
+            and not _binds_constant(node.test)
+        )
+    if isinstance(node, ast.Name):
+        values = bindings.get(node.id)
+        if not values or node.id in seen:
+            return False
+        return all(v is not None and _is_derived_disposition(v, bindings, seen | {node.id}) for v in values)
+    return False
+
+
 def _disposition_flows_from_marker(path: Path, function_name: str, marker: str) -> bool:
-    """True when the ``disposition=`` argument written by ``function_name`` derives from ``marker``."""
+    """True when every ``disposition=`` argument written by ``function_name`` is derived from the run and the
+    derivation contains ``marker``; at least one such argument must exist."""
     source = path.read_text(encoding="utf-8")
     for function in ast.walk(ast.parse(source)):
         if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef) or function.name != function_name:
             continue
-        assigned: dict[str, str] = {}
+        bindings: dict[str, list[ast.AST | None]] = {}
         for node in ast.walk(function):
-            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-                assigned[node.targets[0].id] = ast.unparse(node.value)
-        for node in ast.walk(function):
-            if isinstance(node, ast.keyword) and node.arg == "disposition":
-                value = ast.unparse(node.value)
-                if isinstance(node.value, ast.Name):
-                    value = assigned.get(node.value.id, "")
-                if marker in value:
-                    return True
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    for name in ast.walk(target):
+                        if isinstance(name, ast.Name):
+                            simple = isinstance(target, ast.Name)
+                            bindings.setdefault(name.id, []).append(node.value if simple else None)
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                bindings.setdefault(node.target.id, []).append(node.value)
+            elif isinstance(node, ast.AugAssign | ast.NamedExpr) and isinstance(node.target, ast.Name):
+                bindings.setdefault(node.target.id, []).append(None)
+            elif isinstance(node, ast.For | ast.comprehension):
+                for name in ast.walk(node.target):
+                    if isinstance(name, ast.Name):
+                        bindings.setdefault(name.id, []).append(None)
+        values = [n.value for n in ast.walk(function) if isinstance(n, ast.keyword) and n.arg == "disposition"]
+        if not values:
+            return False
+
+        def _resolved(value: ast.AST) -> str:
+            if isinstance(value, ast.Name):
+                return " ".join(ast.unparse(v) for v in bindings.get(value.id, []) if v is not None)
+            return ast.unparse(value)
+
+        return all(_is_derived_disposition(v, bindings, frozenset()) and marker in _resolved(v) for v in values)
     return False
 
 
@@ -658,6 +715,38 @@ def test_disposition_flow_check_rejects_a_constant_disposition(tmp_path: Path) -
     assert not _disposition_flows_from_marker(sample, "constant", "disposition_for(")
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "write(disposition=EvidenceDisposition.FAIL if False else EvidenceDisposition.PASS)",  # N4d
+        "d = (disposition_for(r), EvidenceDisposition.PASS)[1]\n    write(disposition=d)",  # N4e
+        "write(disposition=(disposition_for(r), EvidenceDisposition.PASS)[1])",
+        "write(disposition=EvidenceDisposition.FAIL if r or True else EvidenceDisposition.PASS)",
+        "write(disposition=EvidenceDisposition.FAIL if not False else EvidenceDisposition.PASS)",
+        "d = disposition_for(r)\n    d = EvidenceDisposition.PASS\n    write(disposition=d)",
+        "d = disposition_for(r)\n    write(disposition=d)\n    other(disposition=EvidenceDisposition.PASS)",
+        "write(disposition=disposition_for())",
+    ],
+)
+def test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived(tmp_path: Path, body: str) -> None:
+    sample = tmp_path / "sample.py"
+    sample.write_text(f"def writer(r):\n    {body}\n", encoding="utf-8")
+    assert not _disposition_flows_from_marker(sample, "writer", "disposition_for(")
+    assert not _disposition_flows_from_marker(sample, "writer", "EvidenceDisposition.FAIL")
+
+
+def test_disposition_flow_check_accepts_the_real_derivations(tmp_path: Path) -> None:
+    sample = tmp_path / "sample.py"
+    sample.write_text(
+        "def fail_choice(r):\n"
+        "    write(disposition=EvidenceDisposition.FAIL if r.violations else EvidenceDisposition.PASS)\n"
+        "def named(r):\n    d = disposition_for(r, envelope_complete=True)\n    write(disposition=d)\n",
+        encoding="utf-8",
+    )
+    assert _disposition_flows_from_marker(sample, "fail_choice", "EvidenceDisposition.FAIL")
+    assert _disposition_flows_from_marker(sample, "named", "disposition_for(")
+
+
 def test_wl6_duplicate_effect_is_observable_and_counted(tmp_path: Path) -> None:
     from testing_support import dist_scale_x_wl6_state as state
 
@@ -673,10 +762,96 @@ def test_wl6_duplicate_effect_is_observable_and_counted(tmp_path: Path) -> None:
     assert metrics["semantic_effects"] == 2
 
 
+def _storm_metrics(**overrides: int) -> dict[str, int]:
+    base = {"physical_attempts": 80, "dispatcher_retries": 9, "semantic_effects": 60, "duplicate_effects": 0}
+    return {**base, **overrides}
+
+
 def test_wl6_broker_storm_fails_on_a_duplicate_effect() -> None:
+    from tests.qualification.dist_scale_x._p3_storm_check import check_wl6_storm_metrics
+
+    counts = check_wl6_storm_metrics(_storm_metrics(), 60)
+    assert counts.duplicate_effects == 0 and counts.effects == 60 and counts.physical == 80
+    with pytest.raises(AssertionError, match="2 duplicate semantic effect"):
+        check_wl6_storm_metrics(_storm_metrics(duplicate_effects=2), 60)
+
+
+def test_wl6_storm_check_returns_the_duplicate_count_it_read() -> None:
+    from tests.qualification.dist_scale_x._p3_storm_check import check_wl6_storm_metrics
+
+    # a metric read of 0 must not be a hard-coded 0: a different count reaches the caller or the check fails
+    counts = check_wl6_storm_metrics(_storm_metrics(), 60)
+    assert counts.duplicate_effects == _storm_metrics()["duplicate_effects"]
+    with pytest.raises(AssertionError):
+        check_wl6_storm_metrics(_storm_metrics(duplicate_effects=1), 60)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"semantic_effects": 59}, {"physical_attempts": 59}, {"dispatcher_retries": 0}, {"physical_attempts": 3000}],
+)
+def test_wl6_storm_check_fails_on_each_other_invariant(overrides: dict[str, int]) -> None:
+    from tests.qualification.dist_scale_x._p3_storm_check import check_wl6_storm_metrics
+
+    with pytest.raises(AssertionError):
+        check_wl6_storm_metrics(_storm_metrics(**overrides), 60)
+
+
+def test_wl6_storm_uses_the_check_and_writes_its_duplicate_count() -> None:
     source = (Path(__file__).resolve().parent / "wl_06_rabbit_broker_storm.py").read_text(encoding="utf-8")
-    assert "duplicate_effects == 0" in source
+    assert "check_wl6_storm_metrics(metrics, logical_submissions)" in source
     assert '"duplicate_effects": float(duplicate_effects)' in source
+    assert "duplicate_effects = counts.duplicate_effects" in source
+
+
+def test_p3_rabbit_worker_fault_selection_is_stable_across_processes() -> None:
+    import os
+    import subprocess
+    import sys
+
+    code = (
+        "from tests.qualification.dist_scale_x import p3_rabbit_multiprocess_worker as w;"
+        "print(','.join(str(int(w._transient_fault(f'id-{n}'))) for n in range(200)))"
+    )
+    repo_root = Path(__file__).resolve().parents[3]
+
+    def _run(seed: str) -> str:
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        out = subprocess.run(
+            [sys.executable, "-c", code], cwd=repo_root, env=env, capture_output=True, text=True, check=True
+        )
+        return out.stdout.strip()
+
+    first = _run("1")
+    assert first == _run("2")
+    assert 10 <= first.count("1") <= 80
+
+
+def test_p3_rabbit_worker_counts_a_duplicate_effect_and_returns_false(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import p3_rabbit_multiprocess_worker as worker
+
+    db = tmp_path / "state.db"
+    assert worker._record_effect_once(db, "id-a") is True
+    assert worker._record_effect_once(db, "id-b") is True
+    assert worker.read_wl6_metrics(db)["duplicate_effects"] == 0
+    assert worker._record_effect_once(db, "id-a") is False
+    assert worker._record_effect_once(db, "id-a") is False
+    metrics = worker.read_wl6_metrics(db)
+    assert metrics["duplicate_effects"] == 2
+    assert metrics["semantic_effects"] == 2
+
+
+def test_p3_rabbit_worker_handler_uses_the_effect_result() -> None:
+    source = (Path(__file__).resolve().parent / "p3_rabbit_multiprocess_worker.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    discarded = [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and _called_name(node.value) == "_record_effect_once"
+    ]
+    assert discarded == []
 
 
 def test_wl6_fault_selection_is_stable_across_processes() -> None:
@@ -748,6 +923,120 @@ def test_actual_environment_label_is_part_of_the_environment_definition() -> Non
     labelled = _run("native PostgreSQL 17.6 on Windows")
     assert labelled[0].endswith("out of locked profile): native PostgreSQL 17.6 on Windows")
     assert labelled[1].startswith(labelled[0])
+
+
+def _environment_manifest(environment: str) -> Any:
+    run_id = "e2-probe"
+    record = _p6_support.p6_record(
+        record_id=f"{run_id}-r",
+        workload_id="WL-7",
+        dimension_ids=("N",),
+        duration_seconds=1.0,
+        topology_description="e2 probe",
+        fault_description="gate probe",
+    )
+    from dataclasses import replace
+
+    manifest = _p6_manifest_object(run_id, record)
+    records = (replace(record, environment_definition=environment),)
+    return replace(manifest, environment_definition=environment, records=records)
+
+
+def _p6_manifest_object(run_id: str, record: Any) -> Any:
+    from tests.qualification.dist_scale_x.evidence_manifest import (
+        DistScaleXEvidenceManifest,
+        catalog_integrity_digest,
+    )
+
+    return DistScaleXEvidenceManifest(
+        schema_version=1,
+        run_id=run_id,
+        code_sha=record.code_sha,
+        catalog_integrity_sha256=catalog_integrity_digest(),
+        environment_definition=_p6_support.P6_ENV_DEFINITION,
+        topology_description="e2 probe",
+        qualification_phase="P6",
+        records=(record,),
+    )
+
+
+def test_manifest_writer_refuses_a_locked_profile_label_on_a_different_server(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import evidence_manifest as em
+    from tests.qualification.dist_scale_x._p2_support import LOCK_ENV_DEFINITION
+
+    undeclared = _environment_manifest(LOCK_ENV_DEFINITION)
+    assert em.LOCKED_PROFILE_ENV_MARKER in undeclared.environment_definition
+    with pytest.raises(em.DistScaleXManifestInvalidError, match=r"detected server is 17\.6"):
+        em.write_manifest(tmp_path, undeclared, detected_server_version="17.6")
+    assert not (tmp_path / ".tmp").exists()
+    # the locked server, or a server that cannot be read, does not block the write
+    assert em.write_manifest(tmp_path, undeclared, detected_server_version="16.6").is_file()
+    assert em.write_manifest(tmp_path, undeclared, detected_server_version="16.6 (Debian 16.6-1)").is_file()
+    assert em.write_manifest(tmp_path, undeclared, detected_server_version=None).is_file()
+    # 16.60 or 16.61 is not 16.6
+    with pytest.raises(em.DistScaleXManifestInvalidError):
+        em.write_manifest(tmp_path, undeclared, detected_server_version="16.61")
+
+
+def test_manifest_writer_refuses_a_locked_claim_when_the_version_was_not_detected(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import evidence_manifest as em
+    from tests.qualification.dist_scale_x._p2_support import _LOCK_ENV_BASE
+
+    claim = _environment_manifest(_LOCK_ENV_BASE)  # names the locked profile, says nothing about detection
+    assert em.LOCKED_PROFILE_ENV_MARKER in claim.environment_definition
+    assert em.UNDETECTED_ENV_LABEL not in claim.environment_definition
+    with pytest.raises(em.DistScaleXManifestInvalidError, match="version was not detected"):
+        em.write_manifest(tmp_path, claim, detected_server_version=None)
+    # the refusal text carries no connection detail
+    violations = em.environment_claim_violations(claim.environment_definition, None)
+    assert violations and all("postgresql://" not in v and "password" not in v.lower() for v in violations)
+    # a detected 16.6 server verifies the claim
+    assert em.write_manifest(tmp_path, claim, detected_server_version="16.6").is_file()
+
+
+def test_manifest_writer_accepts_an_explicit_undetected_label_and_the_manifest_carries_it(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import evidence_manifest as em
+    from tests.qualification.dist_scale_x._p2_support import _LOCK_ENV_BASE, LOCK_ENV_DEFINITION
+
+    labelled = _environment_manifest(f"{_LOCK_ENV_BASE}; PostgreSQL server version {em.UNDETECTED_ENV_LABEL}")
+    path = em.write_manifest(tmp_path, labelled, detected_server_version=None)
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert em.UNDETECTED_ENV_LABEL in payload["environment_definition"]
+    assert em.UNDETECTED_ENV_LABEL in payload["records"][0]["environment_definition"]
+    # the label does not hide a server that was detected to be another version
+    with pytest.raises(em.DistScaleXManifestInvalidError, match=r"detected server is 17\.6"):
+        em.write_manifest(tmp_path, labelled, detected_server_version="17.6")
+    # the default definition every writer uses says it openly, so an undetectable scenario stays writable
+    assert em.UNDETECTED_ENV_LABEL in LOCK_ENV_DEFINITION
+    assert em.environment_claim_violations(LOCK_ENV_DEFINITION, None) == ()
+
+
+def test_manifest_writer_accepts_an_honest_out_of_profile_label_on_a_different_server(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import evidence_manifest as em
+
+    labelled = _environment_manifest(
+        f"{_p6_support.LOCK_ENV_DEFINITION.split('; ACTUAL RUN')[0]}; ACTUAL RUN ENVIRONMENT "
+        "(out of locked profile): native PostgreSQL 17.6 on Windows"
+    )
+    assert em.write_manifest(tmp_path, labelled, detected_server_version="17.6").is_file()
+
+
+def test_manifest_writer_detects_the_server_version_instead_of_trusting_the_declaration(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from tests.qualification.dist_scale_x import _p2_support
+    from tests.qualification.dist_scale_x import evidence_manifest as em
+
+    monkeypatch.setattr(_p2_support, "detect_pg_server_version", lambda dsn=None: "17.6")
+    with pytest.raises(em.DistScaleXManifestInvalidError, match="17.6"):
+        em.write_manifest(tmp_path, _environment_manifest(_p2_support.LOCK_ENV_DEFINITION))
+
+
+def test_server_version_detection_needs_a_dsn_and_never_connects_without_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.qualification.dist_scale_x import _p2_support
+
+    monkeypatch.delenv(_p2_support.P2_POSTGRES_DSN_ENV, raising=False)
+    assert _p2_support.detect_pg_server_version() is None
 
 
 def test_p3_hot_pattern_share_in_envelope_for_every_prefix_and_cold_tenants_all_served() -> None:

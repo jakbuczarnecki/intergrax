@@ -17,7 +17,7 @@
     {
       "clause": "replays complete (run, exit code, revision recorded)",
       "command": "grep -n 'Exit code' docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_1.md docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
-      "detail": "0 surfaces are TARGETED_REPLAY; the replays that exist are recorded with command, revision and exit code: REPLAY_1 exit 0, REPLAY_2 (run s531rr) exit 1, bindings test (S5-31 part 2) exit 0.",
+      "detail": "0 surfaces are TARGETED_REPLAY; the replays that exist are recorded with command, revision and exit code: REPLAY_1 exit 0, REPLAY_2 (run s531rr) exit 1, bindings test (S5-31) exit 0.",
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_1.md; docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
       "status": "MET"
     },
@@ -331,10 +331,12 @@
       {
         "aborted_attempts": [
           {
+            "cause": "harness error",
             "exit": 4,
             "name": "ecs-s5-31"
           },
           {
+            "cause": "refused because the name was already used by a different command",
             "exit": 4,
             "name": "ecs-s5-31"
           }
@@ -374,7 +376,7 @@
         "command": "uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py -v -rs",
         "exit_code": 0,
         "failed": 0,
-        "id": "bindings test (S5-31 part 2)",
+        "id": "bindings test (S5-31)",
         "note": "REPLAY_2 states the test was not run before the edits",
         "passed": 3,
         "record": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",

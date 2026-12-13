@@ -4,28 +4,30 @@
 
 from __future__ import annotations
 
+import tempfile
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 
+from intergrax.contracts.execution_terminal import ExecutionTerminalStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.runtime.background_execution.admission_wiring import (
     BackgroundExecutionAdmissionDependencies,
     wire_background_execution_admission_dependencies,
 )
-from intergrax.contracts.execution_terminal import ExecutionTerminalStore
 from intergrax.runtime.execution.execution_terminal import ExecutionTerminalService
 from intergrax.runtime.execution.execution_terminal.persistence import (
     CheckpointStoreExecutionTerminalStore,
 )
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
-from tests.unit.runtime.background_execution.reentry_admission_doubles import InMemoryKVStore
 
-
-class DurableProviderKind(str, Enum):
+class DurableProviderKind(StrEnum):
     KV = "kv"
     DOCUMENT_STORE = "document_store"
 
@@ -37,16 +39,24 @@ class DurableAdmissionBacking:
     kind: DurableProviderKind
     kv_store: DistributedKVStore | None = None
     document_store: DocumentStore | None = None
+    # Keeps the file-backed KV directory alive for the lifetime of the backing.
+    workdir: object | None = None
 
     @classmethod
     def fresh_kv(cls) -> DurableAdmissionBacking:
-        return cls(kind=DurableProviderKind.KV, kv_store=InMemoryKVStore())
+        # The admission composition is strict: the KV backend must be genuinely durable (file-backed SQLite).
+        workdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        return cls(
+            kind=DurableProviderKind.KV,
+            kv_store=SqliteDistributedKVStore(Path(workdir.name) / "kv.db"),
+            workdir=workdir,
+        )
 
     @classmethod
     def fresh_document_store(cls) -> DurableAdmissionBacking:
         return cls(
             kind=DurableProviderKind.DOCUMENT_STORE,
-            document_store=InMemoryDocumentStore(),
+            document_store=ProcessRestartQualificationDocumentStore(),
         )
 
 
