@@ -151,6 +151,7 @@ from intergrax.tools.registry.sandbox_isolation_wiring import (
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
 
+_LLM_TRACKER_FINALIZED_KEY = "uaep.llm_tracker_finalized"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -507,6 +508,7 @@ class UAEPExecutor:
                     if answer.route is None:
                         answer.route = RouteInfo(extra={})
                     answer.route.extra[CANCELLATION_REQUESTED_KEY] = True
+                    await self._finalize_llm_tracker_once(exec_ctx, request, answer)
                     return answer, validation, None
 
                 exec_ctx.phase = ExecutionPhase.STEP_EXECUTION
@@ -587,6 +589,7 @@ class UAEPExecutor:
                     )
                     request.runtime_checkpoint = runtime_snapshot
                     answer = self._build_answer(exec_ctx, last_output, run_id)
+                    await self._finalize_llm_tracker_once(exec_ctx, request, answer)
                     validation = ValidationResult(valid=False, errors=["awaiting human input"])
                     return answer, validation, governance
                 step_result = step_outcome.step_result
@@ -770,7 +773,7 @@ class UAEPExecutor:
                     break
 
             answer = self._build_answer(exec_ctx, last_output, run_id)
-            await runtime_state.finalize_llm_tracker(request=request, runtime_answer=answer)
+            await self._finalize_llm_tracker_once(exec_ctx, request, answer)
             if last_output is not None and isinstance(last_output.data, dict):
                 # Promote typed domain summaries into TaskResult.structured_data via route.extra.
                 for key in ("search_summary", "ingest_summary", "domain_summary"):
@@ -820,7 +823,34 @@ class UAEPExecutor:
             return answer, validation, governance
 
         finally:
-            runtime_context.close()
+            try:
+                # A run that ended without an answer (a raising step or hook) still records its LLM usage.
+                # Never raises: the exception in flight must reach the caller unmasked.
+                await self._finalize_llm_tracker_once(exec_ctx, request, None)
+            except Exception:  # noqa: BLE001 - the original outcome of execute() must not be masked
+                _LOGGER.warning("uaep_llm_tracker_finalize_failed run_id=%s", run_id, exc_info=True)
+            finally:
+                runtime_context.close()
+
+    @staticmethod
+    async def _finalize_llm_tracker_once(
+        exec_ctx: RuntimeExecutionContext,
+        request: RuntimeRequest,
+        answer: RuntimeAnswer | None,
+    ) -> None:
+        """Finalize the run's LLM usage tracker at most once per ``execute`` call (R-FINALIZE-TRACKER-PATHS).
+
+        A resumed run is a new ``execute`` call with its own ``RuntimeState`` and tracker, so it finalizes its
+        own leg once; a leg that already finalized (completion, cancellation, pause) is not finalized again by
+        the exit path.
+        """
+        from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
+
+        state = exec_ctx.metadata.get("runtime_state")
+        if not isinstance(state, RuntimeState) or exec_ctx.metadata.get(_LLM_TRACKER_FINALIZED_KEY):
+            return
+        exec_ctx.metadata[_LLM_TRACKER_FINALIZED_KEY] = True
+        await state.finalize_llm_tracker(request=request, runtime_answer=answer)
 
     async def _verify_uaep_step_authority(
         self,
