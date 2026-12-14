@@ -712,8 +712,27 @@ def test_active_claim_blocks_concurrent_owner() -> None:
     state = _state_with_enforce_allow()
     request = _request()
 
-    store.claim("tenant_test", "key-x", "owner-a", lease_seconds=30)
+    store.claim(
+        "tenant_test",
+        "key-x",
+        "owner-a",
+        lease_seconds=30,
+        operation_identity=compute_invocation_operation_identity(request.tool_id, request.input),
+    )
     with pytest.raises(ActiveInvocationClaimError):
+        invoker.invoke(state=state, agent_id="agent", request=request)
+    assert executor.calls == 0
+
+
+def test_holder_without_operation_identity_fails_closed_with_conflict() -> None:
+    store = InMemoryIdempotencyStore()
+    executor = CountingExecutor()
+    invoker, _ = _idempotent_invoker(executor, store=store)
+    state = _state_with_enforce_allow()
+    request = _request()
+
+    store.claim("tenant_test", "key-x", "owner-a", lease_seconds=30)
+    with pytest.raises(IdempotencyOperationConflictError):
         invoker.invoke(state=state, agent_id="agent", request=request)
     assert executor.calls == 0
 
