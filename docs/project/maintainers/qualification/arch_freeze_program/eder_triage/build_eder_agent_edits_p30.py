@@ -10,6 +10,8 @@ Conditional edits (232 impact edits that wait for a named review) are not built 
 whose target is not above the current value is dropped and listed. Severity edits are not built: ``severity_source`` is an enum and none of its values is true for an agent rating, so
 they are listed and left to the Operator PR.
 
+Audit-need edits follow the classes in AUDIT_CLASSES (decision record, section 2a); rows decided by none stay tbd.
+
 Usage (repository root)::
 
     python <this file> [--write]
@@ -45,6 +47,31 @@ EVIDENCE = {
     "EDER-F-0005": f"AFS-W2-03-P30 {REC} section 8: Operator decision Q8 A; the AST gates are canonical: scripts/maintenance/check_intergrax_no_applications_imports.py, check_agents_no_tier3_imports.py, check_closed_world_tier_gate.py, tests/unit/architecture/test_closed_world_tier_gate.py, test_bnd03_tier0_upward_edges_gate.py. Not a closure: reviewer needed.",
 }
 
+# needs_independent_audit: a fill is made only where the row's own subject decides it (re-judged per row, AFS-W2-03-P30 correction).
+# Class ids are defined in the decision record, section "Audit-need classes". Every row of the 240 first-built "no" edits that is in
+# none of these sets stays "tbd" with its AUDIT_NEED_UNDECIDED blocker.
+AUDIT_CLASSES = {
+    "Y1": "yes: the row's subject is an independent audit or its absence, an independent acceptance or certification claim, or a READY FOR AUDIT state; closure needs the independent G6 auditor",
+    "Y2": "yes: proposed by the P28 package for a row whose closure needs an independent audit (P28 basis)",
+    "N1": "no: the row is the register entry of a delegation or operator-decision record identifier; closing it links or names the record, with no audit, acceptance, certification or qualification claim",
+    "N2": "no: the row states a plan, limit, ordering or authority boundary (not authorized, docs only, implementation not started) and makes no audit, acceptance, certification or qualification claim",
+    "N3": "no: the row is a wording, citation or placeholder defect of a record with no audit, acceptance, certification or qualification claim",
+}
+AUDIT_YES = {
+    f"EDER-D-{n}": "Y1"
+    for n in (
+        "0202 0203 0224 0257 0259 0262 0267 0277 0284 0288 0390 0400 0403 0417 0435 0455 0456 0457 0458 0514 0517 0524 0528 0532 0533 0548 0549 0551".split()
+    )
+}
+AUDIT_NO: dict[str, str] = {f"EDER-D-{n:04d}": "N1" for n in range(597, 632)}
+AUDIT_NO.update(
+    {
+        f"EDER-D-{n}": "N2"
+        for n in "0182 0251 0258 0333 0335 0338 0343 0355 0415 0416 0420 0421 0422 0424 0425 0471".split()
+    }
+)
+AUDIT_NO.update({f"EDER-D-{n}": "N3" for n in "0184 0233 0434 0446 0459 0596".split()})
+
 
 def build(rows: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
     """(edits, dropped notes). Per row and field the highest proposed value wins; lowering is never built."""
@@ -72,6 +99,21 @@ def build(rows: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], list[s
         was = row[field]
         if RANK[field][to] <= RANK[field][was]:
             dropped.append(f"{rid} {field}: {was} already at or above {to}")
+            continue
+        if field == "needs_independent_audit":
+            cls = AUDIT_YES.get(rid) or AUDIT_NO.get(rid)
+            if cls is None and to == "yes":
+                cls = "Y2"
+            if cls is None:
+                dropped.append(f"{rid} needs_independent_audit: stays tbd (not decided from the row's subject)")
+                continue
+            to = "yes" if cls.startswith("Y") else "no"
+            if RANK[field][to] <= RANK[field][was]:
+                dropped.append(f"{rid} {field}: {was} already at or above {to}")
+                continue
+            e = edits.setdefault(rid, {"base_sha256": row_hash(row), "group": GROUP, "reg_id": rid, "set": {}})
+            e["set"][field] = to
+            e["set"]["needs_independent_audit_reason"] = f"AFS-W2-03-P30 class {cls}: {AUDIT_CLASSES[cls]}"
             continue
         e = edits.setdefault(rid, {"base_sha256": row_hash(row), "group": GROUP, "reg_id": rid, "set": {}})
         e["set"][field] = to

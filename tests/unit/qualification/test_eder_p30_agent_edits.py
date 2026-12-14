@@ -20,7 +20,12 @@ TRIAGE = QUAL / "arch_freeze_program/eder_triage"
 EDITS = TRIAGE / "EDER_REGISTER_EDITS_AFS_W2_03_P30_A.jsonl"
 REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 RECORD = TRIAGE / "EDER_OPERATOR_DECISION_RECORD_AFS_W2_03_P30.md"
-ALLOWED = {"needs_independent_audit", "frz_arch_freeze_impact", "current_head_evidence"}
+ALLOWED = {
+    "needs_independent_audit",
+    "needs_independent_audit_reason",
+    "frz_arch_freeze_impact",
+    "current_head_evidence",
+}
 FILLED = {
     "needs_independent_audit": {"no", "yes"},
     "frz_arch_freeze_impact": {"NONE", "CONDITIONS", "BLOCKS"},
@@ -48,7 +53,7 @@ def _rows() -> dict[str, dict[str, Any]]:
 def test_edits_only_fill_or_raise_and_touch_no_state_owner_or_criterion() -> None:
     edits = _edits()
     ids = [e["reg_id"] for e in edits]
-    assert len(ids) == len(set(ids)) == 264
+    assert len(ids) == len(set(ids)) == 118
     for e in edits:
         assert set(e["set"]) <= ALLOWED, e["reg_id"]
         for field, allowed in FILLED.items():
@@ -74,7 +79,7 @@ def test_the_tool_refuses_a_second_application_and_a_changed_row() -> None:
     tool = _tool("apply_eder_agent_edits_p30")
     rows = _rows()
     changed, problems = tool.plan(_edits(), rows)
-    assert changed == {} and len(problems) == 264
+    assert changed == {} and len(problems) == 118
     rid = _edits()[0]["reg_id"]
     bad_row = dict(rows[rid], title="changed")
     _, bad = tool.plan([e for e in _edits() if e["reg_id"] == rid], {rid: bad_row})
@@ -97,3 +102,24 @@ def test_d0083_has_evidence_and_is_not_closed_and_the_record_quotes_the_decision
         "tests/unit/architecture/test_closed_world_tier_gate.py",
     ):
         assert (ROOT / rel).is_file(), rel
+
+
+MUST_NOT_BE_NO = (
+    "0202 0203 0224 0257 0259 0262 0267 0277 0284 0288 0390 0400 0403 0417 0435 0455 0456 "
+    "0457 0458 0514 0517 0524 0528 0532 0533 0548 0551"
+).split()
+
+
+def test_every_audit_need_edit_has_a_class_reason_and_audit_subject_rows_are_not_no() -> None:
+    for e in _edits():
+        if "needs_independent_audit" in e["set"]:
+            reason = e["set"].get("needs_independent_audit_reason", "")
+            assert reason.startswith("AFS-W2-03-P30 class "), e["reg_id"]
+            cls = reason.split()[2].rstrip(":")
+            assert cls in {"Y1", "Y2", "N1", "N2", "N3"}, e["reg_id"]
+            assert (e["set"]["needs_independent_audit"] == "yes") == cls.startswith("Y"), e["reg_id"]
+    rows = _rows()
+    for n in MUST_NOT_BE_NO:
+        assert rows[f"EDER-D-{n}"]["needs_independent_audit"] == "yes", n
+    record = RECORD.read_text(encoding="utf-8")
+    assert "2a. Audit-need classes" in record
