@@ -19,7 +19,8 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned AFS-W3-18 (KR-37): +4 provider-invocation and delegated-execution carriers -> 880.
 # Re-pinned AFS-W3-18 (delegated correlation): +1 query carrier -> 881.
 # Re-pinned AFS-W2-08-P61: +6 AHS-XP carriers (#1789, #1792, #1793, #1794, #1796, #1837) -> 887.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 887
+# Re-pinned AFS-W3-22-P22: +1 ActivationOperation carrier (AHS-XP-06, #1877) -> 888.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 888
 # Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
@@ -353,6 +354,12 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         "Tenant of an AHI promotion decision (AHS-XP-04, #1794); verification raises on a tenant mismatch "
         "and the approval lookup is called with the same tenant.",
     ),
+    "intergrax/runtime/adaptive/activation_consistency.py::ActivationOperation" + _SUFFIX: (
+        _S,
+        "Required tenant of a recorded AHI activation operation (AHS-XP-06, #1877); it is part of the operation "
+        "fingerprint (an operation id reused for another tenant raises a conflict) and restart reconciliation "
+        "reads the active pointer under the same tenant.",
+    ),
     "intergrax/runtime/execution/budget/aggregate_accounting.py::AccountingScope" + _SUFFIX: (
         _S,
         "Required non-blank tenant of an aggregate accounting scope (AHS-XP-02, #1789); books are keyed by "
@@ -380,9 +387,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 887 class-field surface ids at the AFS-W2-08-P61 re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 888 class-field surface ids at the AFS-W3-22-P22 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "bc33c60dc866b70038dad12ad88000fb9a7b0ffb40636bf63cf9e8cb197822e3"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "82051ed4b2c2296ef5e937b1a6768034ec479c4bfed57fc89ac42cb6e97936f2"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:
