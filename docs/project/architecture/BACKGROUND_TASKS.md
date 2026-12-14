@@ -4,7 +4,7 @@
 **Plan (1:1):** [`plan/BACKGROUND_TASKS.md`](../maintainers/plans/BACKGROUND_TASKS.md)
 **Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
 **Generalizes:** LKW.4 background ingest proof ([`applications/local_workspace_application/docs/ARCHITECTURE.md`](../../../applications/local_workspace_application/docs/ARCHITECTURE.md) §8.7)
-**Last updated:** 2026-10-02 — **BG-01** current-HEAD recertification (`tests/qualification/bg_01/`, BG-Q1..Q15 green on session HEAD; READY FOR AUDIT — not CLOSED)
+**Last updated:** 2026-10-02 — **BG-01** current-HEAD recertification (`tests/qualification/bg_01/`, BG-Q1..Q15 green on session HEAD; READY FOR AUDIT — not CLOSED) *(historical, as of that date; the roadmap later records HARNESS-W8 as a CLOSED claim with a qualification record still READY FOR AUDIT, no independent acceptance stamp)*
 
 | Axis | Status | Meaning |
 |------|--------|---------|
