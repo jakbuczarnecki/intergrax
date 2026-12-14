@@ -126,7 +126,7 @@ def _lab(
         static_gate=gate,
         strategy=RuleBasedW2VariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
-        evaluator=lab_evaluator(),
+        evaluator=controller_options.pop("evaluator", None) or lab_evaluator(),
         ledger=ledger or AdasLabBudgetLedger(),
         accounting=SQLiteAdasAggregateAccounting(tmp_path / "accounting.db"),
         task_input=LAB_TASK_INPUT,
