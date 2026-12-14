@@ -19,7 +19,7 @@ Single platform-owned MCP **exposure engine** over canonical Execution and Gover
 
 Note (EQO-A remediation draft, as of 2026-11-16): these components are implemented. At baseline the definition contract is `intergrax/contracts/mcp_server_definition.py`, the composition engine is `intergrax/applications/_shared/mcp_server_engine.py` (one of 17 `mcp_*.py` modules in `intergrax/applications/_shared/`), and the transport adapter is `intergrax/applications/_shared/fastapi_mcp.py`. This note does not map each component to one module. The ADR-MCP-01..07 files still carry `Proposed` in their own status field at baseline although OD-MCP-01..07 are recorded as APPROVED (Option A) in the Operator gate section below; the ADR status fields are outside this document.
 
-**P1 SSOT:** [`MCP_SERVER_X_ARCHITECTURE_AND_OWNERSHIP.md`](../../maintainers/qualification/mcp_server_x/MCP_SERVER_X_ARCHITECTURE_AND_OWNERSHIP.md) · ADR-MCP-01..07 (**Proposed**) · [`MCP_SERVER_X_CONTRACT_AND_PROTOCOL_MATRIX.md`](../../maintainers/qualification/mcp_server_x/MCP_SERVER_X_CONTRACT_AND_PROTOCOL_MATRIX.md).
+**P1 SSOT:** [`MCP_SERVER_X_ARCHITECTURE_AND_OWNERSHIP.md`](../../maintainers/qualification/mcp_server_x/MCP_SERVER_X_ARCHITECTURE_AND_OWNERSHIP.md) · ADR-MCP-01..07 (**Proposed** in the ADR files at P1; OD-MCP-01..07 were approved, see Operator gate below) · [`MCP_SERVER_X_CONTRACT_AND_PROTOCOL_MATRIX.md`](../../maintainers/qualification/mcp_server_x/MCP_SERVER_X_CONTRACT_AND_PROTOCOL_MATRIX.md).
 
 Detail: WBS P2–P4 in dossier; inventory @ [`MCP_SERVER_X_EXISTING_IMPLEMENTATION_INVENTORY.md`](../../maintainers/qualification/mcp_server_x/MCP_SERVER_X_EXISTING_IMPLEMENTATION_INVENTORY.md).
 
