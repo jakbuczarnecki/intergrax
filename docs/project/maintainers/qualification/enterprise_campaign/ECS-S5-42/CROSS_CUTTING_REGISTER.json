@@ -4407,10 +4407,10 @@
       "title": "The trusted experience store (sqlite_trusted_experience_store.py, PR 1931) adopted an unversioned payload in place as the same field shape; a row written between 40b235740 (PR 1793) and 532dd7ae7 (PR 1891) has no lab_only, took the contract default False and was returned in PRODUCTION (REPIN_7.md section 4, observation for audit)"
     },
     {
-      "basis": "Recorded assumption, no defect shown: adoption changes no consent row, and the layout of a version 0 database is assumed to be the version 1 layout; it is not compared before the stamp. REPIN_7 records this at family level as an explicit legacy reader. No audit judgement and no Operator decision exists on whether the assumption is acceptable; the trusted store half of the former row is fixed by row R-PREVERSION-ADOPT.",
+      "basis": "Technical reading by the producer, not an Operator decision; the independent verification of ECS-S5-42 confirms or reopens it. Recorded assumption, no defect shown: adoption changes no consent row, and the layout of a version 0 database is assumed to be the version 1 layout; it is not compared before the stamp. REPIN_7 records this at family level as an explicit legacy reader. No audit judgement and no Operator decision exists on whether the assumption is acceptable; the trusted store half of the former row is fixed by row R-PREVERSION-ADOPT.",
       "group": "curated",
       "id": "R-PREVERSION-ADOPT-CONSENT",
-      "kind": "accepted_limitation",
+      "kind": "no_action",
       "note": "Split from R-PREVERSION-ADOPT by ECS-S5-42-P40 because one status could not express a fixed store and an assumed registry layout. Not independently verified.",
       "refs": [],
       "severity": "UNRATED",
@@ -5989,9 +5989,7 @@
       "ECS-S2-01/REPIN_9_EVENT_SITE.md"
     ],
     "not_read": {
-      "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md": "Not read: added by PR 1998 after this register was last built; not opened by ECS-S5-42-P40, which only split one row. A verifier should read it.",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md": "Not read: not opened in this pass; its findings are carried by REPIN_3 and REPIN_4 which were read. A verifier should read it.",
-      "ECS-S2-01/REPIN_9_EVENT_SITE.md": "Not read: added by PR 2000 after this register was last built; not opened by ECS-S5-42-P40, which only split one row. A verifier should read it.",
       "ECS-S5-27/CAMPAIGN_B_CLOSURE_SUMMARY.json": "Not read: data file behind a record that was read; its content is not a finding source. ",
       "ECS-S5-27/W2_INDEPENDENT_VERDICTS.jsonl": "Not read: data file behind a record that was read; its content is not a finding source. ",
       "ECS-S5-27/doable_work/DW1_a4_015_class_r_rows.jsonl": "Not read: data file behind a record that was read; its content is not a finding source. ",
@@ -6054,6 +6052,13 @@
         ],
         "statement": "Read. F1 is S2-F6, F2 and F3 are carried by S2-F3; the wire exclusion line shift is outside the scope of this register."
       },
+      "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "S2-F1"
+        ],
+        "statement": "Read. Independent verdict NOT ACCEPTED at e8d278577: clauses 1 to 3 hold, clause 4 (COMPAT-X gates exit 0) does not (23 tests in 6 gate files red, none caused by a member of the 24 added / 2 removed delta). Carried by S2-F1, which stays EXACT_BLOCKED; P40 did not change that row."
+      },
       "ECS-S2-01/REPIN_2.md": {
         "disposition": "covered_by_rows",
         "rows": [
@@ -6084,6 +6089,14 @@
           "RP5-5b-7-CLS"
         ],
         "statement": "Read. Carried by the S2 rows and the classifier row."
+      },
+      "ECS-S2-01/REPIN_9_EVENT_SITE.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "S2-F1",
+          "S2-F3-RP7"
+        ],
+        "statement": "Read. Implementer record of RP9 (not independently verified): the ADAS stage lifecycle bus sink is classified as a non-persisted construction by a test-side rule; 7 COMPAT-X event-evolution tests stay red only on pinned counters that ARCH-FREEZE re-pins once. Carried by S2-F1 (COMPAT-X gates red on pinned counters) and S2-F3-RP7; P40 did not change those rows."
       },
       "ECS-S5-27/CAMPAIGN_B_CLOSURE_RECORD.md": {
         "disposition": "covered_by_rows",
