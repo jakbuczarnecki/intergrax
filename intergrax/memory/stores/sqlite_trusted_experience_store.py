@@ -38,7 +38,9 @@ from intergrax.memory.trusted_experience_service import (
 )
 
 # Version of the ``payload_json`` column of ``trusted_experience``. Rows written before the version existed carry no
-# ``schema_version`` key; they have the same field shape and are read as this version. Any other value is refused.
+# ``schema_version`` key and are read as this version. They also predate the ``lab_only`` field (added after this
+# store arrived), so the field shape is NOT the same: a payload without ``lab_only`` is read as LAB-only (see
+# ``_decode``). Any other schema version value is refused.
 SCHEMA_TRUSTED_EXPERIENCE_V1 = "trusted_experience.v1"
 
 _SCHEMA = """
@@ -83,6 +85,9 @@ def _decode(payload: str) -> ExperiencePublicationRequest:
             raise ValueError(
                 f"unsupported trusted experience schema version {version!r}; expected {SCHEMA_TRUSTED_EXPERIENCE_V1!r}"
             )
+    # Fail closed: a row without ``lab_only`` predates the field and its consent is unknown, so it must never take
+    # the contract default False (that would return LAB evidence in PRODUCTION). LAB-only is read in LAB only.
+    d.setdefault("lab_only", True)
     scope = ExperienceScope(**d.pop("scope"))
     for key in ("applicable_conditions", "evaluation_refs", "failure_modes", "limitations"):
         d[key] = tuple(d[key])
