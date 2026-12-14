@@ -10,7 +10,8 @@ This record claims no qualification PASS. It states what was reused, which gaps 
 
 ## Gaps closed (`w2_search.py`, minimal)
 
-- A composite that is evaluated but not selected now ends with `stop_reason` `composite_rejected:evaluation`; only an accepted composite ends with `composite_verified`. Nothing reads the string besides tests; it is persisted as text in the result.
+- A composite whose own evaluation outcome is not `SELECT_CANDIDATE` ends with `stop_reason` `composite_rejected:evaluation`; a composite that is accepted by its own evaluation but loses the tie to a single keeps `composite_verified`. Nothing reads the string besides tests; it is persisted as text in the result.
+- The `composite_rejected:` prefix now covers both a compose-time refusal (`composite_rejected:<rule_id>`) and an evaluation rejection (`composite_rejected:evaluation`); the suffix tells them apart.
 - `gate_rule_ids` of a verdict means the rules the candidate violated (empty on a pass) for singles and composites alike. A composite violating its gate is refused at compose time (`CompositionRejected`) and never becomes a verdict, so a verdict of a composite always has `()`; the rules it satisfied are persisted with its lineage (`W2CompositeCandidate.static_gate_rule_ids`). A violation cannot be produced through a search: the combined values are each admitted singly; the conflict classes are witnessed in W2-04.
 - Defensive, unreachable through the public path (no witness of their own): a winner must carry a measured `utility_delta` (the evaluator never returns `SELECT_CANDIDATE` without one), and `_select` abstains when no candidate was measured (`max_root_executions >= 2` always leaves one measured arm).
 
