@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING
 
 from intergrax.contracts.host_orchestration_wiring_capabilities import (
     HostOrchestrationMiddlewareHookResult,
@@ -14,7 +14,6 @@ from intergrax.contracts.host_orchestration_wiring_capabilities import (
 from intergrax.contracts.middleware_hook_point import HookPoint
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
 from intergrax.runtime.hooks.hook_registry import HookRegistry
-from intergrax.runtime.middleware.base import RuntimeMiddleware
 from intergrax.runtime.middleware.hook_runtime_guard import invoke_guarded_hook
 
 if TYPE_CHECKING:
@@ -41,8 +40,8 @@ class MiddlewarePipeline:
 
     def __init__(
         self,
-        hook_registry: Optional[HookRegistry] = None,
-        middleware: Optional[List[HostOrchestrationRuntimeMiddlewareRegistration]] = None,
+        hook_registry: HookRegistry | None = None,
+        middleware: list[HostOrchestrationRuntimeMiddlewareRegistration] | None = None,
         *,
         hook_timeout_seconds: float | None = None,
         event_bus: RuntimeEventBus | None = None,
@@ -108,11 +107,18 @@ class MiddlewarePipeline:
 
     async def run_before(self, point: HookPoint, ctx: HookContext) -> HookResult:
         ctx = ctx.model_copy(update={"hook_point": point})
+        # A block that carries an autonomy human requirement is "soft": the later middleware and
+        # hooks still run, any of their non-allow result wins, and only when they all allow is the
+        # soft block returned (still BLOCK, so every consumer stays fail-closed).
+        soft_block: HookResult | None = None
         for mw in self._middleware:
             result = await self._run_middleware_before(mw, point, ctx)
             if result.action.value != "allow":
+                if result.autonomy_human_required is not None:
+                    soft_block = soft_block or result
+                    continue
                 return result
-        return await invoke_guarded_hook(
+        registry_result = await invoke_guarded_hook(
             hook_name="hook_registry",
             point=point,
             ctx=ctx,
@@ -120,6 +126,9 @@ class MiddlewarePipeline:
             timeout_seconds=self._hook_timeout_seconds,
             event_bus=self._event_bus,
         )
+        if soft_block is not None and registry_result.action.value == "allow":
+            return soft_block
+        return registry_result
 
     async def run_after(self, point: HookPoint, ctx: HookContext) -> HookResult:
         ctx = ctx.model_copy(update={"hook_point": point})

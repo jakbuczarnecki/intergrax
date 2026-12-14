@@ -30,9 +30,10 @@ Fresh ``REQUIRE_HUMAN`` is never ``PROCEED`` — matching grants cannot override
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum, auto
 
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.collaborative_work import CollaborativeWorkEnforcementRequest
 from intergrax.contracts.execution_continuation import (
     ExecutionContinuationError,
@@ -43,7 +44,10 @@ from intergrax.contracts.execution_continuation import (
     ExecutionContinuationPort,
     PendingExecutionContinuation,
 )
-from intergrax.contracts.governed_continuation import GovernedContinuationRequest
+from intergrax.contracts.governed_continuation import (
+    ContinuationReason,
+    GovernedContinuationRequest,
+)
 from intergrax.contracts.governed_continuation_correlation import (
     GovernedContinuationCorrelation,
 )
@@ -59,6 +63,9 @@ from intergrax.runtime.execution.active_execution_continuation_store import (
 )
 from intergrax.runtime.execution.continuation.composition import (
     wire_execution_continuation_port,
+)
+from intergrax.runtime.human.governed_continuation_bridge import (
+    compose_governed_continuation_from_enforcement,
 )
 from intergrax.runtime.human.governed_continuation_grant import (
     GovernedContinuationGrantCoordinator,
@@ -536,7 +543,16 @@ def evaluate_mse_hitl_effect_gate(
     enforcement_request: CollaborativeWorkEnforcementRequest,
     task: Task | None = None,
     continuation_port: ExecutionContinuationPort | None = None,
+    autonomy_human_required: AutonomyHumanRequirement | None = None,
+    source_agent_id: str = "platform.orchestration.tool_invocation",
+    source_step_id: str | None = None,
 ) -> MseHitlEffectGateOutcome:
+    """Fresh policy outcome first; ``autonomy_human_required`` only ever adds a human step.
+
+    The autonomy requirement is an ADDITIONAL condition on a fresh ``ALLOW``: DENY, MODIFY,
+    REQUIRE_HUMAN and ESCALATE are decided exactly as without it, and a grant never turns
+    any policy outcome into ALLOW (AFS-W3-22-P23).
+    """
     action = authorization.decision.action
     enforcement = authorization.enforcement_result
     side_effect = enforcement_request.meaningful_side_effect_request
@@ -576,6 +592,21 @@ def evaluate_mse_hitl_effect_gate(
             authorization=authorization,
         )
 
+    if action is PolicyAction.ALLOW and authorization.permitted and autonomy_human_required is not None:
+        return _evaluate_autonomy_allow_for_effect(
+            authorization,
+            enforcement_request=enforcement_request,
+            task=task,
+            side_effect=side_effect,
+            operation_id=operation_id,
+            resource_scope=resource_scope,
+            stored_grant=stored_grant,
+            continuation_port=continuation_port,
+            requirement=autonomy_human_required,
+            source_agent_id=source_agent_id,
+            source_step_id=source_step_id,
+        )
+
     if action is PolicyAction.ALLOW and authorization.permitted:
         return _evaluate_allow_for_effect(
             authorization,
@@ -608,6 +639,125 @@ def _block(
     return MseHitlEffectGateOutcome(
         disposition=MseHitlEffectGateDisposition.BLOCK,
         authorization=authorization,
+    )
+
+
+def _autonomy_grant_bundle_matches_decision(
+    grant: GovernedContinuationApprovalGrant,
+    decision: PolicyDecision,
+) -> bool:
+    """Bundle equality for an autonomy-driven pause: absent on both sides is equal.
+
+    The pause request copies the fresh decision's bundle refs, so a decision without attested
+    refs yields a grant without them. A partial or different bundle never matches.
+    """
+    effective = _effective_attested_policy_bundle(decision)
+    if not grant.has_attested_policy_bundle_refs():
+        return effective is None and not (
+            grant.policy_bundle_id or grant.policy_bundle_version or grant.policy_bundle_digest
+        )
+    return _grant_policy_bundle_matches_decision(grant, decision)
+
+
+def _evaluate_autonomy_allow_for_effect(
+    authorization: MeaningfulSideEffectAuthorizationResult,
+    *,
+    enforcement_request: CollaborativeWorkEnforcementRequest,
+    task: Task | None,
+    side_effect: MeaningfulSideEffectRequest | None,
+    operation_id: str,
+    resource_scope: str | None,
+    stored_grant: GovernedContinuationApprovalGrant | None,
+    continuation_port: ExecutionContinuationPort | None,
+    requirement: AutonomyHumanRequirement,
+    source_agent_id: str,
+    source_step_id: str | None,
+) -> MseHitlEffectGateOutcome:
+    """Fresh ALLOW plus an autonomy human requirement.
+
+    Proceeds only for a RESUMED human-governed continuation of exactly this proposal (full
+    correlation including the argument digest) with a matching single-use grant. Without a
+    continuation port, task, or argument digest the effect is blocked (fail-closed). Otherwise
+    the effect is parked behind a governed continuation (REQUIRE_HITL).
+    """
+    if continuation_port is None or side_effect is None or task is None or side_effect.side_effect_scope_digest is None:
+        return _block(authorization)
+
+    context = resolve_effect_continuation_context(
+        continuation_port,
+        side_effect=side_effect,
+        operation_id=operation_id,
+        resource_scope=resource_scope,
+        grant=None,
+    )
+    classification = context.classification
+
+    if classification is EffectContinuationClassification.POST_HITL_NOT_RESUMED:
+        return _block(authorization)
+
+    if classification is EffectContinuationClassification.POST_HITL_RESUMED:
+        if stored_grant is None:
+            return _block(authorization)
+        if not grant_belongs_to_same_proposal_scope(
+            stored_grant,
+            side_effect=side_effect,
+            operation_id=operation_id,
+            resource_scope=resource_scope,
+        ) or not _autonomy_grant_bundle_matches_decision(stored_grant, authorization.decision):
+            GovernedContinuationGrantCoordinator.clear_obsolete_grant_for_proposal(
+                task,
+                side_effect=side_effect,
+                operation_id=operation_id,
+                resource_scope=resource_scope,
+            )
+            return _block(authorization)
+        pending = context.pending
+        if pending is None or pending.continuation_id != stored_grant.continuation_request_id:
+            return _block(authorization)
+        consumed = GovernedContinuationGrantCoordinator.consume_matching_grant(
+            task,
+            expected_grant_id=stored_grant.grant_id,
+        )
+        if consumed is None:
+            return _block(authorization)
+        return _proceed(authorization)
+
+    # No canonical continuation for this proposal (or an unrelated one): ask a human.
+    if stored_grant is not None:
+        GovernedContinuationGrantCoordinator.clear_obsolete_grant_for_proposal(
+            task,
+            side_effect=side_effect,
+            operation_id=operation_id,
+            resource_scope=resource_scope,
+        )
+    continuation = compose_governed_continuation_from_enforcement(
+        enforcement_request,
+        decision=authorization.decision,
+        enforcement_operation_id=operation_id,
+        enforcement_authority_scope=resource_scope,
+        requires_governed_continuation=True,
+        source_agent_id=source_agent_id,
+        source_step_id=source_step_id,
+        reason=ContinuationReason.COMPLIANCE,
+    )
+    if continuation is None:
+        return _block(authorization)
+    continuation = continuation.model_copy(
+        update={
+            "policy_action": PolicyAction.REQUIRE_HUMAN,
+            "prompt": (
+                f"Autonomy level {requirement.effective_autonomy.value} requires human approval "
+                f"for tool {requirement.tool_id} ({requirement.reason})"
+            ),
+        }
+    )
+    return MseHitlEffectGateOutcome(
+        disposition=MseHitlEffectGateDisposition.REQUIRE_HITL,
+        authorization=replace(
+            authorization,
+            requires_governed_continuation=True,
+            governed_continuation_request=continuation,
+        ),
     )
 
 
