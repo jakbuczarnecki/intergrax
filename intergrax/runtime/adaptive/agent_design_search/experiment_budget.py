@@ -33,6 +33,7 @@ class AdasBudgetRefusal(str, Enum):  # noqa: UP042
     EXECUTIONS_EXHAUSTED = "aggregate_executions_exhausted"
     TOKENS_EXHAUSTED = "aggregate_tokens_exhausted"
     COST_EXHAUSTED = "aggregate_cost_exhausted"
+    CANDIDATES_EXHAUSTED = "aggregate_candidates_exhausted"
 
 
 def is_known_amount(value: float | None) -> bool:
@@ -85,6 +86,31 @@ class AdasReservationRecord:
     settled: bool
     actual_tokens: float | None
     actual_monetary: float | None
+    # Whether the reservation was charged against the candidate limit.
+    candidate: bool = False
+
+
+@runtime_checkable
+class AdasCandidateAccountingPort(Protocol):
+    """Durable candidate limit kept by the accounting authority, per scope like the execution count.
+
+    ``reserve_candidate`` is ``reserve`` plus one candidate slot, decided atomically; the limit is
+    bound once per scope, so a restart or a second runner cannot reset it.
+    """
+
+    def bind_candidate_limit(self, scope: AdasExperimentScope, max_candidates: int) -> None: ...
+
+    def reserve_candidate(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None: ...
+
+    def read_candidates(self, scope: AdasExperimentScope) -> int | None: ...
 
 
 @runtime_checkable

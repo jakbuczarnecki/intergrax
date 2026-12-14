@@ -57,6 +57,7 @@ from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasAdmissionContext,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_envelope import (
+    AdasArmCostBound,
     AdasSearchBudgetReport,
     AdasSearchEnvelope,
 )
@@ -116,6 +117,7 @@ class W2DesignSearchController:
         evaluator: AgentCandidateEvaluator,
         ledger: ExecutionBudgetLedgerPort,
         accounting: AdasReservingAccountingPort,
+        cost_bound: AdasArmCostBound | None = None,
         task_input: str,
         admission_context: AdasAdmissionContext,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -128,6 +130,7 @@ class W2DesignSearchController:
         self._evaluator = evaluator
         self._ledger = ledger
         self._accounting = accounting
+        self._cost_bound = cost_bound
         self._task_input = task_input
         self._context = admission_context
         self._clock = clock
@@ -157,6 +160,7 @@ class W2DesignSearchController:
                 limits=envelope.accounting_limits,
                 width=envelope.parallelism,
                 max_candidates=envelope.candidates,
+                cost_bound=self._cost_bound,
                 cancelled=lambda: self._cancelled,
                 clock=self._clock,
             ),
@@ -164,13 +168,18 @@ class W2DesignSearchController:
         # A search of a foreign scope is refused before anything is read or written.
         scope = (self._context.tenant_id, self._context.workspace_id)
         if (objective.tenant_id, objective.workspace_id) != scope:
-            return self._result(search, "failed", "baseline_binding_rejected", detail="scope_mismatch")
+            result = self._result(search, "failed", "baseline_binding_rejected", detail="scope_mismatch")
+            self._budget_reports[search.search_run_id] = search.runner.budget_report()
+            return result
         try:
             result = await self._search(search)
         except asyncio.CancelledError:
             self._store.append_search_result(self._result(search, "cancelled", "cancelled", detail="task cancelled"))
+            self._budget_reports[search.search_run_id] = search.runner.budget_report()
             raise
         except AdasTrialStopped as stop:
+            # A stop the runner did not record itself (an arm request that could not be built).
+            search.runner.note_stop(stop, ())
             status = "cancelled" if stop.reason == "cancelled" else "failed"
             result = self._result(search, status, stop.reason, detail=stop.detail)
         except Exception as exc:

@@ -35,6 +35,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSea
 from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2Store
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 
+from .cost_bound import fixture_cost_bound
 from .lab_eval import LAB_DATASET_DIGEST, LAB_TASK_INPUT, lab_admission, lab_evaluator
 from .test_experience import _IDENTITY, _published, _world
 from .test_search_controller import AdasLabBudgetLedger
@@ -243,6 +244,7 @@ def _controller(
         evaluator=lab_evaluator(),
         ledger=AdasLabBudgetLedger(),
         accounting=SQLiteAdasAggregateAccounting(tmp_path / "accounting.db"),
+        cost_bound=fixture_cost_bound(),
         task_input=LAB_TASK_INPUT,
         admission_context=lab_admission(),
     )

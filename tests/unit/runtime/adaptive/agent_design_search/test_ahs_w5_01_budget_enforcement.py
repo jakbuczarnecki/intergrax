@@ -23,18 +23,33 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasAggregateUsage,
+    AdasBudgetRefusal,
     AdasExperimentLimits,
     AdasExperimentScope,
 )
+from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import OwnerAggregateAccountingAdapter
+from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasAdmissionContext
 from intergrax.runtime.adaptive.agent_design_search.search_envelope import (
+    AdasPriceCostBound,
     AdasSearchEnvelope,
+    build_search_budget_report,
     rederive_totals,
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
+    AdasAccountingError,
+    AdasAccountingRefused,
     SQLiteAdasAggregateAccounting,
 )
 from intergrax.runtime.adaptive.agent_design_search.trials import AdasTrialStopped, W2TrialRunner
+from intergrax.runtime.execution.budget.aggregate_accounting import (
+    ConsumptionKind,
+    ExecutionAggregateAccounting,
+    ModelPrice,
+    ModelUsage,
+    StaticPriceSource,
+)
 
+from .cost_bound import fixture_cost_bound
 from .test_ahs_w2_03_probing import (
     NODES,
     WIDTHS,
@@ -62,6 +77,8 @@ def _make(
     max_candidates: int | None = None,
     port: _Port | None = None,
     clock: Callable[[], datetime] | None = None,
+    cost_bound: Any = "fixture",
+    deadline: datetime | None = None,
 ) -> _Runner:
     trace = _Trace()
     port = port or _Port(trace)
@@ -79,9 +96,10 @@ def _make(
             max_executions=max_executions,
             token_allowance=_ALLOWANCE_TOKENS,
             monetary_allowance=_ALLOWANCE_COST,
-            deadline_at=datetime.now(UTC) + timedelta(hours=1),
+            deadline_at=deadline or datetime.now(UTC) + timedelta(hours=1),
         ),
         width=width,
+        cost_bound=fixture_cost_bound() if cost_bound == "fixture" else cost_bound,
         cancelled=lambda: cancelled[0],
         max_candidates=max_candidates,
         **options,
@@ -356,6 +374,7 @@ def test_search_never_admits_more_candidates_than_the_objective_declares(tmp_pat
     report = search.controller.budget_report(result.search_run_id)
     assert report is not None
     assert report.envelope.candidates == candidates
+    assert report.envelope.candidates is not None
     assert report.candidates_admitted <= report.envelope.candidates
     assert report.exceeded == ()
 
@@ -527,3 +546,275 @@ def test_runner_declares_its_envelope_with_every_dimension(tmp_path: Path) -> No
     )
     assert probe.runner.envelope.tokens == _ARM_TOKENS
     assert probe.runner.envelope.monetary == _ARM_COST
+
+
+# -------------------------------------------------- the cost is a hard limit through the arm grant
+
+
+def test_arm_grant_is_clamped_so_its_worst_case_cost_fits_its_cost_share(tmp_path: Path) -> None:
+    # 0.2 per token: the token share (100) could cost 20, the cost share is 10, so the grant is 50.
+    probe = _make(tmp_path, 2, cost_bound=fixture_cost_bound(200.0))
+
+    _run(probe, _arms(4))
+
+    grants = [item.admitted_run_budget.max_total_tokens for item in probe.port.requests]
+    assert grants == [50, 50, 50, 50]
+    assert probe.runner.envelope.tokens == 50.0
+    records = probe.accounting.read_records(probe.runner.scope) or ()
+    assert [item.reserved_tokens for item in records] == [50.0] * 4
+    assert sum(item.reserved_tokens * 0.2 for item in records) <= _ALLOWANCE_COST + 1e-9
+    assert all((grant or 0) * 0.2 <= _ARM_COST + 1e-9 for grant in grants)
+
+
+def test_in_flight_worst_case_cost_never_exceeds_the_cost_envelope(tmp_path: Path) -> None:
+    worst: list[float] = []
+    holder: dict[str, _Runner] = {}
+
+    def sample(request: AdasRootExecutionRequest) -> None:
+        probe = holder["probe"]
+        records = probe.accounting.read_records(probe.runner.scope) or ()
+        grant = request.admitted_run_budget.max_total_tokens or 0
+        # An arm in flight may cost up to its full grant: that must already be reserved for it.
+        assert all(grant * 0.2 <= r.reserved_monetary + 1e-9 for r in records if not r.settled)
+        worst.append(sum((r.actual_monetary or 0.0) if r.settled else r.reserved_monetary for r in records))
+
+    probe = _make(tmp_path, 2, cost_bound=fixture_cost_bound(200.0), port=_Port(_Trace(), on_dispatch=sample))
+    holder["probe"] = probe
+
+    _run(probe, _arms(4))
+
+    assert len(worst) == 4
+    assert max(worst) <= _ALLOWANCE_COST + 1e-9
+
+
+@pytest.mark.parametrize("bound", ["none", "unpriced", "no_routes"])
+def test_unknown_price_blocks_admission_and_is_never_treated_as_free(tmp_path: Path, bound: str) -> None:
+    unknown: dict[str, Any] = {
+        "none": None,
+        "unpriced": AdasPriceCostBound(StaticPriceSource({}), (("", "unpriced-route"),)),
+        "no_routes": AdasPriceCostBound(StaticPriceSource({}), ()),
+    }
+    probe = _make(tmp_path, 1, cost_bound=unknown[bound])
+
+    with pytest.raises(AdasTrialStopped) as stopped:
+        _run(probe, _arms(1))
+
+    assert stopped.value.reason == "admission_rejected_unknown_accounting"
+    assert probe.port.requests == []
+    assert probe.accounting.read_usage(probe.runner.scope).executions == 0
+    assert [item.reason for item in probe.runner.stops] == ["admission_rejected_unknown_accounting"]
+
+
+def test_cost_bound_is_the_highest_known_rate_of_every_route_and_unknown_when_any_is_unpriced() -> None:
+    prices = StaticPriceSource(
+        {"a": ModelPrice("test-fixture-price", 1.0, 3.0), "b": ModelPrice("test-fixture-price", 5.0, 2.0)}
+    )
+
+    assert AdasPriceCostBound(prices, (("", "a"), ("", "b"))).max_cost_per_token() == 0.005
+    assert AdasPriceCostBound(prices, (("", "a"), ("", "missing"))).max_cost_per_token() is None
+
+
+# -------------------------------------------------- the candidate limit is durable
+
+
+def test_candidate_limit_lives_in_the_accounting_authority_and_survives_a_restart(tmp_path: Path) -> None:
+    db = tmp_path / "candidates.db"
+    scope = AdasExperimentScope("tenant-a", "ws-a", "scope-durable")
+    now = datetime.now(UTC)
+    limits = AdasExperimentLimits(4, 400.0, 40.0, now + timedelta(hours=1))
+    with SQLiteAdasAggregateAccounting(db) as first:
+        first.open_scope(scope, limits)
+        first.bind_candidate_limit(scope, 2)
+        for name in ("c1", "c2"):
+            first.reserve_candidate(scope, name, tokens=10.0, monetary=1.0, now=now)
+
+    with SQLiteAdasAggregateAccounting(db) as second:
+        second.open_scope(scope, limits)
+        assert second.read_candidates(scope) == 2
+        with pytest.raises(AdasAccountingRefused) as refused:
+            second.reserve_candidate(scope, "c3", tokens=10.0, monetary=1.0, now=now)
+        assert refused.value.refusal is AdasBudgetRefusal.CANDIDATES_EXHAUSTED
+        assert second.read_usage(scope).executions == 2
+        with pytest.raises(AdasAccountingError):
+            second.bind_candidate_limit(scope, 3)
+        # The baseline is reserved without a candidate slot.
+        second.reserve(scope, "baseline", tokens=10.0, monetary=1.0, now=now)
+        assert second.read_candidates(scope) == 2
+
+
+def test_a_second_runner_cannot_reset_the_candidate_limit(tmp_path: Path) -> None:
+    deadline = datetime.now(UTC) + timedelta(hours=1)
+    first = _make(tmp_path, 1, max_candidates=2, deadline=deadline)
+    _run(first, _arms(2))
+    first.accounting.close()
+
+    second = _make(tmp_path, 1, max_candidates=2, deadline=deadline)
+    assert second.runner.candidates_admitted == 0
+    with pytest.raises(AdasTrialStopped) as stopped:
+        _run(second, _arms(1, first=2))
+
+    assert stopped.value.reason == "admission_rejected_candidates"
+    assert second.port.requests == []
+    assert second.accounting.read_candidates(second.runner.scope) == 2
+    assert second.runner.budget_report().candidates_admitted == 2
+
+
+def test_a_scope_created_before_the_candidate_limit_is_migrated_and_binds_it(tmp_path: Path) -> None:
+    import sqlite3
+
+    db = tmp_path / "legacy.db"
+    connection = sqlite3.connect(db)
+    connection.executescript(
+        "CREATE TABLE adas_budget_scopes (tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, "
+        "accepted_scope_ref TEXT NOT NULL, max_executions INTEGER NOT NULL, token_allowance REAL NOT NULL, "
+        "monetary_allowance REAL NOT NULL, deadline_at TEXT NOT NULL, "
+        "PRIMARY KEY (tenant_id, workspace_id, accepted_scope_ref));"
+        "CREATE TABLE adas_budget_executions (tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, "
+        "accepted_scope_ref TEXT NOT NULL, execution_id TEXT NOT NULL, reserved_tokens REAL NOT NULL, "
+        "reserved_monetary REAL NOT NULL, settled INTEGER NOT NULL DEFAULT 0, actual_tokens REAL, "
+        "actual_monetary REAL, PRIMARY KEY (tenant_id, workspace_id, accepted_scope_ref, execution_id));"
+    )
+    connection.commit()
+    connection.close()
+    scope = AdasExperimentScope("tenant-a", "ws-a", "scope-legacy")
+    now = datetime.now(UTC)
+    with SQLiteAdasAggregateAccounting(db) as accounting:
+        accounting.open_scope(scope, AdasExperimentLimits(2, 100.0, 10.0, now + timedelta(hours=1)))
+        # Bound limit absent: a candidate reservation is unknown accounting, not unlimited.
+        with pytest.raises(AdasAccountingRefused) as refused:
+            accounting.reserve_candidate(scope, "c0", tokens=1.0, monetary=1.0, now=now)
+        assert refused.value.refusal is AdasBudgetRefusal.ACCOUNTING_UNKNOWN
+        accounting.bind_candidate_limit(scope, 1)
+        accounting.reserve_candidate(scope, "c1", tokens=1.0, monetary=1.0, now=now)
+        assert accounting.read_candidates(scope) == 1
+
+
+def test_a_candidate_limited_search_on_an_accounting_without_the_candidate_port_fails_closed(tmp_path: Path) -> None:
+    probe = _make(tmp_path, 1)
+    probe.runner.accounting = _OpaqueAccounting(probe.accounting)
+    probe.runner.max_candidates = 2
+
+    with pytest.raises(AdasTrialStopped) as stopped:
+        probe.runner.open()
+
+    assert stopped.value.reason == "admission_rejected_unknown_accounting"
+
+
+def test_an_undeclared_candidate_limit_is_reported_as_undeclared(tmp_path: Path) -> None:
+    probe = _make(tmp_path, 1)
+
+    assert probe.runner.search_envelope.candidates is None
+    assert probe.runner.budget_report().exhausted == ()
+
+
+# -------------------------------------------------- evidence and consistency
+
+
+def test_stops_after_dispatch_name_the_dispatched_arms_not_the_refused_ones(tmp_path: Path) -> None:
+    probe = _make(tmp_path, 1, port=_Port(_Trace(), unknown_first_candidate=True))
+    _run(probe, [_request("baseline", 1)])
+
+    with pytest.raises(AdasTrialStopped):
+        _run(probe, _arms(1))
+
+    (stop,) = probe.runner.stops
+    assert stop.reason == "accounting_incomplete"
+    assert stop.dispatched_labels == ("arm-0",)
+    assert stop.refused_labels == ()
+
+
+def test_a_comparability_stop_is_kept_as_evidence(tmp_path: Path) -> None:
+    probe = _make(tmp_path, 1)
+    _run(probe, _arms(1))
+
+    with pytest.raises(AdasTrialStopped):
+        _run(probe, _arms(1))  # the same label again
+
+    (stop,) = probe.runner.stops
+    assert (stop.reason, stop.detail, stop.refused_labels) == ("comparability_mismatch", "arm_identity", ("arm-0",))
+
+
+def test_records_of_other_consumers_do_not_make_the_report_inconsistent(tmp_path: Path) -> None:
+    probe = _make(tmp_path, 1)
+    _foreign_reservation(probe, tokens=50.0, monetary=1.0)
+    probe.accounting.settle(probe.runner.scope, "foreign-call", tokens=40.0, monetary=0.5)
+
+    _run(probe, _arms(1))
+    report = probe.runner.budget_report()
+
+    assert report.totals is not None and report.totals.executions == 2
+    assert probe.runner.dispatched == 1
+    assert report.consistent
+
+
+def test_the_report_is_kept_when_the_search_is_refused_for_a_foreign_scope(tmp_path: Path) -> None:
+    search = _search(tmp_path, 1, 1)
+    # The caller's authoritative scope is another tenant than the objective's.
+    search.controller._context = AdasAdmissionContext(tenant_id="tenant-b", workspace_id="ws-a")
+
+    result = _go(search)
+
+    assert result.detail == "scope_mismatch"
+    report = search.controller.budget_report(result.search_run_id)
+    assert report is not None
+    assert not report.records_available
+
+
+def test_the_report_is_kept_when_the_search_is_cancelled(tmp_path: Path) -> None:
+    search = _search(tmp_path, 1, 1)
+    search.port.on_dispatch = lambda _request: search.controller.request_cancel()
+
+    result = _go(search)
+
+    assert result.status == "cancelled"
+    report = search.controller.budget_report(result.search_run_id)
+    assert report is not None and report.totals is not None
+    assert report.totals.executions == 1
+
+
+# -------------------------------------------------- the canonical (owner) accounting has a record view
+
+
+def test_owner_accounting_exposes_its_canonical_records_to_the_report() -> None:
+    prices = StaticPriceSource({"m-test": ModelPrice("test-fixture-price", 1.0, 2.0)})
+    adapter = OwnerAggregateAccountingAdapter(ExecutionAggregateAccounting(prices))
+    scope = AdasExperimentScope("tenant-a", "ws-a", "scope-owner")
+    now = datetime.now(UTC)
+    limits = AdasExperimentLimits(4, 100_000.0, 50.0, now + timedelta(hours=1))
+    assert adapter.read_records(scope) is None
+    adapter.open_scope(scope, limits)
+    adapter.reserve(scope, "run:arm-0", tokens=5000.0, monetary=10.0, now=now)
+    adapter.settle(
+        scope,
+        "run:arm-0",
+        tokens=None,
+        monetary=None,
+        usages=(ModelUsage("m-test", 1000, 500),),
+        wall_seconds=1.0,
+        parallel_work=1,
+    )
+    adapter.record_model_call(
+        scope, "prop-1", ConsumptionKind.PROPOSAL_CALL, (ModelUsage("m-test", 10, 10),), wall_seconds=0.1
+    )
+
+    records = adapter.read_records(scope)
+
+    assert records is not None and [item.execution_id for item in records] == ["run:arm-0"]
+    assert (records[0].actual_tokens, records[0].actual_monetary) == (1500.0, 2.0)
+    assert adapter.read_limits(scope) == limits
+    envelope = AdasSearchEnvelope(100_000.0, 50.0, limits.deadline_at, 1, 4, None)
+    report = build_search_budget_report(
+        envelope,
+        records=records,
+        bound_limits=adapter.read_limits(scope),
+        usage=adapter.read_usage(scope),
+        now=now,
+        candidates_admitted=0,
+        peak_parallelism=1,
+        dispatched=1,
+        stops=(),
+        search_run_id="run",
+    )
+    assert report.totals is not None and report.totals.consumed_tokens == 1500.0
+    assert report.charged_monetary == 2.0
+    assert report.envelope.candidates is None

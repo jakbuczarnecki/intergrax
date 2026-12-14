@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS adas_budget_scopes (
     token_allowance REAL NOT NULL,
     monetary_allowance REAL NOT NULL,
     deadline_at TEXT NOT NULL,
+    max_candidates INTEGER,
     PRIMARY KEY (tenant_id, workspace_id, accepted_scope_ref)
 );
 
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS adas_budget_executions (
     settled INTEGER NOT NULL DEFAULT 0,
     actual_tokens REAL,
     actual_monetary REAL,
+    candidate INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (tenant_id, workspace_id, accepted_scope_ref, execution_id)
 );
 """
@@ -86,7 +88,19 @@ class SQLiteAdasAggregateAccounting:
             self._connection = sqlite3.connect(self._db_path, isolation_level=None)
             self._connection.row_factory = sqlite3.Row
             self._connection.executescript(_SCHEMA)
+            self._migrate(self._connection)
         return self._connection
+
+    @staticmethod
+    def _migrate(conn: sqlite3.Connection) -> None:
+        """Databases created before the candidate limit gain its columns; nothing else changes."""
+        for table, column, ddl in (
+            ("adas_budget_scopes", "max_candidates", "max_candidates INTEGER"),
+            ("adas_budget_executions", "candidate", "candidate INTEGER NOT NULL DEFAULT 0"),
+        ):
+            columns = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+            if column not in columns:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
 
     def close(self) -> None:
         if self._connection is not None:
@@ -126,9 +140,42 @@ class SQLiteAdasAggregateAccounting:
                 key,
             ).fetchone()
             if row is None:
-                conn.execute("INSERT INTO adas_budget_scopes VALUES (?, ?, ?, ?, ?, ?, ?)", key + values)
+                conn.execute(
+                    "INSERT INTO adas_budget_scopes "
+                    "(tenant_id, workspace_id, accepted_scope_ref, max_executions, token_allowance, "
+                    "monetary_allowance, deadline_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    key + values,
+                )
             elif tuple(row) != values:
                 raise AdasAccountingError("scope is already bound to different limits")
+
+    def bind_candidate_limit(self, scope: AdasExperimentScope, max_candidates: int) -> None:
+        """Bind the candidate limit of an opened scope once; another value is refused."""
+        key = _scope_key(scope)
+        if type(max_candidates) is not int or max_candidates < 0:
+            raise AdasAccountingError("max_candidates must be a non-negative integer")
+        with self._write() as conn:
+            row = conn.execute(f"SELECT max_candidates FROM adas_budget_scopes WHERE {_SCOPE_FILTER}", key).fetchone()
+            if row is None:
+                raise AdasAccountingRefused(AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE)
+            if row["max_candidates"] is None:
+                conn.execute(
+                    f"UPDATE adas_budget_scopes SET max_candidates = ? WHERE {_SCOPE_FILTER}",
+                    (max_candidates, *key),
+                )
+            elif row["max_candidates"] != max_candidates:
+                raise AdasAccountingError("scope is already bound to a different candidate limit")
+
+    def read_candidates(self, scope: AdasExperimentScope) -> int | None:
+        """Candidate reservations of the scope; ``None`` when it was never opened."""
+        key = _scope_key(scope)
+        conn = self._connect()
+        if conn.execute(f"SELECT 1 FROM adas_budget_scopes WHERE {_SCOPE_FILTER}", key).fetchone() is None:
+            return None
+        row = conn.execute(
+            f"SELECT COUNT(*) AS n FROM adas_budget_executions WHERE {_SCOPE_FILTER} AND candidate = 1", key
+        ).fetchone()
+        return int(row["n"])
 
     def reserve(
         self,
@@ -144,6 +191,33 @@ class SQLiteAdasAggregateAccounting:
         An ``execution_id`` is accepted once, so a retry or a second caller never gets a
         second admission for it.
         """
+        self._reserve(scope, execution_id, tokens=tokens, monetary=monetary, now=now, candidate=False)
+
+    def reserve_candidate(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None:
+        """``reserve`` that also takes one slot of the durable candidate limit, in one transaction.
+
+        A scope whose candidate limit was never bound is unknown accounting and refuses.
+        """
+        self._reserve(scope, execution_id, tokens=tokens, monetary=monetary, now=now, candidate=True)
+
+    def _reserve(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+        candidate: bool,
+    ) -> None:
         key = _scope_key(scope)
         if not execution_id.strip():
             raise AdasAccountingError("execution_id is required")
@@ -173,11 +247,20 @@ class SQLiteAdasAggregateAccounting:
             monetary_allowance = limits["monetary_allowance"]
             if used.monetary >= monetary_allowance or used.monetary + monetary > monetary_allowance:
                 raise AdasAccountingRefused(AdasBudgetRefusal.COST_EXHAUSTED)
+            if candidate:
+                if limits["max_candidates"] is None:
+                    raise AdasAccountingRefused(AdasBudgetRefusal.ACCOUNTING_UNKNOWN)
+                taken = conn.execute(
+                    f"SELECT COUNT(*) AS n FROM adas_budget_executions WHERE {_SCOPE_FILTER} AND candidate = 1",
+                    key,
+                ).fetchone()["n"]
+                if taken >= limits["max_candidates"]:
+                    raise AdasAccountingRefused(AdasBudgetRefusal.CANDIDATES_EXHAUSTED)
             conn.execute(
                 "INSERT INTO adas_budget_executions "
-                "(tenant_id, workspace_id, accepted_scope_ref, execution_id, reserved_tokens, reserved_monetary) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (*key, execution_id, float(tokens), float(monetary)),
+                "(tenant_id, workspace_id, accepted_scope_ref, execution_id, reserved_tokens, reserved_monetary, "
+                "candidate) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (*key, execution_id, float(tokens), float(monetary), int(candidate)),
             )
 
     def settle(
@@ -240,6 +323,7 @@ class SQLiteAdasAggregateAccounting:
                 settled=bool(row["settled"]),
                 actual_tokens=row["actual_tokens"],
                 actual_monetary=row["actual_monetary"],
+                candidate=bool(row["candidate"]),
             )
             for row in rows
         )

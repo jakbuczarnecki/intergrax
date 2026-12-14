@@ -13,6 +13,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Protocol
 
 from intergrax.runtime.adaptive.agent_design_search.contracts import W2AggregateResourceLimits
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
@@ -21,18 +22,52 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasReservationRecord,
     is_known_amount,
 )
+from intergrax.runtime.execution.budget.aggregate_accounting import PriceSource
+
+
+class AdasArmCostBound(Protocol):
+    """The highest cost one token of an arm can incur; ``None`` is unknown and blocks admission."""
+
+    def max_cost_per_token(self) -> float | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdasPriceCostBound:
+    """Worst-case cost per token over the model routes an arm may use, from the versioned price table.
+
+    Every route must have a known price: one unpriced route makes the bound unknown. The caller
+    passes the price source of the Execution owner (XP-02); this class holds no prices.
+    """
+
+    prices: PriceSource
+    routes: tuple[tuple[str, str], ...]
+
+    def max_cost_per_token(self) -> float | None:
+        if not self.routes:
+            return None
+        worst_per_1k = 0.0
+        for provider, model_id in self.routes:
+            price = self.prices.price_for(model_id, provider)
+            if price is None:
+                return None
+            worst_per_1k = max(worst_per_1k, price.input_per_1k, price.output_per_1k)
+        return worst_per_1k / 1000.0
 
 
 @dataclass(frozen=True, slots=True)
 class AdasSearchEnvelope:
-    """Tokens, cost, time, parallelism, executions and candidates one search may use in total."""
+    """Tokens, cost, time, parallelism, executions and candidates one search may use in total.
+
+    ``candidates`` is ``None`` when the search declares no candidate limit; it is then reported as
+    undeclared, never as another limit.
+    """
 
     tokens: float
     cost: float
     deadline_at: datetime
     parallelism: int
     executions: int
-    candidates: int
+    candidates: int | None
 
     def __post_init__(self) -> None:
         if not is_known_amount(self.tokens) or not is_known_amount(self.cost):
@@ -42,10 +77,11 @@ class AdasSearchEnvelope:
         for name, value, floor in (
             ("parallelism", self.parallelism, 1),
             ("executions", self.executions, 1),
-            ("candidates", self.candidates, 0),
         ):
             if type(value) is not int or value < floor:
                 raise ValueError(f"{name} must be an integer of at least {floor}")
+        if self.candidates is not None and (type(self.candidates) is not int or self.candidates < 0):
+            raise ValueError("candidates must be None or a non-negative integer")
 
     @classmethod
     def from_w2_limits(cls, limits: W2AggregateResourceLimits) -> AdasSearchEnvelope:
@@ -75,7 +111,9 @@ class AdasStopRecord:
 
     reason: str
     detail: str
+    # Arms the stop kept from dispatch; arms of the same batch that were dispatched are kept apart.
     refused_labels: tuple[str, ...]
+    dispatched_labels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +161,7 @@ class AdasSearchBudgetReport:
     ``charged_*`` is reserved plus consumed, the quantity the hard aggregate limit bounds.
     ``consistent`` holds only when the totals re-derived from the records equal the accounting
     authority's own reading, the bound limits equal the declared envelope and the records match
-    what the search itself dispatched.
+    the number of arms this search dispatched.
     """
 
     envelope: AdasSearchEnvelope
@@ -154,6 +192,7 @@ def build_search_budget_report(
     peak_parallelism: int,
     dispatched: int,
     stops: Sequence[AdasStopRecord],
+    search_run_id: str,
 ) -> AdasSearchBudgetReport:
     """Report the envelope against the records; missing records leave the amounts unknown."""
     totals = None if records is None else rederive_totals(records)
@@ -173,16 +212,22 @@ def build_search_budget_report(
                 exhausted.append(name)
             if charged is not None and charged > limit:
                 exceeded.append(name)
-        if candidates_admitted >= envelope.candidates:
-            exhausted.append("candidates")
-        if candidates_admitted > envelope.candidates:
-            exceeded.append("candidates")
+        if envelope.candidates is not None:
+            if candidates_admitted >= envelope.candidates:
+                exhausted.append("candidates")
+            if candidates_admitted > envelope.candidates:
+                exceeded.append("candidates")
+        # Other records of the scope (proposal or diagnosis calls, other searches) legitimately count
+        # toward the aggregate; only the arms of this search are compared with what it dispatched.
+        prefix = f"{search_run_id}:"
+        own = sum(1 for item in (records or ()) if item.execution_id.startswith(prefix))
         consistent = (
             charged_tokens is not None
             and charged_monetary is not None
             and bound_limits == envelope.accounting_limits
             and usage is not None
-            and usage.executions == totals.executions == dispatched
+            and usage.executions == totals.executions
+            and own == dispatched
             and _same(usage.tokens, charged_tokens)
             and _same(usage.monetary, charged_monetary)
         )

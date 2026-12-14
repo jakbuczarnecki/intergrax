@@ -16,6 +16,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasBudgetRefusal,
     AdasExperimentLimits,
     AdasExperimentScope,
+    AdasReservationRecord,
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
     AdasAccountingError,
@@ -30,6 +31,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
     AggregateAccountingRefused,
     AggregateVerification,
     ConsumptionKind,
+    ExecutionAggregateAccounting,
     ModelUsage,
 )
 
@@ -55,6 +57,8 @@ class OwnerAggregateAccountingAdapter:
 
     def __init__(self, owner: AggregateAccountingPort) -> None:
         self._owner = owner
+        # Only what this adapter bound itself; an owner reopened after a restart reads as unknown.
+        self._bound: dict[AdasExperimentScope, AdasExperimentLimits] = {}
 
     def open_scope(self, scope: AdasExperimentScope, limits: AdasExperimentLimits) -> None:
         try:
@@ -67,6 +71,7 @@ class OwnerAggregateAccountingAdapter:
                     deadline_at=limits.deadline_at,
                 ),
             )
+            self._bound[scope] = limits
         except AggregateAccountingError as exc:
             raise AdasAccountingError(str(exc)) from exc
 
@@ -179,3 +184,31 @@ class OwnerAggregateAccountingAdapter:
     def read_usage(self, scope: AdasExperimentScope) -> AdasAggregateUsage:
         usage = self._owner.read_usage(_owner_scope(scope))
         return AdasAggregateUsage(usage.executions, usage.tokens, usage.monetary)
+
+    def read_records(self, scope: AdasExperimentScope) -> tuple[AdasReservationRecord, ...] | None:
+        """The owner's canonical consumption records of the scope; ``None`` without a record view.
+
+        The owner records an arm when it is reconciled, so an arm still in flight is not visible
+        here: it is part of ``read_usage`` only, and the report then shows the two as inconsistent
+        instead of hiding the reservation. An unmeasured monetary amount stays ``None``.
+        """
+        if not isinstance(self._owner, ExecutionAggregateAccounting):
+            return None
+        owner_scope = _owner_scope(scope)
+        if self._owner.read_usage(owner_scope).executions is None:
+            return None
+        return tuple(
+            AdasReservationRecord(
+                execution_id=record.record_id,
+                reserved_tokens=record.tokens,
+                reserved_monetary=0.0 if record.monetary is None else record.monetary,
+                settled=True,
+                actual_tokens=record.tokens,
+                actual_monetary=record.monetary,
+            )
+            for record in self._owner.records(owner_scope)
+            if record.kind is ConsumptionKind.ARM_EXECUTION
+        )
+
+    def read_limits(self, scope: AdasExperimentScope) -> AdasExperimentLimits | None:
+        return self._bound.get(scope)

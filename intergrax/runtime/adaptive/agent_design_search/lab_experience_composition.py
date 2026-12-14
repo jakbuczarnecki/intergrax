@@ -48,6 +48,7 @@ from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasPublicationSettings,
     AgentDesignSearchController,
 )
+from intergrax.runtime.adaptive.agent_design_search.search_envelope import AdasArmCostBound
 from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedW2VariantStrategy
@@ -213,6 +214,7 @@ def compose_lab_w2_search_controller(
     accounting: AdasReservingAccountingPort,
     task_input: str,
     admission_context: AdasAdmissionContext,
+    cost_bound: AdasArmCostBound | None = None,
     experiment_bridge: AdasExperimentBridge | None = None,
     production_execution: AdasProductionExecution | None = None,
 ) -> W2DesignSearchController:
@@ -227,6 +229,7 @@ def compose_lab_w2_search_controller(
         evaluator=evaluator,
         ledger=ledger,
         accounting=accounting,
+        cost_bound=cost_bound,
         task_input=task_input,
         admission_context=admission_context,
     )
