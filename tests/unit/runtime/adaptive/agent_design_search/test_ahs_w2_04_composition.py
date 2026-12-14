@@ -109,24 +109,74 @@ def test_digest_is_order_independent_and_differs_from_every_parent(tmp_path: Pat
     verify_composite_integrity(forward)
 
 
+def _fresh(tmp_path: Path, make_store: _Make) -> InMemoryW2Store:
+    """An empty store, so only the checks under test can refuse an append."""
+    path = tmp_path / "fresh"
+    path.mkdir()
+    return make_store(path)
+
+
 def test_merge_strategy_witness_must_follow_the_deltas(tmp_path: Path, make_store: _Make) -> None:
     lab = _lab(tmp_path, _Port(), store=make_store(tmp_path))
     composite = _composite_of(lab)
-    scope = _SCOPE
+    fresh = _fresh(tmp_path, make_store)
+    bad_value = composite.deltas[0].model_copy(update={"replacement_value": "not-a-merge-or-int"})
     tampered = (
-        composite.model_copy(update={"merge_strategy": MergeStrategy.LAST_WINS}),
-        composite.model_copy(update={"max_parallel_nodes": 99}),
-        composite.model_copy(update={"candidate_configuration_digest": "0" * 64}),
-        composite.model_copy(update={"lineage_digest": "1" * 64}),
-        composite.model_copy(update={"deltas": (composite.deltas[0], composite.deltas[0])}),
-        composite.model_copy(update={"parent_candidate_ids": tuple(reversed(composite.parent_candidate_ids))}),
+        ("merge_strategy_mismatch", composite.model_copy(update={"merge_strategy": MergeStrategy.LAST_WINS})),
+        ("parallel_nodes_mismatch", composite.model_copy(update={"max_parallel_nodes": 99})),
+        ("digest_mismatch", composite.model_copy(update={"candidate_configuration_digest": "0" * 64})),
+        ("digest_mismatch", composite.model_copy(update={"lineage_digest": "1" * 64})),
+        ("same_field_conflict", composite.model_copy(update={"deltas": (composite.deltas[0], composite.deltas[0])})),
+        (
+            "parent_count",
+            composite.model_copy(update={"parent_candidate_ids": tuple(reversed(composite.parent_candidate_ids))}),
+        ),
+        ("composite_static_gate", composite.model_copy(update={"deltas": (bad_value, composite.deltas[1])})),
     )
-    for item in tampered:
-        with pytest.raises(AgentDesignArchiveError):
-            lab.store.append_composite(item, archive=lab.archive, **scope)
-    # The honest composite is idempotent; the store keeps one record.
-    lab.store.append_composite(composite, archive=lab.archive, **scope)
-    assert lab.store.get_composite(composite.composite_id, **scope) == composite
+    for rule, item in tampered:
+        with pytest.raises(AgentDesignArchiveError) as refused:
+            fresh.append_composite(item, archive=lab.archive, **_SCOPE)
+        cause = refused.value.__cause__
+        assert isinstance(cause, CompositionRejected)
+        assert cause.rule_id == rule
+        assert "not-a-merge-or-int" not in str(refused.value)
+        assert "not-a-merge-or-int" not in str(cause)
+    assert fresh.get_composite(composite.composite_id, **_SCOPE) is None
+    # The honest composite is accepted by the fresh store and is idempotent.
+    fresh.append_composite(composite, archive=lab.archive, **_SCOPE)
+    fresh.append_composite(composite, archive=lab.archive, **_SCOPE)
+    assert fresh.get_composite(composite.composite_id, **_SCOPE) == composite
+
+
+def test_store_refuses_parents_of_another_run_objective_or_baseline(tmp_path: Path, make_store: _Make) -> None:
+    lab = _lab(tmp_path, _Port(), store=make_store(tmp_path))
+    composite = _composite_of(lab)
+    other_baseline = composite.baseline.model_copy(update={"baseline_version_id": "baseline-other"})
+    variants = (
+        composite.model_copy(update={"search_run_id": "run-other"}),
+        composite.model_copy(update={"objective_id": "obj-other"}),
+        composite.model_copy(update={"baseline": other_baseline}),
+    )
+    fresh = _fresh(tmp_path, make_store)
+    for item in variants:
+        verify_composite_integrity(item)  # digest-valid, so only the store parent checks can refuse it
+        with pytest.raises(AgentDesignArchiveError, match="parent is not an evaluated candidate"):
+            fresh.append_composite(item, archive=lab.archive, **_SCOPE)
+    assert fresh.get_composite(composite.composite_id, **_SCOPE) is None
+
+
+def test_workspace_run_and_incomplete_evaluation_are_refused_at_compose(tmp_path: Path, make_store: _Make) -> None:
+    lab = _lab(tmp_path, _Port(), store=make_store(tmp_path))
+    first, second = _parents(lab)
+    cases = (
+        (second.draft.model_copy(update={"workspace_id": "ws-b"}), second.evaluation, "foreign_workspace"),
+        (second.draft.model_copy(update={"search_run_id": "run-other"}), second.evaluation, "binding_mismatch"),
+        (second.draft, second.evaluation.model_copy(update={"evidence_complete": False}), "unevaluated_parent"),
+    )
+    for draft, evaluation, rule in cases:
+        with pytest.raises(CompositionRejected) as rejected:
+            _compose(lab, [first, W2EvaluatedParent(draft, evaluation, 0.25)])
+        assert rejected.value.rule_id == rule
 
 
 def test_lineage_survives_a_restart(tmp_path: Path, make_store: _Make) -> None:

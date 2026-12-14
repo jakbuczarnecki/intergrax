@@ -33,12 +33,15 @@ The composite carries the `merge_strategy` of the parent that changes that field
 
 ## Acceptance clauses and witnesses
 
-Tests: `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w2_04_composition.py`, every test run against the in-memory and the SQLite store (`memory`, `sqlite` ids).
+Tests: `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w2_04_composition.py`, every test parametrized over the in-memory and the SQLite store (`memory`, `sqlite` ids).
+
+Scope of the store parametrization: the conflict classes are decided by `compose_candidates`, which does not touch the store, so those tests are store-independent (the parametrization only repeats them). Only the scope refusals, the integrity refusals (`verify_composite_integrity`, rule ids `merge_strategy_mismatch`, `parallel_nodes_mismatch`, `digest_mismatch`, `same_field_conflict`, `parent_count`, `composite_static_gate`), the parent run, objective and baseline refusals and the restart are exercised through a store. Integrity tests append to an empty store, so the append-once check cannot be what refuses; removing the `verify_composite_integrity` call makes them fail.
 
 - Each conflict class refused with a structured reason: `test_each_conflict_class_is_refused_with_a_structured_reason`.
 - Digest order independent and different from every parent and the baseline: `test_digest_is_order_independent_and_differs_from_every_parent`.
 - The `merge_strategy` witness follows the deltas; tampered values, digests, parent order are refused at the store: `test_merge_strategy_witness_must_follow_the_deltas`.
 - Lineage survives a restart (SQLite reopened; memory keeps the instance): `test_lineage_survives_a_restart`.
+- Foreign workspace, parent of another search run and incomplete evaluation at compose time: `test_workspace_run_and_incomplete_evaluation_are_refused_at_compose`. Parents of another run, objective or baseline at the store: `test_store_refuses_parents_of_another_run_objective_or_baseline`.
 - A cross-tenant parent is refused without exposing contents: `test_cross_tenant_parent_is_refused_without_exposing_contents`.
 
 ## Tenant-isolation verdict on multi-parent lineage

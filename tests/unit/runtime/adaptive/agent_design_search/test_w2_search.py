@@ -410,8 +410,8 @@ def test_lineage_rejects_parents_of_another_run(tmp_path: Path) -> None:
     assert stored is not None
     assert stored.static_gate_rule_ids
 
-    foreign = stored.model_copy(update={"search_run_id": "run-other", "composite_id": "comp-x"})
-    with pytest.raises(AgentDesignArchiveError):
+    foreign = stored.model_copy(update={"search_run_id": "run-other"})
+    with pytest.raises(AgentDesignArchiveError, match="parent is not an evaluated candidate"):
         lab.store.append_composite(foreign, archive=lab.archive, **scope)
 
 

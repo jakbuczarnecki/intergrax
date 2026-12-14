@@ -158,17 +158,20 @@ def verify_composite_integrity(composite: W2CompositeCandidate) -> None:
         raise CompositionRejected("parent_count", "composite needs two distinct, ordered parents")
     merge: MergeStrategy | None = None
     width: int | None = None
-    for delta in composite.deltas:
-        if delta.admitted_field == "merge_strategy":
-            merge = MergeStrategy(str(delta.replacement_value))
-        elif delta.admitted_field == "max_parallel_nodes":
-            width = int(str(delta.replacement_value))
+    try:
+        for delta in composite.deltas:
+            if delta.admitted_field == "merge_strategy":
+                merge = MergeStrategy(str(delta.replacement_value))
+            elif delta.admitted_field == "max_parallel_nodes":
+                width = int(str(delta.replacement_value))
+    except ValueError:
+        raise CompositionRejected("composite_static_gate", "a delta carries an unusable replacement value") from None
     if merge is None and width is None:
         raise CompositionRejected("composite_static_gate", "composite carries no admitted delta")
     if merge is not None and merge is not composite.merge_strategy:
         raise CompositionRejected("merge_strategy_mismatch", "merge_strategy contradicts its delta")
     if width is not None and width != composite.max_parallel_nodes:
-        raise CompositionRejected("merge_strategy_mismatch", "max_parallel_nodes contradicts its delta")
+        raise CompositionRejected("parallel_nodes_mismatch", "max_parallel_nodes contradicts its delta")
     expected = w2_configuration_digest(composite.merge_strategy, composite.max_parallel_nodes)
     if composite.candidate_configuration_digest != expected:
         raise CompositionRejected("digest_mismatch", "configuration digest does not follow from the values")
