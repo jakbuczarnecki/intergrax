@@ -51,7 +51,11 @@ from intergrax.tools.providers.sandbox.service import SANDBOX_EXEC_TOOL_ID
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
 from pydantic import BaseModel
-from testing_support.builder import build_runtime_state_for_tests, canonical_execution_identity_scope
+from testing_support.builder import (
+    build_runtime_state_for_tests,
+    canonical_execution_identity_scope,
+    canonical_governed_execution_scope,
+)
 
 
 def _allow_all_policy_bundle() -> object:
@@ -318,7 +322,9 @@ def test_valid_sandbox_reaches_provider(sandbox_session: SandboxSession) -> None
         input=SandboxExecInput(operation="echo", payload={"message": "ok"}),
     )
 
-    with canonical_execution_identity_scope(_RUN_ID):
+    with canonical_governed_execution_scope(
+        _RUN_ID, governance_tenant_id="tenant-p0", governance_principal_id="principal-p0"
+    ):
         with patch(
             "intergrax.runtime.nexus.tools.invoker.require_meaningful_side_effect_authorization",
         ):
@@ -407,7 +413,9 @@ def test_plugin_isolated_tool_continues_with_valid_sandbox(sandbox_session: Sand
         input=CodeExecInput(code="print(1)", language="python"),
     )
 
-    with canonical_execution_identity_scope(_RUN_ID):
+    with canonical_governed_execution_scope(
+        _RUN_ID, governance_tenant_id="tenant-p0", governance_principal_id="principal-p0"
+    ):
         with patch(
             "intergrax.runtime.nexus.tools.invoker.require_meaningful_side_effect_authorization",
         ):
