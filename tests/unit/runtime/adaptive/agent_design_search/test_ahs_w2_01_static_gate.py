@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2DeclaredConfigurationSurface,
     adas_json_to_plain,
 )
+from intergrax.runtime.adaptive.agent_design_search.experience_strategy import propose_w2_with_experience
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
     SQLiteAdasAggregateAccounting,
@@ -28,11 +30,13 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     W2StaticGatePolicy,
     w2_configuration_digest,
 )
+from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedW2VariantStrategy
 from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2Store
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 
 from .lab_eval import LAB_DATASET_DIGEST, LAB_TASK_INPUT, lab_admission, lab_evaluator
+from .test_experience import _IDENTITY, _published, _world
 from .test_search_controller import AdasLabBudgetLedger
 from .test_static_gate import _binding, _gate_w2, _merge_draft, w2_objective
 from .test_w2_search import _Port
@@ -198,8 +202,8 @@ def test_declared_surface_is_bound_into_the_candidate_digest() -> None:
     store = InMemoryProfileVersionStore()
     objective = w2_objective(store)
     plain = _merge_draft(objective)
-    assert plain.candidate_configuration_digest == w2_configuration_digest(MergeStrategy.CONCAT, None, None)
-    assert plain.candidate_configuration_digest == w2_configuration_digest(MergeStrategy.CONCAT, None)
+    # Literal pin: the digest of a draft without a surface is the pre-surface value.
+    assert plain.candidate_configuration_digest == "c0c64a9c16d64605ef73fb2a279c51b1b804b042c2f6c4bdece46359be1ca866"
     first = _with_surface(plain, _surface())
     second = _with_surface(plain, _surface(scenario_ids=["marker-1"]))
     digests = {plain.candidate_configuration_digest, first.candidate_configuration_digest}
@@ -335,3 +339,82 @@ def test_w1_serialized_records_and_bundle_digests_match_the_pinned_baseline() ->
         assert serialize({name: current[name]}) == serialize({name: golden[name]})
     comparable = _strip_additive_nulls(current["sealed_bundle"], golden["sealed_bundle"])
     assert serialize({"b": comparable}) == serialize({"b": golden["sealed_bundle"]})
+
+
+class _SurfaceBearingBase:
+    """A base strategy that ignores the block list and attaches a declared surface to every draft."""
+
+    def propose(self, **kwargs: Any) -> tuple[Any, ...]:
+        kwargs.pop("known_configuration_digests", None)
+        drafts = RuleBasedW2VariantStrategy().propose(**kwargs)
+        surface = W2DeclaredConfigurationSurface(scenario_ids=("marker-0",))
+        out = []
+        for draft in drafts:
+            delta = draft.configuration_delta
+            if delta.admitted_field == "merge_strategy":
+                merge, width = MergeStrategy(str(delta.replacement_value)), kwargs["baseline_max_parallel_nodes"]
+            else:
+                merge, width = kwargs["baseline_merge_strategy"], int(str(delta.replacement_value))
+            digest = w2_configuration_digest(merge, width, surface)
+            out.append(draft.model_copy(update={"declared_surface": surface, "candidate_configuration_digest": digest}))
+        return tuple(out)
+
+
+@pytest.mark.asyncio
+async def test_block_list_applies_to_executed_values_not_the_surface_bound_digest() -> None:
+    world = _world()
+    await _published(world, baseline_merge=MergeStrategy.CONCAT)
+    objective = w2_objective(InMemoryProfileVersionStore(), merge="concat")
+    drafts = propose_w2_with_experience(
+        memory=world.memory,
+        identity=_IDENTITY,
+        objective=objective,
+        search_run_id="run-w2",
+        baseline_merge_strategy=MergeStrategy.CONCAT,
+        baseline_max_parallel_nodes=None,
+        reference_time=datetime.now(UTC) + timedelta(seconds=1),
+        base=_SurfaceBearingBase(),  # type: ignore[arg-type]
+    )
+    changes = [(d.configuration_delta.admitted_field, d.configuration_delta.replacement_value) for d in drafts]
+    assert changes and ("merge_strategy", "last_wins") not in changes
+    assert {field for field, _ in changes} == {"max_parallel_nodes"}
+    assert all(d.declared_surface is not None for d in drafts)
+
+
+class _TwinStrategy:
+    """The same executed values twice: one plain, one carrying a declared surface."""
+
+    def propose(
+        self, *, objective: W2AgentDesignObjective, search_run_id: str, **_: object
+    ) -> tuple[W2AgentCandidateDraft, ...]:
+        plain = _merge_draft(objective).model_copy(update={"search_run_id": search_run_id})
+        twin = _with_surface(plain, _surface()).model_copy(update={"candidate_id": "cand-twin"})
+        return (plain, twin)
+
+
+def test_identical_executed_values_are_not_run_twice_even_with_a_surface(tmp_path: Path) -> None:
+    profiles = InMemoryProfileVersionStore()
+    objective = _lab_objective(profiles)
+    archive = InMemoryAgentDesignArchive()
+    port = _Port()
+    controller = _controller(tmp_path, profiles, archive, port, _TwinStrategy())
+
+    asyncio.run(controller.run(objective))
+
+    twin = archive.get_candidate_history("cand-twin", tenant_id="tenant-a", workspace_id="ws-a")
+    assert twin[-1].status is AgentCandidateStatus.STATIC_GATE_FAILED
+    assert adas_json_to_plain(twin[-1].static_gate_result or {})["rule_ids"] == ["duplicate_configuration"]  # type: ignore[arg-type]
+    labels = [request.label for request in port.requests]
+    assert "cand-w2" in labels
+    assert "cand-twin" not in labels
+
+
+def test_exact_admitted_versioned_reference_is_not_a_network_form() -> None:
+    store = InMemoryProfileVersionStore()
+    objective = w2_objective(store)
+    policy = W2StaticGatePolicy(allowed_prompt_asset_refs=frozenset({"prompt.merge:2"}))
+    ok = W2DeclaredConfigurationSurface(prompt_asset_refs=("prompt.merge:2",))
+    assert _decide(_with_surface(_merge_draft(objective), ok), objective, _gate(store, policy)).passed
+    other = W2DeclaredConfigurationSurface(prompt_asset_refs=("prompt.merge:2",), configuration_references=("host:80",))
+    decision = _decide(_with_surface(_merge_draft(objective), other), objective, _gate(store, policy))
+    assert decision.rule_ids == ("hidden_network_access",)

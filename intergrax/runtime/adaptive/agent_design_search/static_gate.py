@@ -21,6 +21,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     BaselineConfigurationRef,
     W2AgentCandidateDraft,
     W2AgentDesignObjective,
+    W2ConfigurationDelta,
     W2DeclaredConfigurationSurface,
     adas_json_to_plain,
     freeze_adas_json_object,
@@ -50,6 +51,24 @@ def w2_configuration_digest(
         payload["declared_surface"] = declared_surface.model_dump(mode="json")
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def w2_executed_digest(
+    delta: W2ConfigurationDelta, baseline_merge: MergeStrategy, baseline_max_parallel_nodes: int | None
+) -> str | None:
+    """Surface-free digest of the values a delta executes; None when the delta is not executable.
+
+    Block lists and dedup use it, so a declared surface can neither bypass them nor make an identical run distinct.
+    """
+    replacement = delta.replacement_value
+    if delta.admitted_field == "merge_strategy" and type(replacement) is str:
+        try:
+            return w2_configuration_digest(MergeStrategy(replacement), baseline_max_parallel_nodes)
+        except ValueError:
+            return None
+    if delta.admitted_field == "max_parallel_nodes" and type(replacement) is int:
+        return w2_configuration_digest(baseline_merge, replacement)
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +115,16 @@ class W2StaticGatePolicy:
     allowed_configuration_refs: frozenset[str] = frozenset()
 
 
+_URL_SCHEME = re.compile(r"[a-z][a-z0-9+.-]*://", re.IGNORECASE)
+
+
+def _declares_network(item: str, admitted: frozenset[str]) -> bool:
+    """Network forms are rejected; an exact operator-admitted value (for example `prompt.merge:2`) is exempt."""
+    if _URL_SCHEME.search(item):
+        return True
+    return item not in admitted and _NETWORK_REFERENCE.search(item) is not None
+
+
 def _surface_rejection(reason: str, rule_id: str, offending: Sequence[str]) -> StaticGateDecision:
     return StaticGateDecision(
         passed=False,
@@ -132,7 +161,14 @@ def validate_w2_declared_surface(
     bad = [item for item in references if not item.strip() or _is_forbidden_reference(item)]
     if bad:
         return _surface_rejection("forbidden configuration reference", "forbidden_reference", bad)
-    bad = [item for item in references if _NETWORK_REFERENCE.search(item)]
+    admitted = (
+        policy.allowed_configuration_refs
+        | policy.allowed_prompt_asset_refs
+        | policy.allowed_schema_refs
+        | policy.allowed_tool_ids
+        | policy.known_scenario_ids
+    )
+    bad = [item for item in references if _declares_network(item, admitted)]
     if bad:
         return _surface_rejection("candidate configuration declares network access", "hidden_network_access", bad)
     bad = [item for item in references if item not in policy.allowed_configuration_refs]
@@ -168,7 +204,7 @@ def validate_w2_declared_surface(
         *surface.schema_refs,
         *(() if tools is None else (*tools.allowed_tools, *tools.forbidden_tools)),
     )
-    bad = [*surface.network_endpoints, *(item for item in declared if _NETWORK_REFERENCE.search(item))]
+    bad = [*surface.network_endpoints, *(item for item in declared if _declares_network(item, admitted))]
     if bad:
         return _surface_rejection("candidate configuration declares network access", "hidden_network_access", bad)
     return None

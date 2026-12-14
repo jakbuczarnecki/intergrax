@@ -21,8 +21,10 @@ This record claims no qualification PASS. It sets 20.x statuses by evidence only
 
 - `W2AgentCandidateDraft.declared_surface` (optional, default `None`, data only): `W2DeclaredConfigurationSurface` with capability ids, `W2ToolPolicyDeclaration`, configuration references, scenario ids, prompt asset refs, schema refs and network endpoints. A draft without it serializes and validates as before.
 - `W2StaticGatePolicy` (constructor argument `w2_policy` of `AgentStaticGate`): operator-owned allow lists. The default is empty, so a declared reference is rejected unless an allow list admits it (fail closed).
-- `validate_w2_declared_surface`, called by `validate_w2_candidate` after the domain-binding checks and before baseline resolution. Rule ids: `capability_invalid`, `capability_not_allowed` (20.7); `forbidden_reference` (20.8 configuration part: `applications.*`, runtime edits, direct policy-engine bypass, absolute, parent-relative, `.env` and `.git` paths); `tool_policy_unmanaged`, `tool_policy_conflict`, `tool_not_allowed` (20.9); `scenario_unmapped`, `prompt_asset_not_admitted`, `schema_not_admitted` (AS static checks); `hidden_network_access` (AS no hidden network access: any declared endpoint, or a URL scheme or `www.` in any declared string). Each rejection carries a reason and the offending values.
+- `validate_w2_declared_surface`, called by `validate_w2_candidate` after the domain-binding checks and before baseline resolution. Rule ids: `capability_invalid`, `capability_not_allowed` (20.7); `forbidden_reference` (20.8 configuration part: `applications.*`, runtime edits, direct policy-engine bypass, absolute, parent-relative, `.env` and `.git` paths); `tool_policy_unmanaged`, `tool_policy_conflict`, `tool_not_allowed` (20.9); `scenario_unmapped`, `prompt_asset_not_admitted`, `schema_not_admitted` (AS static checks); `hidden_network_access` (AS no hidden network access: any declared endpoint, or a host:port form, an IPv4 or IPv6 literal, a URL scheme or `www.` in any declared string). Each rejection carries a reason and the offending values.
 - Network and reference forms: a configuration reference must be in `allowed_configuration_refs` (empty by default, so fail closed). Host:port forms (`metrics.attacker.io:443/ingest`), IPv4 and IPv6 literals and URL schemes are rejected as `hidden_network_access` before the allow list is consulted; the default policy therefore rejects those examples too.
+- Admitted versioned references: an exact value that an operator allow list admits (for example `prompt.merge:2`) is exempt from the host:port and IP sweep; a URL scheme is never exempt. Unlisted values with such forms stay rejected.
+- Executed-values digest: `w2_executed_digest` is the surface-free digest of what a delta executes. The experience block list (`propose_w2_with_experience`) and the controller dedup use it, so a declared surface can neither bypass a block nor make an identical run distinct (the surface-bound `candidate_configuration_digest` is kept for identity and archive).
 - Digest and record binding: `w2_configuration_digest(merge, width, declared_surface)` adds the surface to the digest payload only when it is not `None`, so every digest of a draft without a surface is unchanged. The gate recomputes the digest with the draft's surface, so a surface swapped after the digest fails as `invalid_configuration`, and the dedup key (the digest) separates candidates with different surfaces. `W2DesignSearchController` stores the surface in the candidate snapshot's `agent_contract_snapshot` (`{}` when none), so it is archived with the candidate; W1 record serialization is unaffected.
 - Domain deltas: the existing binding checks are kept and now also exercised together with a declared surface.
 
@@ -52,7 +54,10 @@ File `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w2_01_static_gate
 - `test_default_policy_allows_no_declared_reference`
 - `test_each_allow_list_fails_closed_under_the_default_policy[capabilities, tools, scenarios, prompt_assets, schemas, refs]`
 - `test_unmanaged_tool_access_defaults_to_false_and_true_is_rejected_even_when_the_tool_is_allowed`
-- `test_declared_surface_is_bound_into_the_candidate_digest`
+- `test_declared_surface_is_bound_into_the_candidate_digest` (literal digest pin for a draft without a surface)
+- `test_block_list_applies_to_executed_values_not_the_surface_bound_digest`
+- `test_identical_executed_values_are_not_run_twice_even_with_a_surface`
+- `test_exact_admitted_versioned_reference_is_not_a_network_form`
 - `test_w1_serialized_records_and_bundle_digests_match_the_pinned_baseline`
 
 Also run: `test_static_gate.py`, `test_w2_search.py`, `test_contracts.py`, `test_w1_regression_inventory.py`, `test_w1_aud08_type_witness.py`, integration `test_minimum_adaptive_loop.py`.
@@ -61,7 +66,7 @@ Also run: `test_static_gate.py`, `test_w2_search.py`, `test_contracts.py`, `test
 
 - Red-before-green: the new tests import symbols absent before this change (`W2DeclaredConfigurationSurface`, `W2StaticGatePolicy`); a separate red run on the old code was not executed.
 - No W2 strategy emits a declared surface; only seeded drafts carry one. The gate is complete for what a draft can declare, but no production proposal path declares capabilities, tools, assets or schemas (H5: configuration-only is not scaffold).
-- The baseline arm is dispatched before candidate gating (the controller runs the baseline first); only candidate dispatch is guarded by the gate. Accepted as is by the review.
+- The baseline arm is dispatched before candidate gating (the controller runs the baseline first); only candidate dispatch is guarded by the gate. Reported Low by the advisory pre-review; retained as an interpretation.
 - Composition of two evaluated parents builds the composite from the two values only and does not inherit a parent's declared surface.
 - Red-before-green for the review fixes (second round): the new tests were written together with the fixes and were not run against the old code.
 - Allow lists come from `W2StaticGatePolicy`; no production composition supplies a non-empty policy yet.

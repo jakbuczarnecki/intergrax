@@ -59,6 +59,7 @@ from intergrax.runtime.adaptive.agent_design_search.search_controller import (
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     AgentStaticGate,
     StaticGateDecision,
+    w2_executed_digest,
 )
 from intergrax.runtime.adaptive.agent_design_search.trials import (
     AdasReservingAccountingPort,
@@ -213,7 +214,7 @@ class W2DesignSearchController:
         if not drafts:
             return self._result(search, "completed", "no_candidate")
 
-        passed = self._gate_drafts(search, drafts)
+        passed = self._gate_drafts(search, drafts, merge, width)
         if not passed:
             reason = "repeated_gate_failure" if len(drafts) > 1 else "static_gate_rejected"
             return self._result(search, "completed", reason)
@@ -250,7 +251,11 @@ class W2DesignSearchController:
         return self._select(search, note)
 
     def _gate_drafts(
-        self, search: _Search, drafts: tuple[W2AgentCandidateDraft, ...]
+        self,
+        search: _Search,
+        drafts: tuple[W2AgentCandidateDraft, ...],
+        baseline_merge: MergeStrategy,
+        baseline_width: int | None,
     ) -> list[tuple[W2AgentCandidateDraft, StaticGateDecision]]:
         """Archive every proposal; a foreign-scope draft is rejected and never written."""
         tenant_id, workspace_id = self._context.tenant_id, self._context.workspace_id
@@ -265,9 +270,14 @@ class W2DesignSearchController:
                 authoritative_tenant_id=tenant_id,
                 authoritative_workspace_id=workspace_id,
             )
-            if gate.passed and draft.candidate_configuration_digest in seen:
+            # Dedup on the executed values: a declared surface must not make an identical run distinct.
+            executed = (
+                w2_executed_digest(draft.configuration_delta, baseline_merge, baseline_width)
+                or draft.candidate_configuration_digest
+            )
+            if gate.passed and executed in seen:
                 gate = StaticGateDecision(False, "duplicate configuration", ("duplicate_configuration",), None)
-            seen.add(draft.candidate_configuration_digest)
+            seen.add(executed)
             if in_scope:
                 self._snapshot(draft, search.objective, 0, AgentCandidateStatus.DRAFT)
                 status = (
