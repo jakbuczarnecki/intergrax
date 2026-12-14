@@ -107,6 +107,11 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
             "ENT-A-OBS-02",
         ),
     ),
+    # The COMPAT-X closed-world inventory discovers this module as a translation-only compatibility shim and
+    # ENT-A-CMP-01 fails if its source is reclassified as a parallel authority (for example a Legacy*/Compat* class
+    # with provider-resolution or authority methods). That is the only check that reads the file; its behaviour is
+    # covered by tests/unit/marketplace only (no ENT-A-DUP, OWN or PLG check scans it).
+    ("intergrax/marketplace/acquisition/uca_acquisition_strategy.py", ("ENT-A-CMP-01",)),
     # ebh_5 replaceability matrix + tenant_x provider resolver mismatch probe + factory/plugin one-pass.
     ("intergrax/integrations", ("ENT-A-PLG-01", "TEN-PROVIDER", "VBN-REPLACEABILITY-MATRIX", "VBN-SILENT-FALLBACK")),
     # ebh_5 replaceability matrix + config_x shadow-selection gate + ebh_2i contract purity + tenant provider.

@@ -3849,6 +3849,9 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK"
     ],
+    "intergrax/marketplace/acquisition/uca_acquisition_strategy.py": [
+      "ENT-A-CMP-01"
+    ],
     "intergrax/memory": [
       "ENT-A-STA-01",
       "ENT-A-STA-02",
