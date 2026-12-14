@@ -12,6 +12,11 @@ redrive chain is replaced:
   ``UNCERTAIN`` ledger row (in-memory ``in_memory_idempotency_store.py`` and SQLite ``sqlite_idempotency_store.py``);
 * only the tool body is a thread blocked on an event, and the wait of the caller is shortened or interrupted.
 
+Case (c), the original ``invoke`` timing out with its thread alive and redrive authority being transferred, is covered
+for the bare timeout only: the timeout leaves the record ``UNKNOWN`` without worker binding, revocation or certified
+owner-loss evidence, and the transfer is refused. The transfer with all of that present is the F8 helper path; nothing
+there looks at a still running tool thread (see the register record, section 20).
+
 What protects a second redrive of the same durable operation is therefore the durable record
 (``physical_state`` must be ``NOT_STARTED``, ``sanctioned_physical_redrive_dispatch_admission.py``), not the ledger.
 """
@@ -29,6 +34,10 @@ from unittest.mock import patch
 
 import pytest
 from intergrax.contracts.external_operation_cancellation import ExternalOperationPhysicalState
+from intergrax.contracts.external_operation_redrive_authority import ExternalOperationRedriveAdmissionRejectedError
+from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
+    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
+)
 from intergrax.contracts.idempotency_store import IdempotencyStore, InvocationStatus
 from intergrax.runtime.external_operations.certified_owner_loss_composition import (
     reset_certified_owner_loss_composition_for_tests,
@@ -36,17 +45,22 @@ from intergrax.runtime.external_operations.certified_owner_loss_composition impo
 from intergrax.runtime.external_operations.external_operation_ownership import (
     ProcessLocalExternalOperationOwner,
 )
+from intergrax.runtime.external_operations.redrive_external_operation_authority import (
+    transfer_redrive_authority_after_reconciliation,
+)
 from intergrax.runtime.external_operations.sanctioned_physical_redrive_dispatch_admission import (
     SanctionedPhysicalRedriveDispatchRejectedError,
 )
 from intergrax.runtime.external_operations.sqlite_tool_life_durable_stores import (
     SqliteToolLifeDurableStoresBundle,
 )
+from intergrax.runtime.external_operations.tool_external_operation_attempt import tool_external_operation_identity
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.tools import in_memory_idempotency_store as in_memory_module
 from intergrax.runtime.tools import sqlite_idempotency_store as sqlite_module
 from intergrax.runtime.tools.idempotency_pre_effect_coordinator import IdempotencyPreEffectCoordinator
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+from intergrax.runtime.tools.operation_identity import compute_invocation_operation_identity
 from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.http.bundle import register_http_tools
@@ -142,7 +156,9 @@ def durable(tmp_path: Path) -> Iterator[SqliteToolLifeDurableStoresBundle]:
 
 
 class _Rig:
-    def __init__(self, ledger: IdempotencyStore, durable: SqliteToolLifeDurableStoresBundle) -> None:
+    def __init__(
+        self, ledger: IdempotencyStore, durable: SqliteToolLifeDurableStoresBundle, *, prepared: bool = True
+    ) -> None:
         self.ledger = ledger
         self.durable = durable
         self.release = threading.Event()
@@ -150,7 +166,8 @@ class _Rig:
         register_http_tools(self.registry, ToolWiringContext())
         register_tool_life_http_class_b_qualification_tools(self.registry, ToolWiringContext())
         self._invokers: list[RuntimeToolInvoker] = []
-        _bind_class_b_and_transfer(durable, op_id=_OP)
+        if prepared:
+            _bind_class_b_and_transfer(durable, op_id=_OP)
 
     def invoker(self, tool: _BlockingTool) -> RuntimeToolInvoker:
         invoker = RuntimeToolInvoker(
@@ -284,3 +301,54 @@ def test_real_redrive_interrupted_wait_leaves_the_record_not_redrivable_and_a_se
     assert _rows(ledger) == rows
     assert rig.record() == record
     _second_redrive_is_refused_before_the_ledger(rig, ledger)
+
+
+def test_a_timeout_of_the_original_invoke_with_a_live_thread_cannot_by_itself_transfer_redrive_authority(
+    ledger: IdempotencyStore, durable: SqliteToolLifeDurableStoresBundle
+) -> None:
+    """Case (c): the original ``invoke`` timed out, its thread lives; a bare timeout gives no redrive authority."""
+    rig = _Rig(ledger, durable, prepared=False)
+    try:
+        tool = _BlockingTool(rig.release)
+        request = ToolExecutionRequest(
+            run_id=_RUN_ID,
+            step_id="step-d6-real",
+            tool_id=HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID,
+            input=_HTTP_INPUT,
+            idempotency_key=_IDEM,
+        )
+        rig.invoker(tool).invoke(state=_TenantState(), agent_id="d6-real-agent", request=request)
+        assert tool.entered.is_set() and tool.in_flight == 1
+
+        operation_id = tool_external_operation_identity(
+            tenant_id=_TENANT,
+            tool_id=HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID,
+            step_id="step-d6-real",
+            physical_attempt_sequence=1,
+        ).operation_id
+        assert operation_id is not None
+        store = durable.external_operation_state
+        record = store.load(_TENANT, operation_id)
+        assert record is not None and record.physical_state is ExternalOperationPhysicalState.UNKNOWN
+        assert not record.consumed_certified_loss_evidence_ids and record.worker_instance_id is None
+
+        with pytest.raises(ExternalOperationRedriveAdmissionRejectedError, match="certified owner-loss evidence"):
+            transfer_redrive_authority_after_reconciliation(
+                store,
+                tenant_id=_TENANT,
+                operation_id=operation_id,
+                expected_revision=record.revision,
+                trusted_effect_contract=TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
+                worker_instance_id="recovery-worker-1",
+                worker_ownership_epoch=1,
+                provider_id="http_rest",
+                tool_id="http_idempotent_post",
+                physical_idempotency_key=_IDEM,
+                physical_effect_fingerprint=compute_invocation_operation_identity(
+                    HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID, _HTTP_INPUT
+                ).operation_fingerprint,
+            )
+        assert store.load(_TENANT, operation_id) == record
+        assert not store.load(_TENANT, operation_id).consumed_redrive_admission_ids
+    finally:
+        rig.teardown()
