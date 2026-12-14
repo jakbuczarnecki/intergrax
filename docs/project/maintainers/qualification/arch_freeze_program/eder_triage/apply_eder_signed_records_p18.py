@@ -67,6 +67,14 @@ def _resolve(value: str, signer: str, record_sha: str) -> str:
     return value.replace("{SIGNER}", signer).replace("{RECORD_SHA}", record_sha)
 
 
+def _fill(value: Any, signer: str, record_sha: str) -> Any:
+    if isinstance(value, str):
+        return _resolve(value, signer, record_sha)
+    if isinstance(value, list):
+        return [_fill(v, signer, record_sha) for v in value]
+    return value
+
+
 def _git_show(commit: str, path: str) -> str | None:
     done = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, capture_output=True, check=False)
     return done.stdout.decode("utf-8") if done.returncode == 0 else None
@@ -106,7 +114,7 @@ def plan(
         else:
             new = dict(row)
             for key, value in edit["set"].items():
-                new[key] = _resolve(value, signers[edit["group"]], record_sha) if isinstance(value, str) else value
+                new[key] = _fill(value, signers[edit["group"]], record_sha)
             changed[rid] = new
     return changed, signers, problems
 

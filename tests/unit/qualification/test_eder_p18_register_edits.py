@@ -86,7 +86,7 @@ def test_accepted_rows_carry_exactly_the_edit_and_pending_rows_are_untouched() -
             signer = apply.signed_by(_text(e["group"]))
             assert signer and SHA_REF.search(row["acceptance_record"]) and sha in row["acceptance_record"]
             for key, value in e["set"].items():
-                assert row[key] == value.replace("{SIGNER}", signer).replace("{RECORD_SHA}", sha), (e["reg_id"], key)
+                assert row[key] == apply._fill(value, signer, sha), (e["reg_id"], key)
         else:
             assert row["lifecycle_state"] == "TRIAGED" and apply.row_hash(row) == e["base_sha256"], e["reg_id"]
     assert sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED") == 101
