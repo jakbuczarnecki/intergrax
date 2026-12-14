@@ -8,6 +8,11 @@ LKW.2 closeout regression coverage:
 - ``test_lkw_evidence_live_smoke_synthesize`` — ``local.workspace.synthesize``
 - ``test_lkw_evidence_live_smoke_pipeline`` — ``local.workspace.pipeline``
   (index → search → synthesize → shadow artifact)
+
+The host runs STRICT (autonomy capped at ASK) and the shadow write is a MEDIUM-risk side effect, so
+the write is never executed on the first call. The run pauses on the canonical HITL gate
+(``waiting_for_human``, no write); a human approval through ``POST /v1/tasks/{id}/resume``
+(control-plane authorization intact) resumes it and performs exactly one write (AFS-W3-22-P23).
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.runtime.workspace.shadow_workspace import ShadowWorkspace
 
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
@@ -77,9 +83,43 @@ def lkw_smoke_workspace(tmp_path: Path) -> tuple[Path, str]:
     return fixture_doc, str(fixture_doc.resolve())
 
 
+_HARNESS_API_KEY = "lkw-smoke-operator-key"
+
+
+@pytest.fixture
+def lkw_checkpoint_stores(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """The host checkpoint store (the durable pause record), captured when the host mounts task control."""
+    from local_workspace_application.host import factory
+
+    captured: list[Any] = []
+    original = factory.wire_harness_task_control
+
+    def capture(app: Any, **kwargs: Any) -> Any:
+        captured.append(kwargs["checkpoint_store"])
+        return original(app, **kwargs)
+
+    monkeypatch.setattr(factory, "wire_harness_task_control", capture)
+    return captured
+
+
+@pytest.fixture
+def lkw_shadow_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every shadow write performed through the real ``ShadowWorkspace`` (the side effect under test)."""
+    writes: list[str] = []
+    original = ShadowWorkspace.write_text
+
+    def counted(self: ShadowWorkspace, relative_path: str, content: str, **kwargs: Any) -> Any:
+        writes.append(str(relative_path))
+        return original(self, relative_path, content, **kwargs)
+
+    monkeypatch.setattr(ShadowWorkspace, "write_text", counted)
+    return writes
+
+
 @pytest.fixture
 def lkw_smoke_client(
     lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
     monkeypatch: pytest.MonkeyPatch,
     otlp_loopback_endpoint: str,
 ):
@@ -88,6 +128,7 @@ def lkw_smoke_client(
     workspace_root = fixture_doc.parent
 
     use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", _HARNESS_API_KEY)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     # A per-test durable store: the governance seed below must not collide across tests.
     sqlite_dir = workspace_root.parent / "sqlite"
@@ -428,137 +469,228 @@ def test_lkw_evidence_live_smoke_search(
     _assert_companion_metadata_unchanged(metadata)
 
 
+def _pipeline_payload(fixture_path: str, output_name: str) -> dict[str, Any]:
+    return {
+        "message": _QUERY,
+        "capability": "local.workspace.pipeline",
+        "metadata": {
+            "source_paths": [fixture_path],
+            "collection_id": _COLLECTION_ID,
+            "query": _QUERY,
+            "top_k": 5,
+            "shadow_workspace": True,
+            "output_name": output_name,
+        },
+    }
+
+
+def _run_until_human_pause(
+    client: TestClient,
+    stores: list[Any],
+    shadow_writes: list[str],
+    *,
+    fixture_path: str,
+    output_name: str,
+) -> tuple[dict[str, Any], str]:
+    """Call the run route; it must pend on the human gate with no write. Returns (body, resume_token)."""
+    response = client.post(
+        f"{_PREFIX}/run",
+        json={"tenant_id": LKW_TEST_HOST_TENANT_ID, **_pipeline_payload(fixture_path, output_name)},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body.get("state") == "waiting_for_human", body
+    assert shadow_writes == [], "the side effect must not run before the human decision"
+    assert len(stores) == 1
+    checkpoints = stores[0].list_for_task(body["task_id"], LKW_TEST_HOST_TENANT_ID)
+    assert len(checkpoints) == 1, "a durable pause checkpoint must be persisted"
+    assert checkpoints[0].resume_token
+    return body, checkpoints[0].resume_token
+
+
+def _resume(
+    client: TestClient,
+    task_id: str,
+    resume_token: str,
+    *,
+    verdict: str = "approve",
+    mutation_id: str = "lkw-smoke-m1",
+    api_key: str | None = _HARNESS_API_KEY,
+    tenant_id: str | None = None,
+) -> Any:
+    payload: dict[str, Any] = {
+        "mutation_id": mutation_id,
+        "resume_token": resume_token,
+        "operator_input": {"verdict": verdict},
+    }
+    if tenant_id is not None:
+        payload["tenant_id"] = tenant_id
+    headers = {"x-api-key": api_key} if api_key is not None else {}
+    return client.post(f"/v1/tasks/{task_id}/resume", headers=headers, json=payload)
+
+
 def test_lkw_evidence_live_smoke_synthesize(
     lkw_smoke_client: TestClient,
     lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_shadow_writes: list[str],
 ) -> None:
+    """The synthesize step's shadow write: pend, approve through the resume route, one write.
+
+    The direct single-capability path has no governed execution to pause (it stays refused, see
+    ``..._synthesize_refused_at_default_autonomy``); the synthesize step is reached with a human gate
+    through the pipeline capability.
+    """
     _, fixture_path = lkw_smoke_workspace
-    _post_run(
+    paused, token = _run_until_human_pause(
         lkw_smoke_client,
-        {
-            "message": "index fixture",
-            "capability": "local.workspace.index",
-            "metadata": {
-                "source_paths": [fixture_path],
-                "collection_id": _COLLECTION_ID,
-            },
-        },
+        lkw_checkpoint_stores,
+        lkw_shadow_writes,
+        fixture_path=fixture_path,
+        output_name="synthesis-draft.md",
     )
-    search_body = _post_run(
-        lkw_smoke_client,
-        {
-            "message": _QUERY,
-            "capability": "local.workspace.search",
-            "metadata": {
-                "query": _QUERY,
-                "collection_id": _COLLECTION_ID,
-                "top_k": 5,
-            },
-        },
-    )
-    search_metadata = _metadata(search_body)
-    search_evidence = search_metadata[_EVIDENCE_KEY]["diagnostics"].get("lkw.search_summary.v1")
-    assert isinstance(search_evidence, dict)
+    _assert_trace_not_exposed(_metadata(paused))
 
-    body = _post_run(
-        lkw_smoke_client,
-        {
-            "message": "synthesize draft",
-            "capability": "local.workspace.synthesize",
-            "metadata": {
-                "shadow_workspace": True,
-                "output_name": "synthesis-draft.md",
-                "search_summary": {
-                    "query": _QUERY,
-                    "num_results": search_evidence.get("num_results", 1),
-                    "evidence_count": search_evidence.get("evidence_count", 1),
-                },
-                "evidence": [
-                    {
-                        "text": _FIXTURE_TEXT,
-                        "source_path": fixture_path,
-                        "chunk_id": "chunk-smoke-1",
-                    }
-                ],
-            },
-        },
-    )
-    metadata = _metadata(body)
-    _assert_trace_not_exposed(metadata)
-    _assert_app_summary(metadata)
-    evidence = _assert_evidence_shell(metadata, capability="local.workspace.synthesize")
-
-    synth_diag = evidence["diagnostics"].get("lkw.synthesize_summary.v1")
-    assert isinstance(synth_diag, dict), evidence["diagnostics"]
-    for field in ("write_status", "shadow_write", "source_evidence_count"):
-        assert field in synth_diag, synth_diag
-    assert synth_diag["shadow_write"] is True
-    assert isinstance(synth_diag["write_status"], str) and synth_diag["write_status"]
-    assert synth_diag.get("artifact_path") or synth_diag.get("artifact_ref"), synth_diag
-    if synth_diag.get("artifact_path") is not None:
-        assert isinstance(synth_diag["artifact_path"], str)
-    if synth_diag.get("artifact_ref") is not None:
-        assert isinstance(synth_diag["artifact_ref"], str)
-    if synth_diag.get("reason") is not None:
-        assert isinstance(synth_diag["reason"], str)
-    if synth_diag.get("content_missing") is not None:
-        assert isinstance(synth_diag["content_missing"], bool)
-
-    _assert_no_unsafe_diagnostic_keys(evidence["diagnostics"])
-    _assert_raw_text_not_in_evidence(evidence, _FIXTURE_TEXT)
-    _assert_runtime_event_summary(metadata, expected_tool_id="workspace.write_file")
-    _assert_companion_metadata_unchanged(metadata)
+    resumed = _resume(lkw_smoke_client, paused["task_id"], token)
+    assert resumed.status_code == 200, resumed.text
+    result = resumed.json()
+    assert result["state"] == "completed", result
+    assert "synthesize complete" in result["answer"], result
+    assert "synthesis-draft.md" in result["answer"], result
+    assert len(lkw_shadow_writes) == 1 and lkw_shadow_writes[0].endswith("synthesis-draft.md"), lkw_shadow_writes
+    assert _FIXTURE_TEXT not in result["answer"]
 
 
 def test_lkw_evidence_live_smoke_pipeline(
     lkw_smoke_client: TestClient,
     lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_shadow_writes: list[str],
 ) -> None:
     fixture_doc, fixture_path = lkw_smoke_workspace
     original_bytes = fixture_doc.read_bytes()
 
+    paused, token = _run_until_human_pause(
+        lkw_smoke_client,
+        lkw_checkpoint_stores,
+        lkw_shadow_writes,
+        fixture_path=fixture_path,
+        output_name="pipeline-synthesis-draft.md",
+    )
+    _assert_trace_not_exposed(_metadata(paused))
+
+    resumed = _resume(lkw_smoke_client, paused["task_id"], token)
+    assert resumed.status_code == 200, resumed.text
+    result = resumed.json()
+    assert result["state"] == "completed", result
+    answer = result["answer"]
+    for agent in _PIPELINE_AGENTS:
+        assert f"[{agent}]" in answer, answer
+    assert answer.index("[local_indexer]") < answer.index("[local_search]") < answer.index("[local_synthesizer]")
+    assert "synthesize complete" in answer, answer
+    assert len(lkw_shadow_writes) == 1 and lkw_shadow_writes[0].endswith("pipeline-synthesis-draft.md")
+    assert _FIXTURE_TEXT not in answer
+    assert fixture_doc.read_bytes() == original_bytes
+
+
+def test_lkw_approval_flow_reject_performs_no_write(
+    lkw_smoke_client: TestClient,
+    lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_shadow_writes: list[str],
+) -> None:
+    _, fixture_path = lkw_smoke_workspace
+    paused, token = _run_until_human_pause(
+        lkw_smoke_client,
+        lkw_checkpoint_stores,
+        lkw_shadow_writes,
+        fixture_path=fixture_path,
+        output_name="rejected.md",
+    )
+    resumed = _resume(lkw_smoke_client, paused["task_id"], token, verdict="reject")
+    assert lkw_shadow_writes == []
+    assert resumed.status_code == 200, resumed.text
+    result = resumed.json()
+    assert result["state"] == "failed", result
+    assert "synthesize complete" not in result["answer"], result
+
+
+def test_lkw_approval_flow_repeated_resume_performs_no_second_write(
+    lkw_smoke_client: TestClient,
+    lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_shadow_writes: list[str],
+) -> None:
+    _, fixture_path = lkw_smoke_workspace
+    paused, token = _run_until_human_pause(
+        lkw_smoke_client,
+        lkw_checkpoint_stores,
+        lkw_shadow_writes,
+        fixture_path=fixture_path,
+        output_name="once.md",
+    )
+    first = _resume(lkw_smoke_client, paused["task_id"], token)
+    assert first.status_code == 200, first.text
+    assert len(lkw_shadow_writes) == 1
+    # The same token and a fresh mutation id: the pause is already consumed.
+    again = _resume(lkw_smoke_client, paused["task_id"], token, mutation_id="lkw-smoke-m2")
+    assert again.status_code in (404, 409), again.text
+    # The very same request replayed.
+    replay = _resume(lkw_smoke_client, paused["task_id"], token)
+    assert replay.status_code in (404, 409), replay.text
+    assert len(lkw_shadow_writes) == 1
+
+
+def test_lkw_approval_flow_resume_route_authorization_is_enforced(
+    lkw_smoke_client: TestClient,
+    lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_shadow_writes: list[str],
+) -> None:
+    _, fixture_path = lkw_smoke_workspace
+    paused, token = _run_until_human_pause(
+        lkw_smoke_client,
+        lkw_checkpoint_stores,
+        lkw_shadow_writes,
+        fixture_path=fixture_path,
+        output_name="guarded.md",
+    )
+    task_id = paused["task_id"]
+    no_key = _resume(lkw_smoke_client, task_id, token, api_key=None)
+    assert no_key.status_code in (401, 403), no_key.text
+    wrong_key = _resume(lkw_smoke_client, task_id, token, api_key="not-the-operator-key")
+    assert wrong_key.status_code in (401, 403), wrong_key.text
+    other_tenant = _resume(lkw_smoke_client, task_id, token, tenant_id="another-tenant")
+    assert other_tenant.status_code in (400, 403, 404, 409), other_tenant.text
+    wrong_token = _resume(lkw_smoke_client, task_id, "rt_not_the_token")
+    assert wrong_token.status_code == 404, wrong_token.text
+    assert lkw_shadow_writes == []
+    # The pause is still open and the right operator still completes it.
+    ok = _resume(lkw_smoke_client, task_id, token)
+    assert ok.status_code == 200, ok.text
+    assert len(lkw_shadow_writes) == 1
+
+
+def test_lkw_direct_run_without_pause_persists_no_checkpoint(
+    lkw_smoke_client: TestClient,
+    lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+) -> None:
+    """Long-running is enabled for every LKW run; a run that never pauses leaves no checkpoint."""
+    _, fixture_path = lkw_smoke_workspace
     body = _post_run(
         lkw_smoke_client,
         {
-            "message": _QUERY,
-            "capability": "local.workspace.pipeline",
-            "metadata": {
-                "source_paths": [fixture_path],
-                "collection_id": _COLLECTION_ID,
-                "query": _QUERY,
-                "top_k": 5,
-                "shadow_workspace": True,
-                "output_name": "pipeline-synthesis-draft.md",
-            },
+            "message": "index fixture",
+            "capability": "local.workspace.index",
+            "metadata": {"source_paths": [fixture_path], "collection_id": _COLLECTION_ID},
         },
     )
-    metadata = _metadata(body)
-    _assert_trace_not_exposed(metadata)
-    summary = _assert_app_summary(metadata)
-    _assert_pipeline_agent_order(summary)
-    evidence = _assert_evidence_shell(metadata, capability="local.workspace.pipeline")
-
-    tool_calls = _tool_calls_by_agent(summary)
-    assert tool_calls.get("local_indexer", 0) >= 1
-    assert tool_calls.get("local_search", 0) >= 1
-    assert tool_calls.get("local_synthesizer", 0) >= 1
-
-    synth_diag = evidence["diagnostics"].get("lkw.synthesize_summary.v1")
-    assert isinstance(synth_diag, dict), evidence["diagnostics"]
-    assert synth_diag.get("shadow_write") is True
-    assert synth_diag.get("write_status") not in (None, "")
-    assert synth_diag.get("content_missing") is not True
-    assert synth_diag.get("reason") != "content_missing"
-    assert synth_diag.get("artifact_path") or synth_diag.get("artifact_ref"), synth_diag
-
-    _assert_no_unsafe_diagnostic_keys(evidence["diagnostics"])
-    _assert_raw_text_not_in_evidence(evidence, _FIXTURE_TEXT)
-    _assert_artifact_bundle(metadata)
-    _assert_runtime_event_summary_present_and_redacted(metadata)
-    _assert_proof_summary(metadata)
-    _assert_companion_metadata_unchanged(metadata)
-
-    assert fixture_doc.read_bytes() == original_bytes
+    assert body["state"] == "completed"
+    assert "resume_token" not in body or not body["resume_token"]
+    store = lkw_checkpoint_stores[0]
+    assert store.list_for_task(body["task_id"], LKW_TEST_HOST_TENANT_ID) == []
+    assert store.list_paused() == []
 
 
 def test_lkw_evidence_live_smoke_synthesize_refused_at_default_autonomy(
