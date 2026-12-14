@@ -24,6 +24,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId, TaskId, validate_run_id
@@ -59,6 +60,7 @@ from intergrax.queueing.providers.document_store.task_row_lease import (
     invocation_claim_for_new_attempt,
     invocation_claim_from_row,
     read_claim_from_row,
+    renew_claim_in_row,
     row_claim_is_live,
     row_claim_matches,
     task_row_ledger_key,
@@ -953,6 +955,39 @@ class DocumentStoreTaskQueue(TaskQueue):
     def _relocate_to_delayed(self, tenant_id: str, task_id: str, available_at: float) -> None:
         self._put_delayed(tenant_id, task_id, available_at)
         self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+
+    def renew_row_claim(
+        self,
+        handle: TaskHandle,
+        *,
+        presented_claim: LeaseOwnership,
+        lease_seconds: int,
+    ) -> LeaseOwnership:
+        """Fenced lease renewal of a RUNNING row: compare-and-set on the presented claim.
+
+        Moves only the lease end (owner and fence stay). A row that is missing, no longer
+        ``RUNNING``, claimed by another owner or fence, or whose lease has already ended is
+        never renewed or resurrected: ``StaleClaimError`` is raised and the row is untouched.
+        Returns the ownership to present for every later settlement of the row.
+        """
+        if lease_seconds <= 0:
+            raise ValueError("lease_seconds must be positive")
+
+        def _renew(row: dict[str, object]) -> dict[str, object] | None:
+            if TaskStatus(str(row["status"])) is not TaskStatus.RUNNING:
+                raise StaleClaimError("task row is not RUNNING; claim cannot be renewed")
+            _require_live_row_claim(row, presented=presented_claim)
+            renew_claim_in_row(row, lease_expires_at=datetime.now(UTC) + timedelta(seconds=lease_seconds))
+            return row
+
+        with self._lock:
+            result = self._cas_update(handle.tenant_id or "", handle.task_id, _renew)
+        if result.kind != "applied" or result.updated is None:
+            raise StaleClaimError("task row is missing; claim cannot be renewed")
+        parsed = read_claim_from_row(result.updated)
+        if parsed is None:
+            raise StaleClaimError("task row claim could not be decoded after renewal")
+        return parsed[0]
 
     def mark_succeeded(
         self,

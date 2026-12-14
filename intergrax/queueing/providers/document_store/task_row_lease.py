@@ -48,6 +48,11 @@ def write_claim_to_row(row: dict[str, object], *, claim: InvocationClaim, ledger
     row[_ROW_LEDGER_KEY] = ledger_key
 
 
+def renew_claim_in_row(row: dict[str, object], *, lease_expires_at: datetime) -> None:
+    """Move the lease end of the claim already written to the row; owner and fence stay."""
+    row[_ROW_LEASE] = lease_expires_at.astimezone(UTC).isoformat()
+
+
 def read_claim_from_row(row: dict[str, object]) -> tuple[LeaseOwnership, str] | None:
     owner = row.get(_ROW_OWNER)
     lease_raw = row.get(_ROW_LEASE)
@@ -116,6 +121,7 @@ def row_claim_matches(row: dict[str, object], claim: LeaseOwnership) -> bool:
 __all__ = [
     "invocation_claim_from_row",
     "read_claim_from_row",
+    "renew_claim_in_row",
     "row_claim_is_live",
     "row_claim_matches",
     "task_row_ledger_key",
