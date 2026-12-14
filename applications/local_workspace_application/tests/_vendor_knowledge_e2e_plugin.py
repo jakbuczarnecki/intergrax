@@ -51,7 +51,7 @@ from local_workspace_application.serving.workspace_routes import (
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
     use_lkw_ingest_governance_seed,
-    use_offline_embedding,
+    use_offline_lexical_embedding,
 )
 from local_workspace_application.tests.lkw_test_composition import use_lkw_strict_composition
 from local_workspace_application.workspaces.document_indexing import (
@@ -100,7 +100,7 @@ def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopback_e
     # The fixture provisions ingest governance itself, for its one tenant and workspace; no shipped LKW
     # deployment does.
     use_lkw_ingest_governance_seed(monkeypatch, tenant_id=_TENANT, workspace_ids=(_WORKSPACE,))
-    use_offline_embedding(monkeypatch)
+    use_offline_lexical_embedding(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
     monkeypatch.setenv("INTERGRAX_RAG_CHUNKING_STRATEGY", "recursive")
