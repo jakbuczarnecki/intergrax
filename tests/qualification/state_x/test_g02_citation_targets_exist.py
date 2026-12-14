@@ -139,3 +139,20 @@ def test_nt_g02_02_witness_in_owner_module(criterion_id: str, test_name: str) ->
     index = _collect_witness_index(_STATE_X_DIR)
     errors = validate_witness_citation(test_name, index)
     assert errors == [], f"{criterion_id}: " + "; ".join(errors)
+
+
+def test_nt_g02_02_a3_018_original_frz_rec_09_citation_fails() -> None:
+    """The original FRZ-REC-09 citation (test_sxf_q21) is absent and must fail the gate."""
+    index = _collect_witness_index(_STATE_X_DIR)
+    assert "test_sxf_q21" not in index.all_names
+    errors = validate_witness_citation("test_sxf_q21", index)
+    assert errors
+    assert "expected exactly one owner module" in errors[0]
+
+
+def test_nt_g02_02_catalog_rejects_injected_nonexistent_name() -> None:
+    """A nonexistent name injected next to real catalog witnesses is reported, not skipped."""
+    index = _collect_witness_index(_STATE_X_DIR)
+    real = [t for row in PRIMARY_FRZ_CRITERION_EVIDENCE for t in row.exact_tests]
+    bad = [t for t in [*real, "test_sxf_q21"] if not _witness_resolves_in_owner_module(t, index)]
+    assert bad == ["test_sxf_q21"]
