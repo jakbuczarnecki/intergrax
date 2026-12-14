@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import json
+import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -100,8 +102,49 @@ def test_product_work_verdicts_are_complete_and_c5_asks_for_no_r5_row() -> None:
             assert ".py:" in w["evidence"], k
     for rid in ("EDER-D-0125", "EDER-D-0163", "EDER-D-0742", "EDER-D-0740", "EDER-F-0116", "EDER-D-0646"):
         assert rid in pw
-    code_rows = [k for k, r in rows.items() if r["route"] == "R5" and (r["scope"] or "").startswith(("code", "tests"))]
+    code_rows = [
+        k for k, r in rows.items() if r["route"] == "R5" and (r["scope_original"] or "").startswith(("code", "tests"))
+    ]
     assert code_rows
     assert all(k in pw for k in code_rows)
     c5 = next(c for c in recs if c["kind"] == "card" and c["card"] == "C5")
     assert all(rows[k]["route"] != "R5" for k in c5["rows"])
+
+
+PRODUCT_CHECK_TIP = "008513a0e676a01de4e548a419035b394460ef28"
+GONE_AT_TIP = {"intergrax/agents/uaep.py"}  # stated as no longer existing in the F-0115 evidence
+PATH_RE = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)+[\w.-]+\.(?:py|md|json|jsonl|txt|yaml|yml))")
+
+
+def _exists(path: str) -> bool:
+    tip = subprocess.run(["git", "cat-file", "-e", f"{PRODUCT_CHECK_TIP}:{path}"], cwd=ROOT, capture_output=True)  # noqa: S603, S607
+    if tip.returncode == 0:
+        return True
+    probe = subprocess.run(["git", "cat-file", "-e", PRODUCT_CHECK_TIP], cwd=ROOT, capture_output=True)  # noqa: S603, S607
+    if probe.returncode != 0:  # shallow clone without the tip: fall back to the working tree
+        return (ROOT / path).exists()
+    return False
+
+
+def test_every_path_cited_in_product_work_exists_at_the_checked_tip() -> None:
+    rows = [r for r in _jl(PKG) if r["kind"] == "row" and r["product_work"]]
+    missing: list[str] = []
+    for r in rows:
+        w = r["product_work"]
+        for path in set(PATH_RE.findall(w["evidence"] + " " + w["fix"])):
+            if path in GONE_AT_TIP and "no longer exists" in w["evidence"]:
+                continue
+            if not _exists(path):
+                missing.append(f"{r['reg_id']}: {path}")
+    assert not missing, missing
+
+
+def test_fixed_at_head_rows_ask_nobody_for_code() -> None:
+    recs = _jl(PKG)
+    cards = {c["card"]: set(c["rows"]) for c in recs if c["kind"] == "card"}
+    for r in (x for x in recs if x["kind"] == "row" and x["product_work"]):
+        if r["product_work"]["verdict"] != "FIXED_AT_HEAD":
+            continue
+        assert not (r["scope"] or "").startswith(("code", "tests")), r["reg_id"]
+        assert not any(r["reg_id"] in v for k, v in cards.items() if k in ("C4", "C7")), r["reg_id"]
+        assert "no code to write" in r["next_action"], r["reg_id"]

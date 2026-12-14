@@ -110,3 +110,7 @@ pytest tests/qualification/ent_audit_x/unit/test_changed_since_impact_map.py: 12
 pytest tests/unit/applications/test_afs_w3_18_default_tenant_removal.py tests/unit/runtime/execution/test_context_engine_ref_guard.py: 31 passed, exit=0
 pytest tests/unit/applications/test_a4007_caller_import_refusal.py: 13 passed, exit=0
 pytest tests/unit/qualification/test_eder_p28_second_operator_package.py tests/unit/qualification/test_eder_p27_register_edits.py: 14 passed, exit=0
+
+== last correction (Q7 withdrawn, Q4 re-read, path check) at the same tip 008513a0e676a01de4e548a419035b394460ef28 ==
+pytest tests/unit/runtime/nexus/tools/test_runtime_tool_invoker_cross_tenant.py: 1 passed, exit=0
+pytest tests/unit/qualification/test_eder_p28_second_operator_package.py tests/unit/qualification/test_eder_p27_register_edits.py: 16 passed, exit=0 (includes git cat-file -e 008513a0e:<path> for every path cited under Product work before G2)

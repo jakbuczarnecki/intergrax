@@ -21,7 +21,7 @@ PW: dict[str, tuple[str, str, str, str, str, str]] = {
     # -- FIXED_AT_HEAD, test or gate re-run at the tip
     "EDER-D-0125": (
         FIXED_AT_HEAD,
-        "key moved out of HostDeploymentProfile to intergrax/contracts/business_agent_deployment.py:18,27 (PR #1788, 9fbd1768d); "
+        "key moved out of HostDeploymentProfile to intergrax/applications/contracts/business_agent_deployment.py:18,27 (PR #1788, 9fbd1768d); "
         "proof tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py + test_host_deployment_profile_business_agents_flag.py",
         "",
         "",
@@ -38,7 +38,7 @@ PW: dict[str, tuple[str, str, str, str, str, str]] = {
     ),
     "EDER-D-0145": (
         FIXED_AT_HEAD,
-        "intergrax/artifacts/sqlite_artifact_store.py:70; tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py:78",
+        "intergrax/runtime/nexus/artifacts/sqlite_artifact_store.py:70; tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py:78",
         "",
         "",
         "",
@@ -62,7 +62,7 @@ PW: dict[str, tuple[str, str, str, str, str, str]] = {
     ),
     "EDER-D-0138": (
         FIXED_AT_HEAD,
-        "intergrax/runtime/task/recurrence.py:25-30,225-243; tests/qualification/pdc_x/d7/test_d7_recurrence.py:284",
+        "intergrax/runtime/long_running/recurrence.py:25-30,225-243; tests/qualification/pdc_x/d7/test_d7_recurrence.py:284",
         "",
         "",
         "",
@@ -425,11 +425,13 @@ PW: dict[str, tuple[str, str, str, str, str, str]] = {
         "READ",
     ),
     "EDER-D-0163": (
-        UNDECIDED,
-        "invoker tenant guard retained at 5df074fcb pending W1-PROD-ADR; the guard is fail-closed (interim)",
-        "none if retroactive approval; a rework or revert would be a product change",
-        "unknown until decided",
-        "missing fact: the recorded outcome of W1-PROD-ADR (retroactive approval, rework or revert)",
-        "READ",
+        NOT_PRODUCT,
+        "intergrax/runtime/nexus/tools/invoker.py:664,:681-702 refuses a tool invocation whose invocation_context.tenant_id differs from the run tenant (mismatch guard; a missing tenant is not refused here); "
+        "tests/unit/runtime/nexus/tools/test_runtime_tool_invoker_cross_tenant.py:48 passes at the tip; docs/project/maintainers/architecture/ADR/ADR-EBH-7-W1-PROD-DELTA-RUNTIME-TOOL-INVOKER-TENANT-GUARD.md is Accepted (retain) with a reconciliation addendum: further product change optional. "
+        "The row closes on the recorded decision (Q4, recommendation A); only an Operator choice of rework or revert would make it a product change",
+        "",
+        "",
+        "",
+        "RERUN",
     ),
 }

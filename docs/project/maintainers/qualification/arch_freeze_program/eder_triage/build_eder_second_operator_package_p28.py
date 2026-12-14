@@ -575,6 +575,15 @@ def finish(rows: list[dict[str, Any]], reg: dict[str, Any]) -> int:
             if pw
             else None
         )
+        r["scope_original"] = r["scope"]
+        if r["product_work"] and r["product_work"]["verdict"] == "FIXED_AT_HEAD":
+            # the code exists: nothing asks anyone for code; a reviewer confirms the closure condition on the committed run
+            if (r["scope"] or "").startswith(("code", "tests")):
+                r["scope"] = "docs/records"
+            r["next_action"] = (
+                "FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the "
+                "committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence"
+            )
     cards = build_cards(rows)
     with OUT.open("w", encoding="utf-8", newline="\n") as f:
         for c in cards:
@@ -687,7 +696,7 @@ def build_cards(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         card(
             "C4",
             "Decisions that only the Operator can answer",
-            "Answer the questions Q1-Q8 below (each lists exact question, options, recommendation, consequence).",
+            "Answer the questions Q1-Q6 and Q8 below (Q7 was withdrawn: D-0125 is FIXED_AT_HEAD) (each lists exact question, options, recommendation, consequence).",
             "Rows follow the consequence of the chosen option.",
             "Rows stay open without a next step.",
             "Answer 'as recommended' to every question: the consequence line of each row says what happens.",
@@ -773,7 +782,7 @@ def product_work_md(rows: list[dict[str, Any]]) -> list[str]:
     L = [
         "## Product work before G2",
         "",
-        "Checked at development tip 008513a0e676a01de4e548a419035b394460ef28 (candidate stabilization point S). Scope: the 46 R5 rows with scope code or tests, D-0125, D-0163, D-0742, D-0740, F-0116, D-0646 and every other open row whose closure could need a change under intergrax/, agents/ or applications/ (F-0136, F-0140, F-0207, D-0073). No product code was changed here. Each verdict is a field `product_work` in the row record (verdict, evidence, fix, size, freeze_relevance, checked).",
+        "Checked at development tip 008513a0e676a01de4e548a419035b394460ef28 (candidate stabilization point S). Scope: the 46 R5 rows whose scope was code or tests (field scope_original; the 24 whose verdict is FIXED_AT_HEAD are now scope docs/records: nothing asks for code), D-0125, D-0163, D-0742, D-0740, F-0116, D-0646 and every other open row whose closure could need a change under intergrax/, agents/ or applications/ (F-0136, F-0140, F-0207, D-0073). No product code was changed here. Each verdict is a field `product_work` in the row record (verdict, evidence, fix, size, freeze_relevance, checked).",
         "",
         "| Verdict | Rows |",
         "|---|---|",
@@ -833,7 +842,7 @@ def write_md(rows: list[dict[str, Any]], cards: list[dict[str, Any]]) -> None:
     ed = [r for r in rows if r["agent_edits"]]
     n_edit = Counter(x["field"] for r in ed for x in r["agent_edits"])
     n_cond = sum(1 for r in ed for x in r["agent_edits"] if x["conditional"])
-    c4q = {q: [k for k, v in RD.C4.items() if v["qid"] == q] for q in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8")}
+    c4q = {q: [k for k, v in RD.C4.items() if v["qid"] == q] for q in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q8")}
     rec = [k for k, v in RD.C4.items() if v["qid"] == "recorded"]
     L = [
         "# EDER second Operator package (AFS-W2-03-P28, reworked)",
@@ -849,7 +858,7 @@ def write_md(rows: list[dict[str, Any]], cards: list[dict[str, Any]]) -> None:
         f"| C1 supersessions | {len(cd['C1']['rows'])} | declare the row superseded by the survivor shown next to it | yes for all listed | {len(c1_off)} duplicate rows taken off the card stay open (survivor closed, survivor an Operator exception, survivor to be raised first, or coverage not shown); see C1 |",
         f"| C2 not a debt | {len(cd['C2']['rows'])} | declare not a debt on resolving evidence | yes | {len(cd['C2']['excluded'])} rows with unresolved evidence |",
         f"| C3 declared limitations | {len(cd['C3']['rows'])} | accept as a limitation, one line per row | accept D-0062, D-0063, D-0064, D-0535, D-0562; no recommendation for F-0015 | the debt stays on its later task or trigger; 6 rows that were here are work and moved to R5 |",
-        f"| C4 questions | {len(cd['C4']['rows'])} (8 questions) | Q1-Q8 below | answer as recommended | {len(rec)} rows go to agent work or review (no question, answer exists); D-0166 waits for Q4 |",
+        f"| C4 questions | {len(cd['C4']['rows'])} (7 questions, Q7 withdrawn, Q8 not renumbered) | Q1-Q6 and Q8 below | answer as recommended | {len(rec)} rows go to agent work or review (no question, answer exists); D-0166 waits for Q4 |",
         f"| C5 closure text | {len(cd['C5']['rows'])} | approve the closure-condition text per route | yes | rows with an UNDECIDED value stay INGESTED |",
         "| C6 severity | 0 | none | none | severity edits are agent work (below) |",
         f"| C7 owner gaps | {len(cd['C7']['rows'])} | name an owner task for Operator-owned rows | yes | other owner gaps wait for the ARCH-FREEZE owner (agent work list) |",
@@ -916,7 +925,7 @@ def write_md(rows: list[dict[str, Any]], cards: list[dict[str, Any]]) -> None:
             v = RD.RE[k]
             L.append(f"- {sid(k)}: {v[0]} {v[1]}, finished by {v[3]}; {v[4]}")
     L += ["", f"## C4: questions for the Operator ({len(cd['C4']['rows'])} rows)", ""]
-    for q in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"):
+    for q in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q8"):
         ids = c4q[q]
         c = RD.C4[ids[0]]
         L += [

@@ -11,15 +11,15 @@ Status: PROPOSAL. Nothing here accepts risk, closes a row or changes a register 
 | C1 supersessions | 59 | declare the row superseded by the survivor shown next to it | yes for all listed | 39 duplicate rows taken off the card stay open (survivor closed, survivor an Operator exception, survivor to be raised first, or coverage not shown); see C1 |
 | C2 not a debt | 81 | declare not a debt on resolving evidence | yes | 0 rows with unresolved evidence |
 | C3 declared limitations | 6 | accept as a limitation, one line per row | accept D-0062, D-0063, D-0064, D-0535, D-0562; no recommendation for F-0015 | the debt stays on its later task or trigger; 6 rows that were here are work and moved to R5 |
-| C4 questions | 11 (8 questions) | Q1-Q8 below | answer as recommended | 17 rows go to agent work or review (no question, answer exists); D-0166 waits for Q4 |
+| C4 questions | 10 (7 questions, Q7 withdrawn, Q8 not renumbered) | Q1-Q6 and Q8 below | answer as recommended | 18 rows go to agent work or review (no question, answer exists); D-0166 waits for Q4 |
 | C5 closure text | 83 | approve the closure-condition text per route | yes | rows with an UNDECIDED value stay INGESTED |
 | C6 severity | 0 | none | none | severity edits are agent work (below) |
 | C7 owner gaps | 2 | name an owner task for Operator-owned rows | yes | other owner gaps wait for the ARCH-FREEZE owner (agent work list) |
 
-Open rows covered: 839 (INGESTED 502, TRIAGED 337). Routes: R1 8, R2 125, R3 99, R4 87, R5 410, R6 110.
+Open rows covered: 839 (INGESTED 502, TRIAGED 337). Routes: R1 8, R2 125, R3 99, R4 87, R5 411, R6 109.
 Agent work not applied: 260 rows with field edits (frz_arch_freeze_impact 237, needs_independent_audit 243, severity 15); 232 are conditional on a review or acceptance. The exact edits are in EDER_P28_AGENT_EDITS_PROPOSED.jsonl.
 Rows with BLOCKS impact or HIGH severity are on no group card: list at the end (119 rows, each with its next action).
-Product work before G2 (section below): FIXED_AT_HEAD 29, LIVE_PRODUCT 2, NOT_PRODUCT 23, UNDECIDED 2; the LIVE_PRODUCT rows are not freeze criteria. C5 no longer lists the R5 rows (their closure condition is already written).
+Product work before G2 (section below): FIXED_AT_HEAD 29, LIVE_PRODUCT 2, NOT_PRODUCT 24, UNDECIDED 1; the LIVE_PRODUCT rows are not freeze criteria. C5 no longer lists the R5 rows (their closure condition is already written).
 
 ## C1: supersessions
 
@@ -170,7 +170,7 @@ Rows that were on C3 and are work, not acceptance (now R5):
 - F-0043: R5 docs/records, finished by non-author reviewer of QINF-01 evidence; the row says the debt was cured later by QINF-01: a reviewer checks that evidence; no acceptance is asked
 - F-0169: R5 later run, finished by AFS-W6-05 and AFS-W6-06 (independent re-execution); held until the D-0751 test is green and the two re-pinned counters are re-executed independently (packet P10 F2d)
 
-## C4: questions for the Operator (11 rows)
+## C4: questions for the Operator (10 rows)
 
 ### Q1: rows D-0016
 
@@ -199,10 +199,10 @@ Rows that were on C3 and are work, not acceptance (now R5):
 ### Q4: rows D-0163
 
 - Question: Outcome of the architectural reconciliation W1-PROD-ADR for the invoker tenant guard retained at 5df074fcb (interim fail-closed): approve retroactively, rework, or revert?
-- Options: A: approve retroactively (guard stays, an ADR records scope and impact). B: rework (new code and tests, planned). C: revert (guard removed, a security-relevant regression risk).
-- Recommendation: A. Reason: the guard is live and fails closed; C removes a protection, B costs code before G2; the recommendation rests on the row title and has not re-read the guard code in this package.
-- Consequence: A: an agent drafts the ADR, you record the decision, then D-0166 can be asked; B: row goes R5 code; C: row goes R5 code with a regression test.
-- Decision record cited: docs/project/maintainers/qualification/arch_freeze_program/eder_triage/EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md (D-0163: retain as accepted residual only with the W1-PROD-ADR result, which is not recorded)
+- Options: A: approve retroactively (guard stays; the existing ADR records scope and impact). B: rework (new code and tests, planned). C: revert (guard removed, a security-relevant regression risk).
+- Recommendation: A. Read at 008513a0e: intergrax/runtime/nexus/tools/invoker.py:664 _require_current_attempt_authorization refuses a tool invocation whose invocation_context.tenant_id (:681-682) differs from the run's state.tenant_id (:683), when both are non-blank (:685); it traces tool_invocation_denied (:688-700) and raises ToolScopeViolationError (:702). It is called before each physical execution (:549, :1464, :2224). It fails closed on a mismatch; a missing or blank projected tenant is not refused by this guard (it passes to the scope policy), so it is a mismatch guard, not a presence guard. tests/unit/runtime/nexus/tools/test_runtime_tool_invoker_cross_tenant.py:48 (1 test, passes at the tip) proves the refusal. An ADR already covers it: docs/project/maintainers/architecture/ADR/ADR-EBH-7-W1-PROD-DELTA-RUNTIME-TOOL-INVOKER-TENANT-GUARD.md, Status Accepted (OD-EBH7-01, retain), which rejects a revert and a second tenant resolver, and whose reconciliation addendum (Wave A3, audit HEAD 8b7661af1) finds the guard necessary defense in depth with no parallel owner and any further product change optional. So A needs no code: you record that this ADR is the W1-PROD-ADR outcome; B and C are not supported by the ADR.
+- Consequence: A: no ADR needs drafting (it exists); you record that it is the W1-PROD-ADR outcome and a reviewer confirms the closure condition, then D-0166 can be asked; B: row goes R5 code; C: row goes R5 code with a regression test.
+- Decision record cited: docs/project/maintainers/qualification/arch_freeze_program/eder_triage/EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md (D-0163: retain as accepted residual only with the W1-PROD-ADR result); docs/project/maintainers/architecture/ADR/ADR-EBH-7-W1-PROD-DELTA-RUNTIME-TOOL-INVOKER-TENANT-GUARD.md (Accepted, retain)
 
 ### Q5: rows D-0660
 
@@ -220,14 +220,6 @@ Rows that were on C3 and are work, not acceptance (now R5):
 - Consequence: A: both rows EXCEPTION_ACCEPTED through the Operator-tier PR; B: both rows go R5 code with owner tasks.
 - Decision record cited: EDER_SETTLEMENT_REPORT_AFS_W2_03_P23.md (group G-MCPGAP); closure_condition of both rows
 
-### Q7: rows D-0125
-
-- Question: The generic HostDeploymentProfile carries the LKW-specific field business_agents_deploy_enabled. Remove it before G2 or leave it?
-- Options: A: remove (code change, size S-M, test named in PDC_GAP_REGISTER.md L85). B: leave it and accept a limitation.
-- Recommendation: A. Reason: the row's closure condition itself asks for the capability in product code with the named test; B would accept vocabulary leaking from a product into the generic tier.
-- Consequence: A: row goes R5 code (owner PDC-X D4, lane PDC-P5-D4) before G2; B: EXCEPTION_ACCEPTED through the Operator-tier PR.
-- Decision record cited: EDER_SETTLEMENT_REPORT_AFS_W2_03_P23.md (group G-D0125); closure_condition of the row
-
 ### Q8: rows F-0005
 
 - Question: Is import-linter adopted, or are the AST gates (tests and scripts/maintenance/check_*.py) the canonical tier-boundary mechanism?
@@ -240,8 +232,9 @@ Rows that were on C3 and are work, not acceptance (now R5):
 
 - D-0166: not asked now: it depends on D-0163, D-0164 and D-0165; ask after Q4 is answered; until then the row stays TRIAGED; an agent can draft the residual list now. Cited: docs/project/maintainers/qualification/arch_freeze_program/eder_triage/EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md (D-0166: scoped closure naming each residual; depends on D-0163, D-0164, D-0165)
 
-### The answer already exists: agent work or review, no Operator step (17 rows)
+### The answer already exists: agent work or review, no Operator step (18 rows)
 
+- D-0125: route R5 docs/records, finished by non-author reviewer. Cited: pre-G2 product check (EDER_SECOND_OPERATOR_PACKAGE_AFS_W2_03_P28.md, Product work before G2): FIXED_AT_HEAD, the key business_agents_deploy_enabled is in intergrax/applications/contracts/business_agent_deployment.py:18,27 (PR 1788), not in HostDeploymentProfile; the reviewer confirms the closure condition against the committed run of the named test (EDER_P28_GATE_RUNS.txt)
 - D-0157: route R5 docs/records, finished by agent diff check, then non-author reviewer. Cited: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md / DUP-X: OD-DUPX-01 is dormant; the diff check and the NOT_TRIGGERED marking are the finishing step; the Operator phrase is asked only if a production delta exists
 - F-0026: route R5 docs/records, finished by ARCH-FREEZE owner (wording). Cited: docs/project/maintainers/qualification/eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md (DS-1 DP-12, DS-4 DP-42): DIST-SCALE-X stays BLOCKS until independent evidence exists; the work is one SCENARIO-GATE wording
 - F-0052: route R5 docs/records, finished by ARCH-FREEZE owner (wording). Cited: docs/project/maintainers/qualification/eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md (DS-4 DP-41): PROD-Q live slice is explicitly OPEN; the work is one wording
@@ -362,33 +355,33 @@ Allowed to an agent by the agent tier of the merge guard: filling an UNKNOWN imp
 - F-0105 (BLOCKS/MEDIUM, R6): decision needed, from the row's own closure condition: Per-row A/B statement (OQ-02/04); architecture parts audited and promoted before ARCH-FREEZE; live parts stay PROD-Q.
 - F-0106 (BLOCKS/MEDIUM, R5): finish by no owner: docs/records
 - F-0110 (BLOCKS/MEDIUM, R5): finish by AFS-W7-05; AFS-W6-08: later run
-- F-0112 (BLOCKS/BLOCKER, R5): finish by an owner task still to be named (C7): code
-- F-0113 (BLOCKS/HIGH, R5): finish by an owner task still to be named (C7): code
-- F-0114 (BLOCKS/MEDIUM, R5): finish by an owner task still to be named (C7): code
-- F-0115 (BLOCKS/MEDIUM, R5): finish by an owner task still to be named (C7): code
-- F-0116 (BLOCKS/LOW, R6): kept out: Q4 security decision: code guard on the dynamic loader, not an exception (P27)
+- F-0112 (BLOCKS/BLOCKER, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
+- F-0113 (BLOCKS/HIGH, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
+- F-0114 (BLOCKS/MEDIUM, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
+- F-0115 (BLOCKS/MEDIUM, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
+- F-0116 (BLOCKS/LOW, R6): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
 - F-0120 (BLOCKS/MEDIUM, R5): finish by no owner: docs/records
 - F-0121 (BLOCKS/MEDIUM, R5): finish by no owner: docs/records
 - F-0122 (BLOCKS/MEDIUM, R6): decision needed, from the row's own closure condition: Operator names the parent; B7 per-ID mapping + replay + independent audit artefact; Campaign B checks durable finalization binding.
 - F-0123 (BLOCKS/LOW, R1): closing review by a non-implementer on the cited evidence
 - F-0124 (BLOCKS/MEDIUM, R5): finish by no owner: docs/records
 - F-0125 (BLOCKS/MEDIUM, R6): decision needed, from the row's own closure condition: one canonical resolver named in LLM_ADAPTERS.md, second delegates, gate rejects second resolve_llm_adapter, routing record context-bound and consumed on both paths, tenant-isolation test green; independent audit
-- F-0126 (BLOCKS/MEDIUM, R5): finish by an owner task still to be named (C7): code
-- F-0127 (BLOCKS/MEDIUM, R5): finish by an owner task still to be named (C7): code
-- F-0128 (BLOCKS/MEDIUM, R5): finish by an owner task still to be named (C7): code
+- F-0126 (BLOCKS/MEDIUM, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
+- F-0127 (BLOCKS/MEDIUM, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
+- F-0128 (BLOCKS/MEDIUM, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
 - F-0129 (BLOCKS/MEDIUM, R6): decision needed, from the row's own closure condition: composition roots named in INTEGRATIONS.md; ledger/gate covers runtime/ and applications/; switch factories behind IntegrationProfile or ruled roots; independent audit
 - F-0130 (BLOCKS/LOW, R2): closing review by a non-implementer on the cited evidence; independent audit G6
 - F-0133 (BLOCKS/MEDIUM, R6): decision needed, from the row's own closure condition: roots ruled; PRODUCT/STRICT requires injected stores and fails closed; negative tests; CONFIG-X/STATE-X inventory updated
-- F-0136 (BLOCKS/MEDIUM, R5): finish by an owner task still to be named (C7): later run
+- F-0136 (BLOCKS/MEDIUM, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
 - F-0140 (BLOCKS/LOW, R5): finish by an owner task still to be named (C7): later run
-- F-0141 (BLOCKS/LOW, R5): finish by an owner task still to be named (C7): code
+- F-0141 (BLOCKS/LOW, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
 - F-0143 (BLOCKS/LOW, R5): finish by no owner: docs/records
-- F-0144 (BLOCKS/MEDIUM, R5): finish by an owner task still to be named (C7): code
-- F-0145 (BLOCKS/MEDIUM, R5): finish by an owner task still to be named (C7): code
+- F-0144 (BLOCKS/MEDIUM, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
+- F-0145 (BLOCKS/MEDIUM, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
 - F-0148 (BLOCKS/LOW, R5): finish by no owner: docs/records
 - F-0149 (BLOCKS/MEDIUM, R6): decision needed, from the row's own closure condition: direct serving classified per entrypoint class in APPLICATION_HOSTING.md; count gate on uvicorn.run; strict-production path adopts run_hosted_application or is ruled with forgone invariants listed
 - F-0155 (BLOCKS/LOW, R5): finish by no owner: docs/records
-- F-0157 (BLOCKS/LOW, R5): finish by an owner task still to be named (C7): code
+- F-0157 (BLOCKS/LOW, R5): FIXED_AT_HEAD, no code to write: a non-author reviewer confirms the closure condition against the committed run of the named gate or test (EDER_P28_GATE_RUNS.txt); residual non-product items are in product_work.evidence
 - F-0163 (BLOCKS/HIGH, R6): decision needed, from the row's own closure condition: all six counters = 0 at FCS from an executed run; replay logs preserved; independent acceptance recorded; roadmap L493 text corrected.
 - F-0164 (BLOCKS/MEDIUM, R2): closing review by a non-implementer on the cited evidence; independent audit G6
 - F-0167 (BLOCKS/MEDIUM, R5): finish by AFS-W5-01: docs/records/ops
@@ -427,8 +420,8 @@ Allowed to an agent by the agent tier of the merge guard: filling an UNKNOWN imp
 - R2: 125
 - R3: 99
 - R4: 87
-- R5: 410
-- R6: 110
+- R5: 411
+- R6: 109
 
 ## R5 rows by what finishes them
 
@@ -436,13 +429,13 @@ Allowed to an agent by the agent tier of the merge guard: filling an UNKNOWN imp
 
 D-0001:AFS-W7-10, D-0003:AFS-W7-10, D-0007:AFS-W7-10, D-0008:AFS-W7-10, D-0010:AFS-W7-04, D-0031:AFS-W7-12, D-0035:AFS-W7-05, D-0036:AFS-W7-05, D-0037:AFS-W7-05, D-0038:no owner task, D-0047:no owner task, D-0048:no owner task, D-0049:no owner task, D-0057:no owner task, D-0059:no owner task, D-0069:AFS-W7-15, D-0071:AFS-W7-16, D-0073:no owner task, D-0080:AFS-W6-07, D-0091:AFS-W6-05, D-0092:AFS-W6-05, D-0094:AFS-W6-03, D-0095:AFS-W6-13, D-0097:AFS-W6-07; AFS-W7-16, D-0107:AFS-W6-06, D-0110:AFS-W6-06, D-0156:AFS-W6-03, D-0165:no owner task, D-0175:AFS-W7-22, D-0176:AFS-W6-08, D-0177:AFS-W7-04, D-0186:AFS-W7-07, D-0193:AFS-W7-07, D-0201:AFS-W6-03, D-0202:AFS-W6-03, D-0203:AFS-W6-03, D-0207:AFS-W7-21, D-0208:AFS-W6-04, D-0209:AFS-W7-15, D-0218:AFS-W7-04, D-0220:AFS-W7-21, D-0221:AFS-W7-21, D-0223:AFS-W7-21, D-0224:AFS-W7-04, D-0226:AFS-W6-13, D-0227:AFS-W7-05, D-0228:AFS-W7-21, D-0231:AFS-W7-05, D-0232:AFS-W6-13, D-0239:AFS-W7-20, D-0253:AFS-W6-06, D-0256:AFS-W7-21, D-0260:AFS-W7-21, D-0264:AFS-W6-13, D-0265:AFS-W7-02, D-0266:AFS-W6-13, D-0271:AFS-W7-15, D-0273:AFS-W6-06, D-0279:AFS-W6-06, D-0281:AFS-W6-06, D-0282:AFS-W7-15; AFS-W6-06, D-0285:AFS-W7-21, D-0286:AFS-W6-06, D-0287:AFS-W7-15, D-0293:AFS-W7-15, D-0298:AFS-W6-06, D-0303:AFS-W7-21, D-0311:AFS-W6-06, D-0326:AFS-W6-06, D-0334:AFS-W6-06, D-0350:no owner, D-0358:AFS-W6-06, D-0359:AFS-W6-06, D-0361:AFS-W7-21, D-0362:AFS-W7-15, D-0368:AFS-W6-06, D-0372:AFS-W7-15, D-0374:AFS-W7-21, D-0375:AFS-W6-06, D-0378:AFS-W6-06, D-0383:AFS-W7-19, D-0384:AFS-W6-06, D-0387:AFS-W7-19, D-0393:AFS-W7-17, D-0397:AFS-W7-16, D-0399:AFS-W6-07; AFS-W6-08, D-0401:AFS-W6-13, D-0405:AFS-W6-13, D-0409:AFS-W7-21, D-0410:AFS-W6-04, D-0427:AFS-W6-13, D-0428:AFS-W6-13, D-0429:AFS-W6-13, D-0430:AFS-W6-13, D-0431:AFS-W7-21, D-0432:AFS-W7-15, D-0436:AFS-W7-04, D-0442:AFS-W6-03, D-0443:AFS-W6-03, D-0444:AFS-W6-03, D-0445:AFS-W6-03, D-0449:AFS-W6-05, D-0450:AFS-W6-05, D-0452:AFS-W6-05, D-0453:AFS-W6-05, D-0454:AFS-W6-05, D-0476:AFS-W7-02, D-0479:AFS-W7-09, D-0495:AFS-W7-09, D-0498:AFS-W7-05, D-0505:AFS-W7-17, D-0507:AFS-W7-17, D-0508:AFS-W7-05, D-0510:AFS-W7-05, D-0513:AFS-W7-05, D-0525:AFS-W7-05, D-0526:AFS-W7-05, D-0527:AFS-W7-05, D-0529:AFS-W7-05, D-0531:AFS-W7-05, D-0536:AFS-W6-05, D-0541:AFS-W6-06, D-0545:AFS-W6-06, D-0546:AFS-W6-06, D-0555:AFS-W6-03, D-0556:AFS-W6-03, D-0557:AFS-W6-03, D-0564:AFS-W6-04, D-0567:AFS-W6-11, D-0569:AFS-W6-11, D-0571:AFS-W6-11, D-0572:AFS-W6-06, D-0573:AFS-W6-06, D-0592:AFS-W6-13, D-0593:AFS-W7-02, D-0594:AFS-W7-02, D-0595:AFS-W6-13, D-0736:no owner task, D-0740:no owner task, D-0742:no owner task, D-0757:AFS-W2-08-P54, F-0020:no owner task, F-0025:AFS-W6-03, F-0033:AFS-W6-03, F-0049:AFS-W6-05, F-0059:AFS-W6-04; AFS-W6-11, F-0064:AFS-W6-06, F-0066:AFS-W2-10 and AFS-W4E-03, F-0081:AFS-W7-05, F-0084:AFS-W6-08, F-0092:AFS-W7-06, F-0093:AFS-W7-06, F-0101:AFS-W7-12, F-0110:AFS-W7-05; AFS-W6-08, F-0136:no owner task, F-0140:no owner task, F-0165:FCS re-measure (DP-62), F-0168:AFS-W6-05, F-0169:AFS-W6-05 and AFS-W6-06 , F-0188:no owner task, F-0199:AFS-W6-05, F-0207:no owner task, F-0210:no owner task
 
-### docs/records now (201)
+### docs/records now (227)
 
-D-0002:AFS-W2-03, D-0015:AFS-W5-07, D-0019:no owner, D-0023:no owner, D-0040:no owner task, D-0042:no owner task, D-0066:no owner, D-0098:AFS-W5-04, D-0099:no owner, D-0111:no owner task, D-0112:no owner, D-0113:AFS-W3-13, D-0114:AFS-W3-13, D-0115:AFS-W3-13; AFS-W3-14, D-0116:AFS-W3-14, D-0117:AFS-W3-14, D-0118:AFS-W3-14, D-0119:AFS-W3-12, D-0120:AFS-W3-14, D-0121:AFS-W3-10, D-0122:AFS-W3-14, D-0123:AFS-W3-11, D-0124:AFS-W5-08, D-0126:AFS-W3-14, D-0128:AFS-W5-08, D-0129:AFS-W3-14, D-0130:AFS-W3-14, D-0131:AFS-W3-13, D-0132:AFS-W3-13, D-0134:AFS-W3-13, D-0136:AFS-W3-13, D-0137:AFS-W3-14, D-0140:AFS-W3-14, D-0141:AFS-W3-11, D-0142:AFS-W3-14, D-0143:AFS-W3-18, D-0151:AFS-W3-13, D-0154:no owner, D-0155:no owner, D-0157:agent diff check, then n, D-0162:no owner task, D-0164:no owner task, D-0178:AFS-W5-04, D-0179:AFS-W5-04, D-0185:no owner, D-0190:no owner, D-0191:no owner, D-0192:no owner, D-0194:no owner, D-0204:no owner, D-0205:AFS-W7-21; AFS-W5-04, D-0213:no owner, D-0215:no owner, D-0219:AFS-W5-10; AFS-W7-04, D-0225:AFS-W4E-01; AFS-W5-04; A, D-0229:AFS-W5-03, D-0246:no owner, D-0249:no owner, D-0254:AFS-W2-03; AFS-W4E-01, D-0255:AFS-W2-03, D-0268:AFS-W5-04, D-0269:AFS-W5-04, D-0270:AFS-W5-04, D-0274:no owner, D-0275:no owner, D-0309:AFS-W5-10; AFS-W7-04, D-0319:AFS-W5-04; AFS-W7-21, D-0328:AFS-W5-04, D-0344:no owner, D-0354:AFS-W5-04, D-0385:AFS-W5-04, D-0398:AFS-W5-04, D-0407:no owner, D-0418:AFS-W5-04, D-0419:no owner, D-0440:AFS-W5-01, D-0441:AFS-W5-01, D-0447:no owner, D-0448:AFS-W5-04; AFS-W7-15, D-0460:AFS-W5-04, D-0470:no owner, D-0473:no owner, D-0474:AFS-W5-03, D-0477:no owner task, D-0478:AFS-W5-03, D-0481:no owner task, D-0482:AFS-W5-03, D-0486:no owner task, D-0487:no owner, D-0488:no owner task, D-0491:no owner task, D-0492:no owner task, D-0494:no owner task, D-0496:no owner task, D-0499:no owner task, D-0500:no owner task, D-0501:no owner task, D-0503:no owner, D-0504:AFS-W5-03, D-0520:AFS-W5-03; AFS-W6-04, D-0522:AFS-W5-03, D-0538:AFS-W5-01, D-0539:no owner, D-0552:AFS-W5-03, D-0558:no owner, D-0559:no owner, D-0563:AFS-W6-04; AFS-W5-01, D-0568:AFS-W6-11; AFS-W5-06, D-0574:AFS-W2-03; AFS-W4E-01, D-0576:no owner, D-0578:AFS-W4-02, D-0588:no owner, D-0659:no owner task, D-0672:non-author reviewer, D-0751:AFS-W2-08-P52, D-0769:no owner task, F-0001:no owner, F-0002:no owner, F-0003:no owner, F-0004:no owner, F-0007:AFS-W4-02, F-0008:AFS-W5-06, F-0012:no owner, F-0016:no owner, F-0017:no owner, F-0022:no owner, F-0023:no owner, F-0026:ARCH-FREEZE owner (wordi, F-0029:no owner, F-0038:no owner, F-0043:non-author reviewer of Q, F-0045:AFS-W5-03, F-0050:no owner, F-0052:ARCH-FREEZE owner (wordi, F-0053:no owner, F-0055:no owner, F-0056:no owner, F-0058:no owner, F-0060:no owner, F-0062:no owner, F-0063:non-author reviewer, F-0065:no owner, F-0068:no owner, F-0069:no owner, F-0070:no owner, F-0071:ARCH-FREEZE owner (wordi, F-0072:no owner, F-0073:no owner, F-0074:no owner, F-0075:no owner, F-0076:no owner, F-0077:no owner, F-0078:no owner, F-0080:no owner, F-0087:ARCH-FREEZE owner (WP-4 , F-0088:no owner, F-0094:no owner, F-0096:no owner, F-0097:no owner, F-0099:no owner, F-0103:no owner, F-0104:no owner, F-0106:no owner, F-0117:ARCH-FREEZE owner, F-0120:no owner, F-0121:no owner, F-0124:no owner, F-0143:no owner, F-0148:no owner, F-0152:ECS-S3-06 delivered pack, F-0154:no owner, F-0155:no owner, F-0156:no owner, F-0161:AFS-W5-03, F-0162:G3-ARCH-FREEZE-OWNER pac, F-0166:no owner, F-0167:AFS-W5-01, F-0171:no owner, F-0182:no owner, F-0186:no owner, F-0192:no owner, F-0193:ECS-S3-06 G2-OPERATOR-D2, F-0194:ECS-S3-06 G2-OPERATOR-D2, F-0195:no owner, F-0197:ECS-S3-06 G2-OPERATOR-D2, F-0209:no owner, F-0213:AFS-W2-03, F-0214:AFS-W2-02, F-0215:ARCH-FREEZE owner (DP-49, F-0216:no owner, F-0220:no owner, F-0221:no owner, F-0222:no owner, F-0223:no owner, F-0228:no owner task, F-0229:no owner, F-0236:no owner, X-0040:no owner task, X-0041:no owner task, X-0042:no owner task, X-0043:no owner task
+D-0002:AFS-W2-03, D-0015:AFS-W5-07, D-0019:no owner, D-0023:no owner, D-0040:no owner task, D-0042:no owner task, D-0066:no owner, D-0098:AFS-W5-04, D-0099:no owner, D-0111:no owner task, D-0112:no owner, D-0113:AFS-W3-13, D-0114:AFS-W3-13, D-0115:AFS-W3-13; AFS-W3-14, D-0116:AFS-W3-14, D-0117:AFS-W3-14, D-0118:AFS-W3-14, D-0119:AFS-W3-12, D-0120:AFS-W3-14, D-0121:AFS-W3-10, D-0122:AFS-W3-14, D-0123:AFS-W3-11, D-0124:AFS-W5-08, D-0125:non-author reviewer, D-0126:AFS-W3-14, D-0127:AFS-W3-14, D-0128:AFS-W5-08, D-0129:AFS-W3-14, D-0130:AFS-W3-14, D-0131:AFS-W3-13, D-0132:AFS-W3-13, D-0134:AFS-W3-13, D-0135:no owner task, D-0136:AFS-W3-13, D-0137:AFS-W3-14, D-0138:AFS-W3-14, D-0140:AFS-W3-14, D-0141:AFS-W3-11, D-0142:AFS-W3-14, D-0143:AFS-W3-18, D-0145:AFS-W3-14, D-0146:AFS-W3-13, D-0147:AFS-W3-13, D-0151:AFS-W3-13, D-0154:no owner, D-0155:no owner, D-0157:agent diff check, then n, D-0162:no owner task, D-0164:no owner task, D-0178:AFS-W5-04, D-0179:AFS-W5-04, D-0185:no owner, D-0190:no owner, D-0191:no owner, D-0192:no owner, D-0194:no owner, D-0204:no owner, D-0205:AFS-W7-21; AFS-W5-04, D-0213:no owner, D-0215:no owner, D-0219:AFS-W5-10; AFS-W7-04, D-0225:AFS-W4E-01; AFS-W5-04; A, D-0229:AFS-W5-03, D-0238:AFS-W3-17, D-0246:no owner, D-0249:no owner, D-0254:AFS-W2-03; AFS-W4E-01, D-0255:AFS-W2-03, D-0268:AFS-W5-04, D-0269:AFS-W5-04, D-0270:AFS-W5-04, D-0274:no owner, D-0275:no owner, D-0309:AFS-W5-10; AFS-W7-04, D-0319:AFS-W5-04; AFS-W7-21, D-0328:AFS-W5-04, D-0344:no owner, D-0354:AFS-W5-04, D-0385:AFS-W5-04, D-0398:AFS-W5-04, D-0407:no owner, D-0418:AFS-W5-04, D-0419:no owner, D-0440:AFS-W5-01, D-0441:AFS-W5-01, D-0447:no owner, D-0448:AFS-W5-04; AFS-W7-15, D-0460:AFS-W5-04, D-0470:no owner, D-0473:no owner, D-0474:AFS-W5-03, D-0477:no owner task, D-0478:AFS-W5-03, D-0481:no owner task, D-0482:AFS-W5-03, D-0486:no owner task, D-0487:no owner, D-0488:no owner task, D-0491:no owner task, D-0492:no owner task, D-0494:no owner task, D-0496:no owner task, D-0499:no owner task, D-0500:no owner task, D-0501:no owner task, D-0503:no owner, D-0504:AFS-W5-03, D-0520:AFS-W5-03; AFS-W6-04, D-0522:AFS-W5-03, D-0538:AFS-W5-01, D-0539:no owner, D-0552:AFS-W5-03, D-0558:no owner, D-0559:no owner, D-0563:AFS-W6-04; AFS-W5-01, D-0568:AFS-W6-11; AFS-W5-06, D-0574:AFS-W2-03; AFS-W4E-01, D-0576:no owner, D-0578:AFS-W4-02, D-0588:no owner, D-0658:PDC-X D2 lane PDC-P5-D6, D-0659:no owner task, D-0672:non-author reviewer, D-0751:AFS-W2-08-P52, D-0769:no owner task, F-0001:no owner, F-0002:no owner, F-0003:no owner, F-0004:no owner, F-0007:AFS-W4-02, F-0008:AFS-W5-06, F-0012:no owner, F-0016:no owner, F-0017:no owner, F-0022:no owner, F-0023:no owner, F-0026:ARCH-FREEZE owner (wordi, F-0029:no owner, F-0038:no owner, F-0043:non-author reviewer of Q, F-0045:AFS-W5-03, F-0050:no owner, F-0052:ARCH-FREEZE owner (wordi, F-0053:no owner, F-0055:no owner, F-0056:no owner, F-0058:no owner, F-0060:no owner, F-0062:no owner, F-0063:non-author reviewer, F-0065:no owner, F-0068:no owner, F-0069:no owner, F-0070:no owner, F-0071:ARCH-FREEZE owner (wordi, F-0072:no owner, F-0073:no owner, F-0074:no owner, F-0075:no owner, F-0076:no owner, F-0077:no owner, F-0078:no owner, F-0080:no owner, F-0087:ARCH-FREEZE owner (WP-4 , F-0088:no owner, F-0094:no owner, F-0096:no owner, F-0097:no owner, F-0099:no owner, F-0103:no owner, F-0104:no owner, F-0106:no owner, F-0111:no owner task, F-0112:no owner task, F-0113:no owner task, F-0114:no owner task, F-0115:no owner task, F-0117:ARCH-FREEZE owner, F-0118:no owner task, F-0120:no owner, F-0121:no owner, F-0124:no owner, F-0126:no owner task, F-0127:no owner task, F-0128:no owner task, F-0141:no owner task, F-0143:no owner, F-0144:no owner task, F-0145:no owner task, F-0148:no owner, F-0152:ECS-S3-06 delivered pack, F-0154:no owner, F-0155:no owner, F-0156:no owner, F-0157:no owner task, F-0161:AFS-W5-03, F-0162:G3-ARCH-FREEZE-OWNER pac, F-0166:no owner, F-0167:AFS-W5-01, F-0171:no owner, F-0178:no owner task, F-0179:no owner task, F-0182:no owner, F-0186:no owner, F-0192:no owner, F-0193:ECS-S3-06 G2-OPERATOR-D2, F-0194:ECS-S3-06 G2-OPERATOR-D2, F-0195:no owner, F-0197:ECS-S3-06 G2-OPERATOR-D2, F-0209:no owner, F-0213:AFS-W2-03, F-0214:AFS-W2-02, F-0215:ARCH-FREEZE owner (DP-49, F-0216:no owner, F-0219:ARCH-FREEZE owner (OD-RE, F-0220:no owner, F-0221:no owner, F-0222:no owner, F-0223:no owner, F-0228:no owner task, F-0229:no owner, F-0236:no owner, N-0003:no owner task, X-0040:no owner task, X-0041:no owner task, X-0042:no owner task, X-0043:no owner task
 
-### code or tests (46)
+### code or tests (21)
 
-D-0004:AFS-W3-15; AFS-W7-10, D-0006:AFS-W3-14; AFS-W7-10, D-0009:AFS-W3-14, D-0082:no owner task, D-0127:AFS-W3-14, D-0135:no owner task, D-0138:AFS-W3-14, D-0139:AFS-W3-14, D-0144:AFS-W3-18, D-0145:AFS-W3-14, D-0146:AFS-W3-13, D-0147:AFS-W3-13, D-0148:AFS-W3-14, D-0149:AFS-W3-14, D-0150:AFS-W3-14, D-0153:AFS-W3-11, D-0214:AFS-W3-15, D-0238:AFS-W3-17, D-0310:AFS-W3-02, D-0318:AFS-W3-02, D-0364:no owner, D-0371:no owner, D-0537:AFS-W3-22; AFS-W6-05, D-0658:PDC-X D2 lane PDC-P5-D6, F-0111:no owner task, F-0112:no owner task, F-0113:no owner task, F-0114:no owner task, F-0115:no owner task, F-0118:no owner task, F-0126:no owner task, F-0127:no owner task, F-0128:no owner task, F-0141:no owner task, F-0144:no owner task, F-0145:no owner task, F-0157:no owner task, F-0172:no owner; AFS-W6-01 for , F-0173:no owner, F-0175:ARCH-FREEZE owner (DP-58, F-0177:no owner, F-0178:no owner task, F-0179:no owner task, F-0219:ARCH-FREEZE owner (OD-RE, N-0003:no owner task, N-0004:no owner task
+D-0004:AFS-W3-15; AFS-W7-10, D-0006:AFS-W3-14; AFS-W7-10, D-0009:AFS-W3-14, D-0082:no owner task, D-0139:AFS-W3-14, D-0144:AFS-W3-18, D-0148:AFS-W3-14, D-0149:AFS-W3-14, D-0150:AFS-W3-14, D-0153:AFS-W3-11, D-0214:AFS-W3-15, D-0310:AFS-W3-02, D-0318:AFS-W3-02, D-0364:no owner, D-0371:no owner, D-0537:AFS-W3-22; AFS-W6-05, F-0172:no owner; AFS-W6-01 for , F-0173:no owner, F-0175:ARCH-FREEZE owner (DP-58, F-0177:no owner, N-0004:no owner task
 
 
 ## Verdicts of the seven R7 rows (evidence at head 6b809e96b665755d41cde9b56f6310026505fd34)
@@ -467,17 +460,17 @@ The one row outside the P27 set citing 650673b6e45c884a20a69bcd704016eb8355f5c9 
 No register row was changed. Counts before and after: INGESTED 502, TRIAGED 337, EXCEPTION_ACCEPTED 156, CLOSED 78 (open 839). ec_register_triage.py --check passes.
 ## Product work before G2
 
-Checked at development tip 008513a0e676a01de4e548a419035b394460ef28 (candidate stabilization point S). Scope: the 46 R5 rows with scope code or tests, D-0125, D-0163, D-0742, D-0740, F-0116, D-0646 and every other open row whose closure could need a change under intergrax/, agents/ or applications/ (F-0136, F-0140, F-0207, D-0073). No product code was changed here. Each verdict is a field `product_work` in the row record (verdict, evidence, fix, size, freeze_relevance, checked).
+Checked at development tip 008513a0e676a01de4e548a419035b394460ef28 (candidate stabilization point S). Scope: the 46 R5 rows whose scope was code or tests (field scope_original; the 24 whose verdict is FIXED_AT_HEAD are now scope docs/records: nothing asks for code), D-0125, D-0163, D-0742, D-0740, F-0116, D-0646 and every other open row whose closure could need a change under intergrax/, agents/ or applications/ (F-0136, F-0140, F-0207, D-0073). No product code was changed here. Each verdict is a field `product_work` in the row record (verdict, evidence, fix, size, freeze_relevance, checked).
 
 | Verdict | Rows |
 |---|---|
 | FIXED_AT_HEAD | 29 |
 | LIVE_PRODUCT | 2 |
-| NOT_PRODUCT | 23 |
-| UNDECIDED | 2 |
+| NOT_PRODUCT | 24 |
+| UNDECIDED | 1 |
 | total | 56 |
 
-How each verdict was checked: RERUN 28 (the named gate or test file was run once at the tip, logged in EDER_P28_GATE_RUNS.txt), READ 14 (code read or grepped at the tip), P25 14 (carried over from the P25 record at base 2b83e2d27, not re-run).
+How each verdict was checked: RERUN 29 (the named gate or test file was run once at the tip, logged in EDER_P28_GATE_RUNS.txt), READ 13 (code read or grepped at the tip), P25 14 (carried over from the P25 record at base 2b83e2d27, not re-run).
 
 ### LIVE_PRODUCT (ordered by freeze relevance)
 
@@ -489,16 +482,15 @@ No LIVE_PRODUCT row is a freeze criterion or is required by the specification.
 ### UNDECIDED
 
 - D-0082: intergrax/platform/enterprise_audit/baseline.py has no delegation handling; delegated OD-ENT-01 promotion was moved out of intergrax/ to scripts/enterprise_audit/iiac_baseline_promotion.py (e02dc2b19, ACT-N11). missing fact: the Operator ruling on Q-12 part (1) (whether baseline.py itself must accept the delegated signing form or the scripts-side validator suffices); the row closure is exactly that decision. If decided in favour of a change: if the Operator wants part (1) of Q-12 in baseline.py: accept the delegation line there (small, one module plus test).
-- D-0163: invoker tenant guard retained at 5df074fcb pending W1-PROD-ADR; the guard is fail-closed (interim). missing fact: the recorded outcome of W1-PROD-ADR (retroactive approval, rework or revert). If decided in favour of a change: none if retroactive approval; a rework or revert would be a product change.
 
 ### FIXED_AT_HEAD
 
 - D-0073 [READ]: no module under intergrax/runtime/tools imports intergrax.runtime.nexus (grep at the tip); the tier and dependency gates are green (F-0112, F-0114 runs); the independent reviewer is a record item
-- D-0125 [RERUN]: key moved out of HostDeploymentProfile to intergrax/contracts/business_agent_deployment.py:18,27 (PR #1788, 9fbd1768d); proof tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py + test_host_deployment_profile_business_agents_flag.py
+- D-0125 [RERUN]: key moved out of HostDeploymentProfile to intergrax/applications/contracts/business_agent_deployment.py:18,27 (PR #1788, 9fbd1768d); proof tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py + test_host_deployment_profile_business_agents_flag.py
 - D-0127 [RERUN]: intergrax/eval/typed_run.py:84 EvalRunProvenance; tests/qualification/pdc_x/d5/test_d5_contracts.py:142,:161
 - D-0135 [RERUN]: durable audit trail proven by tests/qualification/pdc_x/d6/test_d6_audit_trail_durable.py (the test named by PDC_GAP_REGISTER L120)
-- D-0138 [RERUN]: intergrax/runtime/task/recurrence.py:25-30,225-243; tests/qualification/pdc_x/d7/test_d7_recurrence.py:284
-- D-0145 [RERUN]: intergrax/artifacts/sqlite_artifact_store.py:70; tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py:78
+- D-0138 [RERUN]: intergrax/runtime/long_running/recurrence.py:25-30,225-243; tests/qualification/pdc_x/d7/test_d7_recurrence.py:284
+- D-0145 [RERUN]: intergrax/runtime/nexus/artifacts/sqlite_artifact_store.py:70; tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py:78
 - D-0146 [RERUN]: retention composed in the Legal and Local Workspace hosts; tests/qualification/pdc_x/d8/test_d8_retention.py:83,:162; other hosts are scoped in AF-PKG2-D03-A1 (recorded, not a defect)
 - D-0147 [RERUN]: tests/qualification/pdc_x/d8/test_d8_collaborative_work_and_bundle.py:145
 - D-0238 [RERUN]: intergrax/runtime/nexus/nexus_loop.py:790,:1208 (commit 2fbd21617); tests/unit/runtime/nexus/test_authoritative_decision_exposure_propagation.py
@@ -534,6 +526,7 @@ No LIVE_PRODUCT row is a freeze criterion or is required by the specification.
 - D-0149 [P25]: reviewer and record item (P25: NO-CODE)
 - D-0150 [P25]: d8 artifact store is dormant and not composed in non-store hosts: the recorded exception EX-D8-02 (P25)
 - D-0153 [P25]: documentation (BACKGROUND_TASKS.md B.2.3; PDC_GAP_REGISTER.md:171) (P25)
+- D-0163 [RERUN]: intergrax/runtime/nexus/tools/invoker.py:664,:681-702 refuses a tool invocation whose invocation_context.tenant_id differs from the run tenant (mismatch guard; a missing tenant is not refused here); tests/unit/runtime/nexus/tools/test_runtime_tool_invoker_cross_tenant.py:48 passes at the tip; docs/project/maintainers/architecture/ADR/ADR-EBH-7-W1-PROD-DELTA-RUNTIME-TOOL-INVOKER-TENANT-GUARD.md is Accepted (retain) with a reconciliation addendum: further product change optional. The row closes on the recorded decision (Q4, recommendation A); only an Operator choice of rework or revert would make it a product change
 - D-0214 [P25]: record item (P25: NO-CODE)
 - D-0310 [P25]: record item (P25: NO-CODE)
 - D-0318 [READ]: a separate durable proof of hook_error/hook_timeout events is a test; the closure condition is a triage record

@@ -33,6 +33,13 @@ C1_NOT_CONFIRMED: dict[str, str] = {
 
 # ---- reroutes of C3 and C4 rows (route, scope, group, owner task, why) -------------------------------------------
 RE: dict[str, tuple[str, str, str, str, str]] = {
+    "EDER-D-0125": (
+        "R5",
+        "docs/records",
+        "R5-REVIEW-DOC",
+        "non-author reviewer",
+        "FIXED_AT_HEAD: the reviewer confirms the closure condition against the committed run of the named test",
+    ),
     # C3 rows that are work, not acceptance
     "EDER-D-0658": (
         "R5",
@@ -266,10 +273,10 @@ _q(
     qid="Q4",
     card=True,
     question="Outcome of the architectural reconciliation W1-PROD-ADR for the invoker tenant guard retained at 5df074fcb (interim fail-closed): approve retroactively, rework, or revert?",
-    options="A: approve retroactively (guard stays, an ADR records scope and impact). B: rework (new code and tests, planned). C: revert (guard removed, a security-relevant regression risk).",
-    recommendation="A. Reason: the guard is live and fails closed; C removes a protection, B costs code before G2; the recommendation rests on the row title and has not re-read the guard code in this package.",
-    consequence="A: an agent drafts the ADR, you record the decision, then D-0166 can be asked; B: row goes R5 code; C: row goes R5 code with a regression test.",
-    cite=f"{P10} (D-0163: retain as accepted residual only with the W1-PROD-ADR result, which is not recorded)",
+    options="A: approve retroactively (guard stays; the existing ADR records scope and impact). B: rework (new code and tests, planned). C: revert (guard removed, a security-relevant regression risk).",
+    recommendation="A. Read at 008513a0e: intergrax/runtime/nexus/tools/invoker.py:664 _require_current_attempt_authorization refuses a tool invocation whose invocation_context.tenant_id (:681-682) differs from the run's state.tenant_id (:683), when both are non-blank (:685); it traces tool_invocation_denied (:688-700) and raises ToolScopeViolationError (:702). It is called before each physical execution (:549, :1464, :2224). It fails closed on a mismatch; a missing or blank projected tenant is not refused by this guard (it passes to the scope policy), so it is a mismatch guard, not a presence guard. tests/unit/runtime/nexus/tools/test_runtime_tool_invoker_cross_tenant.py:48 (1 test, passes at the tip) proves the refusal. An ADR already covers it: docs/project/maintainers/architecture/ADR/ADR-EBH-7-W1-PROD-DELTA-RUNTIME-TOOL-INVOKER-TENANT-GUARD.md, Status Accepted (OD-EBH7-01, retain), which rejects a revert and a second tenant resolver, and whose reconciliation addendum (Wave A3, audit HEAD 8b7661af1) finds the guard necessary defense in depth with no parallel owner and any further product change optional. So A needs no code: you record that this ADR is the W1-PROD-ADR outcome; B and C are not supported by the ADR.",
+    consequence="A: no ADR needs drafting (it exists); you record that it is the W1-PROD-ADR outcome and a reviewer confirms the closure condition, then D-0166 can be asked; B: row goes R5 code; C: row goes R5 code with a regression test.",
+    cite=f"{P10} (D-0163: retain as accepted residual only with the W1-PROD-ADR result); docs/project/maintainers/architecture/ADR/ADR-EBH-7-W1-PROD-DELTA-RUNTIME-TOOL-INVOKER-TENANT-GUARD.md (Accepted, retain)",
 )
 _q(
     "D-0660",
@@ -290,16 +297,6 @@ _q(
     recommendation="A. Reason: the P23 table (group G-MCPGAP) records both as declared gaps with corrected claims; building them is new product scope not required by a freeze criterion.",
     consequence="A: both rows EXCEPTION_ACCEPTED through the Operator-tier PR; B: both rows go R5 code with owner tasks.",
     cite="EDER_SETTLEMENT_REPORT_AFS_W2_03_P23.md (group G-MCPGAP); closure_condition of both rows",
-)
-_q(
-    "D-0125",
-    qid="Q7",
-    card=True,
-    question="The generic HostDeploymentProfile carries the LKW-specific field business_agents_deploy_enabled. Remove it before G2 or leave it?",
-    options="A: remove (code change, size S-M, test named in PDC_GAP_REGISTER.md L85). B: leave it and accept a limitation.",
-    recommendation="A. Reason: the row's closure condition itself asks for the capability in product code with the named test; B would accept vocabulary leaking from a product into the generic tier.",
-    consequence="A: row goes R5 code (owner PDC-X D4, lane PDC-P5-D4) before G2; B: EXCEPTION_ACCEPTED through the Operator-tier PR.",
-    cite="EDER_SETTLEMENT_REPORT_AFS_W2_03_P23.md (group G-D0125); closure_condition of the row",
 )
 _q(
     "F-0005",
@@ -323,6 +320,7 @@ _q(
 )
 # rows with a recorded decision or an owner package: not a question (route R5)
 _REC = {
+    "D-0125": "pre-G2 product check (EDER_SECOND_OPERATOR_PACKAGE_AFS_W2_03_P28.md, Product work before G2): FIXED_AT_HEAD, the key business_agents_deploy_enabled is in intergrax/applications/contracts/business_agent_deployment.py:18,27 (PR 1788), not in HostDeploymentProfile; the reviewer confirms the closure condition against the committed run of the named test (EDER_P28_GATE_RUNS.txt)",
     "D-0157": f"{SPEC} / DUP-X: OD-DUPX-01 is dormant; the diff check and the NOT_TRIGGERED marking are the finishing step; the Operator phrase is asked only if a production delta exists",
     "F-0026": f"{OD} (DS-1 DP-12, DS-4 DP-42): DIST-SCALE-X stays BLOCKS until independent evidence exists; the work is one SCENARIO-GATE wording",
     "F-0052": f"{OD} (DS-4 DP-41): PROD-Q live slice is explicitly OPEN; the work is one wording",
