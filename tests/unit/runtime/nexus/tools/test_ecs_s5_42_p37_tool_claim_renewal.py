@@ -225,14 +225,19 @@ def _beats() -> list[threading.Thread]:
 
 
 def _run_long(clock: _Clock, renewals: _Renewals, *, steps: int = 4, step_seconds: float = 4.0) -> None:
-    """Runs for steps * step_seconds of fake time (longer than the lease), one renewal wanted per step.
+    """Runs for steps * step_seconds of fake time (longer than the lease), renewing between the steps.
+
+    After each advance the helper waits for two renewals beyond the count read right after the advance:
+    one call may already have been in flight, so the second one is certain to have started after the
+    clock moved. Waiting for an absolute total would be satisfied by renewals made before the advance
+    and let several advances pass with no renewal in between.
 
     The wait result is deliberately not asserted: with a beat that does not renew, the lease is lost
     and the invocation must fail at settlement (StaleClaimError), not at an assertion in the tool.
     """
-    for step in range(steps):
+    for _ in range(steps):
         clock.advance(step_seconds)
-        renewals.wait_for(step + 1)
+        renewals.wait_for(renewals.ok + 2)
 
 
 def _coordinator(store: IdempotencyStore, interval: float | None = 0.005) -> IdempotencyPreEffectCoordinator:

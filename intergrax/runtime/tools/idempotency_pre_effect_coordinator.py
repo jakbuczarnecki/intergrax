@@ -73,7 +73,8 @@ class PreEffectClaimRenewal:
     """Keeps one pre-effect claim alive while its invocation runs (one ``LedgerClaimHeartbeat``).
 
     ``stop`` ends the beat (idempotent) and returns the claim context to present for every later
-    ledger call; the invoker calls it in a ``finally`` before any settlement.
+    ledger call; the invoker calls it at the top of every
+    ``except`` handler and right after the effect returns, always before any settlement.
     """
 
     def __init__(
