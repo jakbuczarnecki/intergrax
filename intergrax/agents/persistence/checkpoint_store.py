@@ -213,6 +213,12 @@ class SQLiteAgentCheckpointStore(AgentCheckpointStore):
                 raise CheckpointDurableCorruptionError(
                     f"Invalid stored checkpoint for run_id={validated.run_id}, tenant_id={validated.tenant_id}.",
                 ) from exc
+            if current_checkpoint.revision != current_revision:
+                conn.rollback()
+                raise CheckpointDurableCorruptionError(
+                    f"Checkpoint payload revision={current_checkpoint.revision} disagrees with "
+                    f"authoritative column revision={current_revision} for run_id={validated.run_id}.",
+                )
             current_step_index = current_checkpoint.step_index
 
             if expected_revision is None:
@@ -277,7 +283,12 @@ class SQLiteAgentCheckpointStore(AgentCheckpointStore):
             raise CheckpointDurableCorruptionError(
                 f"Invalid checkpoint JSON for run_id={run_id}, tenant_id={tenant_id}.",
             ) from exc
-        checkpoint = AgentRunCheckpoint.model_validate(raw_payload)
+        try:
+            checkpoint = AgentRunCheckpoint.model_validate(raw_payload)
+        except (ValueError, TypeError) as exc:  # pydantic.ValidationError is a ValueError
+            raise CheckpointDurableCorruptionError(
+                f"Stored checkpoint does not validate for run_id={run_id}, tenant_id={tenant_id}.",
+            ) from exc
         revision = int(row[1])
         if checkpoint.revision != revision:
             raise CheckpointDurableCorruptionError(
