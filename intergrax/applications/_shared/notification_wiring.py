@@ -91,7 +91,9 @@ def resolve_host_notification_adapter(
     slug = profile.slug_for_category(IntegrationCategory.NOTIFICATION_CHANNEL)
     if slug is not None:
         # The adapter is resolved from the catalog, which a host has not yet bootstrapped at this point.
-        bootstrap_application_integration_catalog(integration_preset="full")
+        # Shipped providers only: entry-point plugins need the host provenance policy, applied later by the
+        # environment wiring bootstrap (PDC-D6-R016), so they are never discovered here.
+        bootstrap_application_integration_catalog(integration_preset="full", discover_entry_points=False)
         return create_notification_adapter_from_profile(profile, delivery_ledger=delivery_ledger)
 
     if wiring_fails_closed(env):
