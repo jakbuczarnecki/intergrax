@@ -41,11 +41,13 @@ _EXPECTED: dict[str, tuple[ChangeClass, ...]] = {
     _COMPOSITION: (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
     _DESCRIPTOR: (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
 }
+# Since the per-component rules (AFS-W3-22-P71) only the composition entry is the sole rule of its path: the
+# siblings of the p3 clients and of the injection descriptor are classified by the component rules
+# `intergrax/integrations/_shared/` and `platform_proofs/scenarios/indirect_prompt_injection/`.
+_ONLY_EXACT: tuple[str, ...] = (_COMPOSITION,)
+_COVERED_BY_COMPONENT_RULE: tuple[str, ...] = (_CLIENTS, _DESCRIPTOR)
 _SIBLING_PATHS = (
-    "intergrax/integrations/_shared/p3/zz_unclassified.py",
-    "intergrax/integrations/_shared/p2/clients.py",
     "platform_proofs/scenarios/ai_incident_investigation/application/zz_unclassified.py",
-    "platform_proofs/scenarios/indirect_prompt_injection/zz_unclassified.json",
     "platform_proofs/scenarios/zz_unclassified/proof.json",
 )
 
@@ -95,9 +97,9 @@ def test_f10_c4_041o_each_entry_occurs_exactly_once() -> None:
         assert prefixes.count(path) == 1, path
 
 
-def test_f10_c4_041o_removing_the_entries_reopens_exactly_the_three_paths() -> None:
+def test_f10_c4_041o_removing_the_entries_reopens_exactly_the_exact_only_path() -> None:
     base = _neutral()
-    paths = tuple(_EXPECTED)
+    paths = _ONLY_EXACT
     closed = replace(base, changed_paths=_with_paths(base, paths))
     assert _result(closed, "C4-UNCLASSIFIED").status is ResultStatus.PASS
     assert certify_f10(closed).verdict(EcapGate.C4).verdict is GateVerdict.PASS
@@ -111,10 +113,10 @@ def test_f10_c4_041o_removing_the_entries_reopens_exactly_the_three_paths() -> N
     assert certify_f10(reopened).verdict(EcapGate.C4).verdict is GateVerdict.BLOCKED
 
 
-@pytest.mark.parametrize("path", sorted(_EXPECTED))
+@pytest.mark.parametrize("path", sorted(_ONLY_EXACT))
 def test_f10_c4_041o_removing_one_entry_reopens_exactly_that_path(path: str) -> None:
     base = _neutral()
-    closed = replace(base, changed_paths=_with_paths(base, tuple(_EXPECTED)))
+    closed = replace(base, changed_paths=_with_paths(base, _ONLY_EXACT))
     assert _result(closed, "C4-UNCLASSIFIED").status is ResultStatus.PASS
 
     reopened = replace(closed, c4_rules=tuple(rule for rule in closed.c4_rules if rule.prefix != path))
@@ -126,8 +128,8 @@ def test_f10_c4_041o_removing_one_entry_reopens_exactly_that_path(path: str) -> 
 
 def test_f10_c4_041o_reopen_check_does_not_depend_on_the_paths_being_in_the_range() -> None:
     base = _neutral()
-    paths = tuple(_EXPECTED)
-    without = replace(base, changed_paths=tuple(p for p in base.changed_paths if p not in _EXPECTED))
+    paths = _ONLY_EXACT
+    without = replace(base, changed_paths=tuple(p for p in base.changed_paths if p not in _ONLY_EXACT))
     assert not any(path in without.changed_paths for path in paths)
     closed = replace(without, changed_paths=_with_paths(without, paths))
     assert _result(closed, "C4-UNCLASSIFIED").status is ResultStatus.PASS
@@ -139,6 +141,16 @@ def test_f10_c4_041o_reopen_check_does_not_depend_on_the_paths_being_in_the_rang
         assert sum(1 for reason in result.reasons if reason == f"unclassified change {path}") == 1, result.reasons
     assert len(result.reasons) == len(paths), result.reasons
     assert certify_f10(reopened).verdict(EcapGate.C4).verdict is GateVerdict.BLOCKED
+
+
+@pytest.mark.parametrize("path", sorted(_COVERED_BY_COMPONENT_RULE))
+def test_f10_c4_041o_removing_the_exact_entry_leaves_the_component_rule(path: str) -> None:
+    base = _neutral()
+    without = tuple(rule for rule in base.c4_rules if rule.prefix != path)
+    reduced = replace(base, c4_rules=without)
+    classes = classify_change(path, reduced)
+    assert classes != (ChangeClass.UNKNOWN,), path
+    assert set(classes) <= set(_EXPECTED[path]), (path, classes)
 
 
 def test_f10_c4_041o_with_paths_appends_only_missing_paths() -> None:

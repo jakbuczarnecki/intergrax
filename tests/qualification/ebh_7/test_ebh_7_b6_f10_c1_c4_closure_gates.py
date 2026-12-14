@@ -63,6 +63,7 @@ _SYNTHETIC_UNKNOWN_PATHS = (
     "intergrax/new_pkg/x.py",
     "agents/new_agent/x.py",
     "applications/new_app/host/x.py",
+    "proof_infrastructure/new_component/x.py",
     "governance_zz/x.md",
 )
 

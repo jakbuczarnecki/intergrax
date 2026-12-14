@@ -1159,6 +1159,15 @@ C4_RULES: Final[tuple[C4Rule, ...]] = (
         "proof-library scenario (data package, embedding bootstrap, proof-50 tooling): not shipped",
     ),
     C4Rule(
+        "proof_infrastructure/governed_hybrid_knowledge_proof/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        (
+            "proof harness of the governed hybrid knowledge proof (runner, Docker scenarios, bootstrap, strict "
+            "composition): not shipped (absent from pyproject packaging), no import from intergrax/, agents/ or "
+            "applications/; enumerated per component, siblings of proof_infrastructure/ stay unknown"
+        ),
+    ),
+    C4Rule(
         "conftest.py",
         (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
         ("root pytest configuration: test admission and a generated host signing secret fixture (exact path)"),
