@@ -8,6 +8,7 @@ immutable and revocation is permanent, so a restart never revives a withdrawn ap
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -20,6 +21,27 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionApprovalError,
     PromotionAuthorityPort,
 )
+
+SCHEMA_ADAS_PROMOTION_APPROVAL_V1 = "adas_promotion_approval.v1"
+
+
+def _encode(model: PromotionApproval) -> str:
+    """Stored form: the record body plus the ``schema_version`` key."""
+    return json.dumps({"schema_version": SCHEMA_ADAS_PROMOTION_APPROVAL_V1, **json.loads(model.model_dump_json())})
+
+
+def _decode(payload: str) -> PromotionApproval:
+    """A row without the ``schema_version`` key was written before versioning and is read as it is."""
+    data = json.loads(payload)
+    if isinstance(data, dict) and "schema_version" in data:
+        version = data.pop("schema_version")
+        if version != SCHEMA_ADAS_PROMOTION_APPROVAL_V1:
+            raise PromotionApprovalError(
+                f"unsupported promotion approval schema version {version!r}; "
+                f"expected {SCHEMA_ADAS_PROMOTION_APPROVAL_V1!r}"
+            )
+        payload = json.dumps(data)
+    return PromotionApproval.model_validate_json(payload)
 
 
 class PromotionApprovalRecordPort(PromotionAuthorityPort, Protocol):
@@ -59,14 +81,14 @@ class SQLitePromotionApprovalStore:
                 "INSERT OR IGNORE INTO adas_promotion_approvals "
                 "(tenant_id, workspace_id, approval_id, operation_id, payload_json) "
                 "VALUES (?, ?, ?, ?, ?)",
-                (*key, approval.operation_id, approval.model_dump_json()),
+                (*key, approval.operation_id, _encode(approval)),
             )
             stored = conn.execute(
                 "SELECT payload_json FROM adas_promotion_approvals "
                 "WHERE tenant_id = ? AND workspace_id = ? AND approval_id = ?",
                 key,
             ).fetchone()
-        if PromotionApproval.model_validate_json(stored[0]) != approval:
+        if _decode(stored[0]) != approval:
             raise PromotionApprovalError("approval identity reused with different content")
 
     def revoke(self, approval_id: str, *, tenant_id: str, workspace_id: str) -> None:
@@ -90,5 +112,5 @@ class SQLitePromotionApprovalStore:
                 "WHERE tenant_id = ? AND workspace_id = ? AND operation_id = ? AND revoked = 0",
                 (request.tenant_id, request.workspace_id, request.operation_id),
             ).fetchall()
-        approvals = [PromotionApproval.model_validate_json(row[0]) for row in rows]
+        approvals = [_decode(row[0]) for row in rows]
         return max(approvals, key=lambda item: item.expires_at, default=None)

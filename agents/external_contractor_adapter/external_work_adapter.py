@@ -12,6 +12,7 @@ via an injected policy boundary before provider-bound side effects.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Any, NamedTuple, TypeVar
@@ -165,6 +166,9 @@ PROVIDER_METHOD_SIDE_EFFECT_CLASS: dict[str, str] = {
     **{name: "meaningful_side_effect" for name in _MEANINGFUL_PROVIDER_METHODS},
     **{name: "observational" for name in _OBSERVATIONAL_PROVIDER_METHODS},
 }
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class ExternalWorkAdapter:
@@ -373,7 +377,7 @@ class ExternalWorkAdapter:
                     provider=provider,
                 )
             else:
-                mapped = self._enrich(snapshot, provider=provider)
+                mapped = self._enrich(snapshot, provider=provider, best_effort=True)
             # Proof uses the same validated identities as policy (pre-provider).
             return self._with_proof(
                 mapped,
@@ -497,7 +501,7 @@ class ExternalWorkAdapter:
                     provider=provider,
                 )
             else:
-                mapped = self._enrich(snapshot, provider=provider)
+                mapped = self._enrich(snapshot, provider=provider, best_effort=True)
             return self._with_proof(
                 mapped,
                 decision=authorized.decision,
@@ -585,7 +589,7 @@ class ExternalWorkAdapter:
                     provider=provider,
                 )
             else:
-                mapped = self._enrich(snapshot, provider=provider)
+                mapped = self._enrich(snapshot, provider=provider, best_effort=True)
             return self._with_proof(
                 mapped,
                 decision=authorized.decision,
@@ -1227,13 +1231,35 @@ class ExternalWorkAdapter:
         snapshot: ExternalWorkSnapshot,
         *,
         provider: ExternalWorkProviderDescriptor,
+        best_effort: bool = False,
     ) -> ExternalWorkAdapterResult:
+        """Read quote, timeline, deliverables and evidence for ``snapshot``.
+
+        ``best_effort`` is set after a dispatched provider mutation: the mutation
+        already succeeded, so a failed follow-up read must not turn the result into
+        an error. Whatever was read is kept and each failure is reported in
+        ``metadata["enrichment_failures"]`` (``<operation>:<code>``) and logged.
+        """
         correlation = snapshot.correlation
         unsupported: list[ExternalWorkCapability] = []
+        failures: list[str] = []
         quote = snapshot.quote
         timeline: tuple[ExternalWorkTimelineEvent, ...] = ()
         deliverables: tuple[ExternalDeliverableRef, ...] = ()
         evidence: tuple[ExternalProviderEvidenceRef, ...] = ()
+
+        def _record_failure(operation: str, exc: Exception) -> None:
+            code = exc.code.value if isinstance(exc, ExternalWorkError) else "unexpected_error"
+            failures.append(f"{operation}:{code}")
+            _LOGGER.warning(
+                "external work enrichment read failed after provider mutation: "
+                "operation=%s code=%s external_task_id=%s provider_id=%s",
+                operation,
+                code,
+                correlation.external_task_id,
+                correlation.provider_id,
+                exc_info=not isinstance(exc, ExternalWorkError),
+            )
 
         if provider.supports(ExternalWorkCapability.QUOTE_FIRST):
             if quote is None:
@@ -1241,25 +1267,53 @@ class ExternalWorkAdapter:
                     quote = self._integration.get_quote(correlation)
                 except ExternalWorkError as exc:
                     if exc.code != ExternalWorkErrorCode.QUOTE_UNAVAILABLE:
-                        return _error_result(exc, provider=provider)
+                        if not best_effort:
+                            return _error_result(exc, provider=provider)
+                        _record_failure("get_quote", exc)
+                except Exception as exc:  # noqa: BLE001 — best-effort after dispatched mutation
+                    if not best_effort:
+                        raise
+                    _record_failure("get_quote", exc)
         else:
             unsupported.append(ExternalWorkCapability.QUOTE_FIRST)
 
         if provider.supports(ExternalWorkCapability.TIMELINE):
-            timeline = tuple(self._integration.get_timeline(correlation))
+            try:
+                timeline = tuple(self._integration.get_timeline(correlation))
+            except Exception as exc:  # noqa: BLE001 — re-raised unless best-effort
+                if not best_effort:
+                    raise
+                _record_failure("get_timeline", exc)
         else:
             unsupported.append(ExternalWorkCapability.TIMELINE)
 
         if provider.supports(ExternalWorkCapability.DELIVERABLES):
-            deliverables = tuple(self._integration.get_deliverables(correlation))
+            try:
+                deliverables = tuple(self._integration.get_deliverables(correlation))
+            except Exception as exc:  # noqa: BLE001 — re-raised unless best-effort
+                if not best_effort:
+                    raise
+                _record_failure("get_deliverables", exc)
         else:
             unsupported.append(ExternalWorkCapability.DELIVERABLES)
 
         if provider.supports(ExternalWorkCapability.EVIDENCE_REFS):
-            evidence = tuple(self._integration.get_evidence(correlation))
+            try:
+                evidence = tuple(self._integration.get_evidence(correlation))
+            except Exception as exc:  # noqa: BLE001 — re-raised unless best-effort
+                if not best_effort:
+                    raise
+                _record_failure("get_evidence", exc)
         else:
             unsupported.append(ExternalWorkCapability.EVIDENCE_REFS)
 
+        metadata: dict[str, Any] = {
+            "external_task_id": correlation.external_task_id,
+            "provider_id": correlation.provider_id,
+            "idempotency_key": correlation.idempotency_key,
+        }
+        if failures:
+            metadata["enrichment_failures"] = list(failures)
         return ExternalWorkAdapterResult(
             used=True,
             reason="mapped",
@@ -1271,11 +1325,7 @@ class ExternalWorkAdapter:
             evidence=evidence,
             provider=provider,
             unsupported_capabilities=tuple(unsupported),
-            metadata={
-                "external_task_id": correlation.external_task_id,
-                "provider_id": correlation.provider_id,
-                "idempotency_key": correlation.idempotency_key,
-            },
+            metadata=metadata,
         )
 
 
