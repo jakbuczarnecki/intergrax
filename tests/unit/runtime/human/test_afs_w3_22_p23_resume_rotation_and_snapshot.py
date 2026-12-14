@@ -1,0 +1,103 @@
+"""AFS-W3-22-P23: shared root-rotation predicate and the durable task snapshot."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    mint_attempt_id,
+    mint_execution_id,
+    reset_active_execution_identity,
+)
+from intergrax.runtime.human.resume_rotation import resume_root_rotated
+from intergrax.runtime.long_running.checkpoint_builder import build_task_checkpoint
+from intergrax.runtime.task.task import Task
+from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
+
+pytestmark = pytest.mark.unit
+
+_TASK = str(canonical_task_id_for_tests("p23-rot"))
+
+
+@pytest.fixture
+def active():
+    run_id = canonical_run_id_for_tests("p23-rot")
+    execution_id = mint_execution_id()
+    token = bind_active_execution_identity(run_id=run_id, attempt_id=mint_attempt_id(), execution_id=execution_id)
+    try:
+        yield run_id, execution_id
+    finally:
+        reset_active_execution_identity(token)
+
+
+def test_rotation_accepted_only_for_the_active_execution_of_the_same_run_and_task(active) -> None:
+    run_id, execution_id = active
+    assert resume_root_rotated(
+        resolved_execution=str(execution_id),
+        governed_run_id=str(run_id),
+        governed_task_id=_TASK,
+        task_id=_TASK,
+    )
+
+
+def test_rotation_refused_for_an_active_execution_of_another_run(active) -> None:
+    _run_id, execution_id = active
+    assert not resume_root_rotated(
+        resolved_execution=str(execution_id),
+        governed_run_id=str(canonical_run_id_for_tests("p23-other-run")),
+        governed_task_id=_TASK,
+        task_id=_TASK,
+    )
+
+
+def test_rotation_refused_for_another_task(active) -> None:
+    run_id, execution_id = active
+    assert not resume_root_rotated(
+        resolved_execution=str(execution_id),
+        governed_run_id=str(run_id),
+        governed_task_id="task_p23_other",
+        task_id=_TASK,
+    )
+
+
+def test_rotation_refused_without_an_active_execution() -> None:
+    assert not resume_root_rotated(
+        resolved_execution=str(mint_execution_id()),
+        governed_run_id=str(canonical_run_id_for_tests("p23-none")),
+        governed_task_id=_TASK,
+        task_id=_TASK,
+    )
+
+
+def test_rotation_refused_for_a_resolution_that_is_neither_paused_nor_active(active) -> None:
+    run_id, _execution_id = active
+    assert not resume_root_rotated(
+        resolved_execution=str(mint_execution_id()),
+        governed_run_id=str(run_id),
+        governed_task_id=_TASK,
+        task_id=_TASK,
+    )
+
+
+class _LiveObject:
+    """Stands for the process-local invoker/stores: not JSON serializable."""
+
+
+def test_snapshot_leaves_process_local_metadata_out_and_stays_serializable() -> None:
+    process_local = {
+        AcpMetadataKey.DECLARATIVE_TOOL_INVOKER.value: _LiveObject(),
+        AcpMetadataKey.CHECKPOINT_STORE.value: _LiveObject(),
+        AcpMetadataKey.SKILL_HOST_WIRING.value: _LiveObject(),
+        AcpMetadataKey.COMPENSATION_QUEUE_STORE.value: _LiveObject(),
+        AcpMetadataKey.IDEMPOTENCY_STORE.value: _LiveObject(),
+    }
+    task = Task(tenant_id="t", user_id="u", message="m", task_id=_TASK, metadata={"keep": "yes", **process_local})
+    checkpoint = build_task_checkpoint(task)
+    metadata = checkpoint.task_snapshot["metadata"]
+    assert metadata == {"keep": "yes"}
+    json.dumps(checkpoint.task_snapshot)
+    # The live task is untouched: the host keeps its wiring for the current execution.
+    assert set(process_local) <= set(task.metadata)

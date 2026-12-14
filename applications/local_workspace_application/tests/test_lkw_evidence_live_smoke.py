@@ -671,6 +671,62 @@ def test_lkw_approval_flow_resume_route_authorization_is_enforced(
     assert len(lkw_shadow_writes) == 1
 
 
+def test_lkw_resumed_write_runs_through_an_invoker_with_pre_effect_idempotency(
+    lkw_smoke_client: TestClient,
+    lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_shadow_writes: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The durable snapshot omits live objects (they used to break serialization); the write on resume still
+    goes through the host-owned invoker that holds the idempotency coordinator, never around it."""
+    from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
+    from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+
+    _, fixture_path = lkw_smoke_workspace
+    paused, token = _run_until_human_pause(
+        lkw_smoke_client,
+        lkw_checkpoint_stores,
+        lkw_shadow_writes,
+        fixture_path=fixture_path,
+        output_name="rewired.md",
+    )
+    persisted = lkw_checkpoint_stores[0].list_for_task(paused["task_id"], LKW_TEST_HOST_TENANT_ID)[0]
+    snapshot_metadata = persisted.task_snapshot.get("metadata", {})
+    for key in (
+        AcpMetadataKey.DECLARATIVE_TOOL_INVOKER,
+        AcpMetadataKey.IDEMPOTENCY_STORE,
+        AcpMetadataKey.COMPENSATION_QUEUE_STORE,
+        AcpMetadataKey.CHECKPOINT_STORE,
+    ):
+        assert key.value not in snapshot_metadata
+
+    seen: list[tuple[str, bool, bool, int]] = []
+    original = RuntimeToolInvoker.invoke
+
+    def spy(self: RuntimeToolInvoker, *args: Any, **kwargs: Any) -> Any:
+        request = kwargs["request"]
+        seen.append(
+            (
+                str(request.tool_id),
+                self._pre_effect_coordinator is not None,
+                bool(request.idempotency_key),
+                len(lkw_shadow_writes),
+            )
+        )
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(RuntimeToolInvoker, "invoke", spy)
+    resumed = _resume(lkw_smoke_client, paused["task_id"], token)
+    assert resumed.status_code == 200, resumed.text
+    write_calls = [entry for entry in seen if entry[0].endswith("write_file")]
+    assert write_calls, seen
+    for _tool, has_coordinator, has_key, writes_before in write_calls:
+        assert has_coordinator and has_key, seen
+        assert writes_before == 0, seen
+    assert len(lkw_shadow_writes) == 1
+
+
 def test_lkw_direct_run_without_pause_persists_no_checkpoint(
     lkw_smoke_client: TestClient,
     lkw_smoke_workspace: tuple[Path, str],

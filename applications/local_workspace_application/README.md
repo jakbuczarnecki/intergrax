@@ -235,8 +235,10 @@ curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
 
 ### 6. Run the full pipeline
 
-The pipeline capability (`local.workspace.pipeline`) runs **index → search → synthesize**
-in a single request and produces a shadow artifact.
+The pipeline capability (`local.workspace.pipeline`) runs **index → search → synthesize** and
+produces a shadow artifact. The shadow write is a MEDIUM-risk side effect and the host runs STRICT
+(autonomy capped at ASK), so the run does **not** complete in one call: it pauses for a human
+approval first (see [Approving the shadow write](#approving-the-shadow-write)).
 
 ```bash
 curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
@@ -257,7 +259,10 @@ curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
   }'
 ```
 
-**Success:**
+**First call:** `state` is `"waiting_for_human"`; nothing has been written. The pause is durable
+(a task checkpoint with a resume token is persisted).
+
+**Success (after the approval below):**
 
 - `state` is `"completed"`
 - agent invocations in `application_run_summary.v1` include all three:
@@ -266,6 +271,35 @@ curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
   `lkw.synthesize_summary.v1` where `shadow_write` is `true`
 - a shadow artifact was produced; check `run_artifact_bundle.v1` for artifact refs
 - original source file is **not modified** (shadow writes only)
+
+### Approving the shadow write
+
+The autonomy `ASK` for the side-effecting `workspace.write_file` is handed to the canonical HITL
+gate; STRICT and the tool risk level are unchanged and nothing is auto-approved.
+
+1. `POST /v1/local_workspace/run` with the pipeline capability returns `waiting_for_human`
+   and writes nothing.
+2. A human operator approves through the control-plane resume route (requires the harness API key and the
+   operator right; the tenant must match; the resume token is single use):
+
+   ```bash
+   curl -s -X POST http://127.0.0.1:8020/v1/tasks/<TASK_ID>/resume \
+     -H "x-api-key: <HARNESS_API_KEY>" -H "Content-Type: application/json" \
+     -d '{"mutation_id": "<UNIQUE_ID>", "resume_token": "<RESUME_TOKEN>",
+          "operator_input": {"verdict": "approve"}}'
+   ```
+
+3. The run resumes at the paused node and performs **exactly one** write; the response is `completed`.
+   `"verdict": "reject"` ends the run with no write; a repeated resume is refused and writes nothing.
+
+The write runs only if the fresh policy decision is ALLOW *and* the approval matches the same run,
+attempt and argument digest. A policy DENY or REQUIRE_HUMAN after approval, or a host without a
+continuation port, still refuses the write. The direct single capability `local.workspace.synthesize`
+has no governed execution to pause, so it stays refused at the default autonomy.
+
+The Collaborative Work records the write needs (workspace membership, authority grant, policy rule and
+operation profile for `workspace.write_file`) have no HTTP or CLI admin surface; they are created through
+the repository commands in `intergrax/collaborative_work/repository.py`.
 
 ### Metadata keys that confirm success
 

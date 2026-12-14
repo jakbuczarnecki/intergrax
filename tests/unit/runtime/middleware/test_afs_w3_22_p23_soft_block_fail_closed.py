@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import pytest
+from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
@@ -208,3 +209,34 @@ async def test_honored_requirement_routes_only_to_the_autonomy_path() -> None:
     )
     assert executor.calls == 0
     assert executor.autonomy_calls == 1
+
+
+@pytest.mark.parametrize(
+    ("mode", "ask_requirement"),
+    [
+        (ExecutionMode.STRICT, True),
+        (ExecutionMode.BALANCED, True),
+    ],
+)
+async def test_other_host_autonomy_ask_is_a_block_with_requirement_and_manual_stays_plain(
+    mode: ExecutionMode, ask_requirement: bool
+) -> None:
+    """Every host that registers the middleware keeps BLOCK; only ASK carries the typed input, MANUAL never does."""
+    from intergrax.applications._shared.autonomy_middleware import AutonomyGovernanceMiddleware
+    from intergrax.contracts.autonomy_level import AutonomyLevel
+    from intergrax.contracts.middleware_hook_semantics import ToolCallHookPayload
+
+    middleware = AutonomyGovernanceMiddleware(execution_mode=mode, default_autonomy=AutonomyLevel.ASK)
+    ctx = HookContext(
+        task_id="t",
+        run_id="r",
+        payload=ToolCallHookPayload(tool_id="workspace.write_file", arguments={}),
+    )
+    result = await middleware.before(HookPoint.BEFORE_TOOL_CALL, ctx)
+    assert result.action is HookAction.BLOCK
+    assert (result.autonomy_human_required is not None) is ask_requirement
+
+    manual = AutonomyGovernanceMiddleware(execution_mode=mode, default_autonomy=AutonomyLevel.MANUAL)
+    plain = await manual.before(HookPoint.BEFORE_TOOL_CALL, ctx)
+    assert plain.action is HookAction.BLOCK
+    assert plain.autonomy_human_required is None

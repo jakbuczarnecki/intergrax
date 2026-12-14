@@ -381,6 +381,23 @@ def test_grant_of_another_task_never_runs() -> None:
     assert case.executor.calls == 0
 
 
+@pytest.mark.parametrize("field", ["run_id", "attempt_id", "execution_id"])
+def test_grant_for_another_run_attempt_or_execution_never_runs(field: str) -> None:
+    case = _Case()
+    case.add_continuation(state=_RESUMED, digest=_digest(1))
+    case.add_grant(digest=_digest(1))
+    grant = case.task.runtime.governance.governed_continuation_grant
+    other = {
+        "run_id": validate_run_id(canonical_run_id_for_tests("p23-other-run")),
+        "attempt_id": mint_attempt_id(),
+        "execution_id": mint_execution_id(),
+    }[field]
+    case.task.runtime.governance.governed_continuation_grant = grant.model_copy(update={field: other})
+    with pytest.raises(ToolGovernanceDeniedError):
+        case.invoke(requirement=_requirement())
+    assert case.executor.calls == 0
+
+
 @pytest.mark.parametrize(
     "state",
     [
