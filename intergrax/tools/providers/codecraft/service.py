@@ -6,20 +6,18 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from uuid import uuid4
 
-from dataclasses import replace
-
 from intergrax.codecraft.contracts import CodeCraftRunInput, CraftResult, StaticGateResult
-from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.codecraft.static_gate import StaticCodeGate
 from intergrax.runtime.codecraft.ephemeral_registry import get_ephemeral_registry_store
+from intergrax.runtime.codecraft.orchestrator import CodeCraftOrchestrator, resolve_codecraft_profile
 from intergrax.runtime.codecraft.ownership import (
     CodeCraftOwnershipError,
     resolve_codecraft_exec_authorization,
     resolve_codecraft_ownership,
 )
-from intergrax.runtime.codecraft.orchestrator import CodeCraftOrchestrator, resolve_codecraft_profile
 from intergrax.runtime.codecraft.sandbox_resolver import resolve_craft_sandbox_with_evidence
 from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
 from intergrax.runtime.codecraft.trace import CodeCraftTraceEmitter
@@ -174,7 +172,7 @@ def _security_scan_passed(ctx: ToolWiringContext, code: str) -> bool:
         report = ctx.security_scanner.scan_repo("inline://craft")
         return report.status.lower() in {"ok", "passed", "clean", "success"}
     except Exception:  # noqa: BLE001
-        return "eval(" not in code and "exec(" not in code
+        return False
 
 
 def _write_craft_file(sandbox, code: str) -> None:
