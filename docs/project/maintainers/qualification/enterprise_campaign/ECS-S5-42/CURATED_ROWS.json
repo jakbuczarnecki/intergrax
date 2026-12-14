@@ -11,7 +11,9 @@
     "ECS-S5-27/followup_dw3/DW3_RESULTS.jsonl": "Not read: data file behind a record that was read; its content is not a finding source. ",
     "ECS-S5-27/W2_INDEPENDENT_VERDICTS.jsonl": "Not read: data file behind a record that was read; its content is not a finding source. ",
     "ECS-S5-36/PATH_REQUALIFICATION.json": "Not read: data file behind a record that was read; its content is not a finding source. ",
-    "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md": "Not read: not opened in this pass; its findings are carried by REPIN_3 and REPIN_4 which were read. A verifier should read it."
+    "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md": "Not read: not opened in this pass; its findings are carried by REPIN_3 and REPIN_4 which were read. A verifier should read it.",
+    "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md": "Not read: added by PR 1998 after this register was last built; not opened by ECS-S5-42-P40, which only split one row. A verifier should read it.",
+    "ECS-S2-01/REPIN_9_EVENT_SITE.md": "Not read: added by PR 2000 after this register was last built; not opened by ECS-S5-42-P40, which only split one row. A verifier should read it."
   },
   "read_no_row": {
     "ECS-S5-27/CAMPAIGN_B_CLOSURE_RECORD.md": {"disposition": "covered_by_rows", "statement": "Read sections 4, 6, 11 and 12; each finding or limit there maps to an existing row.", "rows": ["V5-R5-4", "V5-R5-5", "V5-R5-8"]},

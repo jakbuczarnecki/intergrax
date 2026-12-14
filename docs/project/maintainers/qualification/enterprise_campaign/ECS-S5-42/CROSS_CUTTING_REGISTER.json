@@ -4390,19 +4390,37 @@
       "work": "waits"
     },
     {
+      "basis": "Fixed by this PR (ECS-S5-42-P40): _decode of intergrax/memory/stores/sqlite_trusted_experience_store.py reads a payload without lab_only (with or without schema_version) as lab_only True, so it is withheld in PRODUCTION and returned in LAB; a new row with lab_only False is unchanged. Reading it as LAB-only, not refusing it by exception, keeps retrieval of the rest of the scope working. The other contract fields cannot take a weaker default: all are required except deletion_requirement (default delete_on_request), which the store never reads for a decision. No contract change, no data rewrite. The false comment (same field shape) is corrected. The row is DISPOSITIONED (delivered_fix) and not FIXED only because a PR cannot cite its own squash merge commit; the next register update re-labels it FIXED with that commit.",
       "group": "curated",
       "id": "R-PREVERSION-ADOPT",
+      "kind": "delivered_fix",
+      "note": "The old payload in the tests is the JSON written by the encoder and contract of 577e62b78, and its key set is compared with the current payload (it differs by exactly schema_version and lab_only). Before the fix 2 of the new tests fail (production returned e1); with the fix the store, port, consent registry, trusted identity and port integration files pass (59 passed). Mutation: default False instead of True turns the same 2 tests red. Not independently verified.",
       "refs": [],
-      "settle": "REPIN_7 says PR 1931 records this at family level as an explicit legacy reader, so it is a documented design and no defect is shown. No audit judgement and no Operator decision exists. Unblocking input: the independent verification of ECS-S5-42 rates it, or the owner of ECS-S2-01-F2 (PR 1931) states that in-place adoption is the intended migration.",
       "severity": "UNRATED",
       "source": {
         "line": 172,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-PREVERSION-ADOPT (UNRATED"
       },
-      "status": "OPEN_EC",
-      "title": "Two stores of PR 1931 (sqlite_trusted_experience_store.py, sqlite_experience_consent_registry.py) adopt pre-version data in place: PRAGMA user_version 0 is read as 1 and an unversioned payload is decoded without schema_version (REPIN_7.md section 4, observation for audit)",
-      "work": "waits"
+      "status": "DISPOSITIONED",
+      "test": "tests/unit/memory/test_sqlite_trusted_experience_store.py",
+      "title": "The trusted experience store (sqlite_trusted_experience_store.py, PR 1931) adopted an unversioned payload in place as the same field shape; a row written between 40b235740 (PR 1793) and 532dd7ae7 (PR 1891) has no lab_only, took the contract default False and was returned in PRODUCTION (REPIN_7.md section 4, observation for audit)"
+    },
+    {
+      "basis": "Recorded assumption, no defect shown: adoption changes no consent row, and the layout of a version 0 database is assumed to be the version 1 layout; it is not compared before the stamp. REPIN_7 records this at family level as an explicit legacy reader. No audit judgement and no Operator decision exists on whether the assumption is acceptable; the trusted store half of the former row is fixed by row R-PREVERSION-ADOPT.",
+      "group": "curated",
+      "id": "R-PREVERSION-ADOPT-CONSENT",
+      "kind": "accepted_limitation",
+      "note": "Split from R-PREVERSION-ADOPT by ECS-S5-42-P40 because one status could not express a fixed store and an assumed registry layout. Not independently verified.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 172,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-PREVERSION-ADOPT (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The experience consent registry (sqlite_experience_consent_registry.py, PR 1931) adopts PRAGMA user_version 0 as 1 without comparing the layout before stamping"
     },
     {
       "basis": "D5 ran, after an offline uv sync of the dev-ci, dev-ci-rag and integrations-postgresql extras in its own worktree (pyproject.toml and uv.lock unchanged), at ce1d02775: task d5-env-1 (the 9 files of PR 1979) exit 0, 91 passed; task d5-env-3 (test_unified_execution_entry_j3.py and test_parallel_semantic_batch_pattern.py) exit 1, 4 passed, 1 failed (row R-PARALLEL-SEMANTIC-HASH-FLAKE); task d5-env-2 (adds test_obs_universal_spine_cross_process_x4_e2e.py) exit 2, collection error ModuleNotFoundError confluent_kafka (row R-X4-E2E-KAFKA-NOT-RUN). Not run, with reasons: test_redis_idempotency_store.py (needs a live Redis, row V3-LIVE-STORES); the Redis Lua renewal; the Celery transport against a live broker. The postgresql/adapter.py replay: psycopg now imports; per REPIN_7 line 25 the replay needs only psycopg, so nothing is missing for it except the replay run itself, which belongs to the ledger owner at the single re-pin (row S2-F3-RP7); D5 did not run it and did not touch the ledger or the pending set. The claim 'packages not installed' was an environment state, not a vendor restriction; it is withdrawn.",
@@ -5958,6 +5976,7 @@
       "ECS-S2-01/COMPAT_EXACT_DELTA.json",
       "ECS-S2-01/EVIDENCE.md",
       "ECS-S2-01/GATE_R1.md",
+      "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_VERDICT.md",
       "ECS-S2-01/REPIN_2.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
@@ -5966,10 +5985,13 @@
       "ECS-S2-01/REPIN_4.md",
       "ECS-S2-01/REPIN_5.md",
       "ECS-S2-01/REPIN_6.md",
-      "ECS-S2-01/REPIN_7.md"
+      "ECS-S2-01/REPIN_7.md",
+      "ECS-S2-01/REPIN_9_EVENT_SITE.md"
     ],
     "not_read": {
+      "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md": "Not read: added by PR 1998 after this register was last built; not opened by ECS-S5-42-P40, which only split one row. A verifier should read it.",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md": "Not read: not opened in this pass; its findings are carried by REPIN_3 and REPIN_4 which were read. A verifier should read it.",
+      "ECS-S2-01/REPIN_9_EVENT_SITE.md": "Not read: added by PR 2000 after this register was last built; not opened by ECS-S5-42-P40, which only split one row. A verifier should read it.",
       "ECS-S5-27/CAMPAIGN_B_CLOSURE_SUMMARY.json": "Not read: data file behind a record that was read; its content is not a finding source. ",
       "ECS-S5-27/W2_INDEPENDENT_VERDICTS.jsonl": "Not read: data file behind a record that was read; its content is not a finding source. ",
       "ECS-S5-27/doable_work/DW1_a4_015_class_r_rows.jsonl": "Not read: data file behind a record that was read; its content is not a finding source. ",
@@ -6312,7 +6334,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "21 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "20 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -6325,13 +6347,13 @@
       "LOW": 51,
       "MEDIUM": 22,
       "MEDIUM-LOW": 1,
-      "UNRATED": 199
+      "UNRATED": 200
     },
     "by_status": {
-      "DISPOSITIONED": 90,
+      "DISPOSITIONED": 92,
       "EXACT_BLOCKED": 105,
       "FIXED": 84,
-      "OPEN_EC": 21
+      "OPEN_EC": 20
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
@@ -6355,7 +6377,6 @@
       "CUR-B5",
       "R-J-REUSE-STALE",
       "R-LKW-ATTEMPT-LIFECYCLE-RED",
-      "R-PREVERSION-ADOPT",
       "S2-F3-RP7",
       "TLXV3-NV-7"
     ],
@@ -6367,7 +6388,7 @@
         "LOW": 11,
         "MEDIUM": 7,
         "MEDIUM-LOW": 1,
-        "UNRATED": 60
+        "UNRATED": 62
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -6386,10 +6407,10 @@
       "OPEN_EC": {
         "HIGH": 1,
         "MEDIUM": 3,
-        "UNRATED": 17
+        "UNRATED": 16
       }
     },
-    "total": 300
+    "total": 301
   },
   "version": 1
 }
