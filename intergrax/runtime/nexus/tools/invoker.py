@@ -10,6 +10,7 @@ from concurrent.futures import Future as ConcurrentFuture
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 from concurrent.futures import wait as wait_for_futures
+from contextvars import ContextVar
 from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, cast, runtime_checkable
 
@@ -196,6 +197,11 @@ class _RuntimeToolInvokerNotAcceptingAttemptsError(RuntimeError):
     """The invoker stopped admission (closing, closed or swapped); nothing was submitted."""
 
 
+_autonomy_grant_receipts_var: ContextVar[set[tuple[str, str, str, str]] | None] = ContextVar(
+    "intergrax_autonomy_grant_receipts", default=None
+)
+
+
 class RuntimeToolInvoker:
     """
     Nexus-owned enforcement wrapper for tool invocation.
@@ -243,7 +249,6 @@ class RuntimeToolInvoker:
         self._inner_execution_guard = inner_execution_guard
         self._meaningful_side_effect_authorization = meaningful_side_effect_authorization
         # Receipts of a single-use autonomy grant consumed for one in-flight invocation (AFS-W3-22-P23).
-        self._autonomy_grant_receipts: set[tuple[str, str, str, str]] = set()
         self._dependency_attempt_boundary = dependency_attempt_boundary
         self._external_operation_store = external_operation_store
         if external_operation_store is not None and external_operation_owner is None:
@@ -380,14 +385,13 @@ class RuntimeToolInvoker:
         agent_id: str,
         request: ToolExecutionRequest[BaseModel],
     ) -> ToolExecutionResult[BaseModel]:
+        # The grant receipt belongs to this call only: a fresh set in this call's context, never state on
+        # the (thread-shared) invoker, so a concurrent call can neither reuse nor drop it.
+        receipts_token = _autonomy_grant_receipts_var.set(set())
         try:
             return self._invoke_prepared(state=state, agent_id=agent_id, request=request)
         finally:
-            self._autonomy_grant_receipts = {
-                key
-                for key in self._autonomy_grant_receipts
-                if key[:3] != (request.run_id, request.step_id, request.tool_id)
-            }
+            _autonomy_grant_receipts_var.reset(receipts_token)
 
     def _invoke_prepared(
         self,
@@ -990,9 +994,11 @@ class RuntimeToolInvoker:
                 request.tool_id,
                 str(enforcement_request.meaningful_side_effect_request.side_effect_scope_digest),
             )
+        receipts = _autonomy_grant_receipts_var.get()
         if (
             receipt_key is not None
-            and receipt_key in self._autonomy_grant_receipts
+            and receipts is not None
+            and receipt_key in receipts
             and authorization.decision.action is PolicyAction.ALLOW
             and authorization.permitted
         ):
@@ -1010,8 +1016,8 @@ class RuntimeToolInvoker:
         )
         decision = gate.authorization.decision
         if gate.disposition is MseHitlEffectGateDisposition.PROCEED:
-            if receipt_key is not None:
-                self._autonomy_grant_receipts.add(receipt_key)
+            if receipt_key is not None and receipts is not None:
+                receipts.add(receipt_key)
             return
         if gate.disposition is MseHitlEffectGateDisposition.REQUIRE_HITL:
             state.trace_event(

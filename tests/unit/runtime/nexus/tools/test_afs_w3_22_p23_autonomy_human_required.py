@@ -9,6 +9,7 @@ full correlation including the argument digest. A grant never turns a policy out
 from __future__ import annotations
 
 import json
+import threading
 
 import pytest
 from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
@@ -474,3 +475,99 @@ def test_invoker_capability_needs_boundary_side_effects_port_and_task() -> None:
     assert case.invoker.can_honor_autonomy_human_required(tool_id="unknown.tool") is False
     # Capability is false without an active port/task (no pause could be composed).
     assert case.invoker.can_honor_autonomy_human_required(tool_id=_TOOL) is False
+
+
+class _BlockingExecutor:
+    """Counts calls; the first call parks inside the tool until released."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.entered = threading.Event()
+        self.release = threading.Event()
+        self._lock = threading.Lock()
+
+    def execute(self, request: ToolExecutionRequest[BaseModel]) -> BaseModel:
+        with self._lock:
+            self.calls += 1
+        self.entered.set()
+        assert self.release.wait(timeout=20)
+        return _In(value=request.input.value)
+
+
+def _run_in_thread(case: _Case, errors: list[BaseException], **kwargs) -> threading.Thread:
+    def target() -> None:
+        try:
+            case.invoke(requirement=_requirement(), **kwargs)
+        except BaseException as exc:  # noqa: BLE001 - collected for the assertion
+            errors.append(exc)
+
+    thread = threading.Thread(target=target)
+    thread.start()
+    return thread
+
+
+def test_two_concurrent_identical_invocations_with_one_grant_call_the_executor_once() -> None:
+    case = _Case()
+    executor = _BlockingExecutor()
+    case.invoker._executor = executor
+    case.add_continuation(state=_RESUMED, digest=_digest(1))
+    case.add_grant(digest=_digest(1))
+    errors_a: list[BaseException] = []
+    errors_b: list[BaseException] = []
+    first = _run_in_thread(case, errors_a)
+    assert executor.entered.wait(timeout=20)
+    # The first call holds its receipt inside the tool; an identical concurrent call must not reuse it.
+    second = _run_in_thread(case, errors_b)
+    second.join(timeout=20)
+    executor.release.set()
+    first.join(timeout=20)
+    assert errors_a == []
+    assert len(errors_b) == 1 and isinstance(errors_b[0], ToolGovernanceDeniedError)
+    assert executor.calls == 1
+
+
+def test_a_parallel_unrelated_invocation_does_not_drop_the_receipt() -> None:
+    case = _Case()
+    case.add_continuation(state=_RESUMED, digest=_digest(1))
+    case.add_grant(digest=_digest(1))
+    park = threading.Event()
+    resume = threading.Event()
+    invoker = case.invoker
+    original = invoker._execute_once
+    first_thread: list[threading.Thread] = []
+
+    def second_check_after_the_other_call(state, agent_id, contract, request, **kwargs):  # type: ignore[no-untyped-def]
+        if threading.current_thread() is first_thread[0]:
+            park.set()
+            assert resume.wait(timeout=20)
+            # The physical-attempt check of the first call: its receipt must still be there, so the
+            # already consumed single-use grant is not asked for again.
+            invoker._require_canonical_meaningful_side_effect_authorization(
+                state=state, agent_id=agent_id, contract=contract, request=request
+            )
+        return original(state, agent_id, contract, request, **kwargs)
+
+    invoker._execute_once = second_check_after_the_other_call  # type: ignore[method-assign]
+    errors: list[BaseException] = []
+
+    def first_call() -> None:
+        try:
+            case.invoke(requirement=_requirement())
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    thread = threading.Thread(target=first_call)
+    first_thread.append(thread)
+    thread.start()
+    assert park.wait(timeout=20)
+    # Same run, step and tool (the old prefix-keyed cleanup matched it), another task and digest.
+    other = _Case(seed="p23")
+    other.invoker = invoker
+    other.add_continuation(state=_RESUMED, digest=_digest(5))
+    other.add_grant(digest=_digest(5))
+    with pytest.raises((ToolGovernanceApprovalRequiredError, ToolGovernanceDeniedError)):
+        other.invoke(value=7, requirement=_requirement())
+    resume.set()
+    thread.join(timeout=20)
+    assert errors == []
+    assert case.executor.calls == 1
