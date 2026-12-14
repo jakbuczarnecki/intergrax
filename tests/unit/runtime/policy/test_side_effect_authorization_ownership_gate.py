@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, rglob_files
 
 pytestmark = pytest.mark.unit
 
@@ -41,9 +40,8 @@ def test_declarative_tool_authorization_gate_has_no_nexus_dependency() -> None:
     )
 
 
-def _class_definitions(path: Path, *, shared_tree: bool = False) -> set[str]:
-    # Only product trees are shared through the read-only cache; the large test tree is parsed once and dropped.
-    tree = parse_tree(path) if shared_tree else ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+def _class_definitions(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
     return {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
 
 
@@ -54,11 +52,11 @@ def test_side_effect_authorization_error_has_single_authoritative_definition() -
     error_def_paths: set[str] = set()
     reason_def_paths: set[str] = set()
     for root in scan_roots:
-        for path in rglob_files(root) if root.name == "intergrax" else root.rglob("*.py"):
+        for path in root.rglob("*.py"):
             if "__pycache__" in path.parts:
                 continue
             try:
-                class_names = _class_definitions(path, shared_tree=root.name == "intergrax")
+                class_names = _class_definitions(path)
             except (SyntaxError, UnicodeDecodeError):
                 continue
             rel = str(path.relative_to(repo_root)).replace("\\", "/")

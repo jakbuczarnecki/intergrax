@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, read_source, rglob_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -58,7 +57,8 @@ def test_critic_runtime_directory_deleted() -> None:
 
 def _collect_import_violations(path: Path) -> list[str]:
     try:
-        tree = parse_tree(path)
+        source = path.read_text(encoding="utf-8-sig")
+        tree = ast.parse(source, filename=str(path))
     except (OSError, UnicodeError, SyntaxError):
         return []
     rel = path.relative_to(_REPO_ROOT).as_posix()
@@ -83,7 +83,7 @@ def test_production_code_has_no_critic_runtime_imports() -> None:
     for root in _PRODUCTION_ROOTS:
         if not root.is_dir():
             continue
-        for path in rglob_files(root):
+        for path in root.rglob("*.py"):
             if not _should_scan(path):
                 continue
             violations.extend(_collect_import_violations(path))
@@ -92,7 +92,7 @@ def test_production_code_has_no_critic_runtime_imports() -> None:
 
 def test_production_code_has_no_live_critic_symbols() -> None:
     violations: list[str] = []
-    for path in rglob_files(_INTERGRAX_ROOT):
+    for path in _INTERGRAX_ROOT.rglob("*.py"):
         if not _should_scan(path):
             continue
         if path.parts[-2:] == ("migration", "legacy_critic_contracts.py"):
@@ -101,7 +101,7 @@ def test_production_code_has_no_live_critic_symbols() -> None:
             continue
         if path.parts[-2:] == ("migration", "decision_critic_parity.py"):
             continue
-        source = read_source(path)
+        source = path.read_text(encoding="utf-8-sig")
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for symbol in _FORBIDDEN_SYMBOLS:
             if symbol in source:

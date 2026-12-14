@@ -1,16 +1,15 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Shared read-only cache of repository scans for the architecture gates.
+"""Shared read-only cache of small facts from repository scans of the architecture gates.
 
-Each gate that walks the product tree used to list, read and parse every file
-again. This module reads, decodes and parses a file once per process. Entries
-are keyed by the absolute path together with the file size and modification
-time, so a file in a ``tmp_path`` or a rewritten seeded tree is never served
-from a stale entry and never from the entry of the real tree.
+Parsed ASTs are never retained: a full product tree held as ``ast`` nodes costs
+about 1.2 GB per process, and the allocator does not give it back. The helpers
+here cache only small derived facts (a file listing, the imported module names
+of a file); each file is parsed transiently and the tree is dropped at once.
 
-Callers must treat the returned ``ast`` trees and lists as read-only. The
-listing helper returns an immutable tuple; trees are shared, so a caller must
-not mutate nodes (no parent links, no transformers).
+Entries are keyed by absolute path plus file size and mtime, so a file in a
+``tmp_path`` or a rewritten seeded tree is never served from a stale entry or
+from the entry of the real tree. Returned values are immutable.
 """
 
 from __future__ import annotations
@@ -18,34 +17,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-_SOURCE: dict[tuple[str, int, int, str], str] = {}
-_TREES: dict[tuple[str, int, int, str], ast.AST] = {}
 _LISTINGS: dict[tuple[str, str], tuple[Path, ...]] = {}
-
-
-def _key(path: Path) -> tuple[str, int, int]:
-    st = path.stat()
-    return (str(path), st.st_size, st.st_mtime_ns)
-
-
-def read_source(path: Path, encoding: str = "utf-8-sig") -> str:
-    """Return the text of ``path`` decoded with ``encoding`` (cached per encoding)."""
-    key = (*_key(path), encoding)
-    cached = _SOURCE.get(key)
-    if cached is None:
-        cached = path.read_text(encoding=encoding)
-        _SOURCE[key] = cached
-    return cached
-
-
-def parse_tree(path: Path) -> ast.AST:
-    """Return the shared, read-only AST of ``path`` (cached)."""
-    key = (*_key(path), str(path))
-    cached = _TREES.get(key)
-    if cached is None:
-        cached = ast.parse(read_source(path), filename=str(path))
-        _TREES[key] = cached
-    return cached
+_IMPORTS: dict[tuple[str, int, int], tuple[str, ...]] = {}
 
 
 def rglob_files(root: Path, pattern: str = "*.py") -> tuple[Path, ...]:
@@ -59,4 +32,26 @@ def rglob_files(root: Path, pattern: str = "*.py") -> tuple[Path, ...]:
     if cached is None:
         cached = tuple(root.rglob(pattern))
         _LISTINGS[key] = cached
+    return cached
+
+
+def import_modules(path: Path) -> tuple[str, ...]:
+    """Return the module names of every ``import`` / ``from ... import`` in ``path`` (cached).
+
+    The order is that of ``ast.walk``. The file is parsed once; the tree is not kept.
+    """
+    st = path.stat()
+    key = (str(path), st.st_size, st.st_mtime_ns)
+    cached = _IMPORTS.get(key)
+    if cached is None:
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+        modules: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    modules.append(alias.name)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                modules.append(node.module)
+        cached = tuple(modules)
+        _IMPORTS[key] = cached
     return cached

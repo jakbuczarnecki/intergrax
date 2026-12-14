@@ -4,12 +4,11 @@
 
 from __future__ import annotations
 
-import ast
 from functools import cache
 from pathlib import Path
 
 import pytest
-from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, read_source, rglob_files
+from tests.unit.runtime.architecture.arch_scan_cache import import_modules, rglob_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -50,15 +49,7 @@ def _production_python_files() -> tuple[Path, ...]:
 
 
 def _collect_import_modules(path: Path) -> list[str]:
-    tree = parse_tree(path)
-    modules: list[str] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                modules.append(alias.name)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            modules.append(node.module)
-    return modules
+    return list(import_modules(path))
 
 
 def test_mp4r2_legacy_approval_contract_removed() -> None:
@@ -83,7 +74,7 @@ def test_mp4r2_no_production_imports_of_legacy_approval() -> None:
 def test_mp4r2_no_orphaned_approval_operation_ids_in_production() -> None:
     violations: list[str] = []
     for path in _production_python_files():
-        text = read_source(path, "utf-8")
+        text = path.read_text(encoding="utf-8")
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for op_id in _FORBIDDEN_OPERATION_IDS:
             if op_id in text:
@@ -103,8 +94,8 @@ def test_mp4r2_multiplayer_does_not_define_approval_hitl_authority() -> None:
         "MultiplayerApprovalRepository",
     )
     violations: list[str] = []
-    for path in rglob_files(_MULTIPLAYER_ROOT):
-        text = read_source(path, "utf-8")
+    for path in _MULTIPLAYER_ROOT.rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for name in forbidden_names:
             if f"class {name}" in text:

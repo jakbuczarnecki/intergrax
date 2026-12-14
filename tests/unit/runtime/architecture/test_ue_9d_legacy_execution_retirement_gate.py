@@ -9,7 +9,7 @@ from functools import cache
 from pathlib import Path
 
 import pytest
-from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, read_source, rglob_files
+from tests.unit.runtime.architecture.arch_scan_cache import rglob_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -64,11 +64,11 @@ def test_legacy_compat_modules_are_absent() -> None:
 
 def test_execution_runtime_has_zero_legacy_symbols() -> None:
     violations: list[str] = []
-    for path in rglob_files(_EXECUTION_ROOT):
+    for path in _EXECUTION_ROOT.rglob("*.py"):
         if "__pycache__" in path.parts:
             continue
         rel = path.relative_to(_REPO_ROOT).as_posix()
-        for lineno, line in enumerate(read_source(path, "utf-8").splitlines(), start=1):
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             for symbol in _LEGACY_SYMBOLS:
                 if symbol in line:
                     violations.append(f"{rel}:{lineno}: {symbol}")
@@ -97,6 +97,10 @@ def _call_name(func: ast.AST) -> str | None:
     return None
 
 
+def _read_python_source(path: Path) -> str:
+    return path.read_text(encoding="utf-8-sig")
+
+
 @cache
 def _iter_production_python_files() -> tuple[Path, ...]:
     paths: list[Path] = []
@@ -109,17 +113,16 @@ def _iter_production_python_files() -> tuple[Path, ...]:
     return tuple(paths)
 
 
+def _handle_task_call_sites_in(tree: ast.AST, rel: str) -> list[str]:
+    return [
+        f"{rel}:{node.lineno}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and _call_name(node.func) == "handle_task"
+    ]
+
+
 def _collect_handle_task_call_sites() -> list[str]:
-    violations: list[str] = []
-    for path in _iter_production_python_files():
-        if path in _HANDLE_TASK_ALLOWLIST:
-            continue
-        tree = parse_tree(path)
-        rel = path.relative_to(_REPO_ROOT).as_posix()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and _call_name(node.func) == "handle_task":
-                violations.append(f"{rel}:{node.lineno}")
-    return violations
+    return list(_scan_production_once()[0])
 
 
 def test_production_has_no_direct_nexus_handle_task_bypasses() -> None:
@@ -143,27 +146,24 @@ def test_orchestration_executor_is_canonical_backend() -> None:
     assert len(handle_task_calls) == 1
 
 
-def _collect_strategy_resolver_usages() -> list[str]:
+def _strategy_resolver_usages_in(tree: ast.AST, rel: str) -> list[str]:
     violations: list[str] = []
-    for path in _iter_production_python_files():
-        if path == _EXECUTION_ROOT / "strategy.py":
-            continue
-        if path == _STRATEGY_RESOLVER_OWNER:
-            continue
-        tree = parse_tree(path)
-        rel = path.relative_to(_REPO_ROOT).as_posix()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and _call_name(node.func) == "StrategyResolver":
-                violations.append(f"{rel}:{node.lineno}: StrategyResolver()")
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "resolve"
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "StrategyResolver"
-            ):
-                violations.append(f"{rel}:{node.lineno}: StrategyResolver.resolve()")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _call_name(node.func) == "StrategyResolver":
+            violations.append(f"{rel}:{node.lineno}: StrategyResolver()")
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "resolve"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "StrategyResolver"
+        ):
+            violations.append(f"{rel}:{node.lineno}: StrategyResolver.resolve()")
     return violations
+
+
+def _collect_strategy_resolver_usages() -> list[str]:
+    return list(_scan_production_once()[1])
 
 
 def test_strategy_resolver_is_owned_by_canonical_router() -> None:
@@ -219,23 +219,46 @@ def _is_forbidden_strategic_backend_execute_call(
     return isinstance(receiver, ast.Attribute) and receiver.attr in _STRATEGIC_BACKEND_EXECUTE_ATTRS
 
 
-def _collect_strategic_backend_execute_bypasses() -> list[str]:
+def _strategic_backend_execute_bypasses_in(tree: ast.AST, rel: str) -> list[str]:
     violations: list[str] = []
-    for path in _iter_production_python_files():
-        if path == _STRATEGIC_BACKEND_OWNER:
+    executor_names = _collect_strategic_backend_executor_names(tree)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
             continue
-        if path.name in ("agentic.py", "inference.py"):
+        if not _is_forbidden_strategic_backend_execute_call(node, executor_names):
             continue
-        tree = parse_tree(path)
-        rel = path.relative_to(_REPO_ROOT).as_posix()
-        executor_names = _collect_strategic_backend_executor_names(tree)
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            if not _is_forbidden_strategic_backend_execute_call(node, executor_names):
-                continue
-            violations.append(f"{rel}:{node.lineno}")
+        violations.append(f"{rel}:{node.lineno}")
     return violations
+
+
+def _collect_strategic_backend_execute_bypasses() -> list[str]:
+    return list(_scan_production_once()[2])
+
+
+@cache
+def _scan_production_once() -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    """Parse each production file once, run the three scans on it and drop the tree.
+
+    Every scan keeps its own skip rules; only the small finding lists are retained.
+    """
+    handle_task: list[str] = []
+    resolver: list[str] = []
+    backend: list[str] = []
+    for path in _iter_production_python_files():
+        in_handle_task = path not in _HANDLE_TASK_ALLOWLIST
+        in_resolver = path != _EXECUTION_ROOT / "strategy.py" and path != _STRATEGY_RESOLVER_OWNER
+        in_backend = path != _STRATEGIC_BACKEND_OWNER and path.name not in ("agentic.py", "inference.py")
+        if not (in_handle_task or in_resolver or in_backend):
+            continue
+        tree = ast.parse(_read_python_source(path), filename=str(path))
+        rel = path.relative_to(_REPO_ROOT).as_posix()
+        if in_handle_task:
+            handle_task.extend(_handle_task_call_sites_in(tree, rel))
+        if in_resolver:
+            resolver.extend(_strategy_resolver_usages_in(tree, rel))
+        if in_backend:
+            backend.extend(_strategic_backend_execute_bypasses_in(tree, rel))
+    return tuple(handle_task), tuple(resolver), tuple(backend)
 
 
 def test_strategic_backends_execute_only_through_canonical_router() -> None:

@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 import ast
+from functools import cache
 from pathlib import Path
 
 import pytest
-from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, rglob_files
+from tests.unit.runtime.architecture.arch_scan_cache import rglob_files
 from tests.unit.runtime.architecture.gr2_r3_model_c1_ast import (
     ArchitectureViolation,
     collect_forbidden_authority_resolution_calls,
@@ -70,14 +71,39 @@ def _messages(violations: list[ArchitectureViolation]) -> list[str]:
     return [v.as_message() for v in violations]
 
 
-def _scan_production(collector, allowlist: frozenset[str]) -> list[ArchitectureViolation]:
-    found: list[ArchitectureViolation] = []
+_COLLECTORS = (
+    collect_forbidden_root_construction_calls,
+    collect_forbidden_host_evidence_governance_calls,
+    collect_forbidden_authority_resolution_calls,
+    collect_forbidden_root_engine_execute_calls,
+    collect_forbidden_execution_runtime_imports,
+    collect_forbidden_execution_facade_imports,
+    collect_forbidden_legacy_execute_root_task_imports,
+    collect_forbidden_unified_task_runner_imports,
+)
+
+
+@cache
+def _findings_per_file() -> tuple[tuple[str, dict[str, tuple[ArchitectureViolation, ...]]], ...]:
+    """Parse each production file once, run every collector on it and drop the tree.
+
+    Collectors are pure per file, so a gate that applies an allowlist filters the
+    stored findings by path afterwards; only the small finding tuples are retained.
+    """
+    per_file = []
     for path in _iter_production_python_files():
         rel = _rel(path)
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+        per_file.append((rel, {c.__name__: tuple(c(tree, rel_path=rel)) for c in _COLLECTORS}))
+    return tuple(per_file)
+
+
+def _scan_production(collector, allowlist: frozenset[str]) -> list[ArchitectureViolation]:
+    found: list[ArchitectureViolation] = []
+    for rel, by_collector in _findings_per_file():
         if rel in allowlist:
             continue
-        tree = parse_tree(path)
-        found.extend(collector(tree, rel_path=rel))
+        found.extend(by_collector[collector.__name__])
     return found
 
 
@@ -299,7 +325,7 @@ def test_gate_allows_certified_harness_unified_task_runner_import() -> None:
     # Long-running wiring migrated to HostTaskExecutionPort; pin certified shared harness.
     rel = "intergrax/applications/_shared/task_control.py"
     path = REPO_ROOT / rel
-    tree = parse_tree(path)
+    tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
     assert rel in LEGACY_UNIFIED_TASK_RUNNER_IMPORT_ALLOWLIST
     raw = collect_forbidden_unified_task_runner_imports(tree, rel_path=rel)
     # Pin rule, path and symbol and exactly one import; the line number is deliberately not asserted.
