@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-import uvicorn
 from fastapi import FastAPI
+from intergrax.hosting import HostedApplicationExitKind
 from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 
 from research_application.host import main as research_main
@@ -36,10 +38,14 @@ def serve_research_reference_production(
     monkeypatch: pytest.MonkeyPatch,
     check: object,
 ) -> None:
-    """Run the real reference production path, calling ``check(app)`` in place of uvicorn."""
+    """Run the real reference production path, calling ``check(app)`` in place of the hosted server."""
 
-    def _serve(app: FastAPI, **_kwargs: object) -> None:
-        check(app)  # type: ignore[operator]
+    def _serve(*, app_factory: Callable[[], FastAPI], **_kwargs: object) -> object:
+        check(app_factory())  # type: ignore[operator]
+        return SimpleNamespace(
+            final_exit=SimpleNamespace(exit_kind=HostedApplicationExitKind.CLEAN_STOP),
+            restart_exhausted=False,
+        )
 
     # The strict launcher refuses a NOT_COMPOSED revision trust admission; the deployment supplies it,
     # so the test supplies an explicit admitting one (same stub the legal and LKW lifecycle tests use).
@@ -49,5 +55,6 @@ def serve_research_reference_production(
         "create_reference_production_process_composition",
         lambda *args, **kwargs: with_admitting_trust_admission(original_create(*args, **kwargs)),
     )
-    monkeypatch.setattr(uvicorn, "run", _serve)
+    # Hosting runs a supervised uvicorn server (not ``uvicorn.run``); substitute that server only.
+    monkeypatch.setattr(research_main, "run_hosted_asgi_application", _serve)
     research_main.run_reference_production()
