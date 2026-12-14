@@ -277,8 +277,10 @@ curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
 The autonomy `ASK` for the side-effecting `workspace.write_file` is handed to the canonical HITL
 gate; STRICT and the tool risk level are unchanged and nothing is auto-approved.
 
-1. `POST /v1/local_workspace/run` with the pipeline capability returns `waiting_for_human`
-   and writes nothing.
+1. `POST /v1/local_workspace/run` with the pipeline capability, or with the direct
+   `local.workspace.synthesize` capability, returns `waiting_for_human` and writes nothing. The direct
+   capability is a trigger with a one-node subset (`capability_nodes`), so it runs only
+   `local_synthesizer` (no index or search step) inside a governed execution.
 2. A human operator approves through the control-plane resume route (requires the harness API key and the
    operator right; the tenant must match; the resume token is single use):
 
@@ -294,8 +296,8 @@ gate; STRICT and the tool risk level are unchanged and nothing is auto-approved.
 
 The write runs only if the fresh policy decision is ALLOW *and* the approval matches the same run,
 attempt and argument digest. A policy DENY or REQUIRE_HUMAN after approval, or a host without a
-continuation port, still refuses the write. The direct single capability `local.workspace.synthesize`
-has no governed execution to pause, so it stays refused at the default autonomy.
+continuation port, still refuses the write (for the direct capability too: `write_failed` with
+`ask_requires_human_approval`).
 
 The Collaborative Work records the write needs (workspace membership, authority grant, policy rule and
 operation profile for `workspace.write_file`) have no HTTP or CLI admin surface; they are created through
