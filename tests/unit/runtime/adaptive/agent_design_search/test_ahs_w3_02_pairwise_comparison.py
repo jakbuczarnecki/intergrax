@@ -32,11 +32,12 @@ from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import (
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
 from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import (
     ComparisonIdRegistry,
-    JudgeCallRecord,
     PairwiseAnswer,
     PairwiseAssessorPort,
     PairwiseOutcome,
     PairwisePreference,
+    PairwiseUsageLedger,
+    PairwiseUsageSink,
     PairwiseVerdict,
     compare_blinded_pair,
 )
@@ -46,6 +47,8 @@ from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
     RubricCriterion,
     RubricScores,
 )
+from intergrax.runtime.adaptive.agent_design_search.search_controller import _ModelUsageDrain
+from intergrax.runtime.execution.budget.aggregate_accounting import ModelUsage
 
 pytestmark = pytest.mark.unit
 
@@ -99,10 +102,14 @@ def _arm(arm_id: str, text: str) -> ArmEvidence:
     return ArmEvidence(arm_id=arm_id, run=run, outputs={"s1": text})
 
 
-class _Judge:
-    """Deterministic stateless pairwise judge; matches PairwiseAssessorPort."""
+_USAGE = ModelUsage(model_id="judge-model", input_tokens=6, output_tokens=4)
+
+
+class _Judge(PairwiseUsageLedger):
+    """Deterministic stateless pairwise judge; matches PairwiseAssessorPort and reports its usage."""
 
     def __init__(self, decide: Callable[[BlindedSubmission, BlindedSubmission], PairwisePreference | None]) -> None:
+        super().__init__()
         self.assessor = EvalRevisionRef(ref_id="judge", revision="1")
         self._decide = decide
         self.calls: list[tuple[Rubric, BlindedSubmission, BlindedSubmission]] = []
@@ -113,7 +120,7 @@ class _Judge:
     def assess_pair(self, rubric: Rubric, first: BlindedSubmission, second: BlindedSubmission) -> PairwiseAnswer | None:
         self.calls.append((rubric, first, second))
         preference = self._decide(first, second)
-        return None if preference is None else PairwiseAnswer(preference=preference, tokens=10)
+        return None if preference is None else PairwiseAnswer(preference=preference, usage=_USAGE)
 
 
 class _Raising(_Judge):
@@ -125,7 +132,7 @@ class _Raising(_Judge):
         self.calls.append((rubric, first, second))
         if len(self.calls) > self._after:
             raise TimeoutError("judge unavailable")
-        return PairwiseAnswer(preference=PairwisePreference.FIRST)
+        return PairwiseAnswer(preference=PairwisePreference.FIRST, usage=_USAGE)
 
 
 class _SingleOnly:
@@ -157,7 +164,6 @@ def _compare(
     right: ArmEvidence,
     comparison_id: str | None = None,
     registry: ComparisonIdRegistry | None = None,
-    accounting: Callable[[JudgeCallRecord], None] | None = None,
 ) -> PairwiseVerdict:
     """The only comparator entry point: raw arms in, blinding inside."""
     return compare_blinded_pair(
@@ -170,7 +176,6 @@ def _compare(
         right=right,
         comparison_id=f"cmp-{next(_ids)}" if comparison_id is None else comparison_id,
         registry=registry or ComparisonIdRegistry(),
-        accounting=accounting,
     )
 
 
@@ -298,21 +303,58 @@ def test_judge_outage_is_abstention_and_stops_further_calls(make: Callable[[], _
     assert len(port.calls) == calls
 
 
-def test_each_call_reports_consumption_and_unknown_stays_none() -> None:
+def test_every_answered_call_reports_its_usage_through_the_assessor_drain() -> None:
     left, right = _pair()
-    records: list[JudgeCallRecord] = []
-    _compare(port=_Judge(_clear_wins), left=left, right=right, accounting=records.append)
-    assert [r.order_index for r in records] == [0, 1]
-    assert [r.tokens for r in records] == [10, 10]
-    assert [r.cost for r in records] == [None, None]
-    assert all(r.answered for r in records)
+    judge = _Judge(_clear_wins)
+    _compare(port=judge, left=left, right=right)
 
-    failed: list[JudgeCallRecord] = []
-    _compare(port=_Raising(), left=left, right=right, accounting=failed.append)
-    assert len(failed) == 1
-    assert failed[0].answered is False
-    assert failed[0].tokens is None
-    assert failed[0].cost is None
+    assert isinstance(judge, PairwiseUsageSink)
+    assert isinstance(judge, _ModelUsageDrain)
+    usages = judge.drain_model_usages()
+    # One usage per judge call: nothing dropped, nothing counted twice.
+    assert len(usages) == len(judge.calls) == 2
+    assert all(u == _USAGE for u in usages)
+    assert judge.drain_model_usages() == ()
+    assert judge.drain_model_wall_seconds() is None
+
+
+def test_unknown_consumption_stays_unknown_not_zero() -> None:
+    left, right = _pair()
+    outage = _Raising()
+    _compare(port=outage, left=left, right=right)
+    assert outage.drain_model_usages() == ()  # the failed call made no recorded usage, not a zero one
+
+    class _Unmetered(_Judge):
+        def assess_pair(
+            self, rubric: Rubric, first: BlindedSubmission, second: BlindedSubmission
+        ) -> PairwiseAnswer | None:
+            return PairwiseAnswer(preference=PairwisePreference.FIRST)
+
+    unmetered = _Unmetered(_clear_wins)
+    _compare(port=unmetered, left=left, right=right)
+    assert unmetered.drain_model_usages() == ()
+
+
+def test_usage_recorded_before_an_outage_is_kept() -> None:
+    left, right = _pair()
+    port = _Raising(after=1)
+    verdict = _compare(port=port, left=left, right=right)
+    assert verdict.outcome is PairwiseOutcome.ABSTAINED
+    assert port.drain_model_usages() == (_USAGE,)
+
+
+def test_spend_that_cannot_be_recorded_makes_the_answer_an_abstention() -> None:
+    left, right = _pair()
+
+    class _BrokenLedger(_Judge):
+        def record_model_usage(self, usage: ModelUsage) -> None:
+            raise OSError("ledger down")
+
+    port = _BrokenLedger(_clear_wins)
+    verdict = _compare(port=port, left=left, right=right)
+    assert verdict.outcome is PairwiseOutcome.ABSTAINED
+    assert verdict.abstention_reason == "usage_recording_failed:OSError"
+    assert len(port.calls) == 1
 
 
 def test_a_comparison_needs_two_different_arms_of_one_tenant() -> None:
