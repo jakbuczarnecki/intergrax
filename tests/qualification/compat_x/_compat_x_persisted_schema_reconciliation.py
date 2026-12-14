@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from tests.qualification.compat_x._compat_x_types import DiscoveryCandidate
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 NOT_A_PERSISTED_SCHEMA: Final = "not_a_persisted_schema"
@@ -616,14 +618,14 @@ EXPECTED_OPEN_BLOCKER_KEYS: Final[tuple[tuple[str, str], ...]] = ()
 _SIGNAL_PREFIX: Final = "missing_schema_version:"
 
 
-def live_finding_keys(candidates: Iterable[object]) -> tuple[tuple[str, str], ...]:
+def live_finding_keys(candidates: Iterable[DiscoveryCandidate]) -> tuple[tuple[str, str], ...]:
     """The ``(module_path, class_name)`` of every ``defect.persisted_without_version`` candidate."""
     keys: list[tuple[str, str]] = []
     for candidate in candidates:
-        if getattr(candidate, "discovery_kind", "") != "defect.persisted_without_version":
+        if candidate.discovery_kind != "defect.persisted_without_version":
             continue
-        signal = str(getattr(candidate, "discovered_signal"))
-        keys.append((str(getattr(candidate, "path")), signal.removeprefix(_SIGNAL_PREFIX)))
+        signal = candidate.discovered_signal
+        keys.append((candidate.path, signal.removeprefix(_SIGNAL_PREFIX)))
     return tuple(sorted(keys))
 
 
