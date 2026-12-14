@@ -79,6 +79,7 @@
       "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
       "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
       "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+      "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
       "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
       "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
       "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
@@ -4318,6 +4319,14 @@
       "class": "TRANSLATION_ONLY",
       "evidence_line": 27,
       "evidence_text": "# Root execution admission by the reference allowing adapter",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 42,
+      "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (",
       "classification": "heuristic hit, not a compatibility shim"
     },
     {

@@ -78,10 +78,11 @@ the unseeded tree.
 | Each negative control fails the gate | Met |
 | COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head. Re-run at `a93c9bf74`: the negative-control and repin-delta files pass |
 
-## AFS-W3-22-P19: prepared re-pin of eleven shim members (PENDING OPERATOR DECISION)
+## AFS-W3-22-P19: re-pin of eleven shim members (Operator accepted 2026-12-14)
 
-Status: **PENDING OPERATOR DECISION**. The Operator has not accepted these members. Everything below is prepared so the
-re-pin can be published at once if they accept; if they do not, revert this package.
+Status: **ACCEPTED by the Operator on 2026-12-14**, exactly these eleven paths (the table below, by name), on condition of an
+independent TRANSLATION_ONLY confirmation of `stage_lifecycle.py` and keeping all negative controls. The confirmation was given
+(see Independent review).
 
 Measured at `ce4c11303` with `production_shim_set_delta()` against `accepted_shim_delta_for_current_reconciliation()`:
 52 added / 3 removed measured, 41 / 3 accepted. The eleven extra members are all heuristic hits: class
@@ -105,6 +106,22 @@ Read of the modules: none re-exports or forwards an old name, none defines an al
 warning, and none carries a second authority; the word "adapter" names a port adapter (ADAS over Execution ports),
 an import of one, or a comment. All eleven are ordinary new code.
 
-Prepared records: the accepted fixture `accepted_shim_delta_replay_x_05549f9.json` (`added_paths` and
+Records: the accepted fixture `accepted_shim_delta_replay_x_05549f9.json` (`added_paths` and
 `pending_repin_additions`), `COMPAT_EXACT_DELTA.json` `later_membership` entry `AFS-W3-22-P19`, and the id-exact
 `repin_pdc_x_p7_delta.json` (`shim_heuristic_hits`, `repinned.shim_delta_added_paths`); the p7 test count 16 becomes 27.
+
+### Independent review (read-only reviewer who did not write the change)
+
+- Result: TRANSLATION_ONLY confirmed for all eleven, including `stage_lifecycle.py`.
+- Limit: the label comes from the keyword fallback ("adapter" in the text, `_compat_x_classifiers.py:77-78`), not from a semantic
+  analysis. Three modules are real translators (`canonical_execution_adapter`, `experience_port_adapter`, `owner_accounting_adapter`);
+  the other eight are new native code whose only available compat class is TRANSLATION_ONLY.
+- No alias, re-export, deprecation, old-schema read, dual path or fallback was found in any of the eleven.
+- The reviewer ran no test.
+- The gate's parallel-authority check does not inspect these paths, so its 0 is no evidence for them.
+
+### Twelfth member, not covered
+
+`development` at `9fb93a636` has a twelfth member, `intergrax/runtime/adaptive/agent_design_search/search_evaluator.py` (PR 1967).
+The Operator decision does NOT cover it and it is NOT added here. The exact-delta gate therefore stays red until it is decided. No
+comparison is widened or relaxed, and the inventory counters are unchanged (they are re-measured once, at the stabilization point).

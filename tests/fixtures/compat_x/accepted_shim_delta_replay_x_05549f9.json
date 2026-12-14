@@ -35,6 +35,7 @@
     "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
     "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
     "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+    "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
     "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
     "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
     "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
@@ -76,9 +77,9 @@
   },
   "pending_repin_additions": {
     "ticket": "AFS-W3-22-P19",
-    "status": "PENDING OPERATOR DECISION",
-    "note": "These eleven paths are measured at ce4c11303 and are in added_paths only so the exact-delta gates can be run against the prepared state. The Operator has not decided. If the Operator does not accept them, revert this fixture hunk.",
-    "measured_at_sha": "ce4c11303",
+    "status": "ACCEPTED by the Operator on 2026-12-14 (twelve paths: eleven by the first decision plus search_evaluator.py)",
+    "note": "Accepted by the Operator on 2026-12-14: twelve paths. Eleven were accepted conditional on an independent TRANSLATION_ONLY confirmation of stage_lifecycle.py, which was given (measured at ce4c11303); the twelfth, search_evaluator.py (PR 1967, measured at 9fb93a636), was approved the same day.",
+    "measured_at_sha": "ce4c11303 (eleven paths), 9fb93a636 (search_evaluator.py)",
     "paths": [
       "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
       "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
@@ -86,6 +87,7 @@
       "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
       "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
       "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+      "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
       "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
       "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
       "intergrax/runtime/execution/budget/execution_usage_records.py",

@@ -128,9 +128,9 @@
     },
     {
       "repin": "AFS-W3-22-P19",
-      "repin_commit": "PENDING (set when the Operator accepts and the re-pin is published)",
-      "decision": "PENDING OPERATOR DECISION",
-      "measured_at_sha": "ce4c11303",
+      "repin_commit": "PR 1980 (merge commit is set by the merge)",
+      "decision": "Operator accepted exactly these eleven paths on 2026-12-14, conditional on an independent TRANSLATION_ONLY confirmation of stage_lifecycle.py, which was given; the Operator then also approved a twelfth member, search_evaluator.py (PR 1967), on the same day, so the decision names twelve members; see EVIDENCE.md",
+      "measured_at_sha": "ce4c11303 (eleven members), 9fb93a636 (search_evaluator.py)",
       "added": [
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
@@ -208,10 +208,17 @@
             "source.contains:adapter"
           ],
           "introduced_by": "78197ad3d"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "9fb93a636"
         }
       ],
       "removed": [],
-      "cause": "Eleven agent-design-search and execution-port modules added by AHS/AHE work; heuristic hits, class TRANSLATION_ONLY, not compatibility shims. PENDING OPERATOR DECISION: the Operator has not accepted these members."
+      "cause": "Eleven agent-design-search and execution-port modules added by AHS/AHE work, plus search_evaluator.py (AHS-W3-01); heuristic hits, class TRANSLATION_ONLY, not compatibility shims. Operator decision 2026-12-14: these twelve members are accepted (the eleven above and search_evaluator.py, PR 1967)."
     }
   ],
   "classifier_source": {
