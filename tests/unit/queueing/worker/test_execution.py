@@ -215,6 +215,16 @@ class LegacyOnlyIdempotencyStore(IdempotencyStore):
     ) -> None:
         del claim, result, completed_ttl_seconds
 
+    def renew_lease_with_claim(
+        self,
+        tenant_id: str,
+        key: str,
+        claim: InvocationClaim,
+        lease_seconds: int,
+    ) -> InvocationClaim:
+        del tenant_id, key, claim, lease_seconds
+        raise NotImplementedError
+
     def mark_uncertain_with_claim(
         self,
         tenant_id: str,

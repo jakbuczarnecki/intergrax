@@ -4,11 +4,10 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import pytest
-from pydantic import BaseModel, ValidationError
-
 from intergrax.applications._shared.reliability_assembly_resolver import (
     assert_reliability_assembly_valid,
     validate_reliability_wiring,
@@ -19,7 +18,6 @@ from intergrax.applications._shared.reliability_wiring import (
 )
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
-    ReliabilityProfile,
 )
 from intergrax.applications.contracts.environment_profile.bundles import HostMeta
 from intergrax.applications.contracts.execution_mode import ExecutionMode
@@ -40,6 +38,7 @@ from intergrax.integrations.contracts.relational_store import RelationalStore
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel, ValidationError
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -55,7 +54,7 @@ class _UndeclaredTopologyIdempotencyStore(IdempotencyStore):
     def persistence_topology(self) -> Any:
         return "process_local"
 
-    def get_status(self, tenant_id: str, key: str) -> Optional[InvocationStatus]:
+    def get_status(self, tenant_id: str, key: str) -> InvocationStatus | None:
         return None
 
     def claim(
@@ -74,9 +73,19 @@ class _UndeclaredTopologyIdempotencyStore(IdempotencyStore):
         key: str,
         claim: InvocationClaim,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         del tenant_id, key, claim, result, completed_ttl_seconds
+        raise NotImplementedError
+
+    def renew_lease_with_claim(
+        self,
+        tenant_id: str,
+        key: str,
+        claim: InvocationClaim,
+        lease_seconds: int,
+    ) -> InvocationClaim:
+        del tenant_id, key, claim, lease_seconds
         raise NotImplementedError
 
     def mark_uncertain_with_claim(
@@ -101,9 +110,7 @@ class _UndeclaredTopologyIdempotencyStore(IdempotencyStore):
         del args, kwargs
         raise NotImplementedError
 
-    def reconcile_suspended_pre_effect_for_sanctioned_physical_redrive(
-        self, *args, **kwargs
-    ):  # noqa: ANN002, ANN003
+    def reconcile_suspended_pre_effect_for_sanctioned_physical_redrive(self, *args, **kwargs):  # noqa: ANN002, ANN003
         del args, kwargs
         raise NotImplementedError
 
@@ -124,7 +131,7 @@ class _UndeclaredTopologyIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-        lease_seconds: Optional[int] = None,
+        lease_seconds: int | None = None,
     ) -> None:
         return None
 
@@ -133,7 +140,7 @@ class _UndeclaredTopologyIdempotencyStore(IdempotencyStore):
         tenant_id: str,
         key: str,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         return None
 
@@ -141,7 +148,7 @@ class _UndeclaredTopologyIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[ToolExecutionResult[BaseModel]]:
+    ) -> ToolExecutionResult[BaseModel] | None:
         return None
 
 
@@ -152,7 +159,7 @@ class _BrandNameOnlyIdempotencyStore(IdempotencyStore):
     def persistence_topology(self) -> Any:
         return None
 
-    def get_status(self, tenant_id: str, key: str) -> Optional[InvocationStatus]:
+    def get_status(self, tenant_id: str, key: str) -> InvocationStatus | None:
         return None
 
     def claim(
@@ -171,9 +178,19 @@ class _BrandNameOnlyIdempotencyStore(IdempotencyStore):
         key: str,
         claim: InvocationClaim,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         del tenant_id, key, claim, result, completed_ttl_seconds
+        raise NotImplementedError
+
+    def renew_lease_with_claim(
+        self,
+        tenant_id: str,
+        key: str,
+        claim: InvocationClaim,
+        lease_seconds: int,
+    ) -> InvocationClaim:
+        del tenant_id, key, claim, lease_seconds
         raise NotImplementedError
 
     def mark_uncertain_with_claim(
@@ -211,9 +228,7 @@ class _BrandNameOnlyIdempotencyStore(IdempotencyStore):
         del args, kwargs
         raise NotImplementedError
 
-    def reconcile_suspended_pre_effect_for_sanctioned_physical_redrive(
-        self, *args, **kwargs
-    ):  # noqa: ANN002, ANN003
+    def reconcile_suspended_pre_effect_for_sanctioned_physical_redrive(self, *args, **kwargs):  # noqa: ANN002, ANN003
         del args, kwargs
         raise NotImplementedError
 
@@ -221,7 +236,7 @@ class _BrandNameOnlyIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-        lease_seconds: Optional[int] = None,
+        lease_seconds: int | None = None,
     ) -> None:
         return None
 
@@ -230,7 +245,7 @@ class _BrandNameOnlyIdempotencyStore(IdempotencyStore):
         tenant_id: str,
         key: str,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         return None
 
@@ -238,7 +253,7 @@ class _BrandNameOnlyIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[ToolExecutionResult[BaseModel]]:
+    ) -> ToolExecutionResult[BaseModel] | None:
         return None
 
 
@@ -345,10 +360,7 @@ def test_shared_requirement_rejects_sqlite(tmp_path) -> None:
     wiring = wire_application_reliability(env, idempotency_db_path=tmp_path / "idempotency.db")
     result = validate_reliability_wiring(wiring, env)
     assert not result.valid
-    assert any(
-        "required=shared_multi_host provided=durable_single_host" in error
-        for error in result.errors
-    )
+    assert any("required=shared_multi_host provided=durable_single_host" in error for error in result.errors)
 
 
 def test_unknown_store_capability_fails_closed() -> None:
@@ -413,10 +425,7 @@ def test_r1_1_multi_host_automatically_requires_shared() -> None:
     meta = HostMeta.product(deployment_topology=DeploymentTopology.MULTI_HOST)
     assert meta.deployment_topology is DeploymentTopology.MULTI_HOST
     assert meta.required_persistence_topology is PersistenceTopology.SHARED_MULTI_HOST
-    assert (
-        required_persistence_for_deployment(DeploymentTopology.MULTI_HOST)
-        is PersistenceTopology.SHARED_MULTI_HOST
-    )
+    assert required_persistence_for_deployment(DeploymentTopology.MULTI_HOST) is PersistenceTopology.SHARED_MULTI_HOST
 
 
 def test_r1_2_multi_host_sqlite_fails_assembly(tmp_path) -> None:
@@ -426,10 +435,7 @@ def test_r1_2_multi_host_sqlite_fails_assembly(tmp_path) -> None:
     wiring = wire_application_reliability(env, idempotency_db_path=tmp_path / "idempotency.db")
     result = validate_reliability_wiring(wiring, env)
     assert not result.valid
-    assert any(
-        "required=shared_multi_host provided=durable_single_host" in error
-        for error in result.errors
-    )
+    assert any("required=shared_multi_host provided=durable_single_host" in error for error in result.errors)
 
 
 def test_r1_3_multi_host_inmemory_fails_assembly() -> None:
@@ -461,9 +467,7 @@ def test_product_wiring_auto_selects_sqlite_without_explicit_path(tmp_path, monk
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="pcm.product.auto")
     wiring = wire_application_reliability(env)
     assert wiring.idempotency_store is not None
-    assert resolve_idempotency_store_topology(wiring.idempotency_store) is (
-        PersistenceTopology.DURABLE_SINGLE_HOST
-    )
+    assert resolve_idempotency_store_topology(wiring.idempotency_store) is (PersistenceTopology.DURABLE_SINGLE_HOST)
     assert_reliability_assembly_valid(wiring, env)
 
 
@@ -505,10 +509,7 @@ def test_r1_8_balanced_multi_host_still_requires_shared(tmp_path) -> None:
     wiring = wire_application_reliability(env, idempotency_db_path=tmp_path / "idempotency.db")
     result = validate_reliability_wiring(wiring, env)
     assert not result.valid
-    assert any(
-        "required=shared_multi_host provided=durable_single_host" in error
-        for error in result.errors
-    )
+    assert any("required=shared_multi_host provided=durable_single_host" in error for error in result.errors)
 
 
 def test_r1_9_contradictory_config_impossible() -> None:

@@ -186,6 +186,36 @@ class InMemoryIdempotencyStore(IdempotencyStore):
                 entry.operation_identity,
             )
 
+    def renew_lease_with_claim(
+        self,
+        tenant_id: str,
+        key: str,
+        claim: InvocationClaim,
+        lease_seconds: int,
+    ) -> InvocationClaim:
+        if lease_seconds <= 0:
+            raise ValueError("lease_seconds must be positive")
+        composite_key = (tenant_id, key)
+        now = datetime.now(UTC)
+        with self._lock:
+            entry = self._store.get(composite_key)
+            if entry is None or entry.status != InvocationStatus.STARTED or entry.claim is None:
+                raise StaleClaimError(
+                    f"Cannot renew key={key}: missing or invalid active claim.",
+                )
+            current = entry.claim
+            self._reject_stale_or_expired_claim(
+                key=key,
+                claim=claim,
+                current=current,
+                now=now,
+                operation="lease renewal",
+            )
+            lease_expires_at = max(current.lease_expires_at, now + timedelta(seconds=lease_seconds))
+            renewed = current.model_copy(update={"lease_expires_at": lease_expires_at})
+            entry.claim = renewed
+            return renewed
+
     def mark_uncertain_with_claim(
         self,
         tenant_id: str,

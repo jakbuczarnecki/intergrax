@@ -341,6 +341,71 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                 )
             conn.commit()
 
+    def renew_lease_with_claim(
+        self,
+        tenant_id: str,
+        key: str,
+        claim: InvocationClaim,
+        lease_seconds: int,
+    ) -> InvocationClaim:
+        if lease_seconds <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now = datetime.now(UTC)
+        stale_message = f"Stale lease renewal rejected for key={key} fence={claim.fence}."
+        # Every call opens its own connection, so the heartbeat thread never shares one.
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                """
+                SELECT status, owner_id, lease_expires_at, fence,
+                       operation_tool_id, operation_fingerprint, schema_version
+                FROM idempotency_ledger
+                WHERE tenant_id = ? AND key = ?
+                """,
+                (tenant_id, key),
+            ).fetchone()
+            if row is None:
+                raise StaleClaimError(stale_message)
+            self._require_ledger_schema(row)
+            stored = self._row_to_claim(row, tenant_id=tenant_id, key=key)
+            if (
+                InvocationStatus(row["status"]) is not InvocationStatus.STARTED
+                or stored is None
+                or stored.owner_id != claim.owner_id
+                or stored.fence != claim.fence
+                or stored.lease_expires_at <= now
+            ):
+                raise StaleClaimError(stale_message)
+            lease_expires_at = max(stored.lease_expires_at, now + timedelta(seconds=lease_seconds))
+            # Same conditions as the settlement statements, so a renewal and a settlement serialize
+            # on the write lock and exactly one of them sees the other's result.
+            updated = conn.execute(
+                """
+                UPDATE idempotency_ledger
+                SET lease_expires_at = ?
+                WHERE tenant_id = ? AND key = ?
+                  AND status = ?
+                  AND owner_id = ?
+                  AND fence = ?
+                  AND lease_expires_at > ?
+                  AND schema_version = ?
+                """,
+                (
+                    lease_expires_at.isoformat(),
+                    tenant_id,
+                    key,
+                    InvocationStatus.STARTED.value,
+                    claim.owner_id,
+                    claim.fence,
+                    now.isoformat(),
+                    SCHEMA_TOOL_IDEMPOTENCY_LEDGER_V1,
+                ),
+            )
+            if updated.rowcount != 1:
+                raise StaleClaimError(stale_message)
+            conn.commit()
+            return stored.model_copy(update={"lease_expires_at": lease_expires_at})
+
     def mark_uncertain_with_claim(
         self,
         tenant_id: str,

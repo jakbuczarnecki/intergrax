@@ -163,10 +163,13 @@ class DocumentStoreTaskWorker:
     the lease therefore keeps its row, as long as its claim is intact. A dead worker stops renewing,
     so its row is reclaimed once the lease ends. A renewal that fails (claim lost or reclaimed) is
     logged and never resurrects the row: every settlement stays fenced (``StaleClaimError`` ends
-    it), and a lease overrun is logged when the last lease ended before the handler returned. Limit:
-    the idempotency-store ledger claim (granted for the same lease) is not renewed because the
-    ``IdempotencyStore`` port has no renewal operation; a keyed handler running past it cannot
-    complete its ledger entry. Only a delivery refused BEFORE
+    it), and a lease overrun is logged when the last lease ended before the handler returned. The
+    idempotency-store ledger claim (granted for the same lease) is renewed by its own heartbeat inside
+    ``execute_logical_task`` (``IdempotencyStore.renew_lease_with_claim``, every third of the lease, ended
+    before settlement), so a keyed handler running past the lease can still complete its ledger entry;
+    the row heartbeat renews only the task row, the ledger heartbeat only the ledger entry. Limit: tool
+    invocations through the runtime tool invoker claim the same ledger and are not renewed (a tool that
+    outlives the lease of its claim still ends UNCERTAIN). Only a delivery refused BEFORE
     reentry admission (request does not match its row, bootstrap identity conflict) is settled
     ``FAILED`` (fenced), and only if no canonical terminal may stand; a refusal AFTER reentry
     (reentry identity mismatch, refused terminal settlement) writes nothing, logs a warning and
@@ -413,6 +416,7 @@ class DocumentStoreTaskWorker:
                                     idempotency_store=idem_store,
                                     execution_identity=execution_identity,
                                     existing_claim=row_claim,
+                                    lease_renewal_interval_seconds=self._lease_heartbeat_interval_seconds,
                                 ),
                             )
                         finally:
