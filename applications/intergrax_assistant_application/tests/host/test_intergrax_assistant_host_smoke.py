@@ -25,7 +25,7 @@ def test_intergrax_assistant_application_run_echo():
     client = TestClient(create_intergrax_assistant_application())
     response = client.post(
         f"{_PREFIX}/run",
-        json={"message": "hello", "capability": "platform.assist"},
+        json={"tenant_id": "assistant-tenant", "message": "hello", "capability": "platform.assist"},
     )
     assert response.status_code == 200
     body = response.json()

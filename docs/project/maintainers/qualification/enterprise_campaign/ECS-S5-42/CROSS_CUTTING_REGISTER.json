@@ -4850,10 +4850,11 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A4-015",
-      "missing": "A decision for rows 8 and 46 between option A (keep and document as an accepted non-strict path; consequence: an ambient environment variable can redirect strict persistence) and option B (require an explicit path in the STRICT profile and refuse otherwise; consequence: every STRICT host and scenario baseline must supply paths; a requirement change). N2 recommends B, delivered as its own item with the host list. Rows 19, 37, 38 are settled; rows 16, 20, 21 are kept and pinned by tests/unit/runtime/nexus/test_ecs_s5_27_n2_posture_rows.py; the pins of rows 20 and 21 do not rest on TRACE-X, whose r5 q04, r5 q05 and r6 q02 nodes are red on development (V2-10, a re-pin item, not repaired here).",
-      "owner": "Governance owner (rows 8 and 46: intergrax/runtime/events/store.py:57 and intergrax/runtime/task_memory/store.py:54)",
+      "missing": "Independent check of option B for rows 8 and 46, delivered by ECS-S5-42-A4B (branch ecs-s5-42-a4b, commits d98591b70 and c999bd14f). In the STRICT profile the host wiring now refuses without an explicit path: wire_application_observability raises RuntimeEventPersistenceNotConfiguredError without runtime_events_db_path (intergrax/applications/_shared/observability_wiring.py) and wire_task_memory_from_profile raises TaskMemoryPersistenceNotConfiguredError without db_path (intergrax/applications/_shared/task_memory_wiring.py); the ambient environment variables are not read. The task memory path of a STRICT host or scenario baseline is derived beside the explicit events path (strict_task_memory_db_path). Hosts that supply the path: governed_contractor, research, legal, dispute_sim (settings field runtime_events_db_path, env <PREFIX>RUNTIME_EVENTS_DB_PATH; governed_contractor also task_memory_db_path) and local_workspace (beside its sqlite stores); scenario baselines already pass the workspace events path. Tests: tests/unit/applications/test_ecs_s5_42_a4b_strict_persistence_paths.py and the updated probe tests/unit/runtime/nexus/test_dw1_a4_015_production_mode_posture_probe.py (row 46 constant now False; row 8 constant stays True because the default call shape of the resolver is kept). The resolver default is kept and pinned by tests/unit/runtime/nexus/test_ecs_s5_27_n2_posture_rows.py. The decision text of this row (options A and B open) is stale.",
+      "note": "Producer's reading and test runs only; not an independent verification.",
+      "owner": "A reader who is not the author of the delivering change (the independent check is a later item)",
       "refs": [],
-      "revision": "9d2eccada9e7379adeae63eebca9c98e3906e004",
+      "revision": "0f87e79c0332c7134a6492b402ba0cbe6b279fa4",
       "severity": "UNRATED",
       "source": {
         "line": 15,
@@ -4862,7 +4863,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "N2 (PR 1734, verified by N2-V PR 1746) settled twelve of the fourteen class-R rows; rows 8 (events/store.py:57) and 46 (task_memory/store.py:54) remain with the Governance owner (options A and B, reco",
-      "unblock": "The Governance owner decides A or B (B is a requirement change, reserved D-4; A is an accepted limitation, D-2); for B a delivered change with the host list and negative tests, for A a recorded justification; an independent check binds it."
+      "unblock": "The independent check of commits d98591b70 and c999bd14f and the test files is recorded. EC then re-labels this row DISPOSITIONED (delivered_fix) citing that record; until then nothing here says the fix is verified."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -4951,10 +4952,11 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A4-027",
-      "missing": "A decision for each of five sites that use tenant 'lab': applications/lab_application/serving/fastapi_router.py:23, applications/intergrax_assistant_application/serving/fastapi_router.py:17, applications/poc_template_application/serving/fastapi_router.py:17, applications/lab_application/host/tool_wiring.py:105, applications/lab_application/mcp/server.py:35. Per site: accepted limitation (D-2) or defect. The five sites are unchanged at the refresh base.",
-      "owner": "Operator (reserved decision via PROD-Q; the TENANT-X owner prepares the per-site input)",
+      "missing": "Independent check of the delivered fix of the five default-tenant sites. Operator decision OPD-08 (all five are defects) is delivered by ECS-S5-42-A4B (branch ecs-s5-42-a4b, commit 4073dc1bd): the three serving routers (lab, intergrax_assistant, poc_template) take tenant_id as a required, non-blank field (HTTP 422 without it), lab_application/mcp/server.py passes default_tenant_id=\"\" so resolve_mcp_run_agent_identity refuses a call without a tenant, and lab_application/host/tool_wiring.py raises HostedSandboxTenantRequiredError instead of the literal tenant when a sandbox host is configured and no tenant is supplied. Tests: tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py (negative tests were red on unfixed code and a mutation restoring the default lab fails them). Not independently checked: the text of this row (five sites unchanged) is stale. Reported, not fixed: the same literal in legal_application/mcp/server.py:35 (legal), research_application/mcp/server.py (research) and the shared 'mcp' defaults in intergrax/contracts/mcp_server_definition.py and intergrax/applications/_shared/mcp_*.py; the lab factory does not pass a tenant to wire_lab_tools, so a lab host with a sandbox_host integration refuses.",
+      "note": "Producer's reading and test runs only; not an independent verification.",
+      "owner": "A reader who is not the author of the delivering change (the independent check is a later item)",
       "refs": [],
-      "revision": "0878776defd7ff8bb9ac7a89efa03333b1e66db9",
+      "revision": "0f87e79c0332c7134a6492b402ba0cbe6b279fa4",
       "severity": "UNRATED",
       "source": {
         "line": 20,
@@ -4963,7 +4965,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "Five sites use tenant_id 'lab' (listed in the COR table).",
-      "unblock": "The Operator decides per site; a defect gets a delivered fix with a negative test, an accepted limitation a D-2 record."
+      "unblock": "The independent check of commit 4073dc1bd and the test file is recorded. EC then re-labels this row DISPOSITIONED (delivered_fix) citing that record; until then nothing here says the fix is verified."
     },
     {
       "decision": [],

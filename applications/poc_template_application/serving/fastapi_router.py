@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 
 class PocTemplateRunRequestV1(BaseModel):
-    tenant_id: str = "lab"
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
     user_id: str = "lab-user"
     session_id: str | None = None
     message: str = Field(min_length=1)

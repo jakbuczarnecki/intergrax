@@ -237,6 +237,7 @@ def create_lab_application(
         tool_wiring = wire_lab_tools(
             integration_profile=integrations.profile,
             harness=settings.harness,
+            tenant_id=settings.sandbox_tenant_id,
         )
         from intergrax.applications._shared.identity_wiring import (
             resolve_mcp_composition_harness_auth,

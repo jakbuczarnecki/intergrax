@@ -258,7 +258,7 @@ curl -s http://127.0.0.1:8096/health
 curl -s http://127.0.0.1:8096/v1/intergrax_assistant/agents
 curl -s -X POST http://127.0.0.1:8096/v1/intergrax_assistant/run \
   -H "Content-Type: application/json" \
-  -d '{"message":"hello","capability":"platform.assist"}'
+  -d '{"tenant_id":"my-tenant","message":"hello","capability":"platform.assist"}'
 ```
 
 Tests:

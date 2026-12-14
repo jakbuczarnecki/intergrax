@@ -25,7 +25,7 @@ def test_poc_template_application_run_echo():
     client = TestClient(create_poc_template_application())
     response = client.post(
         f"{_PREFIX}/run",
-        json={"message": "hello", "capability": "echo.basic"},
+        json={"tenant_id": "poc-tenant", "message": "hello", "capability": "echo.basic"},
     )
     assert response.status_code == 200
     body = response.json()

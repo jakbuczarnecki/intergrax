@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import tempfile
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -223,8 +224,11 @@ def _seed_active_projection_without_activation(
 
 def test_reference_lifecycle_research_e2e_without_seed_helper(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-lifecycle-launcher-key")
+    # STRICT requires an explicit events store path named by the deployment.
+    monkeypatch.setenv("RESEARCH_RUNTIME_EVENTS_DB_PATH", str(tmp_path / "events.db"))
     settings = ResearchBackendSettings.from_env()
     composition = _composition()
     projection_input, activation_request = build_research_reference_lifecycle_input(
@@ -281,6 +285,8 @@ def _strict_research_runtime(composition, settings: ResearchBackendSettings, res
         registry_projection=resolved,
         document_store=persistence.document_store,
         key_value_cache=persistence.key_value_cache,
+        # STRICT requires explicit persistence paths; the scratch directory stays outside the repository.
+        runtime_events_db_path=Path(tempfile.mkdtemp(prefix="lifecycle-launcher-")) / "events.db",
         tenant_id=settings.host_tenant_id,
         agent_contract_authority=projection_authority.roster_contract_authority_for(
             resolved=projection_authority.require_for_revision(
