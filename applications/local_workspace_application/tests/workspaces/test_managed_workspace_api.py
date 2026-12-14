@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
@@ -49,7 +48,6 @@ def api_client(
     monkeypatch: pytest.MonkeyPatch,
     otlp_loopback_endpoint: str,
 ):
-    store = InMemoryDocumentStore()
     data_home = workspace_root.parent / "lkw-data"
     sqlite_dir = workspace_root.parent / "sqlite"
     shadow_dir = workspace_root.parent / "shadow"
@@ -71,15 +69,13 @@ def api_client(
     monkeypatch.setenv("INTERGRAX_SQLITE_DATA_DIR", str(sqlite_dir))
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
-    monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda *args, **kwargs: store,
-    )
     settings = LocalWorkspaceBackendSettings.from_env()
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
     )
     allow_client_named_tenants(app)
+    # The store the strict host really composes (durable runtime store), not an injected double.
+    store = app.state.lkw_managed_workspace_repository.document_store
     with TestClient(app) as client:
         yield client, store, workspace_root
 

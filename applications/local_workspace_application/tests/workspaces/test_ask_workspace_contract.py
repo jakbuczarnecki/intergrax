@@ -23,13 +23,9 @@ from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from testing_support.uca6c_process_restart_durable_document_store import (
-    ProcessRestartQualificationDocumentStore,
-)
 
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from local_workspace_application.serving import workspace_routes
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_test_composition import (
     allow_client_named_tenants,
@@ -110,7 +106,6 @@ def _search_task_result(
 
 @pytest.fixture
 def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    store = ProcessRestartQualificationDocumentStore()
     workspace_root = tmp_path / "user_docs"
     workspace_root.mkdir()
     data_home = tmp_path / "lkw-data"
@@ -129,12 +124,6 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("INTERGRAX_SQLITE_DATA_DIR", str(sqlite_dir))
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
-    monkeypatch.setattr(
-        workspace_routes,
-        "resolve_managed_workspace_document_store",
-        lambda *args, **kwargs: store,
-    )
-
     llm = RecordingFakeLLM(
         fixed_text=json.dumps(
             {
@@ -150,6 +139,8 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     )
     allow_client_named_tenants(app)
     app.state.lkw_ask_service.llm_adapter = llm
+    # The store the strict host really composes (durable runtime store), not an injected double.
+    store = app.state.lkw_managed_workspace_repository.document_store
 
     with TestClient(app) as client:
         yield {

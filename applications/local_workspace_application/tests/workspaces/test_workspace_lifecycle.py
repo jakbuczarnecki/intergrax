@@ -18,11 +18,13 @@ from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
 
+from local_workspace_application.host import host_runtime_composition
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_test_composition import (
     LKW_TEST_HOST_TENANT_ID,
+    durable_runtime_document_store_resolver,
     lkw_strict_host,  # noqa: F401
     use_lkw_strict_composition,
 )
@@ -55,7 +57,8 @@ def workspace_root(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def api_client(workspace_root: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    # One durable store shared by every host a test opens (file-backed, as strict composition requires).
+    store = durable_runtime_document_store_resolver()()
     data_home = workspace_root.parent / "lkw-data"
     sqlite_dir = workspace_root.parent / "sqlite"
     shadow_dir = workspace_root.parent / "shadow"
@@ -72,8 +75,9 @@ def api_client(workspace_root: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
     monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda document_store=None: store,
+        host_runtime_composition,
+        "resolve_lkw_runtime_document_store",
+        lambda settings=None: store,
     )
     with _open_host(monkeypatch, LKW_TEST_HOST_TENANT_ID) as client:
         yield client, store, workspace_root
@@ -136,7 +140,7 @@ def test_host_refuses_foreign_tenant_header(api_client) -> None:
 
 
 def test_cross_tenant_isolation(api_client, other_tenant_host) -> None:
-    client_a, _, _ = api_client
+    client_a, store, _ = api_client
     tenant_a = LKW_TEST_HOST_TENANT_ID
     tenant_b, client_b = other_tenant_host
     created = client_a.post(
@@ -146,6 +150,9 @@ def test_cross_tenant_isolation(api_client, other_tenant_host) -> None:
     )
     assert created.status_code == 201, created.text
     workspace_id = created.json()["workspace_id"]
+    # Both hosts read the same store, so the empty view of host B is isolation, not separate storage.
+    shared = ManagedWorkspaceRepository(store)
+    assert [w.workspace_id for w in shared.list_workspaces(tenant_id=tenant_a)] == [workspace_id]
     listed_b = client_b.get(f"{_PREFIX}/workspaces", headers=_headers(tenant_b))
     assert listed_b.status_code == 200
     assert listed_b.json()["workspaces"] == []
