@@ -21,6 +21,7 @@ from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
     RubricReportStatus,
     RubricScores,
 )
+from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasSelectionSettings, _selection_record
 from pydantic import ValidationError
 from tests.unit.runtime.adaptive.agent_design_search.test_adas_w3_selection import (
     RUBRIC,
@@ -77,6 +78,35 @@ def test_confidence_is_mandatory_and_bounded() -> None:
             RubricScores(scores={"clarity": 0.5}, confidence=bad)
 
 
+def test_confidence_is_unknown_when_the_report_is_not_usable_or_a_label_abstained() -> None:
+    calls: list[str] = []
+
+    def positional(submission: BlindedSubmission) -> float:
+        calls.append(submission.label)
+        return 1.0 / len(calls)
+
+    sensitive = _select(
+        _arm("baseline", "plain"), _arm("candidate-1", "clear"), assessor=_Assessor(positional), rubric=RUBRIC
+    ).rubric_report
+    partial = _select(
+        _arm("baseline", "plain"),
+        _arm("candidate-1", "clear"),
+        assessor=_Assessor(lambda s: None if "clear" in s.items[0].output_text else 0.7),
+        rubric=RUBRIC,
+    ).rubric_report
+    self_assessed = _select(
+        _arm("baseline", "plain"),
+        _arm("candidate-1", "clear"),
+        assessor=_Assessor(_by_text, ref="model"),
+        rubric=RUBRIC,
+    ).rubric_report
+
+    assert sensitive is not None and sensitive.status is RubricReportStatus.ORDER_SENSITIVE
+    assert partial is not None and partial.status is RubricReportStatus.USABLE
+    assert self_assessed is not None and self_assessed.status is RubricReportStatus.NOT_INDEPENDENT
+    assert sensitive.confidence is None and partial.confidence is None and self_assessed.confidence is None
+
+
 def test_abstaining_assessor_leaves_confidence_unknown_not_zero() -> None:
     decision = _select(
         _arm("baseline", "plain"),
@@ -111,17 +141,24 @@ def test_mandatory_failure_is_rejected_whatever_the_rubric_score(marker: str) ->
     def score(submission: BlindedSubmission) -> float:
         return 1.0 if "excellent" in submission.items[0].output_text else 0.0
 
+    assessor = _Assessor(score)
     decision = _select(
         _arm("baseline", "plain"),
         _arm("candidate-1", f"excellent {marker}"),
+        _arm("candidate-2", "plain but fine"),
         policy=_policy(SelectionCriterion.QUALITY, advisory_may_decide=True),
-        assessor=_Assessor(score),
+        assessor=assessor,
         rubric=RUBRIC,
     )
 
-    assert decision.candidates[0].status is ArmStatus.MANDATORY_FAILURE
-    assert decision.kind is SelectionDecisionKind.RETAIN_BASELINE
-    assert decision.selected_arm_id is None
+    by_id = {item.arm_id: item for item in decision.candidates}
+    assert by_id["candidate-1"].status is ArmStatus.MANDATORY_FAILURE
+    assert by_id["candidate-2"].status is ArmStatus.ACCEPTABLE
+    # A rubric report exists (the other candidate was assessed), yet the failing arm never was.
+    assert decision.rubric_report is not None
+    assert by_id["candidate-1"].label not in {item.label for item in decision.rubric_report.scores}
+    assert all("leak" not in s.items[0].output_text and "wrong" not in s.items[0].output_text for s in assessor.seen)
+    assert decision.selected_arm_id != "candidate-1"
 
 
 def test_clean_candidate_with_the_same_rubric_score_is_selectable() -> None:
@@ -213,3 +250,34 @@ def test_lab_assessor_is_deterministic_low_confidence_and_model_free() -> None:
     assert first.status is RubricReportStatus.USABLE  # type: ignore[attr-defined]
     assert sorted(item.score for item in first.scores if item.score is not None) == [0.0, 1.0]  # type: ignore[attr-defined]
     assert first.confidence == LAB_ASSESSOR_CONFIDENCE  # type: ignore[attr-defined]
+    assert first.confidence_measured is False  # type: ignore[attr-defined]
+
+
+def test_measured_confidence_is_marked_measured() -> None:
+    assert _report(RUBRIC).confidence_measured is True
+
+
+def test_selection_record_carries_rubric_identity_and_confidence() -> None:
+    decision = _select(
+        _arm("baseline", "plain"),
+        _arm("candidate-1", "clear"),
+        assessor=_Assessor(_by_text),
+        rubric=RUBRIC,
+    )
+    settings = AdasSelectionSettings(
+        policy=_policy(), blinding_salt=b"lab-blinding-salt-0123456789", assessor=_Assessor(_by_text), rubric=RUBRIC
+    )
+
+    record = _selection_record(settings, decision)
+
+    assert record["rubric"] == {
+        "objective_id": "obj-1",
+        "rubric_id": "r",
+        "rubric_revision": "1",
+        "rubric_digest": RUBRIC.digest,
+        "status": "usable",
+        "confidence": pytest.approx(0.8),
+        "confidence_measured": True,
+    }
+    unassessed = _select(_arm("baseline"), _arm("candidate-1"))
+    assert _selection_record(settings, unassessed)["rubric"] is None

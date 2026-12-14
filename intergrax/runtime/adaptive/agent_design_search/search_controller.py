@@ -338,6 +338,19 @@ def _selection_record(settings: AdasSelectionSettings, decision: SelectionDecisi
         "decision_kind": decision.kind.value,
         "decision_digest": decision.decision_digest,
         "assessor_configured": settings.assessor is not None,
+        "rubric": (
+            None
+            if decision.rubric_report is None
+            else {
+                "objective_id": decision.rubric_report.objective_id,
+                "rubric_id": decision.rubric_report.rubric_id,
+                "rubric_revision": decision.rubric_report.rubric_revision,
+                "rubric_digest": decision.rubric_report.rubric_digest,
+                "status": decision.rubric_report.status.value,
+                "confidence": decision.rubric_report.confidence,
+                "confidence_measured": decision.rubric_report.confidence_measured,
+            }
+        ),
     }
 
 
@@ -950,13 +963,14 @@ class AgentDesignSearchController:
                 outcome = _combined_outcome(outcome, decision)
         except Exception as exc:
             unevaluated_trial_note(evaluation)
+            # Assessor calls made before the failure were consumed: they are accounted too.
+            self._account_assessment_calls(objective, search_run_id)
+            if self._policy.model_calls_charged:
+                accounting = self._policy.evidence()
             return failed_after_candidate("evaluation failed", exc)
-        call_error = self._account_model_calls(
-            objective,
-            search_run_id,
-            ConsumptionKind.ASSESSMENT_CALL,
-            None if self._selection is None else self._selection.assessor,
-        )
+        call_error = self._account_assessment_calls(objective, search_run_id)
+        if self._policy.model_calls_charged:
+            accounting = self._policy.evidence()
         verification_error = call_error or self._verify_owner_aggregate(objective)
         if verification_error is not None:
             return self._accounting_failed_run(
@@ -1335,6 +1349,14 @@ class AgentDesignSearchController:
         except Exception as exc:
             _LOGGER.warning("ADAS economic report not delivered: %s", type(exc).__name__)
 
+    def _account_assessment_calls(self, objective: AgentDesignObjective, search_run_id: str) -> str | None:
+        return self._account_model_calls(
+            objective,
+            search_run_id,
+            ConsumptionKind.ASSESSMENT_CALL,
+            None if self._selection is None else self._selection.assessor,
+        )
+
     def _account_model_calls(
         self,
         objective: AgentDesignObjective,
@@ -1363,6 +1385,8 @@ class AgentDesignSearchController:
                 else _recorder_of(self._accounting.accounting)
             )
             if record is None:
+                # The injected accounting cannot record model calls: charge the per-run budget.
+                self._policy.charge_model_call(tokens=sum(item.tokens for item in usages), monetary=None)
                 return None
             record(
                 AdasExperimentScope.from_envelope(objective.envelope),

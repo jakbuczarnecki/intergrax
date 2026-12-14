@@ -60,6 +60,8 @@ class RubricScores(BaseModel):
     scores: dict[str, float]
     # How far the assessor stands behind the scores, in [0, 1]; there is no default.
     confidence: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
+    # False: the confidence is a declared constant, not a measurement of this answer.
+    confidence_measured: bool = True
 
 
 @runtime_checkable
@@ -84,6 +86,7 @@ class RubricLabelScore(BaseModel):
     label: str
     score: float | None
     confidence: float | None = None
+    confidence_measured: bool = True
     abstention_reason: str | None = None
 
 
@@ -105,9 +108,16 @@ class RubricReport(BaseModel):
 
     @property
     def confidence(self) -> float | None:
-        """The weakest confidence over the scored labels; unknown when nothing was scored."""
+        """The weakest confidence; unknown unless the report is usable and every label was scored."""
+        if self.status is not RubricReportStatus.USABLE or not self.scores:
+            return None
         known = [item.confidence for item in self.scores if item.score is not None and item.confidence is not None]
-        return min(known) if known else None
+        return min(known) if len(known) == len(self.scores) else None
+
+    @property
+    def confidence_measured(self) -> bool:
+        """True only when a confidence is reported and every scored label's confidence was measured."""
+        return self.confidence is not None and all(item.confidence_measured for item in self.scores)
 
     def score(self, label: str) -> float | None:
         if self.status is not RubricReportStatus.USABLE:
@@ -132,7 +142,12 @@ def _score_one(port: RubricAssessorPort, rubric: Rubric, submission: BlindedSubm
         return abstain("invalid_scores")
     weight = sum(item.weight for item in rubric.criteria)
     score = sum(item.weight * answer.scores[item.criterion_id] for item in rubric.criteria) / weight
-    return RubricLabelScore(label=submission.label, score=score, confidence=answer.confidence)
+    return RubricLabelScore(
+        label=submission.label,
+        score=score,
+        confidence=answer.confidence,
+        confidence_measured=answer.confidence_measured,
+    )
 
 
 def assess_with_rubric(
@@ -191,4 +206,4 @@ class LabRubricAssessor:
         for criterion in rubric.criteria:
             wanted = set(_WORD.findall(criterion.description.lower()))
             scores[criterion.criterion_id] = len(wanted & words) / len(wanted) if wanted else 0.0
-        return RubricScores(scores=scores, confidence=LAB_ASSESSOR_CONFIDENCE)
+        return RubricScores(scores=scores, confidence=LAB_ASSESSOR_CONFIDENCE, confidence_measured=False)
