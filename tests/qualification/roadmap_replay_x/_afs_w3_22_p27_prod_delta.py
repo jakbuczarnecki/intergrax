@@ -43,6 +43,16 @@ _H_267BFA0B2: Final[str] = "267bfa0b2cc2edf7c106dff9070909b262939554"  # AFS-W3-
 _H_0D9ED5B7A: Final[str] = "0d9ed5b7a3153727cf9f885d9a5ec99624a60e09"  # AFS-W3-23-P12: external work
 _H_A6582417C: Final[str] = "a6582417c02e767c622a1713a3c78e274e8c4b9b"  # AFS-W3-22-P70: call bound wi
 _H_3E1C1DB4C: Final[str] = "3e1c1db4c8b49a26ffae3d58aaef70979fcc22cf"  # AFS-W2-03-P41: manifest prof
+_H_96DF34FC2: Final[str] = "96df34fc272921802c4c938d45b8c46daa6133e3"  # AFS-W3-23-P14: share one tas
+_H_1F7073D0A: Final[str] = "1f7073d0a46bd485055686701b3b973141441957"  # AFS-W3-23-P16: a due schedul
+_H_A73DC70AA: Final[str] = "a73dc70aa05013a899eaf588137fea2a936a87fa"  # AFS-W3-23-P17: resolve host
+_H_47DD076D8: Final[str] = "47dd076d847d353cfccb88a74017ebf4f9c3fe9f"  # AFS-W3-23-P18: attestation_d
+_H_BF702C032: Final[str] = "bf702c0328451796db9aee28f636e6db052f63b8"  # AFS-W3-23-P21: repair stale
+_H_EE2624951: Final[str] = "ee26249512f83438dfa5ae8ed9fc115a33592881"  # AFS-W3-23-P22: root causes o
+_H_2DCE0D34D: Final[str] = "2dce0d34d27c95c990cc35e42660e217e9ce3edc"  # AFS-W3-23-P23: queue index r
+_H_C0C9D7514: Final[str] = "c0c9d75143d93384a1e0c70fa32ef739e0b43a39"  # ECS-S5-39-OPP: LKW indexing
+_H_B67B8E9C5: Final[str] = "b67b8e9c59cca120089052f3cff9aa2ff42cd6cf"  # ECS-S5-42-T2-I: stale LKW pr
+_H_DDE28E714: Final[str] = "dde28e714841049822971dc53705985791576556"  # ECS-S5-42-T2-H2: flagship hy
 
 AFS_W3_22_P27_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
@@ -76,6 +86,16 @@ AFS_W3_22_P27_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_0D9ED5B7A,
         _H_A6582417C,
         _H_3E1C1DB4C,
+        _H_96DF34FC2,
+        _H_1F7073D0A,
+        _H_A73DC70AA,
+        _H_47DD076D8,
+        _H_BF702C032,
+        _H_EE2624951,
+        _H_2DCE0D34D,
+        _H_C0C9D7514,
+        _H_B67B8E9C5,
+        _H_DDE28E714,
     }
 )
 
@@ -1357,5 +1377,366 @@ AFS_W3_22_P27_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "applications/lab_application/host/factory.py",
         "ECS-S5-42-A4B #2029: the hosted tool wiring receives settings.sandbox_tenant_id",
         "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "applications/governed_contractor_application/host/factory.py",
+        "AFS-W3-23-P14 #2040: the host opens the task checkpoint store once and passes the same store to the host "
+        "runtime, the scheduler and task control",
+        "tests/unit/applications/test_afs_w3_23_p14_host_checkpoint_store.py; "
+        "applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "applications/intergrax_assistant_application/host/factory.py",
+        "AFS-W3-23-P14 #2040: the host opens the task checkpoint store once and passes the same store to the host "
+        "runtime, the scheduler and task control",
+        "tests/unit/applications/test_afs_w3_23_p14_host_checkpoint_store.py; "
+        "applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "applications/legal_application/host/factory.py",
+        "AFS-W3-23-P14 #2040: the host opens the task checkpoint store once and passes the same store to the host "
+        "runtime, the scheduler and task control",
+        "tests/unit/applications/test_afs_w3_23_p14_host_checkpoint_store.py; "
+        "applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "applications/poc_template_application/host/factory.py",
+        "AFS-W3-23-P14 #2040: the host opens the task checkpoint store once and passes the same store to the host "
+        "runtime, the scheduler and task control",
+        "tests/unit/applications/test_afs_w3_23_p14_host_checkpoint_store.py; "
+        "applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "applications/research_application/host/factory.py",
+        "AFS-W3-23-P14 #2040: the host opens the task checkpoint store once and passes the same store to the host "
+        "runtime, the scheduler and task control",
+        "tests/unit/applications/test_afs_w3_23_p14_host_checkpoint_store.py; "
+        "applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "applications/attestation_demo/host/factory.py",
+        "AFS-W3-23-P14 #2040: the host opens the task checkpoint store once and shares it; the environment declares "
+        "the document store execution terminal persistence provider",
+        "tests/unit/applications/test_afs_w3_23_p14_host_checkpoint_store.py; "
+        "applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "intergrax/scaffold/new_application.py",
+        "AFS-W3-23-P14 #2040: the generated host opens one checkpoint store and passes it to the runtime composition",
+        "tests/unit/applications/test_afs_w3_23_p14_host_checkpoint_store.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "intergrax/scaffold/new_application_product.py",
+        "AFS-W3-23-P14 #2040: the generated product host opens one checkpoint store and passes it to the runtime "
+        "composition",
+        "tests/unit/applications/test_afs_w3_23_p14_host_checkpoint_store.py",
+    ),
+    (
+        _H_96DF34FC2,
+        "applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py",
+        "AFS-W3-23-P14 #2040: new host test of the shared checkpoint store; test file",
+        "applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py",
+    ),
+    (
+        _H_1F7073D0A,
+        "intergrax/runtime/long_running/scheduler.py",
+        "AFS-W3-23-P16 #2042: a due schedule of a task that waits for a human decision is skipped (claim skipped, "
+        "warning logged, no resume), so a timer never approves a pending human gate",
+        "tests/unit/runtime/long_running/test_p16_delayed_resume_human_gate.py; "
+        "tests/integration/runtime/long_running/test_long_running_scheduler_j4.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "intergrax/applications/_shared/notification_wiring.py",
+        "AFS-W3-23-P17 #2045: the integration catalog is bootstrapped before the notification adapter is resolved "
+        "from the profile",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_queue_worker_wiring.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/host/factory.py",
+        "AFS-W3-23-P17 #2045: a STRICT host requires an explicit tenant (DisputeSimHostConfigurationError) and a "
+        "durable continuation store; the operator notification channel and tool admission are declared on the "
+        "environment; the tenant is passed to the composition",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_queue_worker_wiring.py; "
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/host/settings.py",
+        "AFS-W3-23-P17 #2045: adds host_tenant_id read from DISPUTE_SIM_HOST_TENANT_ID (no default tenant)",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/host/wiring.py",
+        "AFS-W3-23-P17 #2045: adds apply_operator_notification_channel, declare_dispute_sim_tool_admission and "
+        "DisputeSimHostConfigurationError",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_queue_worker_wiring.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/host/environment_profile.py",
+        "AFS-W3-23-P17 #2045: the STRICT environment profile no longer relies on an implicit notification and tenant "
+        "default",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_queue_worker_wiring.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/host/host_runtime_composition.py",
+        "AFS-W3-23-P17 #2045: adds resolve_dispute_sim_memory_admission_evidence (platform durable SQLite memory "
+        "qualification, run on a worker thread) and passes the evidence to the composition",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/host/main.py",
+        "AFS-W3-23-P17 #2045: the process entry composes the STRICT host with the explicit tenant and continuation "
+        "store",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/.env.example",
+        "AFS-W3-23-P17 #2045: documents the STRICT host inputs (tenant, OTLP endpoint, runtime events path, sandbox "
+        "root, notification channel); configuration example only",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/docs/BUILD_AND_DEPLOY.md",
+        "AFS-W3-23-P17 #2045: documents the STRICT host deployment inputs; documentation only",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/tests/dispute_sim_ac3_projection.py",
+        "AFS-W3-23-P17 #2045: the projection fixture passes the STRICT inputs; test support",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/tests/host/conftest.py",
+        "AFS-W3-23-P17 #2045: new host test fixtures (STRICT inputs, catalog isolation); test support",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+        "AFS-W3-23-P17 #2045: the smoke test builds the host with the STRICT inputs; test file",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py",
+    ),
+    (
+        _H_A73DC70AA,
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_queue_worker_wiring.py",
+        "AFS-W3-23-P17 #2045: the queue worker wiring test builds the host with the STRICT inputs and notification "
+        "binding; test file",
+        "applications/dispute_sim_application/tests/host/test_dispute_sim_queue_worker_wiring.py",
+    ),
+    (
+        _H_47DD076D8,
+        "intergrax/runtime/execution/host_task.py",
+        "AFS-W3-23-P18 #2048: a finished direct run without post-run governance records its run trace through the run "
+        "trace recorder (best effort: a failure is logged by error type, the task result never depends on it)",
+        "tests/unit/runtime/execution/test_host_task_direct_run_trace.py",
+    ),
+    (
+        _H_47DD076D8,
+        "applications/attestation_demo/manifest.py",
+        "AFS-W3-23-P18 #2048: the manifest carries a policy rules profile (policy/rules/demo.yaml) in ENFORCE mode so "
+        "records.put has an applicable rule",
+        "tests/unit/runtime/execution/test_host_task_direct_run_trace.py",
+    ),
+    (
+        _H_47DD076D8,
+        "applications/attestation_demo/policy/rules/demo.yaml",
+        "AFS-W3-23-P18 #2048: new declared rules: records.put allowed for the demo; data file",
+        "tests/unit/runtime/execution/test_host_task_direct_run_trace.py",
+    ),
+    (
+        _H_47DD076D8,
+        "applications/research_application/tests/research_strict_host_support.py",
+        "AFS-W3-23-P18 #2048: the strict research test host carries the declared rule and authorization port; test "
+        "support",
+        "tests/unit/runtime/execution/test_host_task_direct_run_trace.py",
+    ),
+    (
+        _H_BF702C032,
+        "intergrax/runtime/nexus/orchestration/planning_coordination_advisory.py",
+        "AFS-W3-23-P21 #2049: the advisory takes the run id and stamps the runtime event identity with it instead of "
+        "the task id",
+        "tests/integration/runtime/test_planning_decision_record_gate.py",
+    ),
+    (
+        _H_BF702C032,
+        "intergrax/runtime/nexus/orchestration/planning_runner.py",
+        "AFS-W3-23-P21 #2049: the planning runner reads the execution identity once and passes the run id to the "
+        "advisory and the events",
+        "tests/integration/runtime/test_planning_decision_record_gate.py",
+    ),
+    (
+        _H_BF702C032,
+        "applications/legal_application/tests/host/test_legal_queue_worker_wiring.py",
+        "AFS-W3-23-P21 #2049: stale test repaired; test file",
+        "applications/legal_application/tests/host/test_legal_required_settings.py",
+    ),
+    (
+        _H_BF702C032,
+        "applications/legal_application/tests/host/test_legal_required_settings.py",
+        "AFS-W3-23-P21 #2049: stale test repaired; test file",
+        "applications/legal_application/tests/host/test_legal_required_settings.py",
+    ),
+    (
+        _H_EE2624951,
+        "intergrax/runtime/long_running/checkpoint_builder.py",
+        "AFS-W3-23-P22 #2051: a checkpoint of a failed execution node is built as failed even when the execution "
+        "status is not FAILED",
+        "tests/integration/runtime/test_graph_failure_recovery.py; "
+        "tests/unit/runtime/long_running/test_p0c3_recovery_state_authority.py",
+    ),
+    (
+        _H_EE2624951,
+        "intergrax/runtime/nexus/orchestration/graph_runner.py",
+        "AFS-W3-23-P22 #2051: the graph runner no longer writes a long running checkpoint when a graph fails (the "
+        "failed node checkpoint comes from the checkpoint builder)",
+        "tests/integration/runtime/test_graph_failure_recovery.py",
+    ),
+    (
+        _H_2DCE0D34D,
+        "intergrax/queueing/providers/document_store/document_store_task_queue.py",
+        "AFS-W3-23-P23 #2050: index rows carry the write time and a unique token; an index row whose task row is "
+        "missing is dropped only after a grace period (a fresh one belongs to an enqueue in flight), an unstamped row "
+        "is stamped first, and a stale row is deleted only if it still equals the row that was read",
+        "tests/unit/queueing/test_afs_w3_23_p23_index_races.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "intergrax/runtime/nexus/tools/invoker.py",
+        "ECS-S5-39-OPP #2018: a side effecting tool without an authorization port and without an applicable declared "
+        "rule is refused (MeaningfulSideEffectAuthorizationRequiredError, reason no_applicable_rule)",
+        "tests/unit/runtime/nexus/tools/test_ecs_s5_39_opp_no_rule_no_port.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "intergrax/runtime/policy/declarative_enforcer.py",
+        "ECS-S5-39-OPP #2018: adds has_applicable_rule(tool_id) for exact and wildcard rules; formatting changes only "
+        "elsewhere",
+        "tests/unit/runtime/nexus/tools/test_ecs_s5_39_opp_no_rule_no_port.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "intergrax/runtime/policy/side_effect_authorization_errors.py",
+        "ECS-S5-39-OPP #2018: adds the failure reason NO_APPLICABLE_RULE",
+        "tests/unit/runtime/nexus/tools/test_ecs_s5_39_opp_no_rule_no_port.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/host/indexing_governance.py",
+        "ECS-S5-39-OPP #2018: new module: the strict LKW host provisions membership, authority grant, workspace rule "
+        "and the operation profile of rag.ingest_document only, with a runtime policy bundle that allows exactly that "
+        "operation; an existing row is accepted only with the expected content",
+        "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/host/host_runtime_composition.py",
+        "ECS-S5-39-OPP #2018: the strict API host opens the collaborative work bundle itself "
+        "(own_indexing_governance), provisions the indexing profile per workspace and closes the bundle with the "
+        "composition",
+        "applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/host/factory.py",
+        "ECS-S5-39-OPP #2018: on start the host provisions the indexing governance of every known workspace (a "
+        "conflict is logged and left unchanged) and on workspace creation",
+        "applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/serving/workspace_routes.py",
+        "ECS-S5-39-OPP #2018: workspace creation calls the provisioning callback of the host",
+        "applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/workspaces/service.py",
+        "ECS-S5-39-OPP #2018: the workspace service calls on_workspace_created after a workspace is created",
+        "applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/model_runtime_proof/runtime.py",
+        "ECS-S5-39-OPP #2018: the model runtime proof composes the host with the indexing authorization",
+        "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/tests/_vendor_knowledge_e2e_plugin.py",
+        "ECS-S5-39-OPP #2018: adapted to the strict host with the indexing authorization; test support",
+        "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/tests/lkw_collaborative_governance_seed.py",
+        "ECS-S5-39-OPP #2018: adapted to the strict host with the indexing authorization; test support",
+        "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+        "ECS-S5-39-OPP #2018: adapted to the strict host with the indexing authorization; test file",
+        "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
+        "ECS-S5-39-OPP #2018: adapted to the strict host with the indexing authorization; test file",
+        "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/tests/workspaces/test_web_url_end_to_end.py",
+        "ECS-S5-39-OPP #2018: adapted to the strict host with the indexing authorization; test file",
+        "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py",
+        "ECS-S5-39-OPP #2018: new test of the host indexing governance wiring; test file",
+        "applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py",
+    ),
+    (
+        _H_C0C9D7514,
+        "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py",
+        "ECS-S5-39-OPP #2018: new test of the indexing operation profile; test file",
+        "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py",
+    ),
+    (
+        _H_B67B8E9C5,
+        "applications/local_workspace_application/tests/host/test_local_workspace_environment_profile.py",
+        "ECS-S5-42-T2-I #2046: stale profile test updated, catalog isolated; test file",
+        "applications/local_workspace_application/tests/host/test_local_workspace_environment_profile.py",
+    ),
+    (
+        _H_B67B8E9C5,
+        "applications/local_workspace_application/tests/host/test_source_scope_binding_authority.py",
+        "ECS-S5-42-T2-I #2046: stale profile test updated, catalog isolated; test file",
+        "applications/local_workspace_application/tests/host/test_source_scope_binding_authority.py",
+    ),
+    (
+        _H_DDE28E714,
+        "applications/local_workspace_application/docs/proof/GOVERNED_HYBRID_KNOWLEDGE_PROOF.md",
+        "ECS-S5-42-T2-H2 #2047: dated proof record of the flagship hybrid knowledge proof on the strict profile; "
+        "documentation only",
+        "tests/unit/proof_infrastructure/test_governed_hybrid_strict_composition.py",
     ),
 )
