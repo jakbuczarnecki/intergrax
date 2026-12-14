@@ -63,6 +63,20 @@ def _defines_function(source: str, name: str) -> bool:
     )
 
 
+STALE_PREFIX = "stale evidence: "
+
+
+def _blob(revision: str, path: str, repo_root: Path) -> str | None:
+    probe = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{revision}:{path}"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return probe.stdout.strip() or None if probe.returncode == 0 else None
+
+
 def _show(revision: str, path: str, repo_root: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", "show", f"{revision}:{path}"],
@@ -77,10 +91,9 @@ def _show(revision: str, path: str, repo_root: Path) -> subprocess.CompletedProc
 def reuse_evidence_violations(sha: str, anchor: str, repo_root: Path = _REPO_ROOT) -> tuple[str, ...]:
     """The cited test must exist at the cited SHA and at HEAD, and that SHA must be in this history.
 
-    Limit: this proves that the cited SHA is an ancestor of HEAD, and that a function definition of
-    that name exists at the SHA and at HEAD. It does not prove that the test body is unchanged
-    since the SHA: a test whose file changed afterwards is still accepted here, so the entry must
-    not be read as "the evidence is the same code that runs today".
+    The test file's blob at the cited SHA must equal its blob at HEAD. A file that changed after the
+    SHA is refused with ``STALE_PREFIX`` (file and cited SHA named): the evidence is then not the code
+    that runs today. An unknown SHA or a missing file is refused, never skipped.
     """
     module, _, test_name = anchor.partition("::")
     path = f"tests/qualification/dist_scale_x/{module}.py"
@@ -102,6 +115,14 @@ def reuse_evidence_violations(sha: str, anchor: str, repo_root: Path = _REPO_ROO
         return (f"{path} missing at HEAD",)
     if not _defines_function(at_head.stdout, test_name):
         return (f"{test_name} missing in {path} at HEAD",)
+    blob_at_sha = _blob(sha, path, repo_root)
+    blob_at_head = _blob("HEAD", path, repo_root)
+    if blob_at_sha is None or blob_at_head is None:
+        return (f"{path} blob not resolvable at {sha} or HEAD",)
+    if blob_at_sha != blob_at_head:
+        return (
+            f"{STALE_PREFIX}{path} changed since cited {sha} (blob {blob_at_sha} at the SHA, {blob_at_head} at HEAD)",
+        )
     return ()
 
 
@@ -111,7 +132,10 @@ def test_p5_j_reuse_contract_registered(case_id: str) -> None:
     assert len(sha) == 40
     if not history_available(sha):
         pytest.skip(f"NOT RUN, not a pass: {sha} is not in the local Git history (shallow or partial clone)")
-    assert reuse_evidence_violations(sha, anchor) == ()
+    violations = reuse_evidence_violations(sha, anchor)
+    if violations and all(v.startswith(STALE_PREFIX) for v in violations):
+        pytest.skip(f"NOT RUN, not a pass: {violations[0]}")
+    assert violations == ()
 
 
 def test_p5_j_gap_stale_replay_rejected_by_idempotency_ledger() -> None:

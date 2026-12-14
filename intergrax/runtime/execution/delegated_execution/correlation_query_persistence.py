@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 
 from intergrax.contracts.delegated_execution_query import (
@@ -16,6 +17,7 @@ from intergrax.contracts.delegated_invocation_correlation import (
     DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE,
     DelegatedInvocationCorrelationCompositionError,
     DelegatedInvocationCorrelationDurabilityMode,
+    DelegatedInvocationCorrelationIntegrityError,
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
     correlation_record_tenant_id,
@@ -114,6 +116,19 @@ def _finalize_query_page(
     )
 
 
+def _legacy_payload_tenant_hint(document: DocumentRecord) -> str | None:
+    """Best-effort tenant of an undecodable legacy payload (no ``query_tenant_id``); ``None`` if unknowable."""
+    raw = document.data.get("correlation")
+    if not isinstance(raw, str):
+        return None
+    try:
+        payload = json.loads(raw)
+        tenant = payload["binding"]["provider_invocation"]["tenant_id"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return tenant if isinstance(tenant, str) and tenant else None
+
+
 def _collect_from_documents(
     documents: tuple[DocumentRecord, ...],
     *,
@@ -125,10 +140,17 @@ def _collect_from_documents(
         indexed_tenant = document.data.get(_QUERY_TENANT_ID)
         if isinstance(indexed_tenant, str) and indexed_tenant and indexed_tenant != query.tenant_id:
             # Another tenant's row: never decode its payload, so its corruption
-            # cannot break this tenant's page. Rows of the same tenant and rows
-            # without the index field (legacy) are still decoded and fail closed.
+            # cannot break this tenant's page. Rows of the same tenant are decoded and fail closed.
             continue
-        record = _document_to_correlation(document)
+        try:
+            record = _document_to_correlation(document)
+        except DelegatedInvocationCorrelationIntegrityError:
+            # Legacy row (no index field) that does not decode: it is skipped only when its raw payload
+            # names another tenant. Same tenant or unknowable tenant: fail closed.
+            hint = _legacy_payload_tenant_hint(document) if not isinstance(indexed_tenant, str) else None
+            if hint is not None and hint != query.tenant_id:
+                continue
+            raise
         if not record_matches_query_filters(record, query):
             continue
         if keyset_after is not None and not record_after_cursor(

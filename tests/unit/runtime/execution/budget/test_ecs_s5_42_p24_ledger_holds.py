@@ -261,6 +261,18 @@ _DIMENSIONS = ("tool_calls", "llm_calls", "total_tokens")
 _LIMITS = {"tool_calls": 20, "llm_calls": 20, "total_tokens": 200}
 
 
+def _max_of(budget: RunBudget, dim: str) -> int | None:
+    """Typed read of the ``max_<dim>`` field of a budget."""
+    match dim:
+        case "tool_calls":
+            return budget.max_tool_calls
+        case "llm_calls":
+            return budget.max_llm_calls
+        case "total_tokens":
+            return budget.max_total_tokens
+    raise AssertionError(dim)
+
+
 def _random_run(seed: int, steps: int) -> None:
     rng = random.Random(seed)
     ledger = create_execution_budget_ledger(RunBudget(**{f"max_{k}": v for k, v in _LIMITS.items()}))
@@ -272,7 +284,7 @@ def _random_run(seed: int, steps: int) -> None:
         available = ledger.snapshot_root_available()
         for dim in _DIMENSIONS:
             assert accepted[dim] <= _LIMITS[dim], (seed, dim)
-            assert getattr(available, f"max_{dim}") >= 0, (seed, dim)
+            assert _max_of(available, dim) >= 0, (seed, dim)
 
     def leaves() -> list[ExecutionId]:
         parents = {parent_of[e] for e in active}
@@ -326,7 +338,7 @@ def _random_run(seed: int, steps: int) -> None:
         assert record.child_reserved == BudgetUsageTotals(), seed
     available = ledger.snapshot_root_available()
     for dim in _DIMENSIONS:
-        assert getattr(available, f"max_{dim}") == _LIMITS[dim] - accepted[dim], (seed, dim)
+        assert _max_of(available, dim) == _LIMITS[dim] - accepted[dim], (seed, dim)
 
 
 @pytest.mark.parametrize("seed", [20240601, 7, 31337])

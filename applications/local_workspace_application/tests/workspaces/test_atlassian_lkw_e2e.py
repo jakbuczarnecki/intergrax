@@ -3,14 +3,6 @@
 """Restarted Jira and Confluence application Search/Ask proof."""
 
 from __future__ import annotations
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
 
 import json
 from dataclasses import replace
@@ -20,32 +12,6 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from local_workspace_application.host.environment_profile import (
-    build_local_workspace_environment_profile,
-)
-from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
-from local_workspace_application.host.lkw_task_enricher import (
-    build_lkw_combined_task_enricher,
-)
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from tests.fixtures.harness_host_task_execution import (
-    build_harness_environment_host_task_execution,
-)
-from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
-from local_workspace_application.serving.workspace_routes import (
-    mount_managed_workspace_routes,
-)
-from local_workspace_application.workspaces.connected_source_models import (
-    RemoteResourceTypeV1,
-)
-from local_workspace_application.workspaces.knowledge_configuration_models import (
-    WorkspaceConnectionAttachment,
-    WorkspaceConnectionAttachmentStatusV1,
-)
-from local_workspace_application.workspaces.models import Workspace, WorkspaceStatus
-from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.issue_tracker.jira.integration import (
     JIRA_ISSUE_TRACKER_PROVIDER_ID,
@@ -65,6 +31,28 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnectionAdministrativeStatus,
     TenantConnectionService,
 )
+
+from local_workspace_application.host.environment_profile import (
+    build_local_workspace_environment_profile,
+)
+from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
+from local_workspace_application.host.lkw_task_enricher import (
+    build_lkw_combined_task_enricher,
+)
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
+from local_workspace_application.serving.workspace_routes import (
+    mount_managed_workspace_routes,
+)
+from local_workspace_application.workspaces.connected_source_models import (
+    RemoteResourceTypeV1,
+)
+from local_workspace_application.workspaces.knowledge_configuration_models import (
+    WorkspaceConnectionAttachment,
+    WorkspaceConnectionAttachmentStatusV1,
+)
+from local_workspace_application.workspaces.models import Workspace, WorkspaceStatus
+from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 
 pytestmark = pytest.mark.unit
 
@@ -188,9 +176,7 @@ class _SecretsStore:
         if path == _JIRA_CREDENTIAL_REF:
             return json.dumps({"email": "jira@example.com", "api_token": "jira-token"})
         if path == _CONFLUENCE_CREDENTIAL_REF:
-            return json.dumps(
-                {"email": "confluence@example.com", "api_token": "confluence-token"}
-            )
+            return json.dumps({"email": "confluence@example.com", "api_token": "confluence-token"})
         raise KeyError(path)
 
     def put_secret(self, path: str, value: str) -> None:
@@ -322,9 +308,8 @@ def _restart_application(
         compensation_queue_store=harness_runtime.compensation_queue_store,
         idempotency_store=harness_runtime.reliability.idempotency_store,
     )
-    nexus_loop = harness_runtime._internal_composition._orchestration_backend  # noqa: SLF001
     task_executor = LocalWorkspaceTaskExecutor(
-        build_harness_environment_host_task_execution(nexus_loop, environment),
+        harness_runtime.execution,
         task_enricher=task_enricher,
         readiness=lifecycle,
     )
@@ -349,8 +334,7 @@ def _discover(
     resource_type: RemoteResourceTypeV1,
 ) -> dict[str, object]:
     response = client.get(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/connections/"
-        f"{connection_ref}/remote-resources",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/connections/{connection_ref}/remote-resources",
         headers={"X-Tenant-Id": _TENANT},
         params={"resource_type": resource_type.value, "limit": 10},
     )
@@ -375,11 +359,7 @@ def _create(
             "Idempotency-Key": idempotency_key,
         },
         json={
-            "connection_ref": (
-                _JIRA_CONNECTION
-                if idempotency_key.startswith("jira")
-                else _CONFLUENCE_CONNECTION
-            ),
+            "connection_ref": (_JIRA_CONNECTION if idempotency_key.startswith("jira") else _CONFLUENCE_CONNECTION),
             "opaque_candidate_ref": candidate,
             "root_oldest": "2026-01-01T00:00:00+00:00",
             "root_latest": "2026-02-01T00:00:00+00:00",
@@ -409,8 +389,7 @@ def _sync_and_drain(
             break
     final = repo.get_operation(tenant_id=_TENANT, operation_id=operation_id)
     assert final is not None and final.status.value == "completed", (
-        f"status={final.status.value if final is not None else None} "
-        f"error={final.error if final is not None else None}"
+        f"status={final.status.value if final is not None else None} error={final.error if final is not None else None}"
     )
 
 
@@ -430,10 +409,7 @@ def _assert_search_and_ask(
     )
     assert search.status_code == 200, search.text
     results = search.json()["results"]
-    assert any(
-        hit["source_id"] == source["source_id"] and marker in hit["snippet"]
-        for hit in results
-    )
+    assert any(hit["source_id"] == source["source_id"] and marker in hit["snippet"] for hit in results)
     llm._fixed_text = json.dumps(
         {
             "status": "completed",

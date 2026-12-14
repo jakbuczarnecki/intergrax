@@ -11,9 +11,6 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.conversation_channel.slack.integration import (
     SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
@@ -29,6 +26,9 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnection,
     TenantConnectionAdministrativeStatus,
     TenantConnectionService,
+)
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
 )
 
 from local_workspace_application.host.environment_profile import (
@@ -49,6 +49,10 @@ from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
 )
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_lkw_ingest_governance_seed,
+    use_offline_lexical_embedding,
+)
 from local_workspace_application.tests.lkw_test_composition import use_lkw_strict_composition
 from local_workspace_application.workspaces.document_indexing import (
     WorkspaceDocumentIndexingService,
@@ -79,9 +83,9 @@ from .workspaces.rag_e2e_support import (
 
 
 @pytest.fixture
-def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopback_endpoint: str):
     """Build an isolated application/RAG environment for each provider E2E."""
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     data_home = tmp_path / "lkw-data"
     sqlite_dir = tmp_path / "sqlite"
     shadow_dir = tmp_path / "shadow"
@@ -90,6 +94,13 @@ def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         path.mkdir(parents=True, exist_ok=True)
 
     use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", _TENANT)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
+    # The fixture provisions ingest governance itself, for its one tenant and workspace; no shipped LKW
+    # deployment does.
+    use_lkw_ingest_governance_seed(monkeypatch, tenant_id=_TENANT, workspace_ids=(_WORKSPACE,))
+    use_offline_lexical_embedding(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
     monkeypatch.setenv("INTERGRAX_RAG_CHUNKING_STRATEGY", "recursive")

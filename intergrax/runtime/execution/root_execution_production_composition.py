@@ -13,7 +13,6 @@ attests what it applied by reading it back from the engine it built.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
 
 from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.orchestration_enums import MergeStrategy
@@ -57,7 +56,7 @@ def admitted_governance_identity_for_root_task(task: Task) -> AdmittedRootGovern
 class _AttestingRunner(UnifiedTaskRunner):
     """The canonical runner over a freshly built engine; it reports what the engine holds."""
 
-    def __init__(self, loop: NexusLoop, budget: RunBudget, requested: Mapping[str, Any]) -> None:
+    def __init__(self, loop: NexusLoop, budget: RunBudget, requested: Mapping[str, object]) -> None:
         super().__init__(
             build_harness_root_task_execution_port_from_wiring_target(loop, run_budget=budget),
             admitted_governance_identity_for_task=admitted_governance_identity_for_root_task,
@@ -66,8 +65,8 @@ class _AttestingRunner(UnifiedTaskRunner):
         self._requested = dict(requested)
 
     @property
-    def applied_configuration(self) -> dict[str, Any]:
-        applied: dict[str, Any] = {}
+    def applied_configuration(self) -> dict[str, object]:
+        applied: dict[str, object] = {}
         if MERGE_STRATEGY_FIELD in self._requested:
             applied[MERGE_STRATEGY_FIELD] = self._loop.final_response_merge_strategy.value
         if MAX_PARALLEL_NODES_FIELD in self._requested:
@@ -84,15 +83,20 @@ class NexusRootRunnerFactory:
         self._registry = registry
         self._production_mode = production_mode
 
-    def __call__(self, budget: RunBudget, configuration: Mapping[str, Any]) -> _AttestingRunner:
+    def __call__(self, budget: RunBudget, configuration: Mapping[str, object]) -> _AttestingRunner:
         merge = (
             MergeStrategy(configuration[MERGE_STRATEGY_FIELD])
             if MERGE_STRATEGY_FIELD in configuration
             else (MergeStrategy.CONCAT)
         )
+        max_parallel_nodes = configuration.get(MAX_PARALLEL_NODES_FIELD)
+        if max_parallel_nodes is not None and (
+            isinstance(max_parallel_nodes, bool) or not isinstance(max_parallel_nodes, int)
+        ):
+            raise TypeError(f"{MAX_PARALLEL_NODES_FIELD} must be an integer")
         # The one owner materialization builds the engine; no second NexusLoop construction site.
         spec = HostOrchestrationLoopInitSpec(
-            max_parallel_nodes=configuration.get(MAX_PARALLEL_NODES_FIELD),
+            max_parallel_nodes=max_parallel_nodes,
             merge_strategy=merge,
             run_budget=budget,
             production_mode=self._production_mode,

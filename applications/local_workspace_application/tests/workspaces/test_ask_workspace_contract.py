@@ -15,7 +15,6 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi.testclient import TestClient
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
@@ -107,7 +106,6 @@ def _search_task_result(
 
 @pytest.fixture
 def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
     workspace_root = tmp_path / "user_docs"
     workspace_root.mkdir()
     data_home = tmp_path / "lkw-data"
@@ -126,11 +124,6 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("INTERGRAX_SQLITE_DATA_DIR", str(sqlite_dir))
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
-    monkeypatch.setattr(
-        "local_workspace_application.workspaces.document_store_factory.resolve_managed_workspace_document_store",
-        lambda *args, **kwargs: store,
-    )
-
     llm = RecordingFakeLLM(
         fixed_text=json.dumps(
             {
@@ -146,6 +139,8 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     )
     allow_client_named_tenants(app)
     app.state.lkw_ask_service.llm_adapter = llm
+    # The store the strict host really composes (durable runtime store), not an injected double.
+    store = app.state.lkw_managed_workspace_repository.document_store
 
     with TestClient(app) as client:
         yield {

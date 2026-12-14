@@ -34,8 +34,8 @@ def _classes(slug: str):
     conv = importlib.import_module(f"intergrax.integrations.providers.conversation_channel.{slug}.integration")
     notif = importlib.import_module(f"intergrax.integrations.providers.notification_channel.{slug}.integration")
     return (
-        getattr(notif, f"{_CAMEL[slug]}NotificationChannelIntegration"),
-        getattr(conv, f"{_CAMEL[slug]}ConversationChannelIntegration"),
+        vars(notif)[f"{_CAMEL[slug]}NotificationChannelIntegration"],
+        vars(conv)[f"{_CAMEL[slug]}ConversationChannelIntegration"],
     )
 
 
@@ -67,7 +67,7 @@ def test_default_notification_resolution_unchanged_by_conversation(slug: str) ->
     after = resolve(IntegrationCategory.NOTIFICATION_CHANNEL, slug=slug)
     notif_cls, _ = _classes(slug)
     assert type(after) is notif_cls
-    assert getattr(after, "enabled", False) is False
+    assert after.enabled is False
 
 
 @pytest.mark.parametrize("slug", SLUGS)
@@ -81,7 +81,7 @@ def test_second_bootstrap_with_override_is_idempotent_and_not_nested(slug: str) 
     assert type(resolve(IntegrationCategory.NOTIFICATION_CHANNEL, slug=slug)) is notif_cls
     assert type(resolve(IntegrationCategory.CONVERSATION_CHANNEL, slug=slug)) is conv_cls
     module = importlib.import_module(f"intergrax.integrations.providers.conversation_channel.{slug}.register")
-    getattr(module, f"register_{slug}_integration")()
+    vars(module)[f"register_{slug}_integration"]()
     assert len(get_entry(slug).contract_specs) == 2
 
 

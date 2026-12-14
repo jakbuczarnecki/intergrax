@@ -91,3 +91,34 @@ def test_missing_file_fails_the_check(inventory: dict) -> None:
     broken = copy.deepcopy(inventory)
     broken["families"]["evaluation"]["files"].append("tests/unit/eval/test_does_not_exist.py")
     assert any(p.startswith("missing file in evaluation") for p in check_inventory(broken))
+
+
+_WORKFLOW = _REPO / ".github" / "workflows" / "unit-tests.yml"
+_BOUND_FAMILIES = ("adaptive_runtime", "experiments", "evaluation", "execution_budget")
+
+
+def adas_tests_selection(workflow_text: str) -> set[str]:
+    """Return the test paths in the pytest selection of the `adas-tests` job."""
+    start = workflow_text.index("\n  adas-tests:")
+    block = workflow_text[start + 1 :]
+    lines = block.splitlines()[1:]
+    body: list[str] = []
+    for line in lines:
+        if line.startswith("  ") and not line.startswith("   ") and line.strip() and not line.strip().startswith("#"):
+            break
+        body.append(line)
+    return {tok for line in body for tok in line.split() if tok.startswith("tests/")}
+
+
+def test_new_families_are_in_the_adas_tests_ci_selection(inventory: dict) -> None:
+    selection = adas_tests_selection(_WORKFLOW.read_text(encoding="utf-8"))
+    for family in _BOUND_FAMILIES:
+        missing = [rel for rel in inventory["families"][family]["files"] if rel not in selection]
+        assert missing == [], f"{family} files missing from the adas-tests selection: {missing}"
+
+
+def test_path_missing_from_the_workflow_fails_the_binding(inventory: dict) -> None:
+    text = _WORKFLOW.read_text(encoding="utf-8")
+    victim = inventory["families"]["evaluation"]["files"][0]
+    selection = adas_tests_selection(text.replace(victim, "tests/removed_from_workflow.py"))
+    assert victim not in selection

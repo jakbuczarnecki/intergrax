@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
 
 from intergrax.memory.contracts.provider_admission import MemoryProviderDurability
@@ -21,6 +22,8 @@ class SQLiteUserProfileStore(UserProfileStore):
     def __init__(self, db_path: str) -> None:
         self._db_path = db_path
         self._closed = False
+        # One connection is shared across threads (check_same_thread=False); every use holds this lock.
+        self._lock = threading.RLock()
         self._connection = self._create_connection(db_path)
         self._initialize_schema()
 
@@ -57,7 +60,7 @@ class SQLiteUserProfileStore(UserProfileStore):
     def _create_connection(self, db_path: str) -> sqlite3.Connection:
         path = Path(db_path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        connection = sqlite3.connect(str(path))
+        connection = sqlite3.connect(str(path), check_same_thread=False)
         connection.execute("PRAGMA foreign_keys = ON;")
         return connection
 
@@ -83,21 +86,22 @@ class SQLiteUserProfileStore(UserProfileStore):
         user_id: str,
     ) -> UserProfile:
         self._ensure_open()
-        cursor = self._connection.cursor()
-        cursor.execute(
-            """
-            SELECT profile_json
-            FROM user_profiles
-            WHERE tenant_id = ? AND user_id = ?
-            """,
-            (tenant_id, user_id),
-        )
-        row = cursor.fetchone()
-        if row is None:
-            identity = UserIdentity(user_id=user_id)
-            preferences = UserPreferences()
-            return UserProfile(identity=identity, preferences=preferences)
-        return user_profile_from_json(str(row[0]))
+        with self._lock:
+            cursor = self._connection.cursor()
+            cursor.execute(
+                """
+                SELECT profile_json
+                FROM user_profiles
+                WHERE tenant_id = ? AND user_id = ?
+                """,
+                (tenant_id, user_id),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                identity = UserIdentity(user_id=user_id)
+                preferences = UserPreferences()
+                return UserProfile(identity=identity, preferences=preferences)
+            return user_profile_from_json(str(row[0]))
 
     async def save_profile(
         self,
@@ -106,25 +110,26 @@ class SQLiteUserProfileStore(UserProfileStore):
         profile: UserProfile,
     ) -> None:
         self._ensure_open()
-        cursor = self._connection.cursor()
-        cursor.execute(
-            """
-            INSERT OR REPLACE INTO user_profiles (
-                tenant_id,
-                user_id,
-                profile_json,
-                updated_at_utc
+        with self._lock:
+            cursor = self._connection.cursor()
+            cursor.execute(
+                """
+                INSERT OR REPLACE INTO user_profiles (
+                    tenant_id,
+                    user_id,
+                    profile_json,
+                    updated_at_utc
+                )
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    tenant_id,
+                    profile.identity.user_id,
+                    user_profile_to_json(profile),
+                    SystemTimeProvider.utc_now().isoformat(),
+                ),
             )
-            VALUES (?, ?, ?, ?)
-            """,
-            (
-                tenant_id,
-                profile.identity.user_id,
-                user_profile_to_json(profile),
-                SystemTimeProvider.utc_now().isoformat(),
-            ),
-        )
-        self._connection.commit()
+            self._connection.commit()
 
     async def delete_profile(
         self,
@@ -133,12 +138,13 @@ class SQLiteUserProfileStore(UserProfileStore):
         user_id: str,
     ) -> None:
         self._ensure_open()
-        cursor = self._connection.cursor()
-        cursor.execute(
-            """
-            DELETE FROM user_profiles
-            WHERE tenant_id = ? AND user_id = ?
-            """,
-            (tenant_id, user_id),
-        )
-        self._connection.commit()
+        with self._lock:
+            cursor = self._connection.cursor()
+            cursor.execute(
+                """
+                DELETE FROM user_profiles
+                WHERE tenant_id = ? AND user_id = ?
+                """,
+                (tenant_id, user_id),
+            )
+            self._connection.commit()

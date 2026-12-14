@@ -430,7 +430,27 @@ class RuntimePolicyEngine:
 
         Unlike ``evaluate_decision`` (default allow), missing identity or no
         matching rule yields DENY. Does not execute the side effect.
+        A bound engine records the admitted bundle the decision was evaluated under
+        (as ``evaluate_pre_llm`` does); an unbound engine stamps none.
         """
+        return self._stamp_admitted_bundle(self._evaluate_meaningful_side_effect_rules(request))
+
+    def _stamp_admitted_bundle(self, decision: PolicyDecision) -> PolicyDecision:
+        bundle = self._admitted_policy_bundle
+        if bundle is None:
+            return decision
+        return decision.model_copy(
+            update={
+                "policy_bundle_id": bundle.bundle_id,
+                "policy_bundle_version": bundle.version,
+                "policy_bundle_digest": bundle.canonical_digest,
+            },
+        )
+
+    def _evaluate_meaningful_side_effect_rules(
+        self,
+        request: MeaningfulSideEffectRequest,
+    ) -> PolicyDecision:
         if not (request.task_id or "").strip() or not (request.run_id or "").strip():
             return PolicyDecision(
                 action=PolicyAction.DENY,
@@ -546,16 +566,7 @@ class RuntimePolicyEngine:
             message_count=message_count,
             context=context,
         )
-        bundle = self._admitted_policy_bundle
-        if bundle is None:
-            return decision
-        return decision.model_copy(
-            update={
-                "policy_bundle_id": bundle.bundle_id,
-                "policy_bundle_version": bundle.version,
-                "policy_bundle_digest": bundle.canonical_digest,
-            },
-        )
+        return self._stamp_admitted_bundle(decision)
 
     def _evaluate_pre_llm_rules(
         self,
