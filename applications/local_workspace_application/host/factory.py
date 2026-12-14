@@ -343,6 +343,11 @@ def create_local_workspace_backend_app(
         repository=lkw_managed_workspace_repository,
         host_lifecycle=host_lifecycle,
         source_scope_authority=lkw_source_scope_authority,
+        on_workspace_created=(
+            harness_host_runtime.provision_workspace_governance
+            if harness_host_runtime.collaborative_work_repositories is not None
+            else None
+        ),
     )
     repository = app.state.lkw_managed_workspace_repository
     try:

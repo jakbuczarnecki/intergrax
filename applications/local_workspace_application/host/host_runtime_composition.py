@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.applications._shared import harness_meaningful_side_effect_authorization_wiring as mse_wiring
 from intergrax.applications._shared.agent_certification_wiring import (
     apply_roster_agent_governance,
 )
@@ -30,6 +31,7 @@ from intergrax.applications._shared.roster_agent_contract_authority import Contr
 from intergrax.applications._shared.startup_resource_release import register_startup_failure_release
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
+from intergrax.collaborative_work.persistence import CollaborativeWorkMaterializedRepositories
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
 from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.contracts.execution_mode import ExecutionMode
@@ -45,6 +47,10 @@ from local_workspace_application.host.continuation_state import (
 )
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
+)
+from local_workspace_application.host.indexing_governance import (
+    build_lkw_runtime_policy_evaluator,
+    provision_lkw_indexing_governance,
 )
 from local_workspace_application.host.orchestration_decision_requirement_policy import (
     resolve_local_workspace_harness_orchestration_decision_requirement_policy,
@@ -84,14 +90,28 @@ class LocalWorkspaceHarnessHostRuntimeComposition:
     runtime: HarnessHostRuntime
     continuation_state_store: ExecutionContinuationStateStore | None = None
     task_checkpoint_store: TaskCheckpointPersistence | None = None
+    collaborative_work_repositories: CollaborativeWorkMaterializedRepositories | None = None
+
+    def provision_workspace_governance(self, tenant_id: str, workspace_id: str) -> None:
+        """Provision the indexing operation profile for a new workspace (strict host only)."""
+        if self.collaborative_work_repositories is not None:
+            provision_lkw_indexing_governance(
+                self.collaborative_work_repositories,
+                tenant_id=tenant_id,
+                workspace_id=workspace_id,
+            )
 
     def close(self) -> None:
         """Stop the harness runtime workers and release the single-writer continuation file."""
         try:
             self.runtime.close()
         finally:
-            if isinstance(self.continuation_state_store, SerializedSealExecutionContinuationStateStore):
-                self.continuation_state_store.close()
+            try:
+                if self.collaborative_work_repositories is not None:
+                    self.collaborative_work_repositories.close()
+            finally:
+                if isinstance(self.continuation_state_store, SerializedSealExecutionContinuationStateStore):
+                    self.continuation_state_store.close()
 
 
 def build_local_workspace_host_environment(
@@ -209,6 +229,12 @@ def build_local_workspace_harness_host_runtime(
     task_checkpoint_store = task_checkpoint_store_opener()
     if task_checkpoint_store is None and resolved_environment.execution_mode is ExecutionMode.STRICT:
         raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_task_checkpoint_store_missing")
+    strict = resolved_environment.execution_mode is ExecutionMode.STRICT
+    # Strict host: the host owns the Collaborative Work bundle so it can provision the indexing
+    # operation profile (rag.ingest_document only) for each workspace it creates.
+    cw_repositories = (
+        mse_wiring.resolve_collaborative_work_repositories(resolved_environment.integration_profile) if strict else None
+    )
     runtime = build_harness_host_runtime(
         resolved_manifest,
         resolved_environment,
@@ -231,6 +257,8 @@ def build_local_workspace_harness_host_runtime(
         execution_continuation_state_store=resolved_continuation,
         checkpoint_store=task_checkpoint_store,
         memory_admission_evidence=resolve_local_workspace_memory_admission_evidence(),
+        collaborative_work_repositories=cw_repositories,
+        runtime_policy_evaluator=build_lkw_runtime_policy_evaluator() if strict else None,
     )
     return LocalWorkspaceHarnessHostRuntimeComposition(
         tenant_binding=resolved_tenant,
@@ -239,6 +267,7 @@ def build_local_workspace_harness_host_runtime(
         runtime=runtime,
         continuation_state_store=resolved_continuation,
         task_checkpoint_store=task_checkpoint_store,
+        collaborative_work_repositories=cw_repositories,
     )
 
 

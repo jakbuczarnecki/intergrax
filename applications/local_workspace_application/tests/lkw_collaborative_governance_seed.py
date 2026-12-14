@@ -200,7 +200,7 @@ def use_lkw_ingest_governance_seed(
     original_build = host_runtime_composition.build_harness_host_runtime
 
     def _build_with_evaluator(*args: object, **kwargs: object):  # noqa: ANN202
-        kwargs.setdefault("runtime_policy_evaluator", evaluator)
+        kwargs["runtime_policy_evaluator"] = evaluator
         return original_build(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(host_runtime_composition, "build_harness_host_runtime", _build_with_evaluator)
