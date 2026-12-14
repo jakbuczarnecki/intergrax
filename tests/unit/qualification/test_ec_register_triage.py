@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from scripts.qualification import ec_register_triage as gate
@@ -28,6 +29,51 @@ def _row(**overrides: object) -> dict[str, object]:
     }
     row.update(overrides)
     return row
+
+
+# Lifecycle states a committed row may hold now: the open pair, CLOSED and the side exits of README section 5.
+_SIDE_EXITS = ("EXCEPTION_ACCEPTED", "SUPERSEDED", "WITHDRAWN")
+_ALLOWED_STATES = frozenset({"INGESTED", "TRIAGED", "CLOSED", *_SIDE_EXITS})
+_SHA_REF = re.compile(r"[^\s@]+@[0-9a-f]{40}\b")
+# register_schema.json: every side exit needs these four fields; EXCEPTION_ACCEPTED needs four more.
+_EXIT_FIELDS = ("closure_evidence", "closed_at_sha", "closed_by", "reviewed_by")
+_EXCEPTION_FIELDS = ("acceptance_record", "accepting_authority", "exception_scope_ref", "review_by_or_reopen")
+
+
+def side_exit_violations(row: dict[str, object], by_id: dict[str, dict[str, object]]) -> list[str]:
+    """Violations of the lifecycle contract (README section 5, register_schema.json) for a non-open state."""
+    state = row.get("lifecycle_state")
+    if state not in _ALLOWED_STATES:
+        return [f"UNKNOWN_STATE:{state}"]
+    if state not in _SIDE_EXITS:
+        return []
+    out = [f"MISSING:{f}" for f in _EXIT_FIELDS if not row.get(f)]
+    if state == "EXCEPTION_ACCEPTED":
+        out += [f"MISSING:{f}" for f in _EXCEPTION_FIELDS if not row.get(f)]
+        if row.get("frz_arch_freeze_impact") not in ("BLOCKS", "CONDITIONS", "NONE"):
+            out.append("IMPACT_NOT_CLASSIFIED")
+        if row.get("acceptance_record") and not _SHA_REF.search(str(row["acceptance_record"])):
+            out.append("ACCEPTANCE_RECORD_NOT_AT_SHA")
+    elif state == "WITHDRAWN":
+        if not _SHA_REF.search(str(row.get("closure_evidence") or "")):
+            out.append("EVIDENCE_NOT_AT_EXACT_SHA")
+    else:
+        target, seen, current = row.get("superseded_by"), {row.get("reg_id")}, row
+        if not target:
+            out.append("MISSING:superseded_by")
+        elif target == row.get("reg_id"):
+            out.append("SELF_SUPERSEDED")
+        elif target not in by_id:
+            out.append("SURVIVOR_NOT_IN_REGISTER")
+        else:
+            while current.get("lifecycle_state") == "SUPERSEDED" and current.get("superseded_by") in by_id:
+                nxt = current["superseded_by"]
+                if nxt in seen:
+                    out.append("SUPERSEDED_CYCLE")
+                    break
+                seen.add(nxt)
+                current = by_id[nxt]
+    return out
 
 
 def test_row_meeting_every_condition_is_triaged() -> None:
@@ -72,7 +118,10 @@ def test_committed_register_is_fully_gated() -> None:
         for row in rows
         if row["lifecycle_state"] in ("INGESTED", "TRIAGED")
     )
-    assert {row["lifecycle_state"] for row in rows} <= {"INGESTED", "TRIAGED", "CLOSED"}
+    assert {row["lifecycle_state"] for row in rows} <= _ALLOWED_STATES
+    by_id = {row["reg_id"]: row for row in rows}
+    for row in rows:
+        assert side_exit_violations(row, by_id) == [], row["reg_id"]
     for row in rows:
         if row["lifecycle_state"] == "CLOSED":
             assert all(row[field] for field in ("closure_evidence", "closed_at_sha", "closed_by", "reviewed_by"))
@@ -160,3 +209,86 @@ def test_template_without_its_final_period_is_still_a_template() -> None:
     assert gate.triage_blockers(row, templates) == ["CLOSURE_CONDITION_TEMPLATE"]
     code_fix = _row(closure_condition=_CODE_FIX_TEXT.rstrip("."), closure_condition_basis="WP12 (generic closure text)")
     assert gate.triage_blockers(code_fix, gate.template_texts([])) == ["CLOSURE_CONDITION_TEMPLATE"]
+
+
+_SHA = "a" * 40
+_EXIT = {"closure_evidence": f"x.md@{_SHA}", "closed_at_sha": _SHA, "closed_by": "A", "reviewed_by": "B"}
+_EXC = {
+    "acceptance_record": f"x.md@{_SHA}",
+    "accepting_authority": "Operator",
+    "exception_scope_ref": "S",
+    "review_by_or_reopen": "on change",
+}
+
+
+def _exit_row(state: str, **extra: object) -> dict[str, object]:
+    return _row(lifecycle_state=state, **{**_EXIT, **extra})
+
+
+def _reg(*rows: dict[str, object]) -> dict[str, dict[str, object]]:
+    return {str(r["reg_id"]): r for r in rows}
+
+
+def _valid_side_exits() -> list[dict[str, object]]:
+    return [
+        _exit_row("EXCEPTION_ACCEPTED", reg_id="EDER-T-1", **_EXC),
+        _exit_row("SUPERSEDED", reg_id="EDER-T-2", superseded_by="EDER-T-4"),
+        _exit_row("WITHDRAWN", reg_id="EDER-T-3"),
+        _row(reg_id="EDER-T-4"),
+    ]
+
+
+def test_valid_side_exit_rows_pass_the_contract() -> None:
+    rows = _valid_side_exits()
+    by_id = _reg(*rows)
+    assert [side_exit_violations(r, by_id) for r in rows] == [[], [], [], []]
+
+
+def test_unknown_state_fails() -> None:
+    assert side_exit_violations(_row(lifecycle_state="ARCHIVED"), {}) == ["UNKNOWN_STATE:ARCHIVED"]
+
+
+@pytest.mark.parametrize("field", _EXIT_FIELDS)
+@pytest.mark.parametrize("state", _SIDE_EXITS)
+def test_each_missing_common_exit_field_fails(state: str, field: str) -> None:
+    row = next(r for r in _valid_side_exits() if r["lifecycle_state"] == state)
+    row[field] = ""
+    assert f"MISSING:{field}" in side_exit_violations(row, _reg(row, *_valid_side_exits()))
+
+
+@pytest.mark.parametrize("field", _EXCEPTION_FIELDS)
+def test_each_missing_exception_field_fails(field: str) -> None:
+    row = _exit_row("EXCEPTION_ACCEPTED", **{**_EXC, field: None})
+    assert f"MISSING:{field}" in side_exit_violations(row, _reg(row))
+
+
+def test_exception_with_unclassified_impact_or_unpinned_record_fails() -> None:
+    row = _exit_row("EXCEPTION_ACCEPTED", frz_arch_freeze_impact="UNKNOWN", **{**_EXC, "acceptance_record": "x.md"})
+    assert side_exit_violations(row, _reg(row)) == ["IMPACT_NOT_CLASSIFIED", "ACCEPTANCE_RECORD_NOT_AT_SHA"]
+
+
+def test_withdrawn_needs_evidence_at_an_exact_sha() -> None:
+    row = _exit_row("WITHDRAWN", closure_evidence="x.md@abc123 (short)")
+    assert side_exit_violations(row, _reg(row)) == ["EVIDENCE_NOT_AT_EXACT_SHA"]
+
+
+def test_superseded_without_survivor_self_reference_or_missing_survivor_fails() -> None:
+    none = _exit_row("SUPERSEDED", reg_id="EDER-T-5")
+    own = _exit_row("SUPERSEDED", reg_id="EDER-T-6", superseded_by="EDER-T-6")
+    gone = _exit_row("SUPERSEDED", reg_id="EDER-T-7", superseded_by="EDER-T-404")
+    by_id = _reg(none, own, gone)
+    assert side_exit_violations(none, by_id) == ["MISSING:superseded_by"]
+    assert side_exit_violations(own, by_id) == ["SELF_SUPERSEDED"]
+    assert side_exit_violations(gone, by_id) == ["SURVIVOR_NOT_IN_REGISTER"]
+
+
+def test_superseded_cycle_fails() -> None:
+    first = _exit_row("SUPERSEDED", reg_id="EDER-T-8", superseded_by="EDER-T-9")
+    second = _exit_row("SUPERSEDED", reg_id="EDER-T-9", superseded_by="EDER-T-10")
+    third = _exit_row("SUPERSEDED", reg_id="EDER-T-10", superseded_by="EDER-T-8")
+    by_id = _reg(first, second, third)
+    assert side_exit_violations(first, by_id) == ["SUPERSEDED_CYCLE"]
+
+
+def test_closed_rows_are_not_a_side_exit_and_keep_their_own_checks() -> None:
+    assert side_exit_violations(_row(lifecycle_state="CLOSED"), {}) == []
