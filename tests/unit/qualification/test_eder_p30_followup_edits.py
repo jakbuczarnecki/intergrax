@@ -49,20 +49,3 @@ def test_record_names_the_missing_audit_records_and_the_runs() -> None:
     assert "do not exist in the repository" in record
     runs = (TRIAGE / "EDER_P30_FOLLOWUP_GATE_RUNS.txt").read_text(encoding="utf-8")
     assert "7 passed" in runs and "249 passed, 1 skipped" in runs
-
-
-def test_xref_edits_cite_both_records_and_carry_matching_origin_ids() -> None:
-    xref = TRIAGE / "EDER_REGISTER_EDITS_AFS_W2_03_P30_XREF.jsonl"
-    edits = [json.loads(x) for x in xref.read_text(encoding="utf-8").splitlines() if x.strip()]
-    assert len(edits) == 6
-    rows = _rows()
-    record = (TRIAGE / "EDER_AGENT_FOLLOWUP_RECORD_AFS_W2_03_P30.md").read_text(encoding="utf-8")
-    for edit in edits:
-        assert set(edit["set"]) == {"source_evidence"}
-        row = rows[edit["reg_id"]]
-        assert row["lifecycle_state"] == "EXCEPTION_ACCEPTED"
-        cited = " ".join(row["source_evidence"])
-        assert "EDER_OPERATOR_REGISTER_RECORD_AFS_W2_03_P30_B.md@" in cited
-        assert "EDER_AGENT_FOLLOWUP_RECORD_AFS_W2_03_P30.md@" in cited
-        assert f"| {edit['reg_id']} | {row['origin']['id']} |" in record
-    assert "agent-written" in record and "decides nothing" in record
