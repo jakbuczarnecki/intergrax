@@ -129,3 +129,67 @@ def test_prior_output_trace_summary_survives_the_checkpoint_roundtrip() -> None:
     prior = ExecutionPriorOutput(agent_id="a1", summary="done", status="completed", trace_summary=summary)
     restored = _execution_result_from_tree_prior(prior, run_id=run_id, node=ExecutionNode(node_id="n1", agent_id="a1"))
     assert restored.structured_data[AcpStructuredDataKey.TRACE_SUMMARY] == summary
+
+
+def _rotated_resume_task(*, continuation_task_id):
+    """Pause a task on a continuation of ``continuation_task_id``; return what resolution needs."""
+    from intergrax.contracts.execution_identity import mint_run_id
+    from tests.unit.runtime.human.test_g5c2b1_governed_continuation_grant import (
+        ATTEMPT_ID,
+        CONTINUATION_1,
+        SCOPE_1,
+        TASK_ID,
+        _apply_governed_pause,
+        _continuation_request,
+        _task,
+    )
+
+    run_id = mint_run_id()
+    task = _task()
+    assert task.task_id == TASK_ID
+    continuation = _continuation_request(
+        continuation_request_id=CONTINUATION_1,
+        side_effect_scope_id=SCOPE_1,
+        task_id=continuation_task_id,
+        run_id=run_id,
+    )
+    pause = _apply_governed_pause(task, continuation)
+    return task, pause, run_id, ATTEMPT_ID
+
+
+def _resolve_in_rotated_execution(task, pause, run_id, attempt_id):
+    from intergrax.contracts.human_approver import local_development_approver_evidence
+    from intergrax.runtime.human.models import HumanResponseVerdict
+    from intergrax.runtime.human.pause import HumanPauseCoordinator
+
+    new_execution = mint_execution_id()
+    token = bind_active_execution_identity(run_id=run_id, attempt_id=attempt_id, execution_id=new_execution)
+    try:
+        return HumanPauseCoordinator.resolve_human_response(
+            task,
+            HumanResponseVerdict.APPROVE,
+            approver=local_development_approver_evidence(tenant_id="t1"),
+            pause_id=pause.pause_id,
+            human_request_id=pause.human_request_id,
+            run_id=run_id,
+            attempt_id=attempt_id,
+            execution_id=new_execution,
+        )
+    finally:
+        reset_active_execution_identity(token)
+
+
+def test_pause_call_site_accepts_a_rotated_root_for_the_same_task() -> None:
+    from tests.unit.runtime.human.test_g5c2b1_governed_continuation_grant import TASK_ID
+
+    task, pause, run_id, attempt_id = _rotated_resume_task(continuation_task_id=TASK_ID)
+    assert _resolve_in_rotated_execution(task, pause, run_id, attempt_id) is not None
+
+
+def test_pause_call_site_refuses_a_rotated_root_for_a_continuation_of_another_task() -> None:
+    from intergrax.runtime.human.pause import HumanApprovalResolutionError
+    from tests.unit.runtime.human.test_g5c2b1_governed_continuation_grant import TASK_OTHER
+
+    task, pause, run_id, attempt_id = _rotated_resume_task(continuation_task_id=TASK_OTHER)
+    with pytest.raises(HumanApprovalResolutionError, match="governed continuation execution_id mismatch"):
+        _resolve_in_rotated_execution(task, pause, run_id, attempt_id)

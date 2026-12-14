@@ -332,7 +332,7 @@ class HumanPauseCoordinator:
                 resume_root_rotated = _resume_root_rotated(
                     resolved_execution=resolved_execution,
                     governed_run_id=str(governed.run_id),
-                    governed_task_id=str(task.task_id),
+                    governed_task_id=str(governed.task_id),
                     task_id=task.task_id,
                 )
                 if not resume_root_rotated:
