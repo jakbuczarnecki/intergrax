@@ -125,6 +125,93 @@
       ],
       "removed": [],
       "cause": "Modules moved under intergrax/applications; heuristic hits, class TRANSLATION_ONLY, not compatibility shims."
+    },
+    {
+      "repin": "AFS-W3-22-P19",
+      "repin_commit": "PENDING (set when the Operator accepts and the re-pin is published)",
+      "decision": "PENDING OPERATOR DECISION",
+      "measured_at_sha": "ce4c11303",
+      "added": [
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+          "evidence_kinds": [
+            "path.marker:_adapter"
+          ],
+          "introduced_by": "78197ad3d"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+          "evidence_kinds": [
+            "path.marker:_adapter"
+          ],
+          "introduced_by": "40b235740"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b4dc2315e"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "577e62b78"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
+          "evidence_kinds": [
+            "path.marker:_adapter"
+          ],
+          "introduced_by": "b2d31edc1"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "4cb2ce92d"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "accbaae90"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "e58a6b920"
+        },
+        {
+          "path": "intergrax/runtime/execution/budget/execution_usage_records.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "67b261562"
+        },
+        {
+          "path": "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "564af5d48"
+        },
+        {
+          "path": "intergrax/runtime/task/root_execution_port.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "78197ad3d"
+        }
+      ],
+      "removed": [],
+      "cause": "Eleven agent-design-search and execution-port modules added by AHS/AHE work; heuristic hits, class TRANSLATION_ONLY, not compatibility shims. PENDING OPERATOR DECISION: the Operator has not accepted these members."
     }
   ],
   "classifier_source": {

@@ -220,7 +220,7 @@ def test_the_legacy_projected_pin_matches_the_reconciliation_closure() -> None:
 def test_the_accepted_shim_delta_is_the_previous_paths_plus_the_four_heuristic_hits() -> None:
     fx = _fx()
     hits = tuple(h["path"] for h in fx["shim_heuristic_hits"])
-    assert len(hits) == len(set(hits)) == 16
+    assert len(hits) == len(set(hits)) == 27
     previous = tuple(fx["previous"]["shim_delta_added_paths"])
     assert len(previous) == 25
     assert not set(hits) & set(previous)

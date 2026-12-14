@@ -77,3 +77,34 @@ the unseeded tree.
 | Classifier source byte-identical to the baseline | Met under the amended clause (four sources identical; `_compat_x_closed_world.py` differs only by `b7b6dce70`) |
 | Each negative control fails the gate | Met |
 | COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head. Re-run at `a93c9bf74`: the negative-control and repin-delta files pass |
+
+## AFS-W3-22-P19: prepared re-pin of eleven shim members (PENDING OPERATOR DECISION)
+
+Status: **PENDING OPERATOR DECISION**. The Operator has not accepted these members. Everything below is prepared so the
+re-pin can be published at once if they accept; if they do not, revert this package.
+
+Measured at `ce4c11303` with `production_shim_set_delta()` against `accepted_shim_delta_for_current_reconciliation()`:
+52 added / 3 removed measured, 41 / 3 accepted. The eleven extra members are all heuristic hits: class
+`TRANSLATION_ONLY`, "heuristic hit, not a compatibility shim". No removed path differs. The classifier is unchanged.
+
+| Module (under `intergrax/runtime/`) | Evidence kind | Introduced by |
+|---|---|---|
+| `adaptive/agent_design_search/canonical_execution_adapter.py` | `path.marker:_adapter` | `78197ad3d` |
+| `adaptive/agent_design_search/experience_port_adapter.py` | `path.marker:_adapter` | `40b235740` |
+| `adaptive/agent_design_search/experience_strategy.py` | `source.contains:adapter` | `b4dc2315e` |
+| `adaptive/agent_design_search/lab_experience_composition.py` | `source.contains:adapter` | `577e62b78` |
+| `adaptive/agent_design_search/owner_accounting_adapter.py` | `path.marker:_adapter` | `b2d31edc1` |
+| `adaptive/agent_design_search/search_controller.py` | `source.contains:adapter` | `4cb2ce92d` |
+| `adaptive/agent_design_search/stage_lifecycle.py` | `source.contains:adapter` | `accbaae90` |
+| `adaptive/agent_design_search/w2_search.py` | `source.contains:adapter` | `e58a6b920` |
+| `execution/budget/execution_usage_records.py` | `source.contains:adapter` | `67b261562` |
+| `observability/reconstruction/bundleless_policy_decisions.py` | `source.contains:adapter` | `564af5d48` |
+| `task/root_execution_port.py` | `source.contains:adapter` | `78197ad3d` |
+
+Read of the modules: none re-exports or forwards an old name, none defines an alias, `__getattr__` or a deprecation
+warning, and none carries a second authority; the word "adapter" names a port adapter (ADAS over Execution ports),
+an import of one, or a comment. All eleven are ordinary new code.
+
+Prepared records: the accepted fixture `accepted_shim_delta_replay_x_05549f9.json` (`added_paths` and
+`pending_repin_additions`), `COMPAT_EXACT_DELTA.json` `later_membership` entry `AFS-W3-22-P19`, and the id-exact
+`repin_pdc_x_p7_delta.json` (`shim_heuristic_hits`, `repinned.shim_delta_added_paths`); the p7 test count 16 becomes 27.

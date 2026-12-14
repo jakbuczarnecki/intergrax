@@ -71,11 +71,20 @@
       "intergrax/contracts/host_orchestration_environment.py",
       "intergrax/contracts/sanctioned_external_work_operation.py",
       "intergrax/contracts/structured_inference_pre_model_gate.py",
+      "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+      "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+      "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+      "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
+      "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
       "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
       "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
+      "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
       "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+      "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
+      "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
       "intergrax/runtime/events/tool_event_summary.py",
       "intergrax/runtime/events/transport_read.py",
+      "intergrax/runtime/execution/budget/execution_usage_records.py",
       "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
       "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
       "intergrax/runtime/governance/continuity_providers/errors.py",
@@ -83,7 +92,9 @@
       "intergrax/runtime/governance/governed_inference_composition.py",
       "intergrax/runtime/governance/local_history_continuity.py",
       "intergrax/runtime/governance/structured_inference_pre_model_composition.py",
+      "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
       "intergrax/runtime/security/security_audit_trail.py",
+      "intergrax/runtime/task/root_execution_port.py",
       "intergrax/runtime/task_memory/sqlite_row_legacy.py",
       "intergrax/tools/providers/http/idempotent_post_qual.py",
       "intergrax/tools/providers/provider_resource_enforcement.py",
@@ -4227,6 +4238,94 @@
       "class": "TRANSLATION_ONLY",
       "evidence_line": 11,
       "evidence_text": "from pydantic import TypeAdapter",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+      "signal": "path.marker:_adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 0,
+      "evidence_text": "path marker _adapter in the module path",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+      "signal": "path.marker:_adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 0,
+      "evidence_text": "path marker _adapter in the module path",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 43,
+      "evidence_text": "\"\"\"Recall side of an experience memory: the port-backed default or the LAB procedural adapter.\"\"\"",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 30,
+      "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
+      "signal": "path.marker:_adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 0,
+      "evidence_text": "path marker _adapter in the module path",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 44,
+      "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 3,
+      "evidence_text": "\"\"\"Stage lifecycle adapter over the existing ADAS events and hooks (AHS-W4-01).",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 30,
+      "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/execution/budget/execution_usage_records.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 6,
+      "evidence_text": "LLM adapter usage log keeps, per run id, the tokens each model consumed. This source joins the",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 27,
+      "evidence_text": "# Root execution admission by the reference allowing adapter",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/task/root_execution_port.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 10,
+      "evidence_text": "ADAS adapter) depend on this module; this module depends on no consumer.",
       "classification": "heuristic hit, not a compatibility shim"
     }
   ],
