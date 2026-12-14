@@ -48,13 +48,39 @@ CREATE TABLE IF NOT EXISTS adas_economic_reports (
 
 _SCOPE_FILTER = "tenant_id = ? AND workspace_id = ? AND accepted_scope_ref = ?"
 
+SCHEMA_ADAS_TRIAL_JOURNAL_V1 = "adas_trial_journal.v1"
+
+
+class AdasTrialJournalSchemaError(ValueError):
+    """A stored trial or economic report carries a schema version this build does not read."""
+
 
 def _scope_key(scope: AdasExperimentScope) -> tuple[str, str, str]:
     return scope.tenant_id, scope.workspace_id, scope.accepted_scope_ref
 
 
 def _dumps(payload: dict[str, Any]) -> str:
-    return json.dumps(payload, sort_keys=True, allow_nan=False)
+    """Stored form: the body plus the ``schema_version`` key."""
+    return json.dumps({"schema_version": SCHEMA_ADAS_TRIAL_JOURNAL_V1, **payload}, sort_keys=True, allow_nan=False)
+
+
+def _body(payload: str) -> dict[str, Any]:
+    """The body of a stored payload; an unknown version is refused (fail closed).
+
+    A payload with no ``schema_version`` key is a row written before versioning: it is read as it is and is
+    never rewritten by a read.
+    """
+    data = json.loads(payload)
+    if not isinstance(data, dict):
+        raise AdasTrialJournalSchemaError("stored payload is not a JSON object")
+    if "schema_version" not in data:
+        return data
+    version = data.pop("schema_version")
+    if version != SCHEMA_ADAS_TRIAL_JOURNAL_V1:
+        raise AdasTrialJournalSchemaError(
+            f"unsupported trial journal schema version {version!r}; expected {SCHEMA_ADAS_TRIAL_JOURNAL_V1!r}"
+        )
+    return data
 
 
 def _trial_payload(trial: AdasTrialObservation) -> str:
@@ -67,7 +93,7 @@ def _trial_payload(trial: AdasTrialObservation) -> str:
 
 
 def _trial(payload: str) -> AdasTrialObservation:
-    data = json.loads(payload)
+    data = _body(payload)
     if data["evaluation"] is not None:
         data["evaluation"] = AgentCandidateEvaluationResult.model_validate(data["evaluation"])
     if data["selection_outcome"] is not None:
@@ -129,6 +155,8 @@ class SQLiteAdasTrialJournal:
     def record_economics(self, scope: AdasExperimentScope, search_run_id: str, report: AdasEconomicReport) -> None:
         key = (*_scope_key(scope), search_run_id)
         payload = _dumps(asdict(report))
+        body = json.loads(payload)
+        body.pop("schema_version")
         with self._write() as conn:
             row = conn.execute(
                 f"SELECT payload FROM adas_economic_reports WHERE {_SCOPE_FILTER} AND search_run_id = ?",
@@ -136,7 +164,7 @@ class SQLiteAdasTrialJournal:
             ).fetchone()
             if row is None:
                 conn.execute("INSERT INTO adas_economic_reports VALUES (?, ?, ?, ?, ?)", (*key, payload))
-            elif row[0] != payload:
+            elif _body(row[0]) != body:
                 raise ValueError("a different economic report is already stored for this search run")
 
     def economics(self, scope: AdasExperimentScope) -> tuple[tuple[str, AdasEconomicReport], ...]:
@@ -146,7 +174,7 @@ class SQLiteAdasTrialJournal:
         )
         reports: list[tuple[str, AdasEconomicReport]] = []
         for search_run_id, payload in rows.fetchall():
-            data = json.loads(payload)
+            data = _body(payload)
             data["execution_ids"] = tuple(data["execution_ids"])
             reports.append((search_run_id, AdasEconomicReport(**data)))
         return tuple(reports)

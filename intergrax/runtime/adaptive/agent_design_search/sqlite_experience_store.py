@@ -11,6 +11,7 @@ Revision and supersession rules are Memory's reference store applied inside one 
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -43,6 +44,18 @@ CREATE TABLE IF NOT EXISTS adas_experience_procedures (
 _SCOPE_FILTER = "tenant_id = ? AND user_id = ? AND workspace_id = ?"
 _RECORD = TypeAdapter(ProcedureRecord)
 
+SCHEMA_ADAS_EXPERIENCE_PROCEDURE_V1 = "adas_experience_procedure.v1"
+
+
+class AdasExperienceSchemaError(ProcedureMemoryViolation):
+    """A stored procedure carries a schema version this build does not read."""
+
+
+def _encode(record: ProcedureRecord) -> str:
+    """Stored form: the record envelope plus the ``schema_version`` key; the record contract is unchanged."""
+    body = json.loads(_RECORD.dump_json(record))
+    return json.dumps({"schema_version": SCHEMA_ADAS_EXPERIENCE_PROCEDURE_V1, **body})
+
 
 def _scope_key(scope: ProceduralMemoryScope) -> tuple[str, str, str]:
     tenant = (scope.tenant_id or "").strip()
@@ -58,8 +71,20 @@ def _scope_key(scope: ProceduralMemoryScope) -> tuple[str, str, str]:
 
 def _decode(payload: str, procedure_id: str) -> ProcedureRecord:
     try:
+        data = json.loads(payload)
+        if isinstance(data, dict) and "schema_version" in data:
+            version = data.pop("schema_version")
+            if version != SCHEMA_ADAS_EXPERIENCE_PROCEDURE_V1:
+                raise AdasExperienceSchemaError(
+                    f"unsupported procedure schema version {version!r}; "
+                    f"expected {SCHEMA_ADAS_EXPERIENCE_PROCEDURE_V1!r}"
+                )
+            payload = json.dumps(data)
+        # A row with no version key was written before versioning: validated as before, never rewritten by a read.
         record = _RECORD.validate_json(payload)
-    except (ValidationError, ProcedureMemoryViolation) as exc:
+    except AdasExperienceSchemaError:
+        raise
+    except (ValidationError, ProcedureMemoryViolation, json.JSONDecodeError) as exc:
         raise ProcedureMemoryViolation("persisted procedure integrity violation") from exc
     if record.procedure_id.strip() != procedure_id:
         raise ProcedureMemoryViolation("persisted procedure integrity violation")
@@ -132,7 +157,7 @@ class SQLiteAdasExperienceStore:
     def _save(self, conn: sqlite3.Connection, scope: ProceduralMemoryScope, record: ProcedureRecord) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO adas_experience_procedures VALUES (?, ?, ?, ?, ?)",
-            (*_scope_key(scope), record.procedure_id.strip(), _RECORD.dump_json(record).decode()),
+            (*_scope_key(scope), record.procedure_id.strip(), _encode(record)),
         )
 
     def upsert_procedure(self, scope: ProceduralMemoryScope, record: ProcedureRecord) -> ProcedureRecord:
