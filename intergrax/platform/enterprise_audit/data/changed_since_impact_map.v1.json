@@ -3850,7 +3850,9 @@
       "VBN-SILENT-FALLBACK"
     ],
     "intergrax/marketplace/acquisition/uca_acquisition_strategy.py": [
-      "ENT-A-CMP-01"
+      "ENT-A-PLG-01",
+      "ENT-A-PLG-02",
+      "ENT-A-PLG-03"
     ],
     "intergrax/memory": [
       "ENT-A-STA-01",
