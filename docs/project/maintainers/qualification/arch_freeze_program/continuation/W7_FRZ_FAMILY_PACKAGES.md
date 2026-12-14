@@ -4,7 +4,7 @@ Status: PREPARED, not started. Every result cell below is empty or "not measured
 
 Supersedes (they stay as history, pinned at `d043a21c6`, Polish, DRAFT): [W7_PT_Q13_PREP_DOSSIER](W7_PT_Q13_PREP_DOSSIER.md), [W7_ENTRY_PREP_DOSSIER](W7_ENTRY_PREP_DOSSIER.md), [W7_PT_VBN_PREP_DOSSIER](W7_PT_VBN_PREP_DOSSIER.md), [W7_DS_ADM_PREP_DOSSIER](W7_DS_ADM_PREP_DOSSIER.md). Decisions are prepared by another item (AFS-PREP-D, `LATER_GATE_DECISION_PACKET.md`); this file only names them.
 
-Row source of truth: row text in [ARCH_FREEZE_REQUIREMENT_TRACE](../../ARCH_FREEZE_REQUIREMENT_TRACE.md); row to task map in spec Appendix A; per-row negative tests in [rw_plan.v1.json] (reference only; the specification is the sole scope and wins on any difference)(../rw_plan.v1.json) `code_fix_inventory` (39 rows, 71 node entries, 62 unique nodes); snapshot in [FRZ acceptance matrix](../../ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md) (point in time at `a0624e28`, stale).
+Row source of truth: row text in [ARCH_FREEZE_REQUIREMENT_TRACE](../../ARCH_FREEZE_REQUIREMENT_TRACE.md); row to task map in spec Appendix A; per-row negative tests in [rw_plan.v1.json](../rw_plan.v1.json) (reference only; the specification is the sole scope and wins on any difference) `code_fix_inventory` (39 rows, 71 node entries, 62 unique nodes); snapshot in [FRZ acceptance matrix](../../ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md) (point in time at `a0624e28`, stale).
 
 ## 1. Row count check (spec Appendix A, recounted today)
 
