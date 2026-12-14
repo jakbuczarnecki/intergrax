@@ -119,11 +119,12 @@ class InMemoryIdempotencyStore(IdempotencyStore):
 
             assert entry.claim is not None
             if entry.claim.lease_expires_at > now:
+                # Identity first (contract: a different logical operation fails closed), then ownership.
+                assert_operation_identity_compatible(
+                    entry.operation_identity,
+                    operation_identity,
+                )
                 if entry.claim.owner_id == owner_id:
-                    assert_operation_identity_compatible(
-                        entry.operation_identity,
-                        operation_identity,
-                    )
                     return ClaimResult(outcome=ClaimOutcome.ACQUIRED, claim=entry.claim)
                 return ClaimResult(outcome=ClaimOutcome.BLOCKED_ACTIVE)
 

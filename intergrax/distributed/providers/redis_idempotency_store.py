@@ -34,6 +34,21 @@ from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.contracts.persistence_topology import PersistenceTopology
 from intergrax.tools.execution_models import ToolExecutionResult
 
+_CLUSTER_REFUSAL = (
+    "The claim for this tenant/key pair needs the current and the legacy ledger key in one script, which a "
+    "Redis Cluster cannot run atomically; the claim is refused before any effect. Use a single-node Redis "
+    "or a tenant id without ':' and '%'."
+)
+
+
+class RedisClusterLegacyGuardError(IdempotencyOperationConflictError):
+    """The two-key legacy guard cannot run atomically on a Redis Cluster; the claim is refused.
+
+    Raised before any ledger row is written, so no effect can start. It subclasses
+    ``IdempotencyOperationConflictError`` so every caller that already refuses on a legacy-row conflict
+    refuses here too.
+    """
+
 
 class RedisIdempotencyStore(IdempotencyStore):
     """
@@ -55,9 +70,15 @@ class RedisIdempotencyStore(IdempotencyStore):
     guard, not a transaction. It covers rolling deploys only in one direction: a not-yet-upgraded host
     still writes legacy keys, which upgraded hosts then see as ambiguous (fail closed, operator migrates
     or removes the row); an old host does not see rows written under the escaped key. The two-key
-    claim script needs both keys in one hash slot, so it is NOT Redis Cluster safe for tenants whose
-    escaped and legacy keys differ; use a single node/primary or hash tags. Not exercised against a live
-    Redis.
+    claim script needs both keys in one hash slot, which a Redis Cluster cannot give (the legacy key is
+    fixed by old hosts). No single-key variant keeps the guarantee: a pre-claim ``EXISTS`` or a
+    post-claim check leaves a window in which an old host creates the legacy row and runs the effect
+    while the new claim also succeeds, and re-keying new rows with a hash tag cannot co-locate them with
+    the unchangeable legacy key. So for tenants whose escaped and legacy keys differ, a cluster client
+    (or a ``CROSSSLOT`` rejection of the script) makes ``claim`` raise ``RedisClusterLegacyGuardError``
+    before any row is written; tenants without ``:`` or ``%`` use a single-key script and work on a
+    cluster. Hash fields are read as bytes or str keys (``decode_responses`` clients). Not exercised
+    against a live Redis or Cluster.
     """
 
     @property
@@ -66,6 +87,7 @@ class RedisIdempotencyStore(IdempotencyStore):
 
     def __init__(self, redis_client: Any) -> None:
         self._redis: Any = redis_client
+        self._is_cluster_client: bool = any(c.__name__ == "RedisCluster" for c in type(redis_client).__mro__)
 
         self._claim_script = self._redis.register_script(
             """
@@ -422,12 +444,18 @@ class RedisIdempotencyStore(IdempotencyStore):
             return value.decode("utf-8")
         return str(value)
 
+    @staticmethod
+    def _field(data: dict[Any, Any], name: str) -> Any:
+        """Hash field by bytes or str name (a ``decode_responses`` client returns str keys)."""
+        raw = data.get(name.encode("utf-8"))
+        if raw is None:
+            raw = data.get(name)
+        return raw
+
     def _require_ledger_schema_hash(self, data: dict[Any, Any]) -> None:
         if not data:
             return
-        raw = data.get(b"schema_version")
-        if raw is None:
-            raw = data.get("schema_version")
+        raw = self._field(data, "schema_version")
         schema_version = self._decode(raw) if raw is not None else None
         assert_tool_idempotency_ledger_schema_version(schema_version if schema_version else None)
 
@@ -476,16 +504,23 @@ class RedisIdempotencyStore(IdempotencyStore):
         ledger_key = self._ledger_key(tenant_id, key)
         op_tool, op_fp = self._operation_args(operation_identity)
         legacy_key = self._legacy_ledger_key(tenant_id, key)
-        raw = self._claim_script(
-            keys=[ledger_key] if legacy_key is None else [ledger_key, legacy_key],
-            args=[
-                owner_id,
-                lease_expires_at.isoformat(),
-                now.isoformat(),
-                op_tool,
-                op_fp,
-            ],
-        )
+        if legacy_key is not None and self._is_cluster_client:
+            raise RedisClusterLegacyGuardError(_CLUSTER_REFUSAL)
+        try:
+            raw = self._claim_script(
+                keys=[ledger_key] if legacy_key is None else [ledger_key, legacy_key],
+                args=[
+                    owner_id,
+                    lease_expires_at.isoformat(),
+                    now.isoformat(),
+                    op_tool,
+                    op_fp,
+                ],
+            )
+        except Exception as exc:
+            if legacy_key is not None and "CROSSSLOT" in str(exc).upper():
+                raise RedisClusterLegacyGuardError(_CLUSTER_REFUSAL) from exc
+            raise
         outcome_code = self._decode(raw[0])
         if outcome_code == "1":
             claim = InvocationClaim(
@@ -589,9 +624,7 @@ class RedisIdempotencyStore(IdempotencyStore):
             self._reject_if_legacy_row(tenant_id, key)
             return False
         self._require_ledger_schema_hash(data)
-        raw = data.get(b"external_effect_may_have_started")
-        if raw is None:
-            raw = data.get("external_effect_may_have_started")
+        raw = self._field(data, "external_effect_may_have_started")
         if raw is None:
             return False
         return self._decode(raw) == "1"
@@ -695,12 +728,12 @@ class RedisIdempotencyStore(IdempotencyStore):
         if not data:
             raise RuntimeError("Invalid state transition")
         self._require_ledger_schema_hash(data)
-        owner_id = self._decode(data.get(b"owner_id", b""))
-        lease_raw = data.get(b"lease_expires_at")
-        fence_raw = data.get(b"fence", b"1")
+        owner_id = self._decode(self._field(data, "owner_id") or b"")
+        lease_raw = self._field(data, "lease_expires_at")
+        fence_raw = self._field(data, "fence") or b"1"
         if not owner_id or lease_raw is None:
             raise RuntimeError("Invalid state transition")
-        status = self._decode(data.get(b"status", b""))
+        status = self._decode(self._field(data, "status") or b"")
         if status != InvocationStatus.STARTED.value:
             raise RuntimeError("Invalid state transition")
         claim = InvocationClaim(
@@ -729,7 +762,7 @@ class RedisIdempotencyStore(IdempotencyStore):
             self._reject_if_legacy_row(tenant_id, key)
             return None
         self._require_ledger_schema_hash(data)
-        status = data.get(b"status")
+        status = self._field(data, "status")
         if status is None:
             return None
         status_value = self._decode(status)
@@ -749,12 +782,12 @@ class RedisIdempotencyStore(IdempotencyStore):
             self._reject_if_legacy_row(tenant_id, key)
             return None
         self._require_ledger_schema_hash(data)
-        status = data.get(b"status")
+        status = self._field(data, "status")
         if status is None:
             return None
         if self._decode(status) != InvocationStatus.COMPLETED.value:
             return None
-        blob = data.get(b"result_blob")
+        blob = self._field(data, "result_blob")
         if blob is None:
             raise RuntimeError("Ledger corruption: COMPLETED without result_blob")
         return self._deserialize_result(self._decode(blob))
