@@ -17,66 +17,17 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# ECS-S2-01-RP6 rowed every path that was pending here at its fixed base 20d1d3815909, including the paths of other
-# campaigns. The pending sets below hold only the paths that changed on development AFTER that base (PRs 1915,
-# 1920-1922, 1925-1927; the causing PR is in the comment of each entry). Owner of all of them: ECS-S2-01-RP7.
+# ECS-S2-01-RP6 rowed every path that was pending here at its fixed base 20d1d3815909. AFS-W2-08-P53 rowed the paths
+# that changed on development after that base (PRs 1915, 1920-1922, 1925-1927, 1929, 1931), each with a replay of its
+# evidence file. One path stays pending because its replay cannot run here: the PostgreSQL adapter replay
+# (test_postgresql_bounded_fetch, test_postgresql_cancel_bound) needs `psycopg`, which is not installed (#1929).
 # Derived from the gate functions at the merged HEAD, not copied.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
-        "stale_row_head:intergrax/distributed/providers/redis_idempotency_store.py",  # #1927
-        "stale_row_head:intergrax/fastapi_core/execution/adapters/in_flight_adapter.py",  # #1921
-        "stale_row_head:intergrax/runtime/execution/budget/step_usage.py",  # ECS-S5-42-P27
-        "stale_row_head:intergrax/runtime/nexus/engine/runtime_state.py",  # ECS-S5-42-P27
-        "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",  # ECS-S5-42-P27
-        "stale_row_head:intergrax/integrations/registry/catalog.py",  # #1915
-        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",  # ECS-S5-42-P28
-        "stale_row_head:intergrax/memory/stores/sqlite_experience_consent_registry.py",  # ECS-S2-01-F2
-        "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",  # ECS-S2-01-F2
-        "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",  # #1921
-        "stale_row_head:intergrax/runtime/governance/sqlite_stage_approval_store.py",  # ECS-S5-42-P29
-        "stale_row_head:intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",  # ECS-S5-42-P29
-        "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",  # #1922
-        "stale_row_head:intergrax/runtime/execution/budget/ledger.py",  # #1926
-        "stale_row_head:intergrax/runtime/execution/delegated_execution/correlation_persistence.py",  # ECS-S5-42-P28
-        "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",  # #1927
-        "stale_row_head:intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",  # #1920
-        "stale_row_head:intergrax/runtime/tools/sqlite_idempotency_store.py",  # #1927
-        "stale_row_head:intergrax/agents/persistence/checkpoint_store.py",  # ECS-S5-42-P31
-        "stale_row_head:intergrax/agents/persistence/compensation_queue_store.py",  # ECS-S5-42-P31
-        "stale_row_head:intergrax/applications/_shared/queue_worker_wiring.py",  # ECS-S5-42-P31
-        "stale_row_head:intergrax/experiments/store.py",  # ECS-S5-42-P31
-        "stale_row_head:intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",  # ECS-S5-42-P31
-        "stale_row_head:intergrax/runtime/execution/sqlite_decision_checkpoint_persistence.py",  # ECS-S5-42-P31
-        "stale_row_head:intergrax/runtime/task_memory/stores/sqlite_task_memory_store.py",  # ECS-S5-42-P31
+        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",  # #1929
     }
 )
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
-    {
-        "intergrax/agents/persistence/compensation_queue_worker.py",  # #1927
-        "intergrax/contracts/tools/marketplace_gap_acquisition_strategy.py",  # #1925
-        "intergrax/integrations/providers/collaboration_suite/google_workspace/__init__.py",  # #1915
-        "intergrax/integrations/providers/conversation_channel/_shared_row.py",  # #1915
-        "intergrax/integrations/providers/conversation_channel/discord/register.py",  # #1915
-        "intergrax/integrations/providers/conversation_channel/register_all.py",  # #1915
-        "intergrax/integrations/providers/conversation_channel/slack/register.py",  # #1915
-        "intergrax/integrations/providers/conversation_channel/teams/register.py",  # #1915
-        "intergrax/integrations/providers/conversation_channel/telegram/register.py",  # #1915
-        "intergrax/integrations/providers/notification_channel/telegram/__init__.py",  # #1915
-        "intergrax/integrations/registry/bootstrap_core.py",  # #1915
-        "intergrax/integrations/registry/bootstrap_extended.py",  # #1915
-        "intergrax/marketplace/acquisition/uca_acquisition_strategy.py",  # #1925
-        "intergrax/runtime/execution/budget/consumption.py",  # ECS-S5-42-P27
-        "intergrax/runtime/execution/budget/persistence.py",  # #1926
-        "intergrax/runtime/policy/runtime_policy_engine.py",  # ECS-S5-42-P29
-        "intergrax/skills/registry/bootstrap.py",  # ECS-S5-42-P29
-        "intergrax/runtime/execution/delegated_execution/correlation_query_persistence.py",  # ECS-S5-42-P28
-        "intergrax/runtime/tools/in_memory_idempotency_store.py",  # ECS-S5-42-P28
-        "intergrax/tools/marketplace_qualified_capability_binding_provider.py",  # #1925
-        "intergrax/tools/marketplace_qualified_capability_qualification_provider.py",  # #1925
-        "intergrax/tools/marketplace_qualified_tool_execution_intent_preparation.py",  # #1925
-        "intergrax/tools/marketplace_qualified_tool_stage_context_resolver.py",  # #1925
-    }
-)
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
 _PENDING_PATHS: frozenset[str] = frozenset(v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS) | (
     KNOWN_PENDING_RP4_UNROWED_PATHS
 )
@@ -240,6 +191,7 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     Every RP6 path was stale (an older row exists with a head before the latest change) or unrowed (no row) at the
     RP6 base; none of them is covered by an older row any more, so the gate reports each of them and nothing else.
     """
+    from tests.qualification.roadmap_replay_x._afs_w2_08_p53_prod_delta import AFS_W2_08_P53_PROD_DELTA_ROWS
     from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import (
         ECS_S2_01_RP6_PROD_DELTA_BATCHES,
         ECS_S2_01_RP6_QUALIFICATION_HEAD,
@@ -249,16 +201,24 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     repo_root = Path(__file__).resolve().parents[3]
     rp6_paths = {path for path, _, _ in ECS_S2_01_RP6_PROD_DELTA_BATCHES}
     assert len(ECS_S2_01_RP6_PROD_DELTA_BATCHES) == len(rp6_paths) == 145
+    # The P53 rows re-pin paths changed after the RP6 base; they are dropped too (the pending set is then the
+    # RP6 paths, the P53 paths and the paths pending for an unrunnable replay).
+    p53_keys = {(head, path) for head, path, _, _ in AFS_W2_08_P53_PROD_DELTA_ROWS}
+    p53_paths = {path for _, path in p53_keys}
     rows = tuple(
-        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP6_QUALIFICATION_HEAD
+        r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+        if r.qualification_head_sha != ECS_S2_01_RP6_QUALIFICATION_HEAD
+        and (r.qualification_head_sha, r.path) not in p53_keys
     )
     latest = fresh.latest_change_commits(repo_root)
     stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
-    # the RP7 pending paths stay red as well (their RP6 rows are older than the later change)
-    assert stale | unrowed == rp6_paths | _PENDING_PATHS, sorted((stale | unrowed) ^ (rp6_paths | _PENDING_PATHS))
+    # the P53 and pending paths stay red as well (their RP6 rows are older than the later change)
+    expected = rp6_paths | p53_paths | _PENDING_PATHS
+    assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (53, 122)
+    assert (len(stale), len(unrowed)) == (57, 152)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
@@ -268,7 +228,7 @@ def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
 
     repo_root = Path(__file__).resolve().parents[3]
     older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
-    victim = "intergrax/runtime/execution/budget/step_usage.py"
+    victim = "applications/local_workspace_application/tests/serving/test_knowledge_query_policy_http.py"
     rows = tuple(
         ProdDeltaDisposition(
             path=r.path,
