@@ -5,13 +5,12 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.observability.operator_wiring import (
     DEFAULT_OBSERVABILITY_EXPORT_BACKEND_REGISTRY,
     parse_observability_export_backend_id,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _HARDEN_3_INVARIANTS: tuple[tuple[str, str, str, str], ...] = (
     ("canonical persistence first", "test_harden_3c_export_failure_semantics.py", "yes", "n/a"),
@@ -82,8 +81,7 @@ def test_harden_3_invariant_matrix_has_required_rows() -> None:
 
 def test_production_observability_backend_registry_matches_vendor_matrix() -> None:
     registered = {
-        parse_observability_export_backend_id(backend_id)
-        for backend_id in ("otlp", "elasticsearch", "sentry")
+        parse_observability_export_backend_id(backend_id) for backend_id in ("otlp", "elasticsearch", "sentry")
     }
     for backend_id in registered:
         DEFAULT_OBSERVABILITY_EXPORT_BACKEND_REGISTRY.get(backend_id)
@@ -93,9 +91,7 @@ def test_production_observability_backend_registry_matches_vendor_matrix() -> No
 
 
 def test_otlp_is_only_external_qualified_backend() -> None:
-    external_qualified = [
-        row["backend"] for row in _VENDOR_MATRIX if row["external_proof"] == "yes"
-    ]
+    external_qualified = [row["backend"] for row in _VENDOR_MATRIX if row["external_proof"] == "yes"]
     assert external_qualified == ["otlp"]
 
 

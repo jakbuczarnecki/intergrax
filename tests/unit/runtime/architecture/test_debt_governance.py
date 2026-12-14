@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.architecture_metrics import compute_architecture_metrics
 from intergrax.runtime.architecture.capability_graph import CapabilityGraph
 from intergrax.runtime.architecture.debt_governance import (
@@ -7,6 +8,8 @@ from intergrax.runtime.architecture.debt_governance import (
     DebtReviewCadence,
     evaluate_architecture_debt_governance,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_debt_governance_fails_without_runbook() -> None:

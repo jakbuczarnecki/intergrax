@@ -10,12 +10,10 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_MULTIPLAYER_PRODUCTION_ROOTS: tuple[Path, ...] = (
-    _REPO_ROOT / "intergrax" / "collaborative_work",
-)
+_MULTIPLAYER_PRODUCTION_ROOTS: tuple[Path, ...] = (_REPO_ROOT / "intergrax" / "collaborative_work",)
 _FORBIDDEN_NEXUS_PREFIXES = ("intergrax.runtime.nexus",)
 _FORBIDDEN_NEXUS_SYMBOLS = frozenset(
     {
@@ -98,16 +96,12 @@ def _collect_class_definitions(path: Path) -> list[tuple[int, str]]:
 
 
 def _is_legacy_mp4b_decision_import(module: str) -> bool:
-    if any(
-        module == prefix or module.startswith(f"{prefix}.")
-        for prefix in _INTEGRATION_NAMESPACE_PREFIXES
-    ):
+    if any(module == prefix or module.startswith(f"{prefix}.") for prefix in _INTEGRATION_NAMESPACE_PREFIXES):
         return False
     if not module.startswith("intergrax.contracts.decision."):
         return module == "intergrax.contracts.decision"
     return not any(
-        module == prefix or module.startswith(f"{prefix}.")
-        for prefix in _CANONICAL_DECISION_MODULE_PREFIXES
+        module == prefix or module.startswith(f"{prefix}.") for prefix in _CANONICAL_DECISION_MODULE_PREFIXES
     )
 
 
@@ -116,10 +110,7 @@ def _nexus_import_violations(modules: list[Path]) -> list[str]:
     for module_path in modules:
         rel = module_path.relative_to(_REPO_ROOT)
         for lineno, module in _collect_imports(module_path):
-            if any(
-                module == prefix or module.startswith(f"{prefix}.")
-                for prefix in _FORBIDDEN_NEXUS_PREFIXES
-            ):
+            if any(module == prefix or module.startswith(f"{prefix}.") for prefix in _FORBIDDEN_NEXUS_PREFIXES):
                 violations.append(f"{rel}:{lineno} imports {module}")
             for symbol in _FORBIDDEN_NEXUS_SYMBOLS:
                 if symbol in module:

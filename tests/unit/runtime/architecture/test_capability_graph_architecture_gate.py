@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from intergrax.runtime.architecture.capability_graph import build_catalog_capability_graph
+
+pytestmark = pytest.mark.gate
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 CAPABILITY_GRAPH_MODULE = REPO_ROOT / "intergrax" / "runtime" / "architecture" / "capability_graph.py"

@@ -9,16 +9,12 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _CHILD_RUNNER_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "child.py"
-_GRAPH_EXECUTOR_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
-)
-_REGISTRY_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "authority" / "registry.py"
-)
+_GRAPH_EXECUTOR_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
+_REGISTRY_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "authority" / "registry.py"
 _FORBIDDEN_CALLS = frozenset(
     {
         "mint_effective_delegation_authority",
@@ -78,16 +74,12 @@ def test_graph_executor_does_not_mint_delegation_authority() -> None:
 
 
 def test_child_execution_runner_does_not_load_authority_entry_points() -> None:
-    violations = _collect_forbidden_names(
-        _CHILD_RUNNER_PATH, _FORBIDDEN_ENTRY_POINT_SYMBOLS
-    )
+    violations = _collect_forbidden_names(_CHILD_RUNNER_PATH, _FORBIDDEN_ENTRY_POINT_SYMBOLS)
     assert violations == []
 
 
 def test_graph_executor_does_not_load_authority_entry_points() -> None:
-    violations = _collect_forbidden_names(
-        _GRAPH_EXECUTOR_PATH, _FORBIDDEN_ENTRY_POINT_SYMBOLS
-    )
+    violations = _collect_forbidden_names(_GRAPH_EXECUTOR_PATH, _FORBIDDEN_ENTRY_POINT_SYMBOLS)
     assert violations == []
 
 

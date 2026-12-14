@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.capability_graph import (
     CapabilityEdge,
     CapabilityEdgeType,
@@ -11,6 +12,8 @@ from intergrax.runtime.architecture.capability_graph_compatibility import (
     CompatibilitySeverity,
     evaluate_capability_graph_compatibility,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def _graph_with_tool() -> CapabilityGraph:

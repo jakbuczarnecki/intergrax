@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _CRITIC_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "critic"
@@ -35,7 +35,4 @@ def test_runtime_critic_has_no_l2_human_symbols() -> None:
         for fragment in _FORBIDDEN_FRAGMENTS:
             if fragment in source:
                 violations.append(f"{rel}: {fragment}")
-    assert violations == [], (
-        "runtime/critic must not contain L2/HITL verification symbols: "
-        + ", ".join(violations)
-    )
+    assert violations == [], "runtime/critic must not contain L2/HITL verification symbols: " + ", ".join(violations)

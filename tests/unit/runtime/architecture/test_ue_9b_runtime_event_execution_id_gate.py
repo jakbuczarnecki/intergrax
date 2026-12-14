@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from intergrax.runtime.events.runtime_event import RuntimeEvent
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 

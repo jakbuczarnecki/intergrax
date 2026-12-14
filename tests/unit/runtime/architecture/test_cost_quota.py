@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.cost_quota import (
     QuotaEnforcementAction,
     QuotaResourceType,
@@ -7,6 +8,8 @@ from intergrax.runtime.architecture.cost_quota import (
     ResourceQuota,
     evaluate_quota_enforcement,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_quota_enforcement_denies_when_limit_exceeded() -> None:

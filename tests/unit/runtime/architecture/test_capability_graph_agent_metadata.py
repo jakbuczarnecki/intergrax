@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+import pytest
 from intergrax.agent_distribution.agent_capability_metadata import (
     AgentCapabilityDescriptor,
 )
@@ -12,6 +13,8 @@ from intergrax.runtime.architecture.capability_graph import (
     CapabilityNodeType,
     build_catalog_capability_graph,
 )
+
+pytestmark = pytest.mark.gate
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 CAPABILITY_GRAPH_MODULE = REPO_ROOT / "intergrax" / "runtime" / "architecture" / "capability_graph.py"
@@ -56,11 +59,7 @@ def test_external_agents_discovered_via_metadata_provider_without_core_edits() -
     )
     graph = build_catalog_capability_graph(agent_metadata_provider=provider)
 
-    agent_nodes = {
-        node.node_id: node
-        for node in graph.nodes
-        if node.node_type == CapabilityNodeType.AGENT
-    }
+    agent_nodes = {node.node_id: node for node in graph.nodes if node.node_type == CapabilityNodeType.AGENT}
     assert "agent:agent-a" in agent_nodes
     assert "agent:agent-b" in agent_nodes
     assert agent_nodes["agent:agent-a"].version == "2.3.1"
@@ -74,11 +73,7 @@ def test_external_agents_discovered_via_metadata_provider_without_core_edits() -
 
 def test_capability_graph_module_has_no_runtime_agent_discovery_debt() -> None:
     text = CAPABILITY_GRAPH_MODULE.read_text(encoding="utf-8")
-    violations = [
-        f"contains forbidden fragment {fragment!r}"
-        for fragment in _FORBIDDEN_FRAGMENTS
-        if fragment in text
-    ]
+    violations = [f"contains forbidden fragment {fragment!r}" for fragment in _FORBIDDEN_FRAGMENTS if fragment in text]
     assert not violations, "\n".join(violations)
 
 

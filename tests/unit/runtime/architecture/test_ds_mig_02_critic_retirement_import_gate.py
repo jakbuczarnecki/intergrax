@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _INTERGRAX_ROOT = _REPO_ROOT / "intergrax"
@@ -92,9 +92,8 @@ def _production_forbidden_import_violations() -> list[str]:
 
 def test_production_modules_do_not_import_critic_orchestrator_wiring() -> None:
     violations = _production_forbidden_import_violations()
-    assert violations == [], (
-        "Production intergrax modules must not import critic orchestrator wiring: "
-        + ", ".join(violations)
+    assert violations == [], "Production intergrax modules must not import critic orchestrator wiring: " + ", ".join(
+        violations
     )
 
 
@@ -113,7 +112,6 @@ def _decision_authority_critic_pattern_violations() -> list[str]:
 
 def test_decision_authority_modules_do_not_consume_critic_profile_fields() -> None:
     violations = _decision_authority_critic_pattern_violations()
-    assert violations == [], (
-        "Decision authority modules must not derive behavior from CriticProfile: "
-        + ", ".join(violations)
+    assert violations == [], "Decision authority modules must not derive behavior from CriticProfile: " + ", ".join(
+        violations
     )

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _FORBIDDEN_IMPORT_MODULES = frozenset(
     {
@@ -19,17 +19,12 @@ _FORBIDDEN_IMPORT_MODULES = frozenset(
     }
 )
 
+
 def _repo_root() -> Path:
     return Path(__file__).resolve().parents[4]
 
 
-_CONTRACT_MODULE = (
-    _repo_root()
-    / "intergrax"
-    / "runtime"
-    / "diagnostics"
-    / "investigation_contracts.py"
-)
+_CONTRACT_MODULE = _repo_root() / "intergrax" / "runtime" / "diagnostics" / "investigation_contracts.py"
 
 
 def _collect_forbidden_imports(path: Path) -> list[str]:
@@ -41,15 +36,13 @@ def _collect_forbidden_imports(path: Path) -> list[str]:
             for alias in node.names:
                 module = alias.name
                 if any(
-                    module == forbidden or module.startswith(f"{forbidden}.")
-                    for forbidden in _FORBIDDEN_IMPORT_MODULES
+                    module == forbidden or module.startswith(f"{forbidden}.") for forbidden in _FORBIDDEN_IMPORT_MODULES
                 ):
                     violations.append(f"{rel}:{node.lineno} imports {module}")
         if isinstance(node, ast.ImportFrom) and node.module:
             module = node.module
             if any(
-                module == forbidden or module.startswith(f"{forbidden}.")
-                for forbidden in _FORBIDDEN_IMPORT_MODULES
+                module == forbidden or module.startswith(f"{forbidden}.") for forbidden in _FORBIDDEN_IMPORT_MODULES
             ):
                 violations.append(f"{rel}:{node.lineno} imports from {module}")
     return violations

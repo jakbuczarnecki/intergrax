@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.agent_certification import (
     AgentCertificationEvidence,
     AgentCertificationGate,
@@ -7,6 +8,8 @@ from intergrax.runtime.architecture.agent_certification import (
     GateCheckStatus,
     evaluate_agent_certification,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_certification_fails_without_owner_when_production_eligible() -> None:

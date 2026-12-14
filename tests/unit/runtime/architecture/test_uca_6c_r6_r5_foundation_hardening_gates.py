@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.agent_governance_hitl import (
     AgentGovernanceGrantLifecycleRecord,
     AgentGovernanceGrantLifecycleState,
@@ -35,19 +34,12 @@ from intergrax.runtime.execution.suspended_operation.store_engine import (
     SuspendedOperationBackingStore,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[4]
-_LIFECYCLE_ADAPTER = (
-    _REPO / "intergrax/runtime/human/agent_governance_grant_lifecycle.py"
-)
-_STORE_ENGINE = (
-    _REPO / "intergrax/runtime/execution/suspended_operation/store_engine.py"
-)
-_AUTH_SCOPE_COMPAT = (
-    _REPO
-    / "intergrax/contracts/execution/suspended_operation/authority_scope_compat.py"
-)
+_LIFECYCLE_ADAPTER = _REPO / "intergrax/runtime/human/agent_governance_grant_lifecycle.py"
+_STORE_ENGINE = _REPO / "intergrax/runtime/execution/suspended_operation/store_engine.py"
+_AUTH_SCOPE_COMPAT = _REPO / "intergrax/contracts/execution/suspended_operation/authority_scope_compat.py"
 _DESCRIPTOR = _REPO / "intergrax/contracts/execution/suspended_operation/descriptor.py"
 
 
@@ -175,9 +167,7 @@ def test_verifier_rejects_policy_digest_mismatch() -> None:
     requirement = _requirement()
     pending = _pending(requirement)
     grant = _grant(requirement, pending)
-    grant = grant.model_copy(
-        update={"policy_provenance_digest": "sha256:" + ("c" * 64)}
-    )
+    grant = grant.model_copy(update={"policy_provenance_digest": "sha256:" + ("c" * 64)})
     record = AgentGovernanceGrantLifecycleRecord(
         grant=grant,
         lifecycle_state=AgentGovernanceGrantLifecycleState.AVAILABLE,
@@ -200,10 +190,7 @@ def test_lifecycle_adapter_uses_checkpoint_persistence_contract() -> None:
     assert "TaskCheckpointPersistence" in source
     assert "StaleCheckpointWriteError" in source
     assert "type: ignore" not in source
-    assert (
-        "self._task.runtime.governance.agent_governance_human_approval_grant ="
-        not in source
-    )
+    assert "self._task.runtime.governance.agent_governance_human_approval_grant =" not in source
     assert "self._checkpoint_store.save" in source
     assert "_canonical_checkpoint_revision" not in source
     assert "expected_checkpoint_revision=snapshot.checkpoint_revision" in source

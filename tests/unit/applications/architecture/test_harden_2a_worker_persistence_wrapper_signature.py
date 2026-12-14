@@ -8,7 +8,10 @@ import importlib.util
 import inspect
 from pathlib import Path
 
+import pytest
 from intergrax.contracts.diagnostics.problem_persistence import ProblemPersistence
+
+pytestmark = pytest.mark.gate
 
 _WORKER = (
     Path(__file__).parents[3]

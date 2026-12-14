@@ -25,7 +25,7 @@ from intergrax.tools.registry.runtime import ToolRegistry
 from pydantic import BaseModel
 from tests.unit.architecture.rw_gates_scan_files import rglob_py
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[3]
 _PRODUCT_ROOTS = ("intergrax", "agents", "applications")

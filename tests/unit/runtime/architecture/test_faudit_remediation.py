@@ -7,26 +7,24 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.capability_graph_catalog import build_harness_capability_catalog
 from intergrax.applications.reference.harness_manifest_catalog import build_harness_reference_manifests
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
 from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState, audit_map_lifecycle_label
 from intergrax.contracts.data_classification import DataClassification
-from intergrax.contracts.uaep_decision_record import DecisionRecord
 from intergrax.contracts.subtask_contract import SubtaskContract
 from intergrax.contracts.task_envelope import TaskEnvelope
+from intergrax.contracts.uaep_decision_record import DecisionRecord
 from intergrax.llm_adapters.registry.model_router import ModelRouter
 from intergrax.llm_adapters.registry.profile import LLMProfile
-from intergrax.runtime.architecture.capability_graph_applications import build_application_agent_edges
-from intergrax.runtime.interactions.envelope_intake import intake_envelope_to_task, intake_payload_to_envelope
+from intergrax.runtime.interactions.envelope_intake import intake_envelope_to_task
 from intergrax.runtime.nexus.errors.classifier import ErrorClassifier
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task_memory.retention_enforcement import should_forget_stm_record
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
@@ -95,9 +93,7 @@ def test_subtask_contract_safer_defaults() -> None:
 
 def test_policy_pre_llm_and_pre_output_hooks() -> None:
     engine = PolicyEngine()
-    pre_llm = engine.evaluate_pre_llm(
-        tenant_id="t1", principal_id="p1", agent_id="echo", message_count=2
-    )
+    pre_llm = engine.evaluate_pre_llm(tenant_id="t1", principal_id="p1", agent_id="echo", message_count=2)
     pre_out = engine.evaluate_pre_output(tenant_id="t1", agent_id="echo", output_chars=12)
     assert pre_llm.action.value == "allow"
     assert pre_out.action.value == "allow"
@@ -142,13 +138,19 @@ def test_decision_record_shape() -> None:
 
 
 def test_stm_retention_enforcement() -> None:
-    assert should_forget_stm_record(
-        updated_at_utc="2000-01-01T00:00:00+00:00",
-        retention_days=30,
-        namespace="stm:session",
-    ) is True
-    assert should_forget_stm_record(
-        updated_at_utc="2000-01-01T00:00:00+00:00",
-        retention_days=30,
-        namespace="ltm:user",
-    ) is False
+    assert (
+        should_forget_stm_record(
+            updated_at_utc="2000-01-01T00:00:00+00:00",
+            retention_days=30,
+            namespace="stm:session",
+        )
+        is True
+    )
+    assert (
+        should_forget_stm_record(
+            updated_at_utc="2000-01-01T00:00:00+00:00",
+            retention_days=30,
+            namespace="ltm:user",
+        )
+        is False
+    )

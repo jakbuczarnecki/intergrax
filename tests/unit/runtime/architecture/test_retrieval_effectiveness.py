@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.retrieval_effectiveness import (
     RetrievalJudgment,
     evaluate_retrieval_effectiveness,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_retrieval_effectiveness_computes_precision_and_recall() -> None:

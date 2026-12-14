@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
@@ -17,16 +17,8 @@ _CONTRACT_FILES = (
 )
 _RUNTIME_FILES = (
     _REPO_ROOT / "intergrax" / "runtime" / "decision_exposure_mapping.py",
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "host_terminal_decision_exposure_selector.py",
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "decision_exposure_collector.py",
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "host_terminal_decision_exposure_selector.py",
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "decision_exposure_collector.py",
 )
 
 
@@ -62,13 +54,7 @@ def test_runtime_mapper_does_not_import_applications() -> None:
 
 
 def test_selector_does_not_import_scenario_modules() -> None:
-    selector = (
-        _REPO_ROOT
-        / "intergrax"
-        / "runtime"
-        / "execution"
-        / "host_terminal_decision_exposure_selector.py"
-    )
+    selector = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "host_terminal_decision_exposure_selector.py"
     violations = [
         module
         for module in _collect_imports(selector)

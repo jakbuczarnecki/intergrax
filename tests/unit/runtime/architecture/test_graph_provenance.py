@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.graph_provenance import build_graph_provenance_trace
 from intergrax.runtime.architecture.graph_rag import (
     GraphRagEdge,
@@ -7,6 +8,8 @@ from intergrax.runtime.architecture.graph_rag import (
     GraphRagNode,
     GraphRagNodeType,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_graph_provenance_trace_builds_path_records() -> None:

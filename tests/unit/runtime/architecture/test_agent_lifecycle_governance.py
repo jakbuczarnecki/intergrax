@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.agent_lifecycle_governance import (
     AgentLifecycleState,
     AgentLifecycleTransitionRequest,
     compute_deprecation_deadline,
     evaluate_agent_lifecycle_transition,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_lifecycle_rejects_retirement_without_deprecated_state() -> None:

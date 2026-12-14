@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REGISTRY_SOURCES = (
     Path("intergrax/runtime/nexus/tools/tool_selection_registry.py"),
