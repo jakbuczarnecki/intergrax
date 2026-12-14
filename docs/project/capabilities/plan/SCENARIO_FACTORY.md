@@ -16,7 +16,7 @@ Do not duplicate the WBS here — edit the dossier files only.
 - **Pre-freeze campaign SFX-P0..P4:** documentation closeout recorded as `SFX_PRE_FREEZE_DOCS_CLOSED` (PR #507, merge `7d1d89415eb234531b6f6592160c1bcbd236b859`); per-phase state and open items are owned by [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md).
 - **STOP before SFX-P5.** W3+ needs `ARCH-FREEZE` = CLOSED, `GATE-SFX-ENTRY` and per-wave ticket approvals.
 - Tickets T-IGX-037-A..E are `plan_approved` (delegate, [`DELEGATION-SFX-PRE-FREEZE`](../../maintainers/qualification/scenario_factory_x/operator_decisions/DELEGATION-SFX-PRE-FREEZE.md)).
-- ADR-SFX-001..006: published as `Proposed` (PR #486, merge `9a1dee280`).
+- ADR-SFX-001..006: published as `Proposed` (PR #486, merge `9a1dee280`); **Accepted** as amended on 2026-12-13 ([OD-SFX-06](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)).
 
 ## Waves
 
@@ -29,7 +29,7 @@ Do not duplicate the WBS here — edit the dossier files only.
 | W2 | SFX-P4-A01..A02 | Proposal-only IDE toolkit v0 in `agent-env/` + regenerated adapters | P2-02 | [T-IGX-037-E](../../../../governance/tickets/T-IGX-037-E.md) | Published (PR #487, #493, #496, #498); Operator walkthrough open |
 | W3 | SFX-P4-B01..B02, SFX-P5-01..07 | Agent generation in `sync_agent_env.py`, role_registry entries; Tier-2 package, contracts, canonicalizer, persistence adapters, Tier-3 host, service + CLI v0 | GATE-SFX-ENTRY | TBD (post-freeze) | Blocked |
 | W4 | SFX-P6-01..03, P7-01..04, P8-01..03 | Discovery, specification, session resume; resolver, blueprint/profile, integration setup, diff; engineering handoff (scaffold, jobs, agentic) | W3 (P8-03 also GATE-SEF-CONSUME) | TBD (post-freeze) | Blocked |
-| W5 | SFX-P9-01..05, P10-01..08 | Test planner, self-escalation / supply-chain / isolation / adversarial gates; Studio API, MCP, parity suite, web, SPA hosting, IDE toolkit v1 | W4 (P10-04 also OD-SFX-05) | TBD (post-freeze) | Blocked |
+| W5 | SFX-P9-01..05, P10-01..08 | Test planner, self-escalation / supply-chain / isolation / adversarial gates; Studio API, MCP, parity suite, web, SPA hosting, IDE toolkit v1 | W4 | TBD (post-freeze) | Blocked |
 | W6 | SFX-P11-01..04 | Run reporter, ROI model, catalog sidecar, admission dossier export | W5 | TBD (post-freeze) | Blocked |
 | W7 | SFX-P12-01..06 | REF-1..3 in both modes, GEN set reveal and run, usability rounds 1–3, performance | W6 + GATE-SEF-CONSUME | TBD (post-freeze) | Blocked |
 | W8 | SFX-P13-01..04 | Evidence + SHA ladder, ENT-AUDIT CHANGED-SINCE, IIAC product certification, operator closure OD-SFX-11 | W7 + GATE-SFX-FULL | TBD (post-freeze) | Blocked |
@@ -68,4 +68,4 @@ SFX adds no rows to domain plans before W3. Post-freeze waves are expected to ci
 
 ## Open decisions
 
-OD-SFX-05..14 are scheduled decisions (SSOT §16); OD-SFX-13 gates scenario admission only, not SFX closure. Conflicts C-SEF-01..04, C-RDY-01, C-AF-01, C-IIAC-01 and C-ECAP-01 are tracked in [`SFX_GAP_REGISTER.md`](../../maintainers/qualification/scenario_factory_x/SFX_GAP_REGISTER.md); C-OD-01 is resolved by OD-SFX-16.
+OD-SFX-07, 08, 11, 12, 13 and R2-01 are open; OD-SFX-05, 06, 09, 10 and 14 were decided on 2026-12-13 ([decision register](../../maintainers/qualification/SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), section 2.3). OD-SFX-13 gates scenario admission only, not SFX closure. Conflicts C-SEF-01..04, C-RDY-01, C-AF-01, C-IIAC-01 and C-ECAP-01 (settled for SFX by OD-SFX-06) are tracked in [`SFX_GAP_REGISTER.md`](../../maintainers/qualification/scenario_factory_x/SFX_GAP_REGISTER.md); C-OD-01 is resolved by OD-SFX-16.
