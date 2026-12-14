@@ -17,6 +17,7 @@ from tests.qualification.trace_x._trace_x_p6_types import (
 # closed-world gate; a path listed here but no longer discovered fails it as an orphan. There is
 # no automatic regeneration: adding or removing a path is a reviewed edit of this list.
 _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
+    "applications/dispute_sim_application/host/factory.py",
     "applications/governed_contractor_application/host/factory.py",
     "applications/governed_contractor_application/host/strict_gca_production_process_composition.py",
     "applications/governed_contractor_application/host/strict_sanctioned_follow_on_http_execution_admission.py",
@@ -244,6 +245,10 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     "applications/local_workspace_application/host/source_scope_authority.py": (
         RestartResumePathClass.A_CANONICAL_RESUME
     ),
+    # Dispute Sim host factory (AFS-W3-23-P17): opens the task checkpoint store and, in STRICT mode,
+    # requires and injects the durable execution continuation store; resume itself stays in the
+    # canonical runtime. Per-file on purpose: no prefix for the application.
+    "applications/dispute_sim_application/host/factory.py": (RestartResumePathClass.A_CANONICAL_RESUME),
 }
 
 # Prefix families sharing one restart/resume semantic responsibility (most specific first).
