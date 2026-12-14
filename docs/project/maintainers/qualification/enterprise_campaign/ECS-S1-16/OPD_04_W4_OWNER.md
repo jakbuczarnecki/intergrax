@@ -27,3 +27,10 @@ OPD-04 also names "four WB08 modules". They are the four modules of `ECS-S5-22/M
 ## Application in the accounting
 
 The rows of ECS-S3-09 that OPD-04 names are applied in `ECS-S3-09/W4_OPERATOR_DECISION_APPLICATION.jsonl` and shown in `ECS-S3-09/W4_ACCOUNTING_RECORD.md` (section "Operator decisions applied"). A4-034 is outside the 174 rows of that accounting (it is register row `B:EQOA-A4-034` of ECS-S5-42).
+
+## Confirmation by the ARCH-FREEZE orchestrator (2026-12-14)
+
+This is the confirmation of the ARCH-FREEZE orchestrator (session `local_a107a227-4b62-4408-a894-686a2b04748a`, 2026-12-14), relayed by the coordinator. It is not an Operator decision. It confirms criteria only: no row closes, no status changes, and no count moves because of it.
+
+- Area W4: ARCH-FREEZE agrees to the owner id `ARCH-FREEZE`. The independent statement on clause 1 is this campaign's to obtain (item ECS-S1-16-V4); it is not given here.
+- Four WB08 modules: ARCH-FREEZE names the domain owners Context Engineering for `citation_chain`, `context_drift_monitor` and `context_golden_harness`, and UNIFIED_CONTEXT_LIFECYCLE for `default_ucl_reference_reader`, and will write them into its two architecture pages. State: announced, not yet in a tracked source. Until that merge exists the owners are not recorded, and `ECS-S5-22/MODULE_OWNERS.md` is not edited.

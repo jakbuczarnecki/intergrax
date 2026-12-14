@@ -405,6 +405,18 @@ Source of every note: [`OPERATOR_DECISIONS_EQOA_REMEDIATION.md`](../qualificatio
 - Execution-path domains (EQOA-A8-004): MODALITY → D3; CODE_CRAFT → FRZ-SEC-05 / D6; AHI → HARNESS-W6, GOV-X2, PDC-D5; ELASTIC_CAPACITY → DIST-SCALE-X (scoped) and HARNESS-W4, default off / lab-only.
 - EBH-2A..2D (EQOA-A4-012): hardening work owned by the `EBH-2*` stage group of §2.0.2, not separate §3 stages.
 - PROOF_DATA_PACKAGE_DISTRIBUTION: a satellite of QUAL-X / EBH-6 (EQOA-A8-021).
+- Satellite domains (EQOA-A8-014, Operator decision OPD-11 of 2026-12-14): the ten packages that `campaign_a/A4/package_map.jsonl` classifies `DOCUMENTED_DOMAIN_OUTSIDE_CONCERN_LIST` are satellite domains of the domain named here, not additional A4 concerns. Parent domain is the domain row of `campaign_a/A8/domain_rows.jsonl` that lists the package; the owner document is the `owner_doc` of the A4 package map. This adds no concern, no stage and no status.
+  - `intergrax/autonomous_work` (`AUTONOMOUS_WORK`; owner document `CAPABILITY_CATALOG_AND_DISCOVERY.md`; A8 lists the package under both `AUTONOMOUS_WORK` and `CAPABILITY_CATALOG_AND_DISCOVERY`, the ambiguity of EQOA-A8-008 stays open): durable state repositories, ports, adapters and lifecycle of Autonomous Work, with the capability acquisition and discovery services.
+  - `intergrax/cli` (`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE`): the developer command line (run, trace, doctor, certify, evidence commands).
+  - `intergrax/codecraft` (`CODE_CRAFT`): Tier-0 contracts and static gate of Ephemeral Code Craft (codegen adapter, profile, promoter, test runner).
+  - `intergrax/harness` (`TIER3_APPLICATION_ENVIRONMENT`): Tier-0 harness host seams (application host, hooks); the authoring facade lives in `intergrax.applications.harness`.
+  - `intergrax/prompts` (`AGENT_CONTRACTS_AND_ASSEMBLY`): prompt registry, schema, inventory, storage and adapters (the package has no module docstring; read from its layout).
+  - `intergrax/runtime/adaptive` (`ADAPTIVE_HARNESS_INTELLIGENCE`): the Adaptive Harness Intelligence runtime (adaptation engine, executor and scheduler, bounded policy learning, agent design search).
+  - `intergrax/runtime/attestation` (`OBSERVABILITY`): Execution Boundary Export, boundary events for external attestation (emitter, buffer, host attestation, policy).
+  - `intergrax/runtime/codecraft` (`CODE_CRAFT`): Tier-1 runtime orchestration of Ephemeral Code Craft (orchestrator, ephemeral registry, qualified capability execution wiring).
+  - `intergrax/runtime/middleware` (`UNIFIED_EXECUTION_RUNTIME`; owner document `OBSERVABILITY_extended_depth.md`): the runtime middleware pipeline (pipeline, hook runtime guard, trace middleware).
+  - `intergrax/runtime/runtime_intelligence` (parent domain not recorded: no A8 domain row lists the package; owner document `ENTERPRISE_RUNTIME_INTELLIGENCE.md`, stage HARNESS-W6): the Enterprise Runtime Intelligence integration layer (context builder, deterministic analyzer, orchestrator, service, facade).
+- Gate-file lists (EQOA-A5-006, Operator decision OPD-11 of 2026-12-14): the per-stage list of gate files and enforcement files for the 23 stages of `campaign_a/A5/input_A5-1.jsonl` is recorded in `../qualification/enterprise_campaign/ECS-S3-09/A5_006_STAGE_GATE_FILES.jsonl`. It adds fields only to the closure rows of §3 and §5 and changes no status, verdict, counter or date.
 
 **Scoped rulings.**
 
