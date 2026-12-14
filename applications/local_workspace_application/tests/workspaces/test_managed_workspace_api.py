@@ -16,7 +16,7 @@ from local_workspace_application.host.settings import LocalWorkspaceBackendSetti
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
     use_lkw_ingest_governance_seed,
-    use_offline_embedding,
+    use_offline_lexical_embedding,
 )
 from local_workspace_application.tests.lkw_test_composition import (
     LKW_TEST_HOST_TENANT_ID,
@@ -59,7 +59,7 @@ def api_client(
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
     # The test provisions ingest governance itself, for the host tenant only; no shipped LKW deployment does.
     use_lkw_ingest_governance_seed(monkeypatch, tenant_id=LKW_TEST_HOST_TENANT_ID)
-    use_offline_embedding(monkeypatch)
+    use_offline_lexical_embedding(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")

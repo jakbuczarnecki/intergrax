@@ -224,3 +224,32 @@ def use_offline_embedding(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
     monkeypatch.setattr(EmbeddingEngine, "_embed_with_retry", _offline_embed)
+
+
+def use_offline_lexical_embedding(monkeypatch: pytest.MonkeyPatch, *, dimensions: int = 256) -> None:
+    """Replace the embedding provider call with a deterministic hashed bag-of-words vector (test double).
+
+    Like ``use_offline_embedding`` only the provider call is replaced, but the vector is built from the
+    lowercase word tokens of the text, so texts that share words are close and texts that do not are
+    not. That is enough for a proof that a stored chunk is retrievable by words it contains; it is a
+    lexical stand-in, not a semantic model, so nothing here proves semantic retrieval quality.
+    """
+    import hashlib
+    import re
+
+    import numpy as np
+    from intergrax.rag.embedding.engine.embedding_engine import EmbeddingEngine
+
+    def _vector(text: str) -> object:
+        vector = np.zeros(dimensions, dtype=np.float32)
+        for token in re.findall(r"[a-z0-9_]+", text.lower()):
+            bucket = int.from_bytes(hashlib.sha256(token.encode()).digest()[:4], "big") % dimensions
+            vector[bucket] += 1.0
+        norm = float(np.linalg.norm(vector))
+        return vector / norm if norm else vector
+
+    def _offline_embed(self: object, provider: object, texts: list[str]) -> object:
+        return np.asarray([_vector(t) for t in texts], dtype=np.float32)
+
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
+    monkeypatch.setattr(EmbeddingEngine, "_embed_with_retry", _offline_embed)
