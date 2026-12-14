@@ -41,6 +41,45 @@ V7_SECTION = "## Per-row findings: the 13 changed W4 rows"
 # Independent verdict 8: per-row findings on the rows changed by PR 1713 (same table shape, first word of the verdict cell).
 S3_09_V8 = f"{CAMPAIGN}/ECS-S3-09/INDEPENDENT_VERDICT_8.md"
 V8_SECTION = "## Per-row findings: the changed W4 rows"
+# Independent verdict 9: per-row verdicts on the 16 rows changed since verdict 8 (short ids, verdict word CONFIRMED or CONFIRMED_SCOPED).
+S3_09_V9 = f"{CAMPAIGN}/ECS-S3-09/INDEPENDENT_VERDICT_9.md"
+V9_SECTION = "## 2. Per-row verdicts"
+V9_ROWS = (
+    "EQOA-A1-011",
+    "EQOA-A2-015",
+    "EQOA-A2-029",
+    "EQOA-A2-044",
+    "EQOA-A2-046",
+    "EQOA-A3-017",
+    "EQOA-A4-011",
+    "EQOA-A5-006",
+    "EQOA-A7-008",
+    "EQOA-A7-010",
+    "EQOA-A7-014",
+    "EQOA-A7-015",
+    "EQOA-A7-018",
+    "EQOA-A7-023",
+    "EQOA-A7-034",
+    "EQOA-A8-014",
+)
+# The scope of each CONFIRMED_SCOPED verdict 9, short; the verdict's own basis cell stays on the row as well.
+V9_ARCH_FREEZE_SCOPE = (
+    "the closing criterion is text relayed from the ARCH-FREEZE orchestrator; no tracked record of that confirmation "
+    "exists, so the criterion is the producer's relayed text, not a verified agreement (verdict 9, V9-2)"
+)
+V9_SCOPE = {
+    "EQOA-A3-017": "owner PDC-X and the condition are taken from tracked pre-decision records; the record does not show that the Operator's package carried exactly these two items; amend the row if the Operator meant another owner or condition (V9-3)",
+    "EQOA-A4-011": V9_ARCH_FREEZE_SCOPE,
+    "EQOA-A5-006": "counted as SETTLING_OWNER_DECISION for the decision only; 10 of 23 stages are still incomplete and the closure of the finding is not reached; the stage lists rest on a file-name heuristic with a stated basis per path (V9-4)",
+    "EQOA-A7-008": V9_ARCH_FREEZE_SCOPE,
+    "EQOA-A7-010": V9_ARCH_FREEZE_SCOPE,
+    "EQOA-A7-014": V9_ARCH_FREEZE_SCOPE,
+    "EQOA-A7-015": V9_ARCH_FREEZE_SCOPE,
+    "EQOA-A7-018": V9_ARCH_FREEZE_SCOPE,
+    "EQOA-A7-023": V9_ARCH_FREEZE_SCOPE
+    + "; the blocker may be partly stale (the verdict did not check whether PR 2022 touches an entry of this row)",
+    "EQOA-A8-014": "executed for the decision as worded; intergrax/runtime/runtime_intelligence has no parent domain recorded in any A8 domain row, so not every package has a recorded parent domain (V9-4)",
+}
 # Verdict 7 rows whose CONFIRMED hides a condition; the condition is the verdict's own basis cell, shown on the row.
 V7_CONDITION_ROWS = ("EQOA-A3-017", "EQOA-A8-005", "EQOA-A8-008")
 # Blocker wording edited after verdict 8 reviewed it: sha256 of the blocker text verdict 8 reviewed (subject revision 4a086ab).
@@ -337,6 +376,19 @@ def per_row_cells(path, section_title):
     return found
 
 
+def per_row_cells_v9(path):
+    """Finding -> table cells of the per-row verdict table of verdict 9 (`| A1-011 | CONFIRMED | basis |`)."""
+    section = read(path).split(V9_SECTION, 1)[1].split("\n## ", 1)[0]
+    found = {}
+    for line in section.split("\n"):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 3 and re.fullmatch(r"A\d-\d{3}", cells[0]):
+            if cells[1] not in ("CONFIRMED", "CONFIRMED_SCOPED"):
+                raise ValueError(f"{cells[0]}: verdict 9 verdict {cells[1]!r} cannot be ingested")
+            found[f"EQOA-{cells[0]}"] = cells
+    return found
+
+
 def _mapped(cells_by_finding):
     return {f: "CONFIRMED" if c[1].startswith("ACCEPT") else "REJECTED" for f, c in cells_by_finding.items()}
 
@@ -379,6 +431,9 @@ def build_rows():
     v7_cells = per_row_cells(S3_09_V7, V7_SECTION)
     v8_cells = per_row_cells(S3_09_V8, V8_SECTION)
     v8 = {f: {"verdict": v, "source": S3_09_V8} for f, v in _mapped(v8_cells).items()}
+    v9_cells = per_row_cells_v9(S3_09_V9)
+    if tuple(sorted(v9_cells)) != V9_ROWS:
+        raise ValueError(f"verdict 9 judges {sorted(v9_cells)}, expected {list(V9_ROWS)}")
     rows = []
     for finding, task in sorted(r13_routes().items()):
         source = accounting[finding]
@@ -477,6 +532,8 @@ def build_rows():
             apply_v8(row, v8[finding], v8_cells[finding])
         if finding in opd:
             apply_opd(row, opd[finding], checks, route_checks)
+        if finding in v9_cells:
+            apply_v9(row, v9_cells[finding])
         rows.append(row)
     if not set(opd) <= {r["finding_id"] for r in rows}:
         raise ValueError(
@@ -612,6 +669,44 @@ def apply_v8(row, verdict, cells):
         }
 
 
+def apply_v9(row, cells):
+    """Ingest a verdict 9 row verdict: it judged the current text, earlier verdicts stay as history; a scope stays on the row."""
+    finding = row["finding_id"]
+    previous = row["independent_verdict"]
+    history = list(row.get("superseded_verdicts", []))
+    old_qualifier = row.pop("verdict_qualifier", None)
+    old_condition = row.pop("verdict_condition", None)
+    if previous:
+        entry = {
+            **previous,
+            "covers": "an earlier text of this row; superseded by verdict 9 and not covering the current text",
+        }
+        if old_qualifier:
+            entry["qualifier"] = old_qualifier
+        if old_condition:
+            entry["condition"] = old_condition
+        history.append(entry)
+    if history:
+        row["superseded_verdicts"] = history
+    row["independent_verdict"] = {"verdict": cells[1], "source": S3_09_V9}
+    row.pop("verification_state", None)
+    if cells[1] == "CONFIRMED_SCOPED":
+        row["verdict_qualifier"] = {"source": S3_09_V9, "text": cells[1], "scope": V9_SCOPE[finding], "basis": cells[2]}
+    elif finding in V9_SCOPE:
+        raise ValueError(f"{finding}: a scope is recorded for a verdict that is not scoped")
+    if old_qualifier and old_qualifier.get("counts_as_disposition") is False:
+        row.setdefault("verdict_qualifier", {"source": S3_09_V9, "text": cells[1], "basis": cells[2]})
+        row["verdict_qualifier"]["counts_as_disposition"] = False
+    if finding in V8_TEXT_EDITS and "blocker_text_edit_after_verdict" in row:
+        row["blocker_text_edit_after_verdict"]["independent_verification"] = (
+            "verdict 9 judged the current wording and records the finding as resolved"
+        )
+    if "opd_application" in row:
+        row["opd_application"]["independent_verdict_covers"] = (
+            "the current text of the row, as changed by this application (verdict 9)"
+        )
+
+
 def validate_check(finding, check):
     """Spec 1.8: a blocker names revision, evidence, required input, route, one owner and the real consumer."""
     missing = [k for k in CHECK_FIELDS if k != "consulted" and check.get(k) in (None, "")]
@@ -706,6 +801,15 @@ def summarize(rows):
         "verdict_8_ingested": sorted(
             r["finding_id"] for r in rows if r["independent_verdict"] and r["independent_verdict"]["source"] == S3_09_V8
         ),
+        "verdict_9_ingested": sorted(
+            r["finding_id"] for r in rows if r["independent_verdict"] and r["independent_verdict"]["source"] == S3_09_V9
+        ),
+        "verdict_9_scoped": sorted(
+            r["finding_id"]
+            for r in rows
+            if r["independent_verdict"]
+            and r["independent_verdict"] == {"verdict": "CONFIRMED_SCOPED", "source": S3_09_V9}
+        ),
         "verdict_8_confirmed_exact_blockers": sorted(
             r["finding_id"] for r in rows if r.get("verdict_qualifier", {}).get("counts_as_disposition") is False
         ),
@@ -785,7 +889,7 @@ def render(rows, summary):
         f"Specification: `{SPEC}` (item ECS-S3-09; contracts C-DSP, C-AUD).",
         "",
         "Generated by `build_w4_accounting.py`; do not edit. Per-finding rows: `W4_ACCOUNTING.jsonl`; counts: `W4_ACCOUNTING_SUMMARY.json`.",
-        "Independent verdicts come from the ECS-S3-07, ECS-S3-08 and ECS-S3-09 verdict records, verdict 7 (the corrected rows) and verdict 8 (A7-033, A7-034, A3-001); rows without one stay open. This record takes no decision and changes no finding, impact or qualification status.",
+        "Independent verdicts come from the ECS-S3-07, ECS-S3-08 and ECS-S3-09 verdict records, verdict 7 (the corrected rows), verdict 8 (A7-033, A7-034, A3-001) and verdict 9 (the 16 rows changed since verdict 8); rows without one stay open. This record takes no decision and changes no finding, impact or qualification status.",
         "The item acceptance is NOT met while the open items below remain.",
         "",
         "## Counts (computed)",
@@ -802,6 +906,8 @@ def render(rows, summary):
         f"- S5-listed rows (outside the 174): {summary['s5_listed_for_owning_task']} are listed for their owning S5 task; a listing is not a spec 1.8 disposition. The {len(summary['blocks_findings'])} BLOCKS rows are among them.",
         f"- Earlier dispositions ({summary['earlier_dispositions']}): {summary['earlier_dispositions_untouched']} untouched, {len(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])} keep the disposition word but gained evidence or a pointer ({', '.join(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])}), {len(summary['earlier_dispositions_superseded'])} superseded by a recorded successor ({', '.join(summary['earlier_dispositions_superseded'])}); the original disposition stays visible under `superseded`. The word 'unchanged' is true of {summary['earlier_dispositions_unchanged']} dispositions by their word only.",
         f"- Verdict 8 ingested for {', '.join(summary['verdict_8_ingested'])}. A confirmed exact blocker ({', '.join(summary['verdict_8_confirmed_exact_blockers'])}) stays an exact blocker and is not counted as a disposition; the conditions of each verdict stay on its row under `verdict_qualifier` or `verdict_condition`.",
+        f"- Verdict 9 ingested for the {len(summary['verdict_9_ingested'])} rows changed since verdict 8: {', '.join(summary['verdict_9_ingested'])}. It judged the current text of each row; the verdicts it replaces stay under `superseded_verdicts`. CONFIRMED_SCOPED rows ({', '.join(summary['verdict_9_scoped'])}) carry their scope under `verdict_qualifier.scope`. It changes no disposition and no count.",
+        "- The ECS-S3-09 acceptance is NOT met: the exact blockers are not dispositions, and a verdict, a relayed confirmation or an ingest is not an Operator decision.",
         "",
         "## Item acceptance, read literally",
         "",
