@@ -240,6 +240,9 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("intergrax/runtime/vendor_knowledge", ("VBN-INVENTORY-DRIFT", "VBN-REACHABILITY", "VBN-REPLACEABILITY-MATRIX")),
     # factory/plugin one-pass + ebh_3 dependency ownership gate.
     ("intergrax/skills", ("ENT-A-OWN-01", "ENT-A-PLG-01", "ENT-A-PLG-02", "ENT-A-PLG-03")),
+    # Entered the PDC wave diff through ECS-S5-42-P28 (#1943). The state_x family inventory lists it as a production
+    # path of the idempotency state family, which the state_x p0 baseline gates read.
+    ("intergrax/runtime/tools/in_memory_idempotency_store.py", ("ENT-A-STA-01", "ENT-A-STA-02")),
     # harness_w4 production tool boundedness + harness_01 budget gates + tenant_x r4 cross-tenant probe.
     (
         "intergrax/tools",
