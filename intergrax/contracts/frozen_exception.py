@@ -11,6 +11,11 @@ interpreter-owned attributes through.
 
 from __future__ import annotations
 
+from types import TracebackType
+
+# What the interpreter-owned attributes hold: __traceback__, __context__ and __cause__, __suppress_context__, __notes__.
+type InterpreterOwnedValue = TracebackType | BaseException | bool | list[str] | None
+
 INTERPRETER_OWNED_EXCEPTION_ATTRIBUTES: frozenset[str] = frozenset(
     {"__traceback__", "__context__", "__cause__", "__suppress_context__", "__notes__"},
 )
@@ -21,7 +26,7 @@ def interpreter_settable[ExcT: type[BaseException]](cls: ExcT) -> ExcT:
     frozen_setattr = cls.__setattr__
     frozen_delattr = cls.__delattr__
 
-    def __setattr__[ValueT](self: BaseException, name: str, value: ValueT) -> None:
+    def __setattr__(self: BaseException, name: str, value: InterpreterOwnedValue) -> None:
         if name in INTERPRETER_OWNED_EXCEPTION_ATTRIBUTES:
             BaseException.__setattr__(self, name, value)
             return
