@@ -7,16 +7,15 @@ from __future__ import annotations
 import json
 from typing import Any, Literal
 
+from fastapi.testclient import TestClient
 from intergrax.llm.messages import ChatMessage
-from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.runtime.execution.agent_catalog_tool_dispatch import (
     materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_run_bridge import new_run_id
-
-from fastapi.testclient import TestClient
 
 from local_workspace_application.conversation.interaction_models import (
     ConversationPlanningRequest,
@@ -43,6 +42,7 @@ from local_workspace_application.model_runtime_proof.safety import (
     assert_no_secret_leak,
     normalize_provider_error,
 )
+from local_workspace_application.serving.tenant_authority import lkw_request_identity
 from local_workspace_application.workspaces.models import WorkspaceOperationStatus
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.search_evidence import map_search_hits
@@ -54,9 +54,7 @@ WORKSPACE_SEARCH_TOOL_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": WORKSPACE_SEARCH_TOOL,
-            "description": (
-                "Search indexed knowledge in one workspace and return grounded evidence."
-            ),
+            "description": ("Search indexed knowledge in one workspace and return grounded evidence."),
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -71,9 +69,7 @@ WORKSPACE_SEARCH_TOOL_SCHEMA: list[dict[str, Any]] = [
 ]
 
 
-def _workspace_ref_matches(
-    action: KnowledgeAddSourcesPlannedAction, *, kind: str, value: str
-) -> bool:
+def _workspace_ref_matches(action: KnowledgeAddSourcesPlannedAction, *, kind: str, value: str) -> bool:
     ref = action.workspace
     return ref.kind.value == kind and ref.value == value
 
@@ -130,12 +126,8 @@ async def run_structured_planning(
     request = ConversationPlanningRequest(
         message_text=PLANNING_MESSAGE,
         available_workspaces=(
-            ConversationPlanningWorkspace(
-                workspace_id="ws-1", name="finanse", is_active=True
-            ),
-            ConversationPlanningWorkspace(
-                workspace_id="ws-2", name="magazyn", is_active=False
-            ),
+            ConversationPlanningWorkspace(workspace_id="ws-1", name="finanse", is_active=True),
+            ConversationPlanningWorkspace(workspace_id="ws-2", name="magazyn", is_active=False),
         ),
         active_workspace_id="ws-1",
     )
@@ -151,9 +143,7 @@ async def run_structured_planning(
             normalize_provider_error(exc)[1],
         )
 
-    add_sources = [
-        a for a in plan.actions if isinstance(a, KnowledgeAddSourcesPlannedAction)
-    ]
+    add_sources = [a for a in plan.actions if isinstance(a, KnowledgeAddSourcesPlannedAction)]
     if len(plan.actions) != 1 or len(add_sources) != 1:
         return False, None, ProofFailureCode.STRUCTURED_PLANNING_FAILED, "action_count"
     if plan.clarifications:
@@ -169,9 +159,7 @@ async def run_structured_planning(
     evidence = web_urls[0].evidence
     if request.message_text[evidence.start : evidence.end] != evidence.text:
         return False, None, ProofFailureCode.STRUCTURED_PLANNING_FAILED, "evidence_span"
-    if not _workspace_ref_matches(
-        add_sources[0], kind=WorkspaceReferenceKind["name"].value, value="magazyn"
-    ):
+    if not _workspace_ref_matches(add_sources[0], kind=WorkspaceReferenceKind["name"].value, value="magazyn"):
         return False, None, ProofFailureCode.STRUCTURED_PLANNING_FAILED, "workspace_ref"
     if any(action.action_type == "workspace.activate" for action in plan.actions):
         return (
@@ -205,11 +193,7 @@ def validate_tool_call(
     name = str(getattr(call, "name", "") or getattr(call, "tool_name", ""))
     if name != WORKSPACE_SEARCH_TOOL:
         return None, ProofFailureCode.TOOL_CALL_UNEXPECTED_TOOL, name
-    raw_args = (
-        getattr(call, "arguments", None)
-        or getattr(call, "args", None)
-        or getattr(call, "arguments_json", None)
-    )
+    raw_args = getattr(call, "arguments", None) or getattr(call, "args", None) or getattr(call, "arguments_json", None)
     if isinstance(raw_args, str):
         try:
             args = json.loads(raw_args)
@@ -249,9 +233,7 @@ async def run_tool_call_and_execution(
     task_executor: LocalWorkspaceTaskExecutor,
     repository: ManagedWorkspaceRepository,
     force_tool_choice: bool = True,
-) -> tuple[
-    bool, Literal["forced", "automatic"] | None, ProofFailureCode | None, str | None
-]:
+) -> tuple[bool, Literal["forced", "automatic"] | None, ProofFailureCode | None, str | None]:
     if not adapter.supports_tools():
         return (
             False,
@@ -264,12 +246,8 @@ async def run_tool_call_and_execution(
         f"Call {WORKSPACE_SEARCH_TOOL} exactly once to find the portability verification code "
         f"{FIXTURE_MARKER} in workspace {workspace_id}."
     )
-    tool_choice, mode = _resolve_tool_choice(
-        adapter, force_tool_choice=force_tool_choice
-    )
-    canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(
-        WORKSPACE_SEARCH_TOOL_SCHEMA
-    )
+    tool_choice, mode = _resolve_tool_choice(adapter, force_tool_choice=force_tool_choice)
+    canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(WORKSPACE_SEARCH_TOOL_SCHEMA)
     try:
         response = adapter.generate_with_tools(
             [ChatMessage(role="user", content=prompt)],
@@ -309,6 +287,7 @@ async def run_tool_call_and_execution(
             "top_k": 5,
             "requested_by": "lkw.model_runtime_proof",
         },
+        canonical_identity=lkw_request_identity(tenant_id, MANAGED_WORKSPACE_USER_ID),
     )
     try:
         result = await task_executor.execute(task)

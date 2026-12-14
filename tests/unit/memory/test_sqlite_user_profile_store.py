@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
 from intergrax.memory.user_profile_memory import (
     MemoryImportance,
@@ -107,3 +106,31 @@ async def test_sqlite_user_profile_store_returns_default_for_unknown_user(tmp_pa
 
     assert profile.identity.user_id == "new-user"
     assert profile.memory_entries == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.gate
+@pytest.mark.no_ci
+async def test_sqlite_user_profile_store_serves_other_threads_and_concurrent_writes(tmp_path: Path) -> None:
+    """The store is built on one thread and used from request threads: reads, writes and parallel writes work."""
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = SQLiteUserProfileStore(db_path=str(tmp_path / "user_profiles.db"))
+
+    def _profile(user_id: str) -> UserProfile:
+        return UserProfile(identity=UserIdentity(user_id=user_id), preferences=UserPreferences())
+
+    def _save(user_id: str) -> None:
+        asyncio.run(store.save_profile(tenant_id="tenant-a", profile=_profile(user_id)))
+
+    def _load(user_id: str) -> str:
+        return asyncio.run(store.get_profile(tenant_id="tenant-a", user_id=user_id)).identity.user_id
+
+    user_ids = [f"u{index}" for index in range(24)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(_save, user_ids))
+        loaded = list(pool.map(_load, user_ids))
+
+    assert loaded == user_ids
+    assert (await store.get_profile(tenant_id="tenant-a", user_id="u23")).identity.user_id == "u23"
