@@ -259,6 +259,68 @@ def test_an_existing_row_with_other_content_is_refused_not_adopted() -> None:
         provision_lkw_indexing_governance(repositories, tenant_id=_TENANT, workspace_id=_WORKSPACE)
 
 
+def _membership_command(status: object) -> object:
+    from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCommand
+    from intergrax.contracts.collaborative_work import WorkspaceMembershipRole
+
+    return CreateWorkspaceMembershipCommand(
+        tenant_id=_TENANT,
+        workspace_id=_WORKSPACE,
+        membership_id=f"membership-{LKW_INDEXING_PRINCIPAL_ID}",
+        principal_id=LKW_INDEXING_PRINCIPAL_ID,
+        role=WorkspaceMembershipRole.MEMBER,
+        status=status,  # type: ignore[arg-type]
+    )
+
+
+def _hide_membership_from_the_first_read(repositories: CollaborativeWorkRepositories) -> None:
+    """The row exists, but the provisioner's first read misses it: a concurrent create won the race."""
+    real_get = repositories.membership.get
+    reads: list[object] = []
+
+    def _get(**kwargs: object) -> object:
+        reads.append(kwargs)
+        return None if len(reads) == 1 else real_get(**kwargs)  # type: ignore[arg-type]
+
+    repositories.membership.get = _get  # type: ignore[method-assign]
+
+
+def test_a_concurrently_created_row_with_other_content_is_refused_not_accepted() -> None:
+    from intergrax.contracts.collaborative_work import MembershipStatus
+
+    repositories = _repositories()
+    repositories.membership.create(_membership_command(MembershipStatus.SUSPENDED))  # type: ignore[arg-type]
+    _hide_membership_from_the_first_read(repositories)
+    with pytest.raises(LkwIndexingGovernanceConflictError, match="status"):
+        provision_lkw_indexing_governance(repositories, tenant_id=_TENANT, workspace_id=_WORKSPACE)
+
+
+def test_a_concurrently_created_row_with_the_expected_content_is_accepted() -> None:
+    from intergrax.contracts.collaborative_work import MembershipStatus
+
+    repositories = _repositories()
+    repositories.membership.create(_membership_command(MembershipStatus.ACTIVE))  # type: ignore[arg-type]
+    _hide_membership_from_the_first_read(repositories)
+    provision_lkw_indexing_governance(repositories, tenant_id=_TENANT, workspace_id=_WORKSPACE)
+    assert _decide(_gate(repositories), LKW_INDEXING_OPERATION_ID, tool_id="rag.ingest_document") is PolicyAction.ALLOW
+
+
+def test_creating_a_new_workspace_still_raises_on_a_conflicting_row() -> None:
+    from intergrax.contracts.collaborative_work import MembershipStatus
+
+    repositories = _repositories()
+    repositories.membership.create(_membership_command(MembershipStatus.REVOKED))  # type: ignore[arg-type]
+    strict = LocalWorkspaceHarnessHostRuntimeComposition(
+        tenant_binding=SimpleNamespace(),  # type: ignore[arg-type]
+        environment=SimpleNamespace(),  # type: ignore[arg-type]
+        document_store=SimpleNamespace(),  # type: ignore[arg-type]
+        runtime=SimpleNamespace(),  # type: ignore[arg-type]
+        collaborative_work_repositories=repositories,
+    )
+    with pytest.raises(LkwIndexingGovernanceConflictError):
+        strict.provision_workspace_governance(_TENANT, _WORKSPACE)
+
+
 def test_background_worker_runtime_has_no_permission_source_and_ingest_stays_refused() -> None:
     """The worker keeps only ``.runtime`` (own_indexing_governance off) and passes no evaluator.
 

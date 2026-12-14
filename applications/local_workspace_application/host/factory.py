@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any, cast
 
@@ -57,6 +58,7 @@ from local_workspace_application.host.host_runtime_composition import (
     build_local_workspace_harness_host_runtime,
     build_local_workspace_host_environment,
 )
+from local_workspace_application.host.indexing_governance import LkwIndexingGovernanceConflictError
 from local_workspace_application.host.lifecycle import (
     LocalWorkspaceHostLifecycle,
     apply_lkw_daemon_lifespan,
@@ -94,8 +96,11 @@ from local_workspace_application.serving.tenant_authority import (
 from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
 )
+from local_workspace_application.workspaces.models import WorkspaceStatus
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.request_principal import build_request_principal_binding
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def build_lkw_tenant_authority(
@@ -167,7 +172,19 @@ def create_local_workspace_backend_app(
     if harness_host_runtime.collaborative_work_repositories is not None:
         # Workspaces created before the indexing profile existed get it on the next host start.
         for known_workspace in lkw_managed_workspace_repository.list_workspaces(tenant_id=host_tenant_id):
-            harness_host_runtime.provision_workspace_governance(host_tenant_id, known_workspace.workspace_id)
+            if known_workspace.status is WorkspaceStatus.DELETING:
+                continue
+            try:
+                harness_host_runtime.provision_workspace_governance(host_tenant_id, known_workspace.workspace_id)
+            except LkwIndexingGovernanceConflictError as conflict:
+                # An operator changed a governance row of this one workspace. The row stays as it is
+                # (never reactivated), indexing stays refused there, and the other workspaces go on.
+                _LOGGER.warning(
+                    "indexing governance of workspace left unchanged: tenant=%s workspace=%s %s",
+                    host_tenant_id,
+                    known_workspace.workspace_id,
+                    conflict,
+                )
     from intergrax.applications._shared.declarative_tool_wiring import (
         LazyDeclarativeCatalogToolInvokerOwner,
         build_declarative_invoker_for_application_host,

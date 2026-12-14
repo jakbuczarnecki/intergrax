@@ -7,6 +7,7 @@ No governance seed: the only provisioning is what the shipped host does when a w
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -254,3 +255,89 @@ def test_failed_host_construction_closes_the_bundle_the_host_opened(
         _app()
     assert len(probe.bundles) == 1
     assert probe.close_calls == 1, "the bundle opened by the host leaked on a failed startup"
+
+
+def _grant_scope(tenant: str, workspace: str) -> object:
+    from intergrax.collaborative_work.repository import PrincipalAuthorityGrantScopeKey
+
+    return PrincipalAuthorityGrantScopeKey(
+        tenant_id=tenant, workspace_id=workspace, authority_grant_id=f"grant-{LKW_INDEXING_PRINCIPAL_ID}"
+    )
+
+
+def test_one_workspace_with_an_operator_changed_row_does_not_stop_the_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopback_endpoint: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    from intergrax.collaborative_work.repository import (
+        CreatePrincipalAuthorityGrantCommand,
+        UpdatePrincipalAuthorityGrantCommand,
+    )
+    from intergrax.contracts.collaborative_work import AuthorityGrantStatus
+
+    from local_workspace_application.host.indexing_governance import LKW_INDEXING_AUTHORITY_SCOPE
+
+    _configure(tmp_path, monkeypatch, otlp_loopback_endpoint)
+    tenant = LKW_TEST_HOST_TENANT_ID
+    probe = _HostProbe()
+    _install_probe(monkeypatch, probe)
+
+    with TestClient(_app()) as client:
+        suspended = _create_workspace(client, tenant)  # fully provisioned, then an operator suspends the grant
+        with monkeypatch.context() as legacy:
+            legacy.setattr(host_runtime_composition, "provision_lkw_indexing_governance", lambda *a, **k: None)
+            partial = _create_workspace(client, tenant)  # nothing provisioned, an operator-made grant exists
+            plain = _create_workspace(client, tenant)  # nothing provisioned
+        grants = collaborative_work_core_repositories(probe.bundles[-1]).principal_authority  # type: ignore[arg-type]
+        current = grants.get(
+            tenant_id=tenant, workspace_id=suspended, authority_grant_id=f"grant-{LKW_INDEXING_PRINCIPAL_ID}"
+        )
+        assert current is not None
+        grants.update(
+            UpdatePrincipalAuthorityGrantCommand(
+                scope=_grant_scope(tenant, suspended),  # type: ignore[arg-type]
+                expected_revision=current.revision,
+                authority_scopes=(LKW_INDEXING_AUTHORITY_SCOPE,),
+                status=AuthorityGrantStatus.SUSPENDED,
+            )
+        )
+        grants.create(
+            CreatePrincipalAuthorityGrantCommand(
+                tenant_id=tenant,
+                workspace_id=partial,
+                authority_grant_id=f"grant-{LKW_INDEXING_PRINCIPAL_ID}",
+                principal_id=LKW_INDEXING_PRINCIPAL_ID,
+                authority_scopes=(LKW_INDEXING_AUTHORITY_SCOPE,),
+                status=AuthorityGrantStatus.REVOKED,
+            )
+        )
+        before = {
+            workspace: grants.get(
+                tenant_id=tenant, workspace_id=workspace, authority_grant_id=f"grant-{LKW_INDEXING_PRINCIPAL_ID}"
+            )
+            for workspace in (suspended, partial)
+        }
+
+    caplog.clear()
+    with caplog.at_level(logging.WARNING), TestClient(_app()):
+        for workspace in (suspended, partial):
+            assert (
+                _decide(probe, tenant=tenant, workspace=workspace, operation_id=LKW_INDEXING_OPERATION_ID)
+                is PolicyAction.DENY
+            )
+        assert _decide(probe, tenant=tenant, workspace=plain, operation_id=LKW_INDEXING_OPERATION_ID) is (
+            PolicyAction.ALLOW
+        )
+        grants = collaborative_work_core_repositories(probe.bundles[-1]).principal_authority  # type: ignore[arg-type]
+        for workspace, expected in before.items():
+            assert (
+                grants.get(
+                    tenant_id=tenant, workspace_id=workspace, authority_grant_id=f"grant-{LKW_INDEXING_PRINCIPAL_ID}"
+                )
+                == expected
+            )
+    warnings = [record.getMessage() for record in caplog.records if "indexing governance" in record.getMessage()]
+    assert len(warnings) == 2
+    for workspace in (suspended, partial):
+        (message,) = [item for item in warnings if f"workspace={workspace} " in item]
+        assert f"tenant={tenant}" in message
+        assert "'status'" in message

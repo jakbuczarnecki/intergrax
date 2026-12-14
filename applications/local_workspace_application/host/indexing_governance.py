@@ -87,16 +87,23 @@ class LkwIndexingGovernanceConflictError(RuntimeError):
 
 
 def _ensure_row(
-    existing: object | None, command: object, create: Callable[[Any], object], fields: tuple[str, ...]
+    read: Callable[[], object | None],
+    command: object,
+    create: Callable[[Any], object],
+    fields: tuple[str, ...],
 ) -> None:
     """Create the row, or accept an existing one only if it holds exactly the expected content."""
+    existing = read()
     if existing is None:
         try:
             create(command)
+            return
         except _ALREADY_EXISTS:
-            # A concurrent provisioner created the same identity between the read and the create.
-            pass
-        return
+            # A concurrent provisioner created the same identity between the read and the create;
+            # its content is checked like any other existing row.
+            existing = read()
+            if existing is None:
+                raise
     for name in fields:
         if getattr(existing, name) != getattr(command, name):
             raise LkwIndexingGovernanceConflictError(
@@ -126,7 +133,9 @@ def provision_lkw_indexing_governance(
         status=MembershipStatus.ACTIVE,
     )
     _ensure_row(
-        core.membership.get(tenant_id=tenant_id, workspace_id=workspace_id, membership_id=membership.membership_id),
+        lambda: core.membership.get(
+            tenant_id=tenant_id, workspace_id=workspace_id, membership_id=membership.membership_id
+        ),
         membership,
         core.membership.create,
         ("principal_id", "role", "status"),
@@ -140,7 +149,7 @@ def provision_lkw_indexing_governance(
         status=AuthorityGrantStatus.ACTIVE,
     )
     _ensure_row(
-        core.principal_authority.get(
+        lambda: core.principal_authority.get(
             tenant_id=tenant_id, workspace_id=workspace_id, authority_grant_id=grant.authority_grant_id
         ),
         grant,
@@ -157,7 +166,7 @@ def provision_lkw_indexing_governance(
         status=CollaborativePolicyRuleStatus.ACTIVE,
     )
     _ensure_row(
-        core.policy.get(tenant_id=tenant_id, workspace_id=workspace_id, policy_rule_id=rule.policy_rule_id),
+        lambda: core.policy.get(tenant_id=tenant_id, workspace_id=workspace_id, policy_rule_id=rule.policy_rule_id),
         rule,
         core.policy.create,
         ("layer", "authority_scope", "action", "status"),
@@ -176,7 +185,7 @@ def provision_lkw_indexing_governance(
             status=CollaborativeOperationPolicyProfileStatus.ACTIVE,
         )
         _ensure_row(
-            core.operation_profile.get_for_operation(
+            lambda operation_id=operation_id: core.operation_profile.get_for_operation(
                 tenant_id=tenant_id, workspace_id=workspace_id, operation_id=operation_id
             ),
             profile,
