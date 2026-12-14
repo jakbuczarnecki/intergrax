@@ -6,7 +6,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.contracts.frozen_exception import interpreter_settable
 
+
+@interpreter_settable
 @dataclass(frozen=True)
 class OutputValidationError(RuntimeError):
     """

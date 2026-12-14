@@ -7,7 +7,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.contracts.frozen_exception import interpreter_settable
 
+
+@interpreter_settable
 @dataclass(frozen=True)
 class DeclarativePolicyViolationError(RuntimeError):
     """Raised when declarative policy denies a tool invocation in enforce mode."""
@@ -26,6 +29,7 @@ class DeclarativePolicyViolationError(RuntimeError):
         )
 
 
+@interpreter_settable
 @dataclass(frozen=True)
 class DeclarativePolicyHitlRequiredError(RuntimeError):
     """Typed boundary signal: declarative policy requires HITL before tool execution."""

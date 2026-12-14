@@ -6,7 +6,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.contracts.frozen_exception import interpreter_settable
 
+
+@interpreter_settable
 @dataclass(frozen=True)
 class ToolScopeViolationError(RuntimeError):
     """
@@ -21,7 +24,4 @@ class ToolScopeViolationError(RuntimeError):
     tool_id: str
 
     def __str__(self) -> str:
-        return (
-            f"Tool '{self.tool_id}' is not allowed for agent "
-            f"'{self.agent_id}' (run_id={self.run_id})."
-        )
+        return f"Tool '{self.tool_id}' is not allowed for agent '{self.agent_id}' (run_id={self.run_id})."

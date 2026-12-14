@@ -5,12 +5,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional, Sequence, Tuple
+
+from intergrax.contracts.frozen_exception import interpreter_settable
 
 
-class RetrievalErrorKind(str, Enum):
+class RetrievalErrorKind(str, Enum):  # noqa: UP042 - str() semantics are part of the contract
     RETRIEVER_NOT_FOUND = "retriever_not_found"
     RETRIEVER_EXHAUSTED = "retriever_exhausted"
     VECTOR_BACKEND_FAILURE = "vector_backend_failure"
@@ -19,6 +21,7 @@ class RetrievalErrorKind(str, Enum):
     UNKNOWN = "unknown"
 
 
+@interpreter_settable
 @dataclass(frozen=True)
 class RetrievalError(Exception):
     """Typed retrieval failure with retry / fallback hints."""
@@ -26,9 +29,9 @@ class RetrievalError(Exception):
     kind: RetrievalErrorKind
     message: str
     retriever_id: str = ""
-    attempted_retriever_ids: Tuple[str, ...] = ()
+    attempted_retriever_ids: tuple[str, ...] = ()
     retryable: bool = False
-    cause: Optional[BaseException] = None
+    cause: BaseException | None = None
 
     def __str__(self) -> str:
         return self.message
