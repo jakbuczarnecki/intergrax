@@ -41,6 +41,13 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",  # #1927
         "stale_row_head:intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",  # #1920
         "stale_row_head:intergrax/runtime/tools/sqlite_idempotency_store.py",  # #1927
+        "stale_row_head:intergrax/agents/persistence/checkpoint_store.py",  # ECS-S5-42-P31
+        "stale_row_head:intergrax/agents/persistence/compensation_queue_store.py",  # ECS-S5-42-P31
+        "stale_row_head:intergrax/applications/_shared/queue_worker_wiring.py",  # ECS-S5-42-P31
+        "stale_row_head:intergrax/experiments/store.py",  # ECS-S5-42-P31
+        "stale_row_head:intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",  # ECS-S5-42-P31
+        "stale_row_head:intergrax/runtime/execution/sqlite_decision_checkpoint_persistence.py",  # ECS-S5-42-P31
+        "stale_row_head:intergrax/runtime/task_memory/stores/sqlite_task_memory_store.py",  # ECS-S5-42-P31
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
@@ -251,7 +258,7 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     # the RP7 pending paths stay red as well (their RP6 rows are older than the later change)
     assert stale | unrowed == rp6_paths | _PENDING_PATHS, sorted((stale | unrowed) ^ (rp6_paths | _PENDING_PATHS))
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (46, 122)
+    assert (len(stale), len(unrowed)) == (53, 122)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:

@@ -175,7 +175,8 @@ class SQLiteDecisionCheckpointPersistence:
                     conn.execute(
                         """
                         UPDATE decision_checkpoints
-                        SET checkpoint_blob = ?
+                        SET checkpoint_blob = ?,
+                            snapshot_revision = snapshot_revision + 1
                         WHERE tenant_id = ? AND decision_id = ?
                           AND scope_namespace = ? AND scope_subject = ?
                         """,
