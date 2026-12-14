@@ -104,6 +104,7 @@ from intergrax.runtime.observability.modality_tool_trace import (
     modality_metrics_dict,
 )
 from intergrax.runtime.policy.declarative_enforcer import (
+    DeclarativePolicyEnforcer,
     resolve_declarative_policy_enforcer,
 )
 from intergrax.runtime.policy.declarative_tool_authorization_gate import (
@@ -894,6 +895,7 @@ class RuntimeToolInvoker:
             agent_id=agent_id,
             contract=contract,
             request=request,
+            declarative_enforcer=declarative_enforcer,
         )
 
     def _require_canonical_meaningful_side_effect_authorization(
@@ -903,6 +905,7 @@ class RuntimeToolInvoker:
         agent_id: str,
         contract: ToolContract,
         request: ToolExecutionRequest[BaseModel],
+        declarative_enforcer: DeclarativePolicyEnforcer | None = None,
     ) -> None:
         """Canonical MSE boundary before idempotency claim / ToolExecutor (GR-10-R9)."""
         autonomy_required = request.autonomy_human_required
@@ -923,6 +926,14 @@ class RuntimeToolInvoker:
                     agent_id=agent_id,
                     tool_id=contract.tool_id,
                     reason=SideEffectAuthorizationFailureReason.NOT_CONFIGURED,
+                )
+            # OPD-16a: with no authorization port a side-effecting tool needs a rule that applies to it.
+            if declarative_enforcer is None or not declarative_enforcer.has_applicable_rule(contract.tool_id):
+                raise MeaningfulSideEffectAuthorizationRequiredError(
+                    run_id=state.run_id,
+                    agent_id=agent_id,
+                    tool_id=contract.tool_id,
+                    reason=SideEffectAuthorizationFailureReason.NO_APPLICABLE_RULE,
                 )
             return
 

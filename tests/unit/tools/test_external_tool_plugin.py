@@ -116,7 +116,15 @@ def test_external_side_effect_plugin_requires_enforcing_authorization() -> None:
 
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="plugin.side_effect.allow")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     allowed_state = build_runtime_state_for_tests(run_id=run_id)

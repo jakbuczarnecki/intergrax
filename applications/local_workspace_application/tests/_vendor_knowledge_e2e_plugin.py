@@ -126,6 +126,7 @@ def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopback_e
     )
     env = build_local_workspace_environment_profile(settings)
     harness_runtime = build_local_workspace_harness_host_runtime(
+        own_indexing_governance=True,
         settings=settings,
         environment=env,
         tenant_binding=LocalWorkspaceHostTenantBinding(tenant_id=_TENANT),

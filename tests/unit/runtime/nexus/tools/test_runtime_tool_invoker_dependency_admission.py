@@ -74,7 +74,15 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="w2b2.admission")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)

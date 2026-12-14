@@ -59,7 +59,6 @@ from local_workspace_application.serving.workspace_routes import (
 )
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
-    use_lkw_ingest_governance_seed,
     use_offline_embedding,
 )
 from local_workspace_application.tests.lkw_test_composition import (
@@ -359,8 +358,6 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopbac
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(user_docs.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", LKW_TEST_HOST_TENANT_ID)
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
-    # The test provisions ingest governance itself; no shipped LKW deployment does.
-    use_lkw_ingest_governance_seed(monkeypatch, tenant_id=LKW_TEST_HOST_TENANT_ID)
     use_offline_embedding(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -376,13 +373,15 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopbac
 
     settings = LocalWorkspaceBackendSettings.from_env()
     env = build_local_workspace_environment_profile(settings)
-    harness_runtime = build_local_workspace_harness_host_runtime(
+    host = build_local_workspace_harness_host_runtime(
+        own_indexing_governance=True,
         settings=settings,
         environment=env,
         tenant_binding=LocalWorkspaceHostTenantBinding(tenant_id=LKW_TEST_HOST_TENANT_ID),
         document_store=store,
         registry_projection=build_lkw_test_registry_projection(settings),
-    ).runtime
+    )
+    harness_runtime = host.runtime
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
@@ -427,6 +426,7 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopbac
         web_url_access_policy=policy,
         web_content_capture=capture,
         vectorstore_manager=harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager,
+        on_workspace_created=host.provision_workspace_governance,
     )
     vectorstore_manager = harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager
 

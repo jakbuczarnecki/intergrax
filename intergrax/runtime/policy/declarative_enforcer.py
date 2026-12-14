@@ -86,6 +86,10 @@ class DeclarativePolicyEnforcer:
 
     runtime: DeclarativePolicyRuntime
 
+    def has_applicable_rule(self, tool_id: str) -> bool:
+        """True when at least one declared rule (exact or wildcard tool id) applies to the tool."""
+        return any(_rule_applies_to_tool(rule, tool_id) for rule in self.runtime.rules)
+
     def evaluate_tool_invocation(
         self,
         *,

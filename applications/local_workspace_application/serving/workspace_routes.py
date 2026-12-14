@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -522,6 +522,7 @@ def mount_managed_workspace_routes(
     ask_service_v2: WorkspaceAskServiceV2 | None = None,
     host_lifecycle: LocalWorkspaceHostLifecycle | None = None,
     source_scope_authority: LkwSourceScopeAuthority | None = None,
+    on_workspace_created: Callable[[str, str], None] | None = None,
 ) -> ManagedWorkspaceService:
     from pathlib import Path
 
@@ -560,6 +561,7 @@ def mount_managed_workspace_routes(
         ask_repository=ask_repository,
         vector_cleanup=vector_cleanup,
         managed_file_cleanup=managed_file_cleanup,
+        on_workspace_created=on_workspace_created,
     )
     indexing_service = indexing_service or WorkspaceDocumentIndexingService(
         repository,
