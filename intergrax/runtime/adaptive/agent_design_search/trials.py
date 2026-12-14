@@ -95,6 +95,8 @@ class W2TrialRunner:
     monetary_unknown: bool = False
     execution_ids: tuple[str, ...] = ()
     _blocked: bool = False
+    _binding: tuple[object, ...] | None = None
+    _labels: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if type(self.width) is not int or not 1 <= self.width <= 2:
@@ -121,10 +123,43 @@ class W2TrialRunner:
         Raises ``AdasTrialStopped`` when admission or accounting forbids going on. Arms already
         dispatched stay in ``execution_ids``.
         """
+        # The whole request set is bound before the first arm of it is reserved or dispatched.
+        self._check_comparability(requests)
         outcomes: list[AdasRootExecutionOutcome] = []
         for start in range(0, len(requests), self.width):
             outcomes.extend(await self._batch(requests[start : start + self.width]))
         return tuple(outcomes)
+
+    def _check_comparability(self, batch: Sequence[AdasRootExecutionRequest]) -> None:
+        """Fail closed before any reservation or dispatch when an arm is not comparable.
+
+        The first arm of the search (the baseline) fixes the binding: scope, task input, scenario
+        inputs (the dataset the arms run), model settings and the search identity. The per-arm
+        envelope is issued here, so an arm that arrives with its own budget is refused.
+        """
+        labels: set[str] = set()
+        for request in batch:
+            key: tuple[object, ...] = (
+                request.tenant_id,
+                request.workspace_id,
+                request.task_input,
+                request.scenario_inputs,
+                request.model_settings_digest,
+                request.search_run_id,
+                request.objective_id,
+            )
+            if self._binding is None:
+                self._binding = key
+            elif key != self._binding:
+                names = ("scope", "scope", "task_input", "dataset", "model_settings", "search", "objective")
+                field = next(name for name, a, b in zip(names, key, self._binding, strict=True) if a != b)
+                raise AdasTrialStopped("comparability_mismatch", field)
+            if request.admitted_run_budget != RunBudget():
+                raise AdasTrialStopped("comparability_mismatch", "arm_envelope")
+            if request.label in labels or request.label in self._labels:
+                raise AdasTrialStopped("comparability_mismatch", "arm_identity")
+            labels.add(request.label)
+        self._labels |= labels
 
     def _admit(self, batch: Sequence[AdasRootExecutionRequest]) -> list[tuple[str, AdasRootExecutionRequest]]:
         if self.cancelled():
@@ -142,10 +177,7 @@ class W2TrialRunner:
         # Parallel arms draw on the same canonical pool: the whole batch has to fit.
         if envelope.tokens < 1 or (available is not None and envelope.tokens * len(batch) > available):
             raise AdasTrialStopped("admission_rejected_budget", "canonical admission rejected")
-        budget = RunBudget(
-            max_total_tokens=int(envelope.tokens),
-            max_wall_time_seconds=(self.limits.deadline_at - now).total_seconds(),
-        )
+        remaining = (self.limits.deadline_at - now).total_seconds()
         admitted: list[tuple[str, AdasRootExecutionRequest]] = []
         for request in batch:
             reservation = f"{request.search_run_id}:{request.label}"
@@ -163,7 +195,9 @@ class W2TrialRunner:
                     self.accounting.settle(self.scope, released, tokens=0.0, monetary=0.0)
                 detail = str(exc.refusal.value) if isinstance(exc, AdasAccountingRefused) else type(exc).__name__
                 raise AdasTrialStopped("admission_rejected_budget", detail) from exc
-            admitted.append((reservation, replace(request, admitted_run_budget=budget)))
+            # Each arm gets its own child grant object of the common envelope: no state is shared.
+            grant = RunBudget(max_total_tokens=int(envelope.tokens), max_wall_time_seconds=remaining)
+            admitted.append((reservation, replace(request, admitted_run_budget=grant)))
         return admitted
 
     async def _batch(self, batch: Sequence[AdasRootExecutionRequest]) -> list[AdasRootExecutionOutcome]:

@@ -45,6 +45,8 @@ class AdasRootExecutionRequest:
     scenario_inputs: tuple[AdasScenarioDispatch, ...] = ()
     # W2 admitted surface; None leaves the composition default.
     max_parallel_nodes: int | None = None
+    # Digest of the model settings the arm runs with; every arm of one search must carry the same one.
+    model_settings_digest: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
