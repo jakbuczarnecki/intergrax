@@ -58,7 +58,6 @@ from intergrax.runtime.human.request_contract import (
     HumanTimeoutCoordinator,
     human_request_event_payload,
 )
-from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
@@ -882,14 +881,8 @@ class NexusGraphRunner:
     ) -> GraphPhaseOutcome:
         lifecycle.transition(task, TaskState.VALIDATING)
         lifecycle.transition(task, TaskState.FAILED)
-        if LongRunningCoordinator.is_long_running(task):
-            await self.maybe_checkpoint(
-                task,
-                progress_message=f"graph failed at {failed_nodes}",
-                plan=plan,
-                graph=graph,
-                last_execution=executions[-1] if executions else None,
-            )
+        # FAILED is terminal: durable resume admission rejects it (NPSC_5E_RECOVERY_CHECKPOINT_RETRY_ARCHITECTURE),
+        # so persisting a checkpoint here only raised CheckpointNotResumableError and masked the node failure.
         if isinstance(trace_emitter, PersistingTaskTraceEmitter):
             await self.finalize_trace(trace_emitter, executions, task_id=task.task_id)
         early = await self.finish_task(

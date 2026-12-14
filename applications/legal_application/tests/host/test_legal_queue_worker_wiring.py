@@ -67,8 +67,9 @@ class _QueueWorkerKeyValueCache:
 
 
 @pytest.fixture
-def dev_settings() -> LegalBackendSettings:
+def dev_settings(tmp_path: Path) -> LegalBackendSettings:
     return LegalBackendSettings(
+        runtime_events_db_path=str(tmp_path / "events.db"),
         observability_otlp_endpoint="http://127.0.0.1:4317",
         host_tenant_id="legal-test-tenant",
         environment=ApiEnvironment.DEV,

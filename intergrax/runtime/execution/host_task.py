@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -171,6 +172,8 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 from intergrax.runtime.task.task_trace import PersistingTaskTraceEmitter
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
 
+_logger = logging.getLogger(__name__)
+
 
 def resolve_task_execution_capabilities(
     task: Task,
@@ -312,11 +315,13 @@ class TaskBoundAgenticDelegate:
     ) -> TaskResult:
         """Terminal point of the direct agent path; orchestrated runs use the Nexus loop."""
         execution_result = result.execution_result
-        if (
-            self._post_run_governance is None
-            or execution_result is None
-            or execution_result.status not in (AgentExecutionStatus.COMPLETED, AgentExecutionStatus.FAILED)
+        if execution_result is None or execution_result.status not in (
+            AgentExecutionStatus.COMPLETED,
+            AgentExecutionStatus.FAILED,
         ):
+            return result
+        if self._post_run_governance is None:
+            self._record_run_trace_without_governance(task, result, run_id=run_id, attempt_id=attempt_id)
             return result
         failure = self._post_run_governance.failure_reason(
             tenant_id=task.tenant_id,
@@ -331,6 +336,30 @@ class TaskBoundAgenticDelegate:
         if failure is None:
             return result
         return withhold_task_result_output(result, failure)
+
+    def _record_run_trace_without_governance(
+        self,
+        task: Task,
+        result: TaskResult,
+        *,
+        run_id: RunId,
+        attempt_id: AttemptId,
+    ) -> None:
+        """Record the finished direct run for the debug trace routes when no binding records it.
+
+        Best effort: the task result never depends on this write; a failure is logged, not swallowed.
+        """
+        record = self._run_trace_recorder(task, result, run_id=run_id, attempt_id=attempt_id)
+        if record is None:
+            return
+        try:
+            record()
+        except Exception as exc:
+            _logger.error(
+                "direct run trace write failed run_id=%s error_type=%s",
+                run_id,
+                type(exc).__name__,
+            )
 
     def _run_trace_recorder(
         self,

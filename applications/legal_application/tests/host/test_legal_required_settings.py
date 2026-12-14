@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from intergrax.applications._shared.memory_provider_admission import MemoryTenantScopeError
+from intergrax.distributed.providers.sqlite_kv_store import build_sqlite_distributed_kv_store
 from intergrax.fastapi_core.config import ApiEnvironment
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
@@ -25,8 +27,9 @@ from legal_application.tests.legal_ac3_projection import (
 pytestmark = pytest.mark.unit
 
 
-def _settings() -> LegalBackendSettings:
+def _settings(tmp_path: Path) -> LegalBackendSettings:
     return LegalBackendSettings(
+        runtime_events_db_path=str(tmp_path / "events.db"),
         environment=ApiEnvironment.DEV,
         legal_default_agent_id="legal",
         legal_llm_provider="ollama",
@@ -46,12 +49,13 @@ def _settings() -> LegalBackendSettings:
 )
 def test_strict_legal_host_refuses_to_compose_without_a_required_setting(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
     missing_env: str,
     message: str,
 ) -> None:
     install_host_llm_stub(monkeypatch)
     install_diagnostic_cursor_secret(monkeypatch)
-    settings = _settings()
+    settings = _settings(tmp_path)
     monkeypatch.setattr(
         "legal_application.host.factory.build_legal_manifest",
         lambda _settings_arg=None: build_legal_host_test_manifest(settings),
@@ -64,13 +68,17 @@ def test_strict_legal_host_refuses_to_compose_without_a_required_setting(
             registry_projection=projection,
             settings=settings,
             document_store=reference_host_document_store(),
+            key_value_cache=build_sqlite_distributed_kv_store(tmp_path / "platform-kv.db"),
         )
 
 
-def test_strict_legal_host_refuses_to_compose_without_a_host_tenant(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_strict_legal_host_refuses_to_compose_without_a_host_tenant(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     install_host_llm_stub(monkeypatch)
     install_diagnostic_cursor_secret(monkeypatch)
-    settings = replace(_settings(), host_tenant_id="")
+    settings = replace(_settings(tmp_path), host_tenant_id="")
     monkeypatch.setattr(
         "legal_application.host.factory.build_legal_manifest",
         lambda _settings_arg=None: build_legal_host_test_manifest(settings),
@@ -81,4 +89,5 @@ def test_strict_legal_host_refuses_to_compose_without_a_host_tenant(monkeypatch:
             registry_projection=build_legal_test_registry_projection(settings),
             settings=settings,
             document_store=reference_host_document_store(),
+            key_value_cache=build_sqlite_distributed_kv_store(tmp_path / "platform-kv.db"),
         )

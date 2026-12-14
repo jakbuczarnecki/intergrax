@@ -7,7 +7,6 @@ from __future__ import annotations
 import copy
 
 import pytest
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
@@ -442,3 +441,32 @@ def test_prepare_resume_does_not_mutate_source_checkpoint() -> None:
     assert source_checkpoint.model_dump(mode="json") == original
     assert task.runtime.orchestration.runtime_checkpoint is not None
     assert task.runtime.orchestration.runtime_checkpoint.attempt_id == new_attempt
+
+
+@pytest.mark.unit
+def test_record_graph_node_completion_records_validation_failed_node_as_failed() -> None:
+    from intergrax.runtime.long_running.checkpoint_builder import record_graph_node_completion
+    from intergrax.runtime.long_running.execution_tree_checkpoint import ExecutionTreeRecorder
+
+    task_id, run_id, attempt_id = mint_task_id(), mint_run_id(), mint_attempt_id()
+    root, child = mint_execution_id(), mint_execution_id()
+    recorder = ExecutionTreeRecorder.start_root(
+        task_id=task_id,
+        run_id=run_id,
+        attempt_id=attempt_id,
+        root_execution_id=root,
+    )
+    recorder.record_child_started(execution_id=child, parent_execution_id=root, graph_node_id="n1")
+    node = ExecutionNode(node_id="n1", agent_id="a1", status=ExecutionNodeStatus.FAILED)
+    execution = AgentExecutionResult(
+        agent_id="a1",
+        run_id=run_id,
+        status=AgentExecutionStatus.COMPLETED,
+        summary="agent finished, node validation failed",
+    )
+
+    record_graph_node_completion(recorder, execution_id=child, node=node, execution=execution)
+
+    entry = recorder.snapshot.entry_by_graph_node_id("n1")
+    assert entry is not None
+    assert entry.status is ExecutionCheckpointStatus.FAILED
