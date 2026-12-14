@@ -83,6 +83,12 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "Execution metrics SQLite impl (OD-EBH5-04)",
     ),
     SqliteTouchpointRecord(
+        "intergrax/runtime/governance/sqlite_stage_approval_store.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "Governance stage approval reference store (AHS-XP-07) - port backing, not composed in production",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/runtime/events/stores/sqlite_runtime_event_store.py",
         SqliteTouchpointClassification.FIXED_SUBSTRATE,
         "runtime.events.runtime_store",
