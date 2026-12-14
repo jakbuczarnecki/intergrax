@@ -1357,7 +1357,7 @@
       "decision": [],
       "group": "curated",
       "id": "V3-LIVE-STORES",
-      "missing": "Real Redis (also a Cluster for the two-key claim, the PR 1955 fail-closed refusal and the PR 1970 Lua lease renewal), Cassandra and PostgreSQL instances (and the redis and psycopg packages) for one live run of the F3, F4, F9 fixes and of the ECS-S5-42 P26, P28, P31, P32 and P35 store code; unavailable under the operator environment freeze (no Docker, no new vendors).",
+      "missing": "Live Redis (also a Cluster for the two-key claim, the PR 1955 fail-closed refusal and the PR 1970 Lua lease renewal), Cassandra and PostgreSQL instances for one live run of the F3, F4, F9 fixes and of the ECS-S5-42 P26, P28, P31, P32 and P35 store code; unavailable under the operator environment freeze (no Docker, no new vendors).",
       "owner": "Operator (environment access)",
       "refs": [],
       "revision": "ce1d02775bf836c8db4fcecffe7c1b01854beb96",
@@ -1368,8 +1368,8 @@
         "quote": "four MEDIUM (F1 to F4) and nine LOW (F5 to F13)"
       },
       "status": "EXACT_BLOCKED",
-      "title": "No real Redis, Cassandra or PostgreSQL run exists for the fixes of F3, F4, F9 and for P26, P28 and P31 code (Redis two-key claim and legacy readers, PostgreSQL cancel discard and execute rollback, Redis and SQLite store changes); the redis and psycopg packages are not installed (test_postgresql_bounded_fetch.py is not collectable)",
-      "unblock": "The Operator provides the instances and extras for a qualification pass; the store tests are then run live once and recorded."
+      "title": "No real Redis, Cassandra or PostgreSQL run exists for the fixes of F3, F4, F9 and for P26, P28 and P31 code (Redis two-key claim and legacy readers, PostgreSQL cancel discard and execute rollback, Redis and SQLite store changes); the redis and psycopg packages import (declared extras, D5 offline sync), so only live instances are missing",
+      "unblock": "The Operator provides the instances for a qualification pass; the store tests (for example test_redis_idempotency_store.py) are then run live once and recorded."
     },
     {
       "commit": "904cd7451886c65436a818d7a6c201c4a66a176d",
@@ -2366,7 +2366,7 @@
           "quote": "## 7. Remaining reds and residual"
         }
       ],
-      "settle": "ECS-S2-01-RP7 is merged (PR 1977, ce4c11303, record ECS-S2-01/REPIN_7.md): 12 ledger rows at head 66f8bfc48 and the pending sets emptied except the one P53 entry for postgresql/adapter.py (its replay needs psycopg, row R-ENV-PACKAGES-NOT-RUN). RP7 does not resolve this row: REPIN_7 section 7 leaves the 28 product paths changed after 66f8bfc48 unrowed (PRs 1961, 1962, 1963, 1965, 1970 and others), and PRs 1979 and 1989 and the COMPAT-X re-pin of PR 1980 move more. Freshness gate (test_roadmap_replay_x_row_head_freshness.py) run once by D5 at ce1d02775 (task d5-fresh): exit 1, 7 failed, 8 passed in 768 s; the real ledger no longer equals the known set because rows are stale for paths changed after 66f8bfc48 (for example redis_idempotency_store.py, colocated_worker.py, invoker.py, in_memory_idempotency_store.py), as REPIN_7 section 7 predicted. Left: the counter and REPLAY-X re-pins are done once by the ARCH-FREEZE owner at a later stabilization revision (order of D5; PR 1980 says the inventory drift needs the later single re-measure); EC then verifies and cites that record. Unblocking input: that re-pin record at a revision that contains ce1d02775.",
+      "settle": "ECS-S2-01-RP7 is merged (PR 1977, ce4c11303, record ECS-S2-01/REPIN_7.md): 12 ledger rows at head 66f8bfc48 and the pending sets emptied except the one P53 entry for postgresql/adapter.py (its replay needs psycopg, which now imports after an offline uv sync of the declared extras; what is left is the replay run by the ledger owner, not a package). RP7 does not resolve this row: REPIN_7 section 7 leaves the 28 product paths changed after 66f8bfc48 unrowed (PRs 1961, 1962, 1963, 1965, 1970 and others), and PRs 1979 and 1989 and the COMPAT-X re-pin of PR 1980 move more. Freshness gate (test_roadmap_replay_x_row_head_freshness.py) run once by D5 at ce1d02775 (task d5-fresh): exit 1, 7 failed, 8 passed in 768 s; the real ledger no longer equals the known set because rows are stale for paths changed after 66f8bfc48 (for example redis_idempotency_store.py, colocated_worker.py, invoker.py, in_memory_idempotency_store.py), as REPIN_7 section 7 predicted. Left: the counter and REPLAY-X re-pins are done once by the ARCH-FREEZE owner at a later stabilization revision (order of D5; PR 1980 says the inventory drift needs the later single re-measure); EC then verifies and cites that record. Unblocking input: that re-pin record at a revision that contains ce1d02775.",
       "severity": "Medium",
       "source": {
         "line": 72,
@@ -3993,7 +3993,7 @@
       "decision": [],
       "group": "curated",
       "id": "TLXV3-NV-1",
-      "missing": "A run of TL10, the PostgreSQL part of TL13 and test_redis_idempotency_store.py with Docker, psycopg and the redis package (excluded by the Operator freeze).",
+      "missing": "A run of TL10, the PostgreSQL part of TL13 and test_redis_idempotency_store.py against live Docker-less instances of PostgreSQL and Redis (excluded by the Operator freeze). The redis and psycopg packages are not missing: they import after an offline uv sync of the declared extras (D5, ce1d02775).",
       "owner": "Operator (environment freeze: no Docker, PostgreSQL, RabbitMQ or Celery run)",
       "refs": [],
       "revision": "202c4e8b8c16e0e4d6d3c71981e16563f4fe5826",
@@ -4005,7 +4005,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "TL10, the PostgreSQL part of TL13 and test_redis_idempotency_store.py not run (no Docker, psycopg or redis package)",
-      "unblock": "Lifting or scoping the freeze, or a CI route that starts PostgreSQL and installs the redis package."
+      "unblock": "Lifting or scoping the freeze, or a CI route that starts PostgreSQL and Redis."
     },
     {
       "commit": "9c43199e99a1ca35e9ed071cdf6be540668c403b",
@@ -4191,7 +4191,7 @@
       "commit": "28774f9ac3560b18d6681dcd7d82289043697756",
       "group": "curated",
       "id": "R-LEDGER-CLAIM-RENEWAL",
-      "note": "PR 1970 (P35): new port operation renew_lease_with_claim (contracts/idempotency_store.py line 201; in-memory line 189, SQLite line 344, Redis Lua line 642) and a beat thread in execute_logical_task (LedgerClaimHeartbeat, since PR 1989 in runtime/tools/ledger_claim_heartbeat.py). Only the current owner and fence of a live STARTED claim renew; an expired, lost or settled claim raises StaleClaimError and is never resurrected; a lease is never shortened. The PR cites 52 tests green and 18 red under mutation, exit 0 and 1. Limits: the Redis Lua renewal was never executed (no Redis, covered by row V3-LIVE-STORES); the Celery path was not run live (celery not installed, row R-ENV-PACKAGES-NOT-RUN). Not re-run by D5.",
+      "note": "PR 1970 (P35): new port operation renew_lease_with_claim (contracts/idempotency_store.py line 201; in-memory line 189, SQLite line 344, Redis Lua line 642) and a beat thread in execute_logical_task (LedgerClaimHeartbeat, since PR 1989 in runtime/tools/ledger_claim_heartbeat.py). Only the current owner and fence of a live STARTED claim renew; an expired, lost or settled claim raises StaleClaimError and is never resurrected; a lease is never shortened. The PR cites 52 tests green and 18 red under mutation, exit 0 and 1. Limits: the Redis Lua renewal was never executed (no Redis, covered by row V3-LIVE-STORES); the Celery path was not run against a live broker. D5 ran the celery-dependent dispatcher files of PR 1979 with celery installed offline: exit 0, 91 passed (task d5-env-1, row R-ENV-PACKAGES-NOT-RUN); the P35 test file itself was not re-run by D5.",
       "pr": 1970,
       "refs": [],
       "severity": "UNRATED",
@@ -4208,7 +4208,7 @@
       "commit": "c15f0263b613638363655ce02092a049035326a7",
       "group": "curated",
       "id": "R-WAKE-ROW-CLAIM-RENEWAL",
-      "note": "PR 1979 (P36): _LeaseHeartbeat moved to providers/document_store/lease_heartbeat.py; the wake path starts it before the handler and stops it on every exit before settlement (dispatcher.py line 353). The PR cites 8 tests green and 4 red under mutation, and the original defect reproduced on the base. Limit: 9 celery-dependent test files were not run locally (test_arch_freeze_076_b_celery_wake_dispatcher, test_celery_task_queue_purge, test_worker_bootstrap, test_dispatcher_handler_retry, test_dispatcher_identity_retry, test_dispatcher_rate_limit, test_dispatcher_retry, test_dispatcher_retry_hook, test_background_causal_evidence_admission_paths); row R-ENV-PACKAGES-NOT-RUN. Not re-run by D5.",
+      "note": "PR 1979 (P36): _LeaseHeartbeat moved to providers/document_store/lease_heartbeat.py; the wake path starts it before the handler and stops it on every exit before settlement (dispatcher.py line 353). The PR cites 8 tests green and 4 red under mutation, and the original defect reproduced on the base. The 9 celery-dependent files that PR 1979 could not run were run by D5 with celery installed offline: exit 0, 91 passed (task d5-env-1, row R-ENV-PACKAGES-NOT-RUN). The P36 test file itself was not re-run by D5.",
       "pr": 1979,
       "refs": [],
       "severity": "UNRATED",
@@ -4225,7 +4225,7 @@
       "commit": "ce1d02775bf836c8db4fcecffe7c1b01854beb96",
       "group": "curated",
       "id": "R-TOOL-CLAIM-RENEWAL",
-      "note": "PR 1989 (P37): IdempotencyPreEffectCoordinator.start_claim_renewal (idempotency_pre_effect_coordinator.py line 136) is started by both invoker paths before the effect (invoker.py lines 430 and 2306) and stopped before any settlement on every exit path. The PR cites 29 tests green (in-memory and SQLite, fake clock), 12 red under mutation, and the defect reproduced on fb6a773a3. Limits: a tool thread that keeps running after the invoker returned is not renewed (row R-TOOL-THREAD-AFTER-RETURN); tests/unit/runtime/nexus/tools/test_parallel_semantic_batch_pattern.py could not be collected (langchain_core missing, row R-ENV-PACKAGES-NOT-RUN); the Redis path is covered by the fake only. Not re-run by D5.",
+      "note": "PR 1989 (P37): IdempotencyPreEffectCoordinator.start_claim_renewal (idempotency_pre_effect_coordinator.py line 136) is started by both invoker paths before the effect (invoker.py lines 430 and 2306) and stopped before any settlement on every exit path. The PR cites 29 tests green (in-memory and SQLite, fake clock), 12 red under mutation, and the defect reproduced on fb6a773a3. Limits: a tool thread that keeps running after the invoker returned is not renewed, but its ledger row is already settled UNCERTAIN, so no lease expires (row R-TOOL-THREAD-AFTER-RETURN); test_parallel_semantic_batch_pattern.py now collects (langchain_core imports after an offline sync) and one of its tests is red under some hash seeds, independent of this PR (row R-PARALLEL-SEMANTIC-HASH-FLAKE); the Redis path is covered by the fake only. Not re-run by D5.",
       "pr": 1989,
       "refs": [],
       "severity": "UNRATED",
@@ -4331,7 +4331,7 @@
       "group": "curated",
       "id": "R-TOOL-THREAD-AFTER-RETURN",
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package; no other owner is documented). Fix: either renew until the tool thread ends (beat owned by the thread, not by the invoker call) or refuse to return from an abandoned attempt while the effect may run; test with a tool that outlives the invoker call and a shortened lease. This needs a change of the invoker contract, which PR 1989 left out on purpose.",
+      "settle": "Owner ECS-S5-42-P38 (EC-owned, next package; no other owner is documented). Traced by D5 at ce1d02775: with a pre-effect claim, FuturesTimeoutError (invoker.py line 1491) builds ToolEffectCertainty.UNCERTAIN, or NOT_STARTED when boundary.may_have_started is false (lines 1508-1510); both the plain failure and the ABANDONED disposition (lines 1511-1526, effect_certainty carried) end in IdempotencyPreEffectCoordinator.after_external_effect (invoker.py line 475), which classifies a failed side-effect result with certainty other than NOT_STARTED as 'uncertain' (idempotency_pre_effect_coordinator.py lines 48-59) and calls mark_uncertain_with_claim (lines 228-233). The claim is therefore settled UNCERTAIN before the call returns; no STARTED lease is left to expire, and the stores answer ClaimOutcome.UNCERTAIN, so a second call raises InvocationUncertaintyError (coordinator lines 349-350). Only the proven NOT_STARTED timeout (future.cancel() true, invoker.py lines 2093 and 2166-2169) settles safe_terminal and releases. The timeout branch returns and does not retry in the same call; the retry loop (line 1320, handler at line 1540) handles only exceptions from finished attempts. Without a pre-effect claim (invoker.py line 482) there is no ledger row and no dedupe, by design. The straggler thread's late effect is never recorded: the row stays UNCERTAIN for reconciliation, which is the intended state. The earlier text of this row (claim expires into recovery) was wrong. Residual: no test pins this. Settle: pin by a test: tool outlives the invoker call, a second call executes nothing.",
       "severity": "UNRATED",
       "source": {
         "line": 166,
@@ -4340,7 +4340,7 @@
       },
       "status": "OPEN_EC",
       "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_p37_tool_claim_renewal.py",
-      "title": "A tool thread that keeps running after the invoker returned (an abandoned or timed-out attempt) is not renewed: its claim expires into recovery while the effect may still be running (PR 1989 residual)",
+      "title": "A tool thread that outlives the invoker call (timeout of a side-effect tool) is not pinned by a test: the ledger row is settled UNCERTAIN, so a second call must execute nothing, but no test shows it (PR 1989 residual, corrected by D5)",
       "work": "now"
     },
     {
@@ -4412,22 +4412,56 @@
       "work": "waits"
     },
     {
-      "decision": [],
+      "basis": "D5 ran, after an offline uv sync of the dev-ci, dev-ci-rag and integrations-postgresql extras in its own worktree (pyproject.toml and uv.lock unchanged), at ce1d02775: task d5-env-1 (the 9 files of PR 1979) exit 0, 91 passed; task d5-env-3 (test_unified_execution_entry_j3.py and test_parallel_semantic_batch_pattern.py) exit 1, 4 passed, 1 failed (row R-PARALLEL-SEMANTIC-HASH-FLAKE); task d5-env-2 (adds test_obs_universal_spine_cross_process_x4_e2e.py) exit 2, collection error ModuleNotFoundError confluent_kafka (row R-X4-E2E-KAFKA-NOT-RUN). Not run, with reasons: test_redis_idempotency_store.py (needs a live Redis, row V3-LIVE-STORES); the Redis Lua renewal; the Celery transport against a live broker. The postgresql/adapter.py replay: psycopg now imports; per REPIN_7 line 25 the replay needs only psycopg, so nothing is missing for it except the replay run itself, which belongs to the ledger owner at the single re-pin (row S2-F3-RP7); D5 did not run it and did not touch the ledger or the pending set. The claim 'packages not installed' was an environment state, not a vendor restriction; it is withdrawn.",
       "group": "curated",
       "id": "R-ENV-PACKAGES-NOT-RUN",
-      "missing": "An environment with the celery, redis, langchain_core and psycopg packages (no live Redis needed for the collection errors) to run once: the 9 celery-dependent files of PR 1979 (test_arch_freeze_076_b_celery_wake_dispatcher, test_celery_task_queue_purge, test_worker_bootstrap, test_dispatcher_handler_retry, test_dispatcher_identity_retry, test_dispatcher_rate_limit, test_dispatcher_retry, test_dispatcher_retry_hook, test_background_causal_evidence_admission_paths), the 3 further files named by PR 1970 (test_unified_execution_entry_j3, test_obs_universal_spine_cross_process_x4_e2e, test_redis_idempotency_store), tests/unit/runtime/nexus/tools/test_parallel_semantic_batch_pattern.py (langchain_core, PR 1989) and the replay of postgresql/adapter.py (psycopg, the one pending entry of the REPLAY-X freshness test).",
-      "owner": "Operator (environment access; the operator environment freeze allows no new vendors)",
+      "kind": "requalification",
       "refs": [],
-      "revision": "ce1d02775bf836c8db4fcecffe7c1b01854beb96",
       "severity": "UNRATED",
       "source": {
         "line": 171,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-ENV-PACKAGES-NOT-RUN (UNRATED)"
       },
+      "status": "DISPOSITIONED",
+      "title": "celery, redis, langchain_core and psycopg were reported as not installed: they are declared in the pyproject extras and pinned in uv.lock, so the P35, P36 and P37 test files named by the PRs were run"
+    },
+    {
+      "files": [
+        "tests/unit/runtime/nexus/tools/test_parallel_semantic_batch_pattern.py"
+      ],
+      "group": "curated",
+      "id": "R-PARALLEL-SEMANTIC-HASH-FLAKE",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (test-only repair; no other owner is documented). Shown by D5: the test failed in 2 of 5 runs at ce1d02775 and passed 3 times; at c15f0263b (P36, before P37) it failed with PYTHONHASHSEED=7 and passed with seeds 1 to 6, and at ce1d02775 seed 7 fails too, so the red does not come from PR 1989; selection order is by index (tool_loop.py execute_planned_tool_calls returns results by call index) and the test embedder (BagOfWordsEmbeddingManager.embed_one, test line 54) uses the randomized hash(). The test was last changed 2026-09-16 (948002b53). Fix: a stable token hash in the test embedder. No product code is wrong.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 172,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-PARALLEL-SEMANTIC-HASH-FLAKE (UNRATED"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/nexus/tools/test_parallel_semantic_batch_pattern.py",
+      "title": "test_parallel_semantic_batch_invokes_semantic_top_k fails under some PYTHONHASHSEED values: the test embedder indexes by hash(token), so the semantic top-k order depends on the process hash seed",
+      "work": "now"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-X4-E2E-KAFKA-NOT-RUN",
+      "missing": "A live Kafka broker and the confluent_kafka package for the cross-process spine test named by PR 1970 (D5 run d5-env-2: exit 2, collection error ModuleNotFoundError: confluent_kafka; the broker is excluded by the operator environment freeze, no Docker).",
+      "owner": "Operator (environment access)",
+      "refs": [],
+      "revision": "ce1d02775bf836c8db4fcecffe7c1b01854beb96",
+      "severity": "UNRATED",
+      "source": {
+        "line": 173,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-X4-E2E-KAFKA-NOT-RUN (UNRATED"
+      },
       "status": "EXACT_BLOCKED",
-      "title": "Tests of the P35, P36 and P37 fixes and of the REPLAY-X pending entry cannot run in this environment: celery, redis, langchain_core and psycopg are not installed",
-      "unblock": "The Operator provides an environment with these packages, or a CI run of exactly these files is cited; the files are then run once and the exit codes recorded in a later record."
+      "title": "test_obs_universal_spine_cross_process_x4_e2e.py was not run: it imports confluent_kafka and needs a live Kafka broker (kafka_probe, ensure_kafka_topic)",
+      "unblock": "The Operator provides a Kafka broker and the extra, or a CI run of this file is cited; the file is then run once and the exit code recorded."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -6248,7 +6282,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "23 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "24 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -6261,17 +6295,18 @@
       "LOW": 51,
       "MEDIUM": 22,
       "MEDIUM-LOW": 1,
-      "UNRATED": 195
+      "UNRATED": 197
     },
     "by_status": {
-      "DISPOSITIONED": 87,
+      "DISPOSITIONED": 88,
       "EXACT_BLOCKED": 105,
       "FIXED": 81,
-      "OPEN_EC": 23
+      "OPEN_EC": 24
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
       "R-FROZEN-EXC-VPI",
+      "R-PARALLEL-SEMANTIC-HASH-FLAKE",
       "R-POLICY-TOOL-INTEGRATION-RED",
       "R-TOOL-THREAD-AFTER-RETURN"
     ],
@@ -6305,7 +6340,7 @@
         "LOW": 11,
         "MEDIUM": 7,
         "MEDIUM-LOW": 1,
-        "UNRATED": 57
+        "UNRATED": 58
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -6324,10 +6359,10 @@
       "OPEN_EC": {
         "HIGH": 1,
         "MEDIUM": 3,
-        "UNRATED": 19
+        "UNRATED": 20
       }
     },
-    "total": 296
+    "total": 298
   },
   "version": 1
 }
