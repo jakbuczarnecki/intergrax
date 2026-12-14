@@ -5554,6 +5554,11 @@
       "ENT-A-SEC-02",
       "TEN-EVIDENCE"
     ],
+    "intergrax/runtime/background_execution/admission_wiring.py": [
+      "ENT-A-REC-03",
+      "ENT-A-STA-01",
+      "TEN-AUTHORITY"
+    ],
     "intergrax/runtime/cancellation/coordinator.py": [
       "ENT-A-AUD-01",
       "ENT-A-BND-01",
@@ -7524,6 +7529,11 @@
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
     ],
+    "intergrax/runtime/governance/governance_evidence_persistence.py": [
+      "ENT-A-REC-03",
+      "ENT-A-STA-01",
+      "ENT-A-STA-02"
+    ],
     "intergrax/runtime/governance/governance_policy_decision_evidence_recording.py": [
       "ENT-A-AUD-01",
       "ENT-A-BND-01",
@@ -9083,6 +9093,16 @@
       "ENT-A-STA-03",
       "TEN-STATE",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/runtime/policy/meaningful_side_effect_authorization.py": [
+      "ENT-A-GOV-01",
+      "ENT-A-GOV-02",
+      "ENT-A-GOV-03"
+    ],
+    "intergrax/runtime/policy/mse_hitl_effect_gate.py": [
+      "ENT-A-GOV-01",
+      "ENT-A-GOV-02",
+      "ENT-A-GOV-03"
     ],
     "intergrax/runtime/policy/pre_context_policy_audit.py": [
       "ENT-A-GOV-01",

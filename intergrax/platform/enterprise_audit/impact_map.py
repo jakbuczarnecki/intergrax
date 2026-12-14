@@ -164,6 +164,17 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("intergrax/runtime/integrations", ("ENT-A-OBS-01", "ENT-A-OBS-02", "VBN-OBS-OPS-COUPLING")),
     # ee_a1 execution engine ownership + harness_w4 tool boundedness + tenant provider probe + trace_x recorder.
     ("intergrax/runtime/llm", ("ENT-A-EXE-01", "ENT-A-EXE-02", "ENT-A-REL-01", "TEN-PROVIDER", "TEN-TRACE")),
+    # state_x durable attempt-lifecycle/terminal state (p0 inventory, r3 corrupt-state fail-closed gate) + the tenant_x
+    # r4 background-identity probe that already covers the sibling background_execution bootstrap/identity modules.
+    (
+        "intergrax/runtime/background_execution/admission_wiring.py",
+        ("ENT-A-STA-01", "ENT-A-REC-03", "TEN-AUTHORITY"),
+    ),
+    # state_x classifies this durable evidence projection explicitly (non-authoritative projection) in its inventory.
+    (
+        "intergrax/runtime/governance/governance_evidence_persistence.py",
+        ("ENT-A-STA-01", "ENT-A-STA-02", "ENT-A-REC-03"),
+    ),
     # harness_w4 tool boundedness + state_x r3 redelivery gate + tenant_x r4 async/background-identity probes.
     (
         "intergrax/runtime/long_running",
@@ -197,6 +208,13 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # No manifest check runs the pre-context policy audit (the IDEAL-L3 gate scripts and a pinned test do); the
     # nearest manifest gates are the gov_x2 governance catalog and proof-node gates.
     ("intergrax/runtime/policy/pre_context_policy_audit.py", ("ENT-A-GOV-01", "ENT-A-GOV-02", "ENT-A-GOV-03")),
+    # gov_x2 catalog invariants "Fresh authorization immediately before meaningful side effect" and "Missing HITL
+    # material cannot become approval" are proved by the gov_x2 catalog and proof-node gates.
+    (
+        "intergrax/runtime/policy/meaningful_side_effect_authorization.py",
+        ("ENT-A-GOV-01", "ENT-A-GOV-02", "ENT-A-GOV-03"),
+    ),
+    ("intergrax/runtime/policy/mse_hitl_effect_gate.py", ("ENT-A-GOV-01", "ENT-A-GOV-02", "ENT-A-GOV-03")),
     # ebh_3 dependency ownership gate + factory/plugin one-pass + config_x shadow-selection gate.
     (
         "intergrax/runtime/registry",
