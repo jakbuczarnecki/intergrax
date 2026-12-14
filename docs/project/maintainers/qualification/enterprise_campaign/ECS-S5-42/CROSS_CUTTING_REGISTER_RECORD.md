@@ -6,6 +6,8 @@ Item: ECS-S5-42-D4 (producer; D, D2 and D3 earlier). Specification: `docs/projec
 
 **D5 (ECS-S5-42-D5) update:** input revision `development` @ `ce1d02775bf836c8db4fcecffe7c1b01854beb96` (PR 1989, P37). Sections 12 to 16 below are the D5 state and supersede the counts of sections 8 to 11; this record does not claim the criterion, and no independent verification is claimed.
 
+**D6 (ECS-S5-42-D6) update:** input revision `development` @ `0f87e79c0332c7134a6492b402ba0cbe6b279fa4` (PR 1987). Sections 18 to 22 below are the D6 state and supersede the counts of sections 16 and 17 where they differ. The generated register is the state; this record is the reading.
+
 Input revision of D4: `development` @ `eb6cc42ef97953ab57c356db8e6dbd34581ef6a6` (PR 1947, AHS-W1-03). D4 updates the D3 register (271 rows at `5af3f6a09`) for the packages ECS-S5-42-P27 to P31 (PRs 1942, 1943, 1941, 1946, 1948) and PR 1939 (AFS-W3-22-P18); the new state is in sections 8 to 11, which also say where the older text below is superseded. The D3 text below (sections 1 to 7) describes the state at `5af3f6a09` unless a D4 section corrects it.
 
 Input revision: `development` @ `5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a` (PR 1924, ECS-S2-01-RP6). This is the update item ECS-S5-42-D3 over the D2 register (232 rows at `2ca908197`, PR 1888), which updated the first register (PR 1852, 203 rows). D3 adds PRs 1892, 1896, 1900, 1902, 1903, 1905, 1906, 1908, 1913, 1914, 1917, 1920-1923, 1926, 1927, 1929 (P9 to P26), the independent verdicts V2 (`INDEPENDENT_VERDICT_ROWS.md`, PR 1919) and V3 (`INDEPENDENT_VERDICT_ROWS_2.md`, committed verbatim, sha256 `1bc05341f0352ec43a2e009a2b6b38ecf83210c45fc5f4a20b5961dbcf7ff3f8`) and `ECS-S2-01/REPIN_6.md`. Earlier text below that cites `2ca908197` describes the D2 state.
@@ -218,3 +220,36 @@ Runs at `ce1d02775` (`uv run --no-sync pytest`, once each, via igx_bounded, no `
 
 R-TOOL-THREAD-AFTER-RETURN, traced: the earlier claim "expires into recovery" was wrong. With a pre-effect claim, a timeout (invoker.py line 1491) gives UNCERTAIN, or NOT_STARTED when the effect never started (lines 1508-1510); the ABANDONED disposition (lines 1511-1526) carries the same certainty; `after_external_effect` (invoker.py line 475) classifies a failed side-effect result other than NOT_STARTED as uncertain (idempotency_pre_effect_coordinator.py lines 48-59) and calls `mark_uncertain_with_claim` (lines 228-233). The row is UNCERTAIN before the call returns and the stores answer `ClaimOutcome.UNCERTAIN`, so a second call raises InvocationUncertaintyError (lines 349-350). A proven NOT_STARTED timeout settles safe_terminal. The timeout branch returns and does not retry in the same call. Without a claim (line 482) there is no ledger row, by design. The residual is only that no test pins this; the row stays OPEN_EC for ECS-S5-42-P38.
 
+
+## 18. D6: new row (ECS-S5-42-D6)
+
+- R-UNCERTAIN-FLAG-PARITY (UNRATED): the in-memory idempotency ledger drops `external_effect_may_have_started` when a row turns UNCERTAIN and the SQLite ledger keeps it; no consumer reads the flag of an UNCERTAIN row (dispositioned, no_action). Evidence is in the row.
+
+## 19. D6: changed rows, before -> after
+
+- R-TOOL-THREAD-AFTER-RETURN: OPEN_EC -> FIXED (PR 1995, `ecb59ffad`, 18 tests of the P38 file at the merge). D6 adds 8 tests for `invoke_sanctioned_physical_redrive` (timeout, with and without a dependency boundary; an interrupted wait with CancelledError and KeyboardInterrupt) to the same file; they are not a merged commit and the commit of the row is PR 1995. Two mutation checks (committed first, mutated, run, restored by git, never committed): `invoker.py` line 2335 `boundary.may_have_started` -> `False` fails the 4 timeout tests; settling UNCERTAIN in the `except BaseException` branch fails the 4 interrupted-wait tests.
+- R-FROZEN-EXC-VPI: OPEN_EC -> FIXED (PR 1995, `ecb59ffad`).
+- R-POLICY-TOOL-INTEGRATION-RED: OPEN_EC -> FIXED (PR 1995, `ecb59ffad`; test-only repair).
+- R-PARALLEL-SEMANTIC-HASH-FLAKE: OPEN_EC -> DISPOSITIONED (delivered_fix) by this PR; it becomes FIXED when a later update can cite the merge commit of this PR (a FIXED row needs a commit that is an ancestor of the input revision).
+- S2-F1: stays EXACT_BLOCKED. PR 1985 is merged (`e8d278577`: twenty-four added and two removed); ECS-S2-01 is not met and still awaits the independent GATE-V2 verdict; the inventory drift and the single re-pin remain.
+- B:EQOA-A4-007 and B:CAND:ECS-S5-19-C01 (the two derived rows that name `context_engine_resolver.py`): stay EXACT_BLOCKED, text refreshed. The Operator chose option 1 (a guard and a negative test) in chat on 2026-12-14 (PR 1993); PR 1994 (`8f7b2df6b`, AFS-W3-22-P61) merged the guard. The independent read that the EDER row waits for is the remaining input. The builder takes the new text through `b_overrides` (extended for derived EXACT_BLOCKED rows; the field set is `missing`, `owner`, `unblock`, `revision`, `note`).
+
+## 20. D6: sanctioned redrive path (Part B)
+
+Question 1, can the same operation run a second time when the tool thread outlives `invoke_sanctioned_physical_redrive` (timeout) or the wait is interrupted by a BaseException? Not through the ledger: a timeout settles the row UNCERTAIN (flag True) and a second redrive and an ordinary `invoke` both raise InvocationUncertaintyError with the tool called once; an interrupted wait leaves the row STARTED with the effect admission durable, a live or an expired lease refuses a second run and the next claim after expiry turns it UNCERTAIN. Question 2, does the late completion write to the ledger? No: every row, and the in-memory flag, is unchanged after the thread finishes. No defect was found, so no OPEN_EC row was added and no product code changed.
+
+Limit: the tests stub the dispatch admission and the suspended-work reconcile, as the P37 tests do. With the real reconcile and a valid recovery authority, both stores delete an UNCERTAIN row, so a redrive can run the tool again by design; the durable operation state gates it (physical NOT_STARTED required; a timeout leaves it UNKNOWN). That combination was not run.
+
+Flag on UNCERTAIN: see R-UNCERTAIN-FLAG-PARITY; the Redis store was not read.
+
+## 21. D6: PRs after `ce1d02775` and facts that needed correction
+
+Read: 1985 (S2-F1 text), 1993 and 1994 (context engine guard), 1995 (three closures). Judged without effect on a row: AHS PRs 1966, 1986, 1990 and 1991 (the changes of `search_controller.py` leave the owner-accounting default of RP5-5b-5 untouched), D5 itself (1992), and 1987 (EDER cards; `register.jsonl` of the debt register changed, no row of this register cites it). Corrections: the P38 residual of D5 ("a missing test") is closed by PR 1995 only for the ordinary path; D6 added the redrive path. The order named "the PR 1995 plus my redrive tests" as the evidence of R-TOOL-THREAD-AFTER-RETURN; the redrive tests are in this PR, not in 1995, and the row says so.
+
+## 22. D6: totals, runs and limits
+
+Totals: 299 rows (before 298): FIXED 84 (before 81), DISPOSITIONED 90 (before 88), EXACT_BLOCKED 105 (before 105), OPEN_EC 20 (before 24). EC can work on none of the 20 OPEN_EC rows now; all 20 wait (owners in each row).
+
+Runs by D6 (worktree of the branch ecs-s5-42-d6, `uv run --no-sync pytest`, once per part, no `-n`): embedders before the fix with PYTHONHASHSEED=7, both files: exit 1, 1 failed, 3 passed; the second file alone under seeds 1 to 6, 8 and 9: exit 0 each; after the fix both files under seeds 1 and 7 and unset: exit 0, 4 passed each; P38 file: exit 0, 26 passed; P38 and P37 files before the boundary variants: exit 0, 53 passed; policy integration and P34 files: exit 0, 54 passed; test_context_engine_ref_guard.py: exit 0, 14 passed; mutation A and B on the P38 file: exit 1, 4 failed and 22 passed each (restored by git). Register test after the last register edit: exit 0, 19 passed; builder run and `--check`: exit 0. The register test `test_open_ec_now_row_needs_files_and_test` assumed an OPEN_EC row with work now; none is left, so it now turns the first OPEN_EC row into a now row before it checks the rule (the only edit of that file).
+
+Limits: nothing here is independently verified; PR texts and the producer's reading are cited as written; D6 did not run the PR 1980 tests, the COMPAT-X repin file, or the real-reconcile redrive.

@@ -30,7 +30,7 @@ OUT_MD = HERE / "CROSS_CUTTING_REGISTER.md"
 B_CLOSURE = "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl"
 W4_ACCOUNTING = "ECS-S3-09/W4_ACCOUNTING.jsonl"
 
-INPUT_REVISION = "ce1d02775bf836c8db4fcecffe7c1b01854beb96"
+INPUT_REVISION = "0f87e79c0332c7134a6492b402ba0cbe6b279fa4"
 
 STATUSES = ("FIXED", "DISPOSITIONED", "EXACT_BLOCKED", "OPEN_EC")
 DECISIONS = ("D-1", "D-2", "D-3", "D-4", "D-5")
@@ -242,14 +242,30 @@ def derive_b_rows(cache: dict[str, list[str]], w4: dict[str, tuple[int, str]]) -
     return rows
 
 
+B_EXACT_BLOCKED_FIELDS = ("missing", "owner", "unblock", "revision", "note")
+
+
 def apply_b_overrides(overrides: dict, b_rows: list[dict], cache: dict[str, list[str]]) -> None:
-    """Rewrite the settle text of derived OPEN_EC Campaign B rows whose generated text names a done item."""
+    """Rewrite the text of derived Campaign B rows whose generated text is stale.
+
+    An OPEN_EC row takes a new ``settle`` text (the text named a done item). An EXACT_BLOCKED row takes new
+    ``missing``/``owner``/``unblock``/``revision`` text and an optional ``note`` (a later merge changed what is
+    missing); its status never changes here.
+    """
     by_id = {row["id"]: row for row in b_rows}
     for row_id, override in overrides.items():
         row = by_id.get(row_id)
-        if row is None or row["status"] != "OPEN_EC":
-            raise RegisterError(f"b_overrides: {row_id} is not a derived OPEN_EC row")
-        row["settle"] = override["settle"]
+        if row is None or row["status"] not in ("OPEN_EC", "EXACT_BLOCKED"):
+            raise RegisterError(f"b_overrides: {row_id} is not a derived OPEN_EC or EXACT_BLOCKED row")
+        if row["status"] == "OPEN_EC":
+            row["settle"] = override["settle"]
+        else:
+            unknown = sorted(set(override) - set(B_EXACT_BLOCKED_FIELDS) - {"refs"})
+            if unknown:
+                raise RegisterError(f"b_overrides: {row_id} is EXACT_BLOCKED; unknown fields {unknown}")
+            for key in B_EXACT_BLOCKED_FIELDS:
+                if key in override:
+                    row[key] = override[key]
         row["refs"] = list(row["refs"]) + [ref_of(r["src"], r["q"], cache, row_id) for r in override.get("refs", [])]
 
 
