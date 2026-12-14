@@ -313,7 +313,9 @@ def test_arm_meter_reports_peak_parallel_work_of_overlapping_arms() -> None:
     assert meter.finish(third, t3).parallel_work == 1
 
 
-def test_strict_controller_refuses_a_volatile_owner_and_accepts_a_durable_one(tmp_path) -> None:  # noqa: ANN001
+def test_strict_controller_refuses_a_volatile_owner_and_accepts_a_durable_one(  # noqa: ANN001
+    tmp_path, monkeypatch
+) -> None:
     from intergrax.runtime.execution.budget.owner_accounting_factory import DurableAccountingStoreRequired
 
     host = _UsageHost(LLMAdapterUsageLog())
@@ -322,6 +324,8 @@ def test_strict_controller_refuses_a_volatile_owner_and_accepts_a_durable_one(tm
     durable = build_owner_accounting(
         db_path=tmp_path / "x.sqlite", price_table_path=_PRICE_TABLE, execution_usage_logs=[host.log]
     )
+    # Production mode also needs a durable selection report store (PS 30.11).
+    monkeypatch.setenv("INTERGRAX_SELECTION_REPORT_DB", str(tmp_path / "reports.sqlite"))
     _search(host, owner=durable, production_mode=True)
 
 
