@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from intergrax.contracts.frozen_exception import interpreter_settable
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
 from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from intergrax.runtime.governance.active_governed_execution_task import (
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 
 
+@interpreter_settable
 @dataclass(frozen=True)
 class GovernedContinuationHitlPauseRequired(RuntimeError):
     """Typed pause control-flow for MSE governed continuation — not TOOL_ERROR."""

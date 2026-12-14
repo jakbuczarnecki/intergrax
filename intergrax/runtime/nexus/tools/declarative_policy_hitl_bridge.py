@@ -17,6 +17,7 @@ from intergrax.contracts.declarative_hitl import (
     DeclarativeHitlPendingApproval,
     DeclarativePolicyHitlSignal,
 )
+from intergrax.contracts.frozen_exception import interpreter_settable
 from intergrax.runtime.interrupts.handler import ExecutionInterruptHandler, GovernanceResolution
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyHitlRequiredError,
@@ -106,6 +107,7 @@ def build_agent_decision(
     )
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class DeclarativePolicyHitlPauseRequired(RuntimeError):
     """Typed pause control-flow exception — not TOOL_ERROR, not ExecutionInterrupt."""
@@ -199,6 +201,7 @@ class DeclarativeHitlScopeCandidateResolution:
     candidate_index: int | None = None
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class DeclarativeHitlGrantCandidateMismatch(RuntimeError):
     """Fail-closed when grant cannot be uniquely mapped to a ToolExecutionRequest."""

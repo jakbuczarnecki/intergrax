@@ -36,6 +36,7 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
     validate_task_id,
 )
+from intergrax.contracts.frozen_exception import interpreter_settable
 from intergrax.runtime.agent_governance.errors import (
     ToolGovernanceApprovalRequiredError,
 )
@@ -56,6 +57,7 @@ if TYPE_CHECKING:
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class AgentGovernanceApprovalPauseRequired(RuntimeError):
     """Typed pause control-flow for Agent Governance — not TOOL_ERROR."""

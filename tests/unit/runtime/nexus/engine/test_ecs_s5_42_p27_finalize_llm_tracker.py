@@ -123,13 +123,7 @@ class _PathAgent(Agent):
                 agent_decision=AgentDecision(type=AgentDecisionType.REQUEST_HUMAN, reason="pause"),
             )
 
-            class _RaisablePause(GovernedContinuationHitlPauseRequired):
-                # The frozen dataclass refuses the interpreter's traceback assignment; the executor only
-                # needs the isinstance relation and the ``governance`` field.
-                __setattr__ = BaseException.__setattr__
-                __delattr__ = BaseException.__delattr__
-
-            raise _RaisablePause(
+            raise GovernedContinuationHitlPauseRequired(
                 governed_continuation_request=SimpleNamespace(continuation_request_id="c1", operation_id="o1"),  # type: ignore[arg-type]
                 governance=governance,
             )

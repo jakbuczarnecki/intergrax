@@ -20,11 +20,13 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
     validate_task_id,
 )
+from intergrax.contracts.frozen_exception import interpreter_settable
 
 PayloadT = TypeVar("PayloadT")
 ResultT = TypeVar("ResultT")
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class CanonicalExecutionInvocationFailed(Exception):
     """Canonical execution started but delegate invocation failed."""
@@ -47,7 +49,7 @@ class CanonicalExecutionInvocationFailed(Exception):
 
 
 @dataclass(frozen=True, slots=True)
-class CanonicalExecutionIntakeRequest(Generic[PayloadT]):
+class CanonicalExecutionIntakeRequest(Generic[PayloadT]):  # noqa: UP046
     """Provider-neutral runtime intake request after trusted authority admission."""
 
     payload: PayloadT
@@ -73,9 +75,7 @@ class CanonicalExecutionIntakeRequest(Generic[PayloadT]):
 
     def __post_init__(self) -> None:
         if type(self.trusted_parent_execution_authority) is not ParentExecutionAuthority:
-            raise TypeError(
-                "trusted_parent_execution_authority must be ParentExecutionAuthority"
-            )
+            raise TypeError("trusted_parent_execution_authority must be ParentExecutionAuthority")
         if type(self.admitted_governance_identity) is not AdmittedRootGovernanceIdentity:
             raise TypeError("admitted_governance_identity must be AdmittedRootGovernanceIdentity")
         if self.run_id is not None:
@@ -91,7 +91,7 @@ class CanonicalExecutionIntakeRequest(Generic[PayloadT]):
 
 
 @dataclass(frozen=True, slots=True)
-class CanonicalExecutionIntakeResult(Generic[ResultT]):
+class CanonicalExecutionIntakeResult(Generic[ResultT]):  # noqa: UP046
     """Canonical runtime intake result with platform-owned execution identities."""
 
     run_id: RunId

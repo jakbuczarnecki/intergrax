@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from intergrax.contracts.frozen_exception import interpreter_settable
+
 
 class SandboxIsolationFailureReason(StrEnum):
     """Typed reason when required sandbox isolation is unavailable."""
@@ -17,6 +19,7 @@ class SandboxIsolationFailureReason(StrEnum):
     UNSUPPORTED_TIER = "unsupported_tier"
 
 
+@interpreter_settable
 @dataclass(frozen=True)
 class SandboxIsolationRequiredError(RuntimeError):
     """Raised when a sandbox-required tool cannot execute without isolation."""
