@@ -11,7 +11,11 @@ its digest is refused on read. A report is evidence for governance and grants no
 from __future__ import annotations
 
 import json
+import logging
+import os
 import sqlite3
+from collections import OrderedDict
+from collections.abc import Mapping
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -79,6 +83,8 @@ class SelectionReport(BaseModel):
     authorizes_promotion: bool = False
     basis: Literal["w1_comparison", "w3_selection"] = "w3_selection"
     search_outcome: SearchSelectionOutcome
+    # "completed", or the failure that ended the search after the comparison (rejected candidates are kept).
+    run_status: str = "completed"
     tenant_id: str
     search_run_id: str
     dataset_digest: str
@@ -102,6 +108,15 @@ def _digest(report: SelectionReport | dict[str, Any]) -> str:
     payload = report.model_dump(mode="json") if isinstance(report, SelectionReport) else dict(report)
     payload.pop("report_digest", None)
     return stable_payload_hash(payload)
+
+
+def with_run_status(report: SelectionReport, run_status: str) -> SelectionReport:
+    """The same report, re-sealed with the status the search ended in."""
+    fields = report.model_dump(exclude={"report_digest"})
+    fields["run_status"] = run_status
+    fields["entries"] = report.entries
+    unsealed = SelectionReport.model_construct(report_digest="", **fields)
+    return SelectionReport(report_digest=_digest(unsealed), **fields)
 
 
 def _class_results(dataset: EvalDataset, run: EvalRun) -> tuple[ScenarioClassResult, ...]:
@@ -284,7 +299,10 @@ def build_w1_selection_report(
 
 
 class SelectionReportStore(Protocol):
-    """Where per-run reports are persisted and read back."""
+    """Where per-run reports are persisted and read back. ``is_durable`` says they survive a restart."""
+
+    @property
+    def is_durable(self) -> bool: ...
 
     def put(self, report: SelectionReport) -> None: ...
 
@@ -294,15 +312,27 @@ class SelectionReportStore(Protocol):
 
 
 class InMemorySelectionReportStore:
-    """Default store: write-once and tenant-scoped, but lost with the process."""
+    """Volatile, bounded store for tests and LAB: write-once and tenant-scoped, lost with the process.
 
-    def __init__(self) -> None:
-        self._reports: dict[tuple[str, str], str] = {}
+    Production mode refuses it (``ensure_report_store_durable``); the oldest report is dropped at the bound.
+    """
+
+    is_durable = False
+
+    def __init__(self, max_reports: int = 256) -> None:
+        if max_reports < 1:
+            raise ValueError("max_reports must be positive")
+        self._max = max_reports
+        self._reports: OrderedDict[tuple[str, str], str] = OrderedDict()
 
     def put(self, report: SelectionReport) -> None:
         key = (report.tenant_id, report.search_run_id)
         payload = json.dumps(report.model_dump(mode="json"), sort_keys=True, allow_nan=False)
-        if self._reports.setdefault(key, payload) != payload:
+        if key not in self._reports:
+            self._reports[key] = payload
+            while len(self._reports) > self._max:
+                self._reports.popitem(last=False)
+        elif self._reports[key] != payload:
             raise ValueError("a different selection report is already stored for this search run")
 
     def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None:
@@ -327,6 +357,8 @@ CREATE TABLE IF NOT EXISTS adas_selection_reports (
 
 class SQLiteSelectionReportStore:
     """Restart-safe, tenant-scoped, write-once store of per-run selection reports."""
+
+    is_durable = True
 
     def __init__(self, db_path: Path) -> None:
         self._db_path = Path(db_path)
@@ -375,3 +407,36 @@ class SQLiteSelectionReportStore:
         if report.search_run_id != search_run_id:
             raise ValueError("report belongs to another search run")
         self.put(report)
+
+
+ENV_SELECTION_REPORT_DB = "INTERGRAX_SELECTION_REPORT_DB"
+DURABLE_REPORT_STORE_REQUIRED_MSG = (
+    "durable selection report store required in production mode: set INTERGRAX_SELECTION_REPORT_DB "
+    "(or INTERGRAX_AGGREGATE_ACCOUNTING_DB) to a SQLite file path or inject a durable report store"
+)
+_LOGGER = logging.getLogger(__name__)
+
+
+class DurableReportStoreRequired(EvalContractError):
+    """Production mode has no durable selection report store; nothing was composed."""
+
+
+def ensure_report_store_durable(store: SelectionReportStore, *, production_mode: bool) -> None:
+    """Refuse a volatile report store in production mode (PS 30.11: retrievable after restart)."""
+    if production_mode and not store.is_durable:
+        raise DurableReportStoreRequired(DURABLE_REPORT_STORE_REQUIRED_MSG)
+
+
+def build_report_store_from_environment(
+    *, environ: Mapping[str, str] | None = None, production_mode: bool = True
+) -> SelectionReportStore:
+    """SQLite store at the configured report DB, else at the aggregate accounting DB, else volatile (LAB only)."""
+    env = os.environ if environ is None else environ
+    for name in (ENV_SELECTION_REPORT_DB, "INTERGRAX_AGGREGATE_ACCOUNTING_DB"):
+        path = env.get(name, "").strip()
+        if path:
+            return SQLiteSelectionReportStore(Path(path))
+    if production_mode:
+        raise DurableReportStoreRequired(DURABLE_REPORT_STORE_REQUIRED_MSG)
+    _LOGGER.warning("no selection report DB is configured: reports are in memory (non-production only)")
+    return InMemorySelectionReportStore()

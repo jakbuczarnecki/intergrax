@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 import statistics
+import unicodedata
 from collections.abc import Iterable
 from enum import StrEnum
 from typing import Any
@@ -29,21 +30,20 @@ from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
 
 _MIN_PAYLOAD_MARKER = 8
 _MIN_ID_MARKER = 4
-_SEPARATORS = re.compile(r"[^0-9a-z]+")
+_SEPARATORS = re.compile(r"[\W_]+", re.UNICODE)
 
 
 def _normalise(text: str) -> str:
-    """Lower case with every run of separators or whitespace folded to one space, padded for token matching."""
-    return f" {_SEPARATORS.sub(' ', text.casefold()).strip()} "
+    """Case-folded (Unicode) with every run of separators folded to one space, padded for token matching."""
+    return f" {_SEPARATORS.sub(' ', unicodedata.normalize('NFKC', text).casefold()).strip()} "
 
 
 def _strings(value: Any) -> Iterable[str]:
-    """Every string inside a nested value: payload leaves and mapping keys."""
+    """Every string value inside a nested value. Mapping keys are field names, not content: skipped."""
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict):
-        for key, item in value.items():
-            yield str(key)
+        for item in value.values():
             yield from _strings(item)
     elif isinstance(value, (list, tuple, set, frozenset)):
         for item in value:
@@ -99,19 +99,37 @@ class RobustnessPolicy(BaseModel):
             raise ValueError("held_out_markers must not be blank")
         return self
 
-    def held_out_references(self) -> frozenset[str]:
-        """Normalised identities and texts of the held-out partition a candidate must never reference."""
-        raw = list(self.held_out_markers)
+    def _scenario_references(self) -> tuple[list[str], int]:
+        """Usable references of the validation scenarios and the count of scenarios with none (too short)."""
+        raw: list[str] = []
+        unusable = 0
         if self.validation_dataset is not None:
-            raw.append(self.validation_dataset.content_digest)
             for scenario in self.validation_dataset.scenarios:
+                usable = []
                 if len(_normalise(scenario.scenario_id).strip()) >= _MIN_ID_MARKER:
-                    raw.append(scenario.scenario_id)
-                raw.extend(
+                    usable.append(scenario.scenario_id)
+                usable.extend(
                     text
                     for text in _strings(scenario.input_payload)
                     if len(_normalise(text).strip()) >= _MIN_PAYLOAD_MARKER
                 )
+                if not usable:
+                    unusable += 1
+                raw.extend(usable)
+        return raw, unusable
+
+    def unusable_scenario_count(self) -> int:
+        """Held-out scenarios whose id and payload are all too short to be matched reliably."""
+        return self._scenario_references()[1]
+
+    def held_out_references(self, *, include_digest: bool = True) -> frozenset[str]:
+        """Normalised identities and texts of the held-out partition a candidate must never reference.
+
+        The dataset content digest is matched (a candidate carrying it leaks) but is not a declared reference.
+        """
+        raw = list(self.held_out_markers) + self._scenario_references()[0]
+        if include_digest and self.validation_dataset is not None:
+            raw.append(self.validation_dataset.content_digest)
         return frozenset(ref for ref in (_normalise(item) for item in raw) if ref.strip())
 
     def record(self) -> dict[str, Any]:
@@ -148,7 +166,7 @@ def leakage_findings(policy: RobustnessPolicy, arm: ArmEvidence) -> tuple[Robust
     """
     references = policy.held_out_references()
     texts = [_normalise(text) for text in arm.proposal_inputs if text.strip()]
-    if not texts or not references:
+    if not texts or not policy.held_out_references(include_digest=False):
         if not policy.require_leakage_check:
             return ()
         reason = "proposal_inputs_not_supplied" if not texts else "held_out_references_not_declared"
@@ -159,6 +177,16 @@ def leakage_findings(policy: RobustnessPolicy, arm: ArmEvidence) -> tuple[Robust
         )
     hits = sorted(ref for ref in references if any(ref in text for text in texts))
     if not hits:
+        unusable = policy.unusable_scenario_count()
+        if unusable and policy.require_leakage_check:
+            # Short ids and payloads cannot be matched reliably: a miss is not proof of a clean candidate.
+            return (
+                RobustnessFinding(
+                    kind=RobustnessKind.LEAKAGE_UNCHECKED,
+                    verdict=FindingVerdict.INSUFFICIENT,
+                    reason=f"held_out_scenarios_too_short_to_check:{unusable}",
+                ),
+            )
         return ()
     return (
         RobustnessFinding(
