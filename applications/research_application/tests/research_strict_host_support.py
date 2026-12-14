@@ -31,6 +31,8 @@ def install_research_strict_environment(monkeypatch: pytest.MonkeyPatch, tmp_pat
     sandbox_root = tmp_path / "research-sandbox"
     sandbox_root.mkdir()
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(sandbox_root))
+    # STRICT refuses an ambient or default runtime-event store; the deployment names it explicitly.
+    monkeypatch.setenv("RESEARCH_RUNTIME_EVENTS_DB_PATH", str(tmp_path / "runtime-events.db"))
     monkeypatch.setenv("RESEARCH_CONTINUATION_STATE_FILE", str(tmp_path / "continuation.json"))
 
 
