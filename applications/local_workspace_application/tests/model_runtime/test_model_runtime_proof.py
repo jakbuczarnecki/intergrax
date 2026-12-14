@@ -61,7 +61,6 @@ from local_workspace_application.model_runtime_proof.stages import (
 )
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
     LKW_PROOF_INGEST_OPERATION,
-    use_lkw_ingest_governance_seed,
     use_offline_embedding,
 )
 from local_workspace_application.tests.lkw_test_composition import (
@@ -365,8 +364,6 @@ def test_orchestration_with_fake_providers(
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     # The proof client is unauthenticated: intake needs the operator-declared principal.
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
-    # Strict hosts refuse ingest until a deployment provisions governance: provision exactly that.
-    use_lkw_ingest_governance_seed(monkeypatch, tenant_id="tenant-proof")
     use_offline_embedding(monkeypatch)
     config = ModelRuntimeProofConfig(
         ollama_model="fake",

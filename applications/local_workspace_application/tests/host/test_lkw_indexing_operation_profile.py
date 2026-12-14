@@ -37,6 +37,7 @@ from local_workspace_application.host.indexing_governance import (
     LKW_ALLOWED_OPERATION_IDS,
     LKW_INDEXING_OPERATION_ID,
     LKW_INDEXING_PRINCIPAL_ID,
+    LkwIndexingGovernanceConflictError,
     build_lkw_runtime_policy_evaluator,
     provision_lkw_indexing_governance,
 )
@@ -206,3 +207,49 @@ def test_composition_provisions_per_workspace_only_when_it_owns_a_bundle() -> No
         runtime=SimpleNamespace(),  # type: ignore[arg-type]
     )
     lenient.provision_workspace_governance(_TENANT, _WORKSPACE)
+
+
+def test_provisioning_interrupted_after_the_first_create_completes_on_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    repositories = _repositories()
+
+    def _interrupted(self: object, command: object) -> None:
+        raise RuntimeError("process stopped after the membership create")
+
+    with monkeypatch.context() as interrupt:
+        interrupt.setattr(type(repositories.principal_authority), "create", _interrupted)
+        with pytest.raises(RuntimeError, match="process stopped"):
+            provision_lkw_indexing_governance(repositories, tenant_id=_TENANT, workspace_id=_WORKSPACE)
+    # The membership row exists, the rest does not: the retry must not trip over its own row.
+    assert (
+        repositories.membership.get(
+            tenant_id=_TENANT, workspace_id=_WORKSPACE, membership_id=f"membership-{LKW_INDEXING_PRINCIPAL_ID}"
+        )
+        is not None
+    )
+    assert (
+        repositories.operation_profile.get_for_operation(
+            tenant_id=_TENANT, workspace_id=_WORKSPACE, operation_id=LKW_INDEXING_OPERATION_ID
+        )
+        is None
+    )
+    provision_lkw_indexing_governance(repositories, tenant_id=_TENANT, workspace_id=_WORKSPACE)
+    assert _decide(_gate(repositories), LKW_INDEXING_OPERATION_ID, tool_id="rag.ingest_document") is PolicyAction.ALLOW
+
+
+def test_an_existing_row_with_other_content_is_refused_not_adopted() -> None:
+    from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCommand
+    from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMembershipRole
+
+    repositories = _repositories()
+    repositories.membership.create(
+        CreateWorkspaceMembershipCommand(
+            tenant_id=_TENANT,
+            workspace_id=_WORKSPACE,
+            membership_id=f"membership-{LKW_INDEXING_PRINCIPAL_ID}",
+            principal_id=LKW_INDEXING_PRINCIPAL_ID,
+            role=WorkspaceMembershipRole.MEMBER,
+            status=MembershipStatus.SUSPENDED,
+        )
+    )
+    with pytest.raises(LkwIndexingGovernanceConflictError):
+        provision_lkw_indexing_governance(repositories, tenant_id=_TENANT, workspace_id=_WORKSPACE)

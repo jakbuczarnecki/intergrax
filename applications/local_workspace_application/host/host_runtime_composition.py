@@ -200,8 +200,15 @@ def build_local_workspace_harness_host_runtime(
     task_checkpoint_store_opener: Callable[[], TaskCheckpointPersistence | None] = (
         open_default_task_checkpoint_persistence
     ),
+    own_indexing_governance: bool = False,
 ) -> LocalWorkspaceHarnessHostRuntimeComposition:
-    """Compose harness host runtime with one tenant authority and configured providers."""
+    """Compose harness host runtime with one tenant authority and configured providers.
+
+    ``own_indexing_governance``: the strict API host opens the Collaborative Work bundle itself, so it
+    can provision the ``rag.ingest_document`` profile per workspace, and closes it with the composition.
+    Callers that keep only ``.runtime`` (the background worker) leave it off and the runtime owns the
+    bundle as before.
+    """
     if registry_projection is None:
         raise HarnessHostRegistryAuthorityError(
             "MaterializedRegistryProjection is required for LKW harness host runtime"
@@ -229,12 +236,15 @@ def build_local_workspace_harness_host_runtime(
     task_checkpoint_store = task_checkpoint_store_opener()
     if task_checkpoint_store is None and resolved_environment.execution_mode is ExecutionMode.STRICT:
         raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_task_checkpoint_store_missing")
-    strict = resolved_environment.execution_mode is ExecutionMode.STRICT
+    strict = own_indexing_governance and resolved_environment.execution_mode is ExecutionMode.STRICT
     # Strict host: the host owns the Collaborative Work bundle so it can provision the indexing
     # operation profile (rag.ingest_document only) for each workspace it creates.
     cw_repositories = (
         mse_wiring.resolve_collaborative_work_repositories(resolved_environment.integration_profile) if strict else None
     )
+    if cw_repositories is not None:
+        # A failed host construction must also give back the bundle the host now owns.
+        register_startup_failure_release(cw_repositories.close)
     runtime = build_harness_host_runtime(
         resolved_manifest,
         resolved_environment,

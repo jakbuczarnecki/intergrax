@@ -11,17 +11,23 @@ it keeps going through the canonical refusal or human approval route exactly as 
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any
 
 from intergrax.collaborative_work.persistence import (
     CollaborativeWorkMaterializedRepositories,
     collaborative_work_core_repositories,
 )
 from intergrax.collaborative_work.repository import (
+    CollaborativeOperationPolicyProfileAlreadyExists,
+    CollaborativePolicyRuleAlreadyExists,
     CreateCollaborativeOperationPolicyProfileCommand,
     CreateCollaborativePolicyRuleCommand,
     CreatePrincipalAuthorityGrantCommand,
     CreateWorkspaceMembershipCommand,
+    PrincipalAuthorityGrantAlreadyExists,
+    WorkspaceMembershipAlreadyExists,
 )
 from intergrax.contracts.collaborative_work import (
     AuthorityGrantStatus,
@@ -43,6 +49,13 @@ from intergrax.contracts.runtime_policy_bundle import (
 )
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
 from intergrax.tools.providers.rag.ingest_service import RAG_INGEST_TOOL_ID
+
+_ALREADY_EXISTS = (
+    WorkspaceMembershipAlreadyExists,
+    PrincipalAuthorityGrantAlreadyExists,
+    CollaborativePolicyRuleAlreadyExists,
+    CollaborativeOperationPolicyProfileAlreadyExists,
+)
 
 LKW_INDEXING_PRINCIPAL_ID = "lkw.managed_workspace"
 LKW_INDEXING_AUTHORITY_SCOPE = "lkw.indexing.ingest"
@@ -69,71 +82,119 @@ def build_lkw_runtime_policy_evaluator() -> RuntimePolicyBundleEvaluator:
     return RuntimePolicyBundleEvaluator(bundle)
 
 
+class LkwIndexingGovernanceConflictError(RuntimeError):
+    """A row with the provisioned identity exists but does not hold the expected content."""
+
+
+def _ensure_row(
+    existing: object | None, command: object, create: Callable[[Any], object], fields: tuple[str, ...]
+) -> None:
+    """Create the row, or accept an existing one only if it holds exactly the expected content."""
+    if existing is None:
+        try:
+            create(command)
+        except _ALREADY_EXISTS:
+            # A concurrent provisioner created the same identity between the read and the create.
+            pass
+        return
+    for name in fields:
+        if getattr(existing, name) != getattr(command, name):
+            raise LkwIndexingGovernanceConflictError(
+                f"existing {type(existing).__name__} differs from the expected indexing row in {name!r}"
+            )
+
+
 def provision_lkw_indexing_governance(
     repositories: CollaborativeWorkMaterializedRepositories,
     *,
     tenant_id: str,
     workspace_id: str,
 ) -> None:
-    """Provision membership, authority grant, workspace rule and the indexing profile (idempotent)."""
+    """Provision membership, authority grant, workspace rule and the indexing profile.
+
+    Each row is tolerant of its own existing row (and only of one with the expected content), so a
+    provisioning interrupted after any create completes on retry.
+    """
     core = collaborative_work_core_repositories(repositories)
     principal_id = LKW_INDEXING_PRINCIPAL_ID
-    if (
-        core.operation_profile.get_for_operation(
-            tenant_id=tenant_id, workspace_id=workspace_id, operation_id=LKW_INDEXING_OPERATION_ID
-        )
-        is not None
-    ):
-        return
-    core.membership.create(
-        CreateWorkspaceMembershipCommand(
-            tenant_id=tenant_id,
-            workspace_id=workspace_id,
-            membership_id=f"membership-{principal_id}",
-            principal_id=principal_id,
-            role=WorkspaceMembershipRole.MEMBER,
-            status=MembershipStatus.ACTIVE,
-        )
+    membership = CreateWorkspaceMembershipCommand(
+        tenant_id=tenant_id,
+        workspace_id=workspace_id,
+        membership_id=f"membership-{principal_id}",
+        principal_id=principal_id,
+        role=WorkspaceMembershipRole.MEMBER,
+        status=MembershipStatus.ACTIVE,
     )
-    core.principal_authority.create(
-        CreatePrincipalAuthorityGrantCommand(
-            tenant_id=tenant_id,
-            workspace_id=workspace_id,
-            authority_grant_id=f"grant-{principal_id}",
-            principal_id=principal_id,
-            authority_scopes=(LKW_INDEXING_AUTHORITY_SCOPE,),
-            status=AuthorityGrantStatus.ACTIVE,
-        )
+    _ensure_row(
+        core.membership.get(tenant_id=tenant_id, workspace_id=workspace_id, membership_id=membership.membership_id),
+        membership,
+        core.membership.create,
+        ("principal_id", "role", "status"),
     )
-    core.policy.create(
-        CreateCollaborativePolicyRuleCommand(
-            tenant_id=tenant_id,
-            workspace_id=workspace_id,
-            policy_rule_id="lkw-indexing-workspace-allow",
-            layer=PolicyCompositionLayer.WORKSPACE_POLICY,
-            authority_scope=LKW_INDEXING_AUTHORITY_SCOPE,
-            action=PolicyAction.ALLOW,
-            status=CollaborativePolicyRuleStatus.ACTIVE,
-        )
+    grant = CreatePrincipalAuthorityGrantCommand(
+        tenant_id=tenant_id,
+        workspace_id=workspace_id,
+        authority_grant_id=f"grant-{principal_id}",
+        principal_id=principal_id,
+        authority_scopes=(LKW_INDEXING_AUTHORITY_SCOPE,),
+        status=AuthorityGrantStatus.ACTIVE,
+    )
+    _ensure_row(
+        core.principal_authority.get(
+            tenant_id=tenant_id, workspace_id=workspace_id, authority_grant_id=grant.authority_grant_id
+        ),
+        grant,
+        core.principal_authority.create,
+        ("principal_id", "authority_scopes", "status"),
+    )
+    rule = CreateCollaborativePolicyRuleCommand(
+        tenant_id=tenant_id,
+        workspace_id=workspace_id,
+        policy_rule_id="lkw-indexing-workspace-allow",
+        layer=PolicyCompositionLayer.WORKSPACE_POLICY,
+        authority_scope=LKW_INDEXING_AUTHORITY_SCOPE,
+        action=PolicyAction.ALLOW,
+        status=CollaborativePolicyRuleStatus.ACTIVE,
+    )
+    _ensure_row(
+        core.policy.get(tenant_id=tenant_id, workspace_id=workspace_id, policy_rule_id=rule.policy_rule_id),
+        rule,
+        core.policy.create,
+        ("layer", "authority_scope", "action", "status"),
     )
     for operation_id in LKW_ALLOWED_OPERATION_IDS:
-        core.operation_profile.create(
-            CreateCollaborativeOperationPolicyProfileCommand(
-                tenant_id=tenant_id,
-                workspace_id=workspace_id,
-                operation_id=operation_id,
-                authority_scope=LKW_INDEXING_AUTHORITY_SCOPE,
-                workspace_policy_applicability=PolicyLayerApplicability.REQUIRED,
-                resource_policy_applicability=PolicyLayerApplicability.NOT_APPLICABLE,
-                runtime_policy_applicability=PolicyLayerApplicability.REQUIRED,
-                resource_requirement=OperationPolicyRequirement.NOT_APPLICABLE,
-                meaningful_side_effect_requirement=OperationPolicyRequirement.REQUIRED,
-                status=CollaborativeOperationPolicyProfileStatus.ACTIVE,
-            )
+        profile = CreateCollaborativeOperationPolicyProfileCommand(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            operation_id=operation_id,
+            authority_scope=LKW_INDEXING_AUTHORITY_SCOPE,
+            workspace_policy_applicability=PolicyLayerApplicability.REQUIRED,
+            resource_policy_applicability=PolicyLayerApplicability.NOT_APPLICABLE,
+            runtime_policy_applicability=PolicyLayerApplicability.REQUIRED,
+            resource_requirement=OperationPolicyRequirement.NOT_APPLICABLE,
+            meaningful_side_effect_requirement=OperationPolicyRequirement.REQUIRED,
+            status=CollaborativeOperationPolicyProfileStatus.ACTIVE,
+        )
+        _ensure_row(
+            core.operation_profile.get_for_operation(
+                tenant_id=tenant_id, workspace_id=workspace_id, operation_id=operation_id
+            ),
+            profile,
+            core.operation_profile.create,
+            (
+                "authority_scope",
+                "workspace_policy_applicability",
+                "resource_policy_applicability",
+                "runtime_policy_applicability",
+                "resource_requirement",
+                "meaningful_side_effect_requirement",
+                "status",
+            ),
         )
 
 
 __all__ = [
+    "LkwIndexingGovernanceConflictError",
     "LKW_ALLOWED_OPERATION_IDS",
     "LKW_INDEXING_AUTHORITY_SCOPE",
     "LKW_INDEXING_OPERATION_ID",

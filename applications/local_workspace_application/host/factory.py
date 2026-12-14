@@ -149,6 +149,7 @@ def create_local_workspace_backend_app(
         integration_profile=env.integration_profile,
     )
     harness_host_runtime = build_local_workspace_harness_host_runtime(
+        own_indexing_governance=True,
         settings=resolved_settings,
         registry_projection=registry_projection,
         manifest=manifest,
@@ -163,6 +164,10 @@ def create_local_workspace_backend_app(
     host_tenant_id = harness_host_runtime.tenant_binding.tenant_id
     runtime = harness_host_runtime.runtime
     lkw_managed_workspace_repository = ManagedWorkspaceRepository(lkw_document_store)
+    if harness_host_runtime.collaborative_work_repositories is not None:
+        # Workspaces created before the indexing profile existed get it on the next host start.
+        for known_workspace in lkw_managed_workspace_repository.list_workspaces(tenant_id=host_tenant_id):
+            harness_host_runtime.provision_workspace_governance(host_tenant_id, known_workspace.workspace_id)
     from intergrax.applications._shared.declarative_tool_wiring import (
         LazyDeclarativeCatalogToolInvokerOwner,
         build_declarative_invoker_for_application_host,

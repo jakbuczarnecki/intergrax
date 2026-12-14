@@ -219,7 +219,9 @@ def use_lkw_ingest_governance_seed(
         kwargs["runtime_policy_evaluator"] = evaluator
         return original_build(*args, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(host_runtime_composition, "build_harness_host_runtime", _build_with_evaluator)
+    if operations != (LKW_PROOF_INGEST_OPERATION,):
+        # Ingest-only runs keep the product evaluator; only extra operations need the seed's own.
+        monkeypatch.setattr(host_runtime_composition, "build_harness_host_runtime", _build_with_evaluator)
 
 
 def use_offline_embedding(monkeypatch: pytest.MonkeyPatch) -> None:
