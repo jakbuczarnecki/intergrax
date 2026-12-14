@@ -132,3 +132,26 @@ overlaps `AgentCandidateEvaluator` and is not wired into a product caller. The s
 check does not inspect it.
 
 No further unlisted member is known; the inventory counters are unchanged (they are re-measured once, at the stabilization point).
+
+## AFS-W3-22-P27: thirteenth member `call_bound.py` (Operator approved 2026-12-14)
+
+Decision text (quoted): "COMPAT-X: zatwierdzam call_bound.py po niezależnym potwierdzeniu klasyfikacji TRANSLATION_ONLY."
+English: "COMPAT-X: I approve call_bound.py after the independent confirmation of the TRANSLATION_ONLY classification."
+The independent read-only reviewer confirmed the classification at `85521d1e9`.
+
+Member: `intergrax/runtime/execution/budget/call_bound.py` (PR 1966, `4e82be044`), evidence `source.contains:adapter`; the
+only trigger is the word "adapter" in a comment on line 45. It is added by name, exactly as the twelfth member was:
+`accepted_shim_delta_replay_x_05549f9.json` (`added_paths`, `repin_additions_p27`), `COMPAT_EXACT_DELTA.json`
+`later_membership` entry `AFS-W3-22-P27`, `repin_pdc_x_p7_delta.json` (`shim_heuristic_hits` 29,
+`repinned.shim_delta_added_paths`), and the p7 test count 28 becomes 29. The counts block of `COMPAT_EXACT_DELTA.json`
+(24 added, 2 removed of the Enterprise Campaign) and every negative control are unchanged.
+
+Limits recorded with the approval:
+
+- The label comes from the keyword fallback (keyword hit on "adapter", heuristic hit), not from a semantic analysis. It is
+  not a compatibility shim; by meaning it is native code.
+- The gate's parallel-authority check does not inspect this path, so its 0 is no evidence for it.
+- Unlike the earlier members, this module makes budget decisions and keeps an in-flight reservation counter outside the
+  ledger. The module docstring ("no budget counter of its own") is inaccurate on that point; no product change here.
+- Cyclic, over-deep or undumpable input is charged a fixed 100000 tokens, which may under-count.
+- A failed settlement of a dropped stream is only logged.

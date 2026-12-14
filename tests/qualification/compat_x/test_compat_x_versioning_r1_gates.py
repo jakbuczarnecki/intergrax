@@ -7,6 +7,9 @@ from __future__ import annotations
 import pytest
 from tests.qualification.compat_x._compat_x_inventory import COMPAT_X_INVENTORY
 from tests.qualification.compat_x._compat_x_owner_discovery import COMPAT_X_OWNER_MATRIX
+from tests.qualification.compat_x._compat_x_persisted_schema_reconciliation import (
+    PERSISTED_WITHOUT_VERSION_FINDING_COUNT,
+)
 from tests.qualification.compat_x._compat_x_registry_analysis import analyze_registry_overlap
 from tests.qualification.compat_x._compat_x_types import EvolutionState, ExposureFacet, OwnerResponsibilityState
 from tests.qualification.compat_x._compat_x_versioning_classification import (
@@ -62,7 +65,7 @@ def test_cx_r1_inventory_fully_classified() -> None:
     assert report.ambiguous_owner_count == 0
     assert report.duplicate_authority_count == 0
     assert report.registry_version_conflicts == 0
-    assert report.persisted_without_version_finding_count == 6
+    assert report.persisted_without_version_finding_count == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
     assert report.version_policy_missing_evolution_count == 0
     assert report.shim_canonical_authority_count == 0
     assert report.qualification_as_semantic_policy_owner == 0
@@ -203,7 +206,7 @@ def test_cx_r1_adversarial_b_persisted_without_version_remains_blocker() -> None
     blocked = [
         row for row in COMPAT_X_INVENTORY if EvolutionState.PERSISTED_SCHEMA_WITHOUT_VERSION in row.evolution_states
     ]
-    assert len(blocked) == 6
+    assert len(blocked) == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
     for row in blocked:
         clf = classify_inventory_surface(row)
         assert clf.version_obligation == VersionObligation.EXPLICIT_VERSION_REQUIRED

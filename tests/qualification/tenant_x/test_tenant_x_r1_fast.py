@@ -59,7 +59,7 @@ def test_tx_r1_q03_propagation_edges_use_structural_proof_not_markers_only() -> 
 
 def test_tx_r1_q04_authority_resolutions_carry_typed_evidence() -> None:
     resolutions = build_r1_authority_resolutions()
-    assert len(resolutions) == 20
+    assert len(resolutions) == 21
     for resolution in resolutions:
         if resolution.owner_disposition == TenantAuthorityOwnerDisposition.OWNER_CONFIRMED:
             assert resolution.owner_evidence, resolution.mechanism_id
