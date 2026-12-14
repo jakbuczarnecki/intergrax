@@ -26,7 +26,10 @@ from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
     ExperienceQuery,
     ExperienceRecall,
 )
-from intergrax.runtime.adaptive.agent_design_search.static_gate import w2_configuration_digest
+from intergrax.runtime.adaptive.agent_design_search.static_gate import (
+    w2_configuration_digest,
+    w2_executed_digest,
+)
 from intergrax.runtime.adaptive.agent_design_search.strategies import (
     ExplainedProposal,
     RuleBasedVariantStrategy,
@@ -185,4 +188,10 @@ def propose_w2_with_experience(
         baseline_max_parallel_nodes=baseline_max_parallel_nodes,
         known_configuration_digests=frozenset(blocked),
     )
-    return tuple(_annotated(draft, recall) for draft in drafts)
+    kept = (
+        draft
+        for draft in drafts
+        if w2_executed_digest(draft.configuration_delta, baseline_merge_strategy, baseline_max_parallel_nodes)
+        not in blocked
+    )
+    return tuple(_annotated(draft, recall) for draft in kept)

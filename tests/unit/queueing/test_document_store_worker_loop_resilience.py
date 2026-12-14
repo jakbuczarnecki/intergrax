@@ -174,3 +174,52 @@ def test_in_flight_returns_to_zero_after_each_failed_iteration() -> None:
     finally:
         assert worker.stop(timeout_seconds=5)
     assert worker.in_flight_count() == 0
+
+
+def test_delivery_mismatch_settles_the_row_failed_and_runs_no_handler() -> None:
+    from intergrax.queueing.providers.document_store.document_store_task_queue import TaskDeliveryMismatchError
+
+    queue, worker, executed, _ = _build()
+    handle = _enqueue(queue, "r1")
+
+    def refuse(*args, **kwargs):
+        raise TaskDeliveryMismatchError("claimed durable request does not match authoritative row fields")
+
+    queue.assert_authoritative_claimed_request = refuse  # type: ignore[method-assign]
+
+    assert worker.drain_once() == 1
+
+    assert executed == []
+    assert queue.get_status(handle) is TaskStatus.FAILED
+    assert worker.in_flight_count() == 0
+
+
+def test_delivery_mismatch_with_a_lost_claim_leaves_the_row_to_its_owner() -> None:
+    from intergrax.contracts.lease_claim import StaleClaimError
+    from intergrax.queueing.providers.document_store.document_store_task_queue import TaskDeliveryMismatchError
+
+    queue, worker, executed, _ = _build()
+    handle = _enqueue(queue, "r1")
+
+    def refuse(*args, **kwargs):
+        raise TaskDeliveryMismatchError("mismatch")
+
+    def stale(*args, **kwargs):
+        raise StaleClaimError("claim lost")
+
+    queue.assert_authoritative_claimed_request = refuse  # type: ignore[method-assign]
+    queue.mark_failed = stale  # type: ignore[method-assign]
+
+    assert worker.drain_once() == 1
+    assert executed == []
+    assert queue.get_status(handle) is TaskStatus.RUNNING
+
+
+def test_lease_expiry_during_handler_is_detected() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from intergrax.queueing.providers.document_store.colocated_worker import lease_expired_during_handler
+
+    now = datetime(2026, 12, 13, 10, 0, tzinfo=UTC)
+    assert lease_expired_during_handler(now - timedelta(seconds=1), now=now) is True
+    assert lease_expired_during_handler(now + timedelta(seconds=1), now=now) is False

@@ -1142,6 +1142,33 @@ class AgentCandidateDraft(BaseModel):
         return self
 
 
+class W2ToolPolicyDeclaration(BaseModel):
+    """Declared tool policy of a W2 candidate configuration; values stay lax so the gate rejects them."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    allowed_tools: tuple[str, ...] = ()
+    forbidden_tools: tuple[str, ...] = ()
+    unmanaged_tool_access: StrictBool = False
+
+
+class W2DeclaredConfigurationSurface(BaseModel):
+    """Configuration references a W2 draft declares beyond its delta; data only, never executable.
+
+    The static gate validates every declared reference before any execution dispatch.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    capability_ids: tuple[str, ...] = ()
+    tool_policy: W2ToolPolicyDeclaration | None = None
+    configuration_references: tuple[str, ...] = ()
+    scenario_ids: tuple[str, ...] = ()
+    prompt_asset_refs: tuple[str, ...] = ()
+    schema_refs: tuple[str, ...] = ()
+    network_endpoints: tuple[str, ...] = ()
+
+
 class W2AgentCandidateDraft(BaseModel):
     """W2 configuration-only draft; carries no executable fields."""
 
@@ -1160,6 +1187,7 @@ class W2AgentCandidateDraft(BaseModel):
     baseline: BaselineConfigurationRef
     candidate_configuration_digest: str
     configuration_delta: W2ConfigurationDelta
+    declared_surface: W2DeclaredConfigurationSurface | None = None
     created_at: datetime
 
     @field_validator(

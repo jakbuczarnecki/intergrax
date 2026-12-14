@@ -139,3 +139,20 @@ def test_default_timeout_applies(tmp_path: Path) -> None:
 def test_in_memory_path_rejected() -> None:
     with pytest.raises(ValueError):
         SQLiteStageApprovalStore(":memory:")
+
+
+@pytest.mark.parametrize(
+    "requester",
+    ["alice", "Alice ", " ALICE", "ａｌｉｃｅ", "Alice\t"],  # case, whitespace, fullwidth (NFKC)
+)
+def test_self_approval_refused_for_equivalent_identity_spellings(tmp_path: Path, requester: str) -> None:
+    store = _store(tmp_path)
+    with pytest.raises(StageApprovalError, match="self-approval"):
+        store.grant(_scope(), approver_id="alice", requested_by=requester, now=T0)
+
+
+def test_distinct_people_are_still_allowed_and_stored_as_given(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    grant = store.grant(_scope(), approver_id=" Bob ", requested_by="alice", now=T0)
+    assert grant.approval.approver_id == " Bob "
+    assert grant.approval.requested_by == "alice"

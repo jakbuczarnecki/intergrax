@@ -256,6 +256,9 @@ class DependencyAttemptExecutionBoundary:
 
     _STARTUP_TIMEOUT_SECONDS = 30.0
     _EXIT_POLL_SECONDS = 0.2
+    # Upper bound for one wait on a permit release. On expiry the release is NOT reported as done:
+    # the permit stays accounted (pending set / attempt record) until the release really finishes.
+    _RELEASE_WAIT_SECONDS = 30.0
 
     def __init__(
         self,
@@ -477,7 +480,12 @@ class DependencyAttemptExecutionBoundary:
 
         release_future = self._schedule_permit_release(permit)
         try:
-            release_future.result()
+            release_future.result(timeout=self._RELEASE_WAIT_SECONDS)
+        except ConcurrentFuturesTimeoutError as exc:
+            self._track_unfinished_release(release_future)
+            raise DependencyAttemptReleaseInvariantError(
+                "dependency permit release not confirmed within the bound after shutdown race"
+            ) from exc
         except BaseException as exc:
             raise DependencyAttemptReleaseInvariantError(
                 "dependency permit release failed after shutdown race"
@@ -720,20 +728,68 @@ class DependencyAttemptExecutionBoundary:
         handle: DependencyAttemptHandle,
         record: _AttemptRecord,
     ) -> None:
+        release_unfinished = False
         try:
             release_future = self._schedule_permit_release(record.permit)
             with self._registry_lock:
                 record.release_future = release_future
-            release_future.result()
+            release_future.result(timeout=self._RELEASE_WAIT_SECONDS)
+        except ConcurrentFuturesTimeoutError as exc:
+            if record.release_future is None:
+                self._record_lifecycle_failure(exc)
+                raise DependencyAttemptReleaseInvariantError(
+                    "dependency permit release failed on attached path"
+                ) from exc
+            # Release still running: the record (and so the permit) stays accounted until it ends.
+            release_unfinished = True
+            self._retire_record_when_release_ends(handle, record.release_future)
+            raise DependencyAttemptReleaseInvariantError(
+                "dependency permit release not confirmed within the bound on attached path"
+            ) from exc
         except BaseException as exc:
             if record.release_future is None:
                 # Scheduling itself failed: the permit is not released; a drain must report it.
                 self._record_lifecycle_failure(exc)
             raise DependencyAttemptReleaseInvariantError("dependency permit release failed on attached path") from exc
         finally:
-            with self._registry_lock:
-                self._attempts.pop(handle._token, None)
-                self._drain_condition.notify_all()
+            if not release_unfinished:
+                with self._registry_lock:
+                    self._attempts.pop(handle._token, None)
+                    self._drain_condition.notify_all()
+
+    def _retire_record_when_release_ends(
+        self,
+        handle: DependencyAttemptHandle,
+        release_future: ConcurrentFuture[object],
+    ) -> None:
+        def _done(release_cf: ConcurrentFuture[object]) -> None:
+            try:
+                release_cf.result()
+            except BaseException as exc:
+                self._record_lifecycle_failure(exc)
+            finally:
+                with self._registry_lock:
+                    self._attempts.pop(handle._token, None)
+                    self._drain_condition.notify_all()
+
+        release_future.add_done_callback(_done)
+
+    def _track_unfinished_release(self, release_future: ConcurrentFuture[object]) -> None:
+        """Keep an unfinished release in the drain accounting until it really ends."""
+        with self._registry_lock:
+            self._pending_async_release_futures.add(release_future)
+
+        def _done(release_cf: ConcurrentFuture[object]) -> None:
+            try:
+                release_cf.result()
+            except BaseException as exc:
+                self._record_lifecycle_failure(exc)
+            finally:
+                with self._registry_lock:
+                    self._pending_async_release_futures.discard(release_cf)
+                    self._drain_condition.notify_all()
+
+        release_future.add_done_callback(_done)
 
     def _maybe_release_abandoned_acquire_permit(
         self,
@@ -851,7 +907,9 @@ class DependencyAttemptExecutionBoundary:
             release_future.add_done_callback(_release_done)
             return
         try:
-            release_future.result()
+            release_future.result(timeout=self._RELEASE_WAIT_SECONDS)
+        except ConcurrentFuturesTimeoutError:
+            self._track_unfinished_release(release_future)
         except BaseException as exc:
             self._record_lifecycle_failure(exc)
 
@@ -935,6 +993,7 @@ class DependencyAttemptExecutionBoundary:
         raise RuntimeError("DependencyAttemptExecutionBoundary pending async releases did not drain")
 
     def _wait_for_detached_releases(self) -> None:
+        deadline = time.monotonic() + self._RELEASE_WAIT_SECONDS
         while True:
             with self._registry_lock:
                 if not self._attempts:
@@ -943,12 +1002,23 @@ class DependencyAttemptExecutionBoundary:
                     record.release_future for record in self._attempts.values() if record.release_future is not None
                 ]
             for release_future in release_futures:
-                release_future.result()
+                remaining = deadline - time.monotonic()
+                try:
+                    release_future.result(timeout=max(remaining, 0.0))
+                except ConcurrentFuturesTimeoutError:
+                    # Records stay registered: the permit is still accounted, not reported released.
+                    raise RuntimeError(
+                        "DependencyAttemptExecutionBoundary detached permit releases did not finish within the bound"
+                    ) from None
             with self._registry_lock:
                 if not self._attempts:
                     break
                 if all(record.release_future is not None for record in self._attempts.values()):
                     continue
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(
+                        "DependencyAttemptExecutionBoundary detached permit releases did not finish within the bound"
+                    )
                 self._drain_condition.wait(timeout=0.05)
 
     def _record_lifecycle_failure(self, exc: BaseException) -> None:
