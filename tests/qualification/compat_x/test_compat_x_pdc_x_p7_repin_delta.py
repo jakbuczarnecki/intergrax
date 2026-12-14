@@ -118,6 +118,18 @@ _KNOWN_GROUPS = frozenset(
         # ECS-S2-01 RP7 re-pin
         "G-64fba7a67",
         "G-c4dd28946",
+        # AFS-W3-22-P27 re-pin at df28b1895
+        "G-008513a0e",
+        "G-1f7073d0a",
+        "G-267bfa0b2",
+        "G-47b704125",
+        "G-4acc49a34",
+        "G-9fb93a636",
+        "G-a6582417c",
+        "G-accbaae90",
+        "G-ca7f09e9b",
+        "G-d243c329d",
+        "G-ee2624951",
     }
 )
 
@@ -269,7 +281,7 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
         == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
     )
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
-    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 24
+    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 27
     # An added defect row is allowed only when the reconciliation table assesses that exact class as not a schema.
     reconciled = {
         f"defect.persisted.{row.module_path.replace('/', '.')}::{row.class_name}"
