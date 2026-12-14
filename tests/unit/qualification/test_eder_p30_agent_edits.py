@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from scripts.governance import check_enterprise_debt_register as schema_gate
 from scripts.qualification import ec_register_triage as gate
 
 pytestmark = pytest.mark.unit
@@ -19,7 +20,7 @@ TRIAGE = QUAL / "arch_freeze_program/eder_triage"
 EDITS = TRIAGE / "EDER_REGISTER_EDITS_AFS_W2_03_P30_A.jsonl"
 REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 RECORD = TRIAGE / "EDER_OPERATOR_DECISION_RECORD_AFS_W2_03_P30.md"
-ALLOWED = {"needs_independent_audit", "frz_arch_freeze_impact", "severity", "severity_source", "current_head_evidence"}
+ALLOWED = {"needs_independent_audit", "frz_arch_freeze_impact", "current_head_evidence"}
 FILLED = {
     "needs_independent_audit": {"no", "yes"},
     "frz_arch_freeze_impact": {"NONE", "CONDITIONS", "BLOCKS"},
@@ -47,14 +48,12 @@ def _rows() -> dict[str, dict[str, Any]]:
 def test_edits_only_fill_or_raise_and_touch_no_state_owner_or_criterion() -> None:
     edits = _edits()
     ids = [e["reg_id"] for e in edits]
-    assert len(ids) == len(set(ids)) == 284
+    assert len(ids) == len(set(ids)) == 264
     for e in edits:
         assert set(e["set"]) <= ALLOWED, e["reg_id"]
         for field, allowed in FILLED.items():
             if field in e["set"]:
                 assert e["set"][field] in allowed
-        if "severity" in e["set"]:
-            assert e["set"]["severity"] in {"INFO", "LOW", "MEDIUM"} and "severity_source" in e["set"]
 
 
 def test_register_carries_the_edits_and_states_did_not_move_to_operator_tier() -> None:
@@ -67,13 +66,15 @@ def test_register_carries_the_edits_and_states_did_not_move_to_operator_tier() -
     for rid, state in STILL_OPEN.items():
         assert rows[rid]["lifecycle_state"] == state, rid
     assert gate.main(["--check", str(REGISTER.parent)]) == 0
+    assert schema_gate.check_register_dir(REGISTER.parent) == []  # the CI check enterprise-debt-register
+    assert {r["severity_source"] for r in rows.values()} <= {"AUDIT_FINDING", "REGISTER_TOKEN", "OWNER_RATED", "NONE"}
 
 
 def test_the_tool_refuses_a_second_application_and_a_changed_row() -> None:
     tool = _tool("apply_eder_agent_edits_p30")
     rows = _rows()
     changed, problems = tool.plan(_edits(), rows)
-    assert changed == {} and len(problems) == 284
+    assert changed == {} and len(problems) == 264
     rid = _edits()[0]["reg_id"]
     bad_row = dict(rows[rid], title="changed")
     _, bad = tool.plan([e for e in _edits() if e["reg_id"] == rid], {rid: bad_row})

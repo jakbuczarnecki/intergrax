@@ -7,7 +7,8 @@
 Takes the unconditional ``row_edit`` edits and the ``survivor_raise`` records of
 ``EDER_P28_AGENT_EDITS_PROPOSED.jsonl`` and, per row, writes the fields to set against the register as it is now.
 Conditional edits (232 impact edits that wait for a named review) are not built here. Nothing is lowered; an edit
-whose target is not above the current value is dropped and listed. A severity edit also sets ``severity_source``.
+whose target is not above the current value is dropped and listed. Severity edits are not built: ``severity_source`` is an enum and none of its values is true for an agent rating, so
+they are listed and left to the Operator PR.
 
 Usage (repository root)::
 
@@ -60,6 +61,13 @@ def build(rows: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], list[s
     edits: dict[str, dict[str, Any]] = {}
     dropped: list[str] = []
     for (rid, field), (to, basis) in sorted(want.items()):
+        if field == "severity":
+            # severity_source is an enum (AUDIT_FINDING, REGISTER_TOKEN, OWNER_RATED, NONE); no value is true for a rating
+            # an agent makes, and the schema says the register never infers a severity: these go to the Operator PR.
+            dropped.append(
+                f"{rid} severity: {rows[rid][field]} -> {to} deferred to the Operator PR (no true severity_source)"
+            )
+            continue
         row = rows[rid]
         was = row[field]
         if RANK[field][to] <= RANK[field][was]:
@@ -67,10 +75,6 @@ def build(rows: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], list[s
             continue
         e = edits.setdefault(rid, {"base_sha256": row_hash(row), "group": GROUP, "reg_id": rid, "set": {}})
         e["set"][field] = to
-        if field == "severity":
-            note = f"{was} -> {to} (AFS-W2-03-P30, agent tier, fill/raise only): {basis}"
-            old = row.get("severity_source")
-            e["set"]["severity_source"] = note if old in (None, "", "NONE") else f"{old}; {note}"
     for rid, line in sorted(EVIDENCE.items()):
         row = rows[rid]
         e = edits.setdefault(rid, {"base_sha256": row_hash(row), "group": GROUP, "reg_id": rid, "set": {}})
