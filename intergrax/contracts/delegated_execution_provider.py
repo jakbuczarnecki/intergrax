@@ -363,8 +363,7 @@ def digest_delegated_execution_request(
     the change wants to retire. The omission has no cross-tenant effect: the digest is only compared
     against a value recomputed from the same stored invocation (tenant taken from ``inv.tenant_id``), it
     is never compared across records, ``execution_id`` is minted per child, and every lookup of a binding
-    is tenant-scoped (a record of another tenant reads as not found; see
-    ``DelegatedInvocationCorrelationStore.get_by_execution_id``). Pinned by
+    is tenant-scoped (a record of another tenant reads as not found). Pinned by
     ``test_request_digest_is_tenant_independent_and_every_lookup_is_tenant_scoped``.
     """
     material = {
