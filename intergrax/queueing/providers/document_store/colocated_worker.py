@@ -62,6 +62,7 @@ TerminalFailureHandler = Callable[[TaskHandle, TaskRequest], None]
 
 
 _CLAIM_LEASE_SECONDS = 300
+_HEARTBEAT_JOIN_SECONDS = 30.0
 
 
 def _utc_now() -> datetime:
@@ -73,6 +74,73 @@ def lease_expired_during_handler(lease_expires_at: datetime, *, now: datetime) -
     return lease_expires_at.astimezone(UTC) <= now.astimezone(UTC)
 
 
+class _LeaseHeartbeat:
+    """Renews the fenced row lease while one handler runs (V2-QW-2).
+
+    One daemon thread per running handler, started by ``start`` and always ended by ``stop`` (called in a
+    ``finally`` around the handler, so a raising handler is covered). The first renewal happens one
+    interval after the start: a handler that returns sooner causes no extra write. A lost claim
+    (``StaleClaimError``) ends the beat for good and is logged once; any other renewal error is logged
+    and retried at the next interval. ``stop`` returns the ownership to present for settlement.
+    """
+
+    def __init__(
+        self,
+        queue: DocumentStoreTaskQueue,
+        handle: TaskHandle,
+        ownership: LeaseOwnership,
+        *,
+        lease_seconds: int,
+        interval_seconds: float,
+    ) -> None:
+        self._queue = queue
+        self._handle = handle
+        self._ownership = ownership
+        self._lease_seconds = lease_seconds
+        self._interval_seconds = interval_seconds
+        self._stopped = threading.Event()
+        self._guard = threading.Lock()
+        self._thread = threading.Thread(
+            target=self._run,
+            name="intergrax-document-store-task-lease-heartbeat",
+            daemon=True,
+        )
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> LeaseOwnership:
+        """End the beat (before settlement) and return the latest ownership."""
+        self._stopped.set()
+        self._thread.join(timeout=_HEARTBEAT_JOIN_SECONDS)
+        with self._guard:
+            return self._ownership
+
+    def _run(self) -> None:
+        while not self._stopped.wait(self._interval_seconds):
+            with self._guard:
+                if self._stopped.is_set():
+                    return
+                try:
+                    self._ownership = self._queue.renew_row_claim(
+                        self._handle,
+                        presented_claim=self._ownership,
+                        lease_seconds=self._lease_seconds,
+                    )
+                except StaleClaimError:
+                    logger.warning(
+                        "document_store_task_worker_lease_renewal_lost task_id=%s: "
+                        "the claim is gone; settlement stays fenced",
+                        self._handle.task_id,
+                    )
+                    return
+                except Exception:  # noqa: BLE001 - the next interval retries; settlement stays fenced
+                    logger.exception(
+                        "document_store_task_worker_lease_renewal_failed task_id=%s",
+                        self._handle.task_id,
+                    )
+
+
 class DocumentStoreTaskWorkerStillRunning(RuntimeError):
     """``start()`` refused: the consumer of an earlier run has not ended after ``stop()`` (EX-L-06)."""
 
@@ -80,14 +148,18 @@ class DocumentStoreTaskWorkerStillRunning(RuntimeError):
 class DocumentStoreTaskWorker:
     """Platform consumer for durable DocumentStore-backed MessageBus tasks.
 
-    Lease bound (V2-QW-2): the row lease (``_CLAIM_LEASE_SECONDS``) is NOT renewed while a handler
-    runs, because neither the queue nor the idempotency-store port has a renewal operation and
-    adding one would change the public contract of every provider. A handler that outlives the
-    lease can therefore be reclaimed and started again by another consumer. What this worker
-    enforces: every settlement of the first run is fenced (a stale claim never overwrites the
-    reclaimed row; ``StaleClaimError`` ends it), a lease overrun is logged, and a delivery that
-    does not match its row is settled ``FAILED`` instead of being left ``RUNNING`` until the lease
-    ends. Handlers that can exceed the lease must be idempotent.
+    Lease bound (V2-QW-2): while a handler runs, a heartbeat thread renews the fenced lease of the
+    task row (``DocumentStoreTaskQueue.renew_row_claim``, a compare-and-set on the current claim)
+    every third of the lease; it ends before settlement on every exit path. A handler that outlives
+    the lease therefore keeps its row, as long as its claim is intact. A dead worker stops renewing,
+    so its row is reclaimed once the lease ends. A renewal that fails (claim lost or reclaimed) is
+    logged and never resurrects the row: every settlement stays fenced (``StaleClaimError`` ends
+    it), and a lease overrun is logged when the last lease ended before the handler returned. Limit:
+    the idempotency-store ledger claim (granted for the same lease) is not renewed because the
+    ``IdempotencyStore`` port has no renewal operation; a keyed handler running past it cannot
+    complete its ledger entry. A delivery that does not match its row is settled ``FAILED`` instead
+    of being left ``RUNNING`` until the lease ends. Handlers that can exceed the lease should be
+    idempotent.
     """
 
     def __init__(
@@ -105,6 +177,7 @@ class DocumentStoreTaskWorker:
         execution_terminal: ExecutionTerminalService,
         retry_policy: RetryPolicy | None = None,
         idempotency_store: IdempotencyStore | None = None,
+        lease_heartbeat_interval_seconds: float | None = None,
     ) -> None:
         if retry_policy is not None:
             retry_policy.validate()
@@ -120,6 +193,7 @@ class DocumentStoreTaskWorker:
         self._attempt_lifecycle = attempt_lifecycle
         self._execution_terminal = execution_terminal
         self._idempotency_store = idempotency_store
+        self._lease_heartbeat_interval_seconds = lease_heartbeat_interval_seconds
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._in_flight = 0
@@ -291,24 +365,30 @@ class DocumentStoreTaskWorker:
                                 continue
                             continue
                         idem_store = self._idempotency_store or self._queue._idempotency_store
-                        result = admit_background_execution_handler(
-                            transport_ref=transport_ref,
-                            execution_identity=execution_identity,
-                            causal_evidence_persistence=self._causal_evidence_persistence,
-                            handler=lambda: execute_logical_task(
-                                registry=self._registry,
-                                logical_task_name=request.task_name,
-                                tenant_id=execution_identity.tenant_id,
-                                run_id=str(execution_identity.run_id),
-                                payload=request.payload,
-                                idempotency_key=request.idempotency_key,
-                                idempotency_store=idem_store,
+                        heartbeat = self._start_lease_heartbeat(handle, presented)
+                        try:
+                            result = admit_background_execution_handler(
+                                transport_ref=transport_ref,
                                 execution_identity=execution_identity,
-                                existing_claim=row_claim,
-                            ),
-                        )
-                        if row_claim is not None and lease_expired_during_handler(
-                            row_claim.lease_expires_at, now=_utc_now()
+                                causal_evidence_persistence=self._causal_evidence_persistence,
+                                handler=lambda: execute_logical_task(
+                                    registry=self._registry,
+                                    logical_task_name=request.task_name,
+                                    tenant_id=execution_identity.tenant_id,
+                                    run_id=str(execution_identity.run_id),
+                                    payload=request.payload,
+                                    idempotency_key=request.idempotency_key,
+                                    idempotency_store=idem_store,
+                                    execution_identity=execution_identity,
+                                    existing_claim=row_claim,
+                                ),
+                            )
+                        finally:
+                            # The beat ends before any settlement, also when the handler raised.
+                            if heartbeat is not None:
+                                presented = heartbeat.stop()
+                        if presented is not None and lease_expired_during_handler(
+                            presented.lease_expires_at, now=_utc_now()
                         ):
                             logger.warning(
                                 "document_store_task_worker_lease_expired_during_handler task_id=%s task_name=%s: "
@@ -349,6 +429,27 @@ class DocumentStoreTaskWorker:
             if remaining:
                 self._settle_in_flight(remaining)
         return len(claimed)
+
+    def _start_lease_heartbeat(
+        self,
+        handle: TaskHandle,
+        presented: LeaseOwnership | None,
+    ) -> _LeaseHeartbeat | None:
+        """Start the lease heartbeat for a row that carries a claim; None for a row without one."""
+        if presented is None:
+            return None
+        interval = self._lease_heartbeat_interval_seconds
+        if interval is None:
+            interval = _CLAIM_LEASE_SECONDS / 3
+        heartbeat = _LeaseHeartbeat(
+            self._queue,
+            handle,
+            presented,
+            lease_seconds=_CLAIM_LEASE_SECONDS,
+            interval_seconds=interval,
+        )
+        heartbeat.start()
+        return heartbeat
 
     def _settle_delivery_mismatch(
         self,
