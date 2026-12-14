@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.execution_identity import RunId
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.architecture.multi_agent_coordination import (
     PlanningConstraints,
@@ -17,6 +18,7 @@ from intergrax.runtime.events.runtime_event_identity import runtime_event_identi
 def build_coordination_advisory_event(
     *,
     task_id: str,
+    run_id: RunId,
     tenant_id: str,
 ) -> RuntimeEvent:
     report = select_coordination_pattern(
@@ -36,5 +38,5 @@ def build_coordination_advisory_event(
             "selected_pattern": report.decision.selected_pattern.value,
             "reasons": list(report.decision.reasons),
         },
-        **runtime_event_identity_kwargs(task_id=task_id, run_id=task_id),
+        **runtime_event_identity_kwargs(task_id=task_id, run_id=run_id),
     )
