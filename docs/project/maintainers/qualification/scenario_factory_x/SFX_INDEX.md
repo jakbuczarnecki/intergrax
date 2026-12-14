@@ -8,7 +8,7 @@
 **Product vision and implementation handoff (documentation-only):** [SFX_IMPLEMENTATION_HANDOFF.md](./SFX_IMPLEMENTATION_HANDOFF.md) — implementation-facing navigation map for R1 + adopted R2; **not** `PRE_IMPLEMENTATION_READY` or implementation authorization
 **Original R2 strategic blueprint (archived input, not canonical):** [INTEGRAX_SFX_R2_STRATEGIC_BLUEPRINT_2026-11-23.md](./r2/research/INTEGRAX_SFX_R2_STRATEGIC_BLUEPRINT_2026-11-23.md) — the historical 2026-11-23 proposal, with adopted semantics governed by master plan §18
 **Base pin:** `eadb1c2116feb0a2090b234a36fd4182bd6ace8d` (`origin/development`)
-**Sequencing:** OD-SFX-15 — pre-freeze SFX-P0..P4 open; **STOP before SFX-P5**; target `PRE_IMPLEMENTATION_READY`
+**Sequencing:** OD-SFX-15 — pre-freeze SFX-P0..P4 open; **STOP before SFX-P5**; target `PRE_IMPLEMENTATION_READY` *(historical sequencing text. Later fact: the pre-freeze documentation closeout is recorded as `SFX_PRE_FREEZE_DOCS_CLOSED` in the status table of this index; `SFX_PRE_IMPLEMENTATION_READY` is not granted.)*
 **Closeout campaign:** [`T-IGX-037-F`](../../../../../governance/tickets/T-IGX-037-F.md) — documentation reconciliation before ARCH-FREEZE; target status `SFX_PRE_FREEZE_DOCS_CLOSED` (not `SFX_PRE_IMPLEMENTATION_READY`)
 **R2 amendment package (historical — DOCUMENTATION_PREPARED):** [SFX_R2_AMENDMENT_DOSSIER.md](./SFX_R2_AMENDMENT_DOSSIER.md) · [T-IGX-070-A](../../../../../governance/tickets/T-IGX-070-A.md) — pre-canonical R2 design artifacts; **not** binding R1 replacement<br>
 **R2 publication:** PR #756–#757 **MERGED** @ `7ddd53266d32ce47f059456e110e414b92248453` — [SFX_R2_CORRECTIVE_DOSSIER.md](./SFX_R2_CORRECTIVE_DOSSIER.md) · [SFX_R2_PUBLICATION_HANDOFF.md](./SFX_R2_PUBLICATION_HANDOFF.md)<br>
