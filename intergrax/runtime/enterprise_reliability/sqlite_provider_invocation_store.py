@@ -504,6 +504,11 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
             return _decode_invocation(row["payload"])
 
     def put_outcome(self, outcome: ProviderInvocationOutcome) -> None:
+        """Persist an outcome; an outcome without an intent row is accepted by contract.
+
+        The port rejects only a conflicting final outcome and another tenant's
+        invocation; every in-memory twin accepts an orphan outcome the same way.
+        """
         try:
             with self._managed_connection() as conn:
                 try:

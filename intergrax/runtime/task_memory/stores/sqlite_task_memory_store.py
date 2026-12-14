@@ -18,6 +18,11 @@ from intergrax.runtime.task_memory.sqlite_row_legacy import task_memory_record_f
 from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 
+def _escape_like(value: str) -> str:
+    """Escape LIKE wildcards and the backslash escape character itself."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class SQLiteTaskMemoryStore(TaskMemoryPersistence):
     def __init__(self, *, db_path: Path) -> None:
         self._db_path = db_path
@@ -151,11 +156,11 @@ class SQLiteTaskMemoryStore(TaskMemoryPersistence):
                        schema_version
                 FROM task_memory
                 WHERE tenant_id = ? AND task_id = ? AND namespace = ?
-                  AND key LIKE ?
+                  AND key LIKE ? ESCAPE '\\'
                 ORDER BY key ASC
                 LIMIT ?
                 """,
-                (tenant_id, task_id, namespace, f"{prefix}%", limit),
+                (tenant_id, task_id, namespace, f"{_escape_like(prefix)}%", limit),
             ).fetchall()
             records = [self._row_to_record(row, conn=conn) for row in rows]
             conn.commit()

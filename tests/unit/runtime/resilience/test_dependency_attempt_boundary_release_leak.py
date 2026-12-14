@@ -129,3 +129,63 @@ def test_detached_release_scheduling_failure_clears_record_and_drain_reports_it(
     finished, error = _drain_outcome(boundary)
     assert finished, "drain_and_close hung on a leaked attempt record"
     assert isinstance(error, DependencyAttemptReleaseInvariantError)
+
+
+# --- ECS-S5-42-P29 (NV-4-D2): a stuck release is waited for with a bound, never reported done ----
+
+
+def _stuck_schedule(boundary: DependencyAttemptExecutionBoundary, monkeypatch: pytest.MonkeyPatch) -> Future[object]:
+    stuck: Future[object] = Future()
+    monkeypatch.setattr(boundary, "_schedule_permit_release", lambda permit: stuck)
+    boundary._RELEASE_WAIT_SECONDS = 0.2  # noqa: SLF001 - instance override keeps the test fast
+    return stuck
+
+
+def test_attached_release_that_never_finishes_is_bounded_and_stays_accounted(
+    boundary: DependencyAttemptExecutionBoundary,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    handle = boundary.acquire(_request(), acquire_timeout_seconds=5.0)
+    stuck = _stuck_schedule(boundary, monkeypatch)
+
+    with pytest.raises(DependencyAttemptReleaseInvariantError, match="not confirmed"):
+        boundary.complete_direct(handle)
+
+    # Not released: the attempt (and so the permit) stays accounted until the release really ends.
+    assert len(boundary._attempts) == 1
+    stuck.set_result(None)
+    assert boundary._attempts == {}
+
+
+def test_drain_with_a_stuck_detached_release_fails_within_the_bound_and_keeps_the_record(
+    boundary: DependencyAttemptExecutionBoundary,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    handle = boundary.acquire(_request(), acquire_timeout_seconds=5.0)
+    worker: Future[object] = Future()
+    boundary.bind_worker(handle, worker)
+    assert boundary.detach_if_still_running(handle) is True
+    stuck = _stuck_schedule(boundary, monkeypatch)
+    worker.set_result(None)
+
+    finished, error = _drain_outcome(boundary)
+
+    assert finished, "drain_and_close waited unbounded on a stuck release"
+    assert isinstance(error, RuntimeError)
+    assert "did not finish within the bound" in str(error)
+    assert len(boundary._attempts) == 1  # still accounted, not reported released
+    stuck.set_result(None)
+    assert boundary._attempts == {}
+
+
+def test_unfinished_release_without_wait_budget_stays_in_drain_accounting(
+    boundary: DependencyAttemptExecutionBoundary,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stuck = _stuck_schedule(boundary, monkeypatch)
+
+    boundary._execute_permit_release(object(), wait=True)  # type: ignore[arg-type]
+
+    assert stuck in boundary._pending_async_release_futures
+    stuck.set_result(None)
+    assert stuck not in boundary._pending_async_release_futures

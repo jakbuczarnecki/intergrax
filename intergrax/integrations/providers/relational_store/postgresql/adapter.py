@@ -83,8 +83,15 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> None:
         conn = self._require_connection()
-        conn.execute(sql, params)
-        conn.commit()
+        try:
+            conn.execute(sql, params)
+            conn.commit()
+        except BaseException:
+            try:
+                conn.rollback()
+            except BaseException:  # noqa: BLE001 - a failing rollback must not hide the original error
+                pass
+            raise
 
     def fetch_all(self, sql: str, params: Sequence[Any] = ()) -> Sequence[Mapping[str, Any]]:
         conn = self._require_connection()

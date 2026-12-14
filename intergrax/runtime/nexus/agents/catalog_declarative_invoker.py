@@ -4,8 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass, field
+import asyncio
+from collections.abc import Callable, Sequence
+from contextvars import ContextVar
+from dataclasses import dataclass, field, replace
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
@@ -72,6 +74,19 @@ class CatalogDeclarativeToolInvoker:
     binding: CatalogDeclarativeRunBinding = field(default_factory=CatalogDeclarativeRunBinding)
     production_mode: bool = False
     policy_bundle: RuntimePolicyBundle | None = None
+    # Per-run binding: one invoker serves concurrent runs, so the run's session user lives in the
+    # run's own context, never in the shared ``binding`` object.
+    _run_binding: ContextVar[CatalogDeclarativeRunBinding | None] = field(
+        init=False,
+        repr=False,
+        compare=False,
+        default_factory=lambda: ContextVar("catalog_declarative_run_binding", default=None),
+    )
+
+    def run_binding(self) -> CatalogDeclarativeRunBinding:
+        """Binding of the current run (falls back to the host default when none was bound)."""
+        bound = self._run_binding.get()
+        return bound if bound is not None else self.binding
 
     def bind_run(
         self,
@@ -84,7 +99,7 @@ class CatalogDeclarativeToolInvoker:
     ) -> None:
         """Bind session metadata only (execution identity is per-call on ``invoke``)."""
         _ = run_id, task_id, agent_id, tenant_id
-        self.binding.user_id = user_id
+        self._run_binding.set(replace(self.binding, user_id=user_id))
 
     def _runtime_state(
         self,
@@ -133,7 +148,7 @@ class CatalogDeclarativeToolInvoker:
         )
         resolved_run_id = validate_run_id(run_id)
         resolved_task_id = validate_task_id(task_id)
-        grant = self.binding.declarative_hitl_grant
+        grant = self.run_binding().declarative_hitl_grant
         return RuntimeState(
             context=context,
             request=RuntimeRequest(
@@ -165,7 +180,7 @@ class CatalogDeclarativeToolInvoker:
         resolved_run_id = _require_invoke_identity_field(run_id, "run_id")
         resolved_task_id = _require_invoke_identity_field(task_id, "task_id")
         resolved_agent_id = _require_invoke_identity_field(agent_id, "agent_id")
-        user_id = self.binding.user_id
+        user_id = self.run_binding().user_id
         request = ToolRequest(
             tool_name=tool_id,
             agent_id=resolved_agent_id,
@@ -173,16 +188,19 @@ class CatalogDeclarativeToolInvoker:
             input=args,
             idempotency_key=idempotency_key,
         )
-        response = invoke_catalog_tool_request(
-            state=self._runtime_state(
-                tenant_id=resolved_tenant_id,
-                run_id=resolved_run_id,
-                task_id=resolved_task_id,
-                agent_id=resolved_agent_id,
-                user_id=user_id,
-            ),
-            request=request,
-            trace_step="AcpDeclarativeTool",
+        state = self._runtime_state(
+            tenant_id=resolved_tenant_id,
+            run_id=resolved_run_id,
+            task_id=resolved_task_id,
+            agent_id=resolved_agent_id,
+            user_id=user_id,
+        )
+        response = await _run_blocking_to_completion(
+            lambda: invoke_catalog_tool_request(
+                state=state,
+                request=request,
+                trace_step="AcpDeclarativeTool",
+            )
         )
         if response.status == ToolResponseStatus.SUCCESS:
             external_ref: str | None = None
@@ -229,6 +247,28 @@ class CatalogHostPolicyBundleCarrier(Protocol):
     """
 
     policy_bundle: RuntimePolicyBundle | None
+
+
+async def _run_blocking_to_completion[T](call: Callable[[], T]) -> T:
+    """Run a blocking call off the event loop, with the caller's context variables.
+
+    The tool call cannot be interrupted, so a cancelled caller still waits for it to end (as the
+    former inline call did): the effect state is then known and nothing keeps running unobserved.
+    The cancellation is re-raised afterwards.
+    """
+    worker = asyncio.ensure_future(asyncio.to_thread(call))
+    cancelled = False
+    while not worker.done():
+        try:
+            await asyncio.wait({worker})
+        except asyncio.CancelledError:
+            cancelled = True
+    if cancelled:
+        # Retrieve the outcome so it is not reported as never-retrieved, then honour the cancel.
+        if not worker.cancelled():
+            worker.exception()
+        raise asyncio.CancelledError
+    return worker.result()
 
 
 def _require_invoke_identity_field(value: str, label: str) -> str:
