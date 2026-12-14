@@ -22,6 +22,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasBudgetRefusal,
     AdasExperimentLimits,
     AdasExperimentScope,
+    AdasReservationRecord,
     is_known_amount,
 )
 
@@ -220,6 +221,49 @@ class SQLiteAdasAggregateAccounting:
         if conn.execute(f"SELECT 1 FROM adas_budget_scopes WHERE {_SCOPE_FILTER}", key).fetchone() is None:
             return AdasAggregateUsage(None, None, None)
         return self._usage(conn, key)
+
+    def read_records(self, scope: AdasExperimentScope) -> tuple[AdasReservationRecord, ...] | None:
+        """Every reservation of the scope in admission order; ``None`` when the scope was never opened."""
+        key = _scope_key(scope)
+        conn = self._connect()
+        if conn.execute(f"SELECT 1 FROM adas_budget_scopes WHERE {_SCOPE_FILTER}", key).fetchone() is None:
+            return None
+        rows = conn.execute(
+            f"SELECT * FROM adas_budget_executions WHERE {_SCOPE_FILTER} ORDER BY rowid",
+            key,
+        ).fetchall()
+        return tuple(
+            AdasReservationRecord(
+                execution_id=row["execution_id"],
+                reserved_tokens=row["reserved_tokens"],
+                reserved_monetary=row["reserved_monetary"],
+                settled=bool(row["settled"]),
+                actual_tokens=row["actual_tokens"],
+                actual_monetary=row["actual_monetary"],
+            )
+            for row in rows
+        )
+
+    def read_limits(self, scope: AdasExperimentScope) -> AdasExperimentLimits | None:
+        """The limits bound to the scope when it was opened; ``None`` when it never was."""
+        key = _scope_key(scope)
+        row = (
+            self._connect()
+            .execute(
+                "SELECT max_executions, token_allowance, monetary_allowance, deadline_at "
+                f"FROM adas_budget_scopes WHERE {_SCOPE_FILTER}",
+                key,
+            )
+            .fetchone()
+        )
+        if row is None:
+            return None
+        return AdasExperimentLimits(
+            max_executions=row["max_executions"],
+            token_allowance=row["token_allowance"],
+            monetary_allowance=row["monetary_allowance"],
+            deadline_at=datetime.fromisoformat(row["deadline_at"]),
+        )
 
     @staticmethod
     def _usage(conn: sqlite3.Connection, key: tuple[str, str, str]) -> AdasAggregateUsage:

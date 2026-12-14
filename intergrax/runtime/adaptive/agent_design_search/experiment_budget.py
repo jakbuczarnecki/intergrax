@@ -12,7 +12,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
@@ -73,6 +73,27 @@ class AdasAggregateAccountingPort(Protocol):
     """
 
     def read_usage(self, scope: AdasExperimentScope) -> AdasAggregateUsage: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdasReservationRecord:
+    """One durable reservation as the accounting recorded it; ``actual_*`` is ``None`` while unknown."""
+
+    execution_id: str
+    reserved_tokens: float
+    reserved_monetary: float
+    settled: bool
+    actual_tokens: float | None
+    actual_monetary: float | None
+
+
+@runtime_checkable
+class AdasAccountingRecordsPort(Protocol):
+    """Read view of the per-reservation records and bound limits behind an accounting reading."""
+
+    def read_records(self, scope: AdasExperimentScope) -> tuple[AdasReservationRecord, ...] | None: ...
+
+    def read_limits(self, scope: AdasExperimentScope) -> AdasExperimentLimits | None: ...
 
 
 @dataclass(frozen=True, slots=True)

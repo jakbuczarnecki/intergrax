@@ -50,12 +50,15 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasScenarioDispatch,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
-    AdasExperimentLimits,
     AdasExperimentScope,
 )
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasAdmissionContext,
+)
+from intergrax.runtime.adaptive.agent_design_search.search_envelope import (
+    AdasSearchBudgetReport,
+    AdasSearchEnvelope,
 )
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     AgentStaticGate,
@@ -129,13 +132,20 @@ class W2DesignSearchController:
         self._context = admission_context
         self._clock = clock
         self._cancelled = False
+        self._budget_reports: dict[str, AdasSearchBudgetReport] = {}
 
     def request_cancel(self) -> None:
         self._cancelled = True
 
+    def budget_report(self, search_run_id: str) -> AdasSearchBudgetReport | None:
+        """The envelope-versus-consumption report of a finished search, taken when it ended."""
+        return self._budget_reports.get(search_run_id)
+
     async def run(self, objective: W2AgentDesignObjective) -> W2SearchResult:
         """Return and persist the terminal result; every failure abstains."""
         limits = objective.aggregate_limits
+        # Declared once from the authorized objective; the accounting authority enforces it.
+        envelope = AdasSearchEnvelope.from_w2_limits(limits)
         search = _Search(
             objective=objective,
             search_run_id=f"run_{uuid.uuid4().hex[:24]}",
@@ -144,13 +154,9 @@ class W2DesignSearchController:
                 ledger=self._ledger,
                 accounting=self._accounting,
                 scope=AdasExperimentScope.from_envelope(objective.envelope),
-                limits=AdasExperimentLimits(
-                    max_executions=limits.max_root_executions,
-                    token_allowance=limits.aggregate_token_allowance,
-                    monetary_allowance=limits.aggregate_monetary_allowance,
-                    deadline_at=limits.deadline_at,
-                ),
-                width=limits.max_parallel_trials,
+                limits=envelope.accounting_limits,
+                width=envelope.parallelism,
+                max_candidates=envelope.candidates,
                 cancelled=lambda: self._cancelled,
                 clock=self._clock,
             ),
@@ -170,6 +176,7 @@ class W2DesignSearchController:
         except Exception as exc:
             result = self._result(search, "failed", "search_stage_failed", detail=type(exc).__name__)
         self._store.append_search_result(result)
+        self._budget_reports[search.search_run_id] = search.runner.budget_report()
         return result
 
     async def _search(self, search: _Search) -> W2SearchResult:

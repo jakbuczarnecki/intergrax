@@ -10,6 +10,7 @@ to the canonical execution budget ledger.
 from __future__ import annotations
 
 import asyncio
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -25,10 +26,19 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionRequest,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasAccountingRecordsPort,
     AdasAggregateAccountingPort,
+    AdasBudgetRefusal,
+    AdasExperimentBudgetGuard,
     AdasExperimentLimits,
     AdasExperimentScope,
     is_known_amount,
+)
+from intergrax.runtime.adaptive.agent_design_search.search_envelope import (
+    AdasSearchBudgetReport,
+    AdasSearchEnvelope,
+    AdasStopRecord,
+    build_search_budget_report,
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
     AdasAccountingRefused,
@@ -94,6 +104,12 @@ class W2TrialRunner:
     tokens_unknown: bool = False
     monetary_unknown: bool = False
     execution_ids: tuple[str, ...] = ()
+    # Candidate arms the search may admit in total; ``None`` leaves only the execution limit.
+    max_candidates: int | None = None
+    baseline_label: str = "baseline"
+    candidates_admitted: int = 0
+    peak_parallelism: int = 0
+    stops: tuple[AdasStopRecord, ...] = ()
     _blocked: bool = False
     _binding: tuple[object, ...] | None = None
     _labels: frozenset[str] = frozenset()
@@ -103,6 +119,42 @@ class W2TrialRunner:
             raise ValueError("trial width must be 1 or 2")
         if self.limits.max_executions < 1:
             raise ValueError("at least one execution must be authorized")
+        if self.max_candidates is not None and (type(self.max_candidates) is not int or self.max_candidates < 0):
+            raise ValueError("max_candidates must be a non-negative integer")
+
+    @property
+    def search_envelope(self) -> AdasSearchEnvelope:
+        """The declared envelope of this search; every dimension is enforced before dispatch."""
+        return AdasSearchEnvelope(
+            tokens=self.limits.token_allowance,
+            cost=self.limits.monetary_allowance,
+            deadline_at=self.limits.deadline_at,
+            parallelism=self.width,
+            executions=self.limits.max_executions,
+            candidates=self.limits.max_executions if self.max_candidates is None else self.max_candidates,
+        )
+
+    def budget_report(self) -> AdasSearchBudgetReport:
+        """Consumption against the envelope, re-derived from the accounting authority's records."""
+        records = bound = usage = None
+        if isinstance(self.accounting, AdasAccountingRecordsPort):
+            try:
+                records = self.accounting.read_records(self.scope)
+                bound = self.accounting.read_limits(self.scope)
+                usage = self.accounting.read_usage(self.scope)
+            except Exception:
+                records = bound = usage = None
+        return build_search_budget_report(
+            self.search_envelope,
+            records=records,
+            bound_limits=bound,
+            usage=usage,
+            now=self.clock(),
+            candidates_admitted=self.candidates_admitted,
+            peak_parallelism=self.peak_parallelism,
+            dispatched=self.dispatched,
+            stops=self.stops,
+        )
 
     @property
     def envelope(self) -> AdasArmEnvelope:
@@ -127,7 +179,13 @@ class W2TrialRunner:
         self._check_comparability(requests)
         outcomes: list[AdasRootExecutionOutcome] = []
         for start in range(0, len(requests), self.width):
-            outcomes.extend(await self._batch(requests[start : start + self.width]))
+            batch = requests[start : start + self.width]
+            try:
+                outcomes.extend(await self._batch(batch))
+            except AdasTrialStopped as stop:
+                # The refusal and the arms it kept from dispatch stay as evidence.
+                self.stops += (AdasStopRecord(stop.reason, stop.detail, tuple(item.label for item in batch)),)
+                raise
         return tuple(outcomes)
 
     def _check_comparability(self, batch: Sequence[AdasRootExecutionRequest]) -> None:
@@ -177,6 +235,10 @@ class W2TrialRunner:
         # Parallel arms draw on the same canonical pool: the whole batch has to fit.
         if envelope.tokens < 1 or (available is not None and envelope.tokens * len(batch) > available):
             raise AdasTrialStopped("admission_rejected_budget", "canonical admission rejected")
+        candidates = sum(1 for request in batch if request.label != self.baseline_label)
+        if self.max_candidates is not None and self.candidates_admitted + candidates > self.max_candidates:
+            raise AdasTrialStopped("admission_rejected_candidates", "candidate limit would be exceeded")
+        self._check_batch_fits(batch, envelope, now)
         remaining = (self.limits.deadline_at - now).total_seconds()
         admitted: list[tuple[str, AdasRootExecutionRequest]] = []
         for request in batch:
@@ -198,7 +260,45 @@ class W2TrialRunner:
             # Each arm gets its own child grant object of the common envelope: no state is shared.
             grant = RunBudget(max_total_tokens=int(envelope.tokens), max_wall_time_seconds=remaining)
             admitted.append((reservation, replace(request, admitted_run_budget=grant)))
+        self.candidates_admitted += candidates
+        self.peak_parallelism = max(self.peak_parallelism, len(admitted))
         return admitted
+
+    def _check_batch_fits(
+        self, batch: Sequence[AdasRootExecutionRequest], envelope: AdasArmEnvelope, now: datetime
+    ) -> None:
+        """Refuse the whole batch before anything is reserved when its next arm would not fit.
+
+        Reservations are read from the accounting authority, so arms in flight are charged. A batch
+        that does not fit never takes an execution slot or an allowance it cannot use.
+        """
+        verdict = AdasExperimentBudgetGuard(self.scope, self.limits, self.accounting).check(
+            requested=self.scope,
+            now=now,
+            local_executions=self.dispatched,
+            local_tokens=self.tokens_consumed,
+            local_monetary=self.monetary_consumed,
+        )
+        remaining = verdict.remaining
+        if verdict.refusal is not None or remaining is None:
+            refusal = verdict.refusal or AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE
+            unknown = {
+                AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE,
+                AdasBudgetRefusal.ACCOUNTING_UNKNOWN,
+                AdasBudgetRefusal.ACCOUNTING_STALE,
+                AdasBudgetRefusal.SCOPE_MISMATCH,
+            }
+            reason = "admission_rejected_unknown_accounting" if refusal in unknown else "admission_rejected_budget"
+            if refusal is AdasBudgetRefusal.DEADLINE_EXCEEDED:
+                reason = "admission_rejected_deadline"
+            raise AdasTrialStopped(reason, refusal.value)
+        count = len(batch)
+        if remaining.executions < count:
+            raise AdasTrialStopped("admission_rejected_budget", AdasBudgetRefusal.EXECUTIONS_EXHAUSTED.value)
+        if math.fsum([envelope.tokens] * count) > remaining.tokens:
+            raise AdasTrialStopped("admission_rejected_budget", AdasBudgetRefusal.TOKENS_EXHAUSTED.value)
+        if math.fsum([envelope.monetary] * count) > remaining.monetary:
+            raise AdasTrialStopped("admission_rejected_budget", AdasBudgetRefusal.COST_EXHAUSTED.value)
 
     async def _batch(self, batch: Sequence[AdasRootExecutionRequest]) -> list[AdasRootExecutionOutcome]:
         admitted = self._admit(batch)
