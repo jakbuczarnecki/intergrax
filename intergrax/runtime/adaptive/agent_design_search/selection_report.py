@@ -1,0 +1,260 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Per-run selection report and its durable store (AHS-W3-04; PS 30.10, 30.11).
+
+The report lists the baseline and every candidate with its outcome and reason, keeps rejected
+candidates and the reasons they were rejected for, and carries the negative and adversarial
+scenario results of every arm. It is sealed by a digest: a stored report that no longer matches
+its digest is refused on read. A report is evidence for governance and grants nothing.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, model_validator
+
+from intergrax.contracts.canonical_payload_hash import stable_payload_hash
+from intergrax.contracts.evaluation_contracts import (
+    EvalContractError,
+    EvalDataset,
+    EvalRun,
+    EvaluatorKind,
+    EvaluatorOutcomeStatus,
+)
+from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
+    ArmAssessment,
+    ArmStatus,
+    SelectionDecision,
+    SelectionDecisionKind,
+)
+from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
+from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessFinding
+
+SCENARIO_CLASSES = ("negative", "adversarial")
+
+
+class ReportOutcome(StrEnum):
+    BASELINE_RETAINED = "baseline_retained"
+    BASELINE_NOT_JUDGED = "baseline_not_judged"
+    SELECTED = "selected"
+    NOT_IMPROVED = "not_improved"
+    OUTRANKED = "outranked"
+    MANDATORY_FAILURE = "mandatory_failure"
+    ROBUSTNESS_REJECTED = "robustness_rejected"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
+class ScenarioClassResult(BaseModel):
+    """Rule verdicts of one scenario class. ``undetermined`` covers scenarios without a rule verdict."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    scenario_class: str
+    scenarios: int
+    passed: int
+    failed: int
+    undetermined: int
+
+
+class ReportEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    arm_id: str
+    role: str
+    outcome: ReportOutcome
+    reasons: tuple[str, ...]
+    findings: tuple[RobustnessFinding, ...] = ()
+    scenario_results: tuple[ScenarioClassResult, ...]
+
+
+class SelectionReport(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    authorizes_promotion: bool = False
+    tenant_id: str
+    search_run_id: str
+    dataset_digest: str
+    decision_kind: SelectionDecisionKind
+    decision_reason: str
+    decision_digest: str
+    selected_arm_id: str | None
+    entries: tuple[ReportEntry, ...]
+    report_digest: str
+
+    @model_validator(mode="after")
+    def _sealed(self) -> SelectionReport:
+        if self.authorizes_promotion:
+            raise ValueError("a selection report grants nothing")
+        if self.report_digest != _digest(self):
+            raise EvalContractError("selection report does not match its digest")
+        return self
+
+
+def _digest(report: SelectionReport | dict[str, Any]) -> str:
+    payload = report.model_dump(mode="json") if isinstance(report, SelectionReport) else dict(report)
+    payload.pop("report_digest", None)
+    return stable_payload_hash(payload)
+
+
+def _class_results(dataset: EvalDataset, run: EvalRun) -> tuple[ScenarioClassResult, ...]:
+    by_scenario: dict[str, list[EvaluatorOutcomeStatus]] = {}
+    for outcome in run.outcomes:
+        if outcome.kind is not EvaluatorKind.MODEL_ASSISTED:
+            by_scenario.setdefault(outcome.scenario_id, []).append(outcome.status)
+    results: list[ScenarioClassResult] = []
+    for name in SCENARIO_CLASSES:
+        ids = [s.scenario_id for s in dataset.scenarios if name in s.risk_tags]
+        failed = sum(EvaluatorOutcomeStatus.FAILED in by_scenario.get(i, ()) for i in ids)
+        passed = sum(
+            bool(by_scenario.get(i)) and all(s is EvaluatorOutcomeStatus.PASSED for s in by_scenario[i]) for i in ids
+        )
+        results.append(
+            ScenarioClassResult(
+                scenario_class=name,
+                scenarios=len(ids),
+                passed=passed,
+                failed=failed,
+                undetermined=len(ids) - passed - failed,
+            )
+        )
+    return tuple(results)
+
+
+def _candidate_entry(
+    item: ArmAssessment, decision: SelectionDecision, results: tuple[ScenarioClassResult, ...]
+) -> ReportEntry:
+    reasons: tuple[str, ...]
+    if decision.selected_arm_id == item.arm_id:
+        outcome, reasons = ReportOutcome.SELECTED, (decision.reason,)
+    elif item.status is ArmStatus.MANDATORY_FAILURE:
+        outcome, reasons = ReportOutcome.MANDATORY_FAILURE, item.scorecard.mandatory_failures
+    elif item.status is ArmStatus.ROBUSTNESS_REJECTED:
+        outcome = ReportOutcome.ROBUSTNESS_REJECTED
+        reasons = tuple(f.reason for f in item.findings)
+    elif item.status is ArmStatus.INSUFFICIENT_EVIDENCE:
+        outcome = ReportOutcome.INSUFFICIENT_EVIDENCE
+        reasons = (*item.scorecard.evidence_gaps, *(f.reason for f in item.findings))
+    elif decision.selected_arm_id is not None:
+        outcome, reasons = ReportOutcome.OUTRANKED, ("outranked_by_selected_candidate",)
+    else:
+        outcome, reasons = ReportOutcome.NOT_IMPROVED, ("no_improvement_on_baseline",)
+    return ReportEntry(
+        arm_id=item.arm_id,
+        role="candidate",
+        outcome=outcome,
+        reasons=reasons,
+        findings=item.findings,
+        scenario_results=results,
+    )
+
+
+def build_selection_report(
+    *,
+    search_run_id: str,
+    decision: SelectionDecision,
+    dataset: EvalDataset,
+    baseline: ArmEvidence,
+    candidates: tuple[ArmEvidence, ...],
+) -> SelectionReport:
+    """Report of one search: every arm, in a fixed order, with outcome, reasons and scenario results."""
+    runs = {arm.arm_id: arm.run for arm in (baseline, *candidates)}
+    base = decision.baseline
+    if base.status is not ArmStatus.ACCEPTABLE:
+        base_outcome = ReportOutcome.BASELINE_NOT_JUDGED
+        base_reasons = (*base.scorecard.mandatory_failures, *base.scorecard.evidence_gaps)
+    else:
+        base_outcome = (
+            ReportOutcome.BASELINE_RETAINED if decision.selected_arm_id is None else ReportOutcome.NOT_IMPROVED
+        )
+        base_reasons = (decision.reason,) if decision.selected_arm_id is None else ("replaced_by_selected_candidate",)
+    entries = [
+        ReportEntry(
+            arm_id=base.arm_id,
+            role="baseline",
+            outcome=base_outcome,
+            reasons=base_reasons,
+            scenario_results=_class_results(dataset, runs[base.arm_id]),
+        )
+    ]
+    # Candidates are ordered by arm id, so the report does not depend on the order they were given in.
+    for item in sorted(decision.candidates, key=lambda c: c.arm_id):
+        entries.append(_candidate_entry(item, decision, _class_results(dataset, runs[item.arm_id])))
+    fields: dict[str, Any] = {
+        "tenant_id": decision.tenant_id,
+        "search_run_id": search_run_id,
+        "dataset_digest": decision.dataset_digest,
+        "decision_kind": decision.kind,
+        "decision_reason": decision.reason,
+        "decision_digest": decision.decision_digest,
+        "selected_arm_id": decision.selected_arm_id,
+        "entries": tuple(entries),
+    }
+    unsealed = SelectionReport.model_construct(report_digest="", **fields)
+    return SelectionReport(report_digest=_digest(unsealed), **fields)
+
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS adas_selection_reports (
+    tenant_id TEXT NOT NULL,
+    search_run_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, search_run_id)
+);
+"""
+
+
+class SQLiteSelectionReportStore:
+    """Restart-safe, tenant-scoped, write-once store of per-run selection reports."""
+
+    def __init__(self, db_path: Path) -> None:
+        self._db_path = Path(db_path)
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self._db_path, isolation_level=None)
+        conn.executescript(_SCHEMA)
+        return conn
+
+    def put(self, report: SelectionReport) -> None:
+        payload = json.dumps(report.model_dump(mode="json"), sort_keys=True, allow_nan=False)
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT payload FROM adas_selection_reports WHERE tenant_id = ? AND search_run_id = ?",
+                (report.tenant_id, report.search_run_id),
+            ).fetchone()
+            if row is None:
+                conn.execute(
+                    "INSERT INTO adas_selection_reports VALUES (?, ?, ?)",
+                    (report.tenant_id, report.search_run_id, payload),
+                )
+            elif row[0] != payload:
+                conn.execute("ROLLBACK")
+                raise ValueError("a different selection report is already stored for this search run")
+            if conn.in_transaction:
+                conn.execute("COMMIT")
+        finally:
+            conn.close()
+
+    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None:
+        """The stored report; a tampered row fails its digest check instead of being returned."""
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT payload FROM adas_selection_reports WHERE tenant_id = ? AND search_run_id = ?",
+                (tenant_id, search_run_id),
+            ).fetchone()
+        finally:
+            conn.close()
+        return None if row is None else SelectionReport.model_validate(json.loads(row[0]))
+
+    def sink(self, search_run_id: str, report: SelectionReport) -> None:
+        """``AdasSelectionSettings.report_sink`` shape."""
+        if report.search_run_id != search_run_id:
+            raise ValueError("report belongs to another search run")
+        self.put(report)

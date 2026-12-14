@@ -107,6 +107,11 @@ class ArmEvidence(BaseModel):
     run: EvalRun
     human_interventions: int | None = Field(default=None, ge=0)
     outputs: dict[str, str] = Field(default_factory=dict)
+    # Robustness evidence (AHS-W3-04): the same arm run on the validation partition, repeated
+    # runs on the tuning data for measured variance, and the texts the candidate was built from.
+    validation_run: EvalRun | None = None
+    repeat_runs: tuple[EvalRun, ...] = ()
+    proposal_inputs: tuple[str, ...] = ()
 
 
 class CriterionValue(BaseModel):

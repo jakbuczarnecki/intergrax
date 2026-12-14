@@ -13,7 +13,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset
@@ -38,6 +38,14 @@ from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
     assess_with_rubric,
     ensure_comparable,
 )
+from intergrax.runtime.adaptive.agent_design_search.selection_robustness import (
+    FindingVerdict,
+    RobustnessFinding,
+    RobustnessPolicy,
+    improvement_findings,
+    leakage_findings,
+    require_disjoint_partitions,
+)
 
 
 class SelectionDecisionKind(StrEnum):
@@ -51,6 +59,7 @@ class ArmStatus(StrEnum):
     ACCEPTABLE = "acceptable"
     MANDATORY_FAILURE = "mandatory_failure"
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    ROBUSTNESS_REJECTED = "robustness_rejected"
 
 
 class ArmAssessment(BaseModel):
@@ -63,6 +72,7 @@ class ArmAssessment(BaseModel):
     eval_run_id: str
     result_digest: str
     eval_comparison_id: str | None = None
+    findings: tuple[RobustnessFinding, ...] = Field(default=())
 
 
 class SelectionDecision(BaseModel):
@@ -90,7 +100,12 @@ class SelectionDecision(BaseModel):
 
     @property
     def decision_digest(self) -> str:
-        return stable_payload_hash(self.model_dump(mode="json"))
+        payload = self.model_dump(mode="json")
+        # Fields added by AHS-W3-04 are left out while empty, so earlier digests stay reproducible.
+        for arm in (payload["baseline"], *payload["candidates"]):
+            if not arm["findings"]:
+                del arm["findings"]
+        return stable_payload_hash(payload)
 
 
 def _status(card: ArmScorecard) -> ArmStatus:
@@ -149,6 +164,7 @@ def select_among_candidates(
     rubric: Rubric | None = None,
     prior_reports: tuple[RubricReport, ...] = (),
     errors_observed: bool = False,
+    robustness: RobustnessPolicy | None = None,
 ) -> SelectionDecision:
     """Gate every arm, rank the acceptable ones and decide, with explicit abstention."""
     if (assessor is None) != (rubric is None):
@@ -179,6 +195,37 @@ def select_among_candidates(
 
     base = assessed(baseline)
     ranked = tuple(sorted((assessed(arm) for arm in candidates), key=lambda item: item.label))
+    if robustness is not None:
+        require_disjoint_partitions(robustness, dataset)
+        by_id = {arm.arm_id: arm for arm in candidates}
+
+        def robust(item: ArmAssessment) -> ArmAssessment:
+            arm = by_id[item.arm_id]
+            findings = leakage_findings(robustness, arm)
+            # An improvement is only examined where one is claimed and the baseline can be compared.
+            if (
+                not findings
+                and base.status is ArmStatus.ACCEPTABLE
+                and _gain(item.scorecard, base.scorecard, policy) > 0
+            ):
+                findings = improvement_findings(
+                    policy=robustness,
+                    tenant_id=tenant_id,
+                    dataset=dataset,
+                    selection=policy,
+                    baseline=baseline,
+                    arm=arm,
+                    errors_observed=errors_observed,
+                )
+            if any(f.verdict is FindingVerdict.REJECTED for f in findings):
+                status = ArmStatus.ROBUSTNESS_REJECTED
+            elif findings:
+                status = ArmStatus.INSUFFICIENT_EVIDENCE
+            else:
+                status = item.status
+            return item.model_copy(update={"status": status, "findings": findings})
+
+        ranked = tuple(robust(item) if item.status is ArmStatus.ACCEPTABLE else item for item in ranked)
     acceptable = [item for item in ranked if item.status is ArmStatus.ACCEPTABLE]
 
     report: RubricReport | None = None
@@ -232,12 +279,18 @@ def select_among_candidates(
             if gain > 0 or (gain == 0 and advisory_gain(item)):
                 improved.append(item)
         if not improved:
+            if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE and item.findings for item in ranked):
+                return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "robustness_evidence_insufficient")
+            if any(item.status is ArmStatus.ROBUSTNESS_REJECTED for item in ranked):
+                return decide(SelectionDecisionKind.RETAIN_BASELINE, "improvement_rejected_by_robustness")
             return decide(SelectionDecisionKind.RETAIN_BASELINE, "no_candidate_improves_on_baseline")
     else:
         improved = acceptable
         if not improved:
             if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE for item in ranked):
                 return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "candidate_evidence_insufficient")
+            if any(item.status is ArmStatus.ROBUSTNESS_REJECTED for item in ranked):
+                return decide(SelectionDecisionKind.NO_ACCEPTABLE_CANDIDATE, "candidates_rejected_by_robustness")
             return decide(SelectionDecisionKind.NO_ACCEPTABLE_CANDIDATE, "every_arm_fails_a_mandatory_gate")
 
     winners = _prioritised(improved, policy)

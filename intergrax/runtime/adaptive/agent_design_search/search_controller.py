@@ -88,6 +88,11 @@ from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
     SearchAdmissionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.selection_report import (
+    SelectionReport,
+    build_selection_report,
+)
+from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
     AdasAccountingRefused,
 )
@@ -204,6 +209,9 @@ class AdasSelectionSettings:
     blinding_salt: bytes
     assessor: RubricAssessorPort | None = None
     rubric: Rubric | None = None
+    robustness: RobustnessPolicy | None = None
+    # Receives the per-run selection report (AHS-W3-04); a sink that fails fails the evaluation.
+    report_sink: Callable[[str, SelectionReport], None] | None = None
 
 
 class AdasTrialHistoryPort(Protocol):
@@ -331,9 +339,11 @@ def _reservation_id(request: AdasRootExecutionRequest) -> str:
     return f"{request.search_run_id}:{request.label}"
 
 
-def _selection_record(settings: AdasSelectionSettings, decision: SelectionDecision) -> dict[str, AdasJsonValue]:
+def _selection_record(
+    settings: AdasSelectionSettings, decision: SelectionDecision, report_digest: str | None = None
+) -> dict[str, AdasJsonValue]:
     # The blinding salt is a secret of the run and is never recorded.
-    return {
+    record: dict[str, AdasJsonValue] = {
         "policy": settings.policy.model_dump(mode="json"),
         "decision_kind": decision.kind.value,
         "decision_digest": decision.decision_digest,
@@ -352,6 +362,10 @@ def _selection_record(settings: AdasSelectionSettings, decision: SelectionDecisi
             }
         ),
     }
+    if report_digest is not None:
+        # Added only when a report exists, so earlier sealed records keep their exact shape.
+        record["selection_report_digest"] = report_digest
+    return record
 
 
 def _combined_outcome(w1: SearchSelectionOutcome, decision: SelectionDecision) -> SearchSelectionOutcome:
@@ -941,6 +955,7 @@ class AgentDesignSearchController:
             unevaluated_trial_note()
             return cancelled_after_candidate()
         decision: SelectionDecision | None = None
+        report_digest: str | None = None
         evaluation: ComparativeEvaluation | None = None
         try:
             evaluation = self._evaluator.evaluate(
@@ -964,7 +979,9 @@ class AgentDesignSearchController:
             selection = self._evaluator.select(objective=objective, evaluation=evaluation)
             outcome = selection.outcome
             if self._selection is not None:
-                decision = self._decide_robustly(tenant_id, objective, draft.candidate_id, evaluation)
+                decision, report_digest = self._decide_robustly(
+                    tenant_id, objective, draft.candidate_id, evaluation, search_run_id
+                )
                 outcome = _combined_outcome(outcome, decision)
         except Exception as exc:
             unevaluated_trial_note(evaluation)
@@ -1092,7 +1109,7 @@ class AgentDesignSearchController:
                 selection_policy=(
                     None
                     if self._selection is None or decision is None
-                    else _selection_record(self._selection, decision)
+                    else _selection_record(self._selection, decision, report_digest)
                 ),
                 static_gate_result=dict(gate.as_record_payload()),
                 objective_digest=hashlib.sha256(canonical_json_bytes(objective.model_dump(mode="json"))).hexdigest(),
@@ -1143,31 +1160,44 @@ class AgentDesignSearchController:
         objective: AgentDesignObjective,
         candidate_id: str,
         evaluation: ComparativeEvaluation,
-    ) -> SelectionDecision:
+        search_run_id: str,
+    ) -> tuple[SelectionDecision, str | None]:
         settings = self._selection
         assert settings is not None
         if settings.rubric is not None and settings.rubric.objective_id != objective.objective_id:
             raise EvalContractError("rubric is bound to another objective")
-        return select_among_candidates(
+        baseline = ArmEvidence(
+            arm_id=objective.baseline.baseline_version_id,
+            run=evaluation.baseline_run,
+            outputs={item.scenario_id: item.output_text for item in evaluation.baseline_outputs},
+        )
+        candidate = ArmEvidence(
+            arm_id=candidate_id,
+            run=evaluation.candidate_run,
+            outputs={item.scenario_id: item.output_text for item in evaluation.candidate_outputs},
+        )
+        decision = select_among_candidates(
             tenant_id=tenant_id,
             dataset=evaluation.dataset,
             policy=settings.policy,
-            baseline=ArmEvidence(
-                arm_id=objective.baseline.baseline_version_id,
-                run=evaluation.baseline_run,
-                outputs={item.scenario_id: item.output_text for item in evaluation.baseline_outputs},
-            ),
-            candidates=(
-                ArmEvidence(
-                    arm_id=candidate_id,
-                    run=evaluation.candidate_run,
-                    outputs={item.scenario_id: item.output_text for item in evaluation.candidate_outputs},
-                ),
-            ),
+            baseline=baseline,
+            candidates=(candidate,),
             blinding_salt=settings.blinding_salt,
             assessor=settings.assessor,
             rubric=settings.rubric,
+            robustness=settings.robustness,
         )
+        if settings.report_sink is None:
+            return decision, None
+        report = build_selection_report(
+            search_run_id=search_run_id,
+            decision=decision,
+            dataset=evaluation.dataset,
+            baseline=baseline,
+            candidates=(candidate,),
+        )
+        settings.report_sink(search_run_id, report)
+        return decision, report.report_digest
 
     def _record_trial(self, objective: AgentDesignObjective, observation: AdasTrialObservation) -> str | None:
         """Return the exception type name when the trial could not be recorded."""

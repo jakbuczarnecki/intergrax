@@ -1,0 +1,227 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Selection robustness checks: leakage, overfitting and measurement noise (AHS-W3-04).
+
+Each check judges one candidate on its own evidence, so the verdicts do not depend on the order
+candidates are given in. A check that cannot be made for lack of evidence is an explicit
+``INSUFFICIENT`` finding, never a pass. An improvement is measured on the first prioritised
+criterion of the selection policy, signed so that a positive value is better.
+"""
+
+from __future__ import annotations
+
+import statistics
+from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset, EvalRun
+from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
+    LOWER_IS_BETTER,
+    ArmEvidence,
+    SelectionPolicy,
+    score_arm,
+)
+
+_MIN_PAYLOAD_MARKER = 8
+
+
+class RobustnessKind(StrEnum):
+    LEAKAGE = "leakage"
+    OVERFITTING = "overfitting"
+    NOISE = "noise"
+    VALIDATION_MISSING = "validation_missing"
+    VARIANCE_UNMEASURED = "variance_unmeasured"
+
+
+class FindingVerdict(StrEnum):
+    REJECTED = "rejected"
+    INSUFFICIENT = "insufficient"
+
+
+class RobustnessFinding(BaseModel):
+    """One reason record. Unknown figures stay None, never 0."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: RobustnessKind
+    verdict: FindingVerdict
+    reason: str
+    tuning_delta: float | None = None
+    validation_delta: float | None = None
+    noise_band: float | None = None
+
+
+class RobustnessPolicy(BaseModel):
+    """Pinned thresholds. The validation partition must be disjoint from the tuning dataset."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    validation_dataset: EvalDataset | None = None
+    held_out_markers: tuple[str, ...] = ()
+    require_validation: bool = True
+    require_variance: bool = True
+    reproduction_ratio: float = Field(default=0.5, gt=0.0, le=1.0, allow_inf_nan=False)
+    noise_multiplier: float = Field(default=2.0, gt=0.0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> RobustnessPolicy:
+        if self.require_validation and self.validation_dataset is None:
+            raise ValueError("require_validation needs a validation_dataset")
+        if any(not marker.strip() for marker in self.held_out_markers):
+            raise ValueError("held_out_markers must not be blank")
+        return self
+
+    def held_out_references(self) -> frozenset[str]:
+        """Identities and texts of the held-out partition a candidate must never reference."""
+        found = set(self.held_out_markers)
+        if self.validation_dataset is not None:
+            found.add(self.validation_dataset.content_digest)
+            for scenario in self.validation_dataset.scenarios:
+                found.add(scenario.scenario_id)
+                found.update(
+                    value
+                    for value in scenario.input_payload.values()
+                    if isinstance(value, str) and len(value) >= _MIN_PAYLOAD_MARKER
+                )
+        return frozenset(found)
+
+
+def require_disjoint_partitions(policy: RobustnessPolicy, tuning: EvalDataset) -> None:
+    validation = policy.validation_dataset
+    if validation is None:
+        return
+    shared = {s.scenario_id for s in tuning.scenarios} & {s.scenario_id for s in validation.scenarios}
+    if shared:
+        raise EvalContractError("tuning and validation partitions share scenarios")
+
+
+def leakage_findings(policy: RobustnessPolicy, arm: ArmEvidence) -> tuple[RobustnessFinding, ...]:
+    """Reject a candidate whose configuration or proposal input references held-out data."""
+    references = policy.held_out_references()
+    hits = sorted(ref for ref in references if any(ref in text for text in arm.proposal_inputs))
+    if not hits:
+        return ()
+    return (
+        RobustnessFinding(
+            kind=RobustnessKind.LEAKAGE,
+            verdict=FindingVerdict.REJECTED,
+            reason=f"references_held_out_data:{len(hits)}",
+        ),
+    )
+
+
+def _signed(selection: SelectionPolicy, value: float | None) -> float | None:
+    if value is None:
+        return None
+    return -value if selection.priority[0].criterion in LOWER_IS_BETTER else value
+
+
+def _primary(
+    *,
+    tenant_id: str,
+    dataset: EvalDataset,
+    selection: SelectionPolicy,
+    arm: ArmEvidence,
+    run: EvalRun,
+    errors_observed: bool,
+) -> float | None:
+    sample = arm.model_copy(update={"run": run})
+    card = score_arm(
+        tenant_id=tenant_id, dataset=dataset, arm=sample, policy=selection, errors_observed=errors_observed
+    )
+    return _signed(selection, card.value(selection.priority[0].criterion))
+
+
+def improvement_findings(
+    *,
+    policy: RobustnessPolicy,
+    tenant_id: str,
+    dataset: EvalDataset,
+    selection: SelectionPolicy,
+    baseline: ArmEvidence,
+    arm: ArmEvidence,
+    errors_observed: bool = False,
+) -> tuple[RobustnessFinding, ...]:
+    """Overfitting and noise checks of a candidate that improves on the baseline on the tuning data."""
+    found: list[RobustnessFinding] = []
+
+    def measure(item: ArmEvidence, run: EvalRun, data: EvalDataset) -> float | None:
+        return _primary(
+            tenant_id=tenant_id,
+            dataset=data,
+            selection=selection,
+            arm=item,
+            run=run,
+            errors_observed=errors_observed,
+        )
+
+    tuning_base = measure(baseline, baseline.run, dataset)
+    tuning_arm = measure(arm, arm.run, dataset)
+    tuning_delta = None if tuning_base is None or tuning_arm is None else tuning_arm - tuning_base
+
+    validation = policy.validation_dataset
+    if policy.require_validation and validation is not None:
+        if baseline.validation_run is None or arm.validation_run is None:
+            found.append(
+                RobustnessFinding(
+                    kind=RobustnessKind.VALIDATION_MISSING,
+                    verdict=FindingVerdict.INSUFFICIENT,
+                    reason="validation_run_missing",
+                    tuning_delta=tuning_delta,
+                )
+            )
+        else:
+            val_base = measure(baseline, baseline.validation_run, validation)
+            val_arm = measure(arm, arm.validation_run, validation)
+            if val_base is None or val_arm is None or tuning_delta is None:
+                found.append(
+                    RobustnessFinding(
+                        kind=RobustnessKind.VALIDATION_MISSING,
+                        verdict=FindingVerdict.INSUFFICIENT,
+                        reason="validation_criterion_unmeasured",
+                        tuning_delta=tuning_delta,
+                    )
+                )
+            else:
+                val_delta = val_arm - val_base
+                if val_delta <= 0 or val_delta < policy.reproduction_ratio * tuning_delta:
+                    found.append(
+                        RobustnessFinding(
+                            kind=RobustnessKind.OVERFITTING,
+                            verdict=FindingVerdict.REJECTED,
+                            reason="tuning_improvement_not_reproduced_on_validation",
+                            tuning_delta=tuning_delta,
+                            validation_delta=val_delta,
+                        )
+                    )
+
+    def samples(item: ArmEvidence, first: float | None) -> list[float] | None:
+        values = [first, *(measure(item, run, dataset) for run in item.repeat_runs)]
+        return None if any(v is None for v in values) else [v for v in values if v is not None]
+
+    base_samples, arm_samples = samples(baseline, tuning_base), samples(arm, tuning_arm)
+    enough = base_samples is not None and arm_samples is not None and len(base_samples) >= 2 and len(arm_samples) >= 2
+    if base_samples is not None and arm_samples is not None and enough:
+        band = policy.noise_multiplier * max(statistics.stdev(base_samples), statistics.stdev(arm_samples))
+        delta = statistics.fmean(arm_samples) - statistics.fmean(base_samples)
+        if delta <= band:
+            found.append(
+                RobustnessFinding(
+                    kind=RobustnessKind.NOISE,
+                    verdict=FindingVerdict.REJECTED,
+                    reason="improvement_within_measured_variance",
+                    tuning_delta=delta,
+                    noise_band=band,
+                )
+            )
+    elif policy.require_variance:
+        found.append(
+            RobustnessFinding(
+                kind=RobustnessKind.VARIANCE_UNMEASURED,
+                verdict=FindingVerdict.INSUFFICIENT,
+                reason="repeat_runs_missing_or_unmeasured",
+                tuning_delta=tuning_delta,
+            )
+        )
+    return tuple(found)
