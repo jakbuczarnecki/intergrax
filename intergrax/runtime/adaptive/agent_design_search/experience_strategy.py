@@ -26,6 +26,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
     ExperienceQuery,
     ExperienceRecall,
 )
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     w2_configuration_digest,
     w2_executed_digest,
@@ -34,6 +35,7 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
     ExplainedProposal,
     RuleBasedVariantStrategy,
     RuleBasedW2VariantStrategy,
+    _require_scope,
 )
 
 
@@ -166,9 +168,19 @@ def propose_w2_with_experience(
     baseline_max_parallel_nodes: int | None,
     reference_time: datetime,
     max_age: timedelta = timedelta(days=30),
+    context: AgentDesignContext,
     base: RuleBasedW2VariantStrategy | None = None,
 ) -> tuple[W2AgentCandidateDraft, ...]:
     """Exclude counterexample configurations so the bounded budget goes to other admitted variants."""
+    # A foreign objective is refused before any memory read.
+    _require_scope(
+        context,
+        tenant_id=objective.tenant_id,
+        workspace_id=objective.workspace_id,
+        objective_id=objective.objective_id,
+        task_class=objective.task_class,
+        search_run_id=search_run_id,
+    )
     recall = _recall_for(memory, identity, objective, reference_time=reference_time, max_age=max_age)
     blocked: set[str] = set()
     for delta in recall.blocked_deltas:
@@ -186,6 +198,7 @@ def propose_w2_with_experience(
         search_run_id=search_run_id,
         baseline_merge_strategy=baseline_merge_strategy,
         baseline_max_parallel_nodes=baseline_max_parallel_nodes,
+        context=context,
         known_configuration_digests=frozenset(blocked),
     )
     kept = (

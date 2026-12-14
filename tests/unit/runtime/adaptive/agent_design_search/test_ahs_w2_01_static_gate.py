@@ -39,6 +39,7 @@ from .lab_eval import LAB_DATASET_DIGEST, LAB_TASK_INPUT, lab_admission, lab_eva
 from .test_experience import _IDENTITY, _published, _world
 from .test_search_controller import AdasLabBudgetLedger
 from .test_static_gate import _binding, _gate_w2, _merge_draft, w2_objective
+from .test_strategies import w2_context
 from .test_w2_search import _Port
 from .w1_baseline_artifacts import build_w1_artifacts, serialize
 
@@ -370,6 +371,7 @@ async def test_block_list_applies_to_executed_values_not_the_surface_bound_diges
         identity=_IDENTITY,
         objective=objective,
         search_run_id="run-w2",
+        context=w2_context(objective),
         baseline_merge_strategy=MergeStrategy.CONCAT,
         baseline_max_parallel_nodes=None,
         reference_time=datetime.now(UTC) + timedelta(seconds=1),

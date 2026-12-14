@@ -29,6 +29,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionOutcome,
     AdasRootExecutionRequest,
 )
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate, StaticGateDecision
@@ -180,6 +181,7 @@ class RaisingStrategy(RuleBasedVariantStrategy):
         search_run_id: str,
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
     ) -> AgentCandidateDraft | None:
         raise RuntimeError("strategy detail that must not become evidence")
 
@@ -308,6 +310,7 @@ class CancellingStrategy(RuleBasedVariantStrategy):
         search_run_id: str,
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
     ) -> AgentCandidateDraft | None:
         raise asyncio.CancelledError
 
@@ -320,6 +323,7 @@ class ForeignScopeStrategy(RuleBasedVariantStrategy):
         search_run_id: str,
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
     ) -> AgentCandidateDraft | None:
         draft = super().propose(
             objective=objective,
@@ -343,6 +347,7 @@ class CancelInProposeForeignStrategy(ForeignScopeStrategy):
         search_run_id: str,
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
     ) -> AgentCandidateDraft | None:
         assert self.port.policy is not None
         self.port.policy.request_cancel()
@@ -464,6 +469,7 @@ class BadDigestStrategy(RuleBasedVariantStrategy):
         search_run_id: str,
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
     ) -> AgentCandidateDraft | None:
         draft = super().propose(
             objective=objective,
@@ -487,6 +493,7 @@ class ProposalRecordingStrategy(RuleBasedVariantStrategy):
         search_run_id: str,
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
     ) -> AgentCandidateDraft | None:
         self.proposals += 1
         return super().propose(

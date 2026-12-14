@@ -48,6 +48,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
     W2SearchResult,
 )
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from tests.unit.runtime.adaptive.agent_design_search.test_strategies import w2_context
 
 from .lab_eval import LAB_DATASET_DIGEST, LAB_MARKERS, LAB_TASK_INPUT, lab_admission, lab_evaluator
 from .root_port_seam import accept_seam_ports, seam_root_execution_port
@@ -255,6 +256,7 @@ def _parents(lab: _Lab) -> list[W2EvaluatedParent]:
     drafts = RuleBasedW2VariantStrategy().propose(
         objective=lab.objective,
         search_run_id="run-w2",
+        context=w2_context(lab.objective),
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
         baseline_max_parallel_nodes=None,
     )
