@@ -17,7 +17,7 @@ from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
-from intergrax.contracts.evaluation_contracts import EvaluatorKind, EvaluatorOutcomeStatus
+from intergrax.contracts.evaluation_contracts import EvalContractError, EvaluatorKind, EvaluatorOutcomeStatus
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.memory.contracts.experience_consent import ExperienceConsentDenied, ExperiencePublicationGrant
@@ -1127,6 +1127,8 @@ class AgentDesignSearchController:
     ) -> SelectionDecision:
         settings = self._selection
         assert settings is not None
+        if settings.rubric is not None and settings.rubric.objective_id != objective.objective_id:
+            raise EvalContractError("rubric is bound to another objective")
         return select_among_candidates(
             tenant_id=tenant_id,
             dataset=evaluation.dataset,
