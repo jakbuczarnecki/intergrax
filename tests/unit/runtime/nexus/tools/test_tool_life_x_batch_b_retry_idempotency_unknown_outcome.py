@@ -5,27 +5,20 @@ from __future__ import annotations
 
 import time
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
-from testing_support.builder import (
-    canonical_governed_execution_scope,
-    canonical_run_id_for_tests,
-)
-from pydantic import BaseModel
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
+from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
 from intergrax.contracts.idempotency_store import (
     IdempotencyOperationConflictError,
     InvocationUncertaintyError,
 )
-from datetime import datetime, timedelta, timezone
-
-from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
 from intergrax.runtime.execution.deadline_scope import (
     bind_active_execution_deadline_scope,
     reset_active_execution_deadline_scope,
@@ -54,6 +47,11 @@ from intergrax.tools.core.contracts import (
 )
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
+from testing_support.builder import (
+    canonical_governed_execution_scope,
+    canonical_run_id_for_tests,
+)
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -167,10 +165,7 @@ def test_batch_b_classify_read_only_and_non_idempotent_write() -> None:
         side_effects=False,
     )
     req = _request(tool_id="read")
-    assert (
-        classify_tool_operation_retry_class(read_only, req)
-        is ToolOperationRetryClass.READ_ONLY
-    )
+    assert classify_tool_operation_retry_class(read_only, req) is ToolOperationRetryClass.READ_ONLY
     assert effective_max_retry_attempts(read_only, req) == 1
 
     mutate = ToolContract(
@@ -183,10 +178,7 @@ def test_batch_b_classify_read_only_and_non_idempotent_write() -> None:
         side_effects=True,
         retry_policy=ToolRetryPolicy(max_attempts=5),
     )
-    assert (
-        classify_tool_operation_retry_class(mutate, req)
-        is ToolOperationRetryClass.NON_IDEMPOTENT_WRITE
-    )
+    assert classify_tool_operation_retry_class(mutate, req) is ToolOperationRetryClass.NON_IDEMPOTENT_WRITE
     assert effective_max_retry_attempts(mutate, req) == 1
 
 
@@ -204,10 +196,7 @@ def test_batch_b_idempotent_write_requires_key_for_multi_attempt() -> None:
     )
     without_key = _request(tool_id="idem")
     with_key = _request(tool_id="idem", key="k1")
-    assert (
-        classify_tool_operation_retry_class(contract, without_key)
-        is ToolOperationRetryClass.IDEMPOTENT_WRITE
-    )
+    assert classify_tool_operation_retry_class(contract, without_key) is ToolOperationRetryClass.IDEMPOTENT_WRITE
     assert effective_max_retry_attempts(contract, without_key) == 1
     assert effective_max_retry_attempts(contract, with_key) == 4
 
@@ -226,8 +215,7 @@ def test_batch_b_classify_explicit_retry_safe_with_key_not_external_dedup() -> N
     )
     with_key = _request(tool_id="retry_safe", key="idem-key")
     assert (
-        classify_tool_operation_retry_class(contract, with_key)
-        is ToolOperationRetryClass.EXPLICITLY_RETRY_SAFE_WRITE
+        classify_tool_operation_retry_class(contract, with_key) is ToolOperationRetryClass.EXPLICITLY_RETRY_SAFE_WRITE
     )
     assert effective_max_retry_attempts(contract, with_key) == 5
 
@@ -245,10 +233,7 @@ def test_batch_b_non_retry_safe_with_key_still_single_attempt() -> None:
         side_effect_retry_safety=SideEffectRetrySafety.NOT_RETRY_SAFE,
     )
     with_key = _request(tool_id="unsafe", key="k-only")
-    assert (
-        classify_tool_operation_retry_class(contract, with_key)
-        is ToolOperationRetryClass.NON_IDEMPOTENT_WRITE
-    )
+    assert classify_tool_operation_retry_class(contract, with_key) is ToolOperationRetryClass.NON_IDEMPOTENT_WRITE
     assert effective_max_retry_attempts(contract, with_key) == 1
 
 
@@ -528,7 +513,7 @@ def test_batch_b_parent_deadline_blocks_inter_attempt_retry() -> None:
     monotonic = _SystemMonotonicClock()
     remaining_s = 0.06
     bound = monotonic.monotonic() + remaining_s
-    deadline_at = datetime.now(timezone.utc) + timedelta(seconds=remaining_s)
+    deadline_at = datetime.now(UTC) + timedelta(seconds=remaining_s)
     projection = ExecutionDeadlineProjection(
         deadline_at_utc=deadline_at,
         remaining_seconds=remaining_s,
