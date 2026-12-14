@@ -67,6 +67,9 @@ def test_stores_opened_for_worker_are_closed_when_worker_creation_fails(monkeypa
 # --- ECS-S5-42-P33 V3-INFO-N2: the host passes its own checkpoint-store opener -----------------------------------
 
 
+scheduled: list[tuple[object, object]] = []
+
+
 def _patch_celery_wiring(monkeypatch: pytest.MonkeyPatch, *, create_app) -> None:
     from intergrax.queueing.providers.document_store import document_store_task_queue as dstq
     from intergrax.runtime.task import worker_bootstrap
@@ -82,6 +85,13 @@ def _patch_celery_wiring(monkeypatch: pytest.MonkeyPatch, *, create_app) -> None
     monkeypatch.setattr(wiring, "kv_store_survives_process_restart", lambda _kv: True)
     monkeypatch.setattr(dstq, "DocumentStoreTaskQueue", lambda *_a, **_k: object())
     monkeypatch.setattr(worker_bootstrap, "create_nexus_celery_worker_app", create_app)
+    # The fake worker apps have no beat schedule; the republish scheduling has its own test below.
+    scheduled.clear()
+    monkeypatch.setattr(
+        worker_bootstrap,
+        "schedule_pending_wake_republish",
+        lambda app, task_queue, **_k: scheduled.append((app, task_queue)),
+    )
 
 
 def _wire(**extra: object):
@@ -172,3 +182,20 @@ def test_without_an_opener_the_default_checkpoint_store_is_still_opened(monkeypa
     _wire()
 
     assert seen["checkpoint_store"] is default_ckpt
+
+
+def test_durable_celery_wiring_schedules_the_pending_wake_republish(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.queueing.providers.document_store.durable_wake_task_queue import DurableWakeTaskQueue
+
+    class _App(_Closable):
+        def send_task(self, *_a: object, **_k: object) -> None:
+            return None
+
+    app = _App()
+    _patch_celery_wiring(monkeypatch, create_app=lambda **_k: app)
+
+    _wire()
+
+    assert len(scheduled) == 1
+    assert scheduled[0][0] is app
+    assert isinstance(scheduled[0][1], DurableWakeTaskQueue)
