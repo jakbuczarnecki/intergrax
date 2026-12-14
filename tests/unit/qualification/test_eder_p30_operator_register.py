@@ -20,7 +20,7 @@ TRIAGE = QUAL / "arch_freeze_program/eder_triage"
 EDITS = TRIAGE / "EDER_REGISTER_EDITS_AFS_W2_03_P30_B.jsonl"
 REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 OPEN = {"INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "REOPENED"}
-COUNTS = {"C5": 83, "WITHDRAWN": 45, "SUPERSEDED": 41, "HIGH": 25, "EXC": 11, "OPD04": 6, "OPD03": 5}
+COUNTS = {"C7": 2, "C5": 83, "WITHDRAWN": 45, "SUPERSEDED": 41, "HIGH": 25, "EXC": 11, "OPD04": 6, "OPD03": 5}
 
 
 def _edits() -> list[dict[str, Any]]:
@@ -51,7 +51,7 @@ def _by_group() -> dict[str, list[dict[str, Any]]]:
 
 def test_counts_per_group_and_every_edit_names_its_covering_decision() -> None:
     edits = _edits()
-    assert len(edits) == len({e["reg_id"] for e in edits}) == 216
+    assert len(edits) == len({e["reg_id"] for e in edits}) == 218
     assert {g: len(v) for g, v in _by_group().items()} == COUNTS
     assert all(e["covers"].startswith("Operator decision of 2026-12-14") for e in edits)
 
@@ -106,7 +106,7 @@ def test_exceptions_name_scope_trigger_and_keep_severity_and_impact() -> None:
 
 def test_the_record_lists_every_left_out_row() -> None:
     left = json.loads((TRIAGE / "EDER_P30_B_LEFT_OUT.json").read_text(encoding="utf-8"))
-    assert {"EDER-F-0015", "EDER-D-0040", "EDER-D-0419", "EDER-F-0059"} <= set(left)
+    assert {"EDER-F-0015", "EDER-F-0059"} <= set(left)
     record = (TRIAGE / "EDER_OPERATOR_REGISTER_RECORD_AFS_W2_03_P30_B.md").read_text(encoding="utf-8")
     assert all(rid in record for rid in left)
     assert "effective only by the Operator's own merge" in record
@@ -116,6 +116,17 @@ def test_gates_and_tool() -> None:
     assert check_register_dir(REGISTER.parent) == []
     assert gate.main(["--check", str(REGISTER.parent)]) == 0
     changed, problems = _tool().plan(_edits(), _rows())
-    assert changed == {} and len(problems) == 216
+    assert changed == {} and len(problems) == 218
     lists = json.loads((TRIAGE / "EDER_P30_B_LISTS.json").read_text(encoding="utf-8"))
     assert lists["c2_NEWLY_CONFIRMED_SLOT"]["ids"] == []
+
+
+def test_c7_owner_and_blocks_limitations_carry_their_notes() -> None:
+    rows = _rows()
+    for rid in ("EDER-D-0040", "EDER-D-0419"):
+        assert rows[rid]["owner_ref"] == "ARCH-FREEZE" and "AFS-W2-03" in rows[rid]["owner_raw"]
+    for rid in ("EDER-F-0019", "EDER-F-0097"):
+        scope = rows[rid]["exception_scope_ref"]
+        assert "lost evidence only" in scope and "no FRZ row" in scope and "independent audit" in scope
+    for e in _by_group()["OPD03"]:
+        assert "Specific trigger taken from the row: reopen when" in e["set"]["review_by_or_reopen"]

@@ -90,7 +90,7 @@ def test_committed_register_matches_the_edits_and_left_out_rows_are_untouched() 
     accepted = sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED")
     assert accepted >= 156
     counts = eder.counters(list(rows.values()), None)["freeze_disposition"]
-    assert counts[eder.ACCEPTED_RESIDUAL] == accepted and counts[eder.FIXED] == 78
+    assert counts[eder.ACCEPTED_RESIDUAL] == accepted and counts[eder.FIXED] == 78 and counts[eder.DEFERRED] == 9
     assert gate.main(["--check", str(REGISTER.parent)]) == 0
 
 

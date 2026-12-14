@@ -8,7 +8,7 @@ The Operator decision of 2026-12-14 on the EDER P28 package is kept verbatim, wi
 
 Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_AFS_W2_03_P30_B.jsonl`). A row with no covering decision, or whose check failed, is not edited and is listed in section 3.
 
-## 2. Edits (216 rows; counts per group, a row may be in two)
+## 2. Edits (218 rows; counts per group, a row may be in two)
 
 ### EXCEPTION_ACCEPTED (Q1, Q2, Q6, card C3): 11
 
@@ -26,11 +26,11 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 
 ### EXCEPTION_ACCEPTED limitations (OPD-03): 5
 
-- `EDER-F-0019`: known limitation (lost evidence); owner ARCH-FREEZE; severity MEDIUM and impact BLOCKS unchanged; the closure_condition stays the way out
+- `EDER-F-0019`: known limitation (lost evidence); owner ARCH-FREEZE; severity MEDIUM and impact BLOCKS unchanged; the closure_condition stays the way out. The acceptance covers the lost evidence only: it satisfies no FRZ row, does not replace the independent audit (needs_independent_audit stays yes) and does not turn missing evidence into a PASS
 - `EDER-F-0020`: known limitation (lost evidence); owner COMPAT-X; severity LOW and impact CONDITIONS unchanged; the closure_condition stays the way out
 - `EDER-F-0073`: known limitation (lost evidence); owner HARNESS; severity LOW and impact NONE unchanged; the closure_condition stays the way out
 - `EDER-F-0075`: known limitation (lost evidence); owner HARNESS; severity MEDIUM and impact NONE unchanged; the closure_condition stays the way out
-- `EDER-F-0097`: known limitation (lost evidence); owner HARNESS; severity MEDIUM and impact BLOCKS unchanged; the closure_condition stays the way out
+- `EDER-F-0097`: known limitation (lost evidence); owner HARNESS; severity MEDIUM and impact BLOCKS unchanged; the closure_condition stays the way out. The acceptance covers the lost evidence only: it satisfies no FRZ row, does not replace the independent audit (needs_independent_audit stays yes) and does not turn missing evidence into a PASS
 
 ### SUPERSEDED (card C1): 41
 
@@ -161,6 +161,11 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 - `EDER-F-0193`: owner PDC-X -> ARCH-FREEZE (previous owner kept as co-owner)
 - `EDER-F-0194`: owner OPERATOR -> ARCH-FREEZE (previous owner kept as co-owner)
 
+### owner ARCH-FREEZE for the owner task AFS-W2-03 (card C7): 2
+
+- `EDER-D-0040`: owner OPERATOR -> ARCH-FREEZE (owner task AFS-W2-03 named in owner_raw; OPERATOR kept as co-owner)
+- `EDER-D-0419`: owner OPERATOR -> ARCH-FREEZE (owner task AFS-W2-03 named in owner_raw; OPERATOR kept as co-owner)
+
 ### closure condition text (card C5): 83
 
 - `EDER-D-0077`: closure text
@@ -247,10 +252,13 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 - `EDER-F-0051`: closure text
 - `EDER-F-0061`: closure text
 
+### Rows with impact BLOCKS and audit need yes (OPD-03)
+
+These rows are listed apart for the Operator: `EDER-F-0019`, `EDER-F-0097`. The acceptance covers the lost evidence only. It satisfies no FRZ row, does not replace the independent audit and does not turn missing evidence into a PASS.
+
 ## 3. Left out (not edited)
 
 - `EDER-D-0018`: C2: refused by the P31 reader on substance (stays open)
-- `EDER-D-0040`: C7: the owner task AFS-W2-03 is not an id of owner_vocabulary.proposed.json (owner_ref must be a vocabulary id); needs a vocabulary decision; the row stays OPERATOR-owned
 - `EDER-D-0182`: C2: the row carries a HIGH rating (OPD-05); the reader did not account for it; not withdrawn
 - `EDER-D-0195`: C2: refused by the P31 reader on substance (stays open)
 - `EDER-D-0241`: C2: refused by the P31 reader on substance (stays open)
@@ -278,7 +286,6 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 - `EDER-D-0394`: C1: refused by the P31 reader (stays open)
 - `EDER-D-0396`: C1: refused by the P31 reader (stays open)
 - `EDER-D-0414`: C2: not confirmed by the P31 reader (stays open)
-- `EDER-D-0419`: C7: the owner task AFS-W2-03 is not an id of owner_vocabulary.proposed.json (owner_ref must be a vocabulary id); needs a vocabulary decision; the row stays OPERATOR-owned
 - `EDER-D-0426`: C2: not confirmed by the P31 reader (stays open)
 - `EDER-D-0433`: C2: not confirmed by the P31 reader (stays open)
 - `EDER-D-0456`: C1: refused by the P31 reader (stays open)
@@ -302,4 +309,4 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 - A superseded row's debt stays on the survivor; the survivor is added to `linked_reg_ids`.
 - The withdrawal quotes were checked against the cited file at the cited commit by the builder (markdown emphasis ignored).
 - `reviewed_by` on a withdrawal or supersession names the P31 reader session: a read-only agent that did not write the proposal. It is not a human audit.
-- The register state was built on development 06afce84bad7343056079ea5686e5f58264e4617.
+- The register state was built on development f04eadebed93cdc400bc046f28978155849c374a.

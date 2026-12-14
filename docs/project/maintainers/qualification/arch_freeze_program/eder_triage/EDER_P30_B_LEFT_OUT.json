@@ -1,6 +1,5 @@
 {
  "EDER-D-0018": "C2: refused by the P31 reader on substance (stays open)",
- "EDER-D-0040": "C7: the owner task AFS-W2-03 is not an id of owner_vocabulary.proposed.json (owner_ref must be a vocabulary id); needs a vocabulary decision; the row stays OPERATOR-owned",
  "EDER-D-0182": "C2: the row carries a HIGH rating (OPD-05); the reader did not account for it; not withdrawn",
  "EDER-D-0195": "C2: refused by the P31 reader on substance (stays open)",
  "EDER-D-0241": "C2: refused by the P31 reader on substance (stays open)",
@@ -28,7 +27,6 @@
  "EDER-D-0394": "C1: refused by the P31 reader (stays open)",
  "EDER-D-0396": "C1: refused by the P31 reader (stays open)",
  "EDER-D-0414": "C2: not confirmed by the P31 reader (stays open)",
- "EDER-D-0419": "C7: the owner task AFS-W2-03 is not an id of owner_vocabulary.proposed.json (owner_ref must be a vocabulary id); needs a vocabulary decision; the row stays OPERATOR-owned",
  "EDER-D-0426": "C2: not confirmed by the P31 reader (stays open)",
  "EDER-D-0433": "C2: not confirmed by the P31 reader (stays open)",
  "EDER-D-0456": "C1: refused by the P31 reader (stays open)",

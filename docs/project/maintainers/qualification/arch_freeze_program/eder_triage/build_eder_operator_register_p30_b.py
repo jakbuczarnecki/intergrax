@@ -84,6 +84,14 @@ EXC: dict[str, dict[str, str]] = {
         "review": "Review trigger: the feature is built, or the claim text changes.",
     },
 }
+OPD03_TRIGGER = {
+    "EDER-F-0019": "the live Redis idempotency-ledger matrix is run, or a Redis idempotency ledger is to be qualified",
+    "EDER-F-0020": "the full COMPAT suite of COMPAT-X-R5 is run at an exact SHA, or COMPAT-X-R5 is relied on for a claim beyond the one gate it rests on",
+    "EDER-F-0073": "the W4/W5 replay logs, or the results the roadmap quotes for W6, are committed to a tracked path, or a claim relies on them as evidence",
+    "EDER-F-0075": "any of the 7 failed tenant/identity tests, the failed GR6 test or the npsc42 allowlist failure is classified with an owner, or W7/W8/SCHED-01 closure is relied on",
+    "EDER-F-0097": "FRZ-HRN-08 is reconciled with scorecard row U and the CE-02 debt, or FRZ-HRN-03..07 get an exact SHA and node IDs, or FRZ-HRN-08 is relied on as 'no PARTIAL/GAP remains'",
+}
+BLOCKS_NOTE = " The acceptance covers the lost evidence only: it satisfies no FRZ row, does not replace the independent audit (needs_independent_audit stays yes) and does not turn missing evidence into a PASS."
 C3_IDS = ["0062", "0063", "0064", "0535", "0562"]
 CARD = DEC + "'carry out the recommended resolutions of the EDER cards C1-C7' (card C3: "
 
@@ -184,6 +192,7 @@ def build(register: Path, base_sha: str) -> dict[str, Any]:
             )
             structural.add(rid)
 
+    blocks_rows: list[str] = []
     # OPD-03 limitations: owner and reopening condition are the row's own
     for rid_, why in lists["opd03_left_out"].items():
         left[rid_] = "OPD-03: " + why
@@ -202,6 +211,9 @@ def build(register: Path, base_sha: str) -> dict[str, Any]:
         else:
             anchor = f"{rec}#{rid.lower()}@{base_sha}"
             scope = f"known limitation (lost evidence); owner {row['owner_ref']}; severity {row['severity']} and impact {row['frz_arch_freeze_impact']} unchanged; the closure_condition stays the way out"
+            if row["frz_arch_freeze_impact"] == "BLOCKS" and row["needs_independent_audit"] == "yes":
+                scope += "." + BLOCKS_NOTE.rstrip(".")
+                blocks_rows.append(rid)
             add(
                 rid,
                 "OPD03",
@@ -216,7 +228,7 @@ def build(register: Path, base_sha: str) -> dict[str, Any]:
                     "closed_by": CLOSER,
                     "closure_evidence": f"Not a closure and no evidence that the closure_condition is met. Exception acceptance record {anchor}",
                     "exception_scope_ref": f"{rec}#{rid.lower()} (scope: EXCEPTION_ACCEPTED (scoped: {scope}))",
-                    "review_by_or_reopen": f"Named owner: {row['owner_ref']}. Reopening condition (the row's own): {row['reopen_condition']}",
+                    "review_by_or_reopen": f"Named owner: {row['owner_ref']}. Reopening condition (the row's own): {row['reopen_condition']} Specific trigger taken from the row: reopen when {OPD03_TRIGGER[rid]}.",
                     "reviewed_by": f"{CLOSER}; no independent review of this row",
                 },
                 scope,
@@ -420,11 +432,26 @@ def build(register: Path, base_sha: str) -> dict[str, Any]:
             )
         c5_text = cl[0] if cl else c5_text
 
-    # C7 owner task
+    # C7: owner task AFS-W2-03 is owned by the program ARCH-FREEZE (a vocabulary id); the task goes into owner_raw
     for n in ("0040", "0419"):
-        left[D + n] = (
-            "C7: the owner task AFS-W2-03 is not an id of owner_vocabulary.proposed.json (owner_ref must be a vocabulary id); needs a vocabulary decision; the row stays OPERATOR-owned"
-        )
+        rid = D + n
+        row = rows.get(rid)
+        if row is None or row["lifecycle_state"] not in OPEN_STATES:
+            left[rid] = "C7: row missing or terminal"
+        else:
+            add(
+                rid,
+                "C7",
+                DEC
+                + "card C7 (owner task AFS-W2-03 for D-0040 and D-0419; the program that owns the task is ARCH-FREEZE)",
+                {
+                    "owner_ref": "ARCH-FREEZE",
+                    "owner_status": "CONFIRMED",
+                    "co_owner_refs": sorted({*row.get("co_owner_refs", []), row["owner_ref"]}),
+                    "owner_raw": f"{row['owner_raw']}; owner task AFS-W2-03 (Operator decision of 2026-12-14, card C7)",
+                },
+                "owner OPERATOR -> ARCH-FREEZE (owner task AFS-W2-03 named in owner_raw; OPERATOR kept as co-owner)",
+            )
     # other left-outs, fixed by the order
     left[F + "0015"] = "C3: not accepted by the Operator's recommendation (docs rows are added instead)"
     for n in lists["c1_refused"]:
@@ -452,7 +479,7 @@ def build(register: Path, base_sha: str) -> dict[str, Any]:
                 ),
             }
         )
-    return {"edits": out, "left": dict(sorted(left.items())), "c5_text": c5_text}
+    return {"edits": out, "left": dict(sorted(left.items())), "c5_text": c5_text, "blocks_rows": sorted(blocks_rows)}
 
 
 def record(res: dict[str, Any], base_sha: str) -> str:
@@ -482,6 +509,7 @@ def record(res: dict[str, Any], base_sha: str) -> str:
         "WITHDRAWN": "WITHDRAWN (card C2)",
         "HIGH": "severity HIGH (OPD-05)",
         "OPD04": "owner ARCH-FREEZE (OPD-04)",
+        "C7": "owner ARCH-FREEZE for the owner task AFS-W2-03 (card C7)",
         "C5": "closure condition text (card C5)",
     }
     for g, label in names.items():
@@ -491,6 +519,15 @@ def record(res: dict[str, Any], base_sha: str) -> str:
         for e in items:
             lines.append(f"- `{e['reg_id']}`: {e['note']}")
         lines.append("")
+    if res["blocks_rows"]:
+        lines += [
+            "### Rows with impact BLOCKS and audit need yes (OPD-03)",
+            "",
+            "These rows are listed apart for the Operator: "
+            + ", ".join(f"`{r}`" for r in res["blocks_rows"])
+            + ". The acceptance covers the lost evidence only. It satisfies no FRZ row, does not replace the independent audit and does not turn missing evidence into a PASS.",
+            "",
+        ]
     lines += ["## 3. Left out (not edited)", ""]
     for rid, why in res["left"].items():
         lines.append(f"- `{rid}`: {why}")
