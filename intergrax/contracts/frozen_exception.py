@@ -33,8 +33,8 @@ def interpreter_settable[ExcT: type[BaseException]](cls: ExcT) -> ExcT:
             return
         frozen_delattr(self, name)
 
-    cls.__setattr__ = __setattr__  # type: ignore[assignment,method-assign]
-    cls.__delattr__ = __delattr__  # type: ignore[assignment,method-assign]
+    type.__setattr__(cls, "__setattr__", __setattr__)
+    type.__setattr__(cls, "__delattr__", __delattr__)
     return cls
 
 
