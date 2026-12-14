@@ -339,9 +339,10 @@ def test_handler_finishing_before_the_first_interval_causes_no_renewal_write() -
 
 def test_raising_handler_stops_the_beat_and_settles_with_the_renewed_claim() -> None:
     holder: dict[str, threading.Event] = {}
+    seen: dict[str, bool] = {}
 
     def body(run_id: str) -> None:
-        assert holder["renewed"].wait(10)
+        seen["renewed"] = holder["renewed"].wait(10)
         raise RuntimeError("handler failed")
 
     queue, worker = _build_leased(heartbeat_interval=0.02, handler_body=body)
@@ -351,6 +352,7 @@ def test_raising_handler_stops_the_beat_and_settles_with_the_renewed_claim() -> 
 
     assert worker.drain_once() == 1
 
+    assert seen == {"renewed": True}
     assert queue.get_status(handle) is TaskStatus.FAILED
     assert _heartbeat_threads() == []
     assert worker.in_flight_count() == 0
