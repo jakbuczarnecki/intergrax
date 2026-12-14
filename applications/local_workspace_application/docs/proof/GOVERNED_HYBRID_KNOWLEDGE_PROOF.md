@@ -324,6 +324,15 @@ inspectable across reload.
 
 ---
 
+## Composition of the indexed proof stack
+
+The indexed (COMM-5D) stack runs on the strict LKW product profile with the host's own indexing authorization (`provision_lkw_indexing_governance`: membership, authority grant, workspace rule and the `rag.ingest_document` operation profile). There is no allow-all port and no laboratory posture. Substitutions, named in `proof_infrastructure/governed_hybrid_knowledge_proof/strict_composition.py`:
+
+- The vector store is in process (the STABLE `qdrant` catalog entry opens an in-process store), not a Qdrant server. This is not evidence of production storage.
+- The runtime document store, the skill execution pin store and the continuation file are file-backed in a temporary directory, not MongoDB.
+- Memory providers are admitted on qualification-runner evidence; the roster contract authority comes from the manifest, not from an activated production lifecycle.
+- Embeddings are deterministic hashes; the OTLP transport is an in-process recording double; the model provider is named `ollama` and no model request is sent.
+
 ## Explicit limitations
 
 | Boundary | Status |

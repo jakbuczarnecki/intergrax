@@ -16,10 +16,12 @@ from typing import Protocol
 from unittest.mock import patch
 
 import numpy as np
-from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.registry_projection import build_registry_projection
 from intergrax.applications._shared.registry_projection_input_bundle import (
     build_reference_registry_projection_input_bundle,
+)
+from intergrax.applications._shared.roster_agent_contract_authority import (
+    materialize_manifest_contract_authority_lab_compat,
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.rag.embedding.embedding_manager import EmbeddingManager
@@ -31,8 +33,9 @@ from intergrax.tools.registry.wiring import ToolWiringContext
 from testing_support.builder import FakeEmbeddingProvider
 
 from local_workspace_application.host.agent_builders import LOCAL_WORKSPACE_AGENT_BUILDERS
-from local_workspace_application.host.environment_profile import (
-    build_local_workspace_environment_profile,
+from local_workspace_application.host.host_runtime_composition import (
+    build_local_workspace_harness_host_runtime,
+    build_local_workspace_host_environment,
 )
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.lkw_task_enricher import build_lkw_combined_task_enricher
@@ -61,6 +64,10 @@ from local_workspace_application.workspaces.models import (
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.service import ManagedWorkspaceService
+from proof_infrastructure.governed_hybrid_knowledge_proof.strict_composition import (
+    strict_composition_substitutions,
+    strict_proof_environment,
+)
 
 
 class _DeterministicHashEmbeddingProvider(FakeEmbeddingProvider):
@@ -87,6 +94,7 @@ def _build_proof_embedding_manager() -> EmbeddingManager:
 @contextmanager
 def _proof_rag_embedding_patch() -> Iterator[None]:
     from intergrax.rag.bootstrap import rag_stack_bootstrap
+    from intergrax.rag.document_splitters.bootstrap import default_chunking_engine
     from intergrax.rag.embedding.bootstrap import default_embedding_engine
 
     fake_embedding = _build_proof_embedding_manager()
@@ -100,6 +108,11 @@ def _proof_rag_embedding_patch() -> Iterator[None]:
     with (
         patch.object(
             default_embedding_engine,
+            "create_default_embedding_manager",
+            return_value=fake_embedding,
+        ),
+        patch.object(
+            default_chunking_engine,
             "create_default_embedding_manager",
             return_value=fake_embedding,
         ),
@@ -153,13 +166,14 @@ class _SearchCountingTaskExecutor:
         return await self._inner.execute(task)
 
 
-def _configure_indexed_environment(base_dir: Path, docs_root: Path) -> LocalWorkspaceBackendSettings:
+def _configure_indexed_environment(base_dir: Path, docs_root: Path, *, tenant_id: str) -> LocalWorkspaceBackendSettings:
     data_home = base_dir / "lkw-data"
     sqlite_dir = base_dir / "sqlite"
     shadow_dir = base_dir / "shadow"
     for path in (data_home, sqlite_dir, shadow_dir, docs_root):
         path.mkdir(parents=True, exist_ok=True)
-    os.environ["LOCAL_WORKSPACE_VECTOR_STORE"] = "inmemory"
+    for name, value in strict_proof_environment(tenant_id=tenant_id, sandbox_root=base_dir / "sandbox").items():
+        os.environ[name] = value
     os.environ["LOCAL_WORKSPACE_ENABLE_RAG"] = "true"
     os.environ["LOCAL_WORKSPACE_ENABLE_RAG_INGEST"] = "true"
     os.environ["INTERGRAX_RAG_CHUNKING_STRATEGY"] = "recursive"
@@ -180,6 +194,31 @@ async def bootstrap_indexed_proof_stack(
     policy_content: str,
     proof_now: datetime,
 ) -> IndexedProofStack:
+    """Compose the strict LKW stack, provision its indexing authorization and index the policy.
+
+    The deterministic embedding substitution stays active for the whole call, because the ingest tool
+    builds its splitter (and so an embedding manager) when it runs, not when the host is composed.
+    """
+    with _proof_rag_embedding_patch():
+        return await _bootstrap_indexed_proof_stack(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            source_id=source_id,
+            policy_filename=policy_filename,
+            policy_content=policy_content,
+            proof_now=proof_now,
+        )
+
+
+async def _bootstrap_indexed_proof_stack(
+    *,
+    tenant_id: str,
+    workspace_id: str,
+    source_id: str,
+    policy_filename: str,
+    policy_content: str,
+    proof_now: datetime,
+) -> IndexedProofStack:
     temp_path = Path(tempfile.mkdtemp(prefix="governed-hybrid-proof-"))
     base_dir = temp_path
     docs_root = base_dir / "docs"
@@ -187,24 +226,32 @@ async def bootstrap_indexed_proof_stack(
     policy_path.parent.mkdir(parents=True, exist_ok=True)
     policy_path.write_text(policy_content, encoding="utf-8")
 
-    settings = _configure_indexed_environment(base_dir, docs_root)
-    env = build_local_workspace_environment_profile(settings)
-    projection_input = build_reference_registry_projection_input_bundle(
-        LOCAL_WORKSPACE_APPLICATION_MANIFEST,
-        env,
-        builders=LOCAL_WORKSPACE_AGENT_BUILDERS,
-        runtime_revision_id="governed-hybrid-proof",
-        settings=settings,
-    )
-    registry_projection = build_registry_projection(projection_input)
-    with _proof_rag_embedding_patch():
-        harness_runtime = build_harness_host_runtime(
+    settings = _configure_indexed_environment(base_dir, docs_root, tenant_id=tenant_id)
+    env = build_local_workspace_host_environment(settings)
+    with strict_composition_substitutions(base_dir / "state"):
+        projection_input = build_reference_registry_projection_input_bundle(
             LOCAL_WORKSPACE_APPLICATION_MANIFEST,
             env,
-            settings=settings,
+            builders=LOCAL_WORKSPACE_AGENT_BUILDERS,
+            runtime_revision_id="governed-hybrid-proof",
             tenant_id=tenant_id,
-            registry_projection=registry_projection,
+            settings=settings,
         )
+        registry_projection = build_registry_projection(projection_input)
+        host_composition = build_local_workspace_harness_host_runtime(
+            settings=settings,
+            registry_projection=registry_projection,
+            manifest=LOCAL_WORKSPACE_APPLICATION_MANIFEST,
+            environment=env,
+            agent_contract_authority=materialize_manifest_contract_authority_lab_compat(
+                LOCAL_WORKSPACE_APPLICATION_MANIFEST
+            ),
+            own_indexing_governance=True,
+        )
+    harness_runtime = host_composition.runtime
+    # The product's own provisioning of the indexing authorization for a workspace (the host does this
+    # when a workspace is created); nothing else grants rag.ingest_document.
+    host_composition.provision_workspace_governance(tenant_id, workspace_id)
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
