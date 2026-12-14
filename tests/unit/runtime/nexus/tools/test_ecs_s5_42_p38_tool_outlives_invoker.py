@@ -12,11 +12,13 @@ Traced paths (``intergrax/runtime/nexus/tools/invoker.py``):
   ``BLOCKED_ACTIVE`` (reported as uncertain because the effect was admitted), an expired lease turns the row
   ``UNCERTAIN`` on the next claim.
 
-ECS-S5-42-D6 repeats both cases for ``invoke_sanctioned_physical_redrive`` (last section of this file). That path
-has no retry loop and no ``_execute_with_policy``: the ``FuturesTimeoutError`` of ``_execute_once`` reaches
-``on_post_claim_exception(effect_may_have_started=True)``, which settles the row ``UNCERTAIN``, and propagates.
-The redrive admission check and the suspended-work reconcile are replaced as in the P37 redrive tests; the real
-``_execute_once``, thread pool, ledger claim, beat and external operation store are used.
+ECS-S5-42-D6 repeats both cases for ``invoke_sanctioned_physical_redrive`` (last section of this file) at the LEDGER
+layer only. That path has no retry loop and no ``_execute_with_policy``: the ``FuturesTimeoutError`` of
+``_execute_once`` reaches ``on_post_claim_exception(effect_may_have_started=True)``, which settles the row
+``UNCERTAIN``, and propagates. The redrive admission check and the suspended-work reconcile are REPLACED here (as in
+the P37 redrive tests), so these tests show only what the ledger does with a claim on an ``UNCERTAIN`` or ``STARTED``
+row. They do NOT show that a second redrive cannot run: the real reconcile deletes an ``UNCERTAIN`` row. The real
+admission, coordinator and reconcile are exercised in ``test_ecs_s5_42_d6_real_redrive_admission.py``.
 
 The tool is blocked on an event, so the timeout does not depend on timing; every test releases the thread.
 """
@@ -531,7 +533,7 @@ def test_an_interrupted_wait_leaves_a_started_row_that_is_never_executed_again(
     assert store.get_completed_result(_TENANT, _KEY) is None
 
 
-# --------------------------------------------------------------------------- sanctioned redrive path (D6)
+# --------------------------------------------------------------------------- redrive path, ledger layer only (D6)
 
 
 class _RedriveCoordinator(IdempotencyPreEffectCoordinator):
@@ -583,7 +585,7 @@ def _assert_second_redrive_and_invoke_execute_nothing(rig: _Rig) -> None:
 
 
 @pytest.mark.parametrize("boundary", [False, True], ids=["no_boundary", "dependency_boundary"])
-def test_redrive_tool_outliving_the_call_leaves_an_uncertain_claim_that_nothing_can_re_execute(
+def test_stubbed_redrive_gates_timeout_settles_the_ledger_row_uncertain_and_a_claim_on_it_is_refused(
     rig: _Rig, store: IdempotencyStore, clock: _Clock, admitted: None, boundary: bool
 ) -> None:
     del admitted
@@ -614,7 +616,7 @@ def test_redrive_tool_outliving_the_call_leaves_an_uncertain_claim_that_nothing_
 
 
 @pytest.mark.parametrize("exc", [asyncio.CancelledError, KeyboardInterrupt])
-def test_redrive_interrupted_wait_leaves_a_started_row_that_is_never_executed_again(
+def test_stubbed_redrive_gates_interrupted_wait_leaves_a_started_row_and_a_claim_on_it_is_refused(
     rig: _Rig,
     store: IdempotencyStore,
     clock: _Clock,
