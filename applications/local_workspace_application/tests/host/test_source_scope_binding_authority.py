@@ -136,8 +136,11 @@ def test_host_resolved_ask_scope_reaches_retrieval(
         try:
             client.portal.call(_retrieve)
         except Exception as exc:
-            # No index is seeded: evidence mapping may fail after the scope was bound.
+            # No index is seeded: evidence mapping may fail after the scope was bound. An exception before
+            # the scope was bound is the real failure and must stay visible, not become an empty list.
             assert _REJECTED not in str(exc)
+            if not bound_scopes:
+                raise
 
     assert bound_scopes == [("source-a",)]
 

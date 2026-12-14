@@ -52,6 +52,7 @@ from intergrax.runtime.long_running.scheduler_claim import (
 )
 from intergrax.runtime.long_running.uncertain_reconciler import StartedMarkerSource, UncertainReconciler
 from intergrax.runtime.task.task import Task, TaskResult
+from intergrax.runtime.task.task_state import TaskState
 from intergrax.utils.time_provider import SystemTimeProvider
 
 logger = logging.getLogger(__name__)
@@ -246,8 +247,38 @@ class LongRunningScheduler:
         if checkpoint is None:
             self._end_unexecuted_claim(claim, recurring=recurring)
             return 0
+        if _awaits_human_decision(checkpoint):
+            # A schedule is WHEN-only: a timer is never a human decision. The task stays paused (its
+            # human timeout path is unchanged); the schedule row ends SKIPPED, nothing is executed.
+            logger.warning(
+                "scheduled resume %s skipped: task %s still awaits a human decision",
+                claim.schedule_id,
+                entry.task_id,
+            )
+            assert self._schedule_store is not None
+            self._schedule_store.skip_claim(claim)
+            self._release_counts.pop(claim.schedule_id, None)
+            return 0
         if recurring and self._recurrence is not None and not self._materialize_successor(claim, now):
             return 0
+
+        # A notifier configuration error is found BEFORE the started marker and the one-shot claim are written:
+        # afterwards the claim would end UNCERTAIN for good and the due resume could never run once the
+        # configuration is corrected. The claim is handed back (not counted against the release cap) and the
+        # error still propagates, so the resume stays fail-closed.
+        preflight_task = build_scheduled_resume_task(
+            checkpoint,
+            entry,
+            latest_checkpoint=self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id),
+            execution_terminal=self._execution_terminal,
+        )
+        try:
+            LongRunningCoordinator.ensure_notifier_configured(
+                preflight_task, adapter=self._notification_adapter_for(preflight_task)
+            )
+        except IntegrationConfigurationError:
+            self._hand_back_unstarted_claim(claim)
+            raise
 
         if isinstance(self._schedule_store, StartedMarkerSource):
             # Durable "execution started" marker (fenced), written BEFORE the one-shot ledger claim and before
@@ -276,6 +307,8 @@ class LongRunningScheduler:
                 self._release_counts.pop(claim.schedule_id, None)
                 return 0
 
+        # The execution task is built from the latest checkpoint as of NOW (after the marker and the claim),
+        # not from the preflight read: a checkpoint written in between must not be missed.
         latest = self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id)
         task = build_scheduled_resume_task(
             checkpoint,
@@ -369,6 +402,19 @@ class LongRunningScheduler:
             self._release_claim(claim)
             return False
         return True
+
+    def _hand_back_unstarted_claim(self, claim: ScheduledResumeClaim) -> None:
+        """Release a claim that provably started nothing, so the due row is claimable again at once."""
+        assert self._schedule_store is not None
+        try:
+            self._schedule_store.release_claim(claim)
+        except NotImplementedError:
+            logger.error(
+                "schedule store cannot release claims; schedule_id=%s is left to its lease",
+                claim.schedule_id,
+            )
+        except StaleClaimError:
+            logger.warning("claim %s was already taken over; nothing to release", claim.schedule_id)
 
     def _release_claim(self, claim: ScheduledResumeClaim) -> None:
         """Hand a claim back for retry, at most ``max_claim_release_attempts`` times in a row (G-20).
@@ -594,6 +640,11 @@ class UnifiedTaskResumeExecutor:
             attempt_id=attempt_id,
             resume_checkpoint=checkpoint,
         )
+
+
+def _awaits_human_decision(checkpoint: TaskCheckpoint) -> bool:
+    """True when the checkpointed task is paused for a human decision (a timer cannot supply it)."""
+    return Task.model_validate(checkpoint.task_snapshot).state == TaskState.WAITING_FOR_HUMAN
 
 
 def _ensure_utc(value: datetime) -> datetime:

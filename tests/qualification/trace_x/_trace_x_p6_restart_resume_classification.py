@@ -17,6 +17,7 @@ from tests.qualification.trace_x._trace_x_p6_types import (
 # closed-world gate; a path listed here but no longer discovered fails it as an orphan. There is
 # no automatic regeneration: adding or removing a path is a reviewed edit of this list.
 _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
+    "applications/dispute_sim_application/host/factory.py",
     "applications/governed_contractor_application/host/factory.py",
     "applications/governed_contractor_application/host/strict_gca_production_process_composition.py",
     "applications/governed_contractor_application/host/strict_sanctioned_follow_on_http_execution_admission.py",
@@ -43,6 +44,15 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/applications/_shared/production_process_lifecycle.py",
     "intergrax/applications/_shared/profile_resolution/execution_admission.py",
     "intergrax/applications/_shared/profile_resolution/execution_pinning.py",
+    # queue_worker_wiring.py: class A (canonical resume). It opens the worker's own client of the host task checkpoint
+    # configuration and hands it to the Celery worker app, so a resume reconciles against the checkpoint the API wrote;
+    # it holds no resume or restart logic itself. Without a worker_checkpoint_store_opener it opens the default SQLite
+    # store, so a host with another checkpoint store must pass the opener. Classified against the code at
+    # 58273c334 (after #2034): it also schedules schedule_pending_wake_republish, which republishes a wake lost at
+    # publish from the PENDING queue row; the logic lives in intergrax/queueing, the wiring only starts it.
+    # Still class A.
+    # RE-READ AT S (P14 host checkpoint store may change this file).
+    "intergrax/applications/_shared/queue_worker_wiring.py",
     "intergrax/applications/_shared/reference_production_process_lifecycle.py",
     "intergrax/applications/_shared/scenario_runtime_baseline.py",
     "intergrax/applications/_shared/strict_production_serving_launcher.py",
@@ -163,6 +173,10 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/runtime/long_running/coordinator.py",
     "intergrax/runtime/long_running/models.py",
     "intergrax/runtime/long_running/partial_results.py",
+    # paused_row_isolation.py: class A. read_paused_checkpoints converts list_paused rows one by one; an unreadable row
+    # is logged by identity (checkpoint_id, task_id, tenant_id; no payload) and skipped, it stays in the store and is
+    # reported again on every pass, so no paused task is lost or marked processed. Read at 58273c334.
+    "intergrax/runtime/long_running/paused_row_isolation.py",
     "intergrax/runtime/long_running/persistence_contract.py",
     "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
     "intergrax/runtime/long_running/recurrence.py",
@@ -231,6 +245,10 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     "applications/local_workspace_application/host/source_scope_authority.py": (
         RestartResumePathClass.A_CANONICAL_RESUME
     ),
+    # Dispute Sim host factory (AFS-W3-23-P17): opens the task checkpoint store and, in STRICT mode,
+    # requires and injects the durable execution continuation store; resume itself stays in the
+    # canonical runtime. Per-file on purpose: no prefix for the application.
+    "applications/dispute_sim_application/host/factory.py": (RestartResumePathClass.A_CANONICAL_RESUME),
 }
 
 # Prefix families sharing one restart/resume semantic responsibility (most specific first).

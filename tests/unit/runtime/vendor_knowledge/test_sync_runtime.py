@@ -420,3 +420,32 @@ def test_two_page_runtime_proof() -> None:
     assert store.query(ns_pending, limit=50).total == 0
     assert store.query(_GLOBAL_PENDING, limit=50).total == 0
     assert store.get("vendor_knowledge.source_lease.v1:tenant-1", "binding:binding-1") is None
+
+
+def test_failed_recovery_enqueue_is_not_swallowed_and_start_logs_it(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    runtime, _, _ = _build()
+    runtime.scheduler.enqueue_incremental(
+        principal_id="user-1",
+        tenant_id="tenant-1",
+        binding_id="binding-1",
+        operation_id="op-1",
+        run_id="run-1",
+    )
+    claimed = runtime.task_queue.claim_pending(limit=1)
+    assert len(claimed) == 1
+    handle, request = claimed[0]
+
+    def _boom(**_kwargs) -> None:
+        raise RuntimeError("recovery enqueue failed")
+
+    monkeypatch.setattr(runtime.scheduler, "enqueue_recovery", _boom)
+
+    # The hook lets the failure out; the caller (worker start) logs it instead of the job vanishing.
+    with pytest.raises(RuntimeError, match="recovery enqueue failed"):
+        runtime.worker._on_interrupted(handle, request)
+
+    runtime.start()
+    runtime.stop()
+    assert "document_store_task_worker_interrupt_hook_failed" in caplog.text

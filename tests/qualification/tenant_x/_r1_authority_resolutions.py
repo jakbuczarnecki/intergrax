@@ -38,6 +38,9 @@ R1_RETIRED_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
     "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"
     "intergrax/applications/_shared/agent_platform_admin_routes.py::"
     "literal_rewrite::resolve_agent_platform_admin_request_identity",
+    # ECS-S5-42-A4B (EQOA-A4-027, OPD-08) removed the hosted sandbox tenant literal in lab tool wiring.
+    "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
+    "applications/lab_application/host/tool_wiring.py::literal_rewrite::wire_lab_tools",
 )
 
 R1_FROZEN_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
@@ -50,8 +53,6 @@ R1_FROZEN_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
     "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
     "applications/governed_contractor_application/host/offline_demo.py::literal_rewrite::"
     "run_offline_governed_contractor_demo",
-    "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
-    "applications/lab_application/host/tool_wiring.py::literal_rewrite::wire_lab_tools",
     "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
     "applications/local_workspace_application/serving/workspace_routes.py::scope_widening",
     "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"
@@ -83,6 +84,8 @@ R1_FROZEN_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
     "intergrax/rag/evaluation/load_soak.py::literal_rewrite::build_soak_retrieval_service",
     "PLATFORM_CORE|TENANT_SCOPE_REWRITE|domain:rag|"
     "intergrax/rag/evaluation/load_soak.py::literal_rewrite::run_retrieval_load_soak",
+    "PLATFORM_CORE|TENANT_SCOPE_REWRITE|domain:tool_invocation|"
+    "intergrax/tools/providers/records/service.py::literal_rewrite::_store_partition",
     "TRACEABILITY|TENANT_SCOPE_REWRITE|domain:evidence|"
     "intergrax/runtime/adaptive/l4_runtime_evidence.py::literal_rewrite::build_harness_baseline_signals",
     "TRACEABILITY|TENANT_SCOPE_REWRITE|domain:evidence|"
@@ -299,6 +302,31 @@ def _resolution_for(mechanism: TenantAuthorityMechanism) -> R1AuthorityMechanism
             owner_evidence=("qualification_historical: RAG evaluation harness entrypoints",),
             scope_evidence_refs=("explicit: load/evaluation harness literals",),
             production_classification_evidence=("evaluation harness — not production composition root",),
+        )
+    if "tools/providers/records/service.py" in mid:
+        return R1AuthorityMechanismResolution(
+            mechanism_id=mid,
+            decision_kind=decision,
+            semantic_owner="PLATFORM_CORE",
+            authority_scope="records_store_partition_confinement",
+            scope_evidence=TenantAuthorityScopeEvidence.STRUCTURAL_CURRENT_HEAD,
+            owner_disposition=TenantAuthorityOwnerDisposition.OWNER_CONFIRMED,
+            authority_class=R1MechanismAuthorityClass.SANCTIONED_SEMANTIC_AUTHORITY,
+            canonical_contract="intergrax/tools/providers/records/service.py::_store_partition",
+            notes=(
+                "AFS-W3-23-P13: the records tools prefix the store partition with the percent-encoded "
+                "tenant of the wiring context; the tenant is read from ToolWiringContext, never chosen "
+                "by the tool input"
+            ),
+            owner_evidence=("production_composition_boundary: tool provider wiring (ToolWiringContext.tenant_id)",),
+            scope_evidence_refs=(
+                "structural: _store_partition reads ctx.tenant_id only and narrows the partition to it",
+                "structural: a context without tenant refuses the reserved partition prefix",
+            ),
+            production_classification_evidence=(
+                "NON_ROOT_DERIVATION: subordinate to root admission, confines storage to the admitted tenant",
+                "cannot select a root tenant and cannot widen scope; it only narrows the partition",
+            ),
         )
     if "l4_runtime_evidence.py" in mid or "maturity_gate_evidence.py" in mid:
         return R1AuthorityMechanismResolution(

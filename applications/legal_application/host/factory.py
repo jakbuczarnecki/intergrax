@@ -160,12 +160,17 @@ def create_legal_backend_app(
         env,
         integration_profile=env.integration_profile,
     )
+    checkpoint_store = open_default_task_checkpoint_persistence()
     runtime = build_harness_host_runtime(
         manifest.model_copy(update={"environment": env}),
         env,
         settings=settings,
         trace_db_path=trace_db_path,
-        runtime_events_db_path=runtime_events_db_path,
+        runtime_events_db_path=(
+            runtime_events_db_path
+            if runtime_events_db_path is not None or settings.runtime_events_db_path is None
+            else Path(settings.runtime_events_db_path)
+        ),
         registry_projection=registry_projection,
         document_store=document_store,
         key_value_cache=key_value_cache,
@@ -184,12 +189,12 @@ def create_legal_backend_app(
         execution_continuation_state_store=continuation_store,
         tenant_id=settings.host_tenant_id.strip() or None,
         disable_human_decision_persistence=True,
+        checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution
     registry = runtime.registry
     observability = runtime.observability
     platform = bootstrap_harness_host_platform(runtime)
-    checkpoint_store = open_default_task_checkpoint_persistence()
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,

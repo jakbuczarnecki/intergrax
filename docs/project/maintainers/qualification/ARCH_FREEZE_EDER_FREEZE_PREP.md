@@ -59,5 +59,8 @@ EDER-F-0158 (ECS-S5-20), EDER-F-0159 (ECS-S5-15). Rows partial by their current 
 Per-row proposed dispositions and recommended resolutions (proposal only, nothing decided):
 `arch_freeze_program/eder_triage/EDER_TRIAGE_REPORT.md` and `EDER_TRIAGE_OPERATOR_LIST.md`.
 
+Independent audit and non-author reading records (AFS-W2-03 P42, P43; citable as `independent_audit_ref`, no row closed):
+[C1/C2 cards](arch_freeze_program/eder_triage/EDER_INDEPENDENT_AUDIT_C1_C2_AFS_W2_03_P42.md), [R2 reading and index](arch_freeze_program/eder_triage/EDER_INDEPENDENT_AUDIT_R2_AFS_W2_03_P42.md), [wave A](arch_freeze_program/eder_triage/EDER_INDEPENDENT_AUDIT_WAVE_A_AFS_W2_03_P42.md), [wave B](arch_freeze_program/eder_triage/EDER_INDEPENDENT_AUDIT_WAVE_B_AFS_W2_03_P42.md), [P43 non-author read](arch_freeze_program/eder_triage/EDER_NON_AUTHOR_READ_AFS_W2_03_P43.md).
+
 Register edits, `scripts/qualification/` and `tests/unit/governance/` are elevated paths
 (`governance/merge_policy/protected_paths.yaml`); no Operator-tier path is touched.

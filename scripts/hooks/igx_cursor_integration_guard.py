@@ -46,6 +46,8 @@ def _sub(names: str) -> str:
 
 _FORCE = r"\s(?:--force\b|-[A-Za-z]*f)"
 _PUSH_CMD = re.compile(_GIT + _sub("push"))
+_OWN_BRANCH_PUSH = re.compile(r"(?:-u|--set-upstream)?\s*origin\s+([A-Za-z0-9][A-Za-z0-9._/-]*)")
+_PROTECTED_BRANCHES = frozenset({"development", "main", "master", "head"})
 _PUSH_FORCE = re.compile(r"(?i)(?:^|\s)(?:\+|--force\b|--force-with-lease\b)")
 
 BANNED = (
@@ -56,7 +58,7 @@ BANNED = (
     re.compile(_GIT + _sub("branch") + rf"(?={_SEG}\s(?:--delete\b|-[A-Za-z]*d))(?={_SEG}{_FORCE})"),
     re.compile(_GIT + _sub("worktree") + r"\s+(?i:remove)\b" + rf"(?={_SEG}{_FORCE})"),
     re.compile(_GIT + _sub("update-ref") + rf"(?={_SEG}\s(?:-d\b|--delete\b))"),
-    re.compile(_GH + _sub("pr") + _OPTS + _sub("create|new|merge")),
+    re.compile(_GH + _sub("pr") + _OPTS + _sub("merge")),
     re.compile(_GH + _sub("api") + rf"""(?={_SEG}(?:\s-X\s*|\s--method(?:\s+|=))["']?(?i:POST|PUT|PATCH|DELETE)\b)"""),
 )
 
@@ -106,6 +108,17 @@ def _repo_root(prefix: str, cwd: Path) -> Path | None:
     return cwd
 
 
+def own_branch_push_target(push_tail: str) -> str | None:
+    """Return the branch of ``[-u] origin <own-branch>``; never development, main or an option or ref form."""
+    match = _OWN_BRANCH_PUSH.fullmatch(push_tail.strip())
+    if match is None:
+        return None
+    branch = match.group(1)
+    if branch.lower() in _PROTECTED_BRANCHES or branch.startswith("refs/") or ".." in branch:
+        return None
+    return branch
+
+
 def _push_denial(cmd: str, cwd: Path) -> dict[str, str] | None:
     if os.environ.get("IGX_HOOKS", "").strip().lower() == "off":
         return None
@@ -123,12 +136,24 @@ def _push_denial(cmd: str, cwd: Path) -> dict[str, str] | None:
                 "permission": "deny",
                 "user_message": "Force push is not allowed. Publish only a fast-forward to origin/development.",
             }
+        if own_branch_push_target(tail) is not None:
+            # Core Delivery: own-branch publication, explicit refspec, never force. Same single-command rule.
+            if (
+                len([part for part in segments if part.strip()]) != 1
+                or _repo_root(piece[match.start() : match.end()], cwd) is None
+            ):
+                return {
+                    "permission": "deny",
+                    "user_message": "Run the own-branch push as one standalone command "
+                    "(git [-C <checkout>] push -u origin <branch>).",
+                }
+            continue
         if not push_target_is_allowed_development(tail):
             return {
                 "permission": "deny",
                 "user_message": (
-                    "Only non-force `git push origin development` (or HEAD:refs/heads/development) "
-                    "from branch development is allowed in Cursor direct mode; "
+                    "Allowed: non-force `git push -u origin <own-branch>` (never development or main), and "
+                    "`git push origin development` (or HEAD:refs/heads/development) from branch development; "
                     "HEAD:development is reserved for guarded report-only publication."
                 ),
             }

@@ -32,7 +32,7 @@ def build_lab_mcp_server(
         host_execution=host_execution,
         registry=registry,
         default_capability=default_capability,
-        default_tenant_id="lab",
+        default_tenant_id="",
         default_user_id="lab-user",
         tool_registry=tool_reg,
         identity_mode=identity_mode,

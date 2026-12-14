@@ -1,9 +1,11 @@
 # MCP Server — delivery plan (hub stub)
 
+**Status:** see the roadmap row `MCP-SERVER-X` (stage table and ledger), which decides stage status. At baseline `258bbf6abb6fdbb92ef0185d058527fbb1e47f04` it carries the label `CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED` (SCOPED, P0–P8; roadmap wording, quoted and not re-asserted here; not ARCH-FREEZE; no FRZ promotion). Closure record: [final closure report](../../maintainers/qualification/mcp_server_x/MCP_SERVER_X_FINAL_CLOSURE_REPORT.md). The wave table below is the historical P1 hand-off position (2026-11-16), not the current status.
+
 **Architecture pair:** [architecture/MCP_SERVER.md](../architecture/MCP_SERVER.md)  
 **Campaign dossier (authoritative WBS, gaps, matrices):** [`docs/project/maintainers/qualification/mcp_server_x/MCP_SERVER_X_INDEX.md`](../../maintainers/qualification/mcp_server_x/MCP_SERVER_X_INDEX.md)
 
-## Current wave
+## Current wave (historical P1 hand-off position)
 
 | Wave | Scope | Ticket |
 | --- | --- | --- |

@@ -238,7 +238,15 @@ def _register_side_effect_tool(
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="p0.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)
@@ -548,7 +556,15 @@ def test_pre_effect_gate_ordering_is_authorization_before_idempotency_before_han
     state = GovernanceDummyState(order=order)
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="p0.order")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state.context.config.policy_bundle = wire_policy_bundle(allow_env)

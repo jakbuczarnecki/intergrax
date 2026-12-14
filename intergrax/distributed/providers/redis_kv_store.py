@@ -17,6 +17,7 @@ from intergrax.distributed.contracts.kv_store import (
     DistributedKVStore,
     KVDurabilityAttestation,
 )
+from intergrax.distributed.providers.redis_tenant_key import escape_tenant_key_part
 
 
 class RedisKVStore(DistributedKVStore):
@@ -54,7 +55,7 @@ class RedisKVStore(DistributedKVStore):
         tenant_id: str,
         key: str,
     ) -> str:
-        return f"{self._key_prefix}:{tenant_id}:{key}"
+        return f"{self._key_prefix}:{escape_tenant_key_part(tenant_id)}:{key}"
 
     def get(
         self,

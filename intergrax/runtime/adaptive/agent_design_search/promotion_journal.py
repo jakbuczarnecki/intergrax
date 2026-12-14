@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -15,6 +16,27 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionOperation,
     PromotionOperationState,
 )
+
+SCHEMA_ADAS_PROMOTION_OPERATION_V1 = "adas_promotion_operation.v1"
+
+
+def _encode(model: PromotionOperation) -> str:
+    """Stored form: the record body plus the ``schema_version`` key."""
+    return json.dumps({"schema_version": SCHEMA_ADAS_PROMOTION_OPERATION_V1, **json.loads(model.model_dump_json())})
+
+
+def _decode(payload: str) -> PromotionOperation:
+    """A row without the ``schema_version`` key was written before versioning and is read as it is."""
+    data = json.loads(payload)
+    if isinstance(data, dict) and "schema_version" in data:
+        version = data.pop("schema_version")
+        if version != SCHEMA_ADAS_PROMOTION_OPERATION_V1:
+            raise PromotionConflictError(
+                f"unsupported promotion operation schema version {version!r}; "
+                f"expected {SCHEMA_ADAS_PROMOTION_OPERATION_V1!r}"
+            )
+        payload = json.dumps(data)
+    return PromotionOperation.model_validate_json(payload)
 
 
 class PromotionOperationJournal(Protocol):
@@ -110,14 +132,14 @@ class SQLitePromotionOperationJournal:
                 "WHERE tenant_id = ? AND workspace_id = ? AND operation_id = ?",
                 (tenant_id, workspace_id, operation_id),
             ).fetchone()
-        return None if row is None else PromotionOperation.model_validate_json(row[0])
+        return None if row is None else _decode(row[0])
 
     def begin(self, operation: PromotionOperation) -> PromotionOperation:
         scope = {"tenant_id": operation.request.tenant_id, "workspace_id": operation.request.workspace_id}
         with self._connection() as conn:
             conn.execute(
                 "INSERT OR IGNORE INTO adas_promotion_operations VALUES (?, ?, ?, ?, ?)",
-                (*scope.values(), operation.operation_id, _effect_slot(operation), operation.model_dump_json()),
+                (*scope.values(), operation.operation_id, _effect_slot(operation), _encode(operation)),
             )
         stored = self.get(operation.operation_id, **scope)
         if stored is None:
@@ -130,7 +152,7 @@ class SQLitePromotionOperationJournal:
                 "WHERE tenant_id = ? AND workspace_id = ? AND operation_id = ? "
                 "AND json_extract(payload_json, '$.state') = ?",
                 (
-                    operation.model_dump_json(),
+                    _encode(operation),
                     *scope.values(),
                     operation.operation_id,
                     PromotionOperationState.PENDING.value,
@@ -146,6 +168,6 @@ class SQLitePromotionOperationJournal:
             conn.execute(
                 "UPDATE adas_promotion_operations SET payload_json = ? "
                 "WHERE tenant_id = ? AND workspace_id = ? AND operation_id = ?",
-                (committed.model_dump_json(), tenant_id, workspace_id, operation_id),
+                (_encode(committed), tenant_id, workspace_id, operation_id),
             )
         return committed

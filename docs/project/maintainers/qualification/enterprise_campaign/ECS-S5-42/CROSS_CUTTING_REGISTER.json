@@ -3067,24 +3067,31 @@
       "title": "Strict run config carried no policy bundle: MeaningfulSideEffectAuthorizationRequiredError reason=not_configured"
     },
     {
-      "decision": [
-        "D-4"
-      ],
+      "basis": "Operator decision OPD-16 (allow only rag.ingest_document, split the shared operation id first), delivered by PR 2018 (merge c0c9d75143d93384a1e0c70fa32ef739e0b43a39): applications/local_workspace_application/host/indexing_governance.py allows only LKW_INDEXING_OPERATION_ID (an exact-match allow rule), wired in host/factory.py, host_runtime_composition.py and workspaces/service.py. Measurement of PR 2047 (merge 96fc5ba49390ae8a1c4c9cc21172ada133d284d6, last section of ECS-S5-39/MRP_QUALIFICATION_VERDICT.md) at base 79470679b and c0c9d7514: 77 passed, exit 0 with --extra llm-ollama (without it 10 failed, 67 passed, exit 1, optional ollama missing); 'operation policy profile missing' is gone for rag.ingest_document. Limits of that measurement: the qualification uses a fake provider, offline embeddings and a stubbed trust admission, so RevisionTrustAdmissionNotComposedError is not observable by these tests, and ExecutionReconstructionIntegrityError is not reproduced and not shown gone (row MRP-RECON). Limits of the change, read in code: backfill (factory.py) provisions only workspaces of the host tenant and skips DELETING ones; a LkwIndexingGovernanceConflictError is logged and the row left unchanged; on_workspace_created runs after put_workspace in ManagedWorkspaceService, so a conflict leaves the stored workspace; has_applicable_rule ignores enforcement_mode; the background worker runs a default RuntimePolicyEngine with no rule, so ingest stays refused there (meaningful_side_effect_indeterminate, intergrax/runtime/policy/runtime_policy_engine.py lines 483 and 486, pinned by test_background_worker_runtime_has_no_permission_source_and_ingest_stays_refused); other side-effecting tools stay denied (test_other_side_effecting_tools_stay_denied_without_profile: workspace.delete_file, workspace.write_file, memory.write, cache.set). Delivered by the producer's own item; nobody independent has verified it (the independent verification of ECS-S5-42 is a later item).",
       "group": "curated",
       "id": "MRP-OPPROFILE",
-      "missing": "The Operator decision on the indexing operation policy profile of the LKW strict host: test_orchestration_with_fake_providers stays red because LKW seeds no operation policy profile (enforcement_gate.py:152); seeding one is a requirement change.",
-      "owner": "Operator (live wait lkw-indexing-operation-profile)",
-      "refs": [],
-      "revision": "835dadafe12169f16167fec38458a1c78d04cfb1",
+      "kind": "delivered_fix",
+      "pr": 2018,
+      "refs": [
+        {
+          "line": 112,
+          "path": "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
+          "quote": "## Measurement 2026-12-14"
+        },
+        {
+          "line": 38,
+          "path": "OPERATOR_DECISIONS_2026-12-14.md",
+          "quote": "| OPD-16 |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 98,
         "path": "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
         "quote": "operation policy profile missing"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "test_orchestration_with_fake_providers still red: LKW seeds no operation policy profile (enforcement_gate.py:152)",
-      "unblock": "The Operator names the indexing operation profile; the LKW host seeds it and the proof run is rerun."
+      "status": "DISPOSITIONED",
+      "title": "test_orchestration_with_fake_providers was red: LKW seeded no operation policy profile (enforcement_gate.py:152); indexing is now authorized for rag.ingest_document only"
     },
     {
       "decision": [
@@ -3092,8 +3099,8 @@
       ],
       "group": "curated",
       "id": "MRP-DEFAULT-ALLOW",
-      "missing": "The Operator decision of the default of the declarative enforcer when no rule applies to a side-effecting tool (requirement change, reserved); row TLXV3-F1 is the same decision.",
-      "note": "Recommended option (neutral words): a bundle without the side-effect port does not authorize a side-effecting tool that no rule names.",
+      "missing": "The Operator decision of the default of the declarative enforcer when no rule applies to a side-effecting tool (requirement change, reserved); row TLXV3-F1 is the same decision. Since PR 2018 the invoker path is refused (see the note); what stays open is the default of the declarative enforcer and the directly built gate.",
+      "note": "Recommended option (neutral words): a bundle without the side-effect port does not authorize a side-effecting tool that no rule names. REG5: Operator decision OPD-16a (refuse a side-effecting tool when BOTH a rule and an authorization port are missing) is delivered for the invoker path by PR 2018 (merge c0c9d75143d93384a1e0c70fa32ef739e0b43a39): intergrax/runtime/nexus/tools/invoker.py raises MeaningfulSideEffectAuthorizationRequiredError (NO_APPLICABLE_RULE) when no authorization port is composed, not in production_mode, and no rule applies (has_applicable_rule, new in declarative_enforcer.py, ignores enforcement_mode). It does not change the declarative enforcer default itself or the public policy_bundle field of CatalogDeclarativeToolInvoker, so a gate built directly still allows a tool no rule names; this decision is therefore not closed, and nobody independent has verified the invoker change. REG5 read the code and did not run the tests.",
       "owner": "Operator (requirement change: decision D-4)",
       "refs": [],
       "revision": "5a9f3295c3994dbcf974230c2f50727e7a9b3e01",
@@ -3108,7 +3115,7 @@
       "unblock": "The Operator decides the default; then a test pins it (an existing test pins today's allow)."
     },
     {
-      "basis": "Reconstruction no longer fails closed on the cases localized after the verdict: PR 1903 (P14) bundle-less collaborative profile refusals, PR 1908 (P17) enforcement gate tests revived, PR 1913 (P18) collaborative-layer decision evidence; tests in tests/unit/runtime/observability/reconstruction/test_missing_operation_profile_reconstruction.py, test_collaborative_layer_decision_reconstruction.py and tests/unit/collaborative_work/test_enforcement_gate.py. Limit: the LKW proof run test_orchestration_with_fake_providers was not rerun here; its remaining cause is the missing operation profile (row MRP-OPPROFILE). D5: PR 1949 (P24) registered four more truthfully bundle-less PRE_MODEL decisions (bundleless_policy_decisions.py lines 40 to 43, test_decision_provenance_bundleless.py); it did not rerun the LKW proof run, so the limit above stands.",
+      "basis": "Reconstruction no longer fails closed on the cases localized after the verdict: PR 1903 (P14) bundle-less collaborative profile refusals, PR 1908 (P17) enforcement gate tests revived, PR 1913 (P18) collaborative-layer decision evidence; tests in tests/unit/runtime/observability/reconstruction/test_missing_operation_profile_reconstruction.py, test_collaborative_layer_decision_reconstruction.py and tests/unit/collaborative_work/test_enforcement_gate.py. Limit: the LKW proof run test_orchestration_with_fake_providers was not rerun by those PRs. It was measured by PR 2047 (merge 96fc5ba49) after PR 2018 (rows MRP-OPPROFILE and MRP-DEFAULT-ALLOW): 77 passed, exit 0 with a fake provider, offline embeddings and a stubbed trust admission; ExecutionReconstructionIntegrityError was not reproduced and is not shown gone. D5: PR 1949 (P24) registered four more truthfully bundle-less PRE_MODEL decisions (bundleless_policy_decisions.py lines 40 to 43, test_decision_provenance_bundleless.py); it did not rerun the LKW proof run, so the limit above stands.",
       "group": "curated",
       "id": "MRP-RECON",
       "kind": "delivered_fix",
@@ -3888,7 +3895,7 @@
       "group": "curated",
       "id": "TLXV3-F1",
       "missing": "The Operator decision of the default of the declarative gate for a side-effecting tool that no rule names (requirement change, reserved); the same decision as row MRP-DEFAULT-ALLOW. F-1 is not fixed: enforcing the port at CatalogDeclarativeToolInvoker breaks existing tests that pin the 'no matching rule means allow' default.",
-      "note": "Recommended option (neutral words): a bundle without the side-effect port does not authorize a side-effecting tool that no rule names.",
+      "note": "Recommended option (neutral words): a bundle without the side-effect port does not authorize a side-effecting tool that no rule names. REG5: Operator decision OPD-16a (refuse a side-effecting tool when BOTH a rule and an authorization port are missing) is delivered for the invoker path by PR 2018 (merge c0c9d75143d93384a1e0c70fa32ef739e0b43a39): intergrax/runtime/nexus/tools/invoker.py raises MeaningfulSideEffectAuthorizationRequiredError (NO_APPLICABLE_RULE) when no authorization port is composed, not in production_mode, and no rule applies (has_applicable_rule, new in declarative_enforcer.py, ignores enforcement_mode). It does not change the declarative enforcer default itself or the public policy_bundle field of CatalogDeclarativeToolInvoker, so a gate built directly still allows a tool no rule names; this decision is therefore not closed, and nobody independent has verified the invoker change. REG5 read the code and did not run the tests.",
       "owner": "Operator (requirement change: decision D-4; same decision as MRP-DEFAULT-ALLOW)",
       "refs": [
         {
@@ -4375,19 +4382,20 @@
       "title": "Two tests of tests/integration/platform_proofs/scenarios/indirect_prompt_injection/test_policy_tool_integration.py were red on development (test_runtime_tool_invoker_denies_write_on_read_only_policy, test_runtime_tool_invoker_allows_write_on_authorized_workflow): RuntimeError active execution governance identity required"
     },
     {
+      "basis": "PR 2013 (merge d49e732a44360676f28f5cb5a1a467fb12670b53), tests only. Cause as stated in the PR body: PR 1868 (23de16074) requires a restart-durable attempt lifecycle store, and the 40 tests were built on InMemoryDocumentStore; they now use SqliteFileDocumentStore. The new test test_non_durable_in_memory_store_is_refused_for_worker_composition pins the refusal ('durable attempt lifecycle store required'). The PR body reports 44 passed (intake file) and 7 passed (web URL file); REG5 did not rerun them and did not bisect, so the earlier suspicion of PR 1909 is neither confirmed nor excluded by REG5. Delivered by the producer's own item; nobody independent has verified it (the independent verification of ECS-S5-42 is a later item).",
       "group": "curated",
       "id": "R-LKW-ATTEMPT-LIFECYCLE-RED",
+      "kind": "delivered_fix",
+      "pr": 2013,
       "refs": [],
-      "settle": "SUSPICION, not a finding of cause: 23de16074 (PR 1868, AFS-W2-03-P15, derives is_durable of injected-backend stores) or 8021c450a (PR 1909, last change of runtime/background_execution/admission_wiring.py). Not bisected. The same 40 were red on the base of PR 1970 (8880aa57a) and PR 1979 (cf6597332), so no ECS-S5-42 package causes them, and PRs 1951 and 1964 did not fix them. Proposed owner ARCH-FREEZE (not documented as accepted). Unblocking input: a bisect between the last green revision and 23de16074 by the owner, then a fix or a fixture repair.",
       "severity": "UNRATED",
       "source": {
         "line": 171,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-LKW-ATTEMPT-LIFECYCLE-RED (UNRATED"
       },
-      "status": "OPEN_EC",
-      "title": "40 LKW tests are red on development with AttemptLifecycleError: durable attempt lifecycle store required for retry execution (test_knowledge_intake_foundation.py 34, test_web_url_ingestion.py 6); cause not bisected",
-      "work": "waits"
+      "status": "DISPOSITIONED",
+      "title": "40 LKW tests were red with AttemptLifecycleError: durable attempt lifecycle store required (test_knowledge_intake_foundation.py 34, test_web_url_ingestion.py 6); stale test setup, repaired"
     },
     {
       "basis": "Fixed by this PR (ECS-S5-42-P40): _decode of intergrax/memory/stores/sqlite_trusted_experience_store.py reads a payload without lab_only (with or without schema_version) as lab_only True, so it is withheld in PRODUCTION and returned in LAB; a new row with lab_only False is unchanged. Reading it as LAB-only, not refusing it by exception, keeps retrieval of the rest of the scope working. The other contract fields cannot take a weaker default: all are required except deletion_requirement (default delete_on_request), which the store never reads for a decision. No contract change, no data rewrite. The false comment (same field shape) is corrected. The row is DISPOSITIONED (delivered_fix) and not FIXED only because a PR cannot cite its own squash merge commit; the next register update re-labels it FIXED with that commit.",
@@ -4555,6 +4563,193 @@
       "status": "FIXED",
       "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_p39_interrupted_wait.py",
       "title": "With a dependency boundary, an interrupted wait on a live tool thread called complete_attached before the worker ended, which raised an invariant RuntimeError, masked the interrupt and left the permit held for ever"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG5-WB08-MODULE-FATE",
+      "missing": "The per-module fate (dormant-retire, keep, wire or test-only) with a closing criterion for citation_chain, context_drift_monitor and context_golden_harness (owner record: docs/project/architecture/CONTEXT_ENGINEERING.md, section 'Module ownership (OPD-04)') and default_ucl_reference_reader (docs/project/architecture/UNIFIED_CONTEXT_LIFECYCLE.md). PR 2022 (merge 8a8008025) recorded the ownership only; no tracked record read by REG5 records a fate.",
+      "note": "The four modules had no row of their own before this one; they were only in the work_area rollup of ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl (finding_count 0). Row V4-R7 covers the owner standard, not their fate.",
+      "owner": "ARCH-FREEZE (OPD-04)",
+      "refs": [
+        {
+          "line": 27,
+          "path": "OPERATOR_DECISIONS_2026-12-14.md",
+          "quote": "| OPD-04 |"
+        }
+      ],
+      "revision": "dde28e714841049822971dc53705985791576556",
+      "severity": "UNRATED",
+      "source": {
+        "line": 286,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-WB08-MODULE-FATE (UNRATED"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Four WB08 modules (citation_chain, context_drift_monitor, context_golden_harness, default_ucl_reference_reader) have an owner record but no recorded fate",
+      "unblock": "ARCH-FREEZE records a fate and a closing criterion per module with evidence at an exact SHA; the independent verification of ECS-S5-42 then confirms it."
+    },
+    {
+      "basis": "git grep over *.py at dde28e714: the names occur in intergrax/runtime/reliability/step_retry_budget.py and intergrax/runtime/resilience/local_provider_retry_budget.py (their own modules), in unit tests and in qualification classification files (tests/qualification/ebh_6, state_x, trace_x); no product file references them. The inline retry budget that is wired is _InlineRetryBudgetLogicalCall / _open_retry_budget in intergrax/llm_adapters/_shared/resilience.py. Technical reading by the producer, not an Operator decision; the independent verification of ECS-S5-42 confirms or reopens it. Reopen: a product file references either class. Row B:EQOA-A4-034 stays open until FRZ-REL-02 evidence names the inline budget at an exact SHA.",
+      "group": "curated",
+      "id": "R-REG5-RETRY-BUDGET-MODULES",
+      "kind": "no_action",
+      "note": "Read by text search; not run.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 287,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-RETRY-BUDGET-MODULES (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "LocalProviderRetryBudget and StepRetryBudget are not referenced by product code outside their own modules"
+    },
+    {
+      "basis": "PR 2023 (merge 562056a8db00407658ad3e161c09c73dada11414), tests only: tests/integration/runtime/test_declarative_policy_hitl_nexus_e2e.py and tests/integration/runtime/test_nexus_loop_hitl_hooks.py (2 tests) inject LoggingNotificationAdapter into NexusLoop; the new test test_declarative_policy_hitl_nexus_without_notification_adapter_is_refused pins the IntegrationConfigurationError refusal ('injected adapter or explicit notify_channel'), raised by _resolve_long_running_notifier (intergrax/runtime/long_running/coordinator.py lines 56 to 67). REG5 read the diff and the code, and did not run these tests. Delivered by the producer's own item; nobody independent has verified it (the independent verification of ECS-S5-42 is a later item).",
+      "group": "curated",
+      "id": "R-REG5-NEXUS-HITL-NOTIFIER",
+      "kind": "delivered_fix",
+      "pr": 2023,
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 288,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-NEXUS-HITL-NOTIFIER (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Nexus HITL pause/approve/resume integration tests built NexusLoop without a notification adapter and were refused"
+    },
+    {
+      "basis": "PR 2045 (merge dde28e714841049822971dc53705985791576556, elevated tier, independent review PASS at head 75e45929b, 63 tests passed at that head per the PR): the proof (proof_infrastructure/governed_hybrid_knowledge_proof, indexed_bootstrap.py and the new strict_composition.py) builds the strict host with build_local_workspace_harness_host_runtime(own_indexing_governance=True) and provision_workspace_governance. Substitutions named in strict_composition.py: an in-process vector store behind the STABLE 'qdrant' entry (not a Qdrant server), file-backed stores, memory admission on runner evidence, manifest contract authority, a recording OTLP transport. Limits: not a run against real services; the residuals are rows R-REG5-HYBRID-PROOF-RESIDUALS and R-REG5-DG001-INMEMORY-VECTOR. REG5 did not rerun the tests. The independent review named here belongs to PR 2045; it does not verify this register row.",
+      "group": "curated",
+      "id": "R-REG5-HYBRID-PROOF",
+      "kind": "delivered_fix",
+      "pr": 2045,
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 289,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-HYBRID-PROOF (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Flagship hybrid knowledge proof runs on a strict LKW host with the host's own indexing authorization"
+    },
+    {
+      "group": "curated",
+      "id": "R-REG5-HYBRID-PROOF-RESIDUALS",
+      "refs": [],
+      "settle": "Two residuals reported with PR 2045 and confirmed by reading the code. R1: run_flagship_proof (proof_infrastructure/governed_hybrid_knowledge_proof/runner.py line 405) run outside pytest still writes os.environ (indexed_bootstrap.py lines 176 to 183) without restoring it, as before the change; only the pytest autouse fixture in tests/unit/proof_infrastructure/conftest.py restores it for tests. R2: in test_indexed_workspace_user_scope_contract the wrong-tenant sub-case now ends at MemoryControlAccessDenied ('differs from the tenant', test file line 129) instead of ValueError('indexed_configuration_revision_unavailable') raised at applications/local_workspace_application/workspaces/hybrid_ask_execution.py line 335; git grep finds that message only in the same test file (line 141, the wrong-workspace case, still exercised), so the wrong-tenant variant of that path is exercised by no test. Owner input needed: the proof owner restores the environment in run_flagship_proof and adds a wrong-tenant case that reaches the path, or states that the earlier refusal is the intended contract.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 290,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-HYBRID-PROOF-RESIDUALS (UNRATED"
+      },
+      "status": "OPEN_EC",
+      "title": "Hybrid proof residuals after PR 2045: run_flagship_proof leaves os.environ changed outside pytest; the wrong-tenant case no longer reaches indexed_configuration_revision_unavailable",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "R-REG5-DG001-INMEMORY-VECTOR",
+      "refs": [],
+      "settle": "CANDIDATE defect, not resolved and not confirmed: scripts/proof/dg001b_r5_qualification_support.py line 344 and scripts/proof/dg001d_r4_qualification_support.py line 259 set the in-memory vector store in the environment of a host that the scripts qualify as strict. Read only, not run; whether the strict profile refuses it at start was not checked. Owner input needed: the DG-001 owner states whether those runs are meant to use a strict host with an in-memory store, or changes them.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 291,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-DG001-INMEMORY-VECTOR (UNRATED"
+      },
+      "status": "OPEN_EC",
+      "title": "Candidate defect: two qualification support scripts set LOCAL_WORKSPACE_VECTOR_STORE=inmemory for a strict LKW host",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG5-OLLAMA-TESTS",
+      "missing": "A run of the three tests with a reachable Ollama server serving nomic-embed-text, with the exit code recorded: applications/local_workspace_application/tests/host/test_execution_surface_convergence.py::test_run_and_interaction_intake_share_task_executor, test_local_workspace_host_smoke.py::test_local_workspace_backend_run, test_source_scope_binding_authority.py::test_host_resolved_ask_scope_reaches_retrieval. PR 2046 (merge b67b8e9c59cca120089052f3cff9aa2ff42cd6cf) recorded that they ran once without a server at 87505d5bb (exit 1, 3 failed; the third alone, exit 1, 1 failed) and that no skip marker was added. They are not passed and not qualified.",
+      "note": "Environment row, not a pass. The third test now re-raises an exception raised while no scope is bound (ENVIRONMENT_DEPENDENT_TESTS.md, 'Change to the third test'); its final assertion is unchanged.",
+      "owner": "Operator (a live Ollama server is an environment input)",
+      "refs": [],
+      "revision": "87505d5bbf16b9a40b5aef7a7da9950cddee4f58",
+      "severity": "UNRATED",
+      "source": {
+        "line": 292,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-OLLAMA-TESTS (UNRATED"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Three LKW host tests need a live Ollama server and are red without one; not run with a live server",
+      "unblock": "A live Ollama server is available and the three node ids are run once; the result and exit code are recorded in ENVIRONMENT_DEPENDENT_TESTS.md."
+    },
+    {
+      "basis": "PR 2046 (merge b67b8e9c59cca120089052f3cff9aa2ff42cd6cf, title 'stale LKW profile test, catalog isolation, Ollama-dependent test record') changed four files, all tests or the record: applications/local_workspace_application/tests/host/test_local_workspace_environment_profile.py, applications/local_workspace_application/tests/host/test_source_scope_binding_authority.py, tests/integration/runtime/test_nexus_loop_guardrail_wiring.py and ECS-S5-42/ENVIRONMENT_DEPENDENT_TESTS.md. REG5 read the file list and the environment record, not the full test diff, and did not run these tests. Limit: the three Ollama-dependent tests are not repaired by it (row R-REG5-OLLAMA-TESTS). Delivered by the producer's own item; nobody independent has verified it (the independent verification of ECS-S5-42 is a later item).",
+      "group": "curated",
+      "id": "R-REG5-PR2046-TEST-REPAIRS",
+      "kind": "delivered_fix",
+      "pr": 2046,
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 293,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-PR2046-TEST-REPAIRS (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Stale LKW profile test and catalog restore in the guardrail test (test-only PR 2046)"
+    },
+    {
+      "basis": "Read from intergrax/applications/_shared/mcp_harness_principal.py: resolve_mcp_run_agent_identity takes the tenant of an authenticated principal (identity.tenant_id); with fails_closed it raises MCP_PRINCIPAL_REQUIRED without a principal; the default tenant is reached only after resolve_mcp_caller_principal returned None, that is only in LOCAL_DEV_EXPLICIT mode, which _enforce_local_dev_admission limits to in-process and loopback clients; the default identity mode is HARNESS_BOUND (DEFAULT_MCP_IDENTITY_MODE), which raises without a principal. Literal sites: applications/legal_application/mcp/server.py line 35, applications/research_application/mcp/server.py lines 47 and 60, intergrax/applications/_shared/mcp_application_server.py line 55, mcp_catalog_invocation_bridge.py line 93, mcp_nexus_server.py line 269, intergrax/contracts/mcp_server_definition.py lines 126 and 154. Read from code, not run. Technical reading by the producer, not an Operator decision; the independent verification of ECS-S5-42 confirms or reopens it. Reopen: a shipped or STRICT host reaches the default.",
+      "group": "curated",
+      "id": "R-REG5-MCP-DEFAULT-TENANTS",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 294,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-MCP-DEFAULT-TENANTS (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Default tenant literals 'mcp', 'legal' and 'research' remain in MCP server code after PR 2029 removed 'lab'"
+    },
+    {
+      "basis": "Reproduced by REG5 at dde28e714 in fresh processes with a probe (under .tmp, not committed): bootstrap_catalogs() alone gives 199 integrations, 49 tools, 43 skills; bootstrap_catalogs(integration_preset='core') followed by bootstrap_catalogs() gives 11 integrations after both calls (the second call adds none), 49 tools, 43 skills. The case 'redis registered first gives a loud ValueError' is from the brief's measurement at 24f1c0a43 and was NOT reproduced by REG5. Caller search by text: every application host (dispute_sim, governed_contractor, lab, local_workspace, poc_template) calls bootstrap_application_integration_catalog(integration_preset='full'); intergrax/applications/_shared/integration_marketplace_wiring.py line 34 calls register_default_integrations(preset='core') inside resolve_integration_marketplace_wiring, which no file under intergrax/, agents/ or applications/ calls (definition only); capability_marketplace_wiring.py line 35 (preset 'full', override) likewise has no caller there; integration_health_debug_router.py line 39 and package_wiring.py were not ordered against bootstrap_catalogs. External callers are not covered. Technical reading by the producer, not an Operator decision; the independent verification of ECS-S5-42 confirms or reopens it. Reopen: a shipped host calls one of these before bootstrap_catalogs.",
+      "group": "curated",
+      "id": "R-REG5-CATALOG-BOOTSTRAP-PARTIAL",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 295,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-CATALOG-BOOTSTRAP-PARTIAL (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "title": "bootstrap_catalogs after an earlier core-preset registration is a silent no-op for integrations (partial catalog)"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG5-LKW-TEST-COVERAGE",
+      "missing": "A run of applications/local_workspace_application/tests with exit code and counts on one revision, which is a broad run and needs the Operator's consent (Operator-mode). Evidence for the gap: a text search of .github/workflows finds no occurrence of local_workspace; the shards of unit-tests.yml name directories under tests/unit and tests/integration only; pyproject.toml lists applications in testpaths, but CI passes explicit paths. Not checked: the profiles of the igx_gov CI channel. Size, derived by the method git ls-files 'applications/local_workspace_application/tests/*test_*.py' | wc -l: 209 test files at dde28e714; the number of test functions and the number of files with no result are NOT counted.",
+      "note": "A text search can miss a path built at run time in a script; REG5 searched .github only.",
+      "owner": "Operator (consent for a broad run, IGX_OPERATOR_HEAVY_TESTS)",
+      "refs": [],
+      "revision": "dde28e714841049822971dc53705985791576556",
+      "severity": "UNRATED",
+      "source": {
+        "line": 296,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG5-LKW-TEST-COVERAGE (UNRATED"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "No CI workflow names applications/local_workspace_application/tests; many of its test files have no result on the current revision",
+      "unblock": "The Operator consents; the run is made in a bounded task with the exit code recorded, failures become rows, and the owner decides which part joins a CI shard."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -4850,10 +5045,11 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A4-015",
-      "missing": "A decision for rows 8 and 46 between option A (keep and document as an accepted non-strict path; consequence: an ambient environment variable can redirect strict persistence) and option B (require an explicit path in the STRICT profile and refuse otherwise; consequence: every STRICT host and scenario baseline must supply paths; a requirement change). N2 recommends B, delivered as its own item with the host list. Rows 19, 37, 38 are settled; rows 16, 20, 21 are kept and pinned by tests/unit/runtime/nexus/test_ecs_s5_27_n2_posture_rows.py; the pins of rows 20 and 21 do not rest on TRACE-X, whose r5 q04, r5 q05 and r6 q02 nodes are red on development (V2-10, a re-pin item, not repaired here).",
-      "owner": "Governance owner (rows 8 and 46: intergrax/runtime/events/store.py:57 and intergrax/runtime/task_memory/store.py:54)",
+      "missing": "Independent check of option B for rows 8 and 46, delivered by ECS-S5-42-A4B as PR 2029 (merge 7a44d20ad6e9cf0cde6289634825a2ec3b8512d0; the branch commits d98591b70 and c999bd14f are not ancestors of the merge, so cite the merge). In the STRICT profile the host wiring now refuses without an explicit path: wire_application_observability raises RuntimeEventPersistenceNotConfiguredError without runtime_events_db_path (intergrax/applications/_shared/observability_wiring.py) and wire_task_memory_from_profile raises TaskMemoryPersistenceNotConfiguredError without db_path (intergrax/applications/_shared/task_memory_wiring.py); the ambient environment variables are not read. The task memory path of a STRICT host or scenario baseline is derived beside the explicit events path (strict_task_memory_db_path). Hosts that supply the path: governed_contractor, research, legal, dispute_sim (settings field runtime_events_db_path, env <PREFIX>RUNTIME_EVENTS_DB_PATH; governed_contractor also task_memory_db_path) and local_workspace (beside its sqlite stores); scenario baselines already pass the workspace events path. Tests: tests/unit/applications/test_ecs_s5_42_a4b_strict_persistence_paths.py and the updated probe tests/unit/runtime/nexus/test_dw1_a4_015_production_mode_posture_probe.py (row 46 constant now False; row 8 constant stays True because the default call shape of the resolver is kept). The resolver default is kept and pinned by tests/unit/runtime/nexus/test_ecs_s5_27_n2_posture_rows.py. The decision text of this row (options A and B open) is stale.",
+      "note": "Producer's reading and test runs only; not an independent verification.",
+      "owner": "A reader who is not the author of the delivering change (the independent check is a later item)",
       "refs": [],
-      "revision": "9d2eccada9e7379adeae63eebca9c98e3906e004",
+      "revision": "dde28e714841049822971dc53705985791576556",
       "severity": "UNRATED",
       "source": {
         "line": 15,
@@ -4862,7 +5058,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "N2 (PR 1734, verified by N2-V PR 1746) settled twelve of the fourteen class-R rows; rows 8 (events/store.py:57) and 46 (task_memory/store.py:54) remain with the Governance owner (options A and B, reco",
-      "unblock": "The Governance owner decides A or B (B is a requirement change, reserved D-4; A is an accepted limitation, D-2); for B a delivered change with the host list and negative tests, for A a recorded justification; an independent check binds it."
+      "unblock": "The independent check of merge 7a44d20ad (PR 2029) and the test files is recorded. EC then re-labels this row DISPOSITIONED (delivered_fix) citing that record; until then nothing here says the fix is verified."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -4910,10 +5106,11 @@
       "decision": [],
       "group": "campaign_b",
       "id": "B:EQOA-A7-030",
-      "missing": "DS-3: a post-correction SHA, the Operator go for AR-54/PT-Q08 and a fresh auditor. SSOT-D3: Operator decision (PROD-Q / TOOL-LIFE-X owner). F-03 and F-04: SKILL-X owner; plan text by the Operator.",
-      "owner": "TOOL-LIFE-X and SKILL-X owners (register owner 'Operator / TOOL-LIFE-X and SKILL-X owners'); the orchestrator role routes the ordinary parts; Operator only for a go that needs an Operator-mode run",
+      "missing": "DS-3 audit (PR 2006) and its rerun (PR 2044, merge 79470679bfbf032010e85ec44284870d3e64c53a) are both CONDITIONAL; per RESULTS.md C-1, C-2, F8, F-05 and C0 are met at pin 2765679a5 (as written there, not re-verified by REG5). Open: C-4 (the ECS-S5-42 producer appended 'Disclosure addendum (DS-3 audit, C-4)' to TOOL_LIFE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md; whether C-4 is met is for the auditor to decide and is not recorded), F-03 and F-04 (SKILL-X owner; plan text by the Operator), SSOT-D3 (Operator-reserved acceptance, stays EXACT_BLOCKED) and F-12 LOW. The row remains PARTIALLY_CLOSED.",
+      "note": "The addendum is the producer's disclosure, not a closure of any finding.",
+      "owner": "TOOL-LIFE-X and SKILL-X owners; the auditor for C-4; the Operator for SSOT-D3 (OPD-09)",
       "refs": [],
-      "revision": "2409bd441f293d7c7a40f5885a7aee43c1597e66",
+      "revision": "dde28e714841049822971dc53705985791576556",
       "severity": "UNRATED",
       "source": {
         "line": 18,
@@ -4922,7 +5119,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "SSOT-D2 is closed (audited in ECS-S4-02/AUDIT_REPORT.md). DS-3, SSOT-D3, F-03 and F-04 stay open.",
-      "unblock": "The orchestrator routes SSOT-D3, F-03 and F-04 to their owners and designates a fresh auditor (ordinary); the Operator is needed only for a go that needs an Operator-mode run; the independent TOOL-LIFE-X and SKILL-X reviews of ECS-S5-34 bind the result."
+      "unblock": "The auditor decides C-4 on the addendum; the SKILL-X owner closes F-03 and F-04; the Operator decides SSOT-D3."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -4951,10 +5148,11 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A4-027",
-      "missing": "A decision for each of five sites that use tenant 'lab': applications/lab_application/serving/fastapi_router.py:23, applications/intergrax_assistant_application/serving/fastapi_router.py:17, applications/poc_template_application/serving/fastapi_router.py:17, applications/lab_application/host/tool_wiring.py:105, applications/lab_application/mcp/server.py:35. Per site: accepted limitation (D-2) or defect. The five sites are unchanged at the refresh base.",
-      "owner": "Operator (reserved decision via PROD-Q; the TENANT-X owner prepares the per-site input)",
+      "missing": "Independent check of the delivered fix of the five default-tenant sites. Operator decision OPD-08 (all five are defects) is delivered by ECS-S5-42-A4B as PR 2029 (merge 7a44d20ad6e9cf0cde6289634825a2ec3b8512d0; the branch commit 4073dc1bd is not an ancestor of the merge, so cite the merge): the three serving routers (lab, intergrax_assistant, poc_template) take tenant_id as a required, non-blank field (HTTP 422 without it), lab_application/mcp/server.py passes default_tenant_id=\"\" so resolve_mcp_run_agent_identity refuses a call without a tenant, and lab_application/host/tool_wiring.py raises HostedSandboxTenantRequiredError instead of the literal tenant when a sandbox host is configured and no tenant is supplied. Tests: tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py (negative tests were red on unfixed code and a mutation restoring the default lab fails them). Not independently checked: the text of this row (five sites unchanged) is stale. Reported, not fixed (see row R-REG5-MCP-DEFAULT-TENANTS, a technical reading by the producer): the same literal in legal_application/mcp/server.py:35 (legal), research_application/mcp/server.py (research) and the shared 'mcp' defaults in intergrax/contracts/mcp_server_definition.py and intergrax/applications/_shared/mcp_*.py; the lab factory does not pass a tenant to wire_lab_tools, so a lab host with a sandbox_host integration refuses.",
+      "note": "Producer's reading and test runs only; not an independent verification.",
+      "owner": "A reader who is not the author of the delivering change (the independent check is a later item)",
       "refs": [],
-      "revision": "0878776defd7ff8bb9ac7a89efa03333b1e66db9",
+      "revision": "dde28e714841049822971dc53705985791576556",
       "severity": "UNRATED",
       "source": {
         "line": 20,
@@ -4963,7 +5161,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "Five sites use tenant_id 'lab' (listed in the COR table).",
-      "unblock": "The Operator decides per site; a defect gets a delivered fix with a negative test, an accepted limitation a D-2 record."
+      "unblock": "The independent check of merge 7a44d20ad (PR 2029) and the test file is recorded. EC then re-labels this row DISPOSITIONED (delivered_fix) citing that record; until then nothing here says the fix is verified."
     },
     {
       "decision": [],
@@ -5380,10 +5578,16 @@
       "decision": [],
       "group": "campaign_b",
       "id": "B:EQOA-A4-034",
-      "missing": "One owner sentence on the retry-budget owner (PROD-Q), a reserved design decision.",
-      "owner": "HARNESS-W4 owner (one sentence); Operator (reserved design decision, PROD-Q)",
-      "refs": [],
-      "revision": "dda5f69752ca5635196ef65af27f6ad9818473b9",
+      "missing": "Operator decision OPD-04 names ARCH-FREEZE as owner and requires a closing criterion. Open until the FRZ-REL-02 evidence (ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md, FRZ-REL-02 is OPEN) names the inline retry budget (_InlineRetryBudgetLogicalCall / _open_retry_budget in intergrax/llm_adapters/_shared/resilience.py) at an exact SHA; the dormant LocalProviderRetryBudget and StepRetryBudget are covered by row R-REG5-RETRY-BUDGET-MODULES.",
+      "owner": "ARCH-FREEZE (OPD-04)",
+      "refs": [
+        {
+          "line": 27,
+          "path": "OPERATOR_DECISIONS_2026-12-14.md",
+          "quote": "| OPD-04 |"
+        }
+      ],
+      "revision": "dde28e714841049822971dc53705985791576556",
       "severity": "UNRATED",
       "source": {
         "line": 42,
@@ -5392,7 +5596,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "No owner sentence for the retry budget (reserved design decision).",
-      "unblock": "The HARNESS-W4 owner states the sentence; the Operator decides the reserved design question; an independent check binds it."
+      "unblock": "ARCH-FREEZE records the FRZ-REL-02 evidence naming the inline retry budget at an exact SHA; an independent check binds it."
     },
     {
       "decision": [],
@@ -5481,9 +5685,14 @@
           "line": 95,
           "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        },
+        {
+          "line": 26,
+          "path": "OPERATOR_DECISIONS_2026-12-14.md",
+          "quote": "| OPD-03 |"
         }
       ],
-      "settle": "Parts b and d: the Operator (originals with digests or a D-2 limitation; the heavy ebh_7 run). Part c: ECS-S5-30 (done) classified ROADMAP-REPLAY-X FULL_REQUAL_REQUIRED and ECS-S5-31 (done) bound it to an owner task without a run, so the targeted replay run with an exit code is not delivered. Live targets: ECS-S2-01-RP6 (merged, PR 1924) and the closing re-pin ECS-S2-01-RP7, then ECS-S6-01 and the AFS-W6-04 owner.",
+      "settle": "Parts b and d: Operator decision OPD-03 covers them but requires a named owner and a reopening condition, and no record read by REG5 names them (ECS-S3-09/W4_ACCOUNTING.jsonl has no row for EQOA-A2-030); so the Operator names the owner and the condition, or supplies the originals with digests, or a D-2 limitation; the heavy ebh_7 run is also the Operator's.  Part c: ECS-S5-30 (done) classified ROADMAP-REPLAY-X FULL_REQUAL_REQUIRED and ECS-S5-31 (done) bound it to an owner task without a run, so the targeted replay run with an exit code is not delivered. Live targets: ECS-S2-01-RP6 (merged, PR 1924) and the closing re-pin ECS-S2-01-RP7, then ECS-S6-01 and the AFS-W6-04 owner.",
       "severity": "UNRATED",
       "source": {
         "line": 47,
@@ -5539,10 +5748,17 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A1-012",
-      "missing": "A D-2 decision accepting the limitation, or a fix.",
-      "owner": "Operator",
-      "refs": [],
-      "revision": "ce8b857c1bcb4c6f4ed43af91a2ef53eb8cfd97d",
+      "missing": "Operator decision OPD-03 covers this limitation and requires a named owner and a reopening condition. The S3-09 ledger (ECS-S3-09/W4_ACCOUNTING.jsonl) has no row for EQOA-A1-012, and no record read by REG5 names the owner or the reopening condition. Missing input: the owner and the reopening condition for the limitation (D-2), or a fix.",
+      "note": "OPD-03 is an acceptance in principle; REG5 does not record the limitation as accepted because the owner and condition it requires are not written anywhere.",
+      "owner": "Operator (names the owner and the reopening condition, OPD-03)",
+      "refs": [
+        {
+          "line": 26,
+          "path": "OPERATOR_DECISIONS_2026-12-14.md",
+          "quote": "| OPD-03 |"
+        }
+      ],
+      "revision": "dde28e714841049822971dc53705985791576556",
       "severity": "UNRATED",
       "source": {
         "line": 50,
@@ -5551,7 +5767,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "The COR label ACCEPTED_SCOPED_LIMITATION has no recorded Operator D-2 decision, so by rule the row is an exact blocker owned by the Operator.",
-      "unblock": "Operator records decision D-2."
+      "unblock": "The owner and the reopening condition are recorded; then the row is dispositioned as owner_decision citing OPD-03 and that record."
     },
     {
       "decision": [],
@@ -5931,7 +6147,8 @@
       "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
       "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
       "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
-      "ECS-X-PRODV/corrections_r5/RECORD.md"
+      "ECS-X-PRODV/corrections_r5/RECORD.md",
+      "OPERATOR_DECISIONS_2026-12-14.md"
     ],
     "directories": [
       "ECS-S5-27",
@@ -6394,7 +6611,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "19 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "20 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -6407,13 +6624,13 @@
       "LOW": 51,
       "MEDIUM": 22,
       "MEDIUM-LOW": 1,
-      "UNRATED": 203
+      "UNRATED": 214
     },
     "by_status": {
-      "DISPOSITIONED": 93,
-      "EXACT_BLOCKED": 105,
+      "DISPOSITIONED": 101,
+      "EXACT_BLOCKED": 107,
       "FIXED": 87,
-      "OPEN_EC": 19
+      "OPEN_EC": 20
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [],
@@ -6434,7 +6651,8 @@
       "CUR-B3",
       "CUR-B5",
       "R-J-REUSE-STALE",
-      "R-LKW-ATTEMPT-LIFECYCLE-RED",
+      "R-REG5-DG001-INMEMORY-VECTOR",
+      "R-REG5-HYBRID-PROOF-RESIDUALS",
       "S2-F3-RP7",
       "TLXV3-NV-7"
     ],
@@ -6446,7 +6664,7 @@
         "LOW": 11,
         "MEDIUM": 7,
         "MEDIUM-LOW": 1,
-        "UNRATED": 63
+        "UNRATED": 71
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -6454,7 +6672,7 @@
         "INFO": 5,
         "LOW": 10,
         "MEDIUM": 3,
-        "UNRATED": 83
+        "UNRATED": 85
       },
       "FIXED": {
         "INFO": 6,
@@ -6465,10 +6683,10 @@
       "OPEN_EC": {
         "HIGH": 1,
         "MEDIUM": 3,
-        "UNRATED": 15
+        "UNRATED": 16
       }
     },
-    "total": 304
+    "total": 315
   },
   "version": 1
 }

@@ -67,6 +67,14 @@ def _violations(repo: Path, base: str, *rows: ProdDeltaDisposition) -> tuple[str
     return fresh.row_head_freshness_violations(repo, rows, latest)
 
 
+def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str]) -> tuple[ProdDeltaDisposition, ...]:
+    """Drop the AFS-W3-22-P27 rows that re-pin a path of the batch under test (a later row would cover it again)."""
+    from tests.qualification.roadmap_replay_x._afs_w3_22_p27_prod_delta import AFS_W3_22_P27_PROD_DELTA_ROWS
+
+    p27_keys = {(head, path) for head, path, _, _ in AFS_W3_22_P27_PROD_DELTA_ROWS if path in paths}
+    return tuple(r for r in rows if (r.qualification_head_sha, r.path) not in p27_keys)
+
+
 def test_row_at_the_latest_commit_is_green(repo: Path) -> None:
     base = _commit(repo, "README.md", "x\n", "base")
     _commit(repo, _PATH, "a = 1\n", "add")
@@ -172,6 +180,7 @@ def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> No
         if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
         and not (r.qualification_head_sha == ECS_S2_01_RP6_QUALIFICATION_HEAD and r.path in rp5_paths)
     )
+    rows = _without_p27_rows_for(rows, rp5_paths)
     latest = fresh.latest_change_commits(repo_root)
     # An RP5 path may be pending again (changed after the RP5 head); the seeded negative still counts it as RP5's.
     pending_stale = {v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS} - rp5_paths
@@ -217,6 +226,7 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
         if r.qualification_head_sha not in {ECS_S2_01_RP6_QUALIFICATION_HEAD, ECS_S2_01_RP7_QUALIFICATION_HEAD}
         and (r.qualification_head_sha, r.path) not in p53_keys
     )
+    rows = _without_p27_rows_for(rows, rp6_paths | p53_paths | rp7_paths)
     latest = fresh.latest_change_commits(repo_root)
     stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
@@ -266,6 +276,7 @@ def test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths() -> No
     rows = tuple(
         r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP7_QUALIFICATION_HEAD
     )
+    rows = _without_p27_rows_for(rows, rp7_paths)
     latest = fresh.latest_change_commits(repo_root)
     stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))

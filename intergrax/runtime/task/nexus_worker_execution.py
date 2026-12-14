@@ -255,9 +255,6 @@ class NexusWorkerRuntime:
                 )
             )
             result_payload = task_result_to_payload(result)
-            if self._lifecycle is not None:
-                self._lifecycle.mark_completed(str(resolved_run_id), result_payload=result_payload)
-            return result_payload
         except Exception as exc:
             if self._lifecycle is not None:
                 self._lifecycle.mark_failed(
@@ -266,6 +263,10 @@ class NexusWorkerRuntime:
                     error_message=str(exc),
                 )
             raise
+        # Outside the try: a lifecycle store failure here must not mark a successful run FAILED.
+        if self._lifecycle is not None:
+            self._lifecycle.mark_completed(str(resolved_run_id), result_payload=result_payload)
+        return result_payload
 
 
 def make_nexus_task_worker_handler(

@@ -19,6 +19,11 @@ from intergrax.runtime.governance.active_execution_authority import (
     bind_active_execution_authority,
     reset_active_execution_authority,
 )
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
 from intergrax.runtime.long_running.checkpoint_builder import (
     apply_runtime_checkpoint_to_task,
     build_runtime_checkpoint,
@@ -54,7 +59,14 @@ def _bind_nexus_upstream_context(
         execution_id=execution_id,
         ledger=create_execution_budget_ledger(None),
     )
-    return identity_token, authority_token, budget_token
+    governance_token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(
+            tenant_id="t1",
+            workspace_id="ws-graph-recovery",
+            principal_id="u1",
+        ),
+    )
+    return identity_token, authority_token, budget_token, governance_token
 
 
 def _reset_nexus_upstream_context(
@@ -62,7 +74,9 @@ def _reset_nexus_upstream_context(
     identity_token,
     authority_token,
     budget_token,
+    governance_token,
 ) -> None:
+    reset_active_execution_governance_identity(governance_token)
     reset_active_execution_budget(budget_token)
     reset_active_execution_authority(authority_token)
     reset_active_execution_identity(identity_token)
@@ -191,7 +205,10 @@ async def test_graph_executor_skips_completed_nodes_on_resume():
         run_id=run_id,
         attempt_id=attempt_id,
     )
-    assert len(executions) == 1
+    # A failed node's execution is retained (cac81e4db), so the failing agent_b result is last.
+    assert len(executions) == 2
+    assert executions[0].agent_id == "agent_a"
+    assert executions[-1].agent_id == "agent_b"
     assert graph.node_by_id("n1").status == ExecutionNodeStatus.COMPLETED
     assert graph.node_by_id("n2").status == ExecutionNodeStatus.FAILED
     assert UaepPipelineStubAgent.run_count == 2
@@ -234,7 +251,7 @@ async def test_graph_executor_skips_completed_nodes_on_resume():
 @pytest.mark.asyncio
 @pytest.mark.integration
 @pytest.mark.gate
-async def test_nexus_loop_graph_failure_resume(tmp_path):
+async def test_nexus_loop_graph_failure_is_terminal_and_not_resumable(tmp_path):
     UaepPipelineStubAgent.run_count = 0
     registry = AgentRegistry()
     registry.register(UaepPipelineStubAgent(agent_id="agent_a", capability="graph.recovery", prefix="A"))
@@ -253,7 +270,7 @@ async def test_nexus_loop_graph_failure_resume(tmp_path):
     run_id = mint_run_id()
     attempt_id = mint_attempt_id()
     execution_id = mint_execution_id()
-    identity_token, authority_token, budget_token = _bind_nexus_upstream_context(
+    identity_token, authority_token, budget_token, governance_token = _bind_nexus_upstream_context(
         run_id=run_id,
         attempt_id=attempt_id,
         execution_id=execution_id,
@@ -277,41 +294,14 @@ async def test_nexus_loop_graph_failure_resume(tmp_path):
             identity_token=identity_token,
             authority_token=authority_token,
             budget_token=budget_token,
+            governance_token=governance_token,
         )
+    # FAILED is terminal (NPSC_5E_RECOVERY_CHECKPOINT_RETRY_ARCHITECTURE): the node failure is
+    # returned as the primary result, no resumable checkpoint or resume token is minted, and the
+    # failure is not masked by CheckpointNotResumableError.
     assert failed.state == TaskState.FAILED
-    token = failed.summary.resume_token
-    assert token
-    assert checkpoint_store.get_latest(failed.task_id, "t1") is not None
-
-    identity_token, authority_token, budget_token = _bind_nexus_upstream_context(
-        run_id=run_id,
-        attempt_id=attempt_id,
-        execution_id=mint_execution_id(),
-    )
-    try:
-        completed = await loop.handle_task(
-            Task(
-                tenant_id="t1",
-                user_id="u1",
-                message="multi-step recovery",
-                context=TaskContext(capability="graph.recovery"),
-                task_id=failed.task_id,
-                options=TaskExecutionOptions(
-                    long_running=TaskLongRunningOptions(
-                        enabled=True,
-                        resume_token=token,
-                    ),
-                ),
-            ),
-            run_id=run_id,
-            attempt_id=attempt_id,
-        )
-    finally:
-        _reset_nexus_upstream_context(
-            identity_token=identity_token,
-            authority_token=authority_token,
-            budget_token=budget_token,
-        )
-
-    assert completed.state == TaskState.COMPLETED
-    assert UaepPipelineStubAgent.run_count == 3
+    assert failed.summary.validation.valid is False
+    assert "simulated node failure" in failed.summary.validation.errors
+    assert failed.summary.resume_token is None
+    assert checkpoint_store.get_latest(failed.task_id, "t1") is None
+    assert UaepPipelineStubAgent.run_count == 2

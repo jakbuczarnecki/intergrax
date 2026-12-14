@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 import traceback
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
@@ -197,6 +198,8 @@ class _FakeCollection:
             return False
         if "data" in query and query["data"] != doc.get("data"):
             return False
+        if "expires_at" in query and query["expires_at"] != doc.get("expires_at"):
+            return False
         return True
 
     def _matches_find_query(self, query: dict[str, Any], doc: dict[str, Any]) -> bool:
@@ -206,7 +209,7 @@ class _FakeCollection:
         row_key = str(doc.get("row_key", ""))
         if isinstance(row_key_filter, dict):
             prefix = row_key_filter.get("$regex")
-            if isinstance(prefix, str) and not row_key.startswith(prefix.removeprefix("^")):
+            if isinstance(prefix, str) and re.search(prefix, row_key) is None:
                 return False
             upper = row_key_filter.get("$lte")
             if upper is not None and row_key > str(upper):
@@ -461,7 +464,7 @@ def test_query_with_row_key_prefix() -> None:
     assert result.total == 2
     assert all(doc.row_key.startswith("2026-05") for doc in result.documents)
     find_ops = [op for op in collection.operations if op[0] == "find"]
-    assert find_ops[-1][1]["row_key"] == {"$regex": "^2026-05"}
+    assert find_ops[-1][1]["row_key"] == {"$regex": "^" + re.escape("2026-05")}
 
 
 def test_put_with_ttl_sets_expires_at() -> None:
@@ -960,3 +963,84 @@ def test_query_with_data_equalities_and_sort_cursor() -> None:
     )
     assert [doc.data["run_id"] for doc in second_page.documents] == ["run-b"]
     assert second_page.next_cursor is None
+
+
+def test_query_row_key_prefix_is_literal_not_a_regex() -> None:
+    factory, collection = _collection_factory()
+    _seed_partition_rows(collection, "p1", 1, prefix="a.b-")
+    _seed_partition_rows(collection, "p1", 1, prefix="aXb-")
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
+
+    page = store.query("p1", row_key_prefix="a.b", limit=10)
+
+    assert [doc.row_key for doc in page.documents] == ["a.b-00000"]
+
+
+def _seed_expired_then_live(collection: _FakeCollection, *, expired: int, live: int) -> list[str]:
+    past = datetime.now(tz=UTC) - timedelta(seconds=60)
+    live_keys: list[str] = []
+    for index in range(expired + live):
+        row_key = f"row-{index:05d}"
+        is_expired = index < expired
+        collection.storage[("p1", row_key)] = {
+            "partition_key": "p1",
+            "row_key": row_key,
+            "data": {},
+            "expires_at": past if is_expired else None,
+        }
+        if not is_expired:
+            live_keys.append(row_key)
+    return live_keys
+
+
+def test_query_pages_through_expired_rows_without_losing_live_rows() -> None:
+    factory, collection = _collection_factory()
+    live_keys = _seed_expired_then_live(collection, expired=4, live=3)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
+
+    first = store.query("p1", limit=2)
+    assert [doc.row_key for doc in first.documents] == live_keys[:2]
+    assert first.next_cursor is not None
+
+    second = store.query("p1", limit=2, cursor=first.next_cursor)
+    assert [doc.row_key for doc in second.documents] == live_keys[2:]
+    assert second.next_cursor is None
+    assert all(("p1", f"row-{i:05d}") not in collection.storage for i in range(4))
+
+
+def test_query_sorted_pages_through_expired_rows() -> None:
+    factory, collection = _collection_factory()
+    live_keys = _seed_expired_then_live(collection, expired=4, live=3)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    sort = (DocumentDataSort(path="$row_key", direction="asc"),)
+
+    first = store.query("p1", limit=2, sort=sort)
+    assert [doc.row_key for doc in first.documents] == live_keys[:2]
+    assert first.next_cursor is not None
+    second = store.query("p1", limit=2, sort=sort, cursor=first.next_cursor)
+    assert [doc.row_key for doc in second.documents] == live_keys[2:]
+    assert second.next_cursor is None
+
+
+def test_expired_delete_is_conditional_on_the_expiry_that_was_read() -> None:
+    factory, collection = _collection_factory()
+    _seed_expired_then_live(collection, expired=1, live=0)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    fresh = {
+        "partition_key": "p1",
+        "row_key": "row-00000",
+        "data": {"fresh": True},
+        "expires_at": datetime.now(tz=UTC) + timedelta(hours=1),
+    }
+    original_find = collection.find
+
+    def _find_then_rewrite(query: dict[str, Any]) -> _FakeCursor:
+        cursor = original_find(query)
+        collection.storage[("p1", "row-00000")] = dict(fresh)  # a writer refreshes the row after the read
+        return cursor
+
+    collection.find = _find_then_rewrite  # type: ignore[method-assign]
+
+    store.query("p1", limit=5)
+
+    assert collection.storage[("p1", "row-00000")] == fresh

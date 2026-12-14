@@ -55,6 +55,7 @@ from intergrax.runtime.nexus.uaep import uaep_executor as uaep_executor_module
 from intergrax.runtime.policy.pre_model_principal import principal_id_from_request_identity
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task_memory.store import TaskMemoryPersistenceNotConfiguredError
 from testing_support.builder import (
     FakeLLMAdapter,
     build_runtime_request_for_tests,
@@ -70,7 +71,7 @@ OBSERVED_KERNEL_SESSION_PRODUCTION_MODE = True  # rows 16, 19: propagated by ECS
 OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE = True  # rows 37, 38 (classifier): propagated by ECS-S5-27-N2
 OBSERVED_PLANNER_RETRY_QUERY_POSTURE = True  # rows 33, 34, 41, 42: propagated by ECS-X-POSTURE
 OBSERVED_LLM_PLAN_BUILDER_POSTURE = False  # rows 24, 25
-OBSERVED_STRICT_PROFILE_TASK_MEMORY_READS_AMBIENT_ENV = True  # row 46
+OBSERVED_STRICT_PROFILE_TASK_MEMORY_READS_AMBIENT_ENV = False  # row 46: refused by ECS-S5-42-A4B (option B)
 OBSERVED_DEFAULT_CALL_SHAPE_READS_AMBIENT_RUNTIME_EVENTS_ENV = True  # row 8
 
 
@@ -263,10 +264,13 @@ def test_strict_profile_task_memory_wiring_reads_the_ambient_environment(
     strict = ApplicationEnvironmentProfile.lab_defaults(profile_id="dw1.strict").model_copy(
         update={"execution_mode": ExecutionMode.STRICT},
     )
-    wiring = wire_task_memory_from_profile(strict)
-    assert (
-        wiring.store is not None and wiring.db_path == ambient
-    ) is OBSERVED_STRICT_PROFILE_TASK_MEMORY_READS_AMBIENT_ENV  # noqa: E501
+    reads_ambient = True
+    try:
+        wiring = wire_task_memory_from_profile(strict)
+        reads_ambient = wiring.store is not None and wiring.db_path == ambient
+    except TaskMemoryPersistenceNotConfiguredError:
+        reads_ambient = False
+    assert reads_ambient is OBSERVED_STRICT_PROFILE_TASK_MEMORY_READS_AMBIENT_ENV
 
 
 def test_default_call_shape_of_runtime_event_wiring_reads_the_ambient_environment(

@@ -82,6 +82,9 @@ _RUNNING_INDEX_PARTITION = f"{_PARTITION_PREFIX}:__running_index__"
 _DELAYED_INDEX_PARTITION = f"{_PARTITION_PREFIX}:__delayed_index__"
 _IDEMPOTENCY_PREFIX = "idempotency:"
 _CAS_ATTEMPTS = 8
+# An index row whose task row is missing is dropped only after this age: the enqueuing process writes
+# the index row first and the task row right after, and may be paused between the two writes.
+_ORPHAN_INDEX_GRACE_SECONDS = 300.0
 _PENDING_SCAN_PAGES = 32  # upper bound of one claim call: pages x max(4 * limit, 32) index rows
 
 logger = logging.getLogger(__name__)
@@ -533,6 +536,9 @@ class DocumentStoreTaskQueue(TaskQueue):
             if request.idempotency_key:
                 existing_id = self._reserve_idempotency(request, task_id)
                 if existing_id is not None:
+                    # A crash between the row and its index row (enqueue before this order) left a
+                    # PENDING row nobody polls: the repeated enqueue repairs the index.
+                    self._reindex_pending(request.tenant_id, existing_id)
                     return TaskHandle(
                         task_id=existing_id,
                         provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
@@ -557,18 +563,14 @@ class DocumentStoreTaskQueue(TaskQueue):
                 "identity": (request.identity.to_dict() if request.identity is not None else None),
                 "dead_letter": None,
             }
+            # Index first: a crash after it leaves an index row without a task row, which the claim
+            # drops; the reverse order would leave a PENDING row that is never polled.
+            self._put_index(_PENDING_INDEX_PARTITION, request.tenant_id, task_id)
             self._store.put(
                 DocumentRecord(
                     partition_key=_partition(request.tenant_id),
                     row_key=task_id,
                     data=payload,
-                )
-            )
-            self._store.put(
-                DocumentRecord(
-                    partition_key=_PENDING_INDEX_PARTITION,
-                    row_key=_index_row(request.tenant_id, task_id),
-                    data={"tenant_id": request.tenant_id, "task_id": task_id},
                 )
             )
             if request.idempotency_key and self._conditional is None:
@@ -584,6 +586,77 @@ class DocumentStoreTaskQueue(TaskQueue):
                 provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
                 tenant_id=request.tenant_id,
             )
+
+    def _put_index(self, partition: str, tenant_id: str, task_id: str) -> None:
+        """Write an index row stamped with its write time and a unique token.
+
+        The stamp lets a reader tell an enqueue in flight from an orphan; the token changes on every
+        write, so a conditional delete of a row read earlier never removes a row written since.
+        """
+        self._store.put(
+            DocumentRecord(
+                partition_key=partition,
+                row_key=_index_row(tenant_id, task_id),
+                data={
+                    "tenant_id": tenant_id,
+                    "task_id": task_id,
+                    "indexed_at_epoch": time.time(),
+                    "index_token": uuid.uuid4().hex,
+                },
+            )
+        )
+
+    def _delete_index_row_read(self, doc: DocumentRecord) -> None:
+        """Delete an index row only if it still equals the row that was read (plain store: unconditional)."""
+        conditional = self._conditional
+        if conditional is None:
+            self._store.delete(doc.partition_key, doc.row_key)
+        else:
+            conditional.delete_if_match(expected=doc)
+
+    def _drop_orphan_index(self, doc: DocumentRecord) -> None:
+        """Handle a pending-index row whose task row does not load.
+
+        A fresh row belongs to an enqueue that has not written its task row yet and is kept. An old
+        row is dropped. A row without a stamp (written before stamping) is stamped now and judged on
+        a later scan, never dropped on first sight.
+        """
+        indexed_at = _float_field(dict(doc.data), "indexed_at_epoch")
+        now = time.time()
+        if indexed_at <= 0.0:
+            self._store.put(
+                DocumentRecord(
+                    partition_key=doc.partition_key,
+                    row_key=doc.row_key,
+                    data={**doc.data, "indexed_at_epoch": now, "index_token": uuid.uuid4().hex},
+                )
+            )
+            return
+        if now - indexed_at >= _ORPHAN_INDEX_GRACE_SECONDS:
+            self._delete_index_row_read(doc)
+
+    def _drop_stale_pending_index(self, doc: DocumentRecord, tenant_id: str, task_id: str) -> None:
+        """Drop a pending-index row read next to a row that was not PENDING, without losing a re-queue.
+
+        The row may have been settled back to PENDING (which re-writes the index row) after it was
+        read: the conditional delete then does not match; on a plain store the row is re-checked and
+        the index row re-created.
+        """
+        self._delete_index_row_read(doc)
+        self._reindex_pending(tenant_id, task_id)
+
+    def _drop_running_index(self, tenant_id: str, task_id: str) -> None:
+        """Drop the running-index row of a settled row unless a claim took the row again meanwhile."""
+        self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+        row = self._load(TaskHandle(task_id=task_id, provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER, tenant_id=tenant_id))
+        if row is not None and TaskStatus(str(row["status"])) is TaskStatus.RUNNING:
+            self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
+
+    def _reindex_pending(self, tenant_id: str, task_id: str) -> None:
+        """Re-create the pending index row of a PENDING task row (idempotent; claim stays a compare-and-set)."""
+        row = self._load(TaskHandle(task_id=task_id, provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER, tenant_id=tenant_id))
+        if row is not None and TaskStatus(str(row["status"])) is TaskStatus.PENDING:
+            self._put_index(_PENDING_INDEX_PARTITION, tenant_id, task_id)
 
     def _reserve_idempotency(self, request: TaskRequest, task_id: str) -> str | None:
         """Return the task id that already owns the key, or None when ``task_id`` now owns it.
@@ -726,8 +799,11 @@ class DocumentStoreTaskQueue(TaskQueue):
                     row = self._load(
                         TaskHandle(task_id=task_id, provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER, tenant_id=tid)
                     )
-                    if row is None or TaskStatus(str(row["status"])) is not TaskStatus.PENDING:
-                        self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tid, task_id))
+                    if row is None:
+                        self._drop_orphan_index(doc)
+                        continue
+                    if TaskStatus(str(row["status"])) is not TaskStatus.PENDING:
+                        self._drop_stale_pending_index(doc, tid, task_id)
                         continue
                     available_at = _float_field(row, "available_at_epoch")
                     if available_at > time.time():
@@ -777,6 +853,8 @@ class DocumentStoreTaskQueue(TaskQueue):
                             write_claim_to_row(updated, claim=claim_to_write, ledger_key=ledger_key)
                         return updated
 
+                    # Running index first: a crash after the status change must stay recoverable.
+                    self._put_index(_RUNNING_INDEX_PARTITION, tid, task_id)
                     result = self._cas_update(tid, task_id, _claim)
                     if result.kind != "applied" or result.updated is None:
                         if ledger_claim is not None and self._idempotency_store is not None:
@@ -796,14 +874,11 @@ class DocumentStoreTaskQueue(TaskQueue):
                             except StaleClaimError:
                                 pass
                         continue  # another instance won the compare-and-set
-                    self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tid, task_id))
-                    self._store.put(
-                        DocumentRecord(
-                            partition_key=_RUNNING_INDEX_PARTITION,
-                            row_key=_index_row(tid, task_id),
-                            data={"tenant_id": tid, "task_id": task_id},
-                        )
-                    )
+                    # Re-assert the running index (a settle of a previous attempt may have dropped it).
+                    self._put_index(_RUNNING_INDEX_PARTITION, tid, task_id)
+                    # A claimer paused past its lease must not delete the pending index row that a
+                    # recovery wrote meanwhile: conditional delete of the row read, then a re-check.
+                    self._drop_stale_pending_index(doc, tid, task_id)
                     handle = TaskHandle(
                         task_id=task_id,
                         provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
@@ -817,6 +892,46 @@ class DocumentStoreTaskQueue(TaskQueue):
                 if not cursor:
                     break
             return claimed
+
+    def pending_wake_candidates(
+        self,
+        *,
+        min_age_seconds: float = 0.0,
+        limit: int = 100,
+    ) -> list[tuple[TaskHandle, TaskRequest]]:
+        """PENDING rows that are due and untouched for ``min_age_seconds``; nothing is claimed.
+
+        Used to republish the wake of a row whose broker publish failed or whose enqueuing process
+        died before publishing. A republished wake is harmless for a row another delivery already
+        claimed: the claim stays a compare-and-set.
+        """
+        with self._lock:
+            found: list[tuple[TaskHandle, TaskRequest]] = []
+            self._promote_due_delayed(limit)
+            now = time.time()
+            cursor: str | None = None
+            for _ in range(_PENDING_SCAN_PAGES):
+                page = self._store.query(_PENDING_INDEX_PARTITION, limit=max(limit * 4, 32), cursor=cursor)
+                for doc in page.documents:
+                    tid = str(doc.data.get("tenant_id") or "").strip()
+                    task_id = str(doc.data.get("task_id") or "").strip()
+                    if not tid or not task_id:
+                        continue
+                    handle = TaskHandle(task_id=task_id, provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER, tenant_id=tid)
+                    row = self._load(handle)
+                    if row is None or TaskStatus(str(row["status"])) is not TaskStatus.PENDING:
+                        continue
+                    if _float_field(row, "available_at_epoch") > now:
+                        continue
+                    if now - _float_field(row, "updated_at_epoch") < min_age_seconds:
+                        continue
+                    found.append((handle, self._request_from_row(tid, row)))
+                    if len(found) >= limit:
+                        return found
+                cursor = page.next_cursor
+                if not cursor:
+                    break
+            return found
 
     def claim_task_for_wake(
         self,
@@ -878,6 +993,8 @@ class DocumentStoreTaskQueue(TaskQueue):
                 write_claim_to_row(updated, claim=claim_to_write, ledger_key=ledger_key)
                 return updated
 
+            # Running index first: a crash after the status change must stay recoverable.
+            self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
             result = self._cas_update(tenant_id, task_id, _claim)
             if result.kind != "applied" or result.updated is None:
                 if ledger_claim is not None and self._idempotency_store is not None:
@@ -895,14 +1012,9 @@ class DocumentStoreTaskQueue(TaskQueue):
                     except StaleClaimError:
                         pass
                 return None
+            self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
             self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
-            self._store.put(
-                DocumentRecord(
-                    partition_key=_RUNNING_INDEX_PARTITION,
-                    row_key=_index_row(tenant_id, task_id),
-                    data={"tenant_id": tenant_id, "task_id": task_id},
-                )
-            )
+            self._reindex_pending(tenant_id, task_id)
             request = self._request_from_row(tenant_id, result.updated)
             self._emit_queue_lifecycle_event(result.updated, event_type=RuntimeEventType.TASK_PROGRESS)
             row_claim = invocation_claim_from_row(result.updated, tenant_id=tenant_id)
@@ -1172,18 +1284,14 @@ class DocumentStoreTaskQueue(TaskQueue):
         if status is TaskStatus.DEAD_LETTERED:
             self._drop_indexes(tenant_id, task_id)
             return status
-        self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+        # Destination index first, then drop the running index: a crash in between leaves both, and a
+        # crash before leaves the running index, from which recovery rebuilds the pending index.
         available_at = _float_field(record, "available_at_epoch")
         if available_at > time.time():
             self._put_delayed(tenant_id, task_id, available_at)
         else:
-            self._store.put(
-                DocumentRecord(
-                    partition_key=_PENDING_INDEX_PARTITION,
-                    row_key=_index_row(tenant_id, task_id),
-                    data={"tenant_id": tenant_id, "task_id": task_id},
-                )
-            )
+            self._put_index(_PENDING_INDEX_PARTITION, tenant_id, task_id)
+        self._drop_running_index(tenant_id, task_id)
         return TaskStatus.PENDING
 
     @staticmethod
@@ -1280,9 +1388,27 @@ class DocumentStoreTaskQueue(TaskQueue):
                 )
                 if previous is not None:
                     interrupted.append((handle, self._request_from_row(tid, previous)))
-                # Applied, missing, or observed in a non-RUNNING state: the index row is stale either way.
+                if previous is None and not self._running_index_is_stale(tid, task_id):
+                    continue
                 self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tid, task_id))
             return interrupted
+
+    def _running_index_is_stale(self, tenant_id: str, task_id: str) -> bool:
+        """Decide a running-index row whose row recovery did not settle.
+
+        A RUNNING row with a live lease keeps its index row, so a later recovery still finds it.
+        A PENDING row is mid-claim or was settled for retry by a crashed writer: its pending index
+        row is rebuilt and the running index row stays (dropped by the next claim and settle).
+        A missing or terminal row leaves nothing to recover.
+        """
+        row = self._load(TaskHandle(task_id=task_id, provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER, tenant_id=tenant_id))
+        if row is None:
+            return True
+        status = TaskStatus(str(row["status"]))
+        if status is TaskStatus.PENDING:
+            self._put_index(_PENDING_INDEX_PARTITION, tenant_id, task_id)
+            return False
+        return status is not TaskStatus.RUNNING
 
     def recover_interrupted_wake(
         self,

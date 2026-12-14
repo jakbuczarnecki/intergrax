@@ -378,6 +378,7 @@ def create_governed_contractor_backend_app(
         env,
         integration_profile=env.integration_profile,
     )
+    checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     runtime = build_harness_host_runtime(
         manifest_for_runtime,
         env,
@@ -385,7 +386,8 @@ def create_governed_contractor_backend_app(
         tenant_id=resolved_tenant_id,
         trace_db_path=trace_db_path,
         trace_store=post_run_trace_store,
-        runtime_events_db_path=runtime_events_db_path,
+        runtime_events_db_path=runtime_events_db_path or settings.runtime_events_db_path,
+        task_memory_db_path=settings.task_memory_db_path,
         checkpoints_db_path=checkpoints_db_path,
         registry_projection=registry_projection,
         collaborative_work_repositories=resolved_host_runtime.collaborative_work_repositories,
@@ -415,6 +417,7 @@ def create_governed_contractor_backend_app(
         disable_human_decision_persistence=True,
         post_run_governance=post_run_governance,
         runtime_policy_bundle=settings.runtime_policy_bundle,
+        checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution
     if process_composition is not None and process_composition.serving_runtime_handoff is not None:
@@ -444,7 +447,6 @@ def create_governed_contractor_backend_app(
                 [export_plugin],
             )
             platform.shutdown_callbacks.extend(export_bootstrap.shutdown_callbacks)
-    checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     task_enricher = build_reliability_task_enricher(env)
     scheduler_wiring = wire_harness_host_long_running_scheduler(
         runtime,

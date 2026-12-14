@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -134,6 +135,8 @@ def _platform_persistence_kwargs() -> dict[str, object]:
         "disable_human_decision_persistence": True,
         "execution_continuation_state_store": durable_execution_continuation_state_store_for_tests(),
         "key_value_cache": platform.kv_store,
+        # STRICT requires explicit persistence paths; the scratch directory stays outside the repository.
+        "runtime_events_db_path": Path(tempfile.mkdtemp(prefix="npsc1-")) / "events.db",
         "document_store": platform.document_store,
     }
 

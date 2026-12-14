@@ -29,11 +29,13 @@ QUALIFIED_STRICT_EXTERNAL_WORK_PROVIDER_DESCRIPTOR_DIGEST: Final = "sha256:" + (
 
 
 def strict_post_run_governance_settings_fields(root: Path) -> dict[str, object]:
-    """Explicit on-disk post-run governance inputs for a strict external-work host (no thresholds)."""
+    """Explicit on-disk post-run governance and strict persistence inputs of a strict external-work host."""
     return {
         "post_run_governance_trace_db_path": root / "post-run-trace.db",
         "post_run_governance_run_record_db_path": root / "post-run-records.db",
         "post_run_governance_metrics_db_path": root / "post-run-metrics.db",
+        "runtime_events_db_path": root / "runtime-events.db",
+        "task_memory_db_path": root / "task-memory.db",
         "post_run_replay_policy_config": ExecutionPolicyConfig(),
         "post_run_history_policy_config": HistoryPolicyConfig(),
     }

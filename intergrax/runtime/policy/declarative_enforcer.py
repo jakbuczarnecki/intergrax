@@ -75,10 +75,7 @@ def _grant_satisfies_hitl(
             return False
     if set(decision.matched_rule_ids) != set(grant.matched_rule_ids):
         return False
-    if (
-        decision.provenance_digest is not None
-        and decision.provenance_digest != grant.policy_provenance_digest
-    ):
+    if decision.provenance_digest is not None and decision.provenance_digest != grant.policy_provenance_digest:
         return False
     return True
 
@@ -89,16 +86,16 @@ class DeclarativePolicyEnforcer:
 
     runtime: DeclarativePolicyRuntime
 
+    def has_applicable_rule(self, tool_id: str) -> bool:
+        """True when at least one declared rule (exact or wildcard tool id) applies to the tool."""
+        return any(_rule_applies_to_tool(rule, tool_id) for rule in self.runtime.rules)
+
     def evaluate_tool_invocation(
         self,
         *,
         context: PolicyEvaluationContext,
     ) -> PolicyEnforcementDecision:
-        applicable_rules = tuple(
-            rule
-            for rule in self.runtime.rules
-            if _rule_applies_to_tool(rule, context.tool_id)
-        )
+        applicable_rules = tuple(rule for rule in self.runtime.rules if _rule_applies_to_tool(rule, context.tool_id))
         if not applicable_rules:
             return PolicyEnforcementDecision(
                 action=PolicyRuleAction.ALLOW,
@@ -127,9 +124,7 @@ class DeclarativePolicyEnforcer:
 
         final_action = _aggregate_action(tuple(outcomes))
         would_deny = final_action in (PolicyRuleAction.DENY, PolicyRuleAction.REQUIRE_HITL)
-        enforced = (
-            self.runtime.enforcement_mode is PolicyEnforcementMode.ENFORCE and would_deny
-        )
+        enforced = self.runtime.enforcement_mode is PolicyEnforcementMode.ENFORCE and would_deny
 
         audit_reasons = list(reasons)
         if would_deny and not enforced:
