@@ -203,6 +203,12 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "ADAS W2 LAB composite and result store - no production persistence authority",
     ),
     SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS per-run selection report store - tenant-scoped, write-once; no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/memory/stores/sqlite_trusted_experience_store.py",
         SqliteTouchpointClassification.INTERNAL,
         None,

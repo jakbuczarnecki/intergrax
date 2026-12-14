@@ -60,6 +60,9 @@ _SYNTHETIC_UNKNOWN_PATHS = (
     "intergrax/zz_unclassified/x.py",
     "agents/zz_unclassified/x.py",
     "scripts/zz_unclassified/x.py",
+    "intergrax/new_pkg/x.py",
+    "agents/new_agent/x.py",
+    "applications/new_app/host/x.py",
     "governance_zz/x.md",
 )
 

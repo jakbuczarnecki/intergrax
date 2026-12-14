@@ -25,21 +25,26 @@ reference, and no per-attachment worst case is configured.
 
 from __future__ import annotations
 
-import inspect
 import json
 import logging
 import threading
 from collections.abc import Iterable, Iterator
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field, fields, is_dataclass
-from typing import Any
+from types import GeneratorType
 
 from intergrax.contracts.run_budget import BudgetEnforcementMode, BudgetPolicy, RunBudget
 from intergrax.llm.messages import AttachmentRef
 from intergrax.runtime.execution.active_execution_budget import ActiveExecutionBudgetState, peek_active_execution_budget
+from intergrax.runtime.execution.budget.call_charge_context import (
+    activate_admission,
+    deactivate_admission,
+    note_call_charged,
+)
 from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT, ExecutionBudgetLedger
 from intergrax.runtime.execution.budget.models import BudgetUsageTotals
 from intergrax.runtime.nexus.budget.budget_enforcer import BudgetEnforcer, BudgetExceededError
+from intergrax.utils import attribute_access
 
 # Tokens added on top of the argument bytes: provider message framing, system and structured-output
 # instructions an adapter may add itself.
@@ -58,7 +63,7 @@ class NonTextInputError(ValueError):
     """The call carries a non-text part whose token cost cannot be bounded from its reference."""
 
 
-def _text_bytes(value: Any, seen: set[int], depth: int) -> int:
+def _text_bytes(value: object, seen: set[int], depth: int) -> int:
     """UTF-8 bytes of every text reachable in ``value``; ``repr`` is not used, because a type may redact it."""
     if value is None or isinstance(value, bool | int | float):
         return len(str(value).encode("utf-8")) if value is not None else 0
@@ -79,26 +84,26 @@ def _text_bytes(value: Any, seen: set[int], depth: int) -> int:
     if isinstance(value, list | tuple | set | frozenset):
         return sum(_text_bytes(item, seen, depth + 1) + _FRAMING_TOKENS_PER_MESSAGE for item in value)
     if is_dataclass(value) and not isinstance(value, type):
-        return sum(_text_bytes(getattr(value, f.name, None), seen, depth + 1) for f in fields(value))
-    schema_of = getattr(value, "model_json_schema", None)
+        return sum(_text_bytes(attribute_access.optional(value, f.name, None), seen, depth + 1) for f in fields(value))
+    schema_of = attribute_access.optional(value, "model_json_schema", None)
     if callable(schema_of) and isinstance(value, type):
         try:
             return len(json.dumps(schema_of()).encode("utf-8"))
         except Exception:
             return _UNWALKED_BYTES
-    dump = getattr(value, "model_dump", None)
+    dump = attribute_access.optional(value, "model_dump", None)
     if callable(dump):
         try:
             return _text_bytes(dump(), seen, depth + 1)
         except Exception:
             return _UNWALKED_BYTES
-    attributes = getattr(value, "__dict__", None)
+    attributes = attribute_access.optional(value, "__dict__", None)
     if isinstance(attributes, dict):
         return _text_bytes(attributes, seen, depth + 1)
     return len(repr(value).encode("utf-8")) + _FRAMING_TOKENS_PER_MESSAGE
 
 
-def estimate_input_tokens_upper_bound(args: tuple[Any, ...], kwargs: dict[str, Any]) -> int:
+def estimate_input_tokens_upper_bound(args: tuple[object, ...], kwargs: dict[str, object]) -> int:
     """Upper bound of the input tokens of one call, from its arguments alone.
 
     Estimator: one token per UTF-8 byte of all text reachable in the prompt arguments (messages with
@@ -109,7 +114,7 @@ def estimate_input_tokens_upper_bound(args: tuple[Any, ...], kwargs: dict[str, A
     content part (image, audio, file) raises ``NonTextInputError``: its tokens are not a function of its
     reference (a URI length says nothing about an image), and no per-attachment worst case exists.
     """
-    values: list[Any] = list(args)
+    values: list[object] = list(args)
     values.extend(value for name, value in kwargs.items() if name not in _NON_PROMPT_ARGUMENTS)
     return _FIXED_OVERHEAD_TOKENS + sum(_text_bytes(value, set(), 0) for value in values)
 
@@ -207,18 +212,25 @@ class GuardedStream:
     at the reserved worst case; a stream that was never started dispatched nothing and charges nothing.
     """
 
-    def __init__(self, inner: Iterable[Any], admission: CallAdmission) -> None:
+    def __init__(self, inner: Iterable[object], admission: CallAdmission) -> None:
         self._inner = inner
-        self._iterator: Iterator[Any] | None = None
+        self._iterator: Iterator[object] | None = None
         self._admission = admission
-        self._started = not (inspect.isgenerator(inner) and inspect.getgeneratorstate(inner) == inspect.GEN_CREATED)
+        # A generator that was created and not yet advanced has dispatched nothing (it has a frame and is
+        # neither running nor suspended at a yield); every other iterable counts as started.
+        self._started = not (
+            isinstance(inner, GeneratorType)
+            and inner.gi_frame is not None
+            and not inner.gi_running
+            and not inner.gi_suspended
+        )
 
     def __iter__(self) -> GuardedStream:
         return self
 
-    def __next__(self) -> Any:
+    def __next__(self) -> object:
         self._started = True
-        token = _ACTIVE_ADMISSION.set(self._admission)
+        token = activate_admission(self._admission)
         try:
             if self._iterator is None:
                 self._iterator = iter(self._inner)
@@ -230,16 +242,16 @@ class GuardedStream:
             self._admission.settle(completed=False)
             raise
         finally:
-            _ACTIVE_ADMISSION.reset(token)
+            deactivate_admission(token)
 
     def close(self) -> None:
-        token = _ACTIVE_ADMISSION.set(self._admission)
+        token = activate_admission(self._admission)
         try:
-            closer = getattr(self._inner, "close", None)
+            closer = attribute_access.optional(self._inner, "close", None)
             if callable(closer):
                 closer()
         finally:
-            _ACTIVE_ADMISSION.reset(token)
+            deactivate_admission(token)
             self._admission.settle(completed=False, dispatched=self._started)
 
     def __del__(self) -> None:
@@ -250,7 +262,6 @@ class GuardedStream:
 
 
 _ACTIVE_BOUND: ContextVar[CallTokenBound | None] = ContextVar("igx_call_token_bound", default=None)
-_ACTIVE_ADMISSION: ContextVar[CallAdmission | None] = ContextVar("igx_call_active_admission", default=None)
 _ADMITTED_ADAPTER: ContextVar[int | None] = ContextVar("igx_call_admitted_adapter", default=None)
 
 
@@ -268,21 +279,6 @@ def reset_call_token_bound(token: Token[CallTokenBound | None]) -> None:
 
 def peek_call_token_bound() -> CallTokenBound | None:
     return _ACTIVE_BOUND.get()
-
-
-def activate_admission(admission: CallAdmission) -> Token[CallAdmission | None]:
-    return _ACTIVE_ADMISSION.set(admission)
-
-
-def deactivate_admission(token: Token[CallAdmission | None]) -> None:
-    _ACTIVE_ADMISSION.reset(token)
-
-
-def note_call_charged(tokens: int) -> None:
-    """Called when provider usage is charged to the ledger: credit the call in progress, if any."""
-    admission = _ACTIVE_ADMISSION.get()
-    if admission is not None:
-        admission.note_charged(tokens)
 
 
 def mark_adapter_admitted(adapter_id: int) -> Token[int | None]:
@@ -353,8 +349,8 @@ def admit_model_call(
 def admit_call(
     max_tokens: int | None,
     *,
-    args: tuple[Any, ...],
-    kwargs: dict[str, Any],
+    args: tuple[object, ...],
+    kwargs: dict[str, object],
     route: tuple[str, str] | None,
 ) -> CallAdmission | None:
     """``admit_model_call`` for the arguments of a call: estimates the input, refuses non-text input."""
