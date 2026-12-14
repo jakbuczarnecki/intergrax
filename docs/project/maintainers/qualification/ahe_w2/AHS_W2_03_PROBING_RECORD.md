@@ -20,7 +20,8 @@ Every clause below is witnessed for each trial width in {1, 2} crossed with each
 ## Gaps closed
 
 - **Comparability binding.** `W2TrialRunner.run` validates the whole request set before the first arm is reserved or dispatched. The first arm (the baseline) fixes the binding: tenant, workspace, task input, scenario inputs (the dataset the arms run), model settings, search run and objective. A differing arm raises `AdasTrialStopped("comparability_mismatch", <field>)`; the detail names the field only. An arm that carries its own run budget (a different envelope) and a duplicate arm label are refused the same way.
-- **Model settings carrier.** `AdasRootExecutionRequest.model_settings_digest` (optional, default `None`, appended last) lets a caller bind the model settings of every arm. No W2 surface changes model settings, so the controller leaves it `None`; the canonical adapter ignores it.
+- **Model settings carrier.** `AdasRootExecutionRequest.model_settings_digest` (optional, default `None`, appended last) carries the model settings of an arm. The controller fills it for every arm: `AgentStaticGate.w2_baseline_model_settings_digest` hashes the resolved baseline profile payload without the admitted surfaces (`merge_strategy`, `max_parallel_nodes`), read when each request is built. The caller never supplies it. If the settings change between arms, or the baseline cannot be resolved, the search fails closed with `comparability_mismatch` before the arm is reserved or dispatched. The canonical adapter ignores the field.
+- **Cancel before composition.** `W2DesignSearchController` checks cancellation before `_compose_and_verify`, so nothing is composed, stored or archived after cancel.
 - **Per-arm child grant.** Each arm now gets its own `RunBudget` object of the common envelope instead of one object shared by the batch.
 
 ## Acceptance clauses and witnesses
@@ -29,7 +30,7 @@ Tests: `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w2_03_probing.p
 
 | Clause | Witness (each over trial width 1 and 2, `max_parallel_nodes` 1, 2 and 4 where the node value applies) |
 |---|---|
-| Comparability mismatch fails closed before dispatch | `test_comparability_mismatch_fails_closed_before_dispatch` (task input, dataset, model settings, arm envelope, scope: the valid sibling is not dispatched, nothing is reserved); `test_search_comparability_mismatch_fails_closed_before_dispatch` (foreign task input and foreign dataset digest: zero dispatch); `test_comparable_arms_pass_the_same_binding` (negative control) |
+| Comparability mismatch fails closed before dispatch | `test_search_arm_with_different_resolved_model_settings_fails_closed_before_dispatch` and `test_every_search_arm_carries_the_resolved_model_settings_digest` (search level, controller-computed digest); `test_comparability_mismatch_fails_closed_before_dispatch` (task input, dataset, model settings, arm envelope, scope: the valid sibling is not dispatched, nothing is reserved); `test_search_comparability_mismatch_fails_closed_before_dispatch` (foreign task input and foreign dataset digest: zero dispatch); `test_comparable_arms_pass_the_same_binding` (negative control) |
 | Distinct root ID, no shared state | `test_every_arm_has_a_distinct_root_and_its_own_grant`; `test_shared_root_identity_is_refused` (a shared root ID stops the search and blocks further admission); `test_duplicate_arm_identity_is_refused_before_dispatch`; `test_search_arms_are_isolated_and_reservations_stay_inside_the_limit` |
 | Repeated gate failure stops the search | `test_repeated_gate_failure_stops_the_search` (only the baseline is dispatched); `test_one_gate_failure_does_not_stop_the_search` (negative control) |
 | Parallel reservations never exceed the search limit | `test_parallel_reservations_never_exceed_the_search_limit` (peak reserved within the allowance, one extra arm refused); `test_batch_that_does_not_fit_the_canonical_pool_is_rejected_whole` (a batch of two is refused whole where a single arm fits) |
@@ -41,5 +42,5 @@ Tests: `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w2_03_probing.p
 ## Limits
 
 - No qualification run, no real model execution: the port is a deterministic fake (V-PROD witness at unit level only).
-- When cancellation arrives while a parallel batch is in flight, that batch is allowed to finish and its references are kept; the composite may be recorded in the store but is never dispatched or evaluated.
+- "Dispatched" means admitted and scheduled. A batch admitted before cancel or the deadline finishes, and its references are kept; nothing is admitted after it, and no composite is built, stored or archived after cancel.
 - Concurrent use of the durable ledger by parallel arms is not extended: reconciliation is serial after each batch, as the traceability row requires; true concurrent ledger use needs the owner.

@@ -414,6 +414,7 @@ class _Search:
     accounting: _TrackedAccounting
     trace: _Trace
     archive: InMemoryAgentDesignArchive
+    profiles: InMemoryProfileVersionStore
 
 
 def _search(
@@ -449,7 +450,7 @@ def _search(
         admission_context=lab_admission(),
         **controller_options,
     )
-    return _Search(controller, objective, port, accounting, trace, archive)
+    return _Search(controller, objective, port, accounting, trace, archive, profiles)
 
 
 def _go(search: _Search) -> W2SearchResult:
@@ -627,8 +628,8 @@ def test_search_cancellation_keeps_dispatched_references_and_dispatches_nothing_
     # Baseline and the candidate batch that was already admitted; nothing after the cancel.
     assert len(search.port.requests) == (2 if width == 1 else 3)
     assert len(result.execution_ids) == len(search.port.requests)
-    # A composite may be recorded, but it was never dispatched or evaluated.
-    assert all(item.evaluation is None for item in result.candidates if item.composite)
+    # Cancel is checked before composition: no composite is built, stored or archived.
+    assert not any(item.composite for item in result.candidates)
 
 
 @pytest.mark.parametrize("nodes", NODES)
@@ -671,3 +672,41 @@ def test_trial_width_above_the_cap_is_refused(tmp_path: Path) -> None:
     for width in (0, 3, 4):
         with pytest.raises(ValueError, match="trial width"):
             _runner(_mk(tmp_path / f"w{width}"), width)
+
+
+@pytest.mark.parametrize("nodes", NODES)
+@pytest.mark.parametrize("width", WIDTHS)
+def test_every_search_arm_carries_the_resolved_model_settings_digest(tmp_path: Path, width: int, nodes: int) -> None:
+    search = _search(tmp_path, width, nodes)
+
+    _go(search)
+
+    digests = {item.model_settings_digest for item in search.port.requests}
+    assert len(search.port.requests) == 4
+    assert len(digests) == 1
+    assert None not in digests
+
+
+@pytest.mark.parametrize("nodes", NODES)
+@pytest.mark.parametrize("width", WIDTHS)
+def test_search_arm_with_different_resolved_model_settings_fails_closed_before_dispatch(
+    tmp_path: Path, width: int, nodes: int
+) -> None:
+    holder: list[_Search] = []
+
+    def change_settings_during_baseline(request: AdasRootExecutionRequest) -> None:
+        # The resolved baseline settings change after the baseline arm was bound.
+        record = holder[0].profiles.get("baseline-w2")
+        assert record is not None
+        record.artifact_payload["model"] = "other-model"
+
+    search = _search(tmp_path, width, nodes, port_options={"on_dispatch": change_settings_during_baseline})
+    holder.append(search)
+
+    result = _go(search)
+
+    assert result.status == "failed"
+    assert result.stop_reason == "comparability_mismatch"
+    assert result.detail == "model_settings"
+    assert [item.label for item in search.port.requests] == ["baseline"]
+    assert len(search.accounting.reserved_ids) == 1

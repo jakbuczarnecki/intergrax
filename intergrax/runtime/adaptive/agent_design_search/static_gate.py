@@ -391,6 +391,19 @@ class AgentStaticGate:
             authoritative_workspace_id=authoritative_workspace_id,
         )
 
+    def w2_baseline_model_settings_digest(self, objective: W2AgentDesignObjective) -> str | None:
+        """Digest of the resolved baseline settings that no W2 delta may change.
+
+        It covers the baseline profile payload without the admitted surfaces, read from the profile
+        store now; ``None`` when the baseline cannot be resolved for the objective scope.
+        """
+        record = self._profile_store.get(objective.baseline.baseline_version_id)
+        if record is None or record.tenant_id != objective.tenant_id:
+            return None
+        settings = {k: v for k, v in record.artifact_payload.items() if k not in W2_SURFACE_CHANGE_SCOPE}
+        canonical = json.dumps(settings, sort_keys=True, separators=(",", ":"), default=str)
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
     def validate_w2_candidate(
         self,
         draft: W2AgentCandidateDraft,

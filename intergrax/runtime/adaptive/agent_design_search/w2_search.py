@@ -259,6 +259,9 @@ class W2DesignSearchController:
             return self._result(search, "failed", "candidate_execution_failed", detail="; ".join(failures))
         if len(runnable) < len(passed):
             return self._select(search, "composite_skipped:search_limits")
+        if self._cancelled:
+            # Nothing is composed, stored or archived after cancel.
+            return self._result(search, "cancelled", "cancelled", detail="search cancelled")
         note = await self._compose_and_verify(search, parents)
         return self._select(search, note)
 
@@ -348,6 +351,10 @@ class W2DesignSearchController:
     def _request(
         self, search: _Search, label: str, merge: MergeStrategy, width: int | None
     ) -> AdasRootExecutionRequest:
+        # Resolved now from the baseline profile each arm runs with, never supplied by a caller.
+        settings = self._gate.w2_baseline_model_settings_digest(search.objective)
+        if settings is None:
+            raise AdasTrialStopped("comparability_mismatch", "model_settings")
         return AdasRootExecutionRequest(
             tenant_id=self._context.tenant_id,
             workspace_id=self._context.workspace_id,
@@ -360,6 +367,7 @@ class W2DesignSearchController:
             # Replaced by the runner with the common per-arm envelope.
             admitted_run_budget=RunBudget(),
             scenario_inputs=search.scenarios,
+            model_settings_digest=settings,
         )
 
     def _evaluate(
