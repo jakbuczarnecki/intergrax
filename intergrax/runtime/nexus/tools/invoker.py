@@ -427,6 +427,7 @@ class RuntimeToolInvoker:
                     "Pre-effect claim context present without coordinator.",
                 )
             boundary = _ExternalEffectBoundary()
+            renewal = coordinator.start_claim_renewal(claim_context=claim_context)
             try:
                 self._effect_crash_injection.raise_if_scheduled(
                     ToolRuntimeEffectCrashCheckpoint.AFTER_TOOL_RUNTIME_ADMISSION_BEFORE_BACKEND,
@@ -440,6 +441,7 @@ class RuntimeToolInvoker:
                     pre_effect_claim=claim_context,
                 )
             except SimulatedHostProcessLostError:
+                claim_context = renewal.stop()
                 if boundary.may_have_started:
                     coordinator.on_post_claim_exception(
                         claim_context=claim_context,
@@ -448,12 +450,17 @@ class RuntimeToolInvoker:
                     )
                 raise
             except Exception:
+                claim_context = renewal.stop()
                 coordinator.on_post_claim_exception(
                     claim_context=claim_context,
                     contract=contract,
                     effect_may_have_started=boundary.may_have_started,
                 )
                 raise
+            except BaseException:
+                renewal.stop()
+                raise
+            claim_context = renewal.stop()
             try:
                 self._effect_crash_injection.raise_if_scheduled(
                     ToolRuntimeEffectCrashCheckpoint.AFTER_BACKEND_BEFORE_EFFECT_COMMIT,
@@ -2296,6 +2303,7 @@ class RuntimeToolInvoker:
                     "Pre-effect claim context present without coordinator.",
                 )
             boundary = _ExternalEffectBoundary()
+            renewal = coordinator.start_claim_renewal(claim_context=claim_context)
             try:
                 self._effect_crash_injection.raise_if_scheduled(
                     ToolRuntimeEffectCrashCheckpoint.AFTER_TOOL_RUNTIME_ADMISSION_BEFORE_BACKEND,
@@ -2311,6 +2319,7 @@ class RuntimeToolInvoker:
                     effect_boundary=boundary,
                 )
             except SimulatedHostProcessLostError:
+                claim_context = renewal.stop()
                 if boundary.may_have_started:
                     coordinator.on_post_claim_exception(
                         claim_context=claim_context,
@@ -2319,12 +2328,17 @@ class RuntimeToolInvoker:
                     )
                 raise
             except Exception:
+                claim_context = renewal.stop()
                 coordinator.on_post_claim_exception(
                     claim_context=claim_context,
                     contract=contract,
                     effect_may_have_started=boundary.may_have_started,
                 )
                 raise
+            except BaseException:
+                renewal.stop()
+                raise
+            claim_context = renewal.stop()
             try:
                 self._effect_crash_injection.raise_if_scheduled(
                     ToolRuntimeEffectCrashCheckpoint.AFTER_BACKEND_BEFORE_EFFECT_COMMIT,
