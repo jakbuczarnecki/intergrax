@@ -83,6 +83,29 @@ class DurableWakeTaskQueue(TaskQueue):
         """Persist the row without publishing a wake message (fail-closed enqueue tests)."""
         return self._durable.enqueue(request)
 
+    def republish_pending_wakes(self, *, min_age_seconds: float = 30.0, limit: int = 100) -> int:
+        """Publish the wake again for PENDING rows whose first publish failed or never happened.
+
+        The row is the authority: a wake for a row that was claimed meanwhile is refused by the
+        row claim, so a republish never runs a task twice. A publish failure is logged and the row
+        stays PENDING for the next sweep. Returns the number of wakes published.
+        """
+        if self._publish_wake is None:
+            return 0
+        published = 0
+        for handle, request in self._durable.pending_wake_candidates(min_age_seconds=min_age_seconds, limit=limit):
+            try:
+                self._publish_wake(handle, request)
+            except Exception:
+                logger.exception(
+                    "durable_wake_republish_failed tenant=%s task_id=%s",
+                    handle.tenant_id,
+                    handle.task_id,
+                )
+                continue
+            published += 1
+        return published
+
     def try_publish_wake(self, handle: TaskHandle, request: TaskRequest) -> None:
         if self._publish_wake is None:
             raise WakePublishError("wake publisher is not configured")
