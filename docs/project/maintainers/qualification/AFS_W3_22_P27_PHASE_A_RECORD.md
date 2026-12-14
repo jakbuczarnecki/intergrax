@@ -480,3 +480,24 @@ No real product defect was found in the diffs read; the behavior changes are the
 8. TENANT-X: final carrier pin `TENANT_X_REPLAY_HEAD_CARRIER_TOTAL` (interim 890) and `TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256`; re-count mechanisms and surfaces (21 / 34 now).
 9. TRACE-X: re-read `queue_worker_wiring.py` and any P14 file with the markers; PDC-X inventory freshness (`test_pdc_x_inventory.py`).
 10. Re-run the freshness negatives (`test_ec03_prod_delta_disposition.py`, the long freshness file once) and the reconciliation test; then prepush.
+
+## 9. Final pins at S df28b1895 (AFS-W3-22-P27)
+
+Branch combined with `df28b1895593e63ef7c58b4da2d50d5c3ec871ec`; no product file edited.
+
+- Replay-X: 53 rows added for the product paths changed since 58273c334 (P14, P16, P17, P18, P21, P22, P23, OPP and two
+  tests-only heads). The Postgres adapter row stays pending (needs a psycopg run in CI).
+- C4 (EBH-7 F10): all 53 paths of `git diff --name-only 58273c334..df28b1895 -- intergrax agents applications` match an
+  existing rule; no rule added.
+- COMPAT-X, measured in a fresh process at S: raw 7640 (was 7612), remainder 7639 (7611), surfaces 2130 (2102),
+  legacy projected 2033 (2005), exclusions 5510 (5510), compat.shim 525 (522), fingerprint
+  `e99e429b9b31d1c7c17779c6d834f48d33f48146148349a4c692241f6c62634a`. `defect.persisted_without_version` is 20 at S
+  and matches the reconciliation table, so the guard did not move. Fixture ids, groups, surfaces and exclusions
+  regenerated from the dump diff; `COMPAT_EXACT_DELTA.json` needed no edit (its negative controls pass).
+- EE-final: rows 182-188 added, pin moved to S in both facts files, six evidence files pass.
+- TRACE-X: `applications/dispute_sim_application/host/factory.py` is now a discovered restart path (P17 injects the
+  durable continuation store); listed and classified A_CANONICAL_RESUME.
+- TENANT-X (replay carriers 890, R1 21 mechanisms, 34 surfaces) and STATE-X closed world: no change at S.
+- Environment: two LKW tests (`test_source_scope_binding_authority.py::test_host_resolved_ask_scope_reaches_retrieval`,
+  `test_managed_workspace_api.py::test_sync_search_idempotency_and_workspace_isolation`) fail with `langchain_ollama`
+  not installed (embedding provider); they do not touch the changed paths.
