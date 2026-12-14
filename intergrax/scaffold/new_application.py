@@ -503,6 +503,7 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
             settings = settings or {pascal}ApplicationSettings.from_env()
             manifest = build_{short}_manifest()
             env = manifest.environment or build_{short}_environment_profile(settings)
+            checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
             runtime = build_harness_host_runtime(
                 manifest,
                 env,
@@ -510,11 +511,11 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
                 trace_db_path=db_path,
                 runtime_events_db_path=runtime_events_db_path,
                 use_in_memory_trace=db_path is None,
+                checkpoint_store=checkpoint_store,
             )
             host_execution = runtime.execution
             resolved_registry = registry or runtime.registry
             platform = bootstrap_harness_host_platform(runtime)
-            checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
             task_enricher = build_reliability_task_enricher(env)
             scheduler_wiring = wire_harness_host_long_running_scheduler(
                 runtime,
