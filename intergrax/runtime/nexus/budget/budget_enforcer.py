@@ -183,6 +183,45 @@ class BudgetEnforcer:
         if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
             raise BudgetExceededError(f"Budget exceeded: max_total_tokens ({total_tokens} > {limit})")
 
+    def check_call_worst_case(
+        self,
+        *,
+        run_id: str,
+        consumed_tokens: int,
+        worst_case_tokens: int,
+        state: RuntimeState | None = None,
+    ) -> None:
+        """Pre-call bound: refuse a model call whose worst case would cross the token grant.
+
+        ``consumed_tokens`` is what the canonical ledger already charged; ``worst_case_tokens`` is
+        the declared per-call ceiling. A call is admitted only when both fit in ``max_total_tokens``.
+        Same enforcement-mode semantics as ``check_total_tokens``: ABORT raises, HITL only traces.
+        """
+        limit = self._budget.max_total_tokens
+        if limit is None:
+            return
+        projected = consumed_tokens + worst_case_tokens
+        if projected <= limit:
+            return
+
+        if state is not None:
+            state.trace_event(
+                component=TraceComponent.POLICY,
+                step="budget_exceeded",
+                level=TraceLevel.ERROR,
+                message="Budget exceeded: max_total_tokens (pre-call worst case)",
+                payload=BudgetExceededDiagV1(
+                    run_id=run_id,
+                    budget_name="max_total_tokens",
+                    limit=limit,
+                    actual=projected,
+                    enforcement_mode=self._policy.enforcement_mode.value,
+                ),
+            )
+
+        if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
+            raise BudgetExceededError(f"Budget exceeded: pre-call max_total_tokens ({projected} > {limit})")
+
     def check_wall_time(self, *, run_id: str, elapsed_seconds: float, state: RuntimeState) -> None:
         """Emit trace and abort after canonical wall-time authority reports exhaustion.
 

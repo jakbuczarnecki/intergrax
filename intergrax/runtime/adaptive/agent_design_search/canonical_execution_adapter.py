@@ -17,6 +17,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionRequest,
 )
 from intergrax.runtime.task.root_execution_port import (
+    BUDGET_ENFORCEMENT_ABORT,
     CanonicalRootExecutionPort,
     RootExecutionRequest,
     effective_configuration_digest,
@@ -38,15 +39,30 @@ class CanonicalAdasRootExecutionAdapter:
 
     dispatches_scenarios = False
 
-    def __init__(self, port: CanonicalRootExecutionPort, *, agent_id: str, user_id: str) -> None:
+    def __init__(
+        self,
+        port: CanonicalRootExecutionPort,
+        *,
+        agent_id: str,
+        user_id: str,
+        per_call_token_ceiling: int | None = None,
+    ) -> None:
         if not is_production_root_execution_port(port):
             raise TypeError("ADAS production execution requires a port minted by the Execution owner")
         self._port = port
         self._agent_id = agent_id
         self._user_id = user_id
+        # Worst-case tokens of one model call. None means the whole arm grant: safe (a call is
+        # admitted only while the full grant is left) but it allows one call; set a lower ceiling
+        # for multi-call arms.
+        self._per_call_token_ceiling = per_call_token_ceiling
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         configuration = adas_effective_configuration(request)
+        grant_tokens = request.admitted_run_budget.max_total_tokens
+        ceiling = grant_tokens
+        if grant_tokens is not None and self._per_call_token_ceiling is not None:
+            ceiling = min(grant_tokens, self._per_call_token_ceiling)
         outcome = await self._port.execute(
             RootExecutionRequest(
                 tenant_id=request.tenant_id,
@@ -57,6 +73,9 @@ class CanonicalAdasRootExecutionAdapter:
                 run_budget=request.admitted_run_budget,
                 workspace_id=request.workspace_id,
                 label=request.label,
+                # An ADAS arm always runs under the hard per-call bound and ABORT.
+                per_call_token_ceiling=ceiling,
+                budget_enforcement=BUDGET_ENFORCEMENT_ABORT,
             ),
         )
         identity = outcome.identity

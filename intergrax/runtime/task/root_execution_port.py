@@ -94,6 +94,15 @@ class RootExecutionRequest:
     workspace_id: str | None = None
     label: str = ""
     require_sandbox: bool = True
+    # Optional hard per-call token bound (AHS-W5-01). Both unset: behaviour is unchanged. Neither
+    # enters ``effective_configuration``, so the configuration digest and run identity are not
+    # affected. When set, the execution is bound under ABORT: a model call is refused before
+    # dispatch when its worst case (the ceiling) no longer fits in the remaining token grant.
+    per_call_token_ceiling: int | None = None
+    budget_enforcement: str | None = None
+
+
+BUDGET_ENFORCEMENT_ABORT = "abort"
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +141,13 @@ class DefaultRootExecutionAdmission:
             return "run_budget_invalid"
         if request.run_budget.max_total_tokens is None:
             return "run_budget_unbounded"
+        if request.per_call_token_ceiling is not None or request.budget_enforcement is not None:
+            # The bound is all-or-nothing: a ceiling without ABORT (or the reverse) is refused.
+            if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
+                return "call_bound_requires_abort"
+            ceiling = request.per_call_token_ceiling
+            if ceiling is None or ceiling <= 0 or ceiling > request.run_budget.max_total_tokens:
+                return "call_ceiling_invalid"
         return None
 
 
@@ -283,13 +299,42 @@ class CanonicalRootExecutionPort:
             task.options.isolation.sandbox_cleanup = True
         try:
             runner = self._runner_factory(request.run_budget, dict(configuration))
-            result = await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
+            if request.per_call_token_ceiling is None:
+                result = await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
+            else:
+                result = await self._run_bounded(runner, task, identity, request)
         except RootExecutionSandboxError as exc:
             return _failed(identity, STAGE_SANDBOX, type(exc).__name__, dispatched=True)
         except Exception as exc:  # cancellation (BaseException) still propagates
             # Only the exception type is evidence; messages may carry sensitive data.
             return _failed(identity, STAGE_EXECUTION, type(exc).__name__, dispatched=True)
         return _from_result(identity, request, result, runner)
+
+    @staticmethod
+    async def _run_bounded(
+        runner: RootTaskRunner,
+        task: Task,
+        identity: RootExecutionIdentity,
+        request: RootExecutionRequest,
+    ) -> TaskResult:
+        from intergrax.runtime.execution.budget.call_bound import (
+            CallTokenBound,
+            bind_call_token_bound,
+            reset_call_token_bound,
+        )
+
+        assert request.per_call_token_ceiling is not None
+        token = bind_call_token_bound(
+            CallTokenBound(
+                grant=request.run_budget,
+                ceiling=request.per_call_token_ceiling,
+                run_id=str(identity.run_id),
+            )
+        )
+        try:
+            return await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
+        finally:
+            reset_call_token_bound(token)
 
 
 def _failed(

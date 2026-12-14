@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import uuid
@@ -134,6 +135,34 @@ def _provider_status_code(exc: BaseException) -> int | None:
 # ============================================================
 
 
+_BOUNDED_CALL_METHODS = (
+    "generate_messages",
+    "stream_messages",
+    "generate_with_tools",
+    "stream_with_tools",
+    "generate_structured",
+)
+
+
+def _with_call_token_bound(method: Callable[..., Any]) -> Callable[..., Any]:
+    """Admit the call under an active per-call token bound (AHS-W5-01), before any dispatch.
+
+    No bound active: the call is passed through unchanged. Bound active: the call is refused when
+    its worst case would cross the remaining grant, and ``max_tokens`` is capped to the ceiling.
+    """
+
+    @functools.wraps(method)
+    def bounded(self: Any, *args: Any, **kwargs: Any) -> Any:
+        from intergrax.runtime.execution.budget.call_bound import admit_model_call, peek_call_token_bound
+
+        if peek_call_token_bound() is not None:
+            kwargs["max_tokens"] = admit_model_call(kwargs.get("max_tokens"))
+        return method(self, *args, **kwargs)
+
+    bounded.__igx_call_bounded__ = True  # type: ignore[attr-defined]
+    return bounded
+
+
 class BaseLLMAdapter(ABC):
     """
     Shared framework/runtime base for shipped and internal LLM adapter implementations.
@@ -146,6 +175,13 @@ class BaseLLMAdapter(ABC):
     provider: LLMProvider | str
     model: str
     usage: LLMRunStatsReader
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        for name in _BOUNDED_CALL_METHODS:
+            method = cls.__dict__.get(name)
+            if callable(method) and not getattr(method, "__igx_call_bounded__", False):
+                setattr(cls, name, _with_call_token_bound(method))
 
     # Hint used by the generic token estimator (e.g. OpenAI model name).
     model_name_for_token_estimation: str | None = None
