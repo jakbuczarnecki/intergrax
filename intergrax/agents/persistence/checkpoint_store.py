@@ -203,10 +203,16 @@ class SQLiteAgentCheckpointStore(AgentCheckpointStore):
                 return stored
 
             current_revision = int(row[0])
-            current_payload = json.loads(row[1])
-            current_checkpoint = validate_agent_checkpoint_for_persistence(
-                AgentRunCheckpoint.model_validate(current_payload),
-            )
+            try:
+                current_payload = json.loads(row[1])
+                current_checkpoint = validate_agent_checkpoint_for_persistence(
+                    AgentRunCheckpoint.model_validate(current_payload),
+                )
+            except (ValueError, TypeError) as exc:
+                conn.rollback()
+                raise CheckpointDurableCorruptionError(
+                    f"Invalid stored checkpoint for run_id={validated.run_id}, tenant_id={validated.tenant_id}.",
+                ) from exc
             current_step_index = current_checkpoint.step_index
 
             if expected_revision is None:

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ast
 import base64
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -66,6 +67,7 @@ from intergrax.integrations.contracts.document_store import (
 )
 from intergrax.runtime.execution.delegated_execution.correlation_persistence import (
     _DOCUMENT_PARTITION,
+    DelegatedCorrelationBackfillCorruptRowsError,
     DocumentStoreDelegatedInvocationCorrelationStore,
     InMemoryDelegatedInvocationCorrelationStore,
     backfill_correlation_document_query_index,
@@ -1409,3 +1411,76 @@ def test_ecs_s5_42_p26_f6_legacy_row_without_tenant_field_is_decoded_and_filtere
         DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated"),
     )
     assert empty.items == ()
+
+
+def _put_corrupt_legacy_of_tenant(doc: InMemoryDocumentStore, *, tenant_id: str) -> str:
+    """Legacy row (no index fields) whose payload is valid JSON but fails schema validation."""
+    binding = _binding_of_tenant(tenant_id, suffix="-corrupt")
+    text = _put_legacy_correlation(doc, binding=binding)
+    payload = json.loads(text)
+    del payload["persisted_at"]
+    doc.put(
+        DocumentRecord(
+            partition_key=_DOCUMENT_PARTITION,
+            row_key=str(binding.execution_id),
+            data={"correlation": json.dumps(payload)},
+        ),
+    )
+    return str(binding.execution_id)
+
+
+def test_ecs_s5_42_p28_f6_corrupt_legacy_row_of_another_tenant_does_not_break_the_page() -> None:
+    doc = InMemoryDocumentStore(cursor_secret=_CURSOR_SECRET)
+    query_store = DocumentStoreDelegatedInvocationCorrelationQueryStore(doc, cursor_secret=_CURSOR_SECRET)
+    own = _binding_of_tenant("tenant-delegated")
+    _put_legacy_correlation(doc, binding=own)
+    foreign_key = _put_corrupt_legacy_of_tenant(doc, tenant_id="tenant-other")
+
+    page = DelegatedExecutionQueryService(query_store).query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated"),
+    )
+
+    assert [str(item.execution_id) for item in page.items] == [str(own.execution_id)]
+    assert foreign_key not in {str(item.execution_id) for item in page.items}
+
+
+def test_ecs_s5_42_p28_f6_corrupt_legacy_row_of_same_tenant_still_fails_closed() -> None:
+    doc = InMemoryDocumentStore(cursor_secret=_CURSOR_SECRET)
+    query_store = DocumentStoreDelegatedInvocationCorrelationQueryStore(doc, cursor_secret=_CURSOR_SECRET)
+    _put_corrupt_legacy_of_tenant(doc, tenant_id="tenant-delegated")
+    with pytest.raises(DelegatedInvocationCorrelationIntegrityError):
+        DelegatedExecutionQueryService(query_store).query_delegated_executions(
+            DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated"),
+        )
+
+
+def test_ecs_s5_42_p28_f6_backfill_processes_rows_after_a_corrupt_row_and_reports_it() -> None:
+    doc = InMemoryDocumentStore(cursor_secret=_CURSOR_SECRET)
+    good_before = _binding(invocation_id="good-a")
+    good_after = _binding(invocation_id="good-z")
+    _put_legacy_correlation(doc, binding=good_before)
+    _put_legacy_correlation(doc, binding=good_after)
+    doc.put(
+        DocumentRecord(
+            partition_key=_DOCUMENT_PARTITION,
+            row_key="000-corrupt",
+            data={"correlation": "not-json"},
+        ),
+    )
+
+    with pytest.raises(DelegatedCorrelationBackfillCorruptRowsError) as exc:
+        backfill_correlation_document_query_index(
+            doc,
+            request=DelegatedCorrelationQueryIndexBackfillRequest(scan_limit=10),
+        )
+
+    assert exc.value.corrupt_row_keys == ("000-corrupt",)
+    assert exc.value.scanned_count == 3
+    assert exc.value.updated_count == 2
+    assert exc.value.next_cursor is None
+    assert isinstance(exc.value, DelegatedInvocationCorrelationIntegrityError)
+    for binding in (good_before, good_after):
+        stored = doc.get(_DOCUMENT_PARTITION, str(binding.execution_id))
+        assert stored is not None and "query_tenant_id" in stored.data
+    untouched = doc.get(_DOCUMENT_PARTITION, "000-corrupt")
+    assert untouched is not None and untouched.data == {"correlation": "not-json"}

@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from intergrax.contracts.orchestration_enums import MergeStrategy
@@ -20,6 +21,8 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     BaselineConfigurationRef,
     W2AgentCandidateDraft,
     W2AgentDesignObjective,
+    W2ConfigurationDelta,
+    W2DeclaredConfigurationSurface,
     adas_json_to_plain,
     freeze_adas_json_object,
 )
@@ -33,10 +36,39 @@ def merge_strategy_configuration_digest(strategy: MergeStrategy) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def w2_configuration_digest(merge_strategy: MergeStrategy, max_parallel_nodes: int | None) -> str:
-    payload = {"profile": "w2_ppc", "merge_strategy": merge_strategy.value, "max_parallel_nodes": max_parallel_nodes}
+def w2_configuration_digest(
+    merge_strategy: MergeStrategy,
+    max_parallel_nodes: int | None,
+    declared_surface: W2DeclaredConfigurationSurface | None = None,
+) -> str:
+    """Digest of the W2 values; a declared surface is bound in, and None leaves the digest unchanged."""
+    payload: dict[str, object] = {
+        "profile": "w2_ppc",
+        "merge_strategy": merge_strategy.value,
+        "max_parallel_nodes": max_parallel_nodes,
+    }
+    if declared_surface is not None:
+        payload["declared_surface"] = declared_surface.model_dump(mode="json")
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def w2_executed_digest(
+    delta: W2ConfigurationDelta, baseline_merge: MergeStrategy, baseline_max_parallel_nodes: int | None
+) -> str | None:
+    """Surface-free digest of the values a delta executes; None when the delta is not executable.
+
+    Block lists and dedup use it, so a declared surface can neither bypass them nor make an identical run distinct.
+    """
+    replacement = delta.replacement_value
+    if delta.admitted_field == "merge_strategy" and type(replacement) is str:
+        try:
+            return w2_configuration_digest(MergeStrategy(replacement), baseline_max_parallel_nodes)
+        except ValueError:
+            return None
+    if delta.admitted_field == "max_parallel_nodes" and type(replacement) is int:
+        return w2_configuration_digest(baseline_merge, replacement)
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,11 +93,129 @@ def _rejected(reason: str, rule_id: str) -> StaticGateDecision:
     return StaticGateDecision(passed=False, reason=reason, rule_ids=(rule_id,), rejection_evidence=None)
 
 
+_CAPABILITY_ID = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$")
+_NETWORK_REFERENCE = re.compile(
+    r"(?:[a-z][a-z0-9+.-]*://|\bwww\.|[a-z0-9_.-]+:\d{1,5}(?![0-9])|\b\d{1,3}(?:\.\d{1,3}){3}\b|\[[0-9a-f:]*:[0-9a-f:]*\])",
+    re.IGNORECASE,
+)
+_FORBIDDEN_REFERENCE_PREFIXES = ("applications.", "applications/", "intergrax.runtime", "intergrax/runtime")
+_POLICY_BYPASS_TOKENS = ("policyengine", "policy_engine")
+_FORBIDDEN_PATH_MARKERS = ("..", ".env", ".git/", ".git\\")
+
+
+@dataclass(frozen=True, slots=True)
+class W2StaticGatePolicy:
+    """Operator-owned allow lists for declared W2 configuration references; empty allows nothing."""
+
+    allowed_capability_ids: frozenset[str] = frozenset()
+    allowed_tool_ids: frozenset[str] = frozenset()
+    known_scenario_ids: frozenset[str] = frozenset()
+    allowed_prompt_asset_refs: frozenset[str] = frozenset()
+    allowed_schema_refs: frozenset[str] = frozenset()
+    allowed_configuration_refs: frozenset[str] = frozenset()
+
+
+_URL_SCHEME = re.compile(r"[a-z][a-z0-9+.-]*://", re.IGNORECASE)
+
+
+def _declares_network(item: str, admitted: frozenset[str]) -> bool:
+    """Network forms are rejected; an exact operator-admitted value (for example `prompt.merge:2`) is exempt."""
+    if _URL_SCHEME.search(item):
+        return True
+    return item not in admitted and _NETWORK_REFERENCE.search(item) is not None
+
+
+def _surface_rejection(reason: str, rule_id: str, offending: Sequence[str]) -> StaticGateDecision:
+    return StaticGateDecision(
+        passed=False,
+        reason=reason,
+        rule_ids=(rule_id,),
+        rejection_evidence=freeze_adas_json_object({"offending": [*sorted(set(offending))]}),
+    )
+
+
+def _is_forbidden_reference(reference: str) -> bool:
+    lowered = reference.strip().lower().replace("\\", "/")
+    if lowered.startswith(_FORBIDDEN_REFERENCE_PREFIXES):
+        return True
+    if any(token in lowered.replace("-", "_") for token in _POLICY_BYPASS_TOKENS):
+        return True
+    if lowered.startswith("/") or re.match(r"^[a-z]:/", lowered):
+        return True
+    return any(marker.replace("\\", "/") in lowered for marker in _FORBIDDEN_PATH_MARKERS)
+
+
+def validate_w2_declared_surface(
+    surface: W2DeclaredConfigurationSurface, policy: W2StaticGatePolicy
+) -> StaticGateDecision | None:
+    """The first rejection of a declared configuration surface (20.7, 20.8, 20.9, AS checks), else None."""
+    capabilities = surface.capability_ids
+    bad = [item for item in capabilities if len(item) > 128 or not _CAPABILITY_ID.fullmatch(item)]
+    if bad:
+        return _surface_rejection("capability id is not syntactically valid", "capability_invalid", bad)
+    bad = [item for item in capabilities if item not in policy.allowed_capability_ids]
+    if bad:
+        return _surface_rejection("capability not allowed for the objective", "capability_not_allowed", bad)
+
+    references = surface.configuration_references
+    bad = [item for item in references if not item.strip() or _is_forbidden_reference(item)]
+    if bad:
+        return _surface_rejection("forbidden configuration reference", "forbidden_reference", bad)
+    admitted = (
+        policy.allowed_configuration_refs
+        | policy.allowed_prompt_asset_refs
+        | policy.allowed_schema_refs
+        | policy.allowed_tool_ids
+        | policy.known_scenario_ids
+    )
+    bad = [item for item in references if _declares_network(item, admitted)]
+    if bad:
+        return _surface_rejection("candidate configuration declares network access", "hidden_network_access", bad)
+    bad = [item for item in references if item not in policy.allowed_configuration_refs]
+    if bad:
+        return _surface_rejection("configuration reference is not admitted", "reference_not_allowed", bad)
+
+    tools = surface.tool_policy
+    if tools is not None:
+        if tools.unmanaged_tool_access:
+            return _surface_rejection("unmanaged tool access declared", "tool_policy_unmanaged", ["unmanaged"])
+        overlap = set(tools.allowed_tools) & set(tools.forbidden_tools)
+        if overlap:
+            return _surface_rejection("tool is both allowed and forbidden", "tool_policy_conflict", sorted(overlap))
+        bad = [item for item in tools.allowed_tools if item not in policy.allowed_tool_ids]
+        if bad:
+            return _surface_rejection("tool not allowed for the objective", "tool_not_allowed", bad)
+
+    bad = [item for item in surface.scenario_ids if item not in policy.known_scenario_ids]
+    if bad:
+        return _surface_rejection("scenario mapping references an unknown scenario", "scenario_unmapped", bad)
+    bad = [item for item in surface.prompt_asset_refs if item not in policy.allowed_prompt_asset_refs]
+    if bad:
+        return _surface_rejection("prompt asset is not an admitted asset", "prompt_asset_not_admitted", bad)
+    bad = [item for item in surface.schema_refs if item not in policy.allowed_schema_refs]
+    if bad:
+        return _surface_rejection("schema is not an admitted schema", "schema_not_admitted", bad)
+
+    declared = (
+        *capabilities,
+        *references,
+        *surface.scenario_ids,
+        *surface.prompt_asset_refs,
+        *surface.schema_refs,
+        *(() if tools is None else (*tools.allowed_tools, *tools.forbidden_tools)),
+    )
+    bad = [*surface.network_endpoints, *(item for item in declared if _declares_network(item, admitted))]
+    if bad:
+        return _surface_rejection("candidate configuration declares network access", "hidden_network_access", bad)
+    return None
+
+
 class AgentStaticGate:
     """Validate configuration-only candidates before experimental execution."""
 
-    def __init__(self, profile_store: ProfileVersionStore) -> None:
+    def __init__(self, profile_store: ProfileVersionStore, *, w2_policy: W2StaticGatePolicy | None = None) -> None:
         self._profile_store = profile_store
+        self._w2_policy = w2_policy if w2_policy is not None else W2StaticGatePolicy()
 
     def validate_baseline_binding(
         self,
@@ -274,6 +424,10 @@ class AgentStaticGate:
             return _rejected("domain binding references a foreign scope", "foreign_domain_reference")
         elif binding.task_class != objective.task_class:
             return _rejected("domain delta bound to another task class", "task_class_mismatch")
+        if draft.declared_surface is not None:
+            surface_rejection = validate_w2_declared_surface(draft.declared_surface, self._w2_policy)
+            if surface_rejection is not None:
+                return surface_rejection
 
         decision, baseline_values = self._resolve_w2_baseline(
             objective.baseline,
@@ -304,9 +458,9 @@ class AgentStaticGate:
         if replacement not in allowed:
             return _rejected("configuration outside allowed set", "disallowed_configuration")
         if isinstance(replacement, int):
-            expected = w2_configuration_digest(merge, replacement)
+            expected = w2_configuration_digest(merge, replacement, draft.declared_surface)
         else:
-            expected = w2_configuration_digest(MergeStrategy(replacement), max_parallel_nodes)
+            expected = w2_configuration_digest(MergeStrategy(replacement), max_parallel_nodes, draft.declared_surface)
         if draft.candidate_configuration_digest != expected:
             return _rejected("candidate configuration digest mismatch", "invalid_configuration")
         return StaticGateDecision(passed=True, reason="static gate passed", rule_ids=(), rejection_evidence=None)

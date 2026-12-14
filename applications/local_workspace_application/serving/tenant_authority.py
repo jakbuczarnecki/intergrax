@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from fastapi import FastAPI, HTTPException, Request, status
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.fastapi_core.context import get_request_context
 from intergrax.http_auth.harness_auth import HarnessAuthState
 
@@ -50,6 +51,15 @@ class LkwTenantAuthority:
         )
 
 
+def lkw_request_identity(tenant_id: str, user_id: str | None = None) -> RequestIdentity:
+    """Canonical identity for a Task whose tenant an LKW authority already resolved.
+
+    Callers pass the tenant the host authority (verified principal or host-bound tenant) or the
+    host-owned job resolved, never a raw client assertion.
+    """
+    return RequestIdentity(tenant_id=tenant_id, user_id=(user_id or "").strip() or None)
+
+
 def bind_lkw_tenant_authority(app: FastAPI, authority: LkwTenantAuthority) -> None:
     """Composition wiring: store the host's request rule; it carries no tenant scope of its own."""
     app.state.lkw_request_authority = authority
@@ -80,4 +90,9 @@ def _verified_tenant_id(request: Request) -> str:
     return (context.tenant_id or "").strip()
 
 
-__all__ = ["LkwTenantAuthority", "bind_lkw_tenant_authority", "resolve_lkw_request_tenant"]
+__all__ = [
+    "LkwTenantAuthority",
+    "bind_lkw_tenant_authority",
+    "lkw_request_identity",
+    "resolve_lkw_request_tenant",
+]

@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 import sqlite3
+import unicodedata
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime, timedelta
@@ -26,6 +27,19 @@ from intergrax.runtime.governance.contracts.stage_approval import (
     StageApprovalStage,
     StageApprovalStorePort,
 )
+
+
+def _same_person(first: str, second: str) -> bool:
+    """Identity comparison for the self-approval refusal only (trim, NFKC, casefold).
+
+    It can only refuse more than an exact comparison; stored identities stay as given.
+    """
+
+    def _fold(value: str) -> str:
+        return unicodedata.normalize("NFKC", value).strip().casefold()
+
+    return _fold(first) == _fold(second)
+
 
 DEFAULT_APPROVAL_TIMEOUT = timedelta(hours=24)
 MAX_APPROVAL_TIMEOUT = timedelta(days=7)
@@ -74,7 +88,7 @@ class SQLiteStageApprovalStore(StageApprovalStorePort):
     ) -> StageApprovalGrant:
         if not approver_id.strip() or not requested_by.strip():
             raise StageApprovalError("approver and requester must be non-empty")
-        if approver_id == requested_by:
+        if approver_id == requested_by or _same_person(approver_id, requested_by):
             raise StageApprovalError("self-approval is not allowed")
         effective = DEFAULT_APPROVAL_TIMEOUT if timeout is None else timeout
         if effective <= timedelta(0) or effective > MAX_APPROVAL_TIMEOUT:

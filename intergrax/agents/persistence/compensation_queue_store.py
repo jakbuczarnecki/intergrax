@@ -136,7 +136,7 @@ class InMemoryCompensationQueueStore(CompensationQueueStore):
 
     def enqueue(self, job: CompensationJob) -> None:
         with self._lock:
-            self._jobs[(job.tenant_id, job.request.idempotency_key)] = job
+            self._jobs.setdefault((job.tenant_id, job.request.idempotency_key), job)
 
     def get_by_idempotency_key(
         self,

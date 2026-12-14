@@ -214,82 +214,95 @@ def wire_optional_queue_execution(
             idempotency_store,
             worker_idempotency_store_opener,
         )
-        if required_idempotency_persistence_topology is not None:
-            assert_idempotency_store_satisfies_host_topology(
-                idempotency_store=worker_idempotency_store,
-                required_topology=required_idempotency_persistence_topology,
-            )
-        if skill_pinning_store is None:
-            from intergrax.skills.skill_execution_pinning_wiring import (
-                resolve_skill_execution_pinning_wiring,
-            )
+        opened_clients: list[object] = [worker_idempotency_store]
+        try:
+            if required_idempotency_persistence_topology is not None:
+                assert_idempotency_store_satisfies_host_topology(
+                    idempotency_store=worker_idempotency_store,
+                    required_topology=required_idempotency_persistence_topology,
+                )
+            if skill_pinning_store is None:
+                from intergrax.skills.skill_execution_pinning_wiring import (
+                    resolve_skill_execution_pinning_wiring,
+                )
 
-            # Resolved exactly as the host does (KV store first, document store otherwise), so a
-            # skill-bound run resumes in the worker against the pins the API process wrote.
-            skill_pinning_store = resolve_skill_execution_pinning_wiring(
-                production_mode=production_mode,
+                # Resolved exactly as the host does (KV store first, document store otherwise), so a
+                # skill-bound run resumes in the worker against the pins the API process wrote.
+                skill_pinning_store = resolve_skill_execution_pinning_wiring(
+                    production_mode=production_mode,
+                    kv_store=kv_store,
+                    document_store=document_store,
+                ).pinning_store
+            worker_checkpoint_store = open_default_task_checkpoint_persistence()
+            opened_clients.append(worker_checkpoint_store)
+            worker_app = create_nexus_celery_worker_app(
+                app_name=celery_config.app_name,
+                broker_url=celery_config.broker_url,
+                backend_url=celery_config.backend_url,
+                agent_registry=registry,
+                host_execution=host_execution,
+                task_always_eager=False,
                 kv_store=kv_store,
-                document_store=document_store,
-            ).pinning_store
-        worker_checkpoint_store = open_default_task_checkpoint_persistence()
-        worker_app = create_nexus_celery_worker_app(
-            app_name=celery_config.app_name,
-            broker_url=celery_config.broker_url,
-            backend_url=celery_config.backend_url,
-            agent_registry=registry,
-            host_execution=host_execution,
-            task_always_eager=False,
-            kv_store=kv_store,
-            causal_evidence_persistence=causal_evidence_persistence,
-            idempotency_store=worker_idempotency_store,
-            skill_pinning_store=skill_pinning_store,
-            # The worker's own client of the host checkpoint configuration, so a resume in the
-            # worker process is reconciled against the checkpoint the API process wrote.
-            checkpoint_store=worker_checkpoint_store,
-            orchestration_triggers=orchestration_triggers,
-            pipeline_capability_suffix=pipeline_capability_suffix,
-            task_enricher=task_enricher,
-            production_mode=production_mode,
-            document_store_task_queue=durable_queue,
-            artifact_store=artifact_store,
-            artifact_audit=artifact_audit,
-        )
-
-        def _publish_wake(handle, request) -> None:  # noqa: ANN001
-            worker_app.send_task(
-                "intergrax.execute",
-                kwargs={
-                    "logical_task_name": request.task_name,
-                    "tenant_id": request.tenant_id,
-                    "run_id": request.run_id,
-                    "payload": request.payload,
-                    "idempotency_key": request.idempotency_key,
-                    "document_task_id": handle.task_id,
-                },
+                causal_evidence_persistence=causal_evidence_persistence,
+                idempotency_store=worker_idempotency_store,
+                skill_pinning_store=skill_pinning_store,
+                # The worker's own client of the host checkpoint configuration, so a resume in the
+                # worker process is reconciled against the checkpoint the API process wrote.
+                checkpoint_store=worker_checkpoint_store,
+                orchestration_triggers=orchestration_triggers,
+                pipeline_capability_suffix=pipeline_capability_suffix,
+                task_enricher=task_enricher,
+                production_mode=production_mode,
+                document_store_task_queue=durable_queue,
+                artifact_store=artifact_store,
+                artifact_audit=artifact_audit,
             )
+            opened_clients.append(worker_app)
 
-        task_queue = DurableWakeTaskQueue(
-            durable_queue=durable_queue,
-            publish_wake=_publish_wake,
-        )
-        if artifact_sweep_tenant_ids:
-            schedule_artifact_retention_sweep(
-                worker_app,
+            def _publish_wake(handle, request) -> None:  # noqa: ANN001
+                worker_app.send_task(
+                    "intergrax.execute",
+                    kwargs={
+                        "logical_task_name": request.task_name,
+                        "tenant_id": request.tenant_id,
+                        "run_id": request.run_id,
+                        "payload": request.payload,
+                        "idempotency_key": request.idempotency_key,
+                        "document_task_id": handle.task_id,
+                    },
+                )
+
+            task_queue = DurableWakeTaskQueue(
+                durable_queue=durable_queue,
+                publish_wake=_publish_wake,
+            )
+            if artifact_sweep_tenant_ids:
+                schedule_artifact_retention_sweep(
+                    worker_app,
+                    task_queue,
+                    tenant_ids=artifact_sweep_tenant_ids,
+                    interval_seconds=artifact_sweep_interval_seconds or DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS,
+                )
+            adapter = QueuedHostTaskExecutionAdapter(
                 task_queue,
-                tenant_ids=artifact_sweep_tenant_ids,
-                interval_seconds=artifact_sweep_interval_seconds or DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS,
+                run_service,
+                wait_for_result=wait_for_result,
             )
-        adapter = QueuedHostTaskExecutionAdapter(
-            task_queue,
-            run_service,
-            wait_for_result=wait_for_result,
-        )
-        return _with_active_work_gate(
-            adapter,
-            release=_closers(worker_idempotency_store, worker_checkpoint_store, worker_app),
-            celery_app=worker_app,
-            worker_kind="out_of_process_durable",
-        )
+            return _with_active_work_gate(
+                adapter,
+                release=_closers(worker_idempotency_store, worker_checkpoint_store, worker_app),
+                celery_app=worker_app,
+                worker_kind="out_of_process_durable",
+            )
+        except BaseException:
+            for _client in reversed(opened_clients):
+                _close = optional(_client, "close", None)
+                if callable(_close):
+                    try:
+                        _close()
+                    except Exception:  # noqa: BLE001 - the original error must not be hidden
+                        pass
+            raise
 
     if production_mode:
         raise UnsupportedQueueBackendError(

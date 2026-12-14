@@ -8,6 +8,7 @@ import logging
 import os
 import threading
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
@@ -60,12 +61,34 @@ InterruptedHandler = Callable[[TaskHandle, TaskRequest], None]
 TerminalFailureHandler = Callable[[TaskHandle, TaskRequest], None]
 
 
+_CLAIM_LEASE_SECONDS = 300
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def lease_expired_during_handler(lease_expires_at: datetime, *, now: datetime) -> bool:
+    """True when the claim lease ended before the handler returned (the row may have been reclaimed)."""
+    return lease_expires_at.astimezone(UTC) <= now.astimezone(UTC)
+
+
 class DocumentStoreTaskWorkerStillRunning(RuntimeError):
     """``start()`` refused: the consumer of an earlier run has not ended after ``stop()`` (EX-L-06)."""
 
 
 class DocumentStoreTaskWorker:
-    """Platform consumer for durable DocumentStore-backed MessageBus tasks."""
+    """Platform consumer for durable DocumentStore-backed MessageBus tasks.
+
+    Lease bound (V2-QW-2): the row lease (``_CLAIM_LEASE_SECONDS``) is NOT renewed while a handler
+    runs, because neither the queue nor the idempotency-store port has a renewal operation and
+    adding one would change the public contract of every provider. A handler that outlives the
+    lease can therefore be reclaimed and started again by another consumer. What this worker
+    enforces: every settlement of the first run is fenced (a stale claim never overwrites the
+    reclaimed row; ``StaleClaimError`` ends it), a lease overrun is logged, and a delivery that
+    does not match its row is settled ``FAILED`` instead of being left ``RUNNING`` until the lease
+    ends. Handlers that can exceed the lease must be idempotent.
+    """
 
     def __init__(
         self,
@@ -181,7 +204,7 @@ class DocumentStoreTaskWorker:
                 limit=self._claim_limit,
                 claim_context=TaskRowClaimContext(
                     owner_id=owner_id,
-                    lease_seconds=300,
+                    lease_seconds=_CLAIM_LEASE_SECONDS,
                 )
                 if self._queue._idempotency_store is not None
                 else None,
@@ -222,13 +245,15 @@ class DocumentStoreTaskWorker:
                                 request,
                                 presented_claim=presented,
                             )
-                        except TaskDeliveryMismatchError:
+                        except TaskDeliveryMismatchError as mismatch:
+                            self._settle_delivery_mismatch(handle, mismatch, presented_claim=presented)
                             continue
                         carried = request.identity
                         if carried is not None and carried.has_canonical_execution_ids():
                             try:
                                 self._bind_carried_bootstrap_identity(transport_ref, carried)
-                            except TaskDeliveryMismatchError:
+                            except TaskDeliveryMismatchError as mismatch:
+                                self._settle_delivery_mismatch(handle, mismatch, presented_claim=presented)
                                 continue
                         reentry = admit_background_execution_reentry(
                             transport_ref=transport_ref,
@@ -243,6 +268,13 @@ class DocumentStoreTaskWorker:
                                 tenant_id=request.tenant_id,
                                 execution_identity=execution_identity,
                             ):
+                                self._settle_delivery_mismatch(
+                                    handle,
+                                    TaskDeliveryMismatchError(
+                                        "reentry identity does not match the carried row identity"
+                                    ),
+                                    presented_claim=presented,
+                                )
                                 continue
                         if reentry.disposition is BackgroundExecutionReentryDisposition.TERMINAL_ALREADY_RECORDED:
                             try:
@@ -254,7 +286,8 @@ class DocumentStoreTaskWorker:
                                     run_id=str(execution_identity.run_id),
                                     presented_claim=presented,
                                 )
-                            except TaskDeliveryMismatchError:
+                            except TaskDeliveryMismatchError as mismatch:
+                                self._settle_delivery_mismatch(handle, mismatch, presented_claim=presented)
                                 continue
                             continue
                         idem_store = self._idempotency_store or self._queue._idempotency_store
@@ -274,6 +307,15 @@ class DocumentStoreTaskWorker:
                                 existing_claim=row_claim,
                             ),
                         )
+                        if row_claim is not None and lease_expired_during_handler(
+                            row_claim.lease_expires_at, now=_utc_now()
+                        ):
+                            logger.warning(
+                                "document_store_task_worker_lease_expired_during_handler task_id=%s task_name=%s: "
+                                "the row may have been reclaimed; settlement is fenced",
+                                handle.task_id,
+                                request.task_name,
+                            )
                         if result.success:
                             output = encode_logical_task_result(result)
                             self._queue.mark_succeeded(
@@ -307,6 +349,29 @@ class DocumentStoreTaskWorker:
             if remaining:
                 self._settle_in_flight(remaining)
         return len(claimed)
+
+    def _settle_delivery_mismatch(
+        self,
+        handle: TaskHandle,
+        mismatch: TaskDeliveryMismatchError,
+        *,
+        presented_claim: LeaseOwnership | None,
+    ) -> None:
+        """Settle a refused delivery ``FAILED`` (fenced) so it does not stay RUNNING until its lease ends."""
+        try:
+            self._queue.mark_failed(
+                handle,
+                error_message=f"delivery_mismatch: {mismatch}",
+                presented_claim=presented_claim,
+            )
+        except StaleClaimError:
+            # Not our row any more (lease lost or reclaimed): leave it to its current owner.
+            pass
+        except Exception:  # noqa: BLE001 - the row stays RUNNING under its lease (recoverable)
+            logger.exception(
+                "document_store_task_worker_mismatch_settlement_failed task_id=%s",
+                handle.task_id,
+            )
 
     def _notify_terminal_failure(self, handle: TaskHandle, request: TaskRequest) -> None:
         """Report a row that ended ``FAILED`` or ``DEAD_LETTERED``; a row awaiting retry is not reported."""
