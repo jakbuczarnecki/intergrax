@@ -23,6 +23,8 @@ from fastapi.testclient import TestClient
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    LKW_PROOF_INGEST_OPERATION,
+    LKW_PROOF_WRITE_OPERATION,
     use_lkw_ingest_governance_seed,
     use_offline_embedding,
 )
@@ -100,6 +102,7 @@ def lkw_smoke_client(
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         principal_id=_RUN_PRINCIPAL_ID,
         workspace_ids=(_RUN_WORKSPACE_ID,),
+        operations=(LKW_PROOF_INGEST_OPERATION, LKW_PROOF_WRITE_OPERATION),
     )
     use_offline_embedding(monkeypatch)
 

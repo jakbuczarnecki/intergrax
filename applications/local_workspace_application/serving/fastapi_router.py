@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, status
+from intergrax.applications._shared.task_intake import apply_long_running_enabled
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.fastapi_core.context import get_request_context
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
@@ -53,6 +54,10 @@ class LocalWorkspaceRunService:
             metadata=metadata,
             canonical_identity=canonical_identity,
         )
+        # A run the autonomy ASK parks behind human approval (AFS-W3-22-P23) pauses on a durable task
+        # checkpoint, which the control-plane ``/v1/tasks/{id}/resume`` route resumes; a run that never
+        # pauses persists nothing.
+        task = apply_long_running_enabled(task, enabled=True, checkpoint_on_pause=True)
         try:
             result = await self.task_executor.execute(task)
         except HostNotAcceptingWorkError as exc:
