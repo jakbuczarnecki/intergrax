@@ -103,7 +103,12 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/host_task.py",
         site_kind=ProductionCompositionSiteKind.STRATEGY_EXECUTION_ROUTER_INSTANTIATION,
-        line_number=380,
+        # Anchored on the symbol and the call, not on a bare line.
+        line_number=anchored_call_line(
+            "intergrax/runtime/execution/host_task.py",
+            "build_host_task_strategy_router",
+            "StrategyExecutionRouter",
+        ),
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROUTER,
         composition_anchor="build_host_task_strategy_router",
         inference_executor_supplied=False,

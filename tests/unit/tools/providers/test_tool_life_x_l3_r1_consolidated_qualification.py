@@ -9,12 +9,8 @@ import json
 import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
-import pytest
-from testing_support.builder import (
-    canonical_governed_execution_scope,
-    canonical_run_id_for_tests,
-)
 
+import pytest
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -43,8 +39,14 @@ from intergrax.tools.providers.http.contracts import HttpRequestInput
 from intergrax.tools.providers.http.service import HTTP_REQUEST_TOOL_ID
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from testing_support.builder import (
+    canonical_governed_execution_scope,
+    canonical_run_id_for_tests,
+)
 from tests.fixtures.tool_life_x_mcp_subprocess_qualification import (
     mcp_call_tool as _mcp_call_tool,
+)
+from tests.fixtures.tool_life_x_mcp_subprocess_qualification import (
     mcp_qualification_subprocess as _mcp_subprocess,
 )
 from tests.unit.tools.providers.test_tool_life_x_batch_e_real_infrastructure_adversarial import (
@@ -66,7 +68,16 @@ class AllowAllScopePolicy:
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="l3-r1.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        # ENFORCE refuses a side effect without a rule (OPD-16a): allow only the http tool these tests call.
+        inline_rules=[
+            {
+                "rule_id": "l3-r1.http.request.allow",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": HTTP_REQUEST_TOOL_ID,
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)

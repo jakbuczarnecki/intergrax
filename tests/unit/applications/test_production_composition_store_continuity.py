@@ -179,8 +179,11 @@ def test_production_process_composition_owns_single_runtime_bundle() -> None:
 
 def test_production_store_continuity_resolves_active_projection_and_nexus_registry(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-store-continuity-key")
+    # STRICT refuses an ambient or default runtime-event store; the deployment names it explicitly.
+    monkeypatch.setenv("RESEARCH_RUNTIME_EVENTS_DB_PATH", str(tmp_path / "runtime-events.db"))
     settings = ResearchBackendSettings.from_env()
     manifest = RESEARCH_APPLICATION_MANIFEST
     env = build_research_environment_profile(settings)
@@ -283,8 +286,11 @@ def test_fresh_process_composition_fails_closed_for_strict_process_app() -> None
 
 def test_multi_app_process_wiring_respects_shared_composition_identities(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-process-wiring-key")
+    # STRICT refuses an ambient or default runtime-event store; the deployment names it explicitly.
+    monkeypatch.setenv("RESEARCH_RUNTIME_EVENTS_DB_PATH", str(tmp_path / "runtime-events.db"))
     settings = ResearchBackendSettings.from_env()
     composition = _composition()
     research_bundle = _research_activation_bundle(

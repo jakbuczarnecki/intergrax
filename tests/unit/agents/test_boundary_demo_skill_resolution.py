@@ -44,7 +44,16 @@ _AGENT_ID = "boundary_demo_agent"
 def _enforce_policy_harness() -> LabHarnessContext:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="boundary_demo.skill_resolution")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        # ENFORCE refuses a side effect without a rule (OPD-16a): allow only the one tool the test stores with.
+        inline_rules=[
+            {
+                "rule_id": "boundary_demo_skill_resolution.records.put.allow",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": RECORDS_PUT_TOOL_ID,
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return LabHarnessContext(policy_bundle=wire_policy_bundle(env))
