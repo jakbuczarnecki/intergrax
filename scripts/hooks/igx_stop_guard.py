@@ -33,8 +33,10 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
 Claude-shaped input (non-empty ``last_assistant_message``) continues with ``decision: block`` and
 ``reason`` only. Cursor-native input (no such message) is decided by ``igx_cursor_stop.py`` (plan
 ownership, end markers, stall states) and continues with ``followup_message`` only; it also reads
-Cursor plan files with frontmatter ``todos:``. This generic guard is not registered in Cursor:
-``.cursor/hooks.json`` registers only ``scripts/hooks/igx_sdd_cursor_stop.cmd`` (``loop_limit: 5``).
+Cursor plan files with frontmatter ``todos:``. In goal mode (``IGX_GOAL_MODE=on``) Cursor-native input is judged
+by ``igx_reconcile.live_stop`` like Claude-shaped input and continues with ``followup_message``. This generic guard is
+not registered in Cursor: ``.cursor/hooks.json`` registers ``scripts/hooks/igx_cursor_stop_dispatch.cmd``, which
+runs the SDD continuation first and ``live_stop`` second.
 A numeric ``loop_limit`` that drops further follow-ups leaves the plan active; that is not
 ``PLAN COMPLETE``.
 
@@ -535,9 +537,11 @@ def hook() -> int:
             return _emit(
                 {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
             )
-        if not _native_cursor(data) and _goal_mode() == "on":
-            # Claude Code: the decision comes from igx_reconcile; its root is the checkout, not the active-plan pointer
+        if _goal_mode() == "on":
+            # the decision comes from igx_reconcile; its root is the checkout, not the active-plan pointer
             result = _live_stop(data)
+            if result and _native_cursor(data):  # Cursor continues with a follow-up message, not a block decision
+                result = {"followup_message": str(result.get("reason") or "")}
             return _emit(result) if result else 0
         root = _discover_root(data)
         if root is None:
