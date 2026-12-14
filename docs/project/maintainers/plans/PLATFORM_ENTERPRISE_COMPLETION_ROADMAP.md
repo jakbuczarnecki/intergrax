@@ -2004,6 +2004,22 @@ Every parent-level closure from this point forward must explicitly assess the ap
 
 Update this section only after independent exact-SHA audit.
 
+**Ledger-only row IDs (documentation note, EDER-F-0015; no status changed):** the first-column IDs below appear only in this §5 ledger and have no row in the §3 stage table. They are not separate stages. Each is a child phase, re-run (`-R<n>`), closure (`-CLOSE`, `-FINAL`), parent-recertification or Operator-decision row of the parent stage named here, and its parent's §3 row decides stage status. A count of §3 stages therefore must not include them.
+
+- `AW-7C-P0-3B-PHYSQ`, `AW-7C-P0-3B`, `AW-7C-P1-ARCH`, `AW-7C-P2..CERT (subsumed)`, `AW-7C-CLOSURE-R1`, `AW-7C-CLOSURE-R1-R1`, `AW-7C-CLOSURE-R1-PARENT-RECERT`: parent **AW-7C**; child phases, closure re-runs, parent recertification.
+- `EBH-2F-PARENT-RECERT-FINAL`: parent **EBH-2F**; parent recertification.
+- `GOV-X1-GR10`, `GOV-X1-GR11`, `GOV-X1-GR12`, `GOV-X1-GR13`, `GOV-X1-FINAL`: parent **GOV-X1**; child audits GR-10..GR-13 and the parent reconciliation (GOV-X1-FINAL).
+- `STATE-X-R3-R2`, `STATE-X-FINAL-R1-R1`, `STATE-X-FINAL-R1`, `STATE-X-FINAL`: parent **STATE-X**; re-runs and final closure.
+- `TRACE-X-P0` .. `TRACE-X-P5-R2-P3` (all `TRACE-X-P*` IDs, including `-R<n>`, `-Q1`, `-FINAL`, `-CLOSE`): parent **TRACE-X**; child phases, re-runs, closure rows.
+- `TENANT-X-P0-R1-R1-R1`, `TENANT-X-P0-R2`, `TENANT-X-P0-R3-R1-R1`: parent **TENANT-X**; phase P0 re-runs.
+- all `PROD-Q-*` IDs (`PROD-Q-P0`, `-P2`, `-P3`, `PROD-Q-R1-*`, `PROD-Q-R1-R7-*`, `PROD-Q-PATH-B`): parent **PROD-Q**; child packages, wave and Operator B6 scoped-acceptance rows, `-DECISION`/`-ADR`/`-GATE` rows (decision and gate identifiers, not stages).
+- `QUAL-X-P5`: parent **QUAL-X**; child phase.
+- `T-IGX-010-B / ARCH-FREEZE wave 1`, `ENTERPRISE-FREEZE-CONTROL-01`: parent **ARCH-FREEZE**; execution-wave and control-package rows.
+- `PRE-ENT / T-IGX-034-I`, `PRE-ENT / T-IGX-034-A` (two rows): parent **PRE-ENT (T-IGX-034 tickets)**; ticket wave rows.
+- `Remaining mandatory parent stages (explicit index)`: parent **index**; index row, not a stage.
+
+The header cells `Etap`, `Version` and `A1` in this list come from table headers, not stages.
+
 **Internal certification (OD-IC-01, 2026-11-04):** Operator-accepted internal qualification for **EVOL-X** and **ENT-AUDIT-X** is tracked in [`EVOL_ENT_INTERNAL_CERTIFICATION_RECORD_2026_11_04.md`](../qualification/EVOL_ENT_INTERNAL_CERTIFICATION_RECORD_2026_11_04.md). Internal rows **do not** substitute for formal **`CLOSED — INDEPENDENTLY ACCEPTED`** ledger closure or ECAP B6 publication SHAs. **ARCH-FREEZE pre-admission (not entry):** [`ARCH_FREEZE_PRE_ADMISSION_READINESS_REPORT.md`](../qualification/ARCH_FREEZE_PRE_ADMISSION_READINESS_REPORT.md).
 
 **ARCH-FREEZE execution wave 1 handoff (2026-11-04):** Operator requested audit transfer after completing authorized engineering (**T-IGX-010-B**, B0–B4). This is **not** §3 **`ARCH-FREEZE` = CLOSED** — stage row remains open; B5–B8 WBS gates remain **BLOCKED_EXTERNAL** / **PLANNED**. Auditor SSOT: [`ARCH_FREEZE_EXECUTION_WAVE1_INDEPENDENT_AUDIT_HANDOFF.md`](../qualification/ARCH_FREEZE_EXECUTION_WAVE1_INDEPENDENT_AUDIT_HANDOFF.md).
