@@ -15,7 +15,11 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentDesignArchiveScopeError,
     require_archive_read_scope,
 )
-from intergrax.runtime.adaptive.agent_design_search.composition import W2CompositeCandidate
+from intergrax.runtime.adaptive.agent_design_search.composition import (
+    CompositionRejected,
+    W2CompositeCandidate,
+    verify_composite_integrity,
+)
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvaluationResult,
     AgentCandidateStatus,
@@ -93,6 +97,10 @@ class InMemoryW2Store:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         if composite.tenant_id != tenant_id or composite.workspace_id != workspace_id:
             raise AgentDesignArchiveScopeError("composite belongs to another scope")
+        try:
+            verify_composite_integrity(composite)
+        except CompositionRejected as rejected:
+            raise AgentDesignArchiveError(f"composite identity refused: {rejected.rule_id}") from rejected
         for parent_id in composite.parent_candidate_ids:
             if parent_id == composite.composite_id or self.get_composite(
                 parent_id, tenant_id=tenant_id, workspace_id=workspace_id
