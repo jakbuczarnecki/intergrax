@@ -611,19 +611,54 @@ def _assert_synthesize_summary_after_approval(evidence: dict[str, Any]) -> None:
     assert synth_diag.get("reason") != "content_missing"
 
 
+def _synthesize_payload(fixture_path: str, output_name: str, search_summary: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "message": "synthesize draft",
+        "capability": "local.workspace.synthesize",
+        "metadata": {
+            "shadow_workspace": True,
+            "output_name": output_name,
+            "search_summary": search_summary,
+            "evidence": [
+                {
+                    "text": _FIXTURE_TEXT,
+                    "source_path": fixture_path,
+                    "chunk_id": "chunk-smoke-1",
+                }
+            ],
+        },
+    }
+
+
+def _synthesize_until_human_pause(
+    client: TestClient,
+    stores: list[Any],
+    shadow_writes: list[str],
+    payload: dict[str, Any],
+) -> tuple[dict[str, Any], str]:
+    """The direct synthesize call pends on the human gate with no write. Returns (body, resume_token)."""
+    response = client.post(f"{_PREFIX}/run", json={"tenant_id": LKW_TEST_HOST_TENANT_ID, **payload})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body.get("state") == "waiting_for_human", body
+    assert shadow_writes == [], "the side effect must not run before the human decision"
+    checkpoints = stores[-1].list_for_task(body["task_id"], LKW_TEST_HOST_TENANT_ID)
+    assert len(checkpoints) == 1 and checkpoints[0].resume_token
+    return body, checkpoints[0].resume_token
+
+
 def test_lkw_evidence_live_smoke_synthesize(
     lkw_smoke_client: TestClient,
     lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_run_services: list[Any],
+    lkw_resumed_results: list[Any],
     lkw_shadow_writes: list[str],
 ) -> None:
-    """Index, search, then the direct ``local.workspace.synthesize`` call.
+    """Index, search, then the direct synthesize call: pause, approval through the resume route, one write.
 
-    The direct single-capability path runs no governed execution, so there is nothing to pause: at the
-    default autonomy (ASK) the shadow write is refused (not approved, not performed), the call itself
-    completes and reports ``write_failed`` with the raw reason ``ask_requires_human_approval``. The
-    approved write is proven through the pipeline (see ``..._pipeline``), where the synthesize step runs
-    inside a governed execution. Every assertion of the original test that does not need a written
-    artifact holds here unchanged; the artifact-dependent ones are inverted below.
+    The direct capability runs a one-node governed graph (``capability_nodes``), so the autonomy ASK pauses
+    on the canonical HITL gate. Every development assertion runs on the resumed ``completed`` result.
     """
     _, fixture_path = lkw_smoke_workspace
     _post_run(
@@ -653,54 +688,72 @@ def test_lkw_evidence_live_smoke_synthesize(
     search_evidence = search_metadata[_EVIDENCE_KEY]["diagnostics"].get("lkw.search_summary.v1")
     assert isinstance(search_evidence, dict)
 
-    body = _post_run(
+    paused, token = _synthesize_until_human_pause(
         lkw_smoke_client,
-        {
-            "message": "synthesize draft",
-            "capability": "local.workspace.synthesize",
-            "metadata": {
-                "shadow_workspace": True,
-                "output_name": "synthesis-draft.md",
-                "search_summary": {
-                    "query": _QUERY,
-                    "num_results": search_evidence.get("num_results", 1),
-                    "evidence_count": search_evidence.get("evidence_count", 1),
-                },
-                "evidence": [
-                    {
-                        "text": _FIXTURE_TEXT,
-                        "source_path": fixture_path,
-                        "chunk_id": "chunk-smoke-1",
-                    }
-                ],
+        lkw_checkpoint_stores,
+        lkw_shadow_writes,
+        _synthesize_payload(
+            fixture_path,
+            "synthesis-draft.md",
+            {
+                "query": _QUERY,
+                "num_results": search_evidence.get("num_results", 1),
+                "evidence_count": search_evidence.get("evidence_count", 1),
             },
-        },
+        ),
     )
-    metadata = _metadata(body)
+    _assert_trace_not_exposed(_metadata(paused))
+
+    resumed_body, metadata = _approve_and_collect_metadata(
+        lkw_smoke_client,
+        lkw_run_services,
+        lkw_resumed_results,
+        paused,
+        token,
+        capability="local.workspace.synthesize",
+    )
+    assert len(lkw_shadow_writes) == 1 and lkw_shadow_writes[0].endswith("synthesis-draft.md")
+    assert _FIXTURE_TEXT not in json.dumps(resumed_body)
+
     _assert_trace_not_exposed(metadata)
-    _assert_app_summary(metadata)
+    summary = _assert_app_summary(metadata)
+    # Only the synthesizer ran: no indexer, no search call.
+    assert _agent_invocation_ids(summary) == ["local_synthesizer"], summary
     evidence = _assert_evidence_shell(metadata, capability="local.workspace.synthesize")
 
     synth_diag = evidence["diagnostics"].get("lkw.synthesize_summary.v1")
     assert isinstance(synth_diag, dict), evidence["diagnostics"]
     for field in ("write_status", "shadow_write", "source_evidence_count"):
         assert field in synth_diag, synth_diag
-    assert synth_diag["shadow_write"] is True
-    assert isinstance(synth_diag["write_status"], str) and synth_diag["write_status"]
-    if synth_diag.get("reason") is not None:
-        assert isinstance(synth_diag["reason"], str)
-    if synth_diag.get("content_missing") is not None:
-        assert isinstance(synth_diag["content_missing"], bool)
-    # Differs from development (which asserts an artifact path/ref): the write is refused at the default autonomy.
-    assert synth_diag["reason"] == "write_failed", synth_diag
-    assert synth_diag.get("raw_tool_reason") == "ask_requires_human_approval", synth_diag
-    assert not synth_diag.get("artifact_path") and not synth_diag.get("artifact_ref"), synth_diag
-    assert lkw_shadow_writes == []
+    # The request evidence survived the checkpoint and resume.
+    assert synth_diag["source_evidence_count"] == 1, synth_diag
+    _assert_synthesize_summary_after_approval(evidence)
 
     _assert_no_unsafe_diagnostic_keys(evidence["diagnostics"])
     _assert_raw_text_not_in_evidence(evidence, _FIXTURE_TEXT)
     _assert_runtime_event_summary(metadata, expected_tool_id="workspace.write_file")
     _assert_companion_metadata_unchanged(metadata)
+
+
+def test_lkw_synthesize_rejection_performs_no_write(
+    lkw_smoke_client: TestClient,
+    lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_shadow_writes: list[str],
+) -> None:
+    _, fixture_path = lkw_smoke_workspace
+    paused, token = _synthesize_until_human_pause(
+        lkw_smoke_client,
+        lkw_checkpoint_stores,
+        lkw_shadow_writes,
+        _synthesize_payload(
+            fixture_path, "rejected-synth.md", {"query": _QUERY, "num_results": 1, "evidence_count": 1}
+        ),
+    )
+    resumed = _resume(lkw_smoke_client, paused["task_id"], token, verdict="reject")
+    assert resumed.status_code == 200, resumed.text
+    assert resumed.json()["state"] == "failed", resumed.json()
+    assert lkw_shadow_writes == []
 
 
 def test_lkw_evidence_live_smoke_pipeline(
@@ -926,29 +979,35 @@ def test_lkw_direct_run_without_pause_persists_no_checkpoint(
     assert store.list_paused() == []
 
 
-def test_lkw_evidence_live_smoke_synthesize_refused_at_default_autonomy(
+def test_lkw_evidence_live_smoke_synthesize_default_autonomy_pauses_and_refuses_without_port(
     lkw_smoke_client: TestClient,
     lkw_smoke_workspace: tuple[Path, str],
+    lkw_checkpoint_stores: list[Any],
+    lkw_shadow_writes: list[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The shipped default (ASK) refuses the shadow write: no approval path completes it, no artifact is written."""
+    """The shipped default (ASK) pauses the shadow write; without a continuation port it is refused as before."""
     fixture_doc, fixture_path = lkw_smoke_workspace
-    body = _post_run(
-        lkw_smoke_client,
-        {
-            "message": "synthesize draft",
-            "capability": "local.workspace.synthesize",
-            "metadata": {
-                "shadow_workspace": True,
-                "output_name": "synthesis-draft.md",
-                "search_summary": {"query": _QUERY, "num_results": 1, "evidence_count": 1},
-                "evidence": [{"text": _FIXTURE_TEXT, "source_path": fixture_path, "chunk_id": "chunk-smoke-1"}],
-            },
-        },
+    payload = _synthesize_payload(
+        fixture_path, "synthesis-draft.md", {"query": _QUERY, "num_results": 1, "evidence_count": 1}
     )
+
+    # Default host: pause, nothing written before a decision.
+    paused, _token = _synthesize_until_human_pause(lkw_smoke_client, lkw_checkpoint_stores, lkw_shadow_writes, payload)
+    assert not list(fixture_doc.parent.parent.rglob("synthesis-draft.md"))
+    assert paused["state"] == "waiting_for_human"
+
+    # No continuation port: the canonical gate cannot carry the ask, so the write is refused, never run.
+    monkeypatch.setattr(
+        "intergrax.runtime.policy.mse_hitl_effect_gate.resolve_continuation_port_for_mse_hitl_gate",
+        lambda *args, **kwargs: None,
+    )
+    body = _post_run(lkw_smoke_client, payload)
     evidence = _metadata(body)[_EVIDENCE_KEY]
     synth_diag = evidence["diagnostics"].get("lkw.synthesize_summary.v1")
     assert isinstance(synth_diag, dict), evidence["diagnostics"]
     assert synth_diag.get("raw_tool_reason") == "ask_requires_human_approval", synth_diag
     assert synth_diag.get("reason") == "write_failed", synth_diag
     assert not synth_diag.get("artifact_path") and not synth_diag.get("artifact_ref"), synth_diag
+    assert lkw_shadow_writes == []
     assert not list(fixture_doc.parent.parent.rglob("synthesis-draft.md"))
