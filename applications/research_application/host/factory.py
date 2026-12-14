@@ -133,7 +133,11 @@ def create_research_backend_app(
         env,
         settings=settings,
         trace_db_path=trace_db_path,
-        runtime_events_db_path=runtime_events_db_path,
+        runtime_events_db_path=(
+            runtime_events_db_path
+            if runtime_events_db_path is not None or settings.runtime_events_db_path is None
+            else Path(settings.runtime_events_db_path)
+        ),
         registry_projection=registry_projection,
         orchestration_decision_requirement_policy=(
             resolve_research_harness_orchestration_decision_requirement_policy(

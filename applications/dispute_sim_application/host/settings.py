@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar, FrozenSet, Literal, Mapping, Optional
+from typing import ClassVar, Literal
 
 from intergrax.applications._shared.settings_loader import (
     ApplicationSettingsEnvHost,
@@ -18,7 +19,7 @@ from intergrax.fastapi_core.config import ApiEnvironment
 DisputeSimIdentitySource = Literal["body_or_context", "context_only"]
 
 
-def _parse_api_key_map(raw: Optional[str]) -> Mapping[str, ApiKeyIdentity]:
+def _parse_api_key_map(raw: str | None) -> Mapping[str, ApiKeyIdentity]:
     if not raw or not raw.strip():
         return {}
     data = json.loads(raw)
@@ -58,11 +59,13 @@ class DisputeSimBackendSettings(ApplicationSettingsEnvHost, IntergraxApplication
     include_queue_worker: bool = False
     default_agent_id: str = "dispute_intake"
     identity_source: DisputeSimIdentitySource = "body_or_context"
-    cors_allow_origins: FrozenSet[str] = field(default_factory=frozenset)
-    allowed_hosts: FrozenSet[str] = field(default_factory=frozenset)
-    openapi_enabled_override: Optional[bool] = None
+    cors_allow_origins: frozenset[str] = field(default_factory=frozenset)
+    allowed_hosts: frozenset[str] = field(default_factory=frozenset)
+    openapi_enabled_override: bool | None = None
     api_keys_map: Mapping[str, ApiKeyIdentity] = field(default_factory=dict)
     interaction_execute_default: bool = True
+    # STRICT persistence path named by the deployment; the ambient process environment never supplies it.
+    runtime_events_db_path: str | None = None
 
     # ------------------------------------------------------------------
     # Application-specific settings
@@ -71,10 +74,7 @@ class DisputeSimBackendSettings(ApplicationSettingsEnvHost, IntergraxApplication
 
     @classmethod
     def _load_app_env(cls, env: EnvReader) -> dict[str, object]:
-        env_raw = (
-            env.optional_str("BACKEND_ENV")
-            or (os.environ.get("INTERGRAX_ENV") or "dev").strip().lower()
-        )
+        env_raw = env.optional_str("BACKEND_ENV") or (os.environ.get("INTERGRAX_ENV") or "dev").strip().lower()
         if env_raw == "staging":
             env_raw = "stage"
         environment = ApiEnvironment(env_raw)
@@ -85,14 +85,12 @@ class DisputeSimBackendSettings(ApplicationSettingsEnvHost, IntergraxApplication
         if id_src_env in {"body_or_context", "context_only"}:
             identity_source = id_src_env
         else:
-            identity_source = (
-                "context_only" if environment == ApiEnvironment.PROD else "body_or_context"
-            )
+            identity_source = "context_only" if environment == ApiEnvironment.PROD else "body_or_context"
 
         cors = env.csv_set("BACKEND_CORS_ORIGINS")
         hosts = env.csv_set("BACKEND_ALLOWED_HOSTS")
 
-        openapi_override: Optional[bool] = None
+        openapi_override: bool | None = None
         if env.raw("BACKEND_OPENAPI") is not None:
             openapi_override = env.bool("BACKEND_OPENAPI")
 
@@ -118,19 +116,15 @@ class DisputeSimBackendSettings(ApplicationSettingsEnvHost, IntergraxApplication
         if json_keys:
             if keys:
                 raise ValueError(
-                    "Use either DISPUTE_SIM_BACKEND_BOOTSTRAP_API_KEY or "
-                    "DISPUTE_SIM_BACKEND_API_KEYS_JSON, not both."
+                    "Use either DISPUTE_SIM_BACKEND_BOOTSTRAP_API_KEY or DISPUTE_SIM_BACKEND_API_KEYS_JSON, not both."
                 )
             keys = _parse_api_key_map(json_keys)
 
         if environment == ApiEnvironment.PROD and identity_source != "context_only":
             raise ValueError(
-                "DISPUTE_SIM_BACKEND_ENV=prod requires "
-                "DISPUTE_SIM_IDENTITY_SOURCE=context_only (or omit to default)."
+                "DISPUTE_SIM_BACKEND_ENV=prod requires DISPUTE_SIM_IDENTITY_SOURCE=context_only (or omit to default)."
             )
-        if environment == ApiEnvironment.PROD and not env.bool(
-            "BACKEND_ALLOW_UNAUTHENTICATED", default=False
-        ):
+        if environment == ApiEnvironment.PROD and not env.bool("BACKEND_ALLOW_UNAUTHENTICATED", default=False):
             if not keys:
                 raise ValueError(
                     "Production dispute_sim backend requires API keys: set "
@@ -141,6 +135,7 @@ class DisputeSimBackendSettings(ApplicationSettingsEnvHost, IntergraxApplication
                 )
 
         return {
+            "runtime_events_db_path": env.optional_str("RUNTIME_EVENTS_DB_PATH"),
             "default_agent_id": agent_id,
             "identity_source": identity_source,
             "cors_allow_origins": cors,

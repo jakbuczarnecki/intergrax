@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -85,6 +86,7 @@ def _build_runtime(document_store: InMemoryDocumentStore):
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
         disable_human_decision_persistence=True,
+        runtime_events_db_path=Path(tempfile.mkdtemp(prefix="lkw-events-")) / "events.db",
         execution_continuation_state_store=open_local_workspace_continuation_state_store(
             settings, LocalWorkspaceContinuationRole.API
         ),
@@ -202,6 +204,7 @@ def test_factory_repository_and_tool_wiring_share_document_store(
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
         disable_human_decision_persistence=True,
+        runtime_events_db_path=Path(tempfile.mkdtemp(prefix="lkw-events-")) / "events.db",
         execution_continuation_state_store=open_local_workspace_continuation_state_store(
             settings, LocalWorkspaceContinuationRole.API
         ),

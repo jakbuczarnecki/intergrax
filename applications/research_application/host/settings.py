@@ -34,6 +34,8 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
     continuation_state_file: str = ""
     observability_otlp_endpoint: str = ""
     observability_otlp_timeout_seconds: float = 30.0
+    # STRICT persistence path named by the deployment; the ambient process environment never supplies it.
+    runtime_events_db_path: str | None = None
 
     @property
     def enabled_tool_ids(self) -> list[str]:
@@ -56,6 +58,7 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
         extra_tools_raw = env.optional_str("ENABLED_TOOLS")
         extra_tools = tuple(part.strip() for part in (extra_tools_raw or "").split(",") if part.strip())
         return {
+            "runtime_events_db_path": env.optional_str("RUNTIME_EVENTS_DB_PATH"),
             "use_nexus_loop": env.bool("USE_NEXUS_LOOP", default=True),
             "interaction_execute_default": env.bool("INTERACTION_EXECUTE_DEFAULT", default=True),
             "enable_websearch": env.bool("ENABLE_WEBSEARCH", default=True),
