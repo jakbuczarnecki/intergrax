@@ -7,16 +7,16 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+from enum import StrEnum
 from pathlib import Path
 from uuid import uuid4
-
-from enum import StrEnum
 
 from intergrax.runtime.workspace.models import (
     ShadowArtifact,
     ShadowSnapshot,
     ShadowWorkspaceManifest,
 )
+from intergrax.utils.contained_path import is_contained, resolve_contained, safe_relative_path
 from intergrax.utils.time_provider import SystemTimeProvider
 
 
@@ -31,13 +31,6 @@ class ShadowWorkspaceMetadataKey(StrEnum):
 SHADOW_WORKSPACE_FLAG = ShadowWorkspaceMetadataKey.SHADOW_WORKSPACE
 SHADOW_WORKSPACE_ID_KEY = ShadowWorkspaceMetadataKey.SHADOW_WORKSPACE_ID
 SHADOW_WORKSPACE_CLEANUP_KEY = ShadowWorkspaceMetadataKey.SHADOW_WORKSPACE_CLEANUP
-
-
-def _safe_relative_path(relative_path: str) -> Path:
-    path = Path(relative_path)
-    if path.is_absolute() or ".." in path.parts:
-        raise ValueError(f"unsafe relative path: {relative_path}")
-    return path
 
 
 class ShadowWorkspace:
@@ -83,8 +76,8 @@ class ShadowWorkspace:
         )
 
     def write_text(self, relative_path: str, content: str, *, content_type: str = "text/plain") -> ShadowArtifact:
-        rel = _safe_relative_path(relative_path)
-        target = self.root / rel
+        rel = safe_relative_path(relative_path)
+        target = resolve_contained(self.root, relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         encoded = content.encode("utf-8")
         target.write_bytes(encoded)
@@ -98,13 +91,11 @@ class ShadowWorkspace:
         )
 
     def read_text(self, relative_path: str) -> str:
-        rel = _safe_relative_path(relative_path)
-        target = self.root / rel
+        target = resolve_contained(self.root, relative_path)
         return target.read_text(encoding="utf-8")
 
     def read_artifact_bytes(self, relative_path: str) -> bytes | None:
-        rel = _safe_relative_path(relative_path)
-        target = self.root / rel
+        target = resolve_contained(self.root, relative_path)
         if not target.is_file():
             return None
         return target.read_bytes()
@@ -116,8 +107,8 @@ class ShadowWorkspace:
         *,
         content_type: str = "application/octet-stream",
     ) -> ShadowArtifact:
-        rel = _safe_relative_path(relative_path)
-        target = self.root / rel
+        rel = safe_relative_path(relative_path)
+        target = resolve_contained(self.root, relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(body)
         digest = hashlib.sha256(body).hexdigest()
@@ -130,8 +121,7 @@ class ShadowWorkspace:
         )
 
     def delete_file(self, relative_path: str) -> bool:
-        rel = _safe_relative_path(relative_path)
-        target = self.root / rel
+        target = resolve_contained(self.root, relative_path)
         if not target.is_file():
             return False
         target.unlink()
@@ -171,7 +161,7 @@ class ShadowWorkspace:
         if not self.root.exists():
             return artifacts
         for path in sorted(self.root.rglob("*")):
-            if not path.is_file():
+            if not path.is_file() or not is_contained(self.root, path):
                 continue
             rel = path.relative_to(self.root).as_posix()
             data = path.read_bytes()
@@ -213,7 +203,7 @@ class ShadowWorkspace:
             raise ValueError("snapshot workspace_id mismatch")
 
         for path in list(self.root.rglob("*")):
-            if path.is_file():
+            if path.is_file() and is_contained(self.root, path.parent):
                 path.unlink()
 
         for relative_path, content in snapshot.files.items():
