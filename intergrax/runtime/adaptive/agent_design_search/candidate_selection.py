@@ -195,37 +195,21 @@ def select_among_candidates(
 
     base = assessed(baseline)
     ranked = tuple(sorted((assessed(arm) for arm in candidates), key=lambda item: item.label))
+    by_id = {arm.arm_id: arm for arm in candidates}
     if robustness is not None:
         require_disjoint_partitions(robustness, dataset)
-        by_id = {arm.arm_id: arm for arm in candidates}
 
-        def robust(item: ArmAssessment) -> ArmAssessment:
-            arm = by_id[item.arm_id]
-            findings = leakage_findings(robustness, arm)
-            # An improvement is only examined where one is claimed and the baseline can be compared.
-            if (
-                not findings
-                and base.status is ArmStatus.ACCEPTABLE
-                and _gain(item.scorecard, base.scorecard, policy) > 0
-            ):
-                findings = improvement_findings(
-                    policy=robustness,
-                    tenant_id=tenant_id,
-                    dataset=dataset,
-                    selection=policy,
-                    baseline=baseline,
-                    arm=arm,
-                    errors_observed=errors_observed,
-                )
-            if any(f.verdict is FindingVerdict.REJECTED for f in findings):
-                status = ArmStatus.ROBUSTNESS_REJECTED
-            elif findings:
-                status = ArmStatus.INSUFFICIENT_EVIDENCE
-            else:
-                status = item.status
-            return item.model_copy(update={"status": status, "findings": findings})
+        def leaks(item: ArmAssessment) -> ArmAssessment:
+            # Only a positive hit rejects here; an unchecked leakage is judged for the candidates that
+            # would be selected, so a candidate that cannot win does not force an abstention.
+            hits = tuple(
+                f for f in leakage_findings(robustness, by_id[item.arm_id]) if f.verdict is FindingVerdict.REJECTED
+            )
+            if not hits:
+                return item
+            return item.model_copy(update={"status": ArmStatus.ROBUSTNESS_REJECTED, "findings": hits})
 
-        ranked = tuple(robust(item) if item.status is ArmStatus.ACCEPTABLE else item for item in ranked)
+        ranked = tuple(leaks(item) if item.status is ArmStatus.ACCEPTABLE else item for item in ranked)
     acceptable = [item for item in ranked if item.status is ArmStatus.ACCEPTABLE]
 
     report: RubricReport | None = None
@@ -266,6 +250,27 @@ def select_among_candidates(
     if base.status is ArmStatus.INSUFFICIENT_EVIDENCE:
         return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "baseline_evidence_insufficient")
 
+    def _improvement_review(item: ArmAssessment) -> ArmAssessment:
+        assert robustness is not None
+        arm = by_id[item.arm_id]
+        findings = tuple(f for f in leakage_findings(robustness, arm) if f.verdict is FindingVerdict.INSUFFICIENT)
+        findings += improvement_findings(
+            policy=robustness,
+            tenant_id=tenant_id,
+            dataset=dataset,
+            selection=policy,
+            baseline=baseline,
+            arm=arm,
+            errors_observed=errors_observed,
+        )
+        if any(f.verdict is FindingVerdict.REJECTED for f in findings):
+            status = ArmStatus.ROBUSTNESS_REJECTED
+        elif findings:
+            status = ArmStatus.INSUFFICIENT_EVIDENCE
+        else:
+            return item
+        return item.model_copy(update={"status": status, "findings": findings})
+
     def advisory_gain(arm: ArmAssessment) -> bool:
         if report is None or not policy.advisory_may_decide:
             return False
@@ -278,6 +283,12 @@ def select_among_candidates(
             gain = _gain(item.scorecard, base.scorecard, policy)
             if gain > 0 or (gain == 0 and advisory_gain(item)):
                 improved.append(item)
+        if robustness is not None and improved:
+            # Every candidate that would be selected over the baseline, the advisory path included,
+            # must also survive the leakage-coverage, overfitting and noise checks.
+            checked = {item.arm_id: _improvement_review(item) for item in improved}
+            ranked = tuple(checked.get(item.arm_id, item) for item in ranked)
+            improved = [item for item in improved if checked[item.arm_id].status is ArmStatus.ACCEPTABLE]
         if not improved:
             if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE and item.findings for item in ranked):
                 return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "robustness_evidence_insufficient")
@@ -286,6 +297,21 @@ def select_among_candidates(
             return decide(SelectionDecisionKind.RETAIN_BASELINE, "no_candidate_improves_on_baseline")
     else:
         improved = acceptable
+        if robustness is not None and improved:
+            # No baseline to compare against: only the leakage coverage can still be judged.
+            unchecked = {
+                item.arm_id: item.model_copy(update={"status": ArmStatus.INSUFFICIENT_EVIDENCE, "findings": found})
+                for item in improved
+                if (
+                    found := tuple(
+                        f
+                        for f in leakage_findings(robustness, by_id[item.arm_id])
+                        if f.verdict is FindingVerdict.INSUFFICIENT
+                    )
+                )
+            }
+            ranked = tuple(unchecked.get(item.arm_id, item) for item in ranked)
+            improved = [item for item in improved if item.arm_id not in unchecked]
         if not improved:
             if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE for item in ranked):
                 return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "candidate_evidence_insufficient")

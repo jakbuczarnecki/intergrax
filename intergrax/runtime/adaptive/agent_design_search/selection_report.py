@@ -14,7 +14,7 @@ import json
 import sqlite3
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -32,6 +32,7 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     SelectionDecision,
     SelectionDecisionKind,
 )
+from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
 from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessFinding
 
@@ -76,6 +77,8 @@ class SelectionReport(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     authorizes_promotion: bool = False
+    basis: Literal["w1_comparison", "w3_selection"] = "w3_selection"
+    search_outcome: SearchSelectionOutcome
     tenant_id: str
     search_run_id: str
     dataset_digest: str
@@ -160,6 +163,7 @@ def build_selection_report(
     dataset: EvalDataset,
     baseline: ArmEvidence,
     candidates: tuple[ArmEvidence, ...],
+    search_outcome: SearchSelectionOutcome | None = None,
 ) -> SelectionReport:
     """Report of one search: every arm, in a fixed order, with outcome, reasons and scenario results."""
     runs = {arm.arm_id: arm.run for arm in (baseline, *candidates)}
@@ -185,6 +189,8 @@ def build_selection_report(
     for item in sorted(decision.candidates, key=lambda c: c.arm_id):
         entries.append(_candidate_entry(item, decision, _class_results(dataset, runs[item.arm_id])))
     fields: dict[str, Any] = {
+        "basis": "w3_selection",
+        "search_outcome": decision.search_outcome if search_outcome is None else search_outcome,
         "tenant_id": decision.tenant_id,
         "search_run_id": search_run_id,
         "dataset_digest": decision.dataset_digest,
@@ -196,6 +202,117 @@ def build_selection_report(
     }
     unsealed = SelectionReport.model_construct(report_digest="", **fields)
     return SelectionReport(report_digest=_digest(unsealed), **fields)
+
+
+_W1_KIND = {
+    SearchSelectionOutcome.SELECT_CANDIDATE: SelectionDecisionKind.SELECT_CANDIDATE,
+    SearchSelectionOutcome.RETAIN_BASELINE: SelectionDecisionKind.RETAIN_BASELINE,
+    SearchSelectionOutcome.ABSTAIN: SelectionDecisionKind.INSUFFICIENT_EVIDENCE,
+}
+
+
+def _failures(run: EvalRun) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            f"verdict_failed:{item.kind.value}:{item.evaluator_id}:{item.scenario_id}"
+            for item in run.outcomes
+            if item.status is EvaluatorOutcomeStatus.FAILED and item.kind is not EvaluatorKind.MODEL_ASSISTED
+        )
+    )
+
+
+def build_w1_selection_report(
+    *,
+    search_run_id: str,
+    tenant_id: str,
+    dataset: EvalDataset,
+    baseline_id: str,
+    candidate_id: str,
+    baseline_run: EvalRun,
+    candidate_run: EvalRun,
+    outcome: SearchSelectionOutcome,
+) -> SelectionReport:
+    """Report of a search without W3 selection settings: the W1 comparison outcome, per arm, with reasons."""
+    reason = f"w1_comparison:{outcome.value}"
+    selected = outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+    candidate_failures = _failures(candidate_run)
+    if selected:
+        candidate_outcome, candidate_reasons = ReportOutcome.SELECTED, (reason,)
+    elif candidate_failures:
+        candidate_outcome, candidate_reasons = ReportOutcome.MANDATORY_FAILURE, candidate_failures
+    elif outcome is SearchSelectionOutcome.ABSTAIN:
+        candidate_outcome, candidate_reasons = ReportOutcome.INSUFFICIENT_EVIDENCE, (reason,)
+    else:
+        candidate_outcome, candidate_reasons = ReportOutcome.NOT_IMPROVED, (reason,)
+    entries = (
+        ReportEntry(
+            arm_id=baseline_id,
+            role="baseline",
+            outcome=ReportOutcome.NOT_IMPROVED if selected else ReportOutcome.BASELINE_RETAINED,
+            reasons=("replaced_by_selected_candidate",) if selected else (reason,),
+            scenario_results=_class_results(dataset, baseline_run),
+        ),
+        ReportEntry(
+            arm_id=candidate_id,
+            role="candidate",
+            outcome=candidate_outcome,
+            reasons=candidate_reasons,
+            scenario_results=_class_results(dataset, candidate_run),
+        ),
+    )
+    fields: dict[str, Any] = {
+        "basis": "w1_comparison",
+        "search_outcome": outcome,
+        "tenant_id": tenant_id,
+        "search_run_id": search_run_id,
+        "dataset_digest": dataset.content_digest,
+        "decision_kind": _W1_KIND[outcome],
+        "decision_reason": reason,
+        "decision_digest": stable_payload_hash(
+            {
+                "basis": "w1_comparison",
+                "outcome": outcome.value,
+                "baseline_result_digest": baseline_run.result_digest,
+                "candidate_result_digest": candidate_run.result_digest,
+            }
+        ),
+        "selected_arm_id": candidate_id if selected else None,
+        "entries": entries,
+    }
+    unsealed = SelectionReport.model_construct(report_digest="", **fields)
+    return SelectionReport(report_digest=_digest(unsealed), **fields)
+
+
+class SelectionReportStore(Protocol):
+    """Where per-run reports are persisted and read back."""
+
+    def put(self, report: SelectionReport) -> None: ...
+
+    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None: ...
+
+    def sink(self, search_run_id: str, report: SelectionReport) -> None: ...
+
+
+class InMemorySelectionReportStore:
+    """Default store: write-once and tenant-scoped, but lost with the process."""
+
+    def __init__(self) -> None:
+        self._reports: dict[tuple[str, str], str] = {}
+
+    def put(self, report: SelectionReport) -> None:
+        key = (report.tenant_id, report.search_run_id)
+        payload = json.dumps(report.model_dump(mode="json"), sort_keys=True, allow_nan=False)
+        if self._reports.setdefault(key, payload) != payload:
+            raise ValueError("a different selection report is already stored for this search run")
+
+    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None:
+        payload = self._reports.get((tenant_id, search_run_id))
+        return None if payload is None else SelectionReport.model_validate(json.loads(payload))
+
+    def sink(self, search_run_id: str, report: SelectionReport) -> None:
+        if report.search_run_id != search_run_id:
+            raise ValueError("report belongs to another search run")
+        self.put(report)
 
 
 _SCHEMA = """

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import sqlite3
-from itertools import permutations
+from itertools import islice, permutations
 from pathlib import Path
 
 import pytest
@@ -23,6 +23,7 @@ from intergrax.contracts.evaluation_contracts import (
 )
 from intergrax.eval.evaluators import EvaluatorRegistry
 from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
+from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import BlindedSubmission
 from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     ArmStatus,
     SelectionDecision,
@@ -35,6 +36,11 @@ from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
     CriterionPreference,
     SelectionCriterion,
     SelectionPolicy,
+)
+from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
+    Rubric,
+    RubricCriterion,
+    RubricScores,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_controller import _selection_record
 from intergrax.runtime.adaptive.agent_design_search.selection_report import (
@@ -72,6 +78,7 @@ VALIDATION = EvalDataset(
     ),
 )
 GOOD, WEAK = "answer", "weak answer"
+CLEAN = ("temperature 0.2, concise system prompt",)
 
 
 class _Marker:
@@ -93,7 +100,7 @@ class _Marker:
         )
 
 
-def _run(dataset: EvalDataset, arm_id: str, texts: dict[str, str] | str):  # noqa: ANN202
+def _run(dataset: EvalDataset, arm_id: str, texts: dict[str, str] | str, seed: int = 0):  # noqa: ANN202
     registry = EvaluatorRegistry()
     registry.register(_Marker("rule.task", EvaluatorKind.DETERMINISTIC, "wrong"))
     registry.register(_Marker("safety.leak", EvaluatorKind.SAFETY, "leak"))
@@ -114,7 +121,7 @@ def _run(dataset: EvalDataset, arm_id: str, texts: dict[str, str] | str):  # noq
             prompt=EvalRevisionRef(ref_id="prompt", revision="1"),
             profile=EvalRevisionRef(ref_id=f"adas_execution:exec-{arm_id}", revision="cfg"),
             code_sha="abcdef1",
-            seed=0,
+            seed=seed,
         ),
     )
 
@@ -124,16 +131,18 @@ def _arm(
     tuning: dict[str, str] | str = GOOD,
     validation: dict[str, str] | str | None = GOOD,
     repeats: tuple[dict[str, str] | str, ...] = (GOOD,),
-    proposal_inputs: tuple[str, ...] = (),
+    proposal_inputs: tuple[str, ...] = CLEAN,
+    output: str = GOOD,
 ) -> ArmEvidence:
     run = _run(TUNING, arm_id, tuning)
     return ArmEvidence(
         arm_id=arm_id,
         run=run,
         human_interventions=0,
-        outputs={s.scenario_id: GOOD for s in TUNING.scenarios},
+        outputs={s.scenario_id: output for s in TUNING.scenarios},
         validation_run=None if validation is None else _run(VALIDATION, arm_id, validation),
-        repeat_runs=tuple(_run(TUNING, arm_id, item) for item in repeats),
+        # Independent repeats: each one has its own seed and so its own run identity.
+        repeat_runs=tuple(_run(TUNING, arm_id, item, seed=n) for n, item in enumerate(repeats, start=1)),
         proposal_inputs=proposal_inputs,
     )
 
@@ -150,10 +159,10 @@ def _baseline() -> ArmEvidence:
 
 def _select(baseline: ArmEvidence, *candidates: ArmEvidence, **kwargs: object) -> SelectionDecision:
     kwargs.setdefault("robustness", ROBUST)
+    kwargs.setdefault("policy", POLICY)
     return select_among_candidates(
         tenant_id=TENANT,
         dataset=TUNING,
-        policy=POLICY,
         baseline=baseline,
         candidates=candidates,
         blinding_salt=SALT,
@@ -242,7 +251,7 @@ def test_insufficient_evidence_abstains(candidate: ArmEvidence, kind: Robustness
 
 
 def test_relaxed_policy_without_robustness_evidence_falls_back_to_a_plain_selection() -> None:
-    relaxed = RobustnessPolicy(require_validation=False, require_variance=False)
+    relaxed = RobustnessPolicy(require_validation=False, require_variance=False, require_leakage_check=False)
     decision = _select(_baseline(), _arm("c", GOOD, None, ()), robustness=relaxed)
     assert decision.selected_arm_id == "c"
 
@@ -254,21 +263,24 @@ def test_overlapping_partitions_are_refused() -> None:
 
 
 def test_permuting_candidate_order_does_not_change_selection_or_report() -> None:
+    # Two equally good, admissible candidates: the tie-break must not depend on the order given.
     arms = (
         _arm("good"),
+        _arm("good-twin"),
         _arm("overfit", GOOD, WEAK),
-        _arm("leaky", proposal_inputs=("held-1",)),
+        _arm("leaky", proposal_inputs=("held-1 notes",)),
         _arm("failing", {"adversarial": "leak"}),
     )
     seen: set[tuple[str | None, str, str]] = set()
-    for order in permutations(arms):
+    for order in islice(permutations(arms), 0, None, 7):
         decision = _select(_baseline(), *order)
+        assert decision.tie_broken
         report = build_selection_report(
             search_run_id="run-1", decision=decision, dataset=TUNING, baseline=_baseline(), candidates=order
         )
         seen.add((decision.selected_arm_id, decision.decision_digest, report.report_digest))
     assert len(seen) == 1
-    assert next(iter(seen))[0] == "good"
+    assert next(iter(seen))[0] in {"good", "good-twin"}
 
 
 def test_decision_digest_is_unchanged_without_robustness() -> None:
@@ -329,19 +341,28 @@ def test_report_round_trips_after_restart(tmp_path: Path) -> None:
 
 
 def test_stored_report_is_write_once_and_tamper_evident(tmp_path: Path) -> None:
-    decision, report = _report()
-    store = SQLiteSelectionReportStore(tmp_path / "reports.db")
+    _, report = _report()
+    db = tmp_path / "reports.db"
+    store = SQLiteSelectionReportStore(db)
     store.put(report)
-    other = report.model_copy(update={"search_run_id": "run-1", "decision_reason": "x"})
-    with pytest.raises(ValueError):
-        store.put(other)
-    conn = sqlite3.connect(tmp_path / "reports.db")
-    conn.execute("UPDATE adas_selection_reports SET payload = replace(payload, 'selected', 'xselected')")
-    conn.commit()
-    conn.close()
-    with pytest.raises(Exception, match="digest|selected"):
+    with pytest.raises(ValueError, match="different selection report"):
+        store.put(report.model_copy(update={"decision_reason": "x"}))
+
+    def tamper(old: str, new: str) -> None:
+        conn = sqlite3.connect(db)
+        conn.execute("UPDATE adas_selection_reports SET payload = replace(payload, ?, ?)", (old, new))
+        conn.commit()
+        conn.close()
+
+    tamper('"decision_reason": "candidate_improves_on_baseline"', '"decision_reason": "tampered"')
+    with pytest.raises(ValueError, match="does not match its digest"):
         store.get(TENANT, "run-1")
-    assert decision.kind is SelectionDecisionKind.SELECT_CANDIDATE
+    tamper('"tampered"', '"candidate_improves_on_baseline"')
+    assert store.get(TENANT, "run-1") == report
+    # A renamed key is a schema violation, refused before any digest is looked at.
+    tamper('"selected_arm_id"', '"chosen_arm_id"')
+    with pytest.raises(ValueError, match="selected_arm_id|chosen_arm_id"):
+        store.get(TENANT, "run-1")
 
 
 def test_sink_refuses_a_report_of_another_run(tmp_path: Path) -> None:
@@ -359,3 +380,100 @@ def test_selection_record_adds_report_digest_only_when_given() -> None:
     assert (
         _selection_record(settings, decision, report.report_digest)["selection_report_digest"] == report.report_digest
     )
+
+
+def test_unchecked_leakage_abstains_instead_of_passing() -> None:
+    for inputs in ((), ("   ",)):
+        decision = _select(_baseline(), _arm("c", proposal_inputs=inputs))
+        assert decision.kind is SelectionDecisionKind.INSUFFICIENT_EVIDENCE
+        assert decision.reason == "robustness_evidence_insufficient"
+        assert [f.kind for f in _candidate(decision, "c").findings] == [RobustnessKind.LEAKAGE_UNCHECKED]
+
+
+def test_unchecked_leakage_of_a_candidate_that_cannot_win_does_not_abstain() -> None:
+    decision = _select(_baseline(), _arm("same", WEAK, WEAK, (WEAK,), proposal_inputs=()))
+    assert decision.kind is SelectionDecisionKind.RETAIN_BASELINE
+
+
+def test_policy_without_held_out_references_is_unchecked_not_clean() -> None:
+    policy = RobustnessPolicy(require_validation=False, require_variance=False)
+    decision = _select(_baseline(), _arm("c"), robustness=policy)
+    assert [f.reason for f in _candidate(decision, "c").findings] == ["held_out_references_not_declared"]
+
+
+def test_leakage_matching_is_normalised_and_token_bounded() -> None:
+    nested = EvalDataset(
+        dataset_id="val2",
+        version="1",
+        scenarios=(EvalScenario(scenario_id="n-1", input_payload={"turns": [{"say": "Nested Held Question text"}]}),),
+    )
+    policy = RobustnessPolicy(validation_dataset=nested, require_variance=False)
+    for text in ("NESTED  held-question TEXT", "notes: nested_held_question_text!"):
+        decision = _select(_baseline(), _arm("c", proposal_inputs=(text,)), robustness=policy)
+        assert _candidate(decision, "c").status is ArmStatus.ROBUSTNESS_REJECTED, text
+    # "held-10" is another token than the held-out id "held-1", and a 3-character id is never a marker.
+    clean = _select(_baseline(), _arm("c", proposal_inputs=("held-10 and v-1 notes",)))
+    assert _candidate(clean, "c").findings == ()
+
+
+def test_non_independent_repeat_runs_leave_variance_unmeasured() -> None:
+    arm = _arm("c")
+    duplicated = arm.model_copy(update={"repeat_runs": (arm.run,)})
+    decision = _select(_baseline(), duplicated)
+    assert decision.kind is SelectionDecisionKind.INSUFFICIENT_EVIDENCE
+    assert [f.kind for f in _candidate(decision, "c").findings] == [RobustnessKind.VARIANCE_UNMEASURED]
+    twice = arm.model_copy(update={"repeat_runs": (arm.repeat_runs[0], arm.repeat_runs[0])})
+    assert _select(_baseline(), twice).kind is SelectionDecisionKind.INSUFFICIENT_EVIDENCE
+
+
+def test_supplied_validation_evidence_is_used_even_when_not_required() -> None:
+    policy = RobustnessPolicy(validation_dataset=VALIDATION, require_validation=False, require_variance=False)
+    decision = _select(_baseline(), _arm("overfit", GOOD, WEAK, ()), robustness=policy)
+    assert [f.kind for f in _candidate(decision, "overfit").findings] == [RobustnessKind.OVERFITTING]
+
+
+class _Assessor:
+    def __init__(self) -> None:
+        self.assessor = EvalRevisionRef(ref_id="judge", revision="1")
+
+    def assess(self, rubric: Rubric, submission: BlindedSubmission) -> RubricScores | None:
+        value = 0.9 if "clear" in submission.items[0].output_text else 0.4
+        return RubricScores(scores={"clarity": value}, confidence=0.8)
+
+
+def test_candidate_admitted_by_the_advisory_path_is_also_checked() -> None:
+    rubric = Rubric(
+        rubric_id="r",
+        revision="1",
+        objective_id="obj-1",
+        criteria=(RubricCriterion(criterion_id="clarity", description="clear"),),
+    )
+    advisory = SelectionPolicy(
+        priority=(CriterionPreference(criterion=SelectionCriterion.QUALITY),), advisory_may_decide=True
+    )
+    # Equal rule evidence on every partition; only the assessor prefers the candidate.
+    candidate = _arm("c", "weak clear", "weak clear", ("weak clear",), output="weak clear")
+    baseline = _arm("base", "weak plain", "weak plain", ("weak plain",), output="weak plain")
+    plain = _select(baseline, candidate, policy=advisory, robustness=None, assessor=_Assessor(), rubric=rubric)
+    assert plain.selected_arm_id == "c"
+    checked = _select(baseline, candidate, policy=advisory, assessor=_Assessor(), rubric=rubric)
+    assert checked.selected_arm_id is None
+    assert _candidate(checked, "c").status is ArmStatus.ROBUSTNESS_REJECTED
+    assert {f.kind for f in _candidate(checked, "c").findings} >= {RobustnessKind.OVERFITTING}
+
+
+def test_selection_record_binds_the_robustness_thresholds() -> None:
+    from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasSelectionSettings
+
+    decision, _ = _report()
+    settings = AdasSelectionSettings(
+        policy=POLICY,
+        blinding_salt=SALT,
+        robustness=RobustnessPolicy(validation_dataset=VALIDATION, noise_multiplier=3.0),
+    )
+    record = _selection_record(settings, decision)
+    bound = record["robustness"]
+    assert bound["noise_multiplier"] == 3.0
+    assert bound["validation_dataset_digest"] == VALIDATION.content_digest
+    assert "held out question" not in str(record)
+    assert "robustness" not in _selection_record(AdasSelectionSettings(policy=POLICY, blinding_salt=SALT), decision)

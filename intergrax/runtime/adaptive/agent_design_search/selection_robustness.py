@@ -10,11 +10,15 @@ criterion of the selection policy, signed so that a positive value is better.
 
 from __future__ import annotations
 
+import re
 import statistics
+from collections.abc import Iterable
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset, EvalRun
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
     LOWER_IS_BETTER,
@@ -24,6 +28,26 @@ from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
 )
 
 _MIN_PAYLOAD_MARKER = 8
+_MIN_ID_MARKER = 4
+_SEPARATORS = re.compile(r"[^0-9a-z]+")
+
+
+def _normalise(text: str) -> str:
+    """Lower case with every run of separators or whitespace folded to one space, padded for token matching."""
+    return f" {_SEPARATORS.sub(' ', text.casefold()).strip()} "
+
+
+def _strings(value: Any) -> Iterable[str]:
+    """Every string inside a nested value: payload leaves and mapping keys."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield str(key)
+            yield from _strings(item)
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        for item in value:
+            yield from _strings(item)
 
 
 class RobustnessKind(StrEnum):
@@ -32,6 +56,7 @@ class RobustnessKind(StrEnum):
     NOISE = "noise"
     VALIDATION_MISSING = "validation_missing"
     VARIANCE_UNMEASURED = "variance_unmeasured"
+    LEAKAGE_UNCHECKED = "leakage_unchecked"
 
 
 class FindingVerdict(StrEnum):
@@ -61,6 +86,8 @@ class RobustnessPolicy(BaseModel):
     held_out_markers: tuple[str, ...] = ()
     require_validation: bool = True
     require_variance: bool = True
+    # A leakage check that had nothing to look at is "unchecked", never "clean".
+    require_leakage_check: bool = True
     reproduction_ratio: float = Field(default=0.5, gt=0.0, le=1.0, allow_inf_nan=False)
     noise_multiplier: float = Field(default=2.0, gt=0.0, allow_inf_nan=False)
 
@@ -73,18 +100,35 @@ class RobustnessPolicy(BaseModel):
         return self
 
     def held_out_references(self) -> frozenset[str]:
-        """Identities and texts of the held-out partition a candidate must never reference."""
-        found = set(self.held_out_markers)
+        """Normalised identities and texts of the held-out partition a candidate must never reference."""
+        raw = list(self.held_out_markers)
         if self.validation_dataset is not None:
-            found.add(self.validation_dataset.content_digest)
+            raw.append(self.validation_dataset.content_digest)
             for scenario in self.validation_dataset.scenarios:
-                found.add(scenario.scenario_id)
-                found.update(
-                    value
-                    for value in scenario.input_payload.values()
-                    if isinstance(value, str) and len(value) >= _MIN_PAYLOAD_MARKER
+                if len(_normalise(scenario.scenario_id).strip()) >= _MIN_ID_MARKER:
+                    raw.append(scenario.scenario_id)
+                raw.extend(
+                    text
+                    for text in _strings(scenario.input_payload)
+                    if len(_normalise(text).strip()) >= _MIN_PAYLOAD_MARKER
                 )
-        return frozenset(found)
+        return frozenset(ref for ref in (_normalise(item) for item in raw) if ref.strip())
+
+    def record(self) -> dict[str, Any]:
+        """Thresholds and partition identity for the sealed selection record; no held-out content."""
+        references = sorted(self.held_out_references())
+        return {
+            "validation_dataset_digest": None
+            if self.validation_dataset is None
+            else self.validation_dataset.content_digest,
+            "held_out_reference_count": len(references),
+            "held_out_reference_digest": stable_payload_hash({"references": references}),
+            "require_validation": self.require_validation,
+            "require_variance": self.require_variance,
+            "require_leakage_check": self.require_leakage_check,
+            "reproduction_ratio": self.reproduction_ratio,
+            "noise_multiplier": self.noise_multiplier,
+        }
 
 
 def require_disjoint_partitions(policy: RobustnessPolicy, tuning: EvalDataset) -> None:
@@ -97,9 +141,23 @@ def require_disjoint_partitions(policy: RobustnessPolicy, tuning: EvalDataset) -
 
 
 def leakage_findings(policy: RobustnessPolicy, arm: ArmEvidence) -> tuple[RobustnessFinding, ...]:
-    """Reject a candidate whose configuration or proposal input references held-out data."""
+    """Reject a candidate whose configuration or proposal input references held-out data.
+
+    Without proposal inputs, or without any declared held-out reference, nothing was checked: that is
+    an ``INSUFFICIENT`` finding when the policy requires the check, never a clean result.
+    """
     references = policy.held_out_references()
-    hits = sorted(ref for ref in references if any(ref in text for text in arm.proposal_inputs))
+    texts = [_normalise(text) for text in arm.proposal_inputs if text.strip()]
+    if not texts or not references:
+        if not policy.require_leakage_check:
+            return ()
+        reason = "proposal_inputs_not_supplied" if not texts else "held_out_references_not_declared"
+        return (
+            RobustnessFinding(
+                kind=RobustnessKind.LEAKAGE_UNCHECKED, verdict=FindingVerdict.INSUFFICIENT, reason=reason
+            ),
+        )
+    hits = sorted(ref for ref in references if any(ref in text for text in texts))
     if not hits:
         return ()
     return (
@@ -161,7 +219,9 @@ def improvement_findings(
     tuning_delta = None if tuning_base is None or tuning_arm is None else tuning_arm - tuning_base
 
     validation = policy.validation_dataset
-    if policy.require_validation and validation is not None:
+    both = baseline.validation_run is not None and arm.validation_run is not None
+    # Supplied validation evidence is always used, whatever the policy requires.
+    if validation is not None and (policy.require_validation or both):
         if baseline.validation_run is None or arm.validation_run is None:
             found.append(
                 RobustnessFinding(
@@ -196,7 +256,13 @@ def improvement_findings(
                         )
                     )
 
+    def independent(item: ArmEvidence) -> bool:
+        ids = [item.run.run_id, *(run.run_id for run in item.repeat_runs)]
+        return len(ids) == len(set(ids))
+
     def samples(item: ArmEvidence, first: float | None) -> list[float] | None:
+        if not independent(item):
+            return None
         values = [first, *(measure(item, run, dataset) for run in item.repeat_runs)]
         return None if any(v is None for v in values) else [v for v in values if v is not None]
 
@@ -220,7 +286,7 @@ def improvement_findings(
             RobustnessFinding(
                 kind=RobustnessKind.VARIANCE_UNMEASURED,
                 verdict=FindingVerdict.INSUFFICIENT,
-                reason="repeat_runs_missing_or_unmeasured",
+                reason="repeat_runs_missing_unmeasured_or_not_independent",
                 tuning_delta=tuning_delta,
             )
         )
