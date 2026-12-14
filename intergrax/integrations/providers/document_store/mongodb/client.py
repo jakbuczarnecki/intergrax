@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -21,6 +22,7 @@ from intergrax.integrations.contracts.document_store import (
     DocumentDataSort,
     DocumentQueryCursorCodec,
     DocumentRecord,
+    document_sort_key_values,
     normalize_document_data_equalities,
     normalize_document_data_sort,
     validate_document_query_limit,
@@ -118,7 +120,7 @@ class MongoCollectionClient:
         if doc is None:
             return None
         if _is_expired(doc.get("expires_at")):
-            self._collection.delete_one(_document_filter(partition_key, row_key))
+            self._delete_if_still_expired(doc)
             return None
         return _row_from_doc(doc)
 
@@ -178,41 +180,64 @@ class MongoCollectionClient:
         else:
             keyset_filter = None
 
-        query_filter: dict[str, Any] = {"partition_key": partition_key}
-        row_key_filter: dict[str, Any] = {}
-        if row_key_prefix:
-            row_key_filter["$regex"] = f"^{row_key_prefix}"
-        if after_row_key:
-            row_key_filter["$gt"] = after_row_key
-        if row_key_upper_bound is not None:
-            row_key_filter["$lte"] = row_key_upper_bound
-        if row_key_filter:
-            query_filter["row_key"] = row_key_filter
-        query_filter.update(build_mongo_equality_filter(normalized_equalities))
-        if keyset_filter is not None:
-            query_filter.update(keyset_filter)
-
         mongo_sort: list[tuple[str, int]] = []
         for spec in normalized_sort:
             direction = -1 if spec.direction == "desc" else 1
             mongo_sort.append((build_mongo_data_field(spec.path), direction))
 
-        mongo_cursor = self._collection.find(query_filter)
-        if mongo_sort:
-            mongo_cursor = mongo_cursor.sort(mongo_sort)
-        else:
-            mongo_cursor = mongo_cursor.sort("row_key", 1)
-        mongo_cursor = mongo_cursor.limit(bounded_limit)
-
+        # Expired rows are dropped after the read, so a batch can come back short while more rows remain.
+        # Keep reading from the last row seen until the page is full or the partition is exhausted.
         documents: list[DocumentRecord] = []
-        for doc in mongo_cursor:
-            if _is_expired(doc.get("expires_at")):
-                self._collection.delete_one(
-                    _document_filter(str(doc.get("partition_key", "")), str(doc.get("row_key", "")))
+        while True:
+            query_filter: dict[str, Any] = {"partition_key": partition_key}
+            row_key_filter: dict[str, Any] = {}
+            if row_key_prefix:
+                row_key_filter["$regex"] = f"^{re.escape(row_key_prefix)}"
+            if after_row_key:
+                row_key_filter["$gt"] = after_row_key
+            if row_key_upper_bound is not None:
+                row_key_filter["$lte"] = row_key_upper_bound
+            if row_key_filter:
+                query_filter["row_key"] = row_key_filter
+            query_filter.update(build_mongo_equality_filter(normalized_equalities))
+            if keyset_filter is not None:
+                query_filter.update(keyset_filter)
+
+            mongo_cursor = self._collection.find(query_filter)
+            if mongo_sort:
+                mongo_cursor = mongo_cursor.sort(mongo_sort)
+            else:
+                mongo_cursor = mongo_cursor.sort("row_key", 1)
+            mongo_cursor = mongo_cursor.limit(bounded_limit)
+
+            batch = list(mongo_cursor)
+            for doc in batch:
+                if _is_expired(doc.get("expires_at")):
+                    self._delete_if_still_expired(doc)
+                    continue
+                documents.append(_row_from_doc(doc))
+                if len(documents) >= bounded_limit:
+                    return documents
+            if len(batch) < bounded_limit:
+                return documents
+            last = batch[-1]
+            if normalized_sort:
+                keyset_filter = build_mongo_keyset_filter(
+                    normalized_sort,
+                    document_sort_key_values(_row_from_doc(last), normalized_sort),
                 )
-                continue
-            documents.append(_row_from_doc(doc))
-        return documents
+            else:
+                after_row_key = str(last.get("row_key", ""))
+
+    def _delete_if_still_expired(self, doc: Mapping[str, Any]) -> None:
+        """Delete an expired row only while it still carries the expiry that was read (a late delete must not
+        remove a row that was rewritten with a fresh expiry in the meantime)."""
+        self._collection.delete_one(
+            {
+                **_document_filter(str(doc.get("partition_key", "")), str(doc.get("row_key", ""))),
+                "expires_at": doc.get("expires_at"),
+            }
+        )
 
     def put_if_absent(self, document: DocumentRecord) -> bool:
         payload = _payload_from_document(document)
