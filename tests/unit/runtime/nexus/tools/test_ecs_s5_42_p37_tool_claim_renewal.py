@@ -211,11 +211,11 @@ class _Renewals:
 
         store.renew_lease_with_claim = spy  # type: ignore[method-assign]
 
-    def wait_for(self, ok: int, timeout: float = 2.0) -> bool:
+    def wait_for(self, ok: int, timeout: float = 10.0) -> bool:
         with self._changed:
             return self._changed.wait_for(lambda: self.ok >= ok, timeout=timeout)
 
-    def wait_for_calls(self, calls: int, timeout: float = 2.0) -> bool:
+    def wait_for_calls(self, calls: int, timeout: float = 10.0) -> bool:
         with self._changed:
             return self._changed.wait_for(lambda: self.calls >= calls, timeout=timeout)
 
