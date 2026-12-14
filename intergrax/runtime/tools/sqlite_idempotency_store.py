@@ -254,11 +254,12 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                 raise RuntimeError(f"Ledger inconsistency: STARTED without ownership for key={key}")
 
             if stored_claim.lease_expires_at > now:
+                # Identity first (contract: a different logical operation fails closed), then ownership.
+                assert_operation_identity_compatible(
+                    self._row_operation_identity(row),
+                    operation_identity,
+                )
                 if stored_claim.owner_id == owner_id:
-                    assert_operation_identity_compatible(
-                        self._row_operation_identity(row),
-                        operation_identity,
-                    )
                     conn.commit()
                     return ClaimResult(outcome=ClaimOutcome.ACQUIRED, claim=stored_claim)
                 conn.commit()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.architecture_coverage import compute_architecture_coverage
 from intergrax.runtime.architecture.capability_graph import (
     CapabilityEdge,
@@ -8,6 +9,8 @@ from intergrax.runtime.architecture.capability_graph import (
     CapabilityNode,
     CapabilityNodeType,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_architecture_coverage_reports_governance_and_observability() -> None:

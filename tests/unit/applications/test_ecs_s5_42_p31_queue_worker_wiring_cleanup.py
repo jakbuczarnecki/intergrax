@@ -62,3 +62,113 @@ def test_stores_opened_for_worker_are_closed_when_worker_creation_fails(monkeypa
     assert excinfo.value is boom
     assert worker_idem.closed == 1
     assert worker_ckpt.closed == 1
+
+
+# --- ECS-S5-42-P33 V3-INFO-N2: the host passes its own checkpoint-store opener -----------------------------------
+
+
+def _patch_celery_wiring(monkeypatch: pytest.MonkeyPatch, *, create_app) -> None:
+    from intergrax.queueing.providers.document_store import document_store_task_queue as dstq
+    from intergrax.runtime.task import worker_bootstrap
+
+    class _Celery:
+        broker_url = "redis://x"
+        backend_url = "redis://x"
+        app_name = "app"
+
+    monkeypatch.setattr(wiring, "_assert_durable_task_store", lambda _store: None)
+    monkeypatch.setattr(wiring, "resolve_celery_queue_env_config", lambda **_k: _Celery())
+    monkeypatch.setattr(wiring, "require_celery_broker_url_for_strict", lambda **_k: None)
+    monkeypatch.setattr(wiring, "kv_store_survives_process_restart", lambda _kv: True)
+    monkeypatch.setattr(dstq, "DocumentStoreTaskQueue", lambda *_a, **_k: object())
+    monkeypatch.setattr(worker_bootstrap, "create_nexus_celery_worker_app", create_app)
+
+
+def _wire(**extra: object):
+    return wiring.wire_optional_queue_execution(
+        enabled=True,
+        host_execution=object(),  # type: ignore[arg-type]
+        registry=object(),  # type: ignore[arg-type]
+        run_service=object(),  # type: ignore[arg-type]
+        queue_backend=ProductionQueueBackend.CELERY,
+        kv_store=object(),  # type: ignore[arg-type]
+        causal_evidence_persistence=object(),  # type: ignore[arg-type]
+        document_store=object(),  # type: ignore[arg-type]
+        idempotency_store=_Closable(),  # type: ignore[arg-type]
+        production_mode=True,
+        worker_idempotency_store_opener=lambda: _Closable(),  # type: ignore[arg-type,return-value]
+        skill_pinning_store=object(),  # type: ignore[arg-type]
+        **extra,  # type: ignore[arg-type]
+    )
+
+
+def test_host_checkpoint_store_opener_is_used_instead_of_the_default_and_closed_on_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from intergrax.debug import store as debug_store
+
+    host_ckpt = _Closable()
+    boom = RuntimeError("worker creation failed")
+
+    def _fail(**_kwargs: object) -> object:
+        raise boom
+
+    def _default_must_not_open() -> object:
+        raise AssertionError("the default checkpoint store was opened although the host passed an opener")
+
+    _patch_celery_wiring(monkeypatch, create_app=_fail)
+    monkeypatch.setattr(debug_store, "open_default_task_checkpoint_persistence", _default_must_not_open)
+
+    with pytest.raises(RuntimeError) as excinfo:
+        _wire(worker_checkpoint_store_opener=lambda: host_ckpt)
+    assert excinfo.value is boom
+    assert host_ckpt.closed == 1
+
+
+def test_host_checkpoint_store_is_handed_to_the_worker_and_closed_at_adapter_shutdown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from intergrax.debug import store as debug_store
+
+    host_ckpt = _Closable()
+    seen: dict[str, object] = {}
+
+    class _App(_Closable):
+        def send_task(self, *_a: object, **_k: object) -> None:
+            return None
+
+    def _create(**kwargs: object) -> object:
+        seen["checkpoint_store"] = kwargs["checkpoint_store"]
+        return _App()
+
+    _patch_celery_wiring(monkeypatch, create_app=_create)
+    monkeypatch.setattr(debug_store, "open_default_task_checkpoint_persistence", lambda: _Closable())
+
+    result = _wire(worker_checkpoint_store_opener=lambda: host_ckpt)
+
+    assert seen["checkpoint_store"] is host_ckpt
+    assert host_ckpt.closed == 0
+    result.execution_adapter.shutdown()
+    assert host_ckpt.closed == 1
+
+
+def test_without_an_opener_the_default_checkpoint_store_is_still_opened(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.debug import store as debug_store
+
+    default_ckpt = _Closable()
+    seen: dict[str, object] = {}
+
+    class _App(_Closable):
+        def send_task(self, *_a: object, **_k: object) -> None:
+            return None
+
+    def _create(**kwargs: object) -> object:
+        seen["checkpoint_store"] = kwargs["checkpoint_store"]
+        return _App()
+
+    _patch_celery_wiring(monkeypatch, create_app=_create)
+    monkeypatch.setattr(debug_store, "open_default_task_checkpoint_persistence", lambda: default_ckpt)
+
+    _wire()
+
+    assert seen["checkpoint_store"] is default_ckpt

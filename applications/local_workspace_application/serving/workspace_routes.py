@@ -800,7 +800,11 @@ def mount_managed_workspace_routes(
             tenant_connection_port=connection_port_for_routes,
             capability_catalog=resolved_live_capability_catalog,
         )
-    if any(dep is not None for dep in live_access_route_deps):
+    # The binding routes need a remote-resource lookup port that the caller supplies; the connection
+    # port and live catalog also come from the host bundle. A host without a lookup port mounts no
+    # live-access binding routes (the runtime authority above stays), but a supplied lookup port
+    # without its connection port and live catalog is an incomplete wiring and still refuses.
+    if live_access_remote_resource_lookup_port is not None:
         if not all(dep is not None for dep in live_access_route_deps):
             raise RuntimeError("live_access_wiring_incomplete")
         assert connection_port_for_routes is not None

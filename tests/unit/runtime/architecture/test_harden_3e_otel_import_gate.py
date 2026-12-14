@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _DIRECT_OTEL_ALLOWED_FILES = frozenset(
     {
@@ -85,15 +85,10 @@ def test_direct_opentelemetry_imports_are_allowlisted() -> None:
 
 def test_allowlisted_otel_files_exist() -> None:
     root = _repo_root()
-    missing = sorted(
-        rel for rel in _DIRECT_OTEL_ALLOWED_FILES if not (root / rel).is_file()
-    )
+    missing = sorted(rel for rel in _DIRECT_OTEL_ALLOWED_FILES if not (root / rel).is_file())
     assert missing == []
 
 
 def test_new_tracking_module_not_auto_allowlisted() -> None:
     assert "intergrax/rag/tracking/new_otel_module.py" not in _DIRECT_OTEL_ALLOWED_FILES
-    assert (
-        "intergrax/context/tracking/new_otel_module.py"
-        not in _DIRECT_OTEL_ALLOWED_FILES
-    )
+    assert "intergrax/context/tracking/new_otel_module.py" not in _DIRECT_OTEL_ALLOWED_FILES

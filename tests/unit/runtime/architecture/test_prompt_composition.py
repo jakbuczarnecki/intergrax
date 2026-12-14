@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.architecture.prompt_composition import (
     PromptCompositionSpec,
     PromptLayer,
     PromptLayerFragment,
     compose_prompt,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_compose_prompt_orders_layers_deterministically() -> None:

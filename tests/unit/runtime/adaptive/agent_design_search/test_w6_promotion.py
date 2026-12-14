@@ -305,6 +305,7 @@ async def test_default_ports_grant_nothing() -> None:
         {"workspace_id": "ws-b"},
         {"tenant_id": "tenant-b"},
         {"approver_id": "operator-a"},
+        {"approver_id": " OPERATOR-A "},
         {"expires_at": datetime(2020, 1, 1, tzinfo=UTC)},
     ],
 )
@@ -560,3 +561,42 @@ async def test_owner_requirement_adas_cannot_attest_fails_closed(monkeypatch: py
         world.promote(PromotionStage.CANARY)
     assert error.value.gaps == ("rollback_plan:unsupported",)
     assert _status(world, world.request(PromotionStage.CANARY)) is not ProfileVersionStatus.CANARY
+
+
+# --- ECS-S5-42-P33 R-PROMO-APPROVER-EQ: the self-approval check folds identities ---------------------------------
+
+
+@pytest.mark.parametrize("variant", [" OPERATOR-A ", "Operator-A", "operator-a\t", "ｏperator-a"])
+async def test_self_approval_by_a_case_whitespace_or_compatibility_variant_is_refused(variant: str) -> None:
+    world = await _world()
+    world.authority.changes = {"approver_id": variant}
+    with pytest.raises(PromotionApprovalError, match="self-approval"):
+        world.promote(PromotionStage.SHADOW)
+    assert _status(world, world.request(PromotionStage.SHADOW)) is None
+
+
+async def test_a_really_different_approver_still_passes_the_folded_self_approval_check() -> None:
+    world = await _world()
+    world.authority.changes = {"approver_id": " Approver-B "}
+    operation = world.promote(PromotionStage.SHADOW)
+    assert operation.approver_id == " Approver-B "
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("alice", "alice"),
+        (" ALICE ", "alice"),
+        ("Straße", "STRASSE"),
+        ("Ａlice", "alice"),
+        ("alice", "alicia"),
+        ("alice", "alice smith"),
+        ("", " "),
+    ],
+)
+def test_the_local_same_person_helper_behaves_like_the_approval_store_helper(first: str, second: str) -> None:
+    from intergrax.runtime.adaptive.agent_design_search.promotion_bridge import _same_person as bridge_same_person
+    from intergrax.runtime.governance.sqlite_stage_approval_store import _same_person as store_same_person
+
+    assert bridge_same_person(first, second) is store_same_person(first, second)
+    assert bridge_same_person(second, first) is store_same_person(second, first)

@@ -42,6 +42,7 @@
 | EE-FINAL-ARCH | `1c1005e2f66447e3f19f9aba8c0020b13c944b72` | PASS | 1 |
 | Current HEAD Platform Revalidation | `1b130296b883d2f92761c5232b63fb3976ee3e0e` | PASS (R13 U5-P0 child import surface) | 1 |
 | Current HEAD Platform Revalidation (pin moved, per-commit review) | `08e5755368aaf9d52410b4a11cd2c4f16ff59cb9` | Execution core drift since `1b130296b` reviewed commit by commit (176 commits) in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md`; implementer-authored, not an independent audit; open points are listed there | 1 |
+| Current HEAD Platform Revalidation (pin moved again, per-commit review) | `02cebbaf763f72ad179709ef04ba0dbc76c6d28f` | Execution core drift since `1b130296b` reviewed commit by commit (181 commits) in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md`; rows 177-181 added by AFS-W3-22-P22; implementer-authored, not an independent audit; open points are listed there | 1 |
 
 Ancestor checks: `git merge-base --is-ancestor <SHA> HEAD` → **YES** for all rows on certification HEAD.
 
@@ -85,7 +86,7 @@ Ancestor checks: `git merge-base --is-ancestor <SHA> HEAD` → **YES** for all r
 
 `git diff --name-only 953a38a1c..HEAD -- intergrax/runtime/execution` → **empty** → **no production semantic drift** on Execution Engine frozen surface.
 
-> Update (AFS-W2-08-P45): the statement above held at the certification HEAD only. The execution core changed afterwards; the gate now measures from `REVALIDATION_COMMIT` `08e5755368aaf9d52410b4a11cd2c4f16ff59cb9`, and the changes between `1b130296b` and that commit are reviewed in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md` (implementer review, not an independent audit).
+> Update (AFS-W2-08-P45): the statement above held at the certification HEAD only. The execution core changed afterwards; the gate then measured from `08e5755368aaf9d52410b4a11cd2c4f16ff59cb9`; AFS-W3-22-P22 moved it to `02cebbaf763f72ad179709ef04ba0dbc76c6d28f` after five further commits to the execution core (rows 177-181). The gate now measures from `REVALIDATION_COMMIT` `02cebbaf763f72ad179709ef04ba0dbc76c6d28f`, and the changes between `1b130296b` and that commit are reviewed in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md` (implementer review, not an independent audit).
 
 ---
 

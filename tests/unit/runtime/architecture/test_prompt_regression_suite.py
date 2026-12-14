@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.prompt_regression_suite import (
     PromptRegressionCase,
     PromptRegressionCaseType,
     build_default_adversarial_profile,
     run_prompt_regression_suite,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_prompt_regression_suite_passes_mixed_cases() -> None:

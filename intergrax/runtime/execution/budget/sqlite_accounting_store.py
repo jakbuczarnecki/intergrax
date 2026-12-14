@@ -12,7 +12,6 @@ import json
 import sqlite3
 import threading
 from pathlib import Path
-from typing import Any
 
 from intergrax.runtime.execution.budget.aggregate_accounting import AccountingEvent, AccountingScope
 
@@ -64,7 +63,7 @@ class SqliteAccountingEventLog:
     def __enter__(self) -> SqliteAccountingEventLog:
         return self
 
-    def __exit__(self, *_: Any) -> None:
+    def __exit__(self, *_: object) -> None:
         self.close()
 
     def append(self, event: AccountingEvent) -> None:

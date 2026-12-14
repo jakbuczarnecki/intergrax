@@ -9,6 +9,9 @@ import hashlib
 from datetime import datetime
 
 from intergrax.contracts.event_severity import EventSeverity
+from intergrax.contracts.execution_evidence.persistence_boundary_errors import (
+    EvidencePersistenceBoundaryError,
+)
 from intergrax.contracts.execution_identity import (
     AttemptId,
     EventId,
@@ -18,13 +21,13 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
-from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.event_kind_registry import register_event_kind
 from intergrax.runtime.events.payload_registry import runtime_event_with_payload
 from intergrax.runtime.events.payloads.platform_families import (
     DiagnosticSubsystemFailurePayloadV1,
 )
+from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
+from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.spine_consolidation import build_platform_signal_event
 
 PLATFORM_DIAGNOSTIC_SUBSYSTEM_FAILURE_KIND = "platform.diagnostic.subsystem_failure"
@@ -43,9 +46,9 @@ _register_diagnostic_subsystem_failure_event_kind()
 
 def diagnostic_subsystem_failure_event_id(*, run_id: RunId, attempt_id: AttemptId) -> EventId:
     """Deterministic id so one terminal execution emits at most one failure record."""
-    digest = hashlib.sha256(
-        f"{PLATFORM_DIAGNOSTIC_SUBSYSTEM_FAILURE_KIND}:{run_id}:{attempt_id}".encode("utf-8")
-    ).hexdigest()[:32]
+    digest = hashlib.sha256(f"{PLATFORM_DIAGNOSTIC_SUBSYSTEM_FAILURE_KIND}:{run_id}:{attempt_id}".encode()).hexdigest()[
+        :32
+    ]
     return validate_event_id(f"evt_{digest}")
 
 
@@ -107,8 +110,48 @@ def record_diagnostic_subsystem_failure(
             "timestamp": observed_at,
         }
     )
-    event_bus.record(event, tenant_id=tenant_id)
+    try:
+        event_bus.record(event, tenant_id=tenant_id)
+    except EvidencePersistenceBoundaryError:
+        accepted = _accepted_equivalent_failure(
+            event_bus,
+            event=event,
+            tenant_id=tenant_id,
+            error_type=safe_error_type,
+        )
+        if accepted is None:
+            raise
+        return accepted
     return event
+
+
+def _accepted_equivalent_failure(
+    event_bus: RuntimeEventBus,
+    *,
+    event: RuntimeEvent,
+    tenant_id: str,
+    error_type: str,
+) -> RuntimeEvent | None:
+    """Return the already accepted record of this execution when it reports the same failure.
+
+    One terminal execution (run and attempt) owns one failure record, and the first one is
+    authoritative, timestamp included. A later report of the same failure type, also one racing a
+    concurrent caller, resolves to it. The record is read back for the same tenant only, so another
+    tenant's record never counts. A record that differs in anything but the observation time
+    (for example another ``error_type``) is a genuine conflict and the persistence error stands.
+    """
+    persistence = event_bus.persistence
+    if persistence is None:
+        return None
+    positioned = persistence.get_by_event_id(tenant_id=tenant_id, event_id=event.event_id)
+    if positioned is None:
+        return None
+    accepted = positioned.event
+    if not is_diagnostic_subsystem_failure_event(accepted):
+        return None
+    if accepted.model_copy(update={"timestamp": event.timestamp}) != event:
+        return None
+    return accepted
 
 
 __all__ = [

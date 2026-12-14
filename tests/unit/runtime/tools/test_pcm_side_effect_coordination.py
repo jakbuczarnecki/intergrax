@@ -29,6 +29,7 @@ from intergrax.runtime.tools.idempotency_pre_effect_coordinator import (
     IdempotencyPreEffectCoordinator,
 )
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+from intergrax.runtime.tools.operation_identity import compute_invocation_operation_identity
 from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
@@ -157,7 +158,15 @@ def test_a2_active_claim_blocks_second_execution() -> None:
     state = _state_with_enforce_allow()
     request = _request()
 
-    store.claim(state.tenant_id, "key-123", "owner-a", lease_seconds=30)
+    # The holder is the same logical operation (same tool and input) under another owner. A holder bound to a
+    # different operation now fails closed with IdempotencyOperationConflictError in every store (ECS-S5-42-P32).
+    store.claim(
+        state.tenant_id,
+        "key-123",
+        "owner-a",
+        lease_seconds=30,
+        operation_identity=compute_invocation_operation_identity("double", request.input),
+    )
     with _governed_scope(state):
         with pytest.raises(ActiveInvocationClaimError):
             invoker.invoke(state=state, agent_id="agent-a", request=request)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.evaluation_automation import (
     AutomatedEvaluationRecord,
     AutomatedEvaluationReport,
@@ -10,6 +11,8 @@ from intergrax.runtime.architecture.evaluation_registry_trends import (
     EvaluationReleaseSnapshot,
     build_evaluation_registry_trend_report,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def _automated_report(*, passed_records: int, failed_records: int) -> AutomatedEvaluationReport:

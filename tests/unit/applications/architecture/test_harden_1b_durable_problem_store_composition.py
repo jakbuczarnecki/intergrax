@@ -7,8 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
     resolve_host_diagnostic_read_dependencies,
@@ -32,7 +30,9 @@ from intergrax.runtime.diagnostics.document_store_problem_persistence import (
 from intergrax.runtime.diagnostics.persistence_conformance import sample_problem
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 
-pytestmark = pytest.mark.unit
+from echo.echo_agent import EchoAgent
+
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _TENANT = "harden-1b-tenant"
 

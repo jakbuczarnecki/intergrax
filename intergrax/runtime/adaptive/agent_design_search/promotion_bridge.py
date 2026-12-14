@@ -11,6 +11,7 @@ happened is only reconciled into the journal.
 from __future__ import annotations
 
 import hashlib
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -91,6 +92,19 @@ _SOURCE_STATUSES: dict[PromotionStage, tuple[ProfileVersionStatus | None, ...]] 
     PromotionStage.CANARY: (ProfileVersionStatus.SHADOW,),
     PromotionStage.PRODUCTION: (ProfileVersionStatus.CANARY,),
 }
+
+
+def _fold_person(value: str) -> str:
+    return unicodedata.normalize("NFKC", value).strip().casefold()
+
+
+def _same_person(first: str, second: str) -> bool:
+    """Identity comparison for the self-approval refusal only (trim, NFKC, casefold).
+
+    Equal in behaviour to ``_same_person`` of ``sqlite_stage_approval_store`` (a test pins it; that elevated
+    module keeps its helper private, so this one is local). It only refuses more than an exact comparison.
+    """
+    return first == second or _fold_person(first) == _fold_person(second)
 
 
 def _principal_id(principal: RequestIdentity) -> str:
@@ -357,7 +371,8 @@ class AgentCandidatePromotionBridge:
             request.workspace_id,
         ):
             raise PromotionApprovalError("approval is bound to a different request")
-        if approval.approver_id in {request.requested_by, principal.user_id, principal.auth_subject, bundle.created_by}:
+        requester_ids = (request.requested_by, principal.user_id, principal.auth_subject, bundle.created_by)
+        if any(_same_person(approval.approver_id, other) for other in requester_ids if other is not None):
             raise PromotionApprovalError("self-approval is not allowed")
         if approval.expires_at <= self.clock():
             raise PromotionApprovalError("approval has expired")

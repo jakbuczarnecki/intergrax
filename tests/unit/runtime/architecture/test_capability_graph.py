@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.architecture.capability_graph import (
     CapabilityEdge,
     CapabilityEdgeType,
@@ -10,6 +9,8 @@ from intergrax.runtime.architecture.capability_graph import (
     CapabilityNodeType,
     build_catalog_capability_graph,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_capability_graph_rejects_duplicate_node_id() -> None:

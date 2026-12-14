@@ -193,6 +193,20 @@ def w2_objective(
     )
 
 
+def w2_context(objective: Any, search_run_id: str = "run-w2") -> Any:
+    from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
+
+    return AgentDesignContext(
+        tenant_id=objective.tenant_id,
+        workspace_id=objective.workspace_id,
+        objective_id=objective.objective_id,
+        search_run_id=search_run_id,
+        task_class=objective.task_class,
+        correlation_id=objective.envelope.correlation_id,
+        trace_id=objective.envelope.trace_id,
+    )
+
+
 def w2_propose(
     objective: Any,
     *,
@@ -203,6 +217,7 @@ def w2_propose(
     return _w2(adas_strategies, "RuleBasedW2VariantStrategy")().propose(
         objective=objective,
         search_run_id="run-w2",
+        context=w2_context(objective),
         baseline_merge_strategy=MergeStrategy(merge),
         baseline_max_parallel_nodes=max_parallel_nodes,
         known_configuration_digests=known,

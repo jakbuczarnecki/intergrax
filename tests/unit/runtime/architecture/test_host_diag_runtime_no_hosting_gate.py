@@ -9,12 +9,10 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _SCAN_ROOT = "intergrax/runtime/diagnostics"
-_FORBIDDEN_IMPORT_PREFIXES = (
-    "intergrax.hosting",
-)
+_FORBIDDEN_IMPORT_PREFIXES = ("intergrax.hosting",)
 
 
 def _repo_root() -> Path:

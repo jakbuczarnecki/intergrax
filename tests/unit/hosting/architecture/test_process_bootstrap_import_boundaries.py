@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _FORBIDDEN_IMPORT_MODULES = frozenset(
     {
@@ -42,18 +42,8 @@ _FORBIDDEN_REFLECTION_MODULES = frozenset({"inspect", "importlib"})
 
 _FORBIDDEN_LOOSE_TYPES = frozenset({"Any", "object"})
 
-_MODULE_PATH = (
-    Path(__file__).resolve().parents[4]
-    / "intergrax"
-    / "hosting"
-    / "process_bootstrap.py"
-)
-_BOOTSTRAP_FAILURE_MODULE_PATH = (
-    Path(__file__).resolve().parents[4]
-    / "intergrax"
-    / "hosting"
-    / "bootstrap_failure.py"
-)
+_MODULE_PATH = Path(__file__).resolve().parents[4] / "intergrax" / "hosting" / "process_bootstrap.py"
+_BOOTSTRAP_FAILURE_MODULE_PATH = Path(__file__).resolve().parents[4] / "intergrax" / "hosting" / "bootstrap_failure.py"
 
 
 def _annotation_uses_forbidden_container(node: ast.expr) -> bool:
@@ -80,10 +70,7 @@ def _collect_import_boundary_violations(path: Path) -> list[str]:
     rel = path.relative_to(Path(__file__).resolve().parents[4]).as_posix()
     violations: list[str] = []
     for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.ImportFrom)
-            and node.module in _FORBIDDEN_IMPORT_MODULES
-        ):
+        if isinstance(node, ast.ImportFrom) and node.module in _FORBIDDEN_IMPORT_MODULES:
             violations.append(f"{rel}:{node.lineno} imports from {node.module}")
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -110,10 +97,7 @@ def _collect_hard_contract_violations(path: Path) -> list[str]:
                 violations.append(f"{rel}:{node.lineno} calls builtin {node.func.id}()")
         if isinstance(node, ast.Name) and node.id in _FORBIDDEN_REFLECTION_MODULES:
             violations.append(f"{rel}:{node.lineno} references {node.id}")
-        if (
-            isinstance(node, ast.ImportFrom)
-            and node.module in _FORBIDDEN_REFLECTION_MODULES
-        ):
+        if isinstance(node, ast.ImportFrom) and node.module in _FORBIDDEN_REFLECTION_MODULES:
             violations.append(f"{rel}:{node.lineno} imports from {node.module}")
         if isinstance(node, ast.Import):
             for alias in node.names:

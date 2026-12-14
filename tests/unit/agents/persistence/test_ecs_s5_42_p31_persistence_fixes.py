@@ -73,3 +73,36 @@ def test_enqueue_keeps_the_existing_entry(kind: str, tmp_path) -> None:
     assert loaded is not None
     assert loaded.request.compensation_tool_id == "email.recall"
     assert loaded.status == CompensationJobStatus.PENDING
+
+
+# --- ECS-S5-42-P33 V3-INFO-N3: parseable but invalid payload, payload revision against the column -----------------
+
+
+def test_get_latest_over_a_parseable_but_invalid_payload_raises_durable_corruption(tmp_path) -> None:
+    db = tmp_path / "ckpt.db"
+    store = SQLiteAgentCheckpointStore(db)
+    store.save(_checkpoint(0))
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE agent_run_checkpoints SET payload = ?", ('{"unexpected": true}',))
+    with pytest.raises(CheckpointDurableCorruptionError):
+        store.get_latest("run-1", "tenant-a")
+
+
+def test_save_refuses_a_row_whose_payload_revision_disagrees_with_the_column(tmp_path) -> None:
+    db = tmp_path / "ckpt.db"
+    store = SQLiteAgentCheckpointStore(db)
+    store.save(_checkpoint(0))
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE agent_run_checkpoints SET revision = 7")
+    with pytest.raises(CheckpointDurableCorruptionError):
+        store.save(_checkpoint(1), expected_revision=7)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT revision FROM agent_run_checkpoints").fetchone() == (7,)
+
+
+def test_save_and_get_latest_still_agree_on_a_consistent_row(tmp_path) -> None:
+    store = SQLiteAgentCheckpointStore(tmp_path / "ckpt.db")
+    first = store.save(_checkpoint(0))
+    second = store.save(_checkpoint(1), expected_revision=first.revision)
+    latest = store.get_latest("run-1", "tenant-a")
+    assert latest is not None and latest.revision == second.revision == 2

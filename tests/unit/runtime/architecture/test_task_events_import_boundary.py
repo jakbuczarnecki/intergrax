@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
@@ -19,8 +19,8 @@ _IMPORT_ISOLATION_CASES = (
     "import intergrax.runtime.task as task; assert task.Task is not None",
     "from intergrax.runtime.task import TaskTraceEmitter; assert TaskTraceEmitter is not None",
     "import intergrax.runtime.events as events; assert events.RuntimeEvent is not None",
-    "from intergrax.runtime.events import trace_event_to_runtime_event; assert trace_event_to_runtime_event is not None",
-    "from intergrax.runtime.events.trace_bridge import trace_event_to_runtime_event; assert trace_event_to_runtime_event is not None",
+    "from intergrax.runtime.events import trace_event_to_runtime_event; assert trace_event_to_runtime_event is not None",  # noqa: E501
+    "from intergrax.runtime.events.trace_bridge import trace_event_to_runtime_event; assert trace_event_to_runtime_event is not None",  # noqa: E501
     "import intergrax.integrations",
 )
 
@@ -28,10 +28,13 @@ _IMPORT_ORDER_MATRIX = (
     ("A task then events", "import intergrax.runtime.task; import intergrax.runtime.events"),
     ("B events then task", "import intergrax.runtime.events; import intergrax.runtime.task"),
     ("C trace_bridge first", "from intergrax.runtime.events.trace_bridge import trace_event_to_runtime_event"),
-    ("D integrations first", "import intergrax.integrations; import intergrax.runtime.task; import intergrax.runtime.events"),
+    (
+        "D integrations first",
+        "import intergrax.integrations; import intergrax.runtime.task; import intergrax.runtime.events",
+    ),  # noqa: E501
     (
         "E observability emitter first",
-        "from intergrax.runtime.observability.emitter import ObservabilityEmitter; import intergrax.runtime.task; import intergrax.runtime.events",
+        "from intergrax.runtime.observability.emitter import ObservabilityEmitter; import intergrax.runtime.task; import intergrax.runtime.events",  # noqa: E501
     ),
     (
         "F observability then diagnostics",
@@ -43,7 +46,7 @@ _IMPORT_ORDER_MATRIX = (
     ),
     (
         "H task events then observability emitter",
-        "import intergrax.runtime.task; import intergrax.runtime.events; from intergrax.runtime.observability.emitter import ObservabilityEmitter",
+        "import intergrax.runtime.task; import intergrax.runtime.events; from intergrax.runtime.observability.emitter import ObservabilityEmitter",  # noqa: E501
     ),
     (
         "I integrations then observability emitter",
@@ -53,7 +56,7 @@ _IMPORT_ORDER_MATRIX = (
 
 _PUBLIC_API_MATRIX = (
     "from intergrax.runtime.task import Task, TaskTraceEmitter, PersistingTaskTraceEmitter, new_run_id",
-    "from intergrax.runtime.events import RuntimeEvent, RuntimeEventBus, runtime_event_from_task_state, trace_event_to_runtime_event",
+    "from intergrax.runtime.events import RuntimeEvent, RuntimeEventBus, runtime_event_from_task_state, trace_event_to_runtime_event",  # noqa: E501
 )
 
 _EVENTS_FACADE_LAZY_BRIDGE = """

@@ -42,6 +42,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_strategy import (
     propose_w2_with_experience,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasAdmissionContext,
     AdasPublicationSettings,
@@ -100,6 +101,7 @@ class LabW2ExperienceStrategy:
         search_run_id: str,
         baseline_merge_strategy: MergeStrategy,
         baseline_max_parallel_nodes: int | None,
+        context: AgentDesignContext,
     ) -> tuple[W2AgentCandidateDraft, ...]:
         return propose_w2_with_experience(
             memory=self.memory,
@@ -110,6 +112,7 @@ class LabW2ExperienceStrategy:
             baseline_max_parallel_nodes=baseline_max_parallel_nodes,
             reference_time=self._clock(),
             max_age=self._max_age,
+            context=context,
             base=RuleBasedW2VariantStrategy(),
         )
 

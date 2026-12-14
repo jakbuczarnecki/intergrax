@@ -9,13 +9,11 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _CHILD_RUNNER_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "child.py"
-_GRAPH_EXECUTOR_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
-)
+_GRAPH_EXECUTOR_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
 _NEXUS_LOOP_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "nexus_loop.py"
 _REGISTRY_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "budget" / "registry.py"
 _LEDGER_FORBIDDEN_IN_GRAPH = frozenset(
@@ -140,9 +138,7 @@ def test_registry_module_owns_budget_entry_point_loading() -> None:
         f"{rel} must not call importlib.metadata.entry_points directly: {direct_entry_point_refs}"
     )
     source = _REGISTRY_PATH.read_text(encoding="utf-8")
-    assert "importlib.metadata" not in source, (
-        f"{rel} must not import importlib.metadata directly"
-    )
+    assert "importlib.metadata" not in source, f"{rel} must not import importlib.metadata directly"
 
 
 def test_child_execution_runner_does_not_inspect_run_budget_fields_directly() -> None:

@@ -10,15 +10,13 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _LEGACY_APPROVAL_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "approval.py"
 _LEGACY_APPROVAL_PACKAGE = _REPO_ROOT / "intergrax" / "approval"
 _LEGACY_DECISION_MODULE = _REPO_ROOT / "intergrax" / "contracts" / "decision.py"
-_LEGACY_HUMAN_COMPAT_MODULE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "human" / "legacy_human_input_compatibility.py"
-)
+_LEGACY_HUMAN_COMPAT_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "human" / "legacy_human_input_compatibility.py"
 _DECISION_INTEGRATION_PACKAGE = _REPO_ROOT / "intergrax" / "contracts" / "decision"
 _INTEGRATION_NAMESPACE_PREFIXES = (
     "intergrax.contracts.decision",
@@ -109,16 +107,12 @@ def _collect_import_modules(path: Path) -> list[str]:
 
 
 def _is_legacy_mp4b_decision_import(module: str) -> bool:
-    if any(
-        module == prefix or module.startswith(f"{prefix}.")
-        for prefix in _INTEGRATION_NAMESPACE_PREFIXES
-    ):
+    if any(module == prefix or module.startswith(f"{prefix}.") for prefix in _INTEGRATION_NAMESPACE_PREFIXES):
         return False
     if not module.startswith("intergrax.contracts.decision."):
         return module == "intergrax.contracts.decision"
     return not any(
-        module == prefix or module.startswith(f"{prefix}.")
-        for prefix in _CANONICAL_DECISION_MODULE_PREFIXES
+        module == prefix or module.startswith(f"{prefix}.") for prefix in _CANONICAL_DECISION_MODULE_PREFIXES
     )
 
 
@@ -226,9 +220,7 @@ def test_mp4r6_human_review_uses_metadata_bridge_not_compat_module() -> None:
     assert "promote_legacy_human_verdict_from_metadata" in source
 
 
-_HUMAN_RESPONSE_RESTORE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "orchestration" / "human_response.py"
-)
+_HUMAN_RESPONSE_RESTORE = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "orchestration" / "human_response.py"
 _GENERIC_RESTORE_ALLOWLIST = frozenset(
     {
         "intergrax/debug/hitl_service.py",

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.architecture.evaluation_modes import EvaluationMode, EvaluationModeRequest
+
+pytestmark = pytest.mark.gate
 
 
 def test_offline_mode_requires_dataset_ref() -> None:

@@ -10,17 +10,10 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-QUAL_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "qualification"
-    / "GOVERNANCE_FINAL_E2E_QUALIFICATION.md"
-)
+QUAL_DOC = _REPO_ROOT / "docs" / "project" / "maintainers" / "qualification" / "GOVERNANCE_FINAL_E2E_QUALIFICATION.md"
 ARCH_GOVERNED = _REPO_ROOT / "docs" / "project" / "architecture" / "GOVERNED_EXECUTION.md"
 _CATALOG = _REPO_ROOT / "tests" / "qualification" / "governance" / "catalog.py"
 

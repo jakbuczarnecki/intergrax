@@ -549,3 +549,54 @@ def test_kv_active_store_durable_adapter() -> None:
     binding = active_store.get_active(_SCOPE_A)
     assert binding is not None
     assert binding.revision_id == revision.revision_id
+
+
+# --- ECS-S5-42-P33 V3-INFO-N7: stored bytes in the KV compare-and-set, persist_hook contract ---------------------
+
+
+def _kv_service_with_two_revisions(kv: InMemoryKVStore):
+    revision_store, revision_r1 = _revision()
+    _, revision_r2 = _revision(store=revision_store, predecessor=revision_r1)
+    active_store = KvActiveEffectiveProfileRevisionStore(kv)
+    return active_store, _service(revision_store, active_store), revision_r1, revision_r2
+
+
+def test_kv_activation_compares_against_the_stored_bytes_not_a_re_encoding() -> None:
+    kv = InMemoryKVStore()
+    active_store, service, revision_r1, revision_r2 = _kv_service_with_two_revisions(kv)
+    _activate(service, revision_r1, expected=None)
+    tenant_id = _SCOPE_A.tenant_id or _SCOPE_A.application_id
+    (stored_key,) = [key for (tenant, key) in kv._data if tenant == tenant_id]
+    canonical = kv.get(tenant_id, stored_key)
+    assert canonical is not None
+    # The same binding, stored in another byte form (indented, keys unsorted): equal after decoding.
+    other_form = json.dumps(json.loads(canonical), indent=2).encode("utf-8")
+    assert other_form != canonical
+    kv.set(tenant_id, stored_key, other_form)
+    assert active_store.get_active(_SCOPE_A) is not None
+
+    _activate(service, revision_r2, expected=revision_r1)
+
+    assert active_store.get_active(_SCOPE_A).revision_id == revision_r2.revision_id
+
+
+@pytest.mark.parametrize("kind", ["memory", "kv"])
+def test_persist_hook_runs_before_a_replacement_and_not_for_the_first_activation(kind: str) -> None:
+    calls: list[int] = []
+
+    def hook() -> None:
+        calls.append(1)
+
+    revision_store, revision_r1 = _revision()
+    _, revision_r2 = _revision(store=revision_store, predecessor=revision_r1)
+    active_store = (
+        InMemoryActiveEffectiveProfileRevisionStore(persist_hook=hook)
+        if kind == "memory"
+        else KvActiveEffectiveProfileRevisionStore(InMemoryKVStore(), persist_hook=hook)
+    )
+    service = _service(revision_store, active_store)
+
+    _activate(service, revision_r1, expected=None)
+    assert calls == []
+    _activate(service, revision_r2, expected=revision_r1)
+    assert calls == [1]

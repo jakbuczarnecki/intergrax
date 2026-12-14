@@ -46,9 +46,8 @@ def owner(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[ExecutionA
     accounting = ExecutionAggregateAccounting(_PRICES, store=store)
     accounting.open_scope(_SCOPE, _LIMITS)
     yield accounting
-    close = getattr(store, "close", None)
-    if close is not None:
-        close()
+    if isinstance(store, SqliteAccountingEventLog):
+        store.close()
 
 
 @pytest.mark.parametrize("bad", _BAD, ids=repr)

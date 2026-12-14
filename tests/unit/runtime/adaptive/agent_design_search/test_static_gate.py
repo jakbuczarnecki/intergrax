@@ -36,6 +36,7 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import (
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from intergrax.utils.attribute_access import optional
+from tests.unit.runtime.adaptive.agent_design_search.test_strategies import w2_context as _w2_context
 
 
 def _envelope(tenant_id: str = "tenant-a", workspace_id: str = "ws-a") -> AdasOperationalEnvelope:
@@ -352,6 +353,7 @@ def w2_propose(
     return _w2(adas_strategies, "RuleBasedW2VariantStrategy")().propose(
         objective=objective,
         search_run_id="run-w2",
+        context=_w2_context(objective),
         baseline_merge_strategy=MergeStrategy(merge),
         baseline_max_parallel_nodes=max_parallel_nodes,
         known_configuration_digests=known,

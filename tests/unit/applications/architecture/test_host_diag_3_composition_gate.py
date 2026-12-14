@@ -9,13 +9,11 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _HOSTING_ROOT = _REPO_ROOT / "intergrax" / "hosting"
-_HOSTED_DIAG_WIRING = (
-    _REPO_ROOT / "intergrax" / "applications" / "_shared" / "hosted_application_diagnostic_wiring.py"
-)
+_HOSTED_DIAG_WIRING = _REPO_ROOT / "intergrax" / "applications" / "_shared" / "hosted_application_diagnostic_wiring.py"
 _HOSTED_FAILURE_PROJECTION = (
     _REPO_ROOT / "intergrax" / "applications" / "_shared" / "hosted_application_failure_projection.py"
 )

@@ -3,7 +3,7 @@
 """ECS-S2-01-GATE-R1 (F2): a ledger row's head must contain the latest change of its path.
 
 Seeded negatives run on throwaway git repositories. The real-repository test compares the violations
-with the exact set of paths whose row is still missing or stale (empty since ECS-S2-01-RP7).
+with the exact set of paths whose row is still missing or stale (empty since ECS-S2-01-RP6).
 """
 
 from __future__ import annotations
@@ -17,10 +17,16 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# ECS-S2-01-RP7 rowed every path the gate reported at its fixed base eb6cc42ef979 (stale row heads and unrowed
-# paths, including the paths of other campaigns). Nothing is pending: both sets are empty and a changed path
-# without a fresh row is red. Counts were derived with the gate functions, not copied.
-KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset()
+# ECS-S2-01-RP6 rowed every path that was pending here at its fixed base 20d1d3815909. AFS-W2-08-P53 rowed the paths
+# that changed on development after that base (PRs 1915, 1920-1922, 1925-1927, 1929, 1931), each with a replay of its
+# evidence file. One path stays pending because its replay cannot run here: the PostgreSQL adapter replay
+# (test_postgresql_bounded_fetch, test_postgresql_cancel_bound) needs `psycopg`, which is not installed (#1929).
+# Derived from the gate functions at the merged HEAD, not copied.
+KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
+    {
+        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",  # #1929
+    }
+)
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
 _PENDING_PATHS: frozenset[str] = frozenset(v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS) | (
     KNOWN_PENDING_RP4_UNROWED_PATHS
@@ -183,64 +189,46 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     """Seeded negative on the real repository (RP6): dropping the RP6 rows brings back exactly the paths they cover.
 
     Every RP6 path was stale (an older row exists with a head before the latest change) or unrowed (no row) at the
-    RP6 base. RP7 re-rowed 16 of them after later changes; those RP7 rows are dropped as well (as the RP5 negative
-    does for RP6), so the gate reports each RP6 path and nothing else.
+    RP6 base; none of them is covered by an older row any more, so the gate reports each of them and nothing else.
     """
+    from tests.qualification.roadmap_replay_x._afs_w2_08_p53_prod_delta import AFS_W2_08_P53_PROD_DELTA_ROWS
     from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import (
         ECS_S2_01_RP6_PROD_DELTA_BATCHES,
         ECS_S2_01_RP6_QUALIFICATION_HEAD,
     )
-    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import ECS_S2_01_RP7_QUALIFICATION_HEAD
     from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
 
     repo_root = Path(__file__).resolve().parents[3]
     rp6_paths = {path for path, _, _ in ECS_S2_01_RP6_PROD_DELTA_BATCHES}
     assert len(ECS_S2_01_RP6_PROD_DELTA_BATCHES) == len(rp6_paths) == 145
+    # The P53 rows re-pin paths changed after the RP6 base; they are dropped too (the pending set is then the
+    # RP6 paths, the P53 paths and the paths pending for an unrunnable replay).
+    p53_keys = {(head, path) for head, path, _, _ in AFS_W2_08_P53_PROD_DELTA_ROWS}
+    p53_paths = {path for _, path in p53_keys}
     rows = tuple(
         r
         for r in REPLAY_X_L2_SCOPED_PROD_DELTA
         if r.qualification_head_sha != ECS_S2_01_RP6_QUALIFICATION_HEAD
-        and not (r.qualification_head_sha == ECS_S2_01_RP7_QUALIFICATION_HEAD and r.path in rp6_paths)
+        and (r.qualification_head_sha, r.path) not in p53_keys
     )
     latest = fresh.latest_change_commits(repo_root)
     stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
-    assert stale | unrowed == rp6_paths | _PENDING_PATHS, sorted((stale | unrowed) ^ (rp6_paths | _PENDING_PATHS))
+    # the P53 and pending paths stay red as well (their RP6 rows are older than the later change)
+    expected = rp6_paths | p53_paths | _PENDING_PATHS
+    assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (41, 104)
+    assert (len(stale), len(unrowed)) == (57, 152)
 
 
-def test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths() -> None:
-    """Seeded negative on the real repository (RP7): dropping the RP7 rows brings back exactly the 70 paths they
-    cover, 32 as stale row heads (an older row exists) and 38 as unrowed paths, and nothing else."""
-    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import (
-        ECS_S2_01_RP7_PROD_DELTA_BATCHES,
-        ECS_S2_01_RP7_QUALIFICATION_HEAD,
-    )
-    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
-
-    repo_root = Path(__file__).resolve().parents[3]
-    rp7_paths = {path for path, _, _ in ECS_S2_01_RP7_PROD_DELTA_BATCHES}
-    assert len(ECS_S2_01_RP7_PROD_DELTA_BATCHES) == len(rp7_paths) == 70
-    rows = tuple(
-        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP7_QUALIFICATION_HEAD
-    )
-    latest = fresh.latest_change_commits(repo_root)
-    stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
-    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
-    assert stale | unrowed == rp7_paths | _PENDING_PATHS, sorted((stale | unrowed) ^ (rp7_paths | _PENDING_PATHS))
-    assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (32, 38)
-
-
-def _stale_head_negative(head_attr_module: str, head_name: str, victim: str) -> None:
-    import importlib
-
-    head = getattr(importlib.import_module(head_attr_module), head_name)
+def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
+    """Seeded negative: an RP6 row whose head predates the latest change of its path is reported as stale."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import ECS_S2_01_RP6_QUALIFICATION_HEAD
     from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
 
     repo_root = Path(__file__).resolve().parents[3]
     older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
+    victim = "applications/local_workspace_application/tests/serving/test_knowledge_query_policy_http.py"
     rows = tuple(
         ProdDeltaDisposition(
             path=r.path,
@@ -248,28 +236,10 @@ def _stale_head_negative(head_attr_module: str, head_name: str, victim: str) -> 
             regression_evidence=r.regression_evidence,
             qualification_head_sha=older if r.path == victim else r.qualification_head_sha,
         )
-        if r.qualification_head_sha == head
+        if r.qualification_head_sha == ECS_S2_01_RP6_QUALIFICATION_HEAD
         else r
         for r in REPLAY_X_L2_SCOPED_PROD_DELTA
     )
     latest = fresh.latest_change_commits(repo_root)
     found = fresh.row_head_freshness_violations(repo_root, rows, latest)
     assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)
-
-
-def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
-    """Seeded negative: an RP6 row whose head predates the latest change of its path is reported as stale."""
-    _stale_head_negative(
-        "tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta",
-        "ECS_S2_01_RP6_QUALIFICATION_HEAD",
-        "agents/external_contractor_adapter/external_work_adapter.py",
-    )
-
-
-def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
-    """Seeded negative: an RP7 row whose head predates the latest change of its path is reported as stale."""
-    _stale_head_negative(
-        "tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta",
-        "ECS_S2_01_RP7_QUALIFICATION_HEAD",
-        "intergrax/runtime/execution/budget/step_usage.py",
-    )

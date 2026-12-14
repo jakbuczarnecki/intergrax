@@ -7,25 +7,11 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 REPO = Path(__file__).resolve().parents[4]
-BRIDGE = (
-    REPO
-    / "intergrax"
-    / "runtime"
-    / "nexus"
-    / "tools"
-    / "agent_governance_approval_pause_bridge.py"
-)
-HOST = (
-    REPO
-    / "intergrax"
-    / "runtime"
-    / "nexus"
-    / "tools"
-    / "continuation_aware_catalog_tool_host.py"
-)
+BRIDGE = REPO / "intergrax" / "runtime" / "nexus" / "tools" / "agent_governance_approval_pause_bridge.py"
+HOST = REPO / "intergrax" / "runtime" / "nexus" / "tools" / "continuation_aware_catalog_tool_host.py"
 INVOKER = REPO / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.py"
 SIGNAL = REPO / "intergrax" / "contracts" / "agent_governance_approval_pause_signal.py"
 

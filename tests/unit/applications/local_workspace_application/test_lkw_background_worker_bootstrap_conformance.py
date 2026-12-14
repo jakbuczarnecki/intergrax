@@ -71,13 +71,11 @@ from local_workspace_application.host.environment_profile import (
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.tests.lkw_test_composition import (
+    durable_runtime_document_store_resolver,
     lkw_admitting_trust_admission,  # noqa: F401
     lkw_strict_host,  # noqa: F401
 )
 from local_workspace_application.workspaces import document_store_factory
-from local_workspace_application.workspaces.document_store_factory import (
-    resolve_lkw_runtime_document_store,
-)
 
 pytestmark = [
     pytest.mark.unit,
@@ -208,7 +206,9 @@ def _activated_projection(monkeypatch: pytest.MonkeyPatch):
 def _canonical_document_store(
     settings: LocalWorkspaceBackendSettings,
 ):
-    return resolve_lkw_runtime_document_store(settings)
+    # Strict composition refuses a volatile store for the effective profile revision and pinning
+    # authorities, so the canonical test store is the file-backed one (new store per call).
+    return durable_runtime_document_store_resolver()(settings)
 
 
 @pytest.mark.asyncio

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _R7_ROOT = _REPO_ROOT / "testing_support" / "mp4r7_enterprise_integration"
@@ -90,14 +90,8 @@ def test_mp4r7_scenario_uses_public_continuation_port() -> None:
 def test_mp4r7_scenario_uses_canonical_human_review_continuation_bridge() -> None:
     scenario = _R7_ROOT / "scenario.py"
     text = scenario.read_text(encoding="utf-8-sig")
-    assert (
-        "intergrax.contracts.decision.integration.execution_continuation"
-        in text
-    )
-    assert (
-        "execution_continuation_resolution_command_from_decision_human_review_decision"
-        in text
-    )
+    assert "intergrax.contracts.decision.integration.execution_continuation" in text
+    assert "execution_continuation_resolution_command_from_decision_human_review_decision" in text
     assert "_HUMAN_REQUEST_ID" not in text
     assert "ExecutionHumanVerdict.APPROVE" not in text
 
@@ -109,14 +103,7 @@ def test_mp4r7_execution_continuation_contract_has_no_decision_human_review_impo
 
 
 def test_mp4r7_decision_integration_bridge_imports_contracts_only() -> None:
-    module = (
-        _REPO_ROOT
-        / "intergrax"
-        / "contracts"
-        / "decision"
-        / "integration"
-        / "execution_continuation.py"
-    )
+    module = _REPO_ROOT / "intergrax" / "contracts" / "decision" / "integration" / "execution_continuation.py"
     violations: list[str] = []
     for lineno, imported in _collect_imports(module):
         if imported == "__future__":
@@ -170,9 +157,9 @@ def test_mp4r7_scenario_enforces_execution_authorization_before_resume() -> None
     text = scenario.read_text(encoding="utf-8-sig")
     assert ".authorization" in text
     assert "validate_mp4r7_protected_execution_authorization" in text
-    assert "validate_execution_authorization_bundle" in (
-        _R7_ROOT / "authorization_enforcement.py"
-    ).read_text(encoding="utf-8-sig")
+    assert "validate_execution_authorization_bundle" in (_R7_ROOT / "authorization_enforcement.py").read_text(
+        encoding="utf-8-sig"
+    )
     tree = ast.parse(text, filename=str(scenario))
     complete_fn: ast.FunctionDef | None = None
     for node in tree.body:

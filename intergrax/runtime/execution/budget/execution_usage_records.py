@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
+from intergrax.contracts.execution_identity import RunId
 from intergrax.runtime.execution.budget.aggregate_accounting import ModelUsage
 from intergrax.runtime.task.root_execution_port import execution_id_for_run
 
@@ -36,7 +37,7 @@ class UsageLogExecutionRecords:
         for log in self._logs:
             for run_id in log.known_run_ids():
                 try:
-                    matches = execution_id_for_run(run_id) == execution_id  # type: ignore[arg-type]
+                    matches = execution_id_for_run(RunId(run_id)) == execution_id
                 except ValueError:
                     continue
                 if not matches:

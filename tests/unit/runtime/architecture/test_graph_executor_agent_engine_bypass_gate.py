@@ -9,15 +9,10 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _GRAPH_EXECUTOR_PATH = (
-    Path(__file__).resolve().parents[4]
-    / "intergrax"
-    / "runtime"
-    / "nexus"
-    / "execution"
-    / "graph_executor.py"
+    Path(__file__).resolve().parents[4] / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
 )
 
 _FORBIDDEN_AGENT_ENGINE_CALLS = frozenset({"run_agent_with_result", "run_agent"})

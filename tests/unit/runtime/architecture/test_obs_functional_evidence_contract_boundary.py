@@ -9,8 +9,15 @@ import inspect
 from pathlib import Path
 
 import pytest
-
+from intergrax.contracts.execution_identity import (
+    ExecutionId,
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    mint_task_id,
+)
 from intergrax.contracts.functional_evidence import (
+    PLATFORM_FUNCTIONAL_EVIDENCE_SCHEMA,
     FunctionalEvidencePersistence,
     PipelineEvidenceScope,
     PlatformFunctionalEvidence,
@@ -18,27 +25,18 @@ from intergrax.contracts.functional_evidence import (
 from intergrax.contracts.functional_evidence.persistence import (
     FunctionalEvidencePersistence as PersistenceFromSubmodule,
 )
-from intergrax.contracts.execution_identity import (
-    AttemptId,
-    ExecutionId,
-    mint_attempt_id,
-    mint_execution_id,
-    mint_run_id,
-    mint_task_id,
-)
-from intergrax.contracts.functional_evidence import PLATFORM_FUNCTIONAL_EVIDENCE_SCHEMA
-from intergrax.runtime.observability.functional_evidence.in_memory_functional_evidence_persistence import (
-    InMemoryFunctionalEvidencePersistence,
+from intergrax.runtime.observability.functional_evidence.document_store_functional_evidence_persistence import (
+    DocumentStoreFunctionalEvidencePersistence,
 )
 from intergrax.runtime.observability.functional_evidence.functional_evidence_persistence_conformance import (
     assert_functional_evidence_persistence_conformance,
     sample_functional_evidence,
 )
-from intergrax.runtime.observability.functional_evidence.document_store_functional_evidence_persistence import (
-    DocumentStoreFunctionalEvidencePersistence,
+from intergrax.runtime.observability.functional_evidence.in_memory_functional_evidence_persistence import (
+    InMemoryFunctionalEvidencePersistence,
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.obs_coverage_p1]
+pytestmark = [pytest.mark.unit, pytest.mark.obs_coverage_p1, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _OBSERVABILITY_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "observability"
@@ -157,8 +155,8 @@ def test_plugin_providers_conform_without_core_vendor_import() -> None:
 
 
 def test_document_store_provider_conformance() -> None:
-    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
     from intergrax.integrations._shared.conformance import assert_conditional_document_store
+    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 
     store = assert_conditional_document_store(InMemoryDocumentStore())
     persistence = DocumentStoreFunctionalEvidencePersistence(store, cursor_secret=b"z" * 32)

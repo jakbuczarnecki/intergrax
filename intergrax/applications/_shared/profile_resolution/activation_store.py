@@ -100,7 +100,13 @@ def _cas_result(
 
 
 class InMemoryActiveEffectiveProfileRevisionStore:
-    """Thread-safe in-memory active revision pointer store."""
+    """Thread-safe in-memory active revision pointer store.
+
+    ``persist_hook`` runs before an existing active binding is REPLACED (V3-INFO-N7): a failing
+    hook leaves the prior binding active. It is not called for the first activation of a scope,
+    because there is no prior pointer to protect and nothing yet to persist ahead of the write; no
+    host wires a hook today. The same holds for ``KvActiveEffectiveProfileRevisionStore``.
+    """
 
     def __init__(
         self,
@@ -155,7 +161,13 @@ class InMemoryActiveEffectiveProfileRevisionStore:
 
 
 class KvActiveEffectiveProfileRevisionStore:
-    """DistributedKVStore-backed active revision pointer store."""
+    """DistributedKVStore-backed active revision pointer store.
+
+    The compare-and-set is made against the bytes as stored, never against a re-encoding of the
+    decoded binding (V3-INFO-N7), so a value another writer or an older encoder stored in a
+    different but equivalent byte form does not turn every later activation into a conflict.
+    ``persist_hook`` semantics: see ``InMemoryActiveEffectiveProfileRevisionStore``.
+    """
 
     def __init__(
         self,
@@ -170,18 +182,25 @@ class KvActiveEffectiveProfileRevisionStore:
     def is_durable(self) -> bool:
         return kv_store_survives_process_restart(self._kv_store)
 
+    def _read_active(
+        self,
+        scope: EffectiveProfileRevisionScope,
+    ) -> tuple[ActiveEffectiveProfileRevisionBinding | None, bytes | None]:
+        """The decoded binding of this scope and the exact stored bytes it was decoded from."""
+        tenant_id = scope.tenant_id or scope.application_id
+        raw = self._kv_store.get(tenant_id=tenant_id, key=_active_kv_key(scope))
+        if raw is None:
+            return None, None
+        binding = decode_active_effective_profile_revision_binding(raw)
+        if binding.scope != scope:
+            return None, None
+        return binding, raw
+
     def get_active(
         self,
         scope: EffectiveProfileRevisionScope,
     ) -> ActiveEffectiveProfileRevisionBinding | None:
-        tenant_id = scope.tenant_id or scope.application_id
-        raw = self._kv_store.get(tenant_id=tenant_id, key=_active_kv_key(scope))
-        if raw is None:
-            return None
-        binding = decode_active_effective_profile_revision_binding(raw)
-        if binding.scope != scope:
-            return None
-        return binding
+        return self._read_active(scope)[0]
 
     def compare_and_set_active(
         self,
@@ -194,7 +213,7 @@ class KvActiveEffectiveProfileRevisionStore:
             raise EffectiveProfileRevisionError("active binding scope must match CAS scope")
         tenant_id = scope.tenant_id or scope.application_id
         key = _active_kv_key(scope)
-        current = self.get_active(scope)
+        current, expected_raw = self._read_active(scope)
         if not _expected_matches(current, expected_revision_id):
             return _cas_result(outcome=ActiveEffectiveProfileRevisionCasOutcome.CONFLICT, current=current)
         if current is not None and current == new_binding:
@@ -207,7 +226,6 @@ class KvActiveEffectiveProfileRevisionStore:
                     "active effective profile revision persistence failed",
                 ) from exc
         encoded = encode_active_effective_profile_revision_binding(new_binding)
-        expected_raw = encode_active_effective_profile_revision_binding(current) if current is not None else None
         if not self._kv_store.compare_and_set(
             tenant_id=tenant_id,
             key=key,

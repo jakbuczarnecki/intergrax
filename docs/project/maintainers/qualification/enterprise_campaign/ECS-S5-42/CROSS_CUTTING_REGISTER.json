@@ -1,5 +1,5 @@
 {
-  "input_revision": "5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a",
+  "input_revision": "eb6cc42ef97953ab57c356db8e6dbd34581ef6a6",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -965,23 +965,21 @@
       "title": "Dimension J evidence contract: the test-name check is a bare substring, so a comment or string satisfies it"
     },
     {
-      "files": [
-        "tests/qualification/dist_scale_x/p5_j_evidence_contract.py"
-      ],
+      "commit": "7e28e1222c13123814e016d518ef8eed6f730dc3",
       "group": "curated",
       "id": "DSX-F9-3",
+      "note": "PR 1946 (ECS-S5-42-P30): reuse_evidence_violations compares the test file's git blob at the cited SHA with the blob at HEAD and refuses a changed file with a 'stale evidence' message naming file and SHA; an unknown SHA or missing file is refused (test_p5_j_reuse_rejects_a_test_file_changed_after_the_cited_sha, test_p5_j_reuse_rejects_an_unknown_sha_and_a_missing_file). A stale entry is reported NOT RUN, not a pass. Run at eb6cc42ef: file passed (79 passed, 1 skipped). All 5 J reuse entries are stale there: new row R-J-REUSE-STALE.",
+      "pr": 1946,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): reject evidence whose test file changed after the cited SHA (git diff of the file between SHA and HEAD), with a negative test; documented in the contract docstring, not enforced.",
       "severity": "LOW",
       "source": {
         "line": 41,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
         "quote": "- DSX-F9-3 (LOW)"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py",
-      "title": "Dimension J evidence contract proves a test name existed at a SHA and that the SHA is an ancestor, not that the test is unchanged at HEAD or passed (stale evidence is not rejected)",
-      "work": "now"
+      "title": "Dimension J evidence contract proves a test name existed at a SHA and that the SHA is an ancestor, not that the test is unchanged at HEAD or passed (stale evidence is not rejected)"
     },
     {
       "commit": "56f6f67977bf3787e06c9ffbea0f9b2e31332e2c",
@@ -1135,23 +1133,21 @@
       "title": "Redis key encoding changed for tenants containing ':' or '%': old rows are not found and an operation can run again"
     },
     {
-      "files": [
-        "intergrax/distributed/providers/redis_idempotency_store.py"
-      ],
+      "commit": "64fba7a672a80d677917f24753c1d67408da7c14",
       "group": "curated",
       "id": "V3-F5-RES",
+      "note": "PR 1943 (ECS-S5-42-P28): get_status, get_completed_result and external_effect_may_have_started raise IdempotencyOperationConflictError when the current-key row is absent and a legacy-key row exists, so no other tenant's result is returned and no 'none' is answered while a legacy row is unresolved (test_redis_readers_fail_closed_when_only_a_legacy_row_exists, three read paths). The rolling-deploy direction and the cluster limit are in the store docstring; the cluster limit is not removed, see row R-REDIS-CLUSTER-CLAIM. Not run against a live Redis (V3-LIVE-STORES).",
+      "pr": 1943,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): apply the legacy lookup to get_status and get_completed_result, or record the rolling-deploy exclusion in the store docstring, with a test per read path.",
       "severity": "LOW",
       "source": {
         "line": 15,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
         "quote": "four MEDIUM (F1 to F4) and nine LOW (F5 to F13)"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/runtime/tools/test_ecs_s5_42_p25_redrive_and_legacy_key.py",
-      "title": "Legacy Redis key guard applies to claim only (not reads), assumes a non-cluster deployment, and the old encoding stays ambiguous for a/b:c versus a:b/c",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/tools/test_ecs_s5_42_p28_inmemory_parity_and_redis_readers.py",
+      "title": "Legacy Redis key guard applies to claim only (not reads), assumes a non-cluster deployment, and the old encoding stays ambiguous for a/b:c versus a:b/c"
     },
     {
       "commit": "c627dc172d11a3a27f87c3c32ef4fc77605cd6cf",
@@ -1171,23 +1167,21 @@
       "title": "Correlation query: tenants share one partition and rows are decoded before the tenant filter"
     },
     {
-      "files": [
-        "intergrax/runtime/execution/delegated_execution/correlation_query_persistence.py"
-      ],
+      "commit": "64fba7a672a80d677917f24753c1d67408da7c14",
       "group": "curated",
       "id": "V3-F6-RES",
+      "note": "PR 1943 (P28): a legacy correlation row (no query_tenant_id) that does not decode is skipped only when its raw payload names another tenant; same tenant or unreadable tenant still fails the page closed (three test_ecs_s5_42_p28_f6_* tests). The backfill is documented as maintenance-wide, not tenant-scoped, processes the rest of the window and raises DelegatedCorrelationBackfillCorruptRowsError with the corrupt row keys, counts and next_cursor. Note: the skip happens after a failed decode, not before it, and a corrupt legacy row whose tenant cannot be read still fails every tenant's page closed (by design, fail closed).",
+      "pr": 1943,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): verify the backfill path, then skip a legacy row of another tenant before decode, with a corrupt-foreign-row test.",
       "severity": "LOW",
       "source": {
         "line": 15,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
         "quote": "four MEDIUM (F1 to F4) and nine LOW (F5 to F13)"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/runtime/execution/test_delegated_execution_query.py",
-      "title": "Legacy correlation rows without query_tenant_id are still decoded before the tenant check, and backfill_correlation_document_query_index is not tenant-scoped (second half not verified in detail at 5af3f6a09)",
-      "work": "now"
+      "title": "Legacy correlation rows without query_tenant_id are still decoded before the tenant check, and backfill_correlation_document_query_index is not tenant-scoped (second half not verified in detail at 5af3f6a09)"
     },
     {
       "commit": "c627dc172d11a3a27f87c3c32ef4fc77605cd6cf",
@@ -1241,23 +1235,21 @@
       "title": "PostgreSQL _cancel_lock is held across a blocking conn.cancel() with no timeout"
     },
     {
-      "files": [
-        "intergrax/integrations/providers/relational_store/postgresql/adapter.py"
-      ],
+      "commit": "64fba7a672a80d677917f24753c1d67408da7c14",
       "group": "curated",
       "id": "V3-F9-RES",
+      "note": "PR 1943 (P28): instead of a generation check, a timed-out cancel discards the connection under the cancel lock and closes it in a daemon thread, so the late driver cancel cannot hit a later statement of that connection (test_timed_out_cancel_discards_the_connection_so_no_later_statement_can_hit_the_late_cancel; a successful cancel keeps it). Consequence: the store is unusable after the timeout and must be re-created (documented, TimeoutError message). Fake-connection test only; no live PostgreSQL (V3-LIVE-STORES).",
+      "pr": 1943,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): tie the cancel to the statement it was issued for (generation check) so a late cancel is dropped, with a fake-connection test.",
       "severity": "LOW",
       "source": {
         "line": 15,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
         "quote": "four MEDIUM (F1 to F4) and nine LOW (F5 to F13)"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/integrations/providers/relational_store/test_postgresql_cancel_bound.py",
-      "title": "PostgreSQL cancel: the bound raises TimeoutError after 5 s but the driver cancel may still finish late and hit a later statement; no cancel_safe marker exists",
-      "work": "now"
+      "title": "PostgreSQL cancel: the bound raises TimeoutError after 5 s but the driver cancel may still finish late and hit a later statement; no cancel_safe marker exists"
     },
     {
       "commit": "c627dc172d11a3a27f87c3c32ef4fc77605cd6cf",
@@ -1328,51 +1320,47 @@
       "title": "Budget persistence: a superseded attempt adopts the newer attempt's state and its next write succeeds under the old attempt id"
     },
     {
-      "files": [
-        "intergrax/runtime/execution/budget/ledger.py"
-      ],
+      "commit": "1898e587e2f0f3782ffd5b6d8d715b5947f5cbc3",
       "group": "curated",
       "id": "V3-RES-LEDGER",
+      "note": "PR 1942 (ECS-S5-42-P27): InMemoryExecutionBudgetLedger.release_child_budget refuses a release while an unreleased child reservation of that execution exists and changes nothing (test_release_of_a_parent_with_an_active_child_is_refused_and_changes_nothing); the durable wrapper delegates to it. The multi-process limit is documented in the class docstring, not removed: a run budget shared by several processes is not safe. Checked at eb6cc42ef: code read, test file run (exit 0).",
+      "pr": 1942,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): refuse release of a child with active descendants (ledger.py release_child_budget, about lines 253-269) with a test; the multi-process limit is documented in the ledger docstring.",
       "severity": "MEDIUM",
       "source": {
         "line": 15,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
         "quote": "four MEDIUM (F1 to F4) and nine LOW (F5 to F13)"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/runtime/execution/budget/test_child_execution_budget.py",
-      "title": "Out-of-order release_child_budget with active descendants is not refused; the lock is per ledger instance (in-memory self._lock, persisted RLock), so accounting is restart-safe, not multi-process-safe",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/execution/budget/test_ecs_s5_42_p27_budget_fixes.py",
+      "title": "Out-of-order release_child_budget with active descendants is not refused; the lock is per ledger instance (in-memory self._lock, persisted RLock), so accounting is restart-safe, not multi-process-safe"
     },
     {
-      "files": [
-        "intergrax/runtime/tools/in_memory_idempotency_store.py"
-      ],
+      "commit": "64fba7a672a80d677917f24753c1d67408da7c14",
       "group": "curated",
       "id": "V3-RES-IDEMP-INMEM",
+      "note": "PR 1943 (P28): the in-memory reconcile_abandoned_pre_effect_not_started returns False for a STARTED row whose lease is still live, as the SQLite store does (test_redrive_refuses_started_row_with_live_lease, parametrised over both stores; expired lease and uncertain rows still cleared). Test file run at eb6cc42ef (exit 0).",
+      "pr": 1943,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): apply the live-lease refusal of the SQLite store to the in-memory store (lines about 305-326), with a test.",
       "severity": "MEDIUM",
       "source": {
         "line": 15,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
         "quote": "four MEDIUM (F1 to F4) and nine LOW (F5 to F13)"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/runtime/tools/test_ecs_s5_42_p25_redrive_and_legacy_key.py",
-      "title": "In-memory idempotency store reconcile_abandoned_pre_effect_not_started deletes an unflagged STARTED row without a lease check (SQLite fixed in P25)",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/tools/test_ecs_s5_42_p28_inmemory_parity_and_redis_readers.py",
+      "title": "In-memory idempotency store reconcile_abandoned_pre_effect_not_started deletes an unflagged STARTED row without a lease check (SQLite fixed in P25)"
     },
     {
       "decision": [],
       "group": "curated",
       "id": "V3-LIVE-STORES",
-      "missing": "Real Redis, Cassandra and PostgreSQL instances (and the redis and psycopg packages) for one live run of the F3, F4 and F9 fixes; unavailable under the operator environment freeze (no Docker, no new vendors).",
+      "missing": "Real Redis (also a Cluster for the two-key claim), Cassandra and PostgreSQL instances (and the redis and psycopg packages) for one live run of the F3, F4, F9 fixes and of the ECS-S5-42 P26, P28 and P31 store code; unavailable under the operator environment freeze (no Docker, no new vendors).",
       "owner": "Operator (environment access)",
       "refs": [],
-      "revision": "5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a",
+      "revision": "eb6cc42ef97953ab57c356db8e6dbd34581ef6a6",
       "severity": "MEDIUM",
       "source": {
         "line": 15,
@@ -1380,17 +1368,18 @@
         "quote": "four MEDIUM (F1 to F4) and nine LOW (F5 to F13)"
       },
       "status": "EXACT_BLOCKED",
-      "title": "No real Redis, Cassandra or PostgreSQL run exists for the fixes of F3, F4, F9; the redis and psycopg packages are not installed (test_postgresql_bounded_fetch.py is not collectable)",
+      "title": "No real Redis, Cassandra or PostgreSQL run exists for the fixes of F3, F4, F9 and for P26, P28 and P31 code (Redis two-key claim and legacy readers, PostgreSQL cancel discard and execute rollback, Redis and SQLite store changes); the redis and psycopg packages are not installed (test_postgresql_bounded_fetch.py is not collectable)",
       "unblock": "The Operator provides the instances and extras for a qualification pass; the store tests are then run live once and recorded."
     },
     {
       "files": [
-        "intergrax/queueing/providers/document_store/colocated_worker.py"
+        "intergrax/queueing/providers/document_store/colocated_worker.py",
+        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
       ],
       "group": "curated",
       "id": "V2-QW-2",
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): renew the lease while a handler runs, or bound handler time under the lease, and release the mismatch row; test in the loop resilience file.",
+      "settle": "Owner ECS-S5-42 (EC-owned, next package). PR 1941 (P29) did NOT add renewal: it documented the limit in the DocumentStoreTaskWorker docstring, logs a lease overrun after the handler returns, fences every settlement (StaleClaimError) and settles a TaskDeliveryMismatchError row FAILED instead of leaving it RUNNING (two tests). Still missing: a handler that outlives the 300 s lease is still reclaimed and may run twice (handlers must be idempotent). Fix: neither the queue nor the idempotency-store port has a renewal operation (git grep finds none): add a lease renewal to the document-store task row claim and call it from a heartbeat thread while the handler runs, or refuse a handler that cannot finish inside the lease; test in the loop resilience file with a handler longer than a shortened _CLAIM_LEASE_SECONDS.",
       "severity": "INFO",
       "source": {
         "line": 86,
@@ -1399,141 +1388,338 @@
       },
       "status": "OPEN_EC",
       "test": "tests/unit/queueing/test_document_store_worker_loop_resilience.py",
-      "title": "Queue worker: no lease renewal inside _drain, so a handler over the 300 s lease can be reclaimed; repeated worker failure is only logged (backoff cap 30 s) and a TaskDeliveryMismatchError row stays RUNNING until the lease",
+      "title": "Queue worker: no lease renewal inside _drain, so a handler over the 300 s lease can be reclaimed (documented, overrun logged; no renewal and no handler time bound)",
       "work": "now"
     },
     {
-      "files": [
-        "intergrax/runtime/execution/budget/aggregate_accounting.py"
-      ],
+      "commit": "1898e587e2f0f3782ffd5b6d8d715b5947f5cbc3",
       "group": "curated",
       "id": "V2-AA-RES",
+      "note": "PR 1942 (P27): replay hands token counts to ModelUsage unchanged, which refuses a fractional, negative, boolean or non-numeric count; the failure is reported as a corrupt accounting record, never truncated (test_replay_refuses_a_corrupt_token_count_instead_of_truncating for 1.5, -1, True, '3', NaN; an integral 3.0 is still accepted). Test file run at eb6cc42ef (exit 0).",
+      "pr": 1942,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): make replay refuse a fractional count as corruption instead of truncating, with a test over a legacy log.",
       "severity": "LOW",
       "source": {
         "line": 83,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
         "quote": "- AA-1 (LOW, reproduced)"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/runtime/execution/budget/test_ecs_s5_42_p22_usage_validation.py",
-      "title": "aggregate_accounting replay truncates fractional legacy token counts with int(u[1]) (line about 390); append now rejects non-integral values",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/execution/budget/test_ecs_s5_42_p27_budget_fixes.py",
+      "title": "aggregate_accounting replay truncates fractional legacy token counts with int(u[1]) (line about 390); append now rejects non-integral values"
     },
     {
-      "files": [
-        "intergrax/runtime/governance/sqlite_stage_approval_store.py"
-      ],
+      "commit": "5227dd463c2c47b71a8a78216f7ac205b927fc8d",
       "group": "curated",
       "id": "V2-APPROVER-EQ",
+      "note": "PR 1941 (P29): the stage approval store refuses self-approval when trim, NFKC and casefold of approver and requester are equal; stored identities are kept as given (test_self_approval_refused_for_equivalent_identity_spellings, test_distinct_people_are_still_allowed_and_stored_as_given). Only this store: the same exact-string comparison in promotion_bridge.py is the new row R-PROMO-APPROVER-EQ.",
+      "pr": 1941,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): normalise both identities before the self-approval check, with a test for a case and whitespace variant.",
       "severity": "LOW",
       "source": {
         "line": 118,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
         "quote": "LOW: AA-1, AA-2, IF-1, DSX-F9-2, DSX-F9-3, NV-4-D2, NV-4-D4, approver equality"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/runtime/governance/test_sqlite_stage_approval_store.py",
-      "title": "Stage approval store compares approver and requester by exact string equality (sqlite_stage_approval_store.py line about 77), so case or whitespace variants pass",
-      "work": "now"
+      "title": "Stage approval store compares approver and requester by exact string equality (sqlite_stage_approval_store.py line about 77), so case or whitespace variants pass"
     },
     {
-      "files": [
-        "intergrax/runtime/policy/runtime_policy_engine.py"
-      ],
+      "commit": "5227dd463c2c47b71a8a78216f7ac205b927fc8d",
       "group": "curated",
       "id": "R-POLICY-BUNDLE",
+      "note": "PR 1941 (P29): evaluate_meaningful_side_effect now stamps bundle id, version and digest on every decision (also the early DENY returns) through _stamp_admitted_bundle, as evaluate_pre_llm does (test_bound_engine_stamps_every_side_effect_decision_and_keeps_the_verdict). An engine built without an admitted bundle still stamps none (test_unbound_engine_invents_no_bundle). The default-allow behaviour is row MRP-DEFAULT-ALLOW. Test file run at eb6cc42ef (exit 0).",
+      "pr": 1941,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): stamp the bundle id on the side-effect decision, with a test in the policy engine file; the default-allow behaviour itself is row MRP-DEFAULT-ALLOW (D-4).",
       "severity": "UNRATED",
       "source": {
         "line": 27,
         "path": "ECS-S5-39/MRP_QUALIFICATION_VERDICT.md",
         "quote": "`ExecutionReconstructionIntegrityError`"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/runtime/policy/test_policy_engine.py",
-      "title": "Default RuntimePolicyEngine.evaluate_meaningful_side_effect stamps no policy bundle on its decisions (the bundle is stamped only in the pre-LLM path, about line 554)",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/policy/test_meaningful_side_effect_bundle_provenance.py",
+      "title": "Default RuntimePolicyEngine.evaluate_meaningful_side_effect stamps no policy bundle on its decisions (the bundle is stamped only in the pre-LLM path, about line 554)"
     },
     {
-      "files": [
-        "intergrax/runtime/execution/budget/step_usage.py"
-      ],
+      "commit": "1898e587e2f0f3782ffd5b6d8d715b5947f5cbc3",
       "group": "curated",
       "id": "R-STEP-USAGE",
+      "note": "PR 1942 (P27): the recorder is fed per call by consume_llm_call and consume_llm_token_usage and lives in a ContextVar, so concurrent steps of one execution do not share it (test_concurrent_steps_of_one_execution_do_not_share_usage); a call without reported usage makes the step unknown, not under-counted (test_mixed_reported_and_unreported_calls_are_unknown_not_under_counted); duration_ms is measured from the step mark. The per-model report has no per-step source and is attached once at run end (step_usage.py docstring); that is the UAEP path only, see row R-FINALIZE-TRACKER-PATHS. Test file run at eb6cc42ef (exit 0).",
+      "pr": 1942,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): count mixed usage per call, key the delta by step, fill duration_ms; tests in test_step_usage.py.",
       "severity": "UNRATED",
       "source": {
         "line": 70,
         "path": "ECS-X-PRODV/corrections_r5/RECORD.md",
         "quote": "`tests/integration/runtime/test_nexus_loop_echo.py` (3)"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/runtime/execution/budget/test_step_usage.py",
-      "title": "step_usage: mixed token usage under-counts, the delta is per execution id (concurrent steps share one id), and duration_ms and the per-model report are not filled",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/execution/budget/test_ecs_s5_42_p27_budget_fixes.py",
+      "title": "step_usage: mixed token usage under-counts, the delta is per execution id (concurrent steps share one id), and duration_ms and the per-model report are not filled"
     },
     {
-      "files": [
-        "intergrax/runtime/nexus/engine/runtime_state.py"
-      ],
+      "commit": "1898e587e2f0f3782ffd5b6d8d715b5947f5cbc3",
       "group": "curated",
       "id": "R-FINALIZE-TRACKER",
+      "note": "PR 1942 (P27): UAEPExecutor.execute now awaits runtime_state.finalize_llm_tracker after the step loop (uaep_executor.py line 773; git grep shows this as the only caller), and finalize no longer overwrites unknown run stats with zero when no adapter made a call. Limit: the call site is pinned only by a source-text assertion (inspect.getsource) and the call is on the normal-completion path; both are the new row R-FINALIZE-TRACKER-PATHS.",
+      "pr": 1942,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): call it at run end or delete it, with a test that the tracker is finalized.",
       "severity": "UNRATED",
       "source": {
         "line": 70,
         "path": "ECS-X-PRODV/corrections_r5/RECORD.md",
         "quote": "`tests/integration/runtime/test_nexus_loop_echo.py` (3)"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/runtime/execution/budget/test_step_usage.py",
-      "title": "RuntimeState.finalize_llm_tracker (nexus/engine/runtime_state.py line about 334) has no caller (git grep shows only the definition)",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/engine/test_ecs_s5_42_p27_finalize_llm_tracker.py",
+      "title": "RuntimeState.finalize_llm_tracker (nexus/engine/runtime_state.py line about 334) has no caller (git grep shows only the definition)"
     },
     {
-      "files": [
-        "intergrax/skills/registry/bootstrap.py"
-      ],
+      "commit": "5227dd463c2c47b71a8a78216f7ac205b927fc8d",
       "group": "curated",
       "id": "R-BOOTSTRAP-LATCH",
+      "note": "PR 1941 (P29): register_default_skills short-circuits only while the catalog still holds every shipped bundle and runs under an RLock, so a cleared or partly cleared catalog is registered again (test_register_default_skills_reregisters_after_the_catalog_was_cleared, test_register_default_skills_is_idempotent_and_thread_safe). Test file run at eb6cc42ef (exit 0).",
+      "pr": 1941,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): latch only after a non-empty catalog or re-register when the catalog is empty, with a test.",
       "severity": "UNRATED",
       "source": {
-        "line": 86,
+        "line": 88,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "Residuals named by the order of ECS-S5-42-D3"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/skills/test_harness_reliability_smoke.py",
-      "title": "register_default_skills returns early when _BOOTSTRAPPED is latched even if the catalog was cleared (P19 fixed only the tests via reset_default_skills_for_tests)",
-      "work": "now"
+      "title": "register_default_skills returns early when _BOOTSTRAPPED is latched even if the catalog was cleared (P19 fixed only the tests via reset_default_skills_for_tests)"
     },
     {
-      "files": [
-        "intergrax/runtime/execution/budget/persistence.py"
-      ],
+      "basis": "Each of the 14 notes was triaged at eb6cc42ef against code and tests (record section 8): fixed 6 (snapshot decoder PR 1942; compensation enqueue, LIKE escaping, set_decision write lock, PostgreSQL execute rollback, decision checkpoint revision PR 1948), documented no-change 2 (outcome without intent: docstring and test in PR 1948; NULL-revision refusal: fail closed), fixed in part with a row for the rest 2 (N2 worker wiring, N3 checkpoint store), and a row for 4 (N1 bytes-only Redis, N7 activation store hook, N8 request digest tenant, N9 active-claim outcome). Rows: V3-INFO-N1, V3-INFO-N2, V3-INFO-N3, V3-INFO-N7, V3-INFO-N8, V3-INFO-N9.",
       "group": "curated",
       "id": "V3-INFO",
-      "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): triage each note at the head (none was verified here) into fix, row or no action; the smallest item is the snapshot decoder in persistence.py rejecting NaN, negative and boolean totals.",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 94,
+          "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+          "quote": "## 8. V3 INFO notes"
+        }
+      ],
       "severity": "INFO",
       "source": {
         "line": 157,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
         "quote": "## 4. INFO notes"
       },
+      "status": "DISPOSITIONED",
+      "title": "14 INFO notes of V3 (bytes-only Redis client, checkpoint store raw errors, NULL-revision refusal, outcome without intent, activation hook, request digest without tenant_id, claim result differences, in-memory enqueue overwrite, LIKE escaping, notes outside the write transaction, PostgreSQL execute without rollback, snapshot decoder accepts NaN, negative and boolean totals)"
+    },
+    {
+      "files": [
+        "intergrax/distributed/providers/redis_idempotency_store.py"
+      ],
+      "group": "curated",
+      "id": "V3-INFO-N1",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): read both bytes and str keys (as external_effect_may_have_started and the schema check already do) or refuse a str-keyed hash with a typed error; test with a fake client returning str keys.",
+      "severity": "INFO",
+      "source": {
+        "line": 117,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- V3-INFO-N1 (INFO)"
+      },
       "status": "OPEN_EC",
-      "test": "tests/unit/runtime/execution/budget/test_ecs_s5_42_p24_durable_ledger.py",
-      "title": "14 INFO notes of V3 (bytes-only Redis client, checkpoint store raw errors, NULL-revision refusal, outcome without intent, activation hook, request digest without tenant_id, claim result differences, in-memory enqueue overwrite, LIKE escaping, notes outside the write transaction, PostgreSQL execute without rollback, snapshot decoder accepts NaN, negative and boolean totals)",
+      "test": "tests/unit/runtime/tools/test_ecs_s5_42_p28_inmemory_parity_and_redis_readers.py",
+      "title": "Redis idempotency store get_status and get_completed_result read hash fields with bytes keys only: with a decode_responses client an existing row reads as absent (None)",
       "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/applications/_shared/queue_worker_wiring.py"
+      ],
+      "group": "curated",
+      "id": "V3-INFO-N2",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): take a checkpoint-store opener like worker_idempotency_store_opener and default to open_default_task_checkpoint_persistence; test that a host opener is used and closed.",
+      "severity": "INFO",
+      "source": {
+        "line": 118,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- V3-INFO-N2 (INFO)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/applications/test_ecs_s5_42_p31_queue_worker_wiring_cleanup.py",
+      "title": "Queue worker wiring opens the default SQLite task checkpoint store for the worker, whatever checkpoint configuration the host uses (the two stores are now closed if worker creation raises: PR 1948)",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/agents/persistence/checkpoint_store.py"
+      ],
+      "group": "curated",
+      "id": "V3-INFO-N3",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): wrap model_validate in get_latest into CheckpointDurableCorruptionError and compare payload revision with the column on the save path; tests with a corrupt but parseable payload and a disagreeing revision.",
+      "severity": "INFO",
+      "source": {
+        "line": 119,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- V3-INFO-N3 (INFO)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/agents/persistence/test_ecs_s5_42_p31_persistence_fixes.py",
+      "title": "SQLite agent checkpoint store: get_latest still raises a raw pydantic validation error for a payload that parses but does not validate, and the save path does not compare the payload revision with the revision column (the corrupt-row save path is fixed: PR 1948)",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/applications/_shared/profile_resolution/activation_store.py"
+      ],
+      "group": "curated",
+      "id": "V3-INFO-N7",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): call persist_hook on first activation as well or document that it is for replacement only, and compare stored raw bytes; test in the activation file.",
+      "severity": "INFO",
+      "source": {
+        "line": 120,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- V3-INFO-N7 (INFO)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/applications/test_effective_profile_activation.py",
+      "title": "Active effective-profile revision stores skip persist_hook on first activation (current is None) and no hook is wired; the unchanged check compares re-encoded bytes, not stored bytes (unchanged by any package)",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/contracts/delegated_execution_provider.py"
+      ],
+      "group": "curated",
+      "id": "V3-INFO-N8",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): add context.tenant_id to the digest material after checking every stored or compared request_digest (git grep request_digest) for compatibility with digests already persisted; test two tenants with equal other fields.",
+      "severity": "INFO",
+      "source": {
+        "line": 121,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- V3-INFO-N8 (INFO)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/execution/test_delegated_execution_provider.py",
+      "title": "digest_delegated_execution_request leaves tenant_id out of the request digest material (unchanged by any package)",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/runtime/tools/in_memory_idempotency_store.py",
+        "intergrax/runtime/tools/sqlite_idempotency_store.py",
+        "intergrax/distributed/providers/redis_idempotency_store.py"
+      ],
+      "group": "curated",
+      "id": "V3-INFO-N9",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): make the three stores agree (the contract assert_operation_identity_compatible check before BLOCKED_ACTIVE in the SQLite and in-memory claim, or the reverse in Redis) and pin it in the parity test over all stores; Redis checked by the fake script client only.",
+      "severity": "INFO",
+      "source": {
+        "line": 122,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- V3-INFO-N9 (INFO)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/tools/test_ecs_s5_42_p28_inmemory_parity_and_redis_readers.py",
+      "title": "A live claim held by another owner under a different logical operation: Redis raises IdempotencyOperationConflictError (Lua checks the operation identity first), SQLite and in-memory return BLOCKED_ACTIVE; both refuse execution, the outcome differs",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py"
+      ],
+      "group": "curated",
+      "id": "R-PROMO-APPROVER-EQ",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): fold both sides (trim, NFKC, casefold, as _same_person in sqlite_stage_approval_store.py) before the set test, preferably through one shared helper; test with an approval recorded as ' ALICE ' for requester 'alice'. A real bypass of the check, narrow: only the Governance owner writes approvals (the requester cannot), so it needs a differently spelled approver id.",
+      "severity": "LOW",
+      "source": {
+        "line": 128,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-PROMO-APPROVER-EQ (LOW"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/adaptive/agent_design_search/test_w6_promotion.py",
+      "title": "Promotion bridge self-approval check compares approver_id with requested_by, user_id, auth_subject and bundle.created_by by exact string (promotion_bridge.py line 360); the approval store keeps approver_id as given, so a case or whitespace variant of the requester passes",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/distributed/providers/redis_idempotency_store.py"
+      ],
+      "group": "curated",
+      "id": "R-REDIS-CLUSTER-CLAIM",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): make the claim script single-key and do the legacy-row check without a second key (for example a pre-claim EXISTS plus the existing fail-closed reader guard), or key both rows with a shared hash tag for new writes; choose by the effect on atomicity of the legacy guard (the P25 guarantee) and test with a fake cluster client that rejects multi-slot scripts. Not exercised on a live Redis or Cluster (V3-LIVE-STORES).",
+      "severity": "UNRATED",
+      "source": {
+        "line": 129,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REDIS-CLUSTER-CLAIM (UNRATED)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/tools/test_ecs_s5_42_p28_inmemory_parity_and_redis_readers.py",
+      "title": "Redis idempotency claim script takes the current key and the legacy key in one script (two KEYS): not safe on a Redis Cluster for tenants whose escaped and legacy keys differ (CROSSSLOT, or different slots); stated in the store docstring (PR 1943), not removed",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/document_store/colocated_worker.py"
+      ],
+      "group": "curated",
+      "id": "R-WORKER-LEASE-LOG-TEST",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): run the worker loop with a handler that outlasts a shortened _CLAIM_LEASE_SECONDS and assert the warning with caplog and that settlement is still fenced.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 130,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-WORKER-LEASE-LOG-TEST (UNRATED)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/test_document_store_worker_loop_resilience.py",
+      "title": "The worker lease-overrun log (document_store_task_worker_lease_expired_during_handler) is tested only through its helper lease_expired_during_handler, not through the worker loop",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/runtime/nexus/uaep/uaep_executor.py"
+      ],
+      "group": "curated",
+      "id": "R-FINALIZE-TRACKER-PATHS",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned, next package): drive UAEPExecutor.execute with a fake runtime state and assert one finalize call on completion and on a failing step; decide the abort path (finalize with runtime_answer None is already supported by the method).",
+      "severity": "UNRATED",
+      "source": {
+        "line": 131,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-FINALIZE-TRACKER-PATHS (UNRATED)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/nexus/engine/test_ecs_s5_42_p27_finalize_llm_tracker.py",
+      "title": "finalize_llm_tracker is pinned only by a source-text test (inspect.getsource of UAEPExecutor.execute) and called on the normal-completion path after the step loop; an aborted run is not shown to finalize, and other run paths do not call it",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "R-J-REUSE-STALE",
+      "refs": [],
+      "settle": "ECS-S6-01 reruns the five cited tests (wl_03_hot_key_contention, wl_06_rabbit_broker_storm, wl_04_http_physical_qualification, wl_06_retry_storm) at the joint qualification revision and re-pins the J_REUSE_EVIDENCE shas; until then test_p5_j_reuse_contract_registered skips them as NOT RUN.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 132,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-J-REUSE-STALE (UNRATED)"
+      },
+      "status": "OPEN_EC",
+      "title": "All 5 dimension J reuse entries of p5_j_evidence_contract.py (J-01, J-02, J-04, J-07, J-08) are stale at eb6cc42ef since PR 1946: their test files changed after the cited SHAs, so the evidence is NOT RUN, not a pass",
+      "work": "waits"
     },
     {
       "decision": [],
@@ -2202,7 +2388,7 @@
           "quote": "## 9. After taking in later development"
         }
       ],
-      "settle": "ECS-S2-01-RP7 (closing re-pin, named in REPIN_6.md section 9; running or next in the ECS-S2-01 chain) re-pins rows and the two invoker.py COMPAT-X exclusion pins at a later head, then runs the roadmap_replay_x freshness file and the COMPAT-X files.",
+      "settle": "ECS-S2-01-RP7 (closing re-pin, named in REPIN_6.md section 9) is running and not merged at eb6cc42ef. It re-pins rows and the two invoker.py COMPAT-X exclusion pins at a later head, then runs the roadmap_replay_x freshness file and the COMPAT-X files. Since 5af3f6a09 these merged: ECS-S2-01-F2 (PR 1931) and ECS-S5-42 P27, P28, P29, P31 (PRs 1942, 1943, 1941, 1948), each of which edited test_roadmap_replay_x_row_head_freshness.py itself. The stale-head count at eb6cc42ef was not recomputed (no replay run by this item).",
       "severity": "Medium",
       "source": {
         "line": 72,
@@ -3910,42 +4096,38 @@
       "title": "_drain_and_retire_for_swap iterates _inflight_attempts while the done-callback discards without the lock (RuntimeError: Set changed size during iteration)"
     },
     {
-      "files": [
-        "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py"
-      ],
+      "commit": "5227dd463c2c47b71a8a78216f7ac205b927fc8d",
       "group": "curated",
       "id": "TLXV3-NV-4-D2",
+      "note": "PR 1941 (ECS-S5-42-P29): every wait on a permit release in dependency_attempt_execution_boundary.py is bounded by _RELEASE_WAIT_SECONDS (30 s); on expiry the release is not reported done, the permit stays accounted (pending set or attempt record) until the release ends, and a typed DependencyAttemptReleaseInvariantError (or RuntimeError on drain) is raised. The row asked for UNKNOWN: it is a typed error, not a result status. Tests: test_attached_release_that_never_finishes_is_bounded_and_stays_accounted, test_drain_with_a_stuck_detached_release_fails_within_the_bound_and_keeps_the_record. Remaining .result() calls are in done callbacks or on acquire. Test file run at eb6cc42ef (exit 0).",
+      "pr": 1941,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): bound the detached-release waits with a timeout that reports UNKNOWN, with a red-first test that a never-completing release does not block the boundary.",
       "severity": "LOW",
       "source": {
         "line": 118,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
         "quote": "LOW: AA-1, AA-2, IF-1, DSX-F9-2, DSX-F9-3, NV-4-D2, NV-4-D4, approver equality"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/runtime/resilience/test_dependency_attempt_boundary_release_leak.py",
-      "title": "dependency_attempt_execution_boundary: _wait_for_detached_releases and release_future.result() are unbounded (verified at 5af3f6a09, lines about 480, 583, 727, 854, 937-946)",
-      "work": "now"
+      "title": "dependency_attempt_execution_boundary: _wait_for_detached_releases and release_future.result() are unbounded (verified at 5af3f6a09, lines about 480, 583, 727, 854, 937-946)"
     },
     {
-      "files": [
-        "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py"
-      ],
+      "commit": "5227dd463c2c47b71a8a78216f7ac205b927fc8d",
       "group": "curated",
       "id": "TLXV3-NV-4-D4",
+      "note": "PR 1941 (P29): bind_run stores the session user in a per-run ContextVar (replace of the host binding), no longer on the shared binding, and the blocking tool call runs through asyncio.to_thread with the caller's context; a cancelled caller still waits for the running tool (test_concurrent_runs_keep_their_own_user_binding, test_blocking_dispatch_runs_off_the_event_loop_with_context_variables, test_event_loop_stays_responsive_while_the_tool_blocks, test_cancelled_invoke_waits_for_the_running_tool_then_raises_cancelled). bind_run is called in the run's own coroutine (acp_run.py), so the context carries to the kernel steps. Test file run at eb6cc42ef (exit 0).",
+      "pr": 1941,
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned, next package): re-verify at the head, then give each run its own binding and run the blocking call off the loop, with a concurrent-run test.",
       "severity": "LOW",
       "source": {
         "line": 118,
         "path": "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
         "quote": "LOW: AA-1, AA-2, IF-1, DSX-F9-2, DSX-F9-3, NV-4-D2, NV-4-D4, approver equality"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/agents/persistence/test_catalog_declarative_invoker.py",
-      "title": "CatalogDeclarativeToolInvoker blocks the event loop and bind_run shares binding.user_id across runs (not re-verified at 5af3f6a09)",
-      "work": "now"
+      "title": "CatalogDeclarativeToolInvoker blocks the event loop and bind_run shares binding.user_id across runs (not re-verified at 5af3f6a09)"
     },
     {
       "basis": "Independent verdict V2 recorded the read as not settled; independent verdict V3 (INDEPENDENT_VERDICT_ROWS_2.md) then read 39 budget, delegated execution, queue and persistence files in full and 5 further budget files; the findings F1-F13 are rows of this register. Limit: V3 executed nothing, and the budget files outside the supplied diff may predate the range.",
@@ -4011,23 +4193,21 @@
       "unblock": "The Operator allows the extras in a run environment or a CI route installs them; then the file is run and recorded."
     },
     {
-      "files": [
-        "intergrax/platform/enterprise_audit/data/changed_since_impact_map.v1.json"
-      ],
+      "commit": "e8d67040e392dc10e0e64deb21ef201ebedeadf6",
       "group": "curated",
       "id": "PDC-XD12-REGRESSION",
+      "note": "PR 1939 (AFS-W3-22-P18) mapped the five modules named in the row (changed_since_impact_map.v1.json, impact_map.py). Run at eb6cc42ef by ECS-S5-42-D4: test_xd_12_evol_ent_audit.py 3 passed, exit 0. The known-red register still lists KR-31 as resolved by PR 1433; it was not edited.",
+      "pr": 1939,
       "refs": [],
-      "settle": "PR 1905 (ECS-S5-42-P13) mapped 19 modules; at 5af3f6a09 the test is red again for 5 modules touched later: intergrax/marketplace/acquisition/uca_acquisition_strategy.py, intergrax/runtime/background_execution/admission_wiring.py, intergrax/runtime/governance/governance_evidence_persistence.py, intergrax/runtime/policy/meaningful_side_effect_authorization.py, intergrax/runtime/policy/mse_hitl_effect_gate.py. Map them to a domain check in the impact map and rerun the test.",
       "severity": "UNRATED",
       "source": {
-        "line": 790,
+        "line": 789,
         "path": "../arch_freeze_program/known_red_register.v1.json",
         "quote": "test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py",
-      "title": "test_xd_12_evol_ent_audit red again at ce21ef3d1 although the known-red register lists it as resolved (KR-31, PR 1433)",
-      "work": "now"
+      "title": "test_xd_12_evol_ent_audit red again at ce21ef3d1 although the known-red register lists it as resolved (KR-31, PR 1433)"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -5846,7 +6026,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "34 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "29 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -5855,37 +6035,31 @@
     "by_severity": {
       "BLOCKER": 2,
       "HIGH": 8,
-      "INFO": 11,
-      "LOW": 50,
+      "INFO": 17,
+      "LOW": 51,
       "MEDIUM": 22,
       "MEDIUM-LOW": 1,
-      "UNRATED": 177
+      "UNRATED": 181
     },
     "by_status": {
-      "DISPOSITIONED": 85,
+      "DISPOSITIONED": 86,
       "EXACT_BLOCKED": 104,
-      "FIXED": 48,
-      "OPEN_EC": 34
+      "FIXED": 63,
+      "OPEN_EC": 29
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "DSX-F9-3",
-      "PDC-XD12-REGRESSION",
-      "R-BOOTSTRAP-LATCH",
-      "R-FINALIZE-TRACKER",
-      "R-POLICY-BUNDLE",
-      "R-STEP-USAGE",
-      "TLXV3-NV-4-D2",
-      "TLXV3-NV-4-D4",
-      "V2-AA-RES",
-      "V2-APPROVER-EQ",
+      "R-FINALIZE-TRACKER-PATHS",
+      "R-PROMO-APPROVER-EQ",
+      "R-REDIS-CLUSTER-CLAIM",
+      "R-WORKER-LEASE-LOG-TEST",
       "V2-QW-2",
-      "V3-F5-RES",
-      "V3-F6-RES",
-      "V3-F9-RES",
-      "V3-INFO",
-      "V3-RES-IDEMP-INMEM",
-      "V3-RES-LEDGER"
+      "V3-INFO-N1",
+      "V3-INFO-N2",
+      "V3-INFO-N3",
+      "V3-INFO-N7",
+      "V3-INFO-N8",
+      "V3-INFO-N9"
     ],
     "open_ec_waits": [
       "A5-007",
@@ -5903,6 +6077,7 @@
       "B:EQOA-A3-019",
       "CUR-B3",
       "CUR-B5",
+      "R-J-REUSE-STALE",
       "S2-F3-RP7",
       "TLXV3-NV-7"
     ],
@@ -5910,7 +6085,7 @@
       "DISPOSITIONED": {
         "BLOCKER": 1,
         "HIGH": 4,
-        "INFO": 4,
+        "INFO": 5,
         "LOW": 11,
         "MEDIUM": 7,
         "MEDIUM-LOW": 1,
@@ -5925,19 +6100,19 @@
         "UNRATED": 82
       },
       "FIXED": {
-        "LOW": 21,
-        "MEDIUM": 7,
-        "UNRATED": 20
+        "LOW": 29,
+        "MEDIUM": 9,
+        "UNRATED": 25
       },
       "OPEN_EC": {
         "HIGH": 1,
-        "INFO": 2,
-        "LOW": 8,
-        "MEDIUM": 5,
-        "UNRATED": 18
+        "INFO": 7,
+        "LOW": 1,
+        "MEDIUM": 3,
+        "UNRATED": 17
       }
     },
-    "total": 271
+    "total": 282
   },
   "version": 1
 }

@@ -46,7 +46,7 @@ from governed_contractor_application.host.sqlite_governed_external_work_host_sto
     open_sqlite_governed_external_work_host_store_bundle_at,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[3]
 _PRODUCT_ROOTS = ("intergrax", "agents", "applications")

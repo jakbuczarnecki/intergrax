@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.context_engineering import ContextChunkSignal
 from intergrax.runtime.architecture.context_regression_benchmark import (
     ContextRegressionCase,
     build_context_regression_benchmark_report,
     evaluate_context_regression_cases,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_context_regression_benchmark_detects_regression() -> None:

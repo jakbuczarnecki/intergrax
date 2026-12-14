@@ -33,12 +33,6 @@ from intergrax.contracts.capability_catalog.governance import CapabilityGovernan
 from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.capability_catalog.kind import CapabilityKind
 from intergrax.contracts.capability_catalog.work_stage import WorkStageCapabilityNeed
-from intergrax.contracts.execution_identity import (
-    bind_active_execution_identity,
-    reset_active_execution_identity,
-    validate_run_id,
-)
-from intergrax.runtime.execution.identity_authority import default_execution_identity_authority
 from intergrax.contracts.capability_catalog.work_stage_loop import (
     WorkStageCapabilityExecutionCorrelation,
     WorkStageCapabilityLoopDisposition,
@@ -47,6 +41,12 @@ from intergrax.contracts.capability_catalog.work_stage_loop import (
     WorkStageCapabilityObservation,
     WorkStageDomainAuthorityKind,
 )
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    reset_active_execution_identity,
+    validate_run_id,
+)
+from intergrax.contracts.execution_identity_authority import ExecutionIdentityAuthorityPort
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,6 +166,7 @@ class WorkStageCapabilityDiscoveryLoopCoordinator:
         tool_execution: WorkStageToolExecutionPort,
         observation_provider: WorkStageObservationProvider,
         run_id: str,
+        identity_authority: ExecutionIdentityAuthorityPort,
         max_iterations: int = 10,
     ) -> None:
         if max_iterations < 1:
@@ -176,11 +177,12 @@ class WorkStageCapabilityDiscoveryLoopCoordinator:
         self._tool_execution = tool_execution
         self._observation_provider = observation_provider
         self._run_id = run_id
+        self._identity_authority = identity_authority
         self._max_iterations = max_iterations
 
     def run(self, initial_need: WorkStageCapabilityNeed) -> WorkStageCapabilityLoopRunOutcome:
         canonical_run_id = validate_run_id(self._run_id)
-        minted = default_execution_identity_authority.mint_execution_identity(
+        minted = self._identity_authority.mint_execution_identity(
             run_id=canonical_run_id,
         )
         identity_token = bind_active_execution_identity(

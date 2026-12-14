@@ -10,8 +10,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.autonomous_work.work_stage_capability_loop import (
     WorkStageCapabilityDiscoveryLoopCoordinator,
     WorkStageDiscoveryContextProvider,
@@ -20,9 +18,6 @@ from intergrax.autonomous_work.work_stage_capability_loop import (
     WorkStageToolExecutionPort,
     WorkStageToolExecutionRequest,
     WorkStageToolExecutionResult,
-)
-from tests.integration.autonomous_work.runtime_tool_invoker_work_stage_port import (
-    RuntimeToolInvokerWorkStagePort,
 )
 from intergrax.capability_catalog import (
     AvailabilityPreservingGovernanceEvaluator,
@@ -67,14 +62,19 @@ from intergrax.contracts.capability_catalog import (
     WorkStageCapabilityObservation,
     WorkStageDomainAuthorityKind,
 )
+from intergrax.runtime.execution.identity_authority import default_execution_identity_authority
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry.runtime import ToolRegistry
+from pydantic import BaseModel
 from testing_support.builder import (
     build_runtime_state_for_tests,
     canonical_run_id_for_tests,
+)
+from tests.integration.autonomous_work.runtime_tool_invoker_work_stage_port import (
+    RuntimeToolInvokerWorkStagePort,
 )
 
 pytestmark = pytest.mark.unit
@@ -110,17 +110,13 @@ class _EmptyToolOutput(BaseModel):
 
 
 class _OkToolHandler:
-    def execute(
-        self, request: ToolExecutionRequest[_EmptyToolInput]
-    ) -> _EmptyToolOutput:
+    def execute(self, request: ToolExecutionRequest[_EmptyToolInput]) -> _EmptyToolOutput:
         _ = request
         return _EmptyToolOutput()
 
 
 class _FailingToolHandler:
-    def execute(
-        self, request: ToolExecutionRequest[_EmptyToolInput]
-    ) -> _EmptyToolOutput:
+    def execute(self, request: ToolExecutionRequest[_EmptyToolInput]) -> _EmptyToolOutput:
         _ = request
         raise RuntimeError("intentional tool failure")
 
@@ -129,9 +125,7 @@ class _FailOnceToolHandler:
     def __init__(self) -> None:
         self.calls = 0
 
-    def execute(
-        self, request: ToolExecutionRequest[_EmptyToolInput]
-    ) -> _EmptyToolOutput:
+    def execute(self, request: ToolExecutionRequest[_EmptyToolInput]) -> _EmptyToolOutput:
         _ = request
         self.calls += 1
         if self.calls == 1:
@@ -140,9 +134,7 @@ class _FailOnceToolHandler:
 
 
 class _StaticSource:
-    def __init__(
-        self, source_id: str, entries: tuple[CapabilityCatalogEntry, ...]
-    ) -> None:
+    def __init__(self, source_id: str, entries: tuple[CapabilityCatalogEntry, ...]) -> None:
         self._source_id = source_id
         self._entries = entries
         self.read_calls = 0
@@ -259,10 +251,7 @@ def _governance_context(
 def _availability(
     *entries: CapabilityCatalogEntry,
 ) -> CapabilityDiscoveryAvailabilityEvidence:
-    keys = tuple(
-        CapabilityIdentityKey.from_discovery_identity(entry.identity)
-        for entry in entries
-    )
+    keys = tuple(CapabilityIdentityKey.from_discovery_identity(entry.identity) for entry in entries)
     return CapabilityDiscoveryAvailabilityEvidence(
         host_available_keys=keys,
         scope_visible_keys=keys,
@@ -334,9 +323,7 @@ class _CountingToolExecution(WorkStageToolExecutionPort):
     inner: WorkStageToolExecutionPort
     calls: int = 0
 
-    def execute(
-        self, request: WorkStageToolExecutionRequest
-    ) -> WorkStageToolExecutionResult:
+    def execute(self, request: WorkStageToolExecutionRequest) -> WorkStageToolExecutionResult:
         self.calls += 1
         return self.inner.execute(request)
 
@@ -409,14 +396,13 @@ def _build_coordinator(
     inner = RuntimeToolInvokerWorkStagePort(invoker, state)
     counting = _CountingToolExecution(inner=inner)
     coordinator = WorkStageCapabilityDiscoveryLoopCoordinator(
-        discovery_service=WorkStageCapabilityDiscoveryService(
-            governance_evaluators=_evaluators()
-        ),
+        discovery_service=WorkStageCapabilityDiscoveryService(governance_evaluators=_evaluators()),
         federated_catalog=federated,
         context_provider=context_provider,
         tool_execution=counting,
         observation_provider=observation,
         run_id=canonical_run_id,
+        identity_authority=default_execution_identity_authority,
         max_iterations=max_iterations,
     )
     return coordinator, counting
@@ -436,12 +422,8 @@ def _semantic_outcome(
             (
                 item.iteration_index,
                 item.need.stage_reference,
-                item.selected_identity_key.logical_id
-                if item.selected_identity_key
-                else None,
-                item.selected_identity_key.source_id
-                if item.selected_identity_key
-                else None,
+                item.selected_identity_key.logical_id if item.selected_identity_key else None,
+                item.selected_identity_key.source_id if item.selected_identity_key else None,
                 item.domain_authority_kind,
                 (
                     item.execution_correlation.run_id,
@@ -451,29 +433,20 @@ def _semantic_outcome(
                 if item.execution_correlation
                 else None,
                 item.observation.outcome_summary if item.observation else None,
-                item.observation.next_need.stage_reference
-                if item.observation and item.observation.next_need
-                else None,
+                item.observation.next_need.stage_reference if item.observation and item.observation.next_need else None,
             )
             for item in outcome.result.iterations
         ),
         tuple(
-            tuple(
-                candidate.identity.logical.logical_id
-                for candidate in record.effective_set.effective_candidates
-            )
+            tuple(candidate.identity.logical.logical_id for candidate in record.effective_set.effective_candidates)
             for record in outcome.discovery_records
         ),
     )
 
 
 def test_happy_closed_loop_two_iterations() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
-    tool_b = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_PRIVATE_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
+    tool_b = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_PRIVATE_SOURCE)
     official = _StaticSource("official.catalog", (tool_a,))
     private = _StaticSource("enterprise.private.catalog", (tool_b,))
     federated = FederatedCapabilityCatalog((official, private))
@@ -492,9 +465,7 @@ def test_happy_closed_loop_two_iterations() -> None:
     context_provider = _IterationGovernanceProvider(
         availability=_availability(tool_a, tool_b),
         governance_by_iteration={
-            0: _governance_context(
-                allowed_tool_ids=(_TOOL_A,), source=_OFFICIAL_SOURCE
-            ),
+            0: _governance_context(allowed_tool_ids=(_TOOL_A,), source=_OFFICIAL_SOURCE),
             1: _governance_context(
                 allowed_tool_ids=(_TOOL_B,),
                 source=_PRIVATE_SOURCE,
@@ -518,35 +489,20 @@ def test_happy_closed_loop_two_iterations() -> None:
     assert private.read_calls == 2
     assert outcome.result.iterations[0].selected_identity_key is not None
     assert outcome.result.iterations[0].selected_identity_key.logical_id == _TOOL_A
-    assert (
-        outcome.result.iterations[0].selected_identity_key.source_id
-        == "official.catalog"
-    )
+    assert outcome.result.iterations[0].selected_identity_key.source_id == "official.catalog"
     assert outcome.result.iterations[1].selected_identity_key is not None
     assert outcome.result.iterations[1].selected_identity_key.logical_id == _TOOL_B
-    assert outcome.result.iterations[1].selected_identity_key.source_id == (
-        "enterprise.private.catalog"
-    )
-    assert (
-        outcome.result.iterations[0].domain_authority_kind
-        is WorkStageDomainAuthorityKind.TOOL
-    )
+    assert outcome.result.iterations[1].selected_identity_key.source_id == ("enterprise.private.catalog")
+    assert outcome.result.iterations[0].domain_authority_kind is WorkStageDomainAuthorityKind.TOOL
     assert outcome.discovery_records[0] != outcome.discovery_records[1]
     assert outcome.result.iterations[0].observation is not None
     assert outcome.result.iterations[0].observation.next_need is not None
-    assert (
-        outcome.result.iterations[0].observation.next_need.stage_reference
-        == "stage.summarize"
-    )
+    assert outcome.result.iterations[0].observation.next_need.stage_reference == "stage.summarize"
 
 
 def test_governance_deny_mid_loop_prevents_second_execution() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
-    tool_b = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
+    tool_b = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE)
     source = _StaticSource("official.catalog", (tool_a, tool_b))
     federated = FederatedCapabilityCatalog((source,))
     registry = _tool_registry(_TOOL_A, _TOOL_B)
@@ -590,12 +546,8 @@ def test_governance_deny_mid_loop_prevents_second_execution() -> None:
 
 
 def test_observe_rediscover_determinism() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
-    tool_b = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
+    tool_b = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE)
     source = _StaticSource("official.catalog", (tool_a, tool_b))
     federated = FederatedCapabilityCatalog((source,))
     registry = _tool_registry(_TOOL_A, _TOOL_B)
@@ -634,9 +586,7 @@ def test_observe_rediscover_determinism() -> None:
 
 
 def test_fresh_catalog_state_after_execution() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
     mutable = _MutableSource(
         "official.catalog",
         [
@@ -654,9 +604,7 @@ def test_fresh_catalog_state_after_execution() -> None:
         stage_objective="collect evidence",
         logical_ids=(_TOOL_A,),
     )
-    tool_b = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE
-    )
+    tool_b = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE)
     need_b = _need(
         stage_reference="stage.summarize",
         stage_objective="summarize evidence",
@@ -830,19 +778,13 @@ def test_no_match_is_not_unavailable() -> None:
             logical_ids=(_TOOL_A,),
         ),
     )
-    assert (
-        unavailable.result.disposition is WorkStageCapabilityLoopDisposition.UNAVAILABLE
-    )
+    assert unavailable.result.disposition is WorkStageCapabilityLoopDisposition.UNAVAILABLE
     assert outcome.result.disposition is not unavailable.result.disposition
 
 
 def test_no_registry_mutation_from_loop() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
-    tool_b = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
+    tool_b = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE)
     source = _StaticSource("official.catalog", (tool_a, tool_b))
     federated = FederatedCapabilityCatalog((source,))
     registry = _tool_registry(_TOOL_A, _TOOL_B)
@@ -873,9 +815,7 @@ def test_no_registry_mutation_from_loop() -> None:
 
 
 def test_skill_not_direct_execution_unit() -> None:
-    skill = _entry(
-        kind=CapabilityKind.SKILL, logical_id=_SKILL_ONLY, source=_BUILTIN_SOURCE
-    )
+    skill = _entry(kind=CapabilityKind.SKILL, logical_id=_SKILL_ONLY, source=_BUILTIN_SOURCE)
     source = _StaticSource("skills.catalog.builtin", (skill,))
     federated = FederatedCapabilityCatalog((source,))
     coordinator, counting = _build_coordinator(
@@ -916,16 +856,11 @@ def test_skill_not_direct_execution_unit() -> None:
     )
     assert outcome.result.disposition is WorkStageCapabilityLoopDisposition.BLOCKED
     assert counting.calls == 0
-    assert (
-        outcome.result.iterations[0].domain_authority_kind
-        is WorkStageDomainAuthorityKind.SKILL
-    )
+    assert outcome.result.iterations[0].domain_authority_kind is WorkStageDomainAuthorityKind.SKILL
 
 
 def test_max_iterations_exhaustion() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
     source = _StaticSource("official.catalog", (tool_a,))
     federated = FederatedCapabilityCatalog((source,))
     need_a = _need(
@@ -967,8 +902,14 @@ def test_a4_recovery_never_self_executes() -> None:
     )
     from tests.unit.autonomous_work.test_worker_capability_acquisition import (
         _OPERATION,
+    )
+    from tests.unit.autonomous_work.test_worker_capability_acquisition import (
         _request as acquisition_request,
+    )
+    from tests.unit.autonomous_work.test_worker_capability_acquisition import (
         _service as acquisition_service,
+    )
+    from tests.unit.autonomous_work.test_worker_capability_acquisition import (
         _tool_registry as acquisition_tool_registry,
     )
 
@@ -982,9 +923,7 @@ def test_a4_recovery_never_self_executes() -> None:
         authority=_RequiresAuthorityChange(),
     )
     result = service.decide(acquisition_request())
-    assert (
-        result.disposition is CapabilityAcquisitionDisposition.AUTHORITY_CHANGE_REQUIRED
-    )
+    assert result.disposition is CapabilityAcquisitionDisposition.AUTHORITY_CHANGE_REQUIRED
     assert result.decision is not None
     assert result.decision.autonomy_level is WorkerAutonomyLevel.A4_AUTHORITY_CHANGE
     assert result.decision.selected_candidate is None
@@ -1006,13 +945,9 @@ def test_stage14_architecture_forbidden_abstractions() -> None:
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source)
         for name in forbidden:
-            assert name not in source, (
-                f"{path.name} must not define or reference {name}"
-            )
+            assert name not in source, f"{path.name} must not define or reference {name}"
         for private_attr in forbidden_private_attrs:
-            assert private_attr not in source, (
-                f"{path.name} must not access private runtime attribute {private_attr}"
-            )
+            assert private_attr not in source, f"{path.name} must not access private runtime attribute {private_attr}"
         imported: list[str] = []
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -1028,16 +963,13 @@ def test_stage14_architecture_forbidden_abstractions() -> None:
                     )
         for module in imported:
             for forbidden_import in forbidden_imports:
-                assert not (
-                    module == forbidden_import
-                    or module.startswith(f"{forbidden_import}.")
-                ), f"{path.name} imports forbidden installer dependency: {module}"
+                assert not (module == forbidden_import or module.startswith(f"{forbidden_import}.")), (
+                    f"{path.name} imports forbidden installer dependency: {module}"
+                )
 
 
 def test_failed_terminal_execution_not_completed() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
     source = _StaticSource("official.catalog", (tool_a,))
     federated = FederatedCapabilityCatalog((source,))
     registry = _tool_registry_with_handlers({_TOOL_A: _FailingToolHandler()})
@@ -1060,9 +992,7 @@ def test_failed_terminal_execution_not_completed() -> None:
     outcome = coordinator.run(need_a)
 
     assert outcome.result.disposition is WorkStageCapabilityLoopDisposition.ESCALATED
-    assert (
-        outcome.result.disposition is not WorkStageCapabilityLoopDisposition.COMPLETED
-    )
+    assert outcome.result.disposition is not WorkStageCapabilityLoopDisposition.COMPLETED
     assert len(outcome.result.iterations) == 1
     assert counting.calls == 1
     iteration = outcome.result.iterations[0]
@@ -1072,12 +1002,8 @@ def test_failed_terminal_execution_not_completed() -> None:
 
 
 def test_failed_execution_then_rediscover() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
-    tool_b = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
+    tool_b = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_OFFICIAL_SOURCE)
     source = _StaticSource("official.catalog", (tool_a, tool_b))
     federated = FederatedCapabilityCatalog((source,))
     registry = _tool_registry_with_handlers(
@@ -1118,9 +1044,7 @@ def test_failed_execution_then_rediscover() -> None:
 
 
 def test_run_id_mismatch_fails_before_tool_execution() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
     source = _StaticSource("official.catalog", (tool_a,))
     federated = FederatedCapabilityCatalog((source,))
     registry = _tool_registry(_TOOL_A)
@@ -1134,9 +1058,7 @@ def test_run_id_mismatch_fails_before_tool_execution() -> None:
     counting = _CountingToolExecution(inner=inner)
     mismatched_run_id = canonical_run_id_for_tests("run-stage14-mismatch-seed")
     coordinator = WorkStageCapabilityDiscoveryLoopCoordinator(
-        discovery_service=WorkStageCapabilityDiscoveryService(
-            governance_evaluators=_evaluators()
-        ),
+        discovery_service=WorkStageCapabilityDiscoveryService(governance_evaluators=_evaluators()),
         federated_catalog=federated,
         context_provider=_IterationGovernanceProvider(
             availability=_availability(tool_a),
@@ -1146,6 +1068,7 @@ def test_run_id_mismatch_fails_before_tool_execution() -> None:
         tool_execution=counting,
         observation_provider=_ScriptedObservationProvider(),
         run_id=mismatched_run_id,
+        identity_authority=default_execution_identity_authority,
         max_iterations=10,
     )
 
@@ -1157,15 +1080,11 @@ def test_run_id_mismatch_fails_before_tool_execution() -> None:
                 logical_ids=(_TOOL_A,),
             ),
         )
-    assert not any(
-        event.step == "tool_invocation_start" for event in state.trace_events
-    )
+    assert not any(event.step == "tool_invocation_start" for event in state.trace_events)
 
 
 def test_execution_correlation_matches_canonical_tool_path() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
     source = _StaticSource("official.catalog", (tool_a,))
     federated = FederatedCapabilityCatalog((source,))
     registry = _tool_registry(_TOOL_A)
@@ -1191,19 +1110,12 @@ def test_execution_correlation_matches_canonical_tool_path() -> None:
     assert iteration.execution_correlation.tool_id == _TOOL_A
     assert iteration.execution_correlation.step_id == "0"
     assert iteration.execution_correlation.run_id == canonical_run_id_for_tests(_RUN_ID)
-    assert (
-        iteration.execution_correlation.tool_id
-        == iteration.selected_identity_key.logical_id
-    )
+    assert iteration.execution_correlation.tool_id == iteration.selected_identity_key.logical_id
 
 
 def test_happy_closed_loop_records_execution_correlation() -> None:
-    tool_a = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE
-    )
-    tool_b = _entry(
-        kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_PRIVATE_SOURCE
-    )
+    tool_a = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_A, source=_OFFICIAL_SOURCE)
+    tool_b = _entry(kind=CapabilityKind.TOOL, logical_id=_TOOL_B, source=_PRIVATE_SOURCE)
     official = _StaticSource("official.catalog", (tool_a,))
     private = _StaticSource("enterprise.private.catalog", (tool_b,))
     federated = FederatedCapabilityCatalog((official, private))
@@ -1225,9 +1137,7 @@ def test_happy_closed_loop_records_execution_correlation() -> None:
         context_provider=_IterationGovernanceProvider(
             availability=_availability(tool_a, tool_b),
             governance_by_iteration={
-                0: _governance_context(
-                    allowed_tool_ids=(_TOOL_A,), source=_OFFICIAL_SOURCE
-                ),
+                0: _governance_context(allowed_tool_ids=(_TOOL_A,), source=_OFFICIAL_SOURCE),
                 1: _governance_context(
                     allowed_tool_ids=(_TOOL_B,),
                     source=_PRIVATE_SOURCE,
@@ -1242,6 +1152,4 @@ def test_happy_closed_loop_records_execution_correlation() -> None:
     for index, iteration in enumerate(outcome.result.iterations):
         assert iteration.execution_correlation is not None
         assert iteration.execution_correlation.step_id == str(index)
-        assert iteration.execution_correlation.run_id == canonical_run_id_for_tests(
-            _RUN_ID
-        )
+        assert iteration.execution_correlation.run_id == canonical_run_id_for_tests(_RUN_ID)

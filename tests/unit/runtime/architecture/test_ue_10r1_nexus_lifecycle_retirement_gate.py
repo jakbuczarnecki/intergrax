@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _NEXUS_LOOP_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "nexus_loop.py"
@@ -48,9 +48,7 @@ def _collect_forbidden_calls(path: Path, forbidden: frozenset[str]) -> list[str]
 
 def test_nexus_loop_has_no_root_lifecycle_mint_or_bind() -> None:
     violations = _collect_forbidden_calls(_NEXUS_LOOP_PATH, _FORBIDDEN_ROOT_LIFECYCLE_CALLS)
-    assert violations == [], (
-        "NexusLoop must not mint or bind root lifecycle: " + ", ".join(violations)
-    )
+    assert violations == [], "NexusLoop must not mint or bind root lifecycle: " + ", ".join(violations)
 
 
 def test_nexus_loop_has_no_root_authority_bootstrap() -> None:

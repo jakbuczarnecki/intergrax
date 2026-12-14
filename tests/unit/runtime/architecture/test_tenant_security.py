@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.tenant_security import (
     SecurityAuditEvent,
     TenantIsolationCheck,
     verify_tenant_security,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_tenant_security_fails_on_cross_tenant_access() -> None:
