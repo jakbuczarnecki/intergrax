@@ -14,12 +14,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _BOUNDARY_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "EXECUTION_GOVERNANCE_BOUNDARY_MODEL.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "EXECUTION_GOVERNANCE_BOUNDARY_MODEL.md"
 )
 _P0_INVENTORY = (
     _REPO_ROOT
@@ -83,14 +78,15 @@ _EVIDENCE_OWNERSHIP_TOKENS = (
 )
 
 
+def _references_ownership_token(source: str, token: str) -> bool:
+    """Whole-identifier match: ``RuntimeEventPersistenceIntegrityError`` is a different identifier."""
+    return re.search(rf"(?<![A-Za-z0-9_]){re.escape(token)}(?![A-Za-z0-9_])", source) is not None
+
+
 def _iter_python_files(root: Path) -> list[Path]:
     if not root.is_dir():
         return []
-    return [
-        path
-        for path in root.rglob("*.py")
-        if "__pycache__" not in path.parts and "tests" not in path.parts
-    ]
+    return [path for path in root.rglob("*.py") if "__pycache__" not in path.parts and "tests" not in path.parts]
 
 
 def _call_name(func: ast.AST) -> str | None:
@@ -183,9 +179,7 @@ def test_npsc42_h1_governance_planes_do_not_mint_execution_identity() -> None:
     violations: list[str] = []
     for root in (_GOVERNANCE_ROOT, _AGENT_GOV_ROOT):
         violations.extend(_collect_call_violations(root, _IDENTITY_MINT_CALLS))
-    assert violations == [], (
-        "governance planes must not mint execution identity:\n" + "\n".join(violations)
-    )
+    assert violations == [], "governance planes must not mint execution identity:\n" + "\n".join(violations)
 
 
 @pytest.mark.gate
@@ -196,11 +190,19 @@ def test_npsc42_h1_governance_does_not_own_evidence_plane() -> None:
             rel = path.relative_to(_REPO_ROOT).as_posix()
             source = path.read_text(encoding="utf-8")
             for token in _EVIDENCE_OWNERSHIP_TOKENS:
-                if token in source:
+                if _references_ownership_token(source, token):
                     violations.append(f"{rel}: references {token}")
-    assert violations == [], (
-        "governance must not own evidence persistence/bus:\n" + "\n".join(violations)
-    )
+    assert violations == [], "governance must not own evidence persistence/bus:\n" + "\n".join(violations)
+
+
+def test_npsc42_h1_ownership_token_match_negative_control() -> None:
+    """The whole-identifier match still catches the plane owners and spares the typed error."""
+    for token in _EVIDENCE_OWNERSHIP_TOKENS:
+        assert _references_ownership_token(f"store: {token}", token)
+        assert _references_ownership_token(f"from x import {token}\n", token)
+        assert _references_ownership_token(f"isinstance(a, {token})", token)
+    assert _references_ownership_token("bus = RuntimeEventBus()", "RuntimeEventBus")
+    assert not _references_ownership_token("except RuntimeEventPersistenceIntegrityError:", "RuntimeEventPersistence")
 
 
 @pytest.mark.gate

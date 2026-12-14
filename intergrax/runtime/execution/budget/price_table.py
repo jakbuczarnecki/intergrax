@@ -139,8 +139,9 @@ def _sourced_entry(key: str, entry: object, version: int) -> tuple[dict[str, obj
         date.fromisoformat(retrieved)
     except ValueError as exc:
         raise PriceTableError("a priced model needs an ISO retrieved_on date") from exc
-    canonical["input_per_1k"], canonical["output_per_1k"] = _rate(inp), _rate(out)
-    return canonical, (float(canonical["input_per_1k"]), float(canonical["output_per_1k"]))  # type: ignore[arg-type]
+    input_rate, output_rate = _rate(inp), _rate(out)
+    canonical["input_per_1k"], canonical["output_per_1k"] = input_rate, output_rate
+    return canonical, (input_rate, output_rate)
 
 
 def load_price_table(path: Path, *, expected_digest: str | None = None) -> FilePriceSource:
@@ -175,13 +176,17 @@ def load_price_table(path: Path, *, expected_digest: str | None = None) -> FileP
                 if version >= PRICE_TABLE_SCHEMA_VERSION_ROUTED:
                     routes[(str(canonical["provider"]), str(canonical["model_id"]))] = priced
                 else:
-                    for provider in canonical["providers"]:  # type: ignore[attr-defined]
-                        routes[(provider, model_id)] = priced
+                    providers = canonical["providers"]
+                    if not isinstance(providers, list):
+                        raise PriceTableError("providers must be a non-empty list of names")
+                    for provider in providers:
+                        routes[(str(provider), model_id)] = priced
         else:
             if not model_id.strip() or not isinstance(entry, dict) or set(entry) != {"input_per_1k", "output_per_1k"}:
                 raise PriceTableError("every model needs input_per_1k and output_per_1k")
-            canonical = {"input_per_1k": _rate(entry["input_per_1k"]), "output_per_1k": _rate(entry["output_per_1k"])}
-            rates[model_id] = (float(canonical["input_per_1k"]), float(canonical["output_per_1k"]))  # type: ignore[arg-type]
+            input_rate, output_rate = _rate(entry["input_per_1k"]), _rate(entry["output_per_1k"])
+            canonical = {"input_per_1k": input_rate, "output_per_1k": output_rate}
+            rates[model_id] = (input_rate, output_rate)
         content[model_id] = canonical
     digest = price_table_digest(price_ref, content, version)
     if document["digest"] != digest:
