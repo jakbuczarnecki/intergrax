@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from local_workspace_application.host.factory import create_local_workspace_back
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_test_composition import (
+    LKW_TEST_HOST_TENANT_ID,
     lkw_strict_host,  # noqa: F401
     use_lkw_strict_composition,
 )
@@ -72,6 +75,14 @@ def api_client(workspace_root: Path, monkeypatch: pytest.MonkeyPatch):
         "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
         lambda document_store=None: store,
     )
+    with _open_host(monkeypatch, LKW_TEST_HOST_TENANT_ID) as client:
+        yield client, store, workspace_root
+
+
+@contextmanager
+def _open_host(monkeypatch: pytest.MonkeyPatch, tenant_id: str) -> Iterator[TestClient]:
+    """One LKW host bound to ``tenant_id``; hosts opened in one test share the patched managed store."""
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", tenant_id)
     settings = LocalWorkspaceBackendSettings.from_env()
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
@@ -80,7 +91,15 @@ def api_client(workspace_root: Path, monkeypatch: pytest.MonkeyPatch):
     # Vector-scoped cleanup is covered by the service-level lifecycle test.
     app.state.lkw_managed_workspace_service._vector_cleanup = None  # noqa: SLF001
     with TestClient(app) as client:
-        yield client, store, workspace_root
+        yield client
+
+
+@pytest.fixture
+def other_tenant_host(api_client, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, TestClient]]:
+    """A second host, bound to its own tenant, over the same shared managed store as ``api_client``."""
+    other_tenant = _unique_tenant("other")
+    with _open_host(monkeypatch, other_tenant) as other_client:
+        yield other_tenant, other_client
 
 
 def _headers(tenant_id: str) -> dict[str, str]:
@@ -89,7 +108,7 @@ def _headers(tenant_id: str) -> dict[str, str]:
 
 def test_same_tenant_create(api_client) -> None:
     client, _, _ = api_client
-    tenant = _unique_tenant()
+    tenant = LKW_TEST_HOST_TENANT_ID
     created = client.post(
         f"{_PREFIX}/workspaces",
         headers=_headers(tenant),
@@ -100,29 +119,52 @@ def test_same_tenant_create(api_client) -> None:
     assert created.json()["name"] == "Alpha Case"
 
 
-def test_cross_tenant_isolation(api_client) -> None:
-    client, _, _ = api_client
-    tenant_a = _unique_tenant("a")
-    tenant_b = _unique_tenant("b")
-    created = client.post(
+def test_host_refuses_foreign_tenant_header(api_client) -> None:
+    """A host serves its one bound tenant: a request naming another tenant is refused, nothing is written."""
+    client, store, _ = api_client
+    foreign = _unique_tenant("foreign")
+    refused = client.post(
+        f"{_PREFIX}/workspaces",
+        headers=_headers(foreign),
+        json={"name": "Foreign"},
+    )
+    assert refused.status_code == 400, refused.text
+    own = client.get(f"{_PREFIX}/workspaces", headers=_headers(LKW_TEST_HOST_TENANT_ID))
+    assert own.status_code == 200
+    assert own.json()["workspaces"] == []
+    assert ManagedWorkspaceRepository(store).list_workspaces(tenant_id=foreign) == []
+
+
+def test_cross_tenant_isolation(api_client, other_tenant_host) -> None:
+    client_a, _, _ = api_client
+    tenant_a = LKW_TEST_HOST_TENANT_ID
+    tenant_b, client_b = other_tenant_host
+    created = client_a.post(
         f"{_PREFIX}/workspaces",
         headers=_headers(tenant_a),
         json={"name": "Private"},
     )
+    assert created.status_code == 201, created.text
     workspace_id = created.json()["workspace_id"]
-    listed_b = client.get(f"{_PREFIX}/workspaces", headers=_headers(tenant_b))
+    listed_b = client_b.get(f"{_PREFIX}/workspaces", headers=_headers(tenant_b))
     assert listed_b.status_code == 200
     assert listed_b.json()["workspaces"] == []
-    fetched = client.get(
+    fetched = client_b.get(
         f"{_PREFIX}/workspaces/{workspace_id}",
         headers=_headers(tenant_b),
     )
     assert fetched.status_code == 404
+    # Host B cannot be steered into tenant A's data by naming tenant A.
+    steered = client_b.get(
+        f"{_PREFIX}/workspaces/{workspace_id}",
+        headers=_headers(tenant_a),
+    )
+    assert steered.status_code == 400, steered.text
 
 
 def test_same_tenant_delete_and_list_gone(api_client) -> None:
     client, _, _ = api_client
-    tenant = _unique_tenant()
+    tenant = LKW_TEST_HOST_TENANT_ID
     created = client.post(
         f"{_PREFIX}/workspaces",
         headers=_headers(tenant),
@@ -142,7 +184,7 @@ def test_same_tenant_delete_and_list_gone(api_client) -> None:
 
 def test_unknown_delete_404(api_client) -> None:
     client, _, _ = api_client
-    tenant = _unique_tenant()
+    tenant = LKW_TEST_HOST_TENANT_ID
     response = client.delete(
         f"{_PREFIX}/workspaces/{uuid.uuid4()}",
         headers=_headers(tenant),
@@ -151,22 +193,28 @@ def test_unknown_delete_404(api_client) -> None:
     assert response.json()["detail"] == "not_found"
 
 
-def test_cross_tenant_delete_404(api_client) -> None:
-    client, _, _ = api_client
-    tenant_a = _unique_tenant("a")
-    tenant_b = _unique_tenant("b")
-    created = client.post(
+def test_cross_tenant_delete_404(api_client, other_tenant_host) -> None:
+    client_a, _, _ = api_client
+    tenant_a = LKW_TEST_HOST_TENANT_ID
+    tenant_b, client_b = other_tenant_host
+    created = client_a.post(
         f"{_PREFIX}/workspaces",
         headers=_headers(tenant_a),
         json={"name": "Owned"},
     )
     workspace_id = created.json()["workspace_id"]
-    response = client.delete(
+    response = client_b.delete(
         f"{_PREFIX}/workspaces/{workspace_id}",
         headers=_headers(tenant_b),
     )
     assert response.status_code == 404
-    still = client.get(
+    # Naming the owner tenant on host B is refused, not honoured.
+    steered = client_b.delete(
+        f"{_PREFIX}/workspaces/{workspace_id}",
+        headers=_headers(tenant_a),
+    )
+    assert steered.status_code == 400, steered.text
+    still = client_a.get(
         f"{_PREFIX}/workspaces/{workspace_id}",
         headers=_headers(tenant_a),
     )

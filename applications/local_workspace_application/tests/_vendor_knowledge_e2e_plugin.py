@@ -11,9 +11,6 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.conversation_channel.slack.integration import (
     SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
@@ -29,6 +26,9 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnection,
     TenantConnectionAdministrativeStatus,
     TenantConnectionService,
+)
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
 )
 
 from local_workspace_application.host.environment_profile import (
@@ -81,7 +81,7 @@ from .workspaces.rag_e2e_support import (
 @pytest.fixture
 def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Build an isolated application/RAG environment for each provider E2E."""
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     data_home = tmp_path / "lkw-data"
     sqlite_dir = tmp_path / "sqlite"
     shadow_dir = tmp_path / "shadow"
@@ -90,6 +90,8 @@ def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         path.mkdir(parents=True, exist_ok=True)
 
     use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", _TENANT)
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
     monkeypatch.setenv("INTERGRAX_RAG_CHUNKING_STRATEGY", "recursive")

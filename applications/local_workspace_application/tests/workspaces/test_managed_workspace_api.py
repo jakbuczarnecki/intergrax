@@ -15,7 +15,12 @@ from intergrax.integrations._shared.in_memory_document_store import InMemoryDocu
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_lkw_ingest_governance_seed,
+    use_offline_embedding,
+)
 from local_workspace_application.tests.lkw_test_composition import (
+    LKW_TEST_HOST_TENANT_ID,
     allow_client_named_tenants,
     lkw_strict_host,  # noqa: F401
     use_lkw_strict_composition,
@@ -54,6 +59,9 @@ def api_client(
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     # No HTTP auth on this host: sync enqueue requires an explicitly configured originating principal.
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
+    # The test provisions ingest governance itself, for the host tenant only; no shipped LKW deployment does.
+    use_lkw_ingest_governance_seed(monkeypatch, tenant_id=LKW_TEST_HOST_TENANT_ID)
+    use_offline_embedding(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -64,7 +72,7 @@ def api_client(
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
     monkeypatch.setattr(
-        "local_workspace_application.workspaces.document_store_factory.resolve_managed_workspace_document_store",
+        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
         lambda *args, **kwargs: store,
     )
     settings = LocalWorkspaceBackendSettings.from_env()
@@ -201,7 +209,7 @@ def test_nonexistent_workspace_and_source_404(api_client) -> None:
 
 def test_sync_search_idempotency_and_workspace_isolation(api_client) -> None:
     client, _, workspace_root = api_client
-    tenant = _unique_tenant("tenant-a")
+    tenant = LKW_TEST_HOST_TENANT_ID  # ingest governance exists only for the host-bound tenant
     tenant_b = _unique_tenant("tenant-b")
     marker_a = f"LKW_MANAGED_MARKER_ALPHA_{uuid.uuid4().hex[:8]}"
     marker_b = f"LKW_MANAGED_MARKER_BETA_{uuid.uuid4().hex[:8]}"
@@ -317,7 +325,7 @@ def test_local_folder_search_returns_verified_document_and_isolates_workspace(
     api_client,
 ) -> None:
     client, store, workspace_root = api_client
-    tenant = _unique_tenant("tenant")
+    tenant = LKW_TEST_HOST_TENANT_ID  # ingest governance exists only for the host-bound tenant
     marker = f"LKW_VERIFIED_LOCAL_MARKER_{uuid.uuid4().hex[:8]}"
     path = workspace_root / "verified-local.txt"
     path.write_text(f"Verified local evidence: {marker}", encoding="utf-8")
