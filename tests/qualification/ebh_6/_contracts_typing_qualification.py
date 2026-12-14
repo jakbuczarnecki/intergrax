@@ -65,7 +65,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-01",
         source_path="intergrax/applications/_shared/guardrail_runtime_bridge.py",
-        line=76,
+        line=110,
         rule_id="generic_object_public_seam",
         symbol="apply_guardrail_profiles_to_runtime_config",
         rationale="RuntimeConfig attachment uses duck-typed config until wiring boundary narrowed.",
@@ -73,7 +73,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-02",
         source_path="intergrax/applications/_shared/harness_host_composition.py",
-        line=91,
+        line=115,
         rule_id="generic_object_public_seam",
         symbol="resolve_harness_host_orchestration_topology_submission_port",
         rationale="Host orchestration port resolver pending typed port export.",
@@ -81,7 +81,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-03",
         source_path="intergrax/applications/_shared/scenario_runtime_profiles.py",
-        line=68,
+        line=71,
         rule_id="semantic_any_public_seam",
         symbol="build_scenario_lab_runtime",
         rationale="Scenario lab runtime builder — diagnostic profile seam on wiring path.",
@@ -89,7 +89,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-04",
         source_path="intergrax/applications/_shared/scenario_runtime_profiles.py",
-        line=114,
+        line=117,
         rule_id="semantic_any_public_seam",
         symbol="build_scenario_production_runtime",
         rationale="Scenario production runtime builder — typed host export deferred.",
@@ -121,7 +121,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-08",
         source_path="intergrax/http_auth/harness_auth.py",
-        line=137,
+        line=152,
         rule_id="generic_object_public_seam",
         symbol="resolve_harness_auth_state_from_app",
         rationale="ASGI app handle remains object until hosting app protocol export.",
@@ -129,7 +129,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-09",
         source_path="intergrax/applications/_shared/migration_wiring.py",
-        line=123,
+        line=126,
         rule_id="semantic_any_public_seam",
         symbol="apply_profile_migration",
         rationale="Profile migration entry accepts dynamic profile until migration contract narrowing.",
