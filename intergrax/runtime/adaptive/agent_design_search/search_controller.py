@@ -49,6 +49,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasExecutionReference,
     AdasJsonValue,
     AdasW1BaselineRetentionProvenance,
+    AgentCandidateDraft,
     AgentCandidateEvaluationResult,
     AgentCandidateEvidenceBundle,
     AgentCandidateRecord,
@@ -88,6 +89,16 @@ from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
     SearchAdmissionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.selection_report import (
+    SelectionReport,
+    SelectionReportStore,
+    build_report_store_from_environment,
+    build_selection_report,
+    build_w1_selection_report,
+    ensure_report_store_durable,
+    with_run_status,
+)
+from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
     AdasAccountingRefused,
 )
@@ -204,6 +215,9 @@ class AdasSelectionSettings:
     blinding_salt: bytes
     assessor: RubricAssessorPort | None = None
     rubric: Rubric | None = None
+    robustness: RobustnessPolicy | None = None
+    # Receives the per-run selection report (AHS-W3-04); a sink that fails fails the evaluation.
+    report_sink: Callable[[str, SelectionReport], None] | None = None
 
 
 class AdasTrialHistoryPort(Protocol):
@@ -331,9 +345,22 @@ def _reservation_id(request: AdasRootExecutionRequest) -> str:
     return f"{request.search_run_id}:{request.label}"
 
 
-def _selection_record(settings: AdasSelectionSettings, decision: SelectionDecision) -> dict[str, AdasJsonValue]:
+def _leaf_strings(value: object) -> tuple[str, ...]:
+    """String leaves of a nested JSON value (mapping keys excluded)."""
+    if isinstance(value, str):
+        return (value,)
+    if isinstance(value, dict):
+        return tuple(text for item in value.values() for text in _leaf_strings(item))
+    if isinstance(value, (list, tuple)):
+        return tuple(text for item in value for text in _leaf_strings(item))
+    return ()
+
+
+def _selection_record(
+    settings: AdasSelectionSettings, decision: SelectionDecision, report_digest: str | None = None
+) -> dict[str, AdasJsonValue]:
     # The blinding salt is a secret of the run and is never recorded.
-    return {
+    record: dict[str, AdasJsonValue] = {
         "policy": settings.policy.model_dump(mode="json"),
         "decision_kind": decision.kind.value,
         "decision_digest": decision.decision_digest,
@@ -352,6 +379,13 @@ def _selection_record(settings: AdasSelectionSettings, decision: SelectionDecisi
             }
         ),
     }
+    if settings.robustness is not None:
+        # Thresholds and partition identity the robustness checks ran under; no held-out content.
+        record["robustness"] = settings.robustness.record()
+    if report_digest is not None:
+        # Added only when a report exists, so earlier sealed records keep their exact shape.
+        record["selection_report_digest"] = report_digest
+    return record
 
 
 def _combined_outcome(w1: SearchSelectionOutcome, decision: SelectionDecision) -> SearchSelectionOutcome:
@@ -411,6 +445,7 @@ class AgentDesignSearchController:
         publication: AdasPublicationSettings | None = None,
         owner_accounting: ExecutionAggregateAccounting | None = None,
         production_mode: bool = True,
+        report_store: SelectionReportStore | None = None,
     ) -> None:
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
@@ -442,10 +477,22 @@ class AgentDesignSearchController:
         else:
             owner = build_owner_accounting_from_environment(production_mode=production_mode)
         self._owner_default = OwnerAggregateAccountingAdapter(owner)
+        # Every search persists its per-run report here (PS 30.11: retrievable after restart). Production
+        # mode refuses a volatile store; without an injected store the SQLite file named by the environment
+        # (INTERGRAX_SELECTION_REPORT_DB, else INTERGRAX_AGGREGATE_ACCOUNTING_DB) is used.
+        if report_store is not None:
+            ensure_report_store_durable(report_store, production_mode=production_mode)
+            self._report_store: SelectionReportStore = report_store
+        else:
+            self._report_store = build_report_store_from_environment(production_mode=production_mode)
         if publication is not None and type(publication) is not AdasPublicationSettings:
             raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
         self._publication = publication
         self._arm_meter = _ArmMeter()
+
+    @property
+    def selection_reports(self) -> SelectionReportStore:
+        return self._report_store
 
     async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
         arms: list[AdasTaskTrial] = []
@@ -907,7 +954,19 @@ class AgentDesignSearchController:
                 detail=self._with_ledger_cause("candidate execution accounting incomplete") + unevaluated_trial_note(),
             )
 
+        decision: SelectionDecision | None = None
+        report: SelectionReport | None = None
+        report_issue: str | None = None
+
+        def keep_report(status: str) -> None:
+            """A report built before a later failure is kept, marked with that failure (rejected arms included)."""
+            if report is not None:
+                error = self._persist_report(search_run_id, with_run_status(report, status))
+                if error is not None:
+                    _LOGGER.warning("ADAS selection report not persisted: %s", error)
+
         def cancelled_after_candidate() -> AgentDesignSearchRun:
+            keep_report("cancelled")
             return self._cancelled_run(
                 objective,
                 search_run,
@@ -925,6 +984,7 @@ class AgentDesignSearchController:
             detail = type(exc).__name__
             if accounting_error is not None:
                 detail += f"; assessment accounting failed: {accounting_error}"
+            keep_report(f"failed:{reason}")
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
@@ -940,7 +1000,6 @@ class AgentDesignSearchController:
         if self._policy.cancelled:
             unevaluated_trial_note()
             return cancelled_after_candidate()
-        decision: SelectionDecision | None = None
         evaluation: ComparativeEvaluation | None = None
         try:
             evaluation = self._evaluator.evaluate(
@@ -964,8 +1023,32 @@ class AgentDesignSearchController:
             selection = self._evaluator.select(objective=objective, evaluation=evaluation)
             outcome = selection.outcome
             if self._selection is not None:
-                decision = self._decide_robustly(tenant_id, objective, draft.candidate_id, evaluation)
+                decision, base_arm, candidate_arm = self._decide_robustly(tenant_id, objective, draft, evaluation)
                 outcome = _combined_outcome(outcome, decision)
+                report = build_selection_report(
+                    search_run_id=search_run_id,
+                    decision=decision,
+                    dataset=evaluation.dataset,
+                    baseline=base_arm,
+                    candidates=(candidate_arm,),
+                    search_outcome=outcome,
+                )
+            else:
+                try:
+                    report = build_w1_selection_report(
+                        search_run_id=search_run_id,
+                        tenant_id=tenant_id,
+                        dataset=evaluation.dataset,
+                        baseline_id=objective.baseline.baseline_version_id,
+                        candidate_id=draft.candidate_id,
+                        baseline_run=evaluation.baseline_run,
+                        candidate_run=evaluation.candidate_run,
+                        outcome=outcome,
+                    )
+                except Exception as report_exc:
+                    # The W1 report is a record, not a decision: its failure does not fail the search.
+                    report_issue = f"report_not_built:{type(report_exc).__name__}"
+                    _LOGGER.warning("ADAS W1 selection report not built: %s", report_issue)
         except Exception as exc:
             unevaluated_trial_note(evaluation)
             # Assessor calls made before the failure were consumed: they are accounted too.
@@ -978,6 +1061,7 @@ class AgentDesignSearchController:
             accounting = self._policy.evidence()
         verification_error = call_error or self._verify_owner_aggregate(objective)
         if verification_error is not None:
+            keep_report("failed:accounting_incomplete")
             return self._accounting_failed_run(
                 objective,
                 search_run_id,
@@ -1005,6 +1089,7 @@ class AgentDesignSearchController:
         )
         history_error = self._record_trial(objective, trial)
         if history_error is not None:
+            keep_report("failed:trial history recording failed")
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
@@ -1092,7 +1177,7 @@ class AgentDesignSearchController:
                 selection_policy=(
                     None
                     if self._selection is None or decision is None
-                    else _selection_record(self._selection, decision)
+                    else _selection_record(self._selection, decision, None if report is None else report.report_digest)
                 ),
                 static_gate_result=dict(gate.as_record_payload()),
                 objective_digest=hashlib.sha256(canonical_json_bytes(objective.model_dump(mode="json"))).hexdigest(),
@@ -1111,6 +1196,12 @@ class AgentDesignSearchController:
             self._archive.append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
         except Exception as exc:
             return failed_after_candidate("evidence sealing failed", exc)
+
+        # Persisted only once the evidence is sealed, so a report never describes a search that sealed nothing.
+        report_error = self._persist_report(search_run_id, report)
+        if report_error is not None:
+            _LOGGER.warning("ADAS selection report not persisted: %s", report_error)
+            report_issue = f"report_persistence_failed:{report_error}"
 
         history_error = self._record_trial(
             objective,
@@ -1135,39 +1226,58 @@ class AgentDesignSearchController:
                 if decision is None
                 else f"w3_selection:{decision.reason}:{decision.decision_digest}"
             ),
+            report_issue=report_issue,
         )
+
+    def _persist_report(self, search_run_id: str, report: SelectionReport | None) -> str | None:
+        """Return the exception type name when the report could not be persisted."""
+        if report is None:
+            return None
+        sink = self._report_store.sink
+        if self._selection is not None and self._selection.report_sink is not None:
+            sink = self._selection.report_sink
+        try:
+            sink(search_run_id, report)
+        except Exception as exc:
+            return type(exc).__name__
+        return None
 
     def _decide_robustly(
         self,
         tenant_id: str,
         objective: AgentDesignObjective,
-        candidate_id: str,
+        draft: AgentCandidateDraft,
         evaluation: ComparativeEvaluation,
-    ) -> SelectionDecision:
+    ) -> tuple[SelectionDecision, ArmEvidence, ArmEvidence]:
         settings = self._selection
         assert settings is not None
         if settings.rubric is not None and settings.rubric.objective_id != objective.objective_id:
             raise EvalContractError("rubric is bound to another objective")
-        return select_among_candidates(
+        baseline = ArmEvidence(
+            arm_id=objective.baseline.baseline_version_id,
+            run=evaluation.baseline_run,
+            outputs={item.scenario_id: item.output_text for item in evaluation.baseline_outputs},
+        )
+        candidate = ArmEvidence(
+            arm_id=draft.candidate_id,
+            run=evaluation.candidate_run,
+            outputs={item.scenario_id: item.output_text for item in evaluation.candidate_outputs},
+            # What the candidate was built from: leakage is judged against this text.
+            # Values only: field names are not proposal content.
+            proposal_inputs=(draft.design_rationale, *_leaf_strings(draft.model_dump(mode="json"))),
+        )
+        decision = select_among_candidates(
             tenant_id=tenant_id,
             dataset=evaluation.dataset,
             policy=settings.policy,
-            baseline=ArmEvidence(
-                arm_id=objective.baseline.baseline_version_id,
-                run=evaluation.baseline_run,
-                outputs={item.scenario_id: item.output_text for item in evaluation.baseline_outputs},
-            ),
-            candidates=(
-                ArmEvidence(
-                    arm_id=candidate_id,
-                    run=evaluation.candidate_run,
-                    outputs={item.scenario_id: item.output_text for item in evaluation.candidate_outputs},
-                ),
-            ),
+            baseline=baseline,
+            candidates=(candidate,),
             blinding_salt=settings.blinding_salt,
             assessor=settings.assessor,
             rubric=settings.rubric,
+            robustness=settings.robustness,
         )
+        return decision, baseline, candidate
 
     def _record_trial(self, objective: AgentDesignObjective, observation: AdasTrialObservation) -> str | None:
         """Return the exception type name when the trial could not be recorded."""
@@ -1492,8 +1602,13 @@ class AgentDesignSearchController:
         *,
         generated: tuple[str, ...],
         stop_reason: str,
+        report_issue: str | None = None,
     ) -> AgentDesignSearchRun:
         completed = datetime.now(UTC)
+        # The evidence is sealed, so the search completed; a report that is missing is stated, not hidden.
+        reason_code = "completed" if report_issue is None else report_issue.split(":", 1)[0]
+        if report_issue is not None:
+            stop_reason = f"{stop_reason};{report_issue}"
         return AgentDesignSearchRun(
             search_run_id=search_run_id,
             objective_id=objective.objective_id,
@@ -1511,7 +1626,7 @@ class AgentDesignSearchController:
             generated_candidate_ids=generated,
             baseline_execution_ref=baseline_ref,
             candidate_execution_ref=candidate_ref,
-            structured_stop_reason=StructuredSearchStopReason(reason_code="completed", detail=stop_reason),
+            structured_stop_reason=StructuredSearchStopReason(reason_code=reason_code, detail=stop_reason),
             stop_reason=stop_reason,
         )
 
