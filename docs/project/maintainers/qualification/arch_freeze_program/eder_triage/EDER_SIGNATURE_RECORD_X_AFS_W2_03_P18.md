@@ -29,6 +29,20 @@ Seven rows that were verified one by one: live Path B stays deferred (D-0632); d
 | <a id="eder-d-0778"></a>`EDER-D-0778` | Implementer identity is a role label; role separation is a 3-string inequality check | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | scripts/governance/iiac_verifier_common.py:195-241@db1b95e58 (check_roles, 00c5da6b8) now adds normalized-identity equality, component-overlap and agent-id equality checks; identities remain self-declared labels, no cryptographic proof. Narrowed, not resolved | CONDITIONS / MEDIUM | ENT-AUDIT-X (CONFIRMED) |
 | <a id="eder-d-0779"></a>`EDER-D-0779` | FRZ-AUD-10 rests on compensating control (OD-ENT-02) while required status checks remain absent (OPEN-BP-01) | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | verified live 2026-12-13: classic branch protection API for development returns 404; active ruleset "Protect development" (id 26771061) holds only deletion and non_fast_forward, no required status checks, no required pull request. Compensating control OD-ENT-02 unchanged (see EDER-D-0171) | CONDITIONS / MEDIUM | ENT-AUDIT-X (CONFIRMED) |
 
+## Source identifiers of the rows
+
+Identifiers only, added with the recorded decision so that the register's decision-record check (ECS-S3-14) can find the row's origin in this tracked record. No term above changed.
+
+| Row | origin id | entry id |
+|---|---|---|
+| `EDER-D-0632` | G1a-0025 | FIND-PATHB-LIVE |
+| `EDER-D-0729` | G4-0381 | A2-LIM-0382 |
+| `EDER-D-0748` | G4-0403 | A2-LIM-0404 |
+| `EDER-D-0749` | G4-0404 | A2-LIM-0405 |
+| `EDER-D-0760` | G4-0425 | A2-LIM-0426 |
+| `EDER-D-0778` | G4-0467 | A2-LIM-0468 |
+| `EDER-D-0779` | G4-0468 | A2-LIM-0469 |
+
 ## Operator decision
 
 The Operator's chat decision accepts this card as stated. The register edit is applied only from this line (`apply_eder_signed_records_p18.py`).

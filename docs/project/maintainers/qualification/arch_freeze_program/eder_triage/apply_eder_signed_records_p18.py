@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     for line in lines:
         rid = json.loads(line)["reg_id"] if line.strip() else None
         if rid in changed:
-            out.append(json.dumps(changed[rid], ensure_ascii="\\u" not in line))
+            out.append(json.dumps(changed[rid], ensure_ascii=False))
         else:
             out.append(line)
     print(f"{len(changed)} rows set to EXCEPTION_ACCEPTED" + (" (dry run, not written)" if args.dry_run else ""))

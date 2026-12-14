@@ -46,6 +46,37 @@ Twenty-four notes of closed stages that FRZ rows stay open, that a closure is sc
 | <a id="eder-d-0781"></a>`EDER-D-0781` | FRZ-AUD promotion SCOPED in roadmap vs plain PASS rows 01..09 | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md:214-216@db1b95e58 FRZ-AUD-01..03 read "PASS" while PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:579 reads "Formal IIAC closure (SCOPED)" for ENT-AUDIT-X; the two still differ. Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re... | CONDITIONS / LOW | ENT-AUDIT-X (CONFIRMED) |
 | <a id="eder-d-0784"></a>`EDER-D-0784` | Ledger family parses CLOSED: misreading risk | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:2252@fc279448f the Wave 5 matrix ledger row reads "NOT STAGE CLOSURE ... campaign NOT CLOSED", but the string CLOSED appears inside it, so a naive token parser can still read CLOSED. Row source is the untracked ws:A2/cert_rows.jsonl (not in the repository)... | CONDITIONS / LOW | PRE-ENT (CONFIRMED) |
 
+## Source identifiers of the rows
+
+Identifiers only, added with the recorded decision so that the register's decision-record check (ECS-S3-14) can find the row's origin in this tracked record. No term above changed.
+
+| Row | origin id | entry id |
+|---|---|---|
+| `EDER-D-0711` | G4-0336 | A2-LIM-0337 |
+| `EDER-D-0714` | G4-0339 | A2-LIM-0340 |
+| `EDER-D-0725` | G4-0377 | A2-LIM-0378 |
+| `EDER-D-0728` | G4-0380 | A2-LIM-0381 |
+| `EDER-D-0730` | G4-0382 | A2-LIM-0383 |
+| `EDER-D-0732` | G4-0384 | A2-LIM-0385 |
+| `EDER-D-0734` | G4-0386 | A2-LIM-0387 |
+| `EDER-D-0737` | G4-0389 | A2-LIM-0390 |
+| `EDER-D-0739` | G4-0391 | A2-LIM-0392 |
+| `EDER-D-0746` | G4-0401 | A2-LIM-0402 |
+| `EDER-D-0747` | G4-0402 | A2-LIM-0403 |
+| `EDER-D-0754` | G4-0419 | A2-LIM-0420 |
+| `EDER-D-0756` | G4-0421 | A2-LIM-0422 |
+| `EDER-D-0764` | G4-0439 | A2-LIM-0440 |
+| `EDER-D-0765` | G4-0440 | A2-LIM-0441 |
+| `EDER-D-0766` | G4-0441 | A2-LIM-0442 |
+| `EDER-D-0770` | G4-0450 | A2-LIM-0451 |
+| `EDER-D-0771` | G4-0460 | A2-LIM-0461 |
+| `EDER-D-0772` | G4-0461 | A2-LIM-0462 |
+| `EDER-D-0773` | G4-0462 | A2-LIM-0463 |
+| `EDER-D-0775` | G4-0464 | A2-LIM-0465 |
+| `EDER-D-0780` | G4-0469 | A2-LIM-0470 |
+| `EDER-D-0781` | G4-0470 | A2-LIM-0471 |
+| `EDER-D-0784` | G4-0497 | A2-LIM-0498 |
+
 ## Operator decision
 
 The Operator's chat decision accepts this card as stated. The register edit is applied only from this line (`apply_eder_signed_records_p18.py`).

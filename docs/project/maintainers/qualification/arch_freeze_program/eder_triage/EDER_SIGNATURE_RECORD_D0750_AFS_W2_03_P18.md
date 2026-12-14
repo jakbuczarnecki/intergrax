@@ -23,6 +23,14 @@ A targeted run at R2-P0-R2 (47 failed, 1633 passed) was never dispositioned. The
 |---|---|---|---|---|---|
 | <a id="eder-d-0750"></a>`EDER-D-0750` | 47 failed / 1633 passed targeted run at R2-P0-R2 never dispositioned | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | COMPAT_X_CONTRACT_SCHEMA_EVOLUTION_CERTIFICATION.md:443 is the only record (5 failure categories, no node ids); the capture .tmp/session/compat-x-r2-p0-r2/pytest-targeted.log was never tracked; enterprise_campaign/ECS-S5-27/doable_work/DW2_A2-051_SELECTION_SEARCH.md documents that the selection and the 47 ids exist nowhere in t... | CONDITIONS / MEDIUM | COMPAT-X (CONFIRMED) |
 
+## Source identifiers of the rows
+
+Identifiers only, added with the recorded decision so that the register's decision-record check (ECS-S3-14) can find the row's origin in this tracked record. No term above changed.
+
+| Row | origin id | entry id |
+|---|---|---|
+| `EDER-D-0750` | G4-0405 | A2-LIM-0406 |
+
 ## Operator decision
 
 The Operator's chat decision accepts this card as stated. The register edit is applied only from this line (`apply_eder_signed_records_p18.py`).
