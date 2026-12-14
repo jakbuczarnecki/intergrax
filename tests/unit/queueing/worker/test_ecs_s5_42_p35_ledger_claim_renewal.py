@@ -35,7 +35,6 @@ from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker import execution as execution_module
 from intergrax.queueing.worker.execution import RetryableHandlerError, execute_logical_task
-from intergrax.queueing.worker.ledger_claim_heartbeat import LedgerClaimHeartbeat
 from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
     mark_background_task_without_external_side_effects,
@@ -57,6 +56,7 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 from intergrax.runtime.tools import in_memory_idempotency_store as in_memory_module
 from intergrax.runtime.tools import sqlite_idempotency_store as sqlite_module
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+from intergrax.runtime.tools.ledger_claim_heartbeat import LedgerClaimHeartbeat
 from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel

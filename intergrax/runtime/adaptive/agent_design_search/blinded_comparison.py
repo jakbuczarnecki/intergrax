@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
+from collections.abc import Iterable
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -21,8 +23,10 @@ from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvi
 
 MIN_BLINDING_SALT_BYTES = 16
 _REDACTED = "[redacted]"
-# Shorter tokens would mangle ordinary text.
-_MIN_REDACTED_TOKEN = 8
+# One or two characters (for example revision "1") cannot be told from ordinary content.
+_MIN_REDACTED_TOKEN = 3
+# From this length a token is replaced anywhere; shorter ones only as whole words.
+_SUBSTRING_TOKEN = 8
 
 
 class BlindedItem(BaseModel):
@@ -42,19 +46,42 @@ class BlindedSubmission(BaseModel):
     items: tuple[BlindedItem, ...]
 
 
-def blinded_label(*, salt: bytes, tenant_id: str, arm_id: str) -> str:
-    """Keyed opaque label: stable for one salt, unrelated to arm order or origin."""
+def blinded_label(*, salt: bytes, tenant_id: str, arm_id: str, scope: str = "") -> str:
+    """Keyed opaque label: stable for one salt and scope, unrelated to arm order or origin.
+
+    A non-empty ``scope`` (one per comparison) gives a label that differs between comparisons,
+    so a stateful assessor cannot follow one arm across them.
+    """
     if len(salt) < MIN_BLINDING_SALT_BYTES:
         raise EvalContractError("blinding salt is too short")
-    digest = hmac.new(salt, f"{tenant_id}\x00{arm_id}".encode(), hashlib.sha256).hexdigest()
+    digest = hmac.new(
+        salt, (f"{tenant_id}\x00{arm_id}" + (f"\x00{scope}" if scope else "")).encode(), hashlib.sha256
+    ).hexdigest()
     return f"option-{digest[:20]}"
 
 
-def _identity_tokens(arm: ArmEvidence) -> list[str]:
-    profile = arm.run.profile
-    tokens = {arm.arm_id, profile.ref_id, profile.ref_id.partition(":")[2], profile.revision}
-    tokens.add(profile.revision.partition(":")[2])
+def identity_tokens(arm: ArmEvidence) -> list[str]:
+    run = arm.run
+    tokens = {arm.arm_id}
+    for ref in (run.profile, run.agent, run.model, run.prompt):
+        # The reference as a whole and its parts (split on ":" and "/"), so a route id or a
+        # model name inside a longer reference is caught too.
+        for source in (ref.ref_id, ref.revision):
+            tokens.add(source)
+            tokens.update(part for part in re.split(r"[:/]", source) if part)
     return sorted((t for t in tokens if len(t) >= _MIN_REDACTED_TOKEN), key=len, reverse=True)
+
+
+def _redact(text: str, tokens: Iterable[str]) -> str:
+    for token in sorted(set(tokens), key=len, reverse=True):
+        escaped = re.escape(token)
+        if len(token) >= _SUBSTRING_TOKEN:
+            pattern = escaped
+        else:
+            # Short identifiers match as whole words only, so ordinary words are not mangled.
+            pattern = rf"(?<![A-Za-z0-9]){escaped}(?![A-Za-z0-9])"
+        text = re.sub(pattern, _REDACTED, text, flags=re.IGNORECASE)
+    return text
 
 
 def blind_submission(
@@ -63,6 +90,8 @@ def blind_submission(
     tenant_id: str,
     dataset: EvalDataset,
     arm: ArmEvidence,
+    extra_tokens: Iterable[str] = (),
+    scope: str = "",
 ) -> BlindedSubmission | None:
     """Build a submission, or ``None`` when the arm has no output for every scenario.
 
@@ -70,7 +99,7 @@ def blind_submission(
     something other than what the rule evaluators judged.
     """
     recorded = {item.scenario_id: item.output_digest for item in arm.run.telemetry}
-    tokens = _identity_tokens(arm)
+    tokens = [*identity_tokens(arm), *extra_tokens]
     items: list[BlindedItem] = []
     for scenario in sorted(dataset.scenarios, key=lambda s: s.scenario_id):
         output = arm.outputs.get(scenario.scenario_id)
@@ -78,8 +107,7 @@ def blind_submission(
             return None
         if recorded.get(scenario.scenario_id) != text_digest(output):
             raise EvalContractError("arm output does not match the evaluated output digest")
-        for token in tokens:
-            output = output.replace(token, _REDACTED)
+        output = _redact(output, tokens)
         items.append(
             BlindedItem(
                 scenario_id=scenario.scenario_id,
@@ -90,6 +118,35 @@ def blind_submission(
         )
     return BlindedSubmission(
         tenant_id=tenant_id,
-        label=blinded_label(salt=salt, tenant_id=tenant_id, arm_id=arm.arm_id),
+        label=blinded_label(salt=salt, tenant_id=tenant_id, arm_id=arm.arm_id, scope=scope),
         items=tuple(items),
     )
+
+
+def blind_pair(
+    *,
+    salt: bytes,
+    tenant_id: str,
+    dataset: EvalDataset,
+    left: ArmEvidence,
+    right: ArmEvidence,
+    comparison_id: str,
+) -> tuple[BlindedSubmission, BlindedSubmission] | None:
+    """Blind two arms for one comparison, or ``None`` when either lacks an output.
+
+    Both outputs are redacted with the union of both arms' identity tokens, so one arm is never
+    the only one carrying redaction marks. Labels are scoped to ``comparison_id``, which must be
+    unique per comparison; the same arm then has a different label in every comparison.
+    """
+    if not comparison_id:
+        raise EvalContractError("comparison_id is required")
+    union = {*identity_tokens(left), *identity_tokens(right)}
+    first = blind_submission(
+        salt=salt, tenant_id=tenant_id, dataset=dataset, arm=left, extra_tokens=union, scope=comparison_id
+    )
+    second = blind_submission(
+        salt=salt, tenant_id=tenant_id, dataset=dataset, arm=right, extra_tokens=union, scope=comparison_id
+    )
+    if first is None or second is None:
+        return None
+    return first, second
