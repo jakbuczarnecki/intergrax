@@ -1719,6 +1719,7 @@ jobs:
             "${D}/harness_01.xml:$(cat ${D}/harness_01.count)" "${D}/ebh_5.xml:$(cat ${D}/ebh_5.count)"
 
   # AHE W1-B04 (T-IGX-122-A): push and pull_request CI collect every ADAS unit and integration test; a skip fails.
+  # AHS-W1-02: also collects the adjacent W1 regression families of w1_regression_inventory.json (never narrowed).
   adas-tests:
     if: >-
       github.event_name == 'pull_request' ||
@@ -1755,6 +1756,60 @@ jobs:
           uv run --frozen pytest
           tests/unit/runtime/adaptive/agent_design_search
           tests/integration/runtime/adaptive/agent_design_search
+          tests/acceptance/adaptive/test_observe_recommend_e2e.py
+          tests/integration/runtime/adaptive/test_adaptive_shadow_run.py
+          tests/integration/runtime/adaptive/test_nexus_adaptive_signal.py
+          tests/unit/applications/test_adaptive_feature_flag_gate.py
+          tests/unit/applications/test_adaptive_orchestration_merge_strategy.py
+          tests/unit/debug/test_adaptive_debug_router.py
+          tests/unit/runtime/adaptive/test_adaptation_engine_wave2.py
+          tests/unit/runtime/adaptive/test_adaptation_executor_promotion_authority.py
+          tests/unit/runtime/adaptive/test_adaptive_apply_wave4.py
+          tests/unit/runtime/adaptive/test_adaptive_contracts.py
+          tests/unit/runtime/adaptive/test_afs_w3_18_ahi_approval_tenant.py
+          tests/unit/runtime/adaptive/test_ahi_control_plane_governance.py
+          tests/unit/runtime/adaptive/test_package_imports.py
+          tests/unit/runtime/adaptive/test_phase_w_adapt_report.py
+          tests/unit/runtime/adaptive/test_process_pattern_wave6.py
+          tests/unit/runtime/adaptive/test_profile_mutation_store_rollback_errors.py
+          tests/unit/runtime/adaptive/test_profile_promotion_evidence_xp05.py
+          tests/unit/runtime/adaptive/test_profile_version_wave3.py
+          tests/unit/runtime/adaptive/test_promotion_authority_decision.py
+          tests/unit/runtime/adaptive/test_signal_collector.py
+          tests/unit/runtime/adaptive/test_signal_store.py
+          tests/unit/runtime/adaptive/test_utility.py
+          tests/unit/runtime/adaptive/test_verification_loop_wave5.py
+          tests/unit/runtime/architecture/test_adaptive_governance.py
+          tests/unit/runtime/nexus/tools/test_adaptive_tool_mode_resolver.py
+          tests/unit/debug/test_experiment_api.py
+          tests/unit/debug/test_experiment_cli.py
+          tests/unit/debug/test_experiment_persistence_api.py
+          tests/unit/experiments/test_experiment_persistence_port.py
+          tests/unit/experiments/test_experiment_store.py
+          tests/unit/experiments/test_experiment_workflow.py
+          tests/unit/experiments/test_wf_experiment_store_tenant.py
+          tests/integration/eval/test_nexus_eval_runner.py
+          tests/unit/eval/test_eval_report_renderer.py
+          tests/unit/eval/test_eval_runner.py
+          tests/unit/eval/test_nexus_eval_runner_semantic.py
+          tests/unit/applications/test_budget_enforcement_conformance.py
+          tests/unit/runtime/architecture/test_ue_8b1_budget_architecture_gate.py
+          tests/unit/runtime/architecture/test_ue_8b1_budget_policy_composition.py
+          tests/unit/runtime/architecture/test_ue_8b2_budget_consumption_gate.py
+          tests/unit/runtime/execution/budget/test_ahs_xp_02_price_table_and_durable_owner.py
+          tests/unit/runtime/execution/budget/test_child_execution_budget.py
+          tests/unit/runtime/execution/budget/test_execution_budget_allocation_policy_registry.py
+          tests/unit/runtime/execution/budget/test_execution_budget_ledger.py
+          tests/unit/runtime/execution/budget/test_execution_budget_ledger_concurrency.py
+          tests/unit/runtime/execution/budget/test_ue_11c_budget_execution_identity_mismatch.py
+          tests/unit/runtime/execution/budget/test_ue_8b1r1_ledger_lifecycle.py
+          tests/unit/runtime/execution/budget/test_ue_8b1r1_shared_under_reserved.py
+          tests/unit/runtime/execution/budget/test_ue_8b1r2_preserve_run_budget_through_nexus_entry.py
+          tests/unit/runtime/execution/budget/test_ue_8b2_runtime_consumption.py
+          tests/unit/runtime/execution/budget/test_ue_8b2r1_partial_child_budget_reservations.py
+          tests/unit/runtime/execution/budget/test_ue_8b2r2_partial_reservation_shared_fallback.py
+          tests/unit/runtime/execution/budget/test_ue_9ar1_preserve_run_budget_across_redelivery.py
+          tests/unit/scripts/test_check_budget_enforcement.py
           -v -rs --tb=short
           --junitxml=.tmp/ci/adas-tests/junit.xml
 
