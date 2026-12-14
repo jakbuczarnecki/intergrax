@@ -1,6 +1,8 @@
 # EDER signature record F1X: Closed stages with no audit report on the tree (group F1-X)
 
-Status: PENDING OPERATOR SIGNATURE. NOT accepted: the Operator's chat decision of 2026-12-14 accepted only cards A, B, C, D, F2a, F2c, F3, X and D0750; this card was not named and is not applied. Nothing in this record is accepted, closed or fixed. It has no effect on the register until the Operator signs the line at the end of this record. Merging, reviewing or reading this record is not an acceptance. A refusal is recorded by leaving the line empty or writing REFUSED in it.
+Status: DECIDED BY THE OPERATOR IN CHAT (F1X); EFFECTIVE ONLY BY THE OPERATOR'S OWN MERGE OF PR #1997. Operator's words, 2026-12-14 (English rendering by the recording session; the Polish original is in the session transcript): "I accept the documented historical limitations as named residual risks, without recognising missing evidence as PASS. All mandatory qualifications following from the Delivery Specification must be performed." and, on the form: "Bring these decisions to formal completion. If they need my signature or an Operator-tier merge, prepare one collective PR." 
+
+Effect: this record takes effect only by the Operator's own merge of PR #1997. The register rows of this record are changed only by that PR; until it is merged nothing here is applied. No signature line is filled in on the Operator's behalf. A refusal is possible: ask to drop the rows of this record from the PR, and they stay as they are.
 
 Prepared by implementer session local_a107a227-4b62-4408-a894-686a2b04748a (AFS-W2-03-P18). Source: `EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md` (per-row verdicts at the checked tree, STILL TRUE AS RESIDUAL unless stated); every row below was re-read against the current register (all rows TRIAGED, none closed, none changed since the packet).
 
@@ -16,6 +18,36 @@ Nineteen rows of six stage families (HARNESS-W5/W6, INT-EXTCOMP-X, S24-GAP-04, G
 - Compensating control: None beyond the stage's own text-only results (INT-EXTCOMP-X files pass: 114 passed on the checked tree, run by the implementer). An independent audit per stage is the way to remove the residual.
 - Review trigger: An independent audit report or an exact-SHA run log for a stage is committed, or a stage fails its tests.
 - If the Operator refuses: The 19 rows stay ACCEPTED_AS_STATED_RECORD_REQUIRED (undisposed).
+
+## Named residual risk, and what is not accepted (P27)
+
+- The 19 rows below are accepted as NAMED residual risks of historical stages. Missing evidence is not a PASS: nothing in this record says that a stage passed, is fixed, or is independently verified, and no row is promoted.
+- The acceptance replaces no qualification. The mandatory qualifications that follow from `ARCH_FREEZE_DELIVERY_SPECIFICATION.md` stay required and are not waived; the table maps each row to the task that still has to run. The specification's wording is the owner of that list; this table only points to it by family and stage.
+- Severity, FRZ impact, the independent-audit need and the existing closure and reopen conditions of every row are unchanged.
+
+### Mapping to the mandatory qualification
+
+| Row | Owner stage | Mandatory qualification of the specification that still has to run (task id) | Replaced by this acceptance |
+|---|---|---|---|
+| `EDER-D-0709` | DOMAIN:OBSERVABILITY | AFS-W6-05 (OBS family requalification); AFS-W7-02 FREEZE run | No |
+| `EDER-D-0710` | DOMAIN:OBSERVABILITY | AFS-W6-05 (OBS family requalification); AFS-W7-02 FREEZE run | No |
+| `EDER-D-0712` | HARNESS | AFS-W6-05, AFS-W6-07, AFS-W7-05 (HRN family); AFS-W7-02 FREEZE run | No |
+| `EDER-D-0713` | HARNESS | AFS-W6-05, AFS-W6-07, AFS-W7-05 (HRN family); AFS-W7-02 FREEZE run | No |
+| `EDER-D-0715` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0716` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0717` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0718` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0719` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0720` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0721` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0722` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0723` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0724` | DOMAIN:INTEGRATIONS | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0726` | DOMAIN:CONTEXT-ENGINEERING | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0727` | DOMAIN:CONTEXT-ENGINEERING | none stage-specific: the specification has no task that qualifies this historical stage; only the family-level suites of AFS-W6-07 and the FREEZE run AFS-W7-02 cover the shipped code it touched | No |
+| `EDER-D-0733` | DOMAIN:GOVERNANCE | AFS-W6-05, AFS-W6-07, AFS-W7-05 (GOV family) | No |
+| `EDER-D-0735` | DOMAIN:GOVERNANCE | AFS-W6-05, AFS-W6-07, AFS-W7-05 (GOV family) | No |
+| `EDER-D-0738` | CTRL-X | AFS-W6-05, AFS-W6-07, AFS-W7-05 (CTL family) | No |
 
 ## Rows (19)
 
@@ -41,8 +73,30 @@ Nineteen rows of six stage families (HARNESS-W5/W6, INT-EXTCOMP-X, S24-GAP-04, G
 | <a id="eder-d-0735"></a>`EDER-D-0735` | Text-only test evidence | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/GOV_X2_GOVERNANCE_EXECUTION_E2E_CERTIFICATION.md@fc279448f reports results as text; no tracked GOV-X2 log or JUnit at b233c61b1. No tracked log or JUnit of this stage at the cited SHA found (git ls-files over .log/.xml/junit paths and git grep by stage name and SHA). | CONDITIONS / LOW | DOMAIN:GOVERNANCE (CONFIRMED) |
 | <a id="eder-d-0738"></a>`EDER-D-0738` | Auditor identity not stated | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/CTRL_X_ENTERPRISE_CONTROL_PLANE_RECERTIFICATION.md:3@db1b95e58 names an independent audit at 318a4d835, 0 lines name an auditor or session; no audit report tracked. Closure rests on an audit that cannot be checked from the tree; accepting this row would mean accepting a closure without a c... | CONDITIONS / LOW | CTRL-X (CONFIRMED) |
 
-## Operator signature
+## Operator decision
 
-One line. The register edit for these rows is applied only from a signed copy of this line (`apply_eder_signed_records_p18.py`).
+This record has no signature line. The Operator's decision is quoted in the status above (F1X). It takes effect only by the Operator's own merge of PR #1997 (Operator tier: the register edit to EXCEPTION_ACCEPTED is outside the agent allowlist of the merge guard). The register edit is `apply_eder_operator_decisions_p27.py`; the edit list is `EDER_REGISTER_EDITS_AFS_W2_03_P27.jsonl`.
 
-SIGNATURE: I accept the rows of this record as stated. Operator: ______________ | Date: ______________
+## Identifier annex
+
+| Row | Origin id | Entry id |
+|---|---|---|
+| `EDER-D-0709` | G4-0334 | A2-LIM-0335 |
+| `EDER-D-0710` | G4-0335 | A2-LIM-0336 |
+| `EDER-D-0712` | G4-0337 | A2-LIM-0338 |
+| `EDER-D-0713` | G4-0338 | A2-LIM-0339 |
+| `EDER-D-0715` | G4-0344 | A2-LIM-0345 |
+| `EDER-D-0716` | G4-0345 | A2-LIM-0346 |
+| `EDER-D-0717` | G4-0346 | A2-LIM-0347 |
+| `EDER-D-0718` | G4-0347 | A2-LIM-0348 |
+| `EDER-D-0719` | G4-0348 | A2-LIM-0349 |
+| `EDER-D-0720` | G4-0349 | A2-LIM-0350 |
+| `EDER-D-0721` | G4-0350 | A2-LIM-0351 |
+| `EDER-D-0722` | G4-0351 | A2-LIM-0352 |
+| `EDER-D-0723` | G4-0352 | A2-LIM-0353 |
+| `EDER-D-0724` | G4-0353 | A2-LIM-0354 |
+| `EDER-D-0726` | G4-0378 | A2-LIM-0379 |
+| `EDER-D-0727` | G4-0379 | A2-LIM-0380 |
+| `EDER-D-0733` | G4-0385 | A2-LIM-0386 |
+| `EDER-D-0735` | G4-0387 | A2-LIM-0388 |
+| `EDER-D-0738` | G4-0390 | A2-LIM-0391 |
