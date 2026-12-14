@@ -21,7 +21,11 @@ from intergrax.contracts.evaluation_contracts import (
 )
 from intergrax.eval.evaluators import EvaluatorRegistry
 from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
-from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import BlindedSubmission, blind_submission
+from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import (
+    BlindedSubmission,
+    blind_pair,
+    blind_submission,
+)
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
 from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import (
     JudgeCallRecord,
@@ -29,6 +33,7 @@ from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import (
     PairwiseAssessorPort,
     PairwiseOutcome,
     PairwisePreference,
+    PairwiseVerdict,
     compare_blinded_pair,
 )
 from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
@@ -311,3 +316,82 @@ def test_a_short_identifier_is_redacted_as_a_whole_word_only() -> None:
     out = blind_submission(salt=SALT, tenant_id=TENANT, dataset=DATASET, arm=arm)
     assert out is not None
     assert out.items[0].output_text == "[redacted] says hi; robotics is fine"
+
+
+def _with_model(arm: ArmEvidence, ref_id: str, revision: str = "1") -> ArmEvidence:
+    run = arm.run.model_copy(update={"model": EvalRevisionRef(ref_id=ref_id, revision=revision)})
+    return arm.model_copy(update={"run": run})
+
+
+def test_a_model_name_inside_a_slash_separated_reference_is_redacted() -> None:
+    arm = _with_model(_arm("arm-z-1234", "answered by model-x1 today"), "vendor/model-x1")
+    out = blind_submission(salt=SALT, tenant_id=TENANT, dataset=DATASET, arm=arm)
+    assert out is not None
+    assert "model-x1" not in out.items[0].output_text
+
+
+def test_redaction_ignores_case_for_long_and_short_tokens() -> None:
+    arm = _with_model(_arm("arm-z-1234", "ARM-Z-1234 used BoT-7 and Bot-7x"), "bot-7")
+    out = blind_submission(salt=SALT, tenant_id=TENANT, dataset=DATASET, arm=arm)
+    assert out is not None
+    text = out.items[0].output_text
+    assert "ARM-Z-1234" not in text
+    assert "BoT-7" not in text
+    assert "Bot-7x" in text
+
+
+def test_short_ids_are_redacted_in_both_arms_from_the_union_of_tokens() -> None:
+    marked = _with_model(_arm("arm-a-1111", "says bot hello"), "bot")
+    plain = _with_model(_arm("arm-b-2222", "says bot hello"), "other-model")
+    pair = blind_pair(salt=SALT, tenant_id=TENANT, dataset=DATASET, left=marked, right=plain, comparison_id="c1")
+    assert pair is not None
+    assert pair[0].items[0].output_text == pair[1].items[0].output_text == "says [redacted] hello"
+
+
+def test_labels_are_scoped_to_one_comparison() -> None:
+    one = _arm("arm-a-1111", "x")
+    two = _arm("arm-b-2222", "y")
+    first = blind_pair(salt=SALT, tenant_id=TENANT, dataset=DATASET, left=one, right=two, comparison_id="c1")
+    again = blind_pair(salt=SALT, tenant_id=TENANT, dataset=DATASET, left=one, right=two, comparison_id="c1")
+    other = blind_pair(salt=SALT, tenant_id=TENANT, dataset=DATASET, left=one, right=two, comparison_id="c2")
+    assert first is not None and again is not None and other is not None
+    assert [x.label for x in first] == [x.label for x in again]
+    assert {x.label for x in first}.isdisjoint({x.label for x in other})
+    with pytest.raises(EvalContractError):
+        blind_pair(salt=SALT, tenant_id=TENANT, dataset=DATASET, left=one, right=two, comparison_id="")
+
+
+@pytest.mark.parametrize("bad", ["first", 1, RubricScores(scores={"clarity": 0.5})])
+def test_a_non_pairwise_answer_is_an_abstention(bad: object) -> None:
+    left, right = _pair()
+
+    class _Bad(_Judge):
+        def assess_pair(
+            self, rubric: Rubric, first: BlindedSubmission, second: BlindedSubmission
+        ) -> PairwiseAnswer | None:
+            self.calls.append((rubric, first, second))
+            return bad  # type: ignore[return-value]
+
+    port = _Bad(_clear_wins)
+    verdict = compare_blinded_pair(port=port, rubric=RUBRIC, left=left, right=right)
+    assert verdict.outcome is PairwiseOutcome.ABSTAINED
+    assert verdict.winner_label is None
+    assert len(port.calls) == 1
+
+
+def test_a_winner_is_valid_only_for_a_win() -> None:
+    base = {"assessor": EvalRevisionRef(ref_id="judge", revision="1"), "rubric_id": "r", "rubric_revision": "1"}
+    with pytest.raises(ValueError):
+        PairwiseVerdict(**base, outcome=PairwiseOutcome.UNCERTAIN, winner_label="option-x")
+    with pytest.raises(ValueError):
+        PairwiseVerdict(**base, outcome=PairwiseOutcome.WIN)
+    assert PairwiseVerdict(**base, outcome=PairwiseOutcome.WIN, winner_label="option-x").winner_label == "option-x"
+
+
+def test_the_verdict_binds_assessor_and_rubric_revision() -> None:
+    left, right = _pair()
+    judge = _Judge(_clear_wins)
+    for port in (judge, _SingleOnly()):
+        verdict = compare_blinded_pair(port=port, rubric=RUBRIC, left=left, right=right)
+        assert verdict.assessor == port.assessor
+        assert (verdict.rubric_id, verdict.rubric_revision) == (RUBRIC.rubric_id, RUBRIC.revision)

@@ -19,7 +19,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import Literal, Protocol, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from intergrax.contracts.evaluation_contracts import EvalContractError, EvalRevisionRef
 from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import BlindedSubmission
@@ -90,6 +90,9 @@ class PairwiseVerdict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     advisory: Literal[True] = True
+    assessor: EvalRevisionRef
+    rubric_id: str
+    rubric_revision: str
     outcome: PairwiseOutcome
     winner_label: str | None = None
     # Share of order results that agree with the most common conclusion; None when unmeasured.
@@ -98,6 +101,12 @@ class PairwiseVerdict(BaseModel):
     uncertainty: float | None = Field(default=None, ge=0.0, le=1.0)
     orders: tuple[PairwiseOrderResult, ...] = ()
     abstention_reason: str | None = None
+
+    @model_validator(mode="after")
+    def _winner_only_for_a_win(self) -> PairwiseVerdict:
+        if (self.winner_label is not None) != (self.outcome is PairwiseOutcome.WIN):
+            raise ValueError("winner_label is set if and only if the outcome is a win")
+        return self
 
 
 def _judge_order(
@@ -112,7 +121,10 @@ def _judge_order(
     answer: PairwiseAnswer | None = None
     reason: str | None = None
     try:
-        answer = port.assess_pair(rubric, first, second)
+        result: object = port.assess_pair(rubric, first, second)
+        if result is not None and not isinstance(result, PairwiseAnswer):
+            raise TypeError("assessor answered with an unexpected type")
+        answer = result
     except Exception as exc:  # noqa: BLE001 - an assessor failure is an abstention, never a verdict
         reason = f"assessor_failed:{type(exc).__name__}"
     if answer is None and reason is None:
@@ -152,6 +164,9 @@ def compare_blinded_pair(
         raise EvalContractError("pairwise comparison needs two distinct labels")
     if not isinstance(port, PairwiseAssessorPort):
         return PairwiseVerdict(
+            assessor=port.assessor,
+            rubric_id=rubric.rubric_id,
+            rubric_revision=rubric.revision,
             outcome=PairwiseOutcome.POSITION_SWAP_UNSUPPORTED,
             abstention_reason="assessor_has_no_pairwise_method",
         )
@@ -163,6 +178,9 @@ def compare_blinded_pair(
         if result.abstention_reason is not None:
             # No further judge call after an outage.
             return PairwiseVerdict(
+                assessor=port.assessor,
+                rubric_id=rubric.rubric_id,
+                rubric_revision=rubric.revision,
                 outcome=PairwiseOutcome.ABSTAINED,
                 orders=tuple(orders),
                 abstention_reason=result.abstention_reason,
@@ -173,9 +191,18 @@ def compare_blinded_pair(
     uncertainty = 1.0 - agreement
     if agreement < 1.0:
         return PairwiseVerdict(
-            outcome=PairwiseOutcome.UNCERTAIN, agreement=agreement, uncertainty=uncertainty, orders=tuple(orders)
+            assessor=port.assessor,
+            rubric_id=rubric.rubric_id,
+            rubric_revision=rubric.revision,
+            outcome=PairwiseOutcome.UNCERTAIN,
+            agreement=agreement,
+            uncertainty=uncertainty,
+            orders=tuple(orders),
         )
     return PairwiseVerdict(
+        assessor=port.assessor,
+        rubric_id=rubric.rubric_id,
+        rubric_revision=rubric.revision,
         outcome=PairwiseOutcome.TIE if top is None else PairwiseOutcome.WIN,
         winner_label=top,
         agreement=agreement,
