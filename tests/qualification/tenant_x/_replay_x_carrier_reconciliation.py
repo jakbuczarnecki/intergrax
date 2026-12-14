@@ -374,8 +374,9 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
     ),
     "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py::SearchEvaluation" + _SUFFIX: (
         _S,
-        "Required tenant of an advisory search evaluation (AHS-W3-01, #1967); the evaluator passes it to the "
-        "execution of both arms and abstains on a partition it cannot score, so the result is bound to one tenant.",
+        "Required owning tenant of an advisory search evaluation (AHS-W3-01, #1967); it is stamped on the eval "
+        "runs of both arms, and scoring refuses a run of another tenant. The tenant the arms were executed "
+        "under is not compared with it.",
     ),
     "intergrax/runtime/adaptive/agent_design_search/selection_report.py::SelectionReport" + _SUFFIX: (
         _S,

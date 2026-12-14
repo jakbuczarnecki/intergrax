@@ -426,7 +426,7 @@ Counters 7612 / 5510 / 2102 / 2005 and the fingerprint (`_compat_x_semantic_iden
   `TaskCheckpointPersistence` import and `worker_checkpoint_store_opener`). On the code it only opens the worker's own client of the host checkpoint
   configuration and passes it to the Celery worker app; it holds no resume or restart logic, so it is class A (canonical resume), not a tracing gap.
   Added to the inventory with a "re-read at S" note (AFS-W3-23-P9 may change the file).
-- TENANT-X replay carriers 890 vs pin 888: the two new carriers are `search_evaluator.py::SearchEvaluation.tenant_id` (AHS-W3-01 #1967; required tenant
-  passed to both arm executions) and `selection_report.py::SelectionReport.tenant_id` (stores key it as (tenant_id, search_run_id); digest covers it).
+- TENANT-X replay carriers 890 vs pin 888: the two new carriers are `search_evaluator.py::SearchEvaluation.tenant_id` (AHS-W3-01 #1967; required owning tenant,
+  stamped on the eval runs of both arms; scoring refuses a run of another tenant; the tenant the arms were executed under is not compared with it) and `selection_report.py::SelectionReport.tenant_id` (stores key it as (tenant_id, search_run_id); digest covers it).
   Both TENANT_SCOPED. Interim pin 890 and the digest; the final value belongs to the S procedure (default tenant removal, AFS-W3-23-P9, P10, P41, P69, P70 may move it).
-- Left for S additionally: re-read queue_worker_wiring.py classification, TENANT-X pin and digest, and the products named above.
+- Left for S additionally: PDC-X inventory freshness (`tests/unit/governance/test_pdc_x_inventory.py`), re-read queue_worker_wiring.py classification (without an opener it opens the default SQLite checkpoint store, so a host with another store must pass the opener), TENANT-X pin and digest, and the products named above.
