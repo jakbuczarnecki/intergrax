@@ -7,6 +7,7 @@ from __future__ import annotations
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.registry.catalog_manifests import OTEL
+
 from dispute_sim_application.host.settings import DisputeSimBackendSettings
 
 
