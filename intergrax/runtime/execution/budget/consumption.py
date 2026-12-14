@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from intergrax.contracts.execution_identity import peek_active_execution_id, require_active_execution_id
 from intergrax.runtime.execution.active_execution_budget import require_active_execution_budget
+from intergrax.runtime.execution.budget.call_charge_context import note_call_charged
 from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT
 from intergrax.runtime.execution.budget.models import BudgetUsageTotals
 from intergrax.runtime.execution.budget.step_usage import record_llm_call_for_step, record_llm_token_usage_for_step
@@ -48,8 +49,6 @@ def consume_llm_token_usage(
         )
     )
     record_llm_token_usage_for_step(input_tokens=input_tokens, output_tokens=output_tokens, total_tokens=total_tokens)
-    from intergrax.runtime.execution.budget.call_bound import note_call_charged
-
     note_call_charged(total_tokens)
 
 

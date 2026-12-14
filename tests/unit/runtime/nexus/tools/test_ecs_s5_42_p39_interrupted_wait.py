@@ -52,6 +52,7 @@ from intergrax.runtime.resilience.local_dependency_concurrency_admission import 
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
+from intergrax.utils import attribute_access
 from pydantic import BaseModel
 from testing_support.builder import canonical_governed_execution_scope, canonical_run_id_for_tests
 
@@ -133,7 +134,7 @@ class _InterruptedWait:
         raise self._raised
 
     def __getattr__(self, name: str) -> Any:
-        return getattr(self._real, name)
+        return attribute_access.optional(self._real, name)
 
 
 def _contract() -> ToolContract:

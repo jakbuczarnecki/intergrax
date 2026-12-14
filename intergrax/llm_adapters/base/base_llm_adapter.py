@@ -8,6 +8,7 @@ import functools
 import json
 import re
 import uuid
+import weakref
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -144,6 +145,18 @@ _BOUNDED_CALL_METHODS = (
 )
 
 
+# Wrappers made by ``_with_call_token_bound``: a method already in this set is never wrapped a second time.
+_CALL_BOUNDED_METHODS: weakref.WeakSet[Callable[..., Any]] = weakref.WeakSet()
+
+
+def _is_call_bounded(method: Callable[..., Any]) -> bool:
+    try:
+        return method in _CALL_BOUNDED_METHODS
+    except TypeError:
+        # An unhashable callable is never one of our wrappers (they are plain functions): wrap it.
+        return False
+
+
 def _with_call_token_bound(method: Callable[..., Any], *, streaming: bool) -> Callable[..., Any]:
     """Admit the call under an active per-call token bound (AHS-W5-01), before any dispatch.
 
@@ -191,7 +204,7 @@ def _with_call_token_bound(method: Callable[..., Any], *, streaming: bool) -> Ca
         admission.settle(completed=True)
         return result
 
-    bounded.__igx_call_bounded__ = True  # type: ignore[attr-defined]
+    _CALL_BOUNDED_METHODS.add(bounded)
     return bounded
 
 
@@ -215,8 +228,8 @@ class BaseLLMAdapter(ABC):
         super().__init_subclass__(**kwargs)
         for name in _BOUNDED_CALL_METHODS:
             method = cls.__dict__.get(name)
-            if callable(method) and not getattr(method, "__igx_call_bounded__", False):
-                setattr(cls, name, _with_call_token_bound(method, streaming=name.startswith("stream_")))
+            if callable(method) and not _is_call_bounded(method):
+                type.__setattr__(cls, name, _with_call_token_bound(method, streaming=name.startswith("stream_")))
 
     # Hint used by the generic token estimator (e.g. OpenAI model name).
     model_name_for_token_estimation: str | None = None
