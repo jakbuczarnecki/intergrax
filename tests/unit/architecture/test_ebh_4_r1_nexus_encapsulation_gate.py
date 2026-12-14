@@ -27,19 +27,24 @@ _SKIP_DIR_PARTS = frozenset(
 )
 
 
-def _iter_production_py_files() -> list[Path]:
+def _iter_production_py_files(
+    roots: tuple[Path, ...] = _PRODUCTION_ROOTS,
+) -> list[Path]:
     files: list[Path] = []
-    for root in _PRODUCTION_ROOTS:
+    for root in roots:
         if not root.exists():
             continue
         for path in root.rglob("*.py"):
-            if any(part in _SKIP_DIR_PARTS for part in path.parts):
+            # Match only the parts below the scanned root, never the absolute
+            # checkout location (a checkout under .tmp/build/tests stays scanned).
+            rel_dirs = path.relative_to(root).parts[:-1]
+            if any(part in _SKIP_DIR_PARTS for part in rel_dirs):
                 continue
-            if path.parts[-2:] == ("tests", path.name) or "/tests/" in path.as_posix():
-                continue
-            if "docker" in path.parts and "runtime-context" in path.parts:
+            if "docker" in rel_dirs and "runtime-context" in rel_dirs:
                 continue
             files.append(path)
+    if not files:
+        raise AssertionError(f"production scan found no files under {[str(r) for r in roots]}")
     return sorted(files)
 
 
@@ -56,6 +61,8 @@ def _imports_nexus_module(tree: ast.AST) -> bool:
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module:
             if node.module == "intergrax.runtime.nexus" or node.module.startswith("intergrax.runtime.nexus."):
+                return True
+            if node.module == "intergrax.runtime" and any(a.name == "nexus" for a in node.names):
                 return True
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -168,3 +175,51 @@ def test_ebh_4_r1_worker_no_reference_allowing_admission() -> None:
     worker = _INTERGRAX / "runtime" / "task" / "nexus_worker_execution.py"
     source = worker.read_text(encoding="utf-8-sig")
     assert "build_reference_allowing_root_execution_authority_admission" not in source
+
+
+def _seed(root: Path, rel: str, text: str) -> None:
+    target = root / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+
+
+def test_ebh_4_r1_scan_not_blinded_by_absolute_checkout_path(tmp_path: Path) -> None:
+    for blind in (".tmp", "build", "tests"):
+        root = tmp_path / blind / "checkout" / "intergrax"
+        _seed(root, "leak.py", "from intergrax.runtime.nexus.nexus_loop import NexusLoop\n")
+        files = _iter_production_py_files((root,))
+        assert [f.name for f in files] == ["leak.py"]
+
+
+def test_ebh_4_r1_scan_still_skips_relative_skip_dirs(tmp_path: Path) -> None:
+    root = tmp_path / "intergrax"
+    _seed(root, "ok.py", "x = 1\n")
+    _seed(root, "tests/t.py", "x = 1\n")
+    _seed(root, "build/b.py", "x = 1\n")
+    _seed(root, "docker/runtime-context/d.py", "x = 1\n")
+    assert [f.name for f in _iter_production_py_files((root,))] == ["ok.py"]
+
+
+def test_ebh_4_r1_scan_fails_when_no_files_found(tmp_path: Path) -> None:
+    root = tmp_path / "intergrax"
+    _seed(root, "tests/only.py", "x = 1\n")
+    with pytest.raises(AssertionError, match="no files"):
+        _iter_production_py_files((root,))
+    with pytest.raises(AssertionError, match="no files"):
+        _iter_production_py_files((tmp_path / "missing",))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from intergrax.runtime import nexus\n",
+        "from intergrax.runtime import nexus as nx\n",
+        "from intergrax.runtime import other, nexus\n",
+    ],
+)
+def test_ebh_4_r1_detects_from_runtime_import_nexus(source: str) -> None:
+    assert _imports_nexus_module(ast.parse(source))
+
+
+def test_ebh_4_r1_runtime_import_of_other_module_is_not_flagged() -> None:
+    assert not _imports_nexus_module(ast.parse("from intergrax.runtime import task\n"))
