@@ -4,11 +4,14 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+
+from intergrax.contracts.execution_identity import EventId, validate_event_id
 
 
 class AgentDesignEventType(StrEnum):
@@ -37,6 +40,57 @@ class AgentDesignEventType(StrEnum):
     ROLLBACK_REQUESTED = "agent_design.rollback.requested"
     ROLLBACK_COMPLETED = "agent_design.rollback.completed"
 
+    # Stage lifecycle events (AHS-W4-01): one started and one completed or stopped per stage of
+    # delivery specification section 1.2.
+    STAGE_BASELINE_RESOLUTION_STARTED = "agent_design.stage.baseline_resolution.started"
+    STAGE_BASELINE_RESOLUTION_COMPLETED = "agent_design.stage.baseline_resolution.completed"
+    STAGE_BASELINE_RESOLUTION_STOPPED = "agent_design.stage.baseline_resolution.stopped"
+    STAGE_EXPERIENCE_RETRIEVAL_STARTED = "agent_design.stage.experience_retrieval.started"
+    STAGE_EXPERIENCE_RETRIEVAL_COMPLETED = "agent_design.stage.experience_retrieval.completed"
+    STAGE_EXPERIENCE_RETRIEVAL_STOPPED = "agent_design.stage.experience_retrieval.stopped"
+    STAGE_BASELINE_EXECUTION_STARTED = "agent_design.stage.baseline_execution.started"
+    STAGE_BASELINE_EXECUTION_COMPLETED = "agent_design.stage.baseline_execution.completed"
+    STAGE_BASELINE_EXECUTION_STOPPED = "agent_design.stage.baseline_execution.stopped"
+    STAGE_DIAGNOSIS_STARTED = "agent_design.stage.diagnosis.started"
+    STAGE_DIAGNOSIS_COMPLETED = "agent_design.stage.diagnosis.completed"
+    STAGE_DIAGNOSIS_STOPPED = "agent_design.stage.diagnosis.stopped"
+    STAGE_CANDIDATE_PROPOSAL_STARTED = "agent_design.stage.candidate_proposal.started"
+    STAGE_CANDIDATE_PROPOSAL_COMPLETED = "agent_design.stage.candidate_proposal.completed"
+    STAGE_CANDIDATE_PROPOSAL_STOPPED = "agent_design.stage.candidate_proposal.stopped"
+    STAGE_CANDIDATE_VALIDATION_STARTED = "agent_design.stage.candidate_validation.started"
+    STAGE_CANDIDATE_VALIDATION_COMPLETED = "agent_design.stage.candidate_validation.completed"
+    STAGE_CANDIDATE_VALIDATION_STOPPED = "agent_design.stage.candidate_validation.stopped"
+    STAGE_EXPERIMENTAL_EXECUTION_STARTED = "agent_design.stage.experimental_execution.started"
+    STAGE_EXPERIMENTAL_EXECUTION_COMPLETED = "agent_design.stage.experimental_execution.completed"
+    STAGE_EXPERIMENTAL_EXECUTION_STOPPED = "agent_design.stage.experimental_execution.stopped"
+    STAGE_EVALUATION_STARTED = "agent_design.stage.evaluation.started"
+    STAGE_EVALUATION_COMPLETED = "agent_design.stage.evaluation.completed"
+    STAGE_EVALUATION_STOPPED = "agent_design.stage.evaluation.stopped"
+    STAGE_COMPOSITION_STARTED = "agent_design.stage.composition.started"
+    STAGE_COMPOSITION_COMPLETED = "agent_design.stage.composition.completed"
+    STAGE_COMPOSITION_STOPPED = "agent_design.stage.composition.stopped"
+    STAGE_COMPOSITE_REEVALUATION_STARTED = "agent_design.stage.composite_reevaluation.started"
+    STAGE_COMPOSITE_REEVALUATION_COMPLETED = "agent_design.stage.composite_reevaluation.completed"
+    STAGE_COMPOSITE_REEVALUATION_STOPPED = "agent_design.stage.composite_reevaluation.stopped"
+    STAGE_SELECTION_STARTED = "agent_design.stage.selection.started"
+    STAGE_SELECTION_COMPLETED = "agent_design.stage.selection.completed"
+    STAGE_SELECTION_STOPPED = "agent_design.stage.selection.stopped"
+    STAGE_EVIDENCE_ARCHIVAL_STARTED = "agent_design.stage.evidence_archival.started"
+    STAGE_EVIDENCE_ARCHIVAL_COMPLETED = "agent_design.stage.evidence_archival.completed"
+    STAGE_EVIDENCE_ARCHIVAL_STOPPED = "agent_design.stage.evidence_archival.stopped"
+    STAGE_EXPERIENCE_QUALIFICATION_STARTED = "agent_design.stage.experience_qualification.started"
+    STAGE_EXPERIENCE_QUALIFICATION_COMPLETED = "agent_design.stage.experience_qualification.completed"
+    STAGE_EXPERIENCE_QUALIFICATION_STOPPED = "agent_design.stage.experience_qualification.stopped"
+    STAGE_EXPERIENCE_PUBLICATION_STARTED = "agent_design.stage.experience_publication.started"
+    STAGE_EXPERIENCE_PUBLICATION_COMPLETED = "agent_design.stage.experience_publication.completed"
+    STAGE_EXPERIENCE_PUBLICATION_STOPPED = "agent_design.stage.experience_publication.stopped"
+    STAGE_PROMOTION_STARTED = "agent_design.stage.promotion.started"
+    STAGE_PROMOTION_COMPLETED = "agent_design.stage.promotion.completed"
+    STAGE_PROMOTION_STOPPED = "agent_design.stage.promotion.stopped"
+    STAGE_VERIFICATION_AND_ROLLBACK_STARTED = "agent_design.stage.verification_and_rollback.started"
+    STAGE_VERIFICATION_AND_ROLLBACK_COMPLETED = "agent_design.stage.verification_and_rollback.completed"
+    STAGE_VERIFICATION_AND_ROLLBACK_STOPPED = "agent_design.stage.verification_and_rollback.stopped"
+
 
 _SEARCH_LEVEL_EVENT_TYPES = frozenset(
     {
@@ -44,7 +98,11 @@ _SEARCH_LEVEL_EVENT_TYPES = frozenset(
         AgentDesignEventType.SEARCH_COMPLETED,
         AgentDesignEventType.SEARCH_STOPPED,
     }
-)
+) | frozenset(member for member in AgentDesignEventType if member.value.startswith("agent_design.stage."))
+
+_REFERENCE = re.compile(r"[A-Za-z0-9_.:\-/]{1,200}")
+_REASON_CODE = re.compile(r"[a-z0-9_.\-]{1,64}")
+_MAX_REFERENCES = 64
 
 
 class AgentDesignEvent(BaseModel):
@@ -53,7 +111,7 @@ class AgentDesignEvent(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     event_type: AgentDesignEventType
-    event_id: str
+    event_id: EventId
     timestamp: datetime
     tenant_id: str
     objective_id: str
@@ -64,9 +122,32 @@ class AgentDesignEvent(BaseModel):
     correlation_id: str
     trace_id: str
     actor: str
+    # References only (ids, digests); an event never carries a payload.
+    references: tuple[str, ...] = ()
+    reason_code: str | None = None
+
+    @field_validator("event_id")
+    @classmethod
+    def _event_id(cls, value: str) -> EventId:
+        return validate_event_id(value)
+
+    @field_validator("references")
+    @classmethod
+    def _references(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        if len(value) > _MAX_REFERENCES:
+            raise ValueError("too many references")
+        if any(not _REFERENCE.fullmatch(item) for item in value):
+            raise ValueError("references must be short identifiers, not payloads")
+        return value
+
+    @field_validator("reason_code")
+    @classmethod
+    def _reason_code(cls, value: str | None) -> str | None:
+        if value is not None and not _REASON_CODE.fullmatch(value):
+            raise ValueError("reason_code must match [a-z0-9_.-]{1,64}")
+        return value
 
     @field_validator(
-        "event_id",
         "tenant_id",
         "objective_id",
         "search_run_id",
