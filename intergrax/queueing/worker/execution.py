@@ -19,7 +19,6 @@ from intergrax.contracts.idempotency_store import (
     InvocationUncertaintyError,
 )
 from intergrax.contracts.lease_claim import StaleClaimError
-from intergrax.queueing.worker.ledger_claim_heartbeat import LedgerClaimHeartbeat
 from intergrax.queueing.worker.registry import (
     BackgroundTaskHandler,
     TaskExecutionRegistry,
@@ -30,6 +29,7 @@ from intergrax.runtime.background_execution.bootstrap import BackgroundExecution
 from intergrax.runtime.background_execution.identity_admission import (
     assert_handler_run_id_matches_identity,
 )
+from intergrax.runtime.tools.ledger_claim_heartbeat import LedgerClaimHeartbeat
 from intergrax.tools.execution_models import ToolExecutionResult
 
 _DEFAULT_LEASE_SECONDS = 300

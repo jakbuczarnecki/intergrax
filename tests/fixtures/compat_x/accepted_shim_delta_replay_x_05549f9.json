@@ -1,5 +1,5 @@
 {
-  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added); re-pinned by AFS-W3G-09 at 06db0425a (two heuristic hits added by the module move)",
+  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added); re-pinned by AFS-W3G-09 at 06db0425a (two heuristic hits added by the module move); AFS-W3-22 P19: eleven heuristic hits prepared, PENDING OPERATOR DECISION (not accepted by the Operator)",
   "baseline_source_sha": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
   "lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
   "added_paths": [
@@ -27,11 +27,21 @@
     "intergrax/contracts/host_orchestration_environment.py",
     "intergrax/contracts/sanctioned_external_work_operation.py",
     "intergrax/contracts/structured_inference_pre_model_gate.py",
+    "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+    "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+    "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+    "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
+    "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
     "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
     "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
+    "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+    "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
     "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+    "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
+    "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
     "intergrax/runtime/events/tool_event_summary.py",
     "intergrax/runtime/events/transport_read.py",
+    "intergrax/runtime/execution/budget/execution_usage_records.py",
     "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
     "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
     "intergrax/runtime/governance/continuity_providers/errors.py",
@@ -39,7 +49,9 @@
     "intergrax/runtime/governance/governed_inference_composition.py",
     "intergrax/runtime/governance/local_history_continuity.py",
     "intergrax/runtime/governance/structured_inference_pre_model_composition.py",
+    "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
     "intergrax/runtime/security/security_audit_trail.py",
+    "intergrax/runtime/task/root_execution_port.py",
     "intergrax/runtime/task_memory/sqlite_row_legacy.py",
     "intergrax/tools/providers/http/idempotent_post_qual.py",
     "intergrax/tools/providers/provider_resource_enforcement.py",
@@ -61,6 +73,28 @@
       "intergrax/runtime/security/security_audit_trail.py"
     ],
     "classification": "heuristic hit, not a compatibility shim: source.contains:adapter, class TRANSLATION_ONLY",
+    "evidence": "tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (shim_heuristic_hits)"
+  },
+  "pending_repin_additions": {
+    "ticket": "AFS-W3-22-P19",
+    "status": "ACCEPTED by the Operator on 2026-12-14 (twelve paths: eleven by the first decision plus search_evaluator.py)",
+    "note": "Accepted by the Operator on 2026-12-14: twelve paths. Eleven were accepted conditional on an independent TRANSLATION_ONLY confirmation of stage_lifecycle.py, which was given (measured at ce4c11303); the twelfth, search_evaluator.py (PR 1967, measured at 9fb93a636), was approved the same day.",
+    "measured_at_sha": "ce4c11303 (eleven paths), 9fb93a636 (search_evaluator.py)",
+    "paths": [
+      "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+      "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+      "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+      "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
+      "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
+      "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+      "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
+      "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
+      "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+      "intergrax/runtime/execution/budget/execution_usage_records.py",
+      "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+      "intergrax/runtime/task/root_execution_port.py"
+    ],
+    "classification": "heuristic hit, not a compatibility shim: path.marker:_adapter or source.contains:adapter, class TRANSLATION_ONLY",
     "evidence": "tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (shim_heuristic_hits)"
   }
 }
