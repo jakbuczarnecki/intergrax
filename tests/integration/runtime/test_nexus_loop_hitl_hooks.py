@@ -10,6 +10,7 @@ from intergrax.runtime.human.hitl_hooks import (
     HumanApprovalHookError,
     human_approval_hook_context,
 )
+from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
@@ -81,7 +82,13 @@ async def test_nexus_loop_emits_hitl_hooks_on_pause_and_resume(tmp_path):
     registry = AgentRegistry()
     registry.register(_HitlAgent())
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "hitl_hooks.db")
-    loop = NexusLoop(registry, middleware=pipeline, checkpoint_store=store, production_mode=False)
+    loop = NexusLoop(
+        registry,
+        middleware=pipeline,
+        checkpoint_store=store,
+        production_mode=False,
+        notification_adapter=LoggingNotificationAdapter(),
+    )
     run_id = mint_run_id()
 
     paused = await run_lab_nexus_task(
@@ -134,7 +141,13 @@ async def test_nexus_loop_resume_not_blocked_by_allow_hooks(tmp_path):
     registry = AgentRegistry()
     registry.register(_HitlAgent())
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "hitl_allow.db")
-    loop = NexusLoop(registry, middleware=pipeline, checkpoint_store=store, production_mode=False)
+    loop = NexusLoop(
+        registry,
+        middleware=pipeline,
+        checkpoint_store=store,
+        production_mode=False,
+        notification_adapter=LoggingNotificationAdapter(),
+    )
     run_id = mint_run_id()
 
     paused = await run_lab_nexus_task(
