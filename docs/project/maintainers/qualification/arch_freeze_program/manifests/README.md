@@ -47,11 +47,11 @@ The generator is a single stdlib-only script. It reads one checked-out tree thro
 python -I gen_manifests.py --root <checkout of the baseline commit> --out <output folder>
 ```
 
-The script is kept here only as a **reference listing** (`GENERATOR_REFERENCE_LISTING.py.txt`, a `.txt` suffix so that no tool collects or lints it as source). Per the task brief it is **not** placed under `scripts/`: adding a script there, and the drift gate that would read these files, need an Operator decision. To rerun it, copy the listing to a `.py` file outside the repository.
+The script is kept here only as a **reference listing** (`GENERATOR_REFERENCE_LISTING.py.txt`, a `.txt` suffix so that no tool collects or lints it as source). This draft did not place a script under `scripts/`. The drift gate now exists as [`scripts/maintenance/check_arch_freeze_manifest_drift.py`](../../../../../../scripts/maintenance/check_arch_freeze_manifest_drift.py) (`generate --root <tree> --out <dir>` and `check --root <tree>`), run in CI by `.github/workflows/arch-freeze-manifest-drift.yml` (`check --root .`). `check` reports `INACTIVE` while G2 is NOT SET in the SHA ladder and no final manifests are published (`PENDING` once G2 is set and they are not yet published); it is not a gate on these draft files. To rerun the draft generator, copy the listing to a `.py` file outside the repository.
 
 ## Not included (needs the Operator, a later node or another session)
 
-- A drift gate in `scripts/maintenance` that compares the manifests with the tree (it comes after the Operator decision on `scripts/`).
+- The drift gate is no longer missing (see above); the final manifests it compares (`FINAL_INDEX.json` and the four final JSON files) are not published until the W5 generation from the G2 tree.
 - The non-composition gates behind every `NOT_COMPOSED` mark (`T-AF2-RW-GATES`).
 - The reviewed public/internal contract split, and any path-level ownership that no register states. The ownership manifest records only owners that the three registers state; the matrix row for FRZ-FRZ-07 names the known gaps (security, sandbox, data lifecycle).
 - A named owner for each artefact. This draft does not assign one; the matrix names `T-B7-FRZ-FRZ` as accountable.
