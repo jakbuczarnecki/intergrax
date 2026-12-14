@@ -368,3 +368,44 @@ Repeatable final re-pin at S (run in the worktree, `PYTHONPATH=.`, interpreter `
    `REVALIDATION_COMMIT` in `tests/unit/runtime/architecture/_ee_final_enterprise_facts.py` and `_ee_b2_final_facts.py`;
    then the six evidence files.
 5. Targeted tests, `igx_gov prepush`, push; open the PR only after S is final.
+
+## 7. Update to the development tip fe179fb2e (still provisional; S not set)
+
+### 7.1 Persisted-schema reconciliation (section 3.1 is closed)
+
+- `tests/qualification/compat_x/_compat_x_persisted_schema_reconciliation.py` holds one row per exact (module_path, class_name) of the
+  `defect.persisted_without_version` finding set. 20 live findings, 20 rows, 20 assessed `not_a_persisted_schema`, 0 open blockers.
+  Each row has kind, reason, evidence (file, line, anchor text checked on that line), the carrier record, its store and its version status.
+- The detector and the product names are unchanged (options R and G stay rejected). The count is `len(table)`.
+- Sites now derived from the table: `test_compat_x_persisted_r2_p0_gates.py`, `test_compat_x_versioning_r1_gates.py` (two),
+  `test_compat_x_versioning_r1_r5_semantic_identity_reconciliation_gates.py` (two), `test_compat_x_pdc_x_p7_repin_delta.py` (two),
+  and `repin_pdc_x_p7_delta.json` `defect_persisted_without_version_candidates` 6 -> 20.
+- `test_compat_x_persisted_schema_reconciliation.py`: 14 passed (positives plus the six negatives).
+- A class that is durable and unversioned would be an `open_blocker` row and fails the table test; there is none.
+
+### 7.2 Replay-X rows to the tip
+
+Rows added (10 paths, 6 heads): frozen_exception.py (98c38e95a), sqlite_trusted_experience_store.py (e9145de37), selection_report.py and
+w2_store.py (4acc49a34), the three P67 stores (ca7f09e9b), invoker.py (45171b134), the two LKW intake fixtures (d49e732a4).
+Evidence files ran green (p27-ev2, exit 0). Freshness gate: 1 stale (the pending PostgreSQL adapter), 0 unrowed.
+
+### 7.3 Stale wire ids to re-pin at S (line shift by PR 2015, 2012, 2009)
+
+`repin_pdc_x_p7_delta.json` ids with line numbers that no longer match the files: sqlite_trial_journal.py `model_dump:63:1`, `model_validate:72:2`;
+w2_store.py `model_dump_json:112:1`, `:122:3`, `model_validate_json:117:2`, `:127:4`; invoker.py `model_dump:1179:2`, `:1249:2`, `model_dump_json:2243:1`, `:2390:1`.
+Regenerate with the section 6 procedure (c27dump/c27diff) at S; sqlite_experience_store.py, selection_report.py and sqlite_accounting_store.py also gain wire sites.
+
+### 7.4 PR 2018 (open, read only, not merged here)
+
+Touches invoker.py, declarative_enforcer.py, side_effect_authorization_errors.py, LKW host factory, host_runtime_composition, indexing_governance (new),
+workspace_routes, workspaces/service.py plus tests. Effect on this record: the invoker.py Replay-X row needs a new head (the PR squash) and its
+evidence should include the new `test_ecs_s5_39_opp_no_rule_no_port.py`; the other product paths have no row yet and need rows at S if they changed after the window base;
+the COMPAT-X counters, exclusion ids and the shim guard move for all of them; the EE-final drift review is affected only for files under
+`intergrax/runtime/execution` (none listed). Fixtures with an enforce pack and `inline_rules=[]` no longer mean allow all
+(for example `tests/qualification/pdc_x/xd/test_xd_03_agent_governance.py`, `state_x/_r3_r2_support.py`, `dist_scale_x/p3_strict_http_stack.py`,
+`tests/unit/autonomous_work/uca6c_r5_r2_strict_fixtures.py`); their evidence needs a recheck after the merge.
+
+### 7.5 Left for S
+
+Counters 7612 / 5510 / 2102 / 2005 and the fingerprint (`_compat_x_semantic_identity_reconciliation.py:39`, `:81-86`), shim guard 522 -> 525 in the fixture,
+`_KNOWN_GROUPS`, exclusion ids (7.3 plus A.1-A.3), invoker.py and new product rows, EE-final rows 182+ and both facts files (`REVALIDATION_COMMIT`), re-run of the freshness negatives.

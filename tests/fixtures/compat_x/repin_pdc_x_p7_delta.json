@@ -110,7 +110,7 @@
   },
   "evidence_guards": {
     "unclassified_candidate_ids": 0,
-    "defect_persisted_without_version_candidates": 6,
+    "defect_persisted_without_version_candidates": 20,
     "compat_shim_candidates": 522
   },
   "groups": {

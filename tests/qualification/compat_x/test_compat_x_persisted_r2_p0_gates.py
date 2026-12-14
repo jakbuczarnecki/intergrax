@@ -27,6 +27,9 @@ from tests.qualification.compat_x._compat_x_persisted_mechanical_scan import (
     iter_production_python_modules,
 )
 from tests.qualification.compat_x._compat_x_persisted_remediation import persisted_r2_remediation_waves
+from tests.qualification.compat_x._compat_x_persisted_schema_reconciliation import (
+    PERSISTED_WITHOUT_VERSION_FINDING_COUNT,
+)
 from tests.qualification.compat_x._compat_x_persisted_synthetic import (
     synthetic_cache_name_not_false_excluded,
     synthetic_document_store_unknown_fails,
@@ -69,7 +72,7 @@ def test_cx_r2_p0_r1_continuity() -> None:
     r1 = build_r1_qualification_report()
     assert r1.public_stable_noncompliant_version_identity_count == 0
     assert r1.unclassified_obligation_count == 0
-    assert r1.persisted_without_version_finding_count == 6
+    assert r1.persisted_without_version_finding_count == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
 
 
 def test_cx_r2_p0_historical_five_reconciliation() -> None:

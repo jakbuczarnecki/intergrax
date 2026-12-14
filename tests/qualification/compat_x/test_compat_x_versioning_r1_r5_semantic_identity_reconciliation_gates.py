@@ -12,6 +12,9 @@ from tests.qualification.compat_x._compat_x_closed_world import (
     build_closed_world_report_with_extra_candidates,
 )
 from tests.qualification.compat_x._compat_x_discovery import discover_class_field_versions_from_source
+from tests.qualification.compat_x._compat_x_persisted_schema_reconciliation import (
+    PERSISTED_WITHOUT_VERSION_FINDING_COUNT,
+)
 from tests.qualification.compat_x._compat_x_semantic_identity_reconciliation import (
     _NON_CLASS_FIELD_KINDS_PRESERVED,
     ACCEPTED_CURRENT_HEAD_EXCLUSIONS,
@@ -67,7 +70,7 @@ def test_cx_r1_r5_non_class_field_families_unchanged() -> None:
     counts = semantic_surface_counts_by_discovery_kind(build_closed_world_report())
     for kind in _NON_CLASS_FIELD_KINDS_PRESERVED:
         assert kind in counts
-    assert counts["defect.persisted_without_version"] == 6
+    assert counts["defect.persisted_without_version"] == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
 
 
 def test_cx_r1_r5_adversarial_a_inline_literal() -> None:
@@ -252,7 +255,7 @@ class Mixed:
 def test_cx_r1_r5_public_compliance_and_persisted_findings() -> None:
     gate = build_r1_qualification_report()
     assert gate.public_stable_noncompliant_version_identity_count == 0
-    assert gate.persisted_without_version_finding_count == 6
+    assert gate.persisted_without_version_finding_count == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
 
 
 def test_cx_r1_r5_cross_contract_merge_zero() -> None:

@@ -28,6 +28,12 @@ _H_D243C329D: Final[str] = "d243c329dc4483547b5803f6ab5f0eccd40f0efc"  # AHS-W3-
 _H_9FB93A636: Final[str] = "9fb93a636db40e57b2f60f6c2793b6247c4b77bc"  # AHS-W3-01: multi-criteria se
 _H_8F7B2DF6B: Final[str] = "8f7b2df6bbde3e4a0551926dfa9d9a134c48bdb0"  # AFS-W3-22-P61: guard engine_
 _H_FB6A773A3: Final[str] = "fb6a773a3c64ca4ae7838718b7a4ddf6cb514935"  # AFS-W3-22-P29F: contain shad
+_H_98C38E95A: Final[str] = "98c38e95a093b79f528977f1893ef2709aba13d4"  # AFS-W3-22-P65: EBH-6 typing
+_H_E9145DE37: Final[str] = "e9145de37440e7e34468ea1653ad6a9a3584a376"  # ECS-S5-42-P40: trusted exper
+_H_4ACC49A34: Final[str] = "4acc49a34a3950a57674a571ce15c61e599394c4"  # AFS-W3-22-P64: schema versio
+_H_CA7F09E9B: Final[str] = "ca7f09e9bac6e2a3b9b61c4c6c51276a522727c9"  # AFS-W3-22-P67: schema versio
+_H_45171B134: Final[str] = "45171b1349fe75577765b3a70c0ed0825111558b"  # ECS-S5-42-P39: an interrupte
+_H_D49E732A4: Final[str] = "d49e732a44360676f28f5cb5a1a467fb12670b53"  # ECS-S5-42-T2-F: LKW intake a
 
 AFS_W3_22_P27_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
@@ -46,6 +52,12 @@ AFS_W3_22_P27_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_9FB93A636,
         _H_8F7B2DF6B,
         _H_FB6A773A3,
+        _H_98C38E95A,
+        _H_E9145DE37,
+        _H_4ACC49A34,
+        _H_CA7F09E9B,
+        _H_45171B134,
+        _H_D49E732A4,
     }
 )
 
@@ -732,5 +744,81 @@ AFS_W3_22_P27_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AFS-W3-22-P29F #1983: the private _safe_relative_path is replaced by the shared "
         "contained_path.safe_relative_path; replay: 1 skipped, the OS refuses link creation",
         "tests/unit/runtime/workspace/test_shadow_workspace.py",
+    ),
+    (
+        _H_98C38E95A,
+        "intergrax/contracts/frozen_exception.py",
+        "AFS-W3-22-P65 #2011: interpreter_settable installs the guarded __setattr__ and __delattr__ with "
+        "type.__setattr__ instead of attribute assignment under type: ignore (typing gate fix; same behavior)",
+        "tests/unit/contracts/test_ecs_s5_42_p34_frozen_exception_interpreter_attributes.py",
+    ),
+    (
+        _H_E9145DE37,
+        "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+        "ECS-S5-42-P40 #2008: a stored row without lab_only is decoded as LAB-only (setdefault True, fail closed) "
+        "instead of taking the contract default False; the schema version comment says the old rows differ in shape",
+        "tests/unit/memory/test_sqlite_trusted_experience_store.py",
+    ),
+    (
+        _H_4ACC49A34,
+        "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
+        "AFS-W3-22-P64 #2012: adds SCHEMA_SELECTION_REPORT_V1 and SelectionReportSchemaError; the stores write the "
+        "report with a schema_version key, read a row without the key as the unversioned body and refuse any other "
+        "version",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_record_schema_version.py",
+    ),
+    (
+        _H_4ACC49A34,
+        "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+        "AFS-W3-22-P64 #2012: adds SCHEMA_ADAS_W2_RECORD_V1 and W2RecordSchemaError; composite and search result rows "
+        "are written with a schema_version key, an unversioned row is read as before and another version is refused",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_record_schema_version.py",
+    ),
+    (
+        _H_CA7F09E9B,
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
+        "AFS-W3-22-P67 #2015: adds SCHEMA_ADAS_TRIAL_JOURNAL_V1 and AdasTrialJournalSchemaError; trial and economic "
+        "report payloads are written with a schema_version key, an unversioned row is read as before, another version "
+        "is refused",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_store_schema_versions.py",
+    ),
+    (
+        _H_CA7F09E9B,
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+        "AFS-W3-22-P67 #2015: adds SCHEMA_ADAS_EXPERIENCE_PROCEDURE_V1 and AdasExperienceSchemaError; the procedure "
+        "record envelope is written with a schema_version key, an unversioned row is read as before, another version "
+        "is refused",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_store_schema_versions.py",
+    ),
+    (
+        _H_CA7F09E9B,
+        "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
+        "AFS-W3-22-P67 #2015: adds SCHEMA_AGGREGATE_ACCOUNTING_EVENT_V1 and AccountingEventSchemaError; event "
+        "payloads are written with a schema_version key (the key is reserved), an unversioned row is read as before, "
+        "another version is refused",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_store_schema_versions.py",
+    ),
+    (
+        _H_45171B134,
+        "intergrax/runtime/nexus/tools/invoker.py",
+        "ECS-S5-42-P39 #2009: a wait that raises something other than a timeout now ends in "
+        "_record_broken_wait_terminal; a settled worker future gives the tool's own outcome, an unsettled one records "
+        "UNKNOWN (a queued call is cancelled, a running worker keeps its dependency permit) and the caller re-raises "
+        "the exception unchanged",
+        "tests/unit/runtime/nexus/tools/test_ecs_s5_42_p39_interrupted_wait.py; "
+        "tests/unit/runtime/nexus/tools/test_ecs_s5_42_d6_real_redrive_admission.py",
+    ),
+    (
+        _H_D49E732A4,
+        "applications/local_workspace_application/tests/workspaces/test_knowledge_intake_foundation.py",
+        "ECS-S5-42-T2-F #2013: the LKW intake fixtures run on a durable document store; test file, no product behavior",
+        "applications/local_workspace_application/tests/workspaces/test_knowledge_intake_foundation.py",
+    ),
+    (
+        _H_D49E732A4,
+        "applications/local_workspace_application/tests/workspaces/test_web_url_ingestion.py",
+        "ECS-S5-42-T2-F #2013: the web URL ingestion fixture runs on a durable document store; test file, no product "
+        "behavior",
+        "applications/local_workspace_application/tests/workspaces/test_web_url_ingestion.py",
     ),
 )

@@ -29,6 +29,11 @@ from tests.qualification.compat_x._compat_x_deprecation_r5_shim_reconciliation i
     load_replay_x_accepted_shim_delta,
     shim_delta_accepted_r5_gate_violations,
 )
+from tests.qualification.compat_x._compat_x_persisted_schema_reconciliation import (
+    NOT_A_PERSISTED_SCHEMA,
+    PERSISTED_SCHEMA_FINDING_RECONCILIATION,
+    PERSISTED_WITHOUT_VERSION_FINDING_COUNT,
+)
 from tests.qualification.compat_x._compat_x_semantic_identity_reconciliation import (
     ACCEPTED_CURRENT_HEAD_EXCLUSIONS,
     ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES,
@@ -258,10 +263,23 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
     assert not report.unclassified_candidate_ids
     assert guards["unclassified_candidate_ids"] == 0
     kinds = [c.discovery_kind for c in report.raw_candidates]
-    assert kinds.count("defect.persisted_without_version") == guards["defect_persisted_without_version_candidates"] == 6
+    assert (
+        kinds.count("defect.persisted_without_version")
+        == guards["defect_persisted_without_version_candidates"]
+        == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
+    )
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
     assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 24
-    assert not any(row["kind"] == "defect.persisted_without_version" for row in _fx()["added_candidate_ids"])
+    # An added defect row is allowed only when the reconciliation table assesses that exact class as not a schema.
+    reconciled = {
+        f"defect.persisted.{row.module_path.replace('/', '.')}::{row.class_name}"
+        for row in PERSISTED_SCHEMA_FINDING_RECONCILIATION
+        if row.assessment == NOT_A_PERSISTED_SCHEMA
+    }
+    added_defects = [
+        row["id"] for row in _fx()["added_candidate_ids"] if row["kind"] == "defect.persisted_without_version"
+    ]
+    assert set(added_defects) <= reconciled
 
 
 def test_the_remainder_fingerprint_is_recomputed_from_the_current_inventory() -> None:
