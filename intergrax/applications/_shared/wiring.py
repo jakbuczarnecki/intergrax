@@ -34,7 +34,6 @@ from intergrax.applications._shared.import_allowlist import ImportPrefixAllowlis
 from intergrax.applications._shared.import_policy import (
     UNRESTRICTED,
     ImportPolicy,
-    import_policy_for_environment,
     import_policy_for_manifest,
     registered_agent_prefixes,
 )
@@ -96,10 +95,8 @@ def load_callable(
 
 
 def _import_policy_for_context(ctx: ApplicationBuildContext) -> ImportPolicy:
-    """Import policy of a build context: its environment when set, else the manifest's resolved one."""
-    if ctx.environment is not None:
-        return import_policy_for_environment(ctx.environment)
-    return import_policy_for_manifest(ctx.manifest)
+    """Import policy of a build context: the stricter of the manifest profile and its environment."""
+    return import_policy_for_manifest(ctx.manifest, ctx.environment)
 
 
 def resolve_builder(
