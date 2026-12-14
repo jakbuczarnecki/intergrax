@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     validate_transition,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    ADAS_CONTRACT_SCHEMA_VERSION,
     AgentCandidateEvidenceBundle,
     AgentCandidateRecord,
     AgentCandidateStatus,
@@ -67,6 +69,48 @@ CREATE TABLE IF NOT EXISTS adas_deployment_states (
     UNIQUE (tenant_id, workspace_id, candidate_id, operation_id)
 );
 """
+
+
+SCHEMA_ADAS_DEPLOYMENT_STATE_V1 = "adas_deployment_state.v1"
+
+
+def _require_contract_version(version: str, what: str) -> None:
+    if version != ADAS_CONTRACT_SCHEMA_VERSION:
+        raise AgentDesignArchiveError(
+            f"unsupported {what} schema version {version!r}; expected {ADAS_CONTRACT_SCHEMA_VERSION!r}"
+        )
+
+
+def _record_from_json(payload: str) -> AgentCandidateRecord:
+    """A stored record; the version it carries is ``envelope.schema_version`` and an unknown one is refused."""
+    record = AgentCandidateRecord.model_validate_json(payload)
+    _require_contract_version(record.envelope.schema_version, "candidate record")
+    return record
+
+
+def _bundle_from_json(payload: str) -> AgentCandidateEvidenceBundle:
+    """A stored bundle; an unknown ``schema_version`` (its own or its record's) is refused."""
+    bundle = AgentCandidateEvidenceBundle.model_validate_json(payload)
+    _require_contract_version(bundle.schema_version, "evidence bundle")
+    _require_contract_version(bundle.candidate_record.envelope.schema_version, "candidate record")
+    return bundle
+
+
+def _encode_state(state: AgentCandidateDeploymentState) -> str:
+    return json.dumps({"schema_version": SCHEMA_ADAS_DEPLOYMENT_STATE_V1, **json.loads(state.model_dump_json())})
+
+
+def _decode_state(payload: str) -> AgentCandidateDeploymentState:
+    """A row without the ``schema_version`` key was written before versioning and is read as it is."""
+    data = json.loads(payload)
+    if isinstance(data, dict) and "schema_version" in data:
+        version = data.pop("schema_version")
+        if version != SCHEMA_ADAS_DEPLOYMENT_STATE_V1:
+            raise AgentDesignArchiveError(
+                f"unsupported deployment state schema version {version!r}; expected {SCHEMA_ADAS_DEPLOYMENT_STATE_V1!r}"
+            )
+        payload = json.dumps(data)
+    return AgentCandidateDeploymentState.model_validate_json(payload)
 
 
 def _rollback_if_active(conn: sqlite3.Connection) -> None:
@@ -122,7 +166,7 @@ class SQLiteAgentDesignArchive:
             """,
             (candidate_id, tenant_id, workspace_id),
         ).fetchall()
-        return [AgentCandidateRecord.model_validate_json(row["payload_json"]) for row in rows]
+        return [_record_from_json(row["payload_json"]) for row in rows]
 
     def _lineage_history_map_for_parent_validation(
         self,
@@ -165,7 +209,7 @@ class SQLiteAgentDesignArchive:
         ).fetchone()
         if row is None:
             return None
-        return AgentCandidateRecord.model_validate_json(row["payload_json"])
+        return _record_from_json(row["payload_json"])
 
     def _fetch_prior_snapshot(
         self,
@@ -186,7 +230,7 @@ class SQLiteAgentDesignArchive:
         ).fetchone()
         if row is None:
             return None
-        return AgentCandidateRecord.model_validate_json(row["payload_json"])
+        return _record_from_json(row["payload_json"])
 
     def append_candidate_snapshot(
         self,
@@ -198,6 +242,7 @@ class SQLiteAgentDesignArchive:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         _assert_record_write_scope(record, tenant_id=tenant_id, workspace_id=workspace_id)
         frozen = freeze_candidate_record(record)
+        _require_contract_version(frozen.envelope.schema_version, "candidate record")
         conn = self._connect()
         conn.execute("BEGIN IMMEDIATE")
         committed = False
@@ -233,7 +278,7 @@ class SQLiteAgentDesignArchive:
                 ):
                     _rollback_if_active(conn)
                     raise AgentDesignArchiveScopeError("candidate identity scope mismatch")
-                existing = AgentCandidateRecord.model_validate_json(existing_row["payload_json"])
+                existing = _record_from_json(existing_row["payload_json"])
                 if existing.model_dump(mode="json") == frozen.model_dump(mode="json"):
                     _rollback_if_active(conn)
                     return existing
@@ -295,7 +340,7 @@ class SQLiteAgentDesignArchive:
                 ):
                     _rollback_if_active(conn)
                     raise AgentDesignArchiveScopeError("candidate identity scope mismatch")
-                existing = AgentCandidateRecord.model_validate_json(existing_row["payload_json"])
+                existing = _record_from_json(existing_row["payload_json"])
                 if existing.model_dump(mode="json") == frozen.model_dump(mode="json"):
                     return existing
             raise AgentDesignArchiveError("conflicting snapshot identity") from exc
@@ -317,7 +362,7 @@ class SQLiteAgentDesignArchive:
                 conn.execute(
                     "INSERT INTO adas_deployment_states "
                     "(tenant_id, workspace_id, candidate_id, operation_id, payload_json) VALUES (?, ?, ?, ?, ?)",
-                    (*scope.values(), state.candidate_id, state.operation_id, state.model_dump_json()),
+                    (*scope.values(), state.candidate_id, state.operation_id, _encode_state(state)),
                 )
             conn.execute("COMMIT")
         finally:
@@ -337,7 +382,7 @@ class SQLiteAgentDesignArchive:
             "WHERE tenant_id = ? AND workspace_id = ? AND candidate_id = ? ORDER BY entry",
             (tenant_id, workspace_id, candidate_id),
         )
-        return [AgentCandidateDeploymentState.model_validate_json(row[0]) for row in rows.fetchall()]
+        return [_decode_state(row[0]) for row in rows.fetchall()]
 
     def get_latest_candidate_snapshot(
         self,
@@ -374,7 +419,7 @@ class SQLiteAgentDesignArchive:
         ).fetchall()
         if not rows:
             return []
-        return [AgentCandidateRecord.model_validate_json(row["payload_json"]) for row in rows]
+        return [_record_from_json(row["payload_json"]) for row in rows]
 
     def list_candidates_for_objective(
         self,
@@ -396,7 +441,7 @@ class SQLiteAgentDesignArchive:
         ).fetchall()
         latest: dict[str, AgentCandidateRecord] = {}
         for row in rows:
-            record = AgentCandidateRecord.model_validate_json(row["payload_json"])
+            record = _record_from_json(row["payload_json"])
             prior = latest.get(record.candidate_id)
             if prior is None or record.sequence > prior.sequence:
                 latest[record.candidate_id] = record
@@ -431,7 +476,7 @@ class SQLiteAgentDesignArchive:
             (tenant_id, workspace_id, parent_candidate_id),
         ).fetchall()
         return sorted(
-            [AgentCandidateRecord.model_validate_json(row["payload_json"]) for row in rows],
+            [_record_from_json(row["payload_json"]) for row in rows],
             key=lambda item: item.candidate_id,
         )
 
@@ -479,6 +524,7 @@ class SQLiteAgentDesignArchive:
             payload["bundle_digest"] = digest
             frozen = freeze_evidence_bundle(AgentCandidateEvidenceBundle.model_validate(payload))
             verify_evidence_bundle_digest(frozen)
+            _require_contract_version(frozen.schema_version, "evidence bundle")
             existing_scope = conn.execute(
                 """
                 SELECT tenant_id, workspace_id
@@ -503,7 +549,7 @@ class SQLiteAgentDesignArchive:
                 (frozen.bundle_id, tenant_id, workspace_id),
             ).fetchone()
             if existing_row is not None:
-                existing = AgentCandidateEvidenceBundle.model_validate_json(existing_row["payload_json"])
+                existing = _bundle_from_json(existing_row["payload_json"])
                 if existing.model_dump(mode="json") == frozen.model_dump(mode="json"):
                     _rollback_if_active(conn)
                     return existing
@@ -561,7 +607,7 @@ class SQLiteAgentDesignArchive:
         if row is None:
             return None
         try:
-            bundle = AgentCandidateEvidenceBundle.model_validate_json(row["payload_json"])
+            bundle = _bundle_from_json(row["payload_json"])
         except ValidationError as exc:
             raise AgentDesignArchiveError("persisted bundle integrity violation") from exc
         if bundle.tenant_id != tenant_id or bundle.workspace_id != workspace_id:
