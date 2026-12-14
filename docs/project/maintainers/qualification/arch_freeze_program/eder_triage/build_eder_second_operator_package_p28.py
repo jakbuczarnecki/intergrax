@@ -20,6 +20,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import eder_p28_rework_data as RD  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[6]
 QUAL = ROOT / "docs/project/maintainers/qualification"
 TRIAGE = QUAL / "arch_freeze_program/eder_triage"
@@ -27,6 +30,7 @@ REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 TABLE = TRIAGE / "EDER_SETTLEMENT_TABLE_AFS_W2_03_P23.jsonl"
 CREC = TRIAGE / "EDER_INDEPENDENT_VERIFICATION_RECORD_AFS_W2_03_C.md"
 OUT = TRIAGE / "EDER_SECOND_OPERATOR_PACKAGE_AFS_W2_03_P28.jsonl"
+AE = TRIAGE / "EDER_P28_AGENT_EDITS_PROPOSED.jsonl"
 PRIOR = (
     "EDER_EXAMINATION_AFS_W2_03_P8.md", "EDER_EXAMINATION_AFS_W2_03_P11.md",
     "EDER_NON_AUTHOR_READ_AFS_W2_03_P9.md", "EDER_NON_AUTHOR_READ_AFS_W2_03_P19.md",
@@ -339,16 +343,19 @@ def propose(r: dict[str, Any], reg: dict[str, Any]) -> dict[str, Any]:
         if route == "R3" and surv_ok:
             p["impact"] = (
                 "NONE",
-                "debt is carried by the survivor "
+                "CONDITIONAL on the supersession being accepted: debt is carried by the survivor "
                 + ", ".join(r["survivors"])
-                + "; this row adds none (needs the supersession accepted)",
+                + "; this row adds none",
             )
         elif route == "R4" and ev_ok:
-            p["impact"] = ("NONE", "not a debt per the cited evidence, which resolves at head")
+            p["impact"] = (
+                "NONE",
+                "CONDITIONAL on the not-a-debt verdict being confirmed: not a debt per the cited evidence, which resolves at head",
+            )
         elif route in ("R1", "R2") and ev_ok and r["route_source"].startswith("P23 table (FIXED"):
             p["impact"] = (
                 "NONE",
-                "fixed per the cited evidence (conditional: holds only if the closing reviewer confirms it)",
+                "CONDITIONAL on the closing reviewer confirming the fix: fixed per the cited evidence",
             )
         elif r["dossier"] and r["dossier"] == r["finding_level"] and r["dossier"] != "UNKNOWN":
             p["impact"] = (r["dossier"], "dossier and finding level agree")
@@ -401,6 +408,139 @@ def propose(r: dict[str, Any], reg: dict[str, Any]) -> dict[str, Any]:
     return p
 
 
+RS = {"UNRATED": -1, "INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "BLOCKER": 4}
+RI = {"UNKNOWN": -1, "NONE": 0, "CONDITIONS": 1, "BLOCKS": 2}
+RA = {"tbd": -1, "no": 0, "yes": 1}
+_STATE_OFF = ("EXCEPTION_ACCEPTED", "CLOSED")
+
+
+def c1_status(r: dict[str, Any], reg: dict[str, Any]) -> dict[str, Any] | None:
+    """C1 candidate check: None when the row is not an R3 supersession candidate."""
+    if r["route"] != "R3" or r["survivor_chain"] or r["state"] not in ("INGESTED", "TRIAGED"):
+        return None
+    det: dict[str, dict[str, str]] = {}
+    off: list[tuple[str, str]] = []
+    raises: list[dict[str, str]] = []
+    for sv in r["survivors"]:
+        sr = reg.get(sv)
+        if sr is None:
+            off.append(("SURVIVOR_MISSING", f"survivor {sv} is not in the register"))
+            continue
+        d = {
+            "state": sr["lifecycle_state"],
+            "severity": sr["severity"],
+            "impact": sr["frz_arch_freeze_impact"],
+            "audit": sr["needs_independent_audit"],
+        }
+        det[sv] = d
+        if d["state"] in _STATE_OFF:
+            if d["state"] == "CLOSED":
+                off.append(
+                    (
+                        "SURVIVOR_CLOSED",
+                        f"survivor {sv} is CLOSED: a closed survivor carries no open debt. Needs: a reviewer who is not the implementer reads the closure evidence of {sv} against this row's field; if it covers the field the row is closed or superseded on that evidence, if not the row stays open on its own evidence. No Operator step.",
+                    )
+                )
+            else:
+                off.append(
+                    (
+                        "SURVIVOR_EXCEPTION",
+                        f"survivor {sv} is EXCEPTION_ACCEPTED: the debt is already an Operator exception. Needs: the Operator names this row inside that exception or refuses (a reviewer first confirms the row is the same subject). Agent drafts the extension; the state change is Operator-tier.",
+                    )
+                )
+        for key, rank, fld, lab in (
+            ("severity", RS, "severity", "severity"),
+            ("impact", RI, "frz_arch_freeze_impact", "impact"),
+            ("audit", RA, "needs_independent_audit", "audit need"),
+        ):
+            mine = {"severity": r["severity"], "impact": r["impact"], "audit": r["audit_need"]}[key]
+            if rank[d[key]] < rank[mine]:
+                raises.append({"survivor": sv, "field": fld, "from": d[key], "to": mine})
+    if raises:
+        txt = "; ".join(f"survivor {x['survivor']} {x['field']} {x['from']} -> {x['to']}" for x in raises)
+        off.append(
+            (
+                "SURVIVOR_WEAKER",
+                f"survivor carries a weaker value than this row ({txt}). The survivor is first raised (agent-tier edit that only raises, listed in EDER_P28_AGENT_EDITS_PROPOSED.jsonl, not applied); no severity, impact or audit need is lowered. Then the supersession can be asked.",
+            )
+        )
+    if r["reg_id"] in RD.C1_NOT_CONFIRMED:
+        off.append(
+            (
+                "COVERAGE_NOT_SHOWN",
+                "survivor coverage is not shown from both row texts: "
+                + RD.C1_NOT_CONFIRMED[r["reg_id"]]
+                + ". Needs: a reviewer reads both rows' source evidence; the row stays open (R5 review) until then.",
+            )
+        )
+    return {
+        "survivor_detail": det,
+        "off": [{"kind": k, "text": t} for k, t in off],
+        "raises": raises,
+        "on_card": not off,
+    }
+
+
+def agent_edits(r: dict[str, Any]) -> list[dict[str, Any]]:
+    """Field edits an agent may make under the agent tier of the merge guard (proposed, never applied here)."""
+    e: list[dict[str, Any]] = []
+    p = r["proposal"]
+    imp = p.get("impact")
+    if imp and r["impact"] == "UNKNOWN" and imp[0] in ("NONE", "CONDITIONS"):
+        e.append(
+            {
+                "field": "frz_arch_freeze_impact",
+                "from": "UNKNOWN",
+                "to": imp[0],
+                "basis": imp[1],
+                "conditional": imp[1].startswith("CONDITIONAL"),
+            }
+        )
+    aud = p.get("audit")
+    if aud and r["audit_need"] == "tbd" and aud[0] in ("yes", "no"):
+        e.append(
+            {"field": "needs_independent_audit", "from": "tbd", "to": aud[0], "basis": aud[1], "conditional": False}
+        )
+    sev = p.get("severity")
+    if sev and r["severity"] == "UNRATED" and sev[0] in ("LOW", "MEDIUM", "INFO"):
+        e.append(
+            {
+                "field": "severity",
+                "from": "UNRATED",
+                "to": sev[0],
+                "basis": sev[1],
+                "conditional": False,
+                "also": "severity_source entry citing the basis",
+            }
+        )
+    return e
+
+
+def next_action(r: dict[str, Any], reg: dict[str, Any]) -> str:
+    c4 = RD.C4.get(r["reg_id"])
+    if c4:
+        return f"{c4['qid']}: {c4['recommendation']} (cite: {str(c4['cite'])[:160]})"
+    if r["reg_id"] in KEPT_OUT:
+        return "kept out: " + KEPT_OUT[r["reg_id"]]
+    rt = r["route"]
+    if rt == "R5":
+        return f"finish by {r['owner_task'] or 'an owner task still to be named (C7)'}: {r['scope'] or 'to be named'}"
+    if rt == "R3":
+        return (
+            "supersession into "
+            + ", ".join(r["survivors"])
+            + " once the survivor carries the row's severity, impact and audit need"
+        )
+    if rt in ("R1", "R2"):
+        return "closing review by a non-implementer on the cited evidence" + (
+            "; independent audit G6" if rt == "R2" else ""
+        )
+    if rt == "R4":
+        return "Operator declares not-a-debt on resolving evidence (C2), or a reviewer closes it"
+    cc = reg[r["reg_id"]].get("closure_condition", "")
+    return "decision needed, from the row's own closure condition: " + cc[:220].replace("\n", " ")
+
+
 def finish(rows: list[dict[str, Any]], reg: dict[str, Any]) -> int:
     for r in rows:
         r["proposal"] = propose(r, reg)
@@ -418,12 +558,62 @@ def finish(rows: list[dict[str, Any]], reg: dict[str, Any]) -> int:
             r["impact"] == "UNKNOWN" and r["proposal"].get("impact", ("",))[0] == "UNDECIDED"
         )
         r["undecided"] = sorted(k for k, v in r["proposal"].items() if v[0] == "UNDECIDED")
+        r["impact_none_conditional"] = bool(
+            r["proposal"].get("impact")
+            and r["proposal"]["impact"][0] == "NONE"
+            and r["proposal"]["impact"][1].startswith("CONDITIONAL")
+        )
+        r["c1"] = c1_status(r, reg)
+        r["c3"] = RD.C3.get(r["reg_id"])
+        r["c4"] = RD.C4.get(r["reg_id"])
+        r["agent_edits"] = agent_edits(r)
+        r["next_action"] = next_action(r, reg)
     cards = build_cards(rows)
     with OUT.open("w", encoding="utf-8", newline="\n") as f:
         for c in cards:
             f.write(json.dumps({"kind": "card", **c}, ensure_ascii=False) + "\n")
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    raise_edits = {}
+    for r in rows:
+        for x in (r["c1"] or {}).get("raises", []):
+            raise_edits[(x["survivor"], x["field"])] = x
+    with AE.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(
+            json.dumps(
+                {
+                    "kind": "header",
+                    "status": "PROPOSED, NOT APPLIED",
+                    "tier": "agent tier of the merge guard: only fills UNKNOWN/UNRATED/tbd or raises; nothing is lowered; no accepted, deferred, superseded or withdrawn state",
+                    "note": "rows marked conditional wait for the named review or acceptance before the edit is made",
+                }
+            )
+            + "\n"
+        )
+        for r in rows:
+            if r["agent_edits"]:
+                f.write(
+                    json.dumps(
+                        {"kind": "row_edit", "reg_id": r["reg_id"], "route": r["route"], "edits": r["agent_edits"]},
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+        for (sv, fld), x in sorted(raise_edits.items()):
+            f.write(
+                json.dumps(
+                    {
+                        "kind": "survivor_raise",
+                        "reg_id": sv,
+                        "field": fld,
+                        "to": x["to"],
+                        "from_row_values": "raise only when every row superseded into it is covered; current value "
+                        + x["from"],
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
     write_md(rows, cards)
     print(len(rows), Counter(r["route"] for r in rows), {c["card"]: len(c["rows"]) for c in cards})
     return 0
@@ -437,9 +627,9 @@ def build_cards(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     def ok(r: dict[str, Any]) -> bool:
         return not r["excluded_from_group_cards"]
 
-    def card(key, title, ask, yes, no, rec, sel, unk_excl=False):  # type: ignore[no-untyped-def]
+    def card(key, title, ask, yes, no, rec, sel, unk_excl=False, force=False):  # type: ignore[no-untyped-def]
         def ok2(r: dict[str, Any]) -> bool:
-            return ok(r) and not (unk_excl and r["impact"] == "UNKNOWN")
+            return (force or ok(r)) and not (unk_excl and r["impact"] == "UNKNOWN")
 
         def why(r: dict[str, Any]) -> list[str]:
             return r["excluded_from_group_cards"] or [
@@ -452,15 +642,19 @@ def build_cards(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return {"card": key, "title": title, "ask": ask, "if_yes": yes, "if_no": no, "recommendation": rec,
                 "rows": inc, "excluded": exc, "impact_unknown_listed_not_decided": unk}  # fmt: skip
 
+    def c1_on(r: dict[str, Any]) -> bool:
+        return bool(r["c1"] and r["c1"]["on_card"])
+
     cs = [
         card(
             "C1",
-            "Supersessions (R3)",
-            "Declare each listed row superseded by the named survivor.",
+            "Supersessions (R3), survivor checked",
+            "Declare each listed row superseded by the survivor named next to it. Only rows whose survivor is open, carries at least the row's severity, impact and audit need, and covers the same subject (checked from both row texts) are listed.",
             "Each row becomes SUPERSEDED (an Operator-set state) and leaves the open count; its debt stays on the survivor.",
             "The rows stay open as duplicates and each needs its own closure.",
-            "Yes where the survivor is open and covers the same subject; the survivor of a row is in the row record.",
-            lambda r: r["route"] == "R3" and not r["survivor_chain"] and r["state"] in ("INGESTED", "TRIAGED"),
+            "Yes for the listed rows.",
+            c1_on,
+            force=True,
         ),
         card(
             "C2",
@@ -475,31 +669,29 @@ def build_cards(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         ),
         card(
             "C3",
-            "Accept as stated or limitation record (R6, accept groups)",
-            "Accept each listed row as a stated limitation (EXCEPTION_ACCEPTED) with a tracked record.",
+            "Accept as a declared limitation (one line per row)",
+            "Accept each listed row as a limitation (EXCEPTION_ACCEPTED) with a tracked record. Only rows whose own text declares the limitation, or that the table says only the Operator can accept, and that no owner task resolves, are listed.",
             "Each row becomes EXCEPTION_ACCEPTED; the risk is the Operator's.",
             "The rows stay open and the underlying work must be done.",
-            "Operator's judgement; the agent does not recommend risk acceptance beyond rows whose own text says the limitation is declared.",
-            lambda r: (
-                r["route"] == "R6" and r["group"] in ("O-ACCEPT",) or (r["route"] == "R6" and "ACC" in r["group"])
-            ),
-            True,
+            "see the line of each row",
+            lambda r: bool(r["c3"]),
+            force=True,
         ),
         card(
             "C4",
-            "Decisions needed (R6, decision groups)",
-            "Record the missing Operator or ARCH-FREEZE-owner decision for each listed row.",
-            "Rows get a tracked decision and can move to closing review or planned work.",
-            "Rows stay open and block nothing new, but cannot progress.",
-            "Decide per group; see the row group names.",
-            lambda r: r["route"] == "R6" and not (r["group"] == "O-ACCEPT" or "ACC" in r["group"]),
-            True,
+            "Decisions that only the Operator can answer",
+            "Answer the questions Q1-Q8 below (each lists exact question, options, recommendation, consequence).",
+            "Rows follow the consequence of the chosen option.",
+            "Rows stay open without a next step.",
+            "Answer 'as recommended' to every question: the consequence line of each row says what happens.",
+            lambda r: bool(r["c4"] and r["c4"]["card"]),
+            force=True,
         ),
         card(
             "C5",
-            "Triage values (INGESTED rows)",
-            "Confirm the proposed impact, closure condition and audit need for each listed row so it can reach TRIAGED.",
-            "The owner enters the values; the gate then moves the row to TRIAGED.",
+            "Closure-condition text (INGESTED rows)",
+            "Approve the closure-condition text of each route for the listed rows (the text replaces the register template; a non-empty condition can only be rewritten by the Operator tier). Impact and audit need of the same rows are agent edits, not asked.",
+            "The condition is written; with the agent edits the gate can move the row to TRIAGED.",
             "Rows stay INGESTED.",
             "Yes where every blocker has a proposal; values marked UNDECIDED are not asked here.",
             lambda r: (
@@ -509,22 +701,23 @@ def build_cards(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         card(
             "C6",
             "Severity ratings (UNRATED rows)",
-            "Confirm the proposed severity for each listed row (LOW, MEDIUM, INFO only).",
-            "The owner records OWNER_RATED in the severity log.",
-            "Rows stay UNRATED and cannot reach TRIAGED.",
-            "Yes; each proposal states its basis. HIGH-leaning rows are excluded and listed separately.",
-            lambda r: r["proposal"].get("severity", ("UNDECIDED",))[0] in ("LOW", "MEDIUM", "INFO"),
+            "None: setting LOW, MEDIUM or INFO on an UNRATED row is an agent-tier edit (it only fills an unrated value). HIGH-leaning rows are in the excluded list.",
+            "n/a",
+            "n/a",
+            "No Operator step.",
+            lambda r: False,
         ),
         card(
             "C7",
-            "Owner gaps",
-            "Name an owning task for each listed real-work row (R5) that has none.",
+            "Owner gaps on Operator-owned rows",
+            "Name an owning task for each listed real-work row (R5) whose owner keys are Operator-only (owner_ref OPERATOR). Rows owned by another stage are listed under agent work: the ARCH-FREEZE owner names the owner, an agent writes it.",
             "The row has a finishing owner and its closure condition can be written.",
             "The row stays open with nobody to finish it.",
-            "Yes; the owner task is the spec task that already covers the subject, chosen by the ARCH-FREEZE owner.",
+            "Yes; the owner task is the spec task that already covers the subject.",
             lambda r: (
                 r["route"] == "R5"
                 and (not r["owner_task"] or "UNOWNED" in r["route_source"] or "no owner" in r["route_source"].lower())
+                and r["owner_ref"] == "OPERATOR"
             ),
         ),
     ]
@@ -555,46 +748,192 @@ No register row was changed. Counts before and after: INGESTED 502, TRIAGED 337,
 """
 
 
+def _sv(r: dict[str, Any]) -> str:
+    d = (r["c1"] or {}).get("survivor_detail", {})
+    return "; ".join(f"{sid(k)} ({v['state']}, {v['severity']}/{v['impact']}/{v['audit']})" for k, v in d.items())
+
+
 def write_md(rows: list[dict[str, Any]], cards: list[dict[str, Any]]) -> None:
     by = Counter(r["route"] for r in rows)
+    ro = {r["reg_id"]: r for r in rows}
+    cd = {c["card"]: c for c in cards}
+    c1_off = [r for r in rows if r["c1"] and not r["c1"]["on_card"]]
+    c1_all = [r for r in rows if r["c1"]]
+    ed = [r for r in rows if r["agent_edits"]]
+    n_edit = Counter(x["field"] for r in ed for x in r["agent_edits"])
+    n_cond = sum(1 for r in ed for x in r["agent_edits"] if x["conditional"])
+    c4q = {q: [k for k, v in RD.C4.items() if v["qid"] == q] for q in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8")}
+    rec = [k for k, v in RD.C4.items() if v["qid"] == "recorded"]
     L = [
-        "# EDER second Operator package (AFS-W2-03-P28)",
+        "# EDER second Operator package (AFS-W2-03-P28, reworked)",
         "",
         "Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md (AFS-W2-03).",
         "",
-        "Status: PROPOSAL. Nothing here accepts risk, closes a row or changes a register value. Every row is listed in the "
-        "jsonl next to this file with its route, evidence references (each marked resolves true or false at head) and proposals. "
-        "Where evidence does not decide a value the value is UNDECIDED with the reason.",
+        "Status: PROPOSAL. Nothing here accepts risk, closes a row or changes a register value. Agent edits are listed, not applied. Every row is in the jsonl next to this file (route, evidence references each marked resolves true or false at head, proposals, survivor data, next action). Where evidence does not decide a value the value is UNDECIDED with the reason.",
         "",
-        f"Open rows covered: {len(rows)} (INGESTED {sum(r['state'] == 'INGESTED' for r in rows)}, TRIAGED {sum(r['state'] == 'TRIAGED' for r in rows)}).",
-        "Routes: " + ", ".join(f"{k} {v}" for k, v in sorted(by.items())) + ".",
+        "## Summary (one page)",
+        "",
+        "| Card | Rows | What is asked | Recommendation | What stays open afterwards |",
+        "|---|---|---|---|---|",
+        f"| C1 supersessions | {len(cd['C1']['rows'])} | declare the row superseded by the survivor shown next to it | yes for all listed | {len(c1_off)} duplicate rows taken off the card stay open (survivor closed, survivor an Operator exception, survivor to be raised first, or coverage not shown); see C1 |",
+        f"| C2 not a debt | {len(cd['C2']['rows'])} | declare not a debt on resolving evidence | yes | {len(cd['C2']['excluded'])} rows with unresolved evidence |",
+        f"| C3 declared limitations | {len(cd['C3']['rows'])} | accept as a limitation, one line per row | accept D-0062, D-0063, D-0064, D-0535, D-0562; no recommendation for F-0015 | the debt stays on its later task or trigger; 6 rows that were here are work and moved to R5 |",
+        f"| C4 questions | {len(cd['C4']['rows'])} (8 questions) | Q1-Q8 below | answer as recommended | {len(rec)} rows go to agent work or review (no question, answer exists); D-0166 waits for Q4 |",
+        f"| C5 closure text | {len(cd['C5']['rows'])} | approve the closure-condition text per route | yes | rows with an UNDECIDED value stay INGESTED |",
+        "| C6 severity | 0 | none | none | severity edits are agent work (below) |",
+        f"| C7 owner gaps | {len(cd['C7']['rows'])} | name an owner task for Operator-owned rows | yes | other owner gaps wait for the ARCH-FREEZE owner (agent work list) |",
+        "",
+        f"Open rows covered: {len(rows)} (INGESTED {sum(r['state'] == 'INGESTED' for r in rows)}, TRIAGED {sum(r['state'] == 'TRIAGED' for r in rows)}). Routes: "
+        + ", ".join(f"{k} {v}" for k, v in sorted(by.items()))
+        + ".",
+        f"Agent work not applied: {len(ed)} rows with field edits ({', '.join(f'{k} {v}' for k, v in sorted(n_edit.items()))}); {n_cond} are conditional on a review or acceptance. The exact edits are in EDER_P28_AGENT_EDITS_PROPOSED.jsonl.",
+        f"Rows with BLOCKS impact or HIGH severity are on no group card: list at the end ({sum(1 for r in rows if r['excluded_from_group_cards'])} rows, each with its next action).",
+        "",
+        "## C1: supersessions",
+        "",
+        f"Checked for every R3 row ({len(c1_all)}): survivor state, survivor severity, impact and audit need against the row's (never lowered), and from both row texts that the survivor covers the same subject. All closure conditions of these rows are the register template text, so the comparison rests on title, source evidence and the table note. {len(cd['C1']['rows'])} rows are on the card, {len(c1_off)} are off.",
+        "",
+        "Survivor shown as id (state, severity/impact/audit need).",
+        "",
+        "| Row | Survivor |",
+        "|---|---|",
+    ]
+    for k in cd["C1"]["rows"]:
+        L.append(f"| {sid(k)} | {_sv(ro[k])} |")
+    L += ["", f"### Taken off C1 ({len(c1_off)} rows) and what each needs", ""]
+    for kind, head in (
+        ("SURVIVOR_CLOSED", "Survivor CLOSED"),
+        ("SURVIVOR_EXCEPTION", "Survivor EXCEPTION_ACCEPTED"),
+        ("SURVIVOR_WEAKER", "Survivor weaker than the row"),
+        ("COVERAGE_NOT_SHOWN", "Coverage not shown"),
+        ("SURVIVOR_MISSING", "Survivor missing"),
+    ):
+        grp = [r for r in c1_off if any(o["kind"] == kind for o in r["c1"]["off"])]
+        if not grp:
+            continue
+        L += [f"#### {head} ({len(grp)})", ""]
+        for r in grp:
+            t = next(o["text"] for o in r["c1"]["off"] if o["kind"] == kind)
+            L.append(f"- {sid(r['reg_id'])} -> {_sv(r)}: {t}")
+        L.append("")
+    L += [
+        f"## C2: not a debt ({len(cd['C2']['rows'])} rows)",
+        "",
+        f"Ask: {cd['C2']['ask']}",
+        f"Recommendation: {cd['C2']['recommendation']}",
+        "",
+        "Rows: " + (", ".join(sid(x) for x in cd["C2"]["rows"]) or "none"),
         "",
     ]
-    for c in cards:
+    if cd["C2"]["excluded"]:
+        L += [f"Excluded ({len(cd['C2']['excluded'])}): " + "; ".join(f"{sid(k)}" for k in cd["C2"]["excluded"]), ""]
+    L += [
+        f"## C3: declared limitations ({len(cd['C3']['rows'])} rows)",
+        "",
+        "One line per row: risk accepted | evidence | review or expiry condition | later task | recommendation.",
+        "",
+    ]
+    for k in cd["C3"]["rows"]:
+        c = RD.C3[k]
+        L.append(
+            f"- {sid(k)}: risk: {c['risk']} | evidence: {c['evidence']} | review: {c['review']} | later task: {c['later_task']} | recommendation: {c['rec']}"
+        )
+    L += ["", "Rows that were on C3 and are work, not acceptance (now R5):", ""]
+    for k in sorted(RD.RE):
+        if k in ("EDER-D-0658", "EDER-D-0672", "EDER-D-0751", "EDER-D-0757", "EDER-F-0043", "EDER-F-0169"):
+            v = RD.RE[k]
+            L.append(f"- {sid(k)}: {v[0]} {v[1]}, finished by {v[3]}; {v[4]}")
+    L += ["", f"## C4: questions for the Operator ({len(cd['C4']['rows'])} rows)", ""]
+    for q in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"):
+        ids = c4q[q]
+        c = RD.C4[ids[0]]
         L += [
-            f"## {c['card']}: {c['title']} ({len(c['rows'])} rows)",
+            f"### {q}: rows {', '.join(sid(i) for i in ids)}",
             "",
-            f"Ask: {c['ask']}",
-            f"If yes: {c['if_yes']}",
-            f"If no: {c['if_no']}",
-            f"Recommendation: {c['recommendation']}",
-            "",
-            "Rows: " + (", ".join(sid(x) for x in c["rows"]) or "none"),
+            f"- Question: {c['question']}",
+            f"- Options: {c['options']}",
+            f"- Recommendation: {c['recommendation']}",
+            f"- Consequence: {c['consequence']}",
+            f"- Decision record cited: {c['cite']}",
             "",
         ]
-        if c["impact_unknown_listed_not_decided"]:
-            L += [
-                f"Rows on this card whose impact stays UNDECIDED: {len(c['impact_unknown_listed_not_decided'])} (listed in the jsonl; no impact is asked here).",
-                "",
-            ]
-        if c["excluded"]:
-            L += [
-                f"Excluded from this card ({len(c['excluded'])}): "
-                + "; ".join(f"{sid(k)} ({v[0][:70]})" for k, v in c["excluded"].items()),
-                "",
-            ]
-    L += ["## Rows kept out of every group card", ""]
-    ro = {r["reg_id"]: r for r in rows}
+    d = RD.C4["EDER-D-0166"]
+    L += [
+        "### Not asked now",
+        "",
+        f"- D-0166: {d['recommendation']}; {d['consequence']}. Cited: {d['cite']}",
+        "",
+        f"### The answer already exists: agent work or review, no Operator step ({len(rec)} rows)",
+        "",
+    ]
+    for k in rec:
+        r = RD.RE[k]
+        L.append(f"- {sid(k)}: route {r[0]} {r[1]}, finished by {r[3]}. Cited: {RD.C4[k]['cite']}")
+    L += [
+        "",
+        f"## C5: closure-condition text ({len(cd['C5']['rows'])} rows)",
+        "",
+        f"Ask: {cd['C5']['ask']}",
+        "",
+        "Text per route (the first listed row of each route is the example; each row's own text is in the jsonl `proposal.closure`):",
+        "",
+    ]
+    seen: set[str] = set()
+    for k in cd["C5"]["rows"]:
+        r = ro[k]
+        if r["route"] not in seen:
+            seen.add(r["route"])
+            n = sum(1 for x in cd["C5"]["rows"] if ro[x]["route"] == r["route"])
+            L.append(
+                f"- {r['route']} ({n} rows), example {sid(k)}: {r['proposal'].get('closure', ('(no template to replace: closure condition already written)',))[0]}"
+            )
+    L += [
+        "",
+        "Rows: " + ", ".join(sid(x) for x in cd["C5"]["rows"]),
+        "",
+        "## C6: severity ratings",
+        "",
+        cd["C6"]["ask"],
+        "",
+        f"## C7: owner gaps ({len(cd['C7']['rows'])} rows on the card)",
+        "",
+        cd["C7"]["ask"],
+        "",
+        "Rows: " + (", ".join(sid(x) for x in cd["C7"]["rows"]) or "none"),
+        "",
+    ]
+    own = [
+        r
+        for r in rows
+        if r["route"] == "R5"
+        and (not r["owner_task"] or "no owner" in r["route_source"].lower() or "UNOWNED" in r["route_source"])
+        and r["owner_ref"] != "OPERATOR"
+    ]
+    L += [
+        f"Owner gaps on rows owned by another stage (ARCH-FREEZE owner names the owner; agent writes the owner_ref edit): {len(own)} rows: "
+        + ", ".join(sid(r["reg_id"]) for r in own),
+        "",
+    ]
+    L += [
+        "## Agent work (not applied)",
+        "",
+        "Allowed to an agent by the agent tier of the merge guard: filling an UNKNOWN impact, a tbd audit need or an UNRATED severity (never lowering), owner_ref of rows not owned by OPERATOR, lifecycle moves INGESTED/TRIAGED/PLANNED, closure of a row on non-implementer evidence. Operator tier: any ACCEPTED, DEFERRED, EXCEPTION, SUPERSEDED or WITHDRAWN state, rewriting a non-empty closure condition (template text counts), BLOCKS or HIGH ratings, owner fields of OPERATOR-owned rows.",
+        "",
+        f"- Rows with proposed field edits: {len(ed)}. By field: "
+        + ", ".join(f"{k} {v}" for k, v in sorted(n_edit.items()))
+        + f". Conditional (wait for the named review or acceptance): {n_cond}.",
+        "- Survivor raises needed before supersession can be asked: see `survivor_raise` lines in EDER_P28_AGENT_EDITS_PROPOSED.jsonl.",
+        "- Impact NONE proposals marked CONDITIONAL (they hold only if the supersession, the not-a-debt verdict or the closing review is confirmed): "
+        + str(sum(1 for r in rows if r["impact_none_conditional"]))
+        + " rows (`impact_none_conditional` in the jsonl).",
+        "",
+        "## Rows with BLOCKS impact or HIGH severity: next action per row",
+        "",
+    ]
+    for r in rows:
+        if r["excluded_from_group_cards"]:
+            L.append(f"- {sid(r['reg_id'])} ({r['impact']}/{r['severity']}, {r['route']}): {r['next_action']}")
+    L += ["", "## Rows kept out of every group card", ""]
     for k, v in KEPT_OUT.items():
         r = ro.get(k)
         L.append(
@@ -669,6 +1008,10 @@ def main() -> int:
             route, scope = "R5", "docs/records"
         if rid == "EDER-D-0660":
             route, scope = "R6", ""
+        reowner = ""
+        if rid in RD.RE:
+            route, scope, group, reowner, why = RD.RE[rid]
+            source = "P28 rework reroute"
         # evidence
         text_for_refs = why if (t or rid in R7 or rid in OUT_ROUTE) else ""
         refs = refs_of(text_for_refs, idx)
@@ -705,7 +1048,7 @@ def main() -> int:
                 "prior_reads": reads.get(rid, []),
                 "pre_g2": bool(t and t.get("pre_g2")),
                 "partial_inventory": (t or {}).get("partial_inventory", ""),
-                "owner_task": (t or {}).get("survivor_or_owner", "") if route != "R3" else "",
+                "owner_task": reowner or ((t or {}).get("survivor_or_owner", "") if route != "R3" else ""),
                 "owner_status": row["owner_status"],
                 "next_track": row["next_track"],
                 "dossier": row.get("frz_impact_dossier"),

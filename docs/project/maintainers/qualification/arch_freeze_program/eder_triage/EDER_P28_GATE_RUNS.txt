@@ -94,3 +94,7 @@ exit=0
 ........                                                                 [100%]
 8 passed in 0.90s
 exit=0
+
+== rework (head 4e0352bf4 + this change): tests/unit/qualification/test_eder_p28_second_operator_package.py + test_eder_p27_register_edits.py
+13 passed (5 package tests incl. C1 survivor rules, C4 completeness, next action, conditional NONE; 8 p27)
+exit=0
