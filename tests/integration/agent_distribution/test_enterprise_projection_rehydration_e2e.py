@@ -43,8 +43,16 @@ from testing_support.canonical_agent_lifecycle_composition import (
 from testing_support.enterprise_agent_lifecycle_composition import (
     EnterpriseAgentLifecycleProofStack,
 )
+from testing_support.host_fixture_wiring import install_recording_otlp_transport
 
 pytestmark = [pytest.mark.integration, pytest.mark.gate]
+
+
+@pytest.fixture(autouse=True)
+def _recording_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    # the stack's qualification endpoint has no collector behind it: record instead of exporting
+    install_recording_otlp_transport(monkeypatch)
+
 
 _REVOKED_DIGEST = "sha256:" + ("9" * 64)
 _DIGEST_N1 = "sha256:" + ("b" * 64)
