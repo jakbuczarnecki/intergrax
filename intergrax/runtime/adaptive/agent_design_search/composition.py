@@ -33,6 +33,7 @@ class CompositionRejected(ValueError):
     def __init__(self, rule_id: str, reason: str) -> None:
         super().__init__(f"{rule_id}: {reason}")
         self.rule_id = rule_id
+        self.reason = reason
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,3 +145,35 @@ def compose_candidates(
         lineage_digest=lineage,
         static_gate_rule_ids=("composite_surface_admitted", "composite_values_allowed"),
     )
+
+
+def verify_composite_integrity(composite: W2CompositeCandidate) -> None:
+    """Refuse a composite whose stored identity does not follow from its parents and deltas."""
+    fields = [item.admitted_field for item in composite.deltas]
+    if len(set(fields)) != 2:
+        raise CompositionRejected("same_field_conflict", "composite deltas change the same field")
+    if len(set(composite.parent_candidate_ids)) != 2 or list(composite.parent_candidate_ids) != sorted(
+        composite.parent_candidate_ids
+    ):
+        raise CompositionRejected("parent_count", "composite needs two distinct, ordered parents")
+    merge: MergeStrategy | None = None
+    width: int | None = None
+    for delta in composite.deltas:
+        if delta.admitted_field == "merge_strategy":
+            merge = MergeStrategy(str(delta.replacement_value))
+        elif delta.admitted_field == "max_parallel_nodes":
+            width = int(str(delta.replacement_value))
+    if merge is None and width is None:
+        raise CompositionRejected("composite_static_gate", "composite carries no admitted delta")
+    if merge is not None and merge is not composite.merge_strategy:
+        raise CompositionRejected("merge_strategy_mismatch", "merge_strategy contradicts its delta")
+    if width is not None and width != composite.max_parallel_nodes:
+        raise CompositionRejected("merge_strategy_mismatch", "max_parallel_nodes contradicts its delta")
+    expected = w2_configuration_digest(composite.merge_strategy, composite.max_parallel_nodes)
+    if composite.candidate_configuration_digest != expected:
+        raise CompositionRejected("digest_mismatch", "configuration digest does not follow from the values")
+    lineage = _lineage_digest(
+        composite.parent_candidate_ids, expected, composite.baseline.baseline_configuration_digest
+    )
+    if composite.lineage_digest != lineage or composite.composite_id != f"comp_{lineage[:24]}":
+        raise CompositionRejected("digest_mismatch", "lineage digest does not follow from the parents")
