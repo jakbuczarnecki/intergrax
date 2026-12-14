@@ -4,8 +4,10 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -27,6 +29,37 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
 )
 
 _Key = tuple[str, str, str, str]
+
+SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"
+
+
+class W2RecordSchemaError(AgentDesignArchiveError):
+    """A stored W2 record carries a schema version this build does not read."""
+
+
+def _encode(model: BaseModel) -> str:
+    """Stored form: the record body plus the ``schema_version`` key (as in the other durable stores)."""
+    return json.dumps({"schema_version": SCHEMA_ADAS_W2_RECORD_V1, **model.model_dump(mode="json")}, sort_keys=True)
+
+
+def _body(payload: str) -> dict[str, Any]:
+    """The record body of a stored payload; an unknown version is refused (fail closed).
+
+    A payload with no ``schema_version`` key is a row written before versioning: it is read as the
+    unversioned body and must still pass the model validation (and the composite integrity check). It is never
+    rewritten.
+    """
+    data = json.loads(payload)
+    if not isinstance(data, dict):
+        raise W2RecordSchemaError("stored W2 record is not a JSON object")
+    if "schema_version" not in data:
+        return data
+    version = data.pop("schema_version")
+    if version != SCHEMA_ADAS_W2_RECORD_V1:
+        raise W2RecordSchemaError(
+            f"unsupported W2 record schema version {version!r}; expected {SCHEMA_ADAS_W2_RECORD_V1!r}"
+        )
+    return data
 
 
 class W2CandidateVerdict(BaseModel):
@@ -81,8 +114,9 @@ class InMemoryW2Store:
         """Insert once and return what is stored under the key."""
         return self._rows.setdefault(key, payload)
 
-    def _append(self, key: _Key, payload: str) -> None:
-        if self._insert(key, payload) != payload:
+    def _append(self, key: _Key, model: BaseModel) -> None:
+        stored = self._insert(key, _encode(model))
+        if _body(stored) != model.model_dump(mode="json"):
             raise AgentDesignArchiveError(f"conflicting {key[0]} identity")
 
     def append_composite(
@@ -117,22 +151,22 @@ class InMemoryW2Store:
             ):
                 raise AgentDesignArchiveError("parent is not an evaluated candidate of this objective and baseline")
         key = ("composite", tenant_id, workspace_id, composite.composite_id)
-        self._append(key, composite.model_dump_json())
+        self._append(key, composite)
 
     def get_composite(self, composite_id: str, *, tenant_id: str, workspace_id: str) -> W2CompositeCandidate | None:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         payload = self._read(("composite", tenant_id, workspace_id, composite_id))
-        return None if payload is None else W2CompositeCandidate.model_validate_json(payload)
+        return None if payload is None else W2CompositeCandidate.model_validate(_body(payload))
 
     def append_search_result(self, result: W2SearchResult) -> None:
         require_archive_read_scope(tenant_id=result.tenant_id, workspace_id=result.workspace_id)
         key = ("search", result.tenant_id, result.workspace_id, result.search_run_id)
-        self._append(key, result.model_dump_json())
+        self._append(key, result)
 
     def get_search_result(self, search_run_id: str, *, tenant_id: str, workspace_id: str) -> W2SearchResult | None:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         payload = self._read(("search", tenant_id, workspace_id, search_run_id))
-        return None if payload is None else W2SearchResult.model_validate_json(payload)
+        return None if payload is None else W2SearchResult.model_validate(_body(payload))
 
 
 class SQLiteW2Store(InMemoryW2Store):

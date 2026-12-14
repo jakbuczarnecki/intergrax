@@ -5,8 +5,12 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
+from secrets import token_bytes
+from uuid import uuid4
 
 import pytest
+from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskQueue, TaskRequest, TaskResult, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
@@ -14,6 +18,7 @@ from intergrax.queueing.providers.document_store.colocated_worker import Documen
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
 from pydantic import ValidationError
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
 from local_workspace_application.tests.lkw_test_composition import build_lkw_test_task_worker
 from local_workspace_application.workspaces.ask_repository import WorkspaceAskRepository
@@ -53,6 +58,29 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 TENANT = "tenant-a"
 OTHER_TENANT = "tenant-b"
 WORKSPACE = "workspace-a"
+
+
+_STORE_ROOT: list[Path] = []
+
+
+@pytest.fixture(autouse=True)
+def _durable_store_root(tmp_path: Path) -> None:
+    """Each test owns a directory for its file-backed (restart-durable) document stores."""
+    _STORE_ROOT[:] = [tmp_path]
+
+
+def _new_store() -> SqliteFileDocumentStore:
+    """The product requires a durable attempt lifecycle store; the in-memory store is refused."""
+    return SqliteFileDocumentStore(_STORE_ROOT[0] / f"{uuid4().hex}.sqlite", cursor_secret=token_bytes(32))
+
+
+def test_non_durable_in_memory_store_is_refused_for_worker_composition() -> None:
+    with pytest.raises(AttemptLifecycleError, match="durable attempt lifecycle store required"):
+        build_lkw_test_task_worker(
+            DocumentStoreTaskQueue(InMemoryDocumentStore()),
+            TaskExecutionRegistry(),
+            document_store=InMemoryDocumentStore(),
+        )
 
 
 def _now() -> datetime:
@@ -148,12 +176,12 @@ class _RaisingMessageBus(TaskQueue):
 
 def _build_stack(
     *,
-    store: InMemoryDocumentStore | None = None,
+    store: SqliteFileDocumentStore | None = None,
     processor: _FakeProcessor | None = None,
     resolver: _FakeResolver | None = None,
     message_bus: TaskQueue | None = None,
 ) -> tuple[
-    InMemoryDocumentStore,
+    SqliteFileDocumentStore,
     ManagedWorkspaceRepository,
     KnowledgeIntakeService,
     KnowledgeIngestionService,
@@ -162,7 +190,7 @@ def _build_stack(
     _FakeResolver,
     _FakeProcessor,
 ]:
-    store = store or InMemoryDocumentStore()
+    store = store or _new_store()
     repo = ManagedWorkspaceRepository(store)
     queue = message_bus if isinstance(message_bus, DocumentStoreTaskQueue) else DocumentStoreTaskQueue(store)
     bus = message_bus or queue
@@ -463,7 +491,7 @@ def test_duplicate_delivery_completed_skips_processor() -> None:
 
 
 def test_duplicate_delivery_processing_skips_processor() -> None:
-    store = InMemoryDocumentStore()
+    store = _new_store()
     repo = ManagedWorkspaceRepository(store)
     _seed_workspace(repo)
     processor = _FakeProcessor()
@@ -546,7 +574,7 @@ def test_tenant_isolation() -> None:
 
 
 def test_enqueue_failure_leaves_durable_failed_operation() -> None:
-    store = InMemoryDocumentStore()
+    store = _new_store()
     repo = ManagedWorkspaceRepository(store)
     _seed_workspace(repo)
     resolver = _FakeResolver()
@@ -573,7 +601,7 @@ def test_enqueue_failure_leaves_durable_failed_operation() -> None:
 
 
 def test_reconcile_workspace_requeues_accepted_operation() -> None:
-    store = InMemoryDocumentStore()
+    store = _new_store()
     repo = ManagedWorkspaceRepository(store)
     _seed_workspace(repo)
     resolver = _FakeResolver()
@@ -651,7 +679,7 @@ def test_reconcile_workspace_requeues_accepted_operation() -> None:
 
 
 def test_workspace_deletion_removes_knowledge_inputs() -> None:
-    store = InMemoryDocumentStore()
+    store = _new_store()
     repo = ManagedWorkspaceRepository(store)
     ask_repo = WorkspaceAskRepository(store)
     service = ManagedWorkspaceService(repo, ask_repository=ask_repo)
@@ -681,7 +709,7 @@ def test_workspace_deletion_removes_knowledge_inputs() -> None:
 
 
 def test_create_sync_operation_rejects_non_local_source() -> None:
-    store = InMemoryDocumentStore()
+    store = _new_store()
     repo = ManagedWorkspaceRepository(store)
     service = ManagedWorkspaceService(repo, ask_repository=WorkspaceAskRepository(store))
     _seed_workspace(repo)
@@ -718,7 +746,7 @@ def test_create_sync_operation_rejects_non_local_source() -> None:
 
 
 def test_sync_service_rejects_non_local_source_defense_in_depth() -> None:
-    store = InMemoryDocumentStore()
+    store = _new_store()
     repo = ManagedWorkspaceRepository(store)
     _seed_workspace(repo)
     source = WorkspaceSource(
@@ -758,7 +786,7 @@ def test_sync_service_rejects_non_local_source_defense_in_depth() -> None:
 
 
 def test_find_active_sync_operation_filters_operation_type() -> None:
-    store = InMemoryDocumentStore()
+    store = _new_store()
     repo = ManagedWorkspaceRepository(store)
     _seed_workspace(repo)
     source = WorkspaceSource(

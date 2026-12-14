@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime
 from pathlib import Path
+from secrets import token_bytes
 
 import pytest
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
@@ -19,6 +20,7 @@ from intergrax.websearch.capture.contracts import (
     WebContentCaptureRequest,
 )
 from intergrax.websearch.capture.url_policy import WebUrlAccessPolicy
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
 from local_workspace_application.tests.lkw_test_composition import build_lkw_test_task_worker
 from local_workspace_application.workspaces.document_indexing import (
@@ -166,7 +168,7 @@ def _build_stack(
     SpyIndexingService,
     FakeWebContentCapture,
 ]:
-    store = InMemoryDocumentStore()
+    store = SqliteFileDocumentStore(tmp_path / "docs.sqlite", cursor_secret=token_bytes(32))
     repo = ManagedWorkspaceRepository(store)
     queue = DocumentStoreTaskQueue(store)
     policy = WebUrlAccessPolicy(dns_resolver=_resolve_public)
