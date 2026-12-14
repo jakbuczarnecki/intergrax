@@ -1,7 +1,9 @@
 # © Artur Czarnecki. All rights reserved.
 
-import pytest
+import subprocess
+import sys
 
+import pytest
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_TOOL_NAME
 from intergrax.runtime.sandbox.session import SandboxSession
@@ -66,3 +68,76 @@ def test_sandbox_session_manager_cleanup(tmp_path):
 
     assert manager.cleanup(session.session_id) is True
     assert not session.exists_on_disk()
+
+
+_ESCAPING_PATHS = [
+    "/etc/x.txt",
+    "\\evil.txt",
+    "C:evil",
+    "C:\\evil",
+    "//host/share/x",
+    "a/../../x",
+    "..\\x",
+    "a\\..\\..\\x",
+    "",
+    ".",
+    "a\x00b",
+]
+
+
+def _symlink_or_skip(link, target, *, directory):
+    try:
+        link.symlink_to(target, target_is_directory=directory)
+        return
+    except (OSError, NotImplementedError):
+        pass
+    if directory and sys.platform == "win32":
+        done = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True)
+        if done.returncode == 0:
+            return
+    pytest.skip("OS refuses link creation")
+
+
+@pytest.mark.parametrize("bad", _ESCAPING_PATHS)
+def test_sandbox_session_refuses_escaping_paths(tmp_path, bad):
+    session = SandboxSession.create(
+        tmp_path,
+        tenant_id="t1",
+        task_id="neg",
+        allowed_operations=frozenset({"write_file", "read_file", "run_script"}),
+    )
+    for op, payload in (
+        ("write_file", {"path": bad, "content": "x"}),
+        ("read_file", {"path": bad}),
+        ("run_script", {"path": bad}),
+    ):
+        result = session.execute(op, payload)
+        assert result.success is False
+        assert "unsafe relative path" in (result.error or "")
+    assert list(tmp_path.rglob("evil*")) == []
+
+
+@pytest.mark.parametrize("good", ["a.txt", "notes/b.txt", "win\\style\\c.txt"])
+def test_sandbox_session_accepts_valid_relative_paths(tmp_path, good):
+    session = SandboxSession.create(tmp_path, tenant_id="t1", task_id="pos")
+    assert session.execute("write_file", {"path": good, "content": "ok"}).success is True
+    read = session.execute("read_file", {"path": good})
+    assert read.success is True and read.output["content"] == "ok"
+
+
+def test_sandbox_session_refuses_link_escape(tmp_path):
+    session = SandboxSession.create(
+        tmp_path,
+        tenant_id="t1",
+        task_id="link",
+        allowed_operations=frozenset({"write_file", "read_file", "run_script", "list_files"}),
+    )
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("secret", encoding="utf-8")
+    _symlink_or_skip(session.root / "lnk", outside, directory=True)
+    assert session.execute("read_file", {"path": "lnk/secret.txt"}).success is False
+    assert session.execute("write_file", {"path": "lnk/new.txt", "content": "x"}).success is False
+    assert session.execute("run_script", {"path": "lnk/secret.txt"}).success is False
+    assert not (outside / "new.txt").exists()
+    assert session.execute("list_files", {}).output["files"] == []
