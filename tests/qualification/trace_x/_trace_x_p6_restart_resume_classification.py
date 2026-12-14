@@ -43,6 +43,11 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/applications/_shared/production_process_lifecycle.py",
     "intergrax/applications/_shared/profile_resolution/execution_admission.py",
     "intergrax/applications/_shared/profile_resolution/execution_pinning.py",
+    # queue_worker_wiring.py: class A (canonical resume). It opens the worker's own client of the host task checkpoint
+    # configuration and hands it to the Celery worker app, so a resume reconciles against the checkpoint the API wrote;
+    # it holds no resume or restart logic itself. Classified against the code at fe179fb2e; RE-READ AT S (AFS-W3-23-P9
+    # may change this file).
+    "intergrax/applications/_shared/queue_worker_wiring.py",
     "intergrax/applications/_shared/reference_production_process_lifecycle.py",
     "intergrax/applications/_shared/scenario_runtime_baseline.py",
     "intergrax/applications/_shared/strict_production_serving_launcher.py",

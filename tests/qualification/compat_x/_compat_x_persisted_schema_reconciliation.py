@@ -59,6 +59,14 @@ class PersistedSchemaFindingAssessment:
         return (self.module_path, self.class_name)
 
 
+_OWNER_ACCOUNTING_ONLY = (
+    "versioned for the owner accounting only: payload key schema_version = "
+    "aggregate_accounting_event.v1; the injectable store "
+    "agent_design_search/sqlite_aggregate_accounting.py (adas_budget_scopes, "
+    "adas_budget_executions) carries no schema version and is handled as "
+    "product item AFS-W3-22-P69"
+)
+
 PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAssessment, ...]] = (
     PersistedSchemaFindingAssessment(
         "intergrax/agent_distribution/agent_contract_authority.py",
@@ -280,8 +288,8 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
         ),
         "'reserved' accounting event payload",
-        ("aggregate_accounting_events table, SqliteAccountingEventLog (sqlite_accounting_store.py)"),
-        "versioned: payload key schema_version = aggregate_accounting_event.v1",
+        ("owner accounting: aggregate_accounting_events table, SqliteAccountingEventLog (sqlite_accounting_store.py)"),
+        _OWNER_ACCOUNTING_ONLY,
     ),
     PersistedSchemaFindingAssessment(
         "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
@@ -333,7 +341,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                453,
+                1950,
                 "schema_version: str = ADAS_CONTRACT_SCHEMA_VERSION",
             ),
         ),
@@ -368,6 +376,11 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
                 301,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
+            ),
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/contracts.py",
+                1950,
+                "schema_version: str = ADAS_CONTRACT_SCHEMA_VERSION",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
@@ -451,8 +464,8 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
         ),
         "accounting event payloads (reserved, record)",
-        ("aggregate_accounting_events table, SqliteAccountingEventLog (sqlite_accounting_store.py)"),
-        "versioned: payload key schema_version = aggregate_accounting_event.v1",
+        ("owner accounting: aggregate_accounting_events table, SqliteAccountingEventLog (sqlite_accounting_store.py)"),
+        _OWNER_ACCOUNTING_ONLY,
     ),
     PersistedSchemaFindingAssessment(
         "intergrax/runtime/adaptive/agent_design_search/search_controller.py",

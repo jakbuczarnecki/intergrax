@@ -20,7 +20,9 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned AFS-W3-18 (delegated correlation): +1 query carrier -> 881.
 # Re-pinned AFS-W2-08-P61: +6 AHS-XP carriers (#1789, #1792, #1793, #1794, #1796, #1837) -> 887.
 # Re-pinned AFS-W3-22-P22: +1 ActivationOperation carrier (AHS-XP-06, #1877) -> 888.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 888
+# Re-pinned AFS-W3-22-P27: +2 ADAS carriers (SearchEvaluation #1967, SelectionReport) -> 890. Interim: the default
+# tenant removal may move it; the final value belongs to the S re-pin procedure.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 890
 # Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
@@ -370,6 +372,16 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         "Required non-empty tenant of a stage approval binding (AHS-XP-07, #1796); verify and revoke refuse "
         "a scope that differs from the stored one (SCOPE_MISMATCH).",
     ),
+    "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py::SearchEvaluation" + _SUFFIX: (
+        _S,
+        "Required tenant of an advisory search evaluation (AHS-W3-01, #1967); the evaluator passes it to the "
+        "execution of both arms and abstains on a partition it cannot score, so the result is bound to one tenant.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/selection_report.py::SelectionReport" + _SUFFIX: (
+        _S,
+        "Owning tenant of a stored selection report; the stores key it as (tenant_id, search_run_id) and get() "
+        "reads only that tenant's row, and the report digest covers it.",
+    ),
     "intergrax/runtime/task/root_execution_port.py::RootExecutionRequest" + _SUFFIX: (
         _S,
         "Required tenant of a root execution request (AHS-XP-01, #1792); the default admission refuses a "
@@ -387,9 +399,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 888 class-field surface ids at the AFS-W3-22-P22 re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 890 class-field surface ids at the AFS-W3-22-P27 interim re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "82051ed4b2c2296ef5e937b1a6768034ec479c4bfed57fc89ac42cb6e97936f2"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "bf972e4d294a3f9df1daa72c487022dbf4db5591d2c896bcbb38bc8bb8025877"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:

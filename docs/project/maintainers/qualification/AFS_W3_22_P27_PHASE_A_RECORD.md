@@ -380,7 +380,7 @@ Repeatable final re-pin at S (run in the worktree, `PYTHONPATH=.`, interpreter `
 - Sites now derived from the table: `test_compat_x_persisted_r2_p0_gates.py`, `test_compat_x_versioning_r1_gates.py` (two),
   `test_compat_x_versioning_r1_r5_semantic_identity_reconciliation_gates.py` (two), `test_compat_x_pdc_x_p7_repin_delta.py` (two),
   and `repin_pdc_x_p7_delta.json` `defect_persisted_without_version_candidates` 6 -> 20.
-- `test_compat_x_persisted_schema_reconciliation.py`: 14 passed (positives plus the six negatives).
+- `test_compat_x_persisted_schema_reconciliation.py`: 23 passed after the review corrections (7 positives; negatives for an extra class, another module, a swap at equal count, a stale row, a missing reason or evidence, a moved evidence line, a serialized class, a duplicate row, a duplicate live finding, a bad kind, a bad assessment and a missing carrier).
 - A class that is durable and unversioned would be an `open_blocker` row and fails the table test; there is none.
 
 ### 7.2 Replay-X rows to the tip
@@ -409,3 +409,24 @@ the COMPAT-X counters, exclusion ids and the shim guard move for all of them; th
 
 Counters 7612 / 5510 / 2102 / 2005 and the fingerprint (`_compat_x_semantic_identity_reconciliation.py:39`, `:81-86`), shim guard 522 -> 525 in the fixture,
 `_KNOWN_GROUPS`, exclusion ids (7.3 plus A.1-A.3), invoker.py and new product rows, EE-final rows 182+ and both facts files (`REVALIDATION_COMMIT`), re-run of the freshness negatives.
+
+### 7.6 Review corrections (independent review of the 20 dispositions)
+
+- AdasAdmissionContext now cites contracts.py:1950 (bundle `schema_version`), not :453 (AdasOperationalEnvelope); AdasSelectionSettings also cites :1950.
+  A test pins both.
+- AdasAccountingSettings and AdasBudgetAccountingPort: the carrier claim is limited to the owner accounting; the injectable store
+  `agent_design_search/sqlite_aggregate_accounting.py` has no schema version and is the product item AFS-W3-22-P69 (no product change here).
+- Step to fill at S: the subset check in `test_compat_x_pdc_x_p7_repin_delta.py` (added `defect.persisted_without_version` ids within the reconciled ids)
+  passes vacuously, because the fixture lists no such ids. Making it fail on an empty list would turn the test red before S, so it is recorded only;
+  at S, re-measure the added candidate ids, fill the fixture list and add `assert added_defects` when live findings are not in the baseline.
+
+### 7.7 PT-B01 reds at 562056a8d (tests only, no gate loosened)
+
+- TRACE-X q02, q08, q11: `intergrax/applications/_shared/queue_worker_wiring.py` is found by the marker `TaskCheckpoint` (P33 added the
+  `TaskCheckpointPersistence` import and `worker_checkpoint_store_opener`). On the code it only opens the worker's own client of the host checkpoint
+  configuration and passes it to the Celery worker app; it holds no resume or restart logic, so it is class A (canonical resume), not a tracing gap.
+  Added to the inventory with a "re-read at S" note (AFS-W3-23-P9 may change the file).
+- TENANT-X replay carriers 890 vs pin 888: the two new carriers are `search_evaluator.py::SearchEvaluation.tenant_id` (AHS-W3-01 #1967; required tenant
+  passed to both arm executions) and `selection_report.py::SelectionReport.tenant_id` (stores key it as (tenant_id, search_run_id); digest covers it).
+  Both TENANT_SCOPED. Interim pin 890 and the digest; the final value belongs to the S procedure (default tenant removal, AFS-W3-23-P9, P10, P41, P69, P70 may move it).
+- Left for S additionally: re-read queue_worker_wiring.py classification, TENANT-X pin and digest, and the products named above.

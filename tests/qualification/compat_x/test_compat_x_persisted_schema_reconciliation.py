@@ -161,3 +161,52 @@ def test_negative_a_reconciled_class_that_starts_being_serialized_is_red(mutatio
 
     violations = reconciliation_violations(_live(), read_source=read)
     assert any(v.startswith(f"reconciled_class_serialized:{_SC}::ArmMeasurement") for v in violations)
+
+
+def _row_tag(row: object) -> str:
+    return f"{row.module_path}::{row.class_name}"  # type: ignore[attr-defined]
+
+
+def test_negative_a_duplicate_row_is_red() -> None:
+    table = (*PERSISTED_SCHEMA_FINDING_RECONCILIATION, PERSISTED_SCHEMA_FINDING_RECONCILIATION[0])
+    assert f"duplicate_row:{_row_tag(table[0])}" in reconciliation_violations(_live(), table)
+
+
+def test_negative_a_duplicate_live_finding_is_red() -> None:
+    assert "duplicate_live_finding" in reconciliation_violations((*_live(), _live()[0]))
+
+
+def test_negative_a_bad_kind_is_red() -> None:
+    row = PERSISTED_SCHEMA_FINDING_RECONCILIATION[0]
+    table = (dataclasses.replace(row, kind="not_a_kind"), *PERSISTED_SCHEMA_FINDING_RECONCILIATION[1:])
+    assert f"bad_kind:{_row_tag(row)}" in reconciliation_violations(_live(), table)
+
+
+def test_negative_a_bad_assessment_is_red() -> None:
+    row = PERSISTED_SCHEMA_FINDING_RECONCILIATION[0]
+    table = (dataclasses.replace(row, assessment="fine"), *PERSISTED_SCHEMA_FINDING_RECONCILIATION[1:])
+    assert f"bad_assessment:{_row_tag(row)}" in reconciliation_violations(_live(), table)
+
+
+@pytest.mark.parametrize("field", ["carrier_record", "carrier_store", "carrier_version_status"])
+def test_negative_a_row_without_carrier_is_red(field: str) -> None:
+    row = PERSISTED_SCHEMA_FINDING_RECONCILIATION[0]
+    table = (dataclasses.replace(row, **{field: " "}), *PERSISTED_SCHEMA_FINDING_RECONCILIATION[1:])
+    assert f"missing_carrier:{_row_tag(row)}" in reconciliation_violations(_live(), table)
+
+
+def test_the_bundle_version_evidence_is_the_bundle_line_not_the_envelope() -> None:
+    by_name = {row.class_name: row for row in PERSISTED_SCHEMA_FINDING_RECONCILIATION}
+    for name in ("AdasAdmissionContext", "AdasSelectionSettings"):
+        lines = {(ref.path.rsplit("/", 1)[-1], ref.line) for ref in by_name[name].evidence}
+        assert ("contracts.py", 1950) in lines
+        assert ("contracts.py", 453) not in lines
+
+
+def test_the_accounting_carrier_claim_is_limited_to_the_owner_accounting() -> None:
+    by_name = {row.class_name: row for row in PERSISTED_SCHEMA_FINDING_RECONCILIATION}
+    for name in ("AdasAccountingSettings", "AdasBudgetAccountingPort"):
+        status = by_name[name].carrier_version_status
+        assert "owner accounting only" in status
+        assert "sqlite_aggregate_accounting.py" in status
+        assert "AFS-W3-22-P69" in status
