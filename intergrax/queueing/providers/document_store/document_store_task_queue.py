@@ -82,6 +82,9 @@ _RUNNING_INDEX_PARTITION = f"{_PARTITION_PREFIX}:__running_index__"
 _DELAYED_INDEX_PARTITION = f"{_PARTITION_PREFIX}:__delayed_index__"
 _IDEMPOTENCY_PREFIX = "idempotency:"
 _CAS_ATTEMPTS = 8
+# An index row whose task row is missing is dropped only after this age: the enqueuing process writes
+# the index row first and the task row right after, and may be paused between the two writes.
+_ORPHAN_INDEX_GRACE_SECONDS = 300.0
 _PENDING_SCAN_PAGES = 32  # upper bound of one claim call: pages x max(4 * limit, 32) index rows
 
 logger = logging.getLogger(__name__)
@@ -585,13 +588,69 @@ class DocumentStoreTaskQueue(TaskQueue):
             )
 
     def _put_index(self, partition: str, tenant_id: str, task_id: str) -> None:
+        """Write an index row stamped with its write time and a unique token.
+
+        The stamp lets a reader tell an enqueue in flight from an orphan; the token changes on every
+        write, so a conditional delete of a row read earlier never removes a row written since.
+        """
         self._store.put(
             DocumentRecord(
                 partition_key=partition,
                 row_key=_index_row(tenant_id, task_id),
-                data={"tenant_id": tenant_id, "task_id": task_id},
+                data={
+                    "tenant_id": tenant_id,
+                    "task_id": task_id,
+                    "indexed_at_epoch": time.time(),
+                    "index_token": uuid.uuid4().hex,
+                },
             )
         )
+
+    def _delete_index_row_read(self, doc: DocumentRecord) -> None:
+        """Delete an index row only if it still equals the row that was read (plain store: unconditional)."""
+        conditional = self._conditional
+        if conditional is None:
+            self._store.delete(doc.partition_key, doc.row_key)
+        else:
+            conditional.delete_if_match(expected=doc)
+
+    def _drop_orphan_index(self, doc: DocumentRecord) -> None:
+        """Handle a pending-index row whose task row does not load.
+
+        A fresh row belongs to an enqueue that has not written its task row yet and is kept. An old
+        row is dropped. A row without a stamp (written before stamping) is stamped now and judged on
+        a later scan, never dropped on first sight.
+        """
+        indexed_at = _float_field(dict(doc.data), "indexed_at_epoch")
+        now = time.time()
+        if indexed_at <= 0.0:
+            self._store.put(
+                DocumentRecord(
+                    partition_key=doc.partition_key,
+                    row_key=doc.row_key,
+                    data={**doc.data, "indexed_at_epoch": now, "index_token": uuid.uuid4().hex},
+                )
+            )
+            return
+        if now - indexed_at >= _ORPHAN_INDEX_GRACE_SECONDS:
+            self._delete_index_row_read(doc)
+
+    def _drop_stale_pending_index(self, doc: DocumentRecord, tenant_id: str, task_id: str) -> None:
+        """Drop a pending-index row read next to a row that was not PENDING, without losing a re-queue.
+
+        The row may have been settled back to PENDING (which re-writes the index row) after it was
+        read: the conditional delete then does not match; on a plain store the row is re-checked and
+        the index row re-created.
+        """
+        self._delete_index_row_read(doc)
+        self._reindex_pending(tenant_id, task_id)
+
+    def _drop_running_index(self, tenant_id: str, task_id: str) -> None:
+        """Drop the running-index row of a settled row unless a claim took the row again meanwhile."""
+        self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+        row = self._load(TaskHandle(task_id=task_id, provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER, tenant_id=tenant_id))
+        if row is not None and TaskStatus(str(row["status"])) is TaskStatus.RUNNING:
+            self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
 
     def _reindex_pending(self, tenant_id: str, task_id: str) -> None:
         """Re-create the pending index row of a PENDING task row (idempotent; claim stays a compare-and-set)."""
@@ -740,8 +799,11 @@ class DocumentStoreTaskQueue(TaskQueue):
                     row = self._load(
                         TaskHandle(task_id=task_id, provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER, tenant_id=tid)
                     )
-                    if row is None or TaskStatus(str(row["status"])) is not TaskStatus.PENDING:
-                        self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tid, task_id))
+                    if row is None:
+                        self._drop_orphan_index(doc)
+                        continue
+                    if TaskStatus(str(row["status"])) is not TaskStatus.PENDING:
+                        self._drop_stale_pending_index(doc, tid, task_id)
                         continue
                     available_at = _float_field(row, "available_at_epoch")
                     if available_at > time.time():
@@ -812,7 +874,11 @@ class DocumentStoreTaskQueue(TaskQueue):
                             except StaleClaimError:
                                 pass
                         continue  # another instance won the compare-and-set
-                    self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tid, task_id))
+                    # Re-assert the running index (a settle of a previous attempt may have dropped it).
+                    self._put_index(_RUNNING_INDEX_PARTITION, tid, task_id)
+                    # A claimer paused past its lease must not delete the pending index row that a
+                    # recovery wrote meanwhile: conditional delete of the row read, then a re-check.
+                    self._drop_stale_pending_index(doc, tid, task_id)
                     handle = TaskHandle(
                         task_id=task_id,
                         provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
@@ -946,7 +1012,9 @@ class DocumentStoreTaskQueue(TaskQueue):
                     except StaleClaimError:
                         pass
                 return None
+            self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
             self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+            self._reindex_pending(tenant_id, task_id)
             request = self._request_from_row(tenant_id, result.updated)
             self._emit_queue_lifecycle_event(result.updated, event_type=RuntimeEventType.TASK_PROGRESS)
             row_claim = invocation_claim_from_row(result.updated, tenant_id=tenant_id)
@@ -1223,7 +1291,7 @@ class DocumentStoreTaskQueue(TaskQueue):
             self._put_delayed(tenant_id, task_id, available_at)
         else:
             self._put_index(_PENDING_INDEX_PARTITION, tenant_id, task_id)
-        self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+        self._drop_running_index(tenant_id, task_id)
         return TaskStatus.PENDING
 
     @staticmethod
