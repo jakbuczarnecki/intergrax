@@ -108,3 +108,58 @@ def test_checker_fails_on_unindexed_feature_architecture_file(monkeypatch: pytes
     assert errors == [
         "capabilities/architecture/ORPHAN_FEATURE.md is not indexed in capabilities/README.md",
     ]
+
+
+def test_additional_domain_ids_parsed_from_current_hub() -> None:
+    hub_text = (ARCH / "intergrax_runtime_architecture.md").read_text(encoding="utf-8")
+    additional = domain_pairs.additional_domain_ids(hub_text)
+    assert "ENTERPRISE_RELIABILITY_LAYER" in additional
+    assert "DECISION_SYSTEM" in additional
+    assert not set(additional) & set(canonical_domain_ids())
+
+
+def test_additional_domains_pass_on_current_hub() -> None:
+    errors: list[str] = []
+    domain_pairs._check_domain_pairs(errors)
+    assert errors == []
+    completed = subprocess.run(
+        [sys.executable, str(CHECKER)], cwd=REPO_ROOT, check=False, capture_output=True, text=True
+    )
+    assert "additional domain pairs" in completed.stdout
+
+
+def test_additional_domain_fails_when_plan_half_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    name = "ADDITIONAL_PLAN_MISSING"
+    arch_file = ARCH / f"{name}.md"
+    arch_file.write_text(f"maintainers/plans/{name}.md", encoding="utf-8")
+    try:
+        monkeypatch.setattr(domain_pairs, "additional_domain_ids", lambda _text: (name,))
+        errors: list[str] = []
+        domain_pairs._check_domain_pairs(errors)
+        assert any(f"missing maintainers/plans/{name}.md" in item for item in errors)
+    finally:
+        arch_file.unlink(missing_ok=True)
+
+
+def test_additional_domain_fails_when_architecture_half_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    name = "ADDITIONAL_ARCH_MISSING"
+    monkeypatch.setattr(domain_pairs, "additional_domain_ids", lambda _text: (name,))
+    errors: list[str] = []
+    domain_pairs._check_domain_pairs(errors)
+    assert any(f"missing architecture/{name}.md" in item for item in errors)
+
+
+def test_additional_domain_duplicating_primary_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    primary = canonical_domain_ids()[0]
+    monkeypatch.setattr(domain_pairs, "additional_domain_ids", lambda _text: (primary,))
+    errors: list[str] = []
+    domain_pairs._check_domain_pairs(errors)
+    assert any("duplicates a primary domain" in item for item in errors)
+
+
+def test_primary_pair_still_fails_with_additional_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(domain_pairs, "canonical_domain_ids", lambda: ("PRIMARY_MISSING",))
+    monkeypatch.setattr(domain_pairs, "DOMAIN_ORDER", ("PRIMARY_MISSING",))
+    errors: list[str] = []
+    domain_pairs._check_domain_pairs(errors)
+    assert any("missing architecture/PRIMARY_MISSING.md" in item for item in errors)

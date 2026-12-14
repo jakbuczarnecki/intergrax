@@ -510,6 +510,14 @@ Tier-3 ContextProfile + ContextEnginePreset + context_plugins[]
 
 **Anti-pattern:** documenting CE inside MEMORY Layer C long-term - Layer C spec lives **here**; MEMORY links to this doc for read-path.
 
+**Module ownership (OPD-04).** Basis: Operator decision OPD-04 ("Owner: ARCH-FREEZE", the four WB08 modules) in [`OPERATOR_DECISIONS_2026-12-14.md`](../maintainers/qualification/enterprise_campaign/OPERATOR_DECISIONS_2026-12-14.md). ARCH-FREEZE, as the owner named there, assigned the following modules to the Context Engineering domain; the assignment records ownership only and claims no maturity. Facts read from the code at this commit:
+
+- `intergrax/runtime/context/citation_chain.py` (28 lines): pydantic models `CitationChainLink` and `CitationChain` that link an output reference to a fragment id and a source id (IDEAL-16.3). No product code in `intergrax/`, `agents/` or `applications/` uses it.
+- `intergrax/runtime/context/context_drift_monitor.py` (48 lines): `evaluate_context_drift` compares a context token estimate with a baseline and returns a `ContextDriftReport` with an alert flag (AUDIT-IDEAL-16.1). No product code uses it; `context_runtime_bridge.py` only writes a metadata key named `context_drift_monitoring.v1`. Only `tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py` imports it.
+- `intergrax/runtime/context/context_golden_harness.py` (18 lines): `load_context_golden_cases` reads `tests/fixtures/context_golden/cases.json` (IDEAL-16.1). No product code uses it; only a test imports it.
+
+(`MEMORY.md` points to "§11" of this page for AUDIT-IDEAL-16.1/16.2; this page has no section numbered 11, so the ownership record is placed in section 5, Domain boundaries.)
+
 ---
 
 ## 6. Tier placement
