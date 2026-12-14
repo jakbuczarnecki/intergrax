@@ -20,11 +20,12 @@ from intergrax.contracts.idempotency_store import (
     PreEffectSuspendedWorkRecoveryAuthority,
     validate_pre_effect_recovery_authority,
 )
+from intergrax.contracts.tracing import TraceComponent, TraceLevel
 from intergrax.runtime.execution.idempotency_runtime_state_bridge import (
     RuntimeErrorCode,
     RuntimeStateContract,
 )
-from intergrax.contracts.tracing import TraceComponent, TraceLevel
+from intergrax.runtime.tools.ledger_claim_heartbeat import LedgerClaimHeartbeat
 from intergrax.runtime.tools.operation_identity import (
     compute_invocation_operation_identity,
 )
@@ -39,6 +40,9 @@ if TYPE_CHECKING:
     from pydantic import BaseModel as PydanticBaseModel
 
 _DEFAULT_LEASE_SECONDS = 300
+# The beat thread only runs one short store call per interval; a bounded join keeps a caller thread
+# (possibly one serving an event loop) from waiting long on a hung store.
+_RENEWAL_JOIN_SECONDS = 5.0
 
 
 def classify_idempotency_outcome(
@@ -65,6 +69,38 @@ class PreEffectClaimContext(BaseModel):
     claim: InvocationClaim
 
 
+class PreEffectClaimRenewal:
+    """Keeps one pre-effect claim alive while its invocation runs (one ``LedgerClaimHeartbeat``).
+
+    ``stop`` ends the beat (idempotent) and returns the claim context to present for every later
+    ledger call; the invoker calls it in a ``finally`` before any settlement.
+    """
+
+    def __init__(
+        self,
+        *,
+        store: IdempotencyStore,
+        claim_context: PreEffectClaimContext,
+        lease_seconds: int,
+        interval_seconds: float,
+    ) -> None:
+        self._claim_context = claim_context
+        self._heartbeat = LedgerClaimHeartbeat(
+            store,
+            claim_context.claim,
+            lease_seconds=lease_seconds,
+            interval_seconds=interval_seconds,
+            join_seconds=_RENEWAL_JOIN_SECONDS,
+        )
+        self._heartbeat.start()
+
+    def stop(self) -> PreEffectClaimContext:
+        claim = self._heartbeat.stop()
+        if claim is not self._claim_context.claim:
+            self._claim_context = self._claim_context.model_copy(update={"claim": claim})
+        return self._claim_context
+
+
 class PreEffectCoordinationResult(BaseModel):
     """Typed pre-effect idempotency decision before external tool execution."""
 
@@ -88,9 +124,26 @@ class IdempotencyPreEffectCoordinator:
         *,
         idempotency_store: IdempotencyStore,
         lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+        renewal_interval_seconds: float | None = None,
     ) -> None:
         self._store = idempotency_store
         self._lease_seconds = lease_seconds
+        self._renewal_interval_seconds = (
+            renewal_interval_seconds if renewal_interval_seconds is not None else lease_seconds / 3
+        )
+
+    def start_claim_renewal(
+        self,
+        *,
+        claim_context: PreEffectClaimContext,
+    ) -> PreEffectClaimRenewal:
+        """Start renewing the claim every third of the lease until ``stop`` is called."""
+        return PreEffectClaimRenewal(
+            store=self._store,
+            claim_context=claim_context,
+            lease_seconds=self._lease_seconds,
+            interval_seconds=self._renewal_interval_seconds,
+        )
 
     def before_external_effect(
         self,
@@ -102,9 +155,7 @@ class IdempotencyPreEffectCoordinator:
         tenant_id = state.tenant_id
         key = request.idempotency_key
         if key is None:
-            raise RuntimeError(
-                "Idempotency key is required for side-effect coordination."
-            )
+            raise RuntimeError("Idempotency key is required for side-effect coordination.")
         owner_id = f"invoker-{uuid4().hex}"
         operation_identity = compute_invocation_operation_identity(
             request.tool_id,
@@ -244,9 +295,7 @@ class IdempotencyPreEffectCoordinator:
     ) -> None:
         """Clear orphaned STARTED ledger rows after pre-effect process loss (W2)."""
         if not suspended_work_owner_id.strip():
-            raise RuntimeError(
-                "suspended_work_owner_id is required for pre-effect recovery."
-            )
+            raise RuntimeError("suspended_work_owner_id is required for pre-effect recovery.")
         self._store.reconcile_abandoned_pre_effect_not_started(
             tenant_id,
             key,
@@ -279,10 +328,7 @@ class IdempotencyPreEffectCoordinator:
                 component=TraceComponent.TOOLS,
                 step="idempotency_cache_hit",
                 level=TraceLevel.INFO,
-                message=(
-                    f"Tool call deduplicated via idempotency "
-                    f"(tool_id={contract.tool_id}, key={key})."
-                ),
+                message=(f"Tool call deduplicated via idempotency (tool_id={contract.tool_id}, key={key})."),
             )
             return PreEffectCoordinationResult(
                 outcome=ClaimOutcome.REPLAY_COMPLETED,
@@ -296,14 +342,12 @@ class IdempotencyPreEffectCoordinator:
                     "External effect may have started; reconciliation required.",
                 )
             raise ActiveInvocationClaimError(
-                f"Invocation already claimed for key={key}. "
-                "Blocking concurrent execution.",
+                f"Invocation already claimed for key={key}. Blocking concurrent execution.",
             )
 
         if claim_result.outcome == ClaimOutcome.UNCERTAIN:
             raise InvocationUncertaintyError(
-                f"Invocation outcome uncertain for key={key}. "
-                "Reconciliation required before retry.",
+                f"Invocation outcome uncertain for key={key}. Reconciliation required before retry.",
             )
 
         claim = claim_result.claim
