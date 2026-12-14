@@ -39,6 +39,7 @@ from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
     TaskCheckpointReader,
 )
+from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.notifications.models import NotificationMessage
 from intergrax.runtime.notifications.templates.escalation import build_escalation_notification_message
 from intergrax.runtime.notifications.templates.hitl import build_hitl_pause_notification_message
@@ -78,6 +79,21 @@ def _wants_human_resume(task: Task) -> bool:
     if task.metadata.get(TaskMetadataKey.HUMAN_REJECTED):
         return True
     return False
+
+
+def _is_rotated_resume_preparation(prepared: RuntimeCheckpoint | None, paused: RuntimeCheckpoint) -> bool:
+    """True when ``prepared`` is the active tree of the same run whose root differs from the paused root."""
+    if prepared is None or prepared.run_id != paused.run_id:
+        return False
+
+    def _root(checkpoint: RuntimeCheckpoint) -> str | None:
+        for entry in checkpoint.execution_tree.entries:
+            if entry.parent_execution_id is None:
+                return str(entry.execution_id)
+        return None
+
+    prepared_root = _root(prepared)
+    return prepared_root is not None and prepared_root != _root(paused)
 
 
 class LongRunningCoordinator:
@@ -180,6 +196,9 @@ class LongRunningCoordinator:
         incoming_human = task.options.human.model_copy(deep=True)
         incoming_authority = task.execution_authority
         restored = Task.model_validate(checkpoint.task_snapshot)
+        # A resume that rotated the root execution id already prepared the active execution tree on
+        # the task (host resume plan). The snapshot only holds the paused root, so keep the prepared one.
+        prepared_runtime = task.runtime.orchestration.runtime_checkpoint
         task.state = restored.state
         task.options = restored.options
         task.runtime = restored.runtime
@@ -202,7 +221,11 @@ class LongRunningCoordinator:
         task.runtime.orchestration.resume_token = checkpoint.resume_token
         task.runtime.orchestration.progress_message = checkpoint.progress_message
         if checkpoint.runtime is not None:
-            apply_runtime_checkpoint_to_task(task, checkpoint.runtime)
+            if _is_rotated_resume_preparation(prepared_runtime, checkpoint.runtime):
+                assert prepared_runtime is not None
+                apply_runtime_checkpoint_to_task(task, prepared_runtime)
+            else:
+                apply_runtime_checkpoint_to_task(task, checkpoint.runtime)
         task.sync_metadata()
         return checkpoint
 

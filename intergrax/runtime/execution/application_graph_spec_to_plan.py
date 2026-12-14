@@ -112,7 +112,11 @@ def should_seed_plan_from_graph_spec(task: Task, spec: ApplicationGraphTopology)
     """
     plan_id = task.runtime.orchestration.plan_id
     if plan_id is not None and plan_id.strip():
-        return False
+        # A resumed task carries the paused plan id and its runtime checkpoint. Step ids are derived
+        # from the declarative topology, so re-seeding restores the same graph shape; the checkpoint
+        # then restores node states. Without a checkpoint a pre-built plan id keeps blocking seeding.
+        if task.runtime.orchestration.runtime_checkpoint is None:
+            return False
     if not spec.nodes:
         return False
 

@@ -659,6 +659,30 @@ def _autonomy_grant_bundle_matches_decision(
     return _grant_policy_bundle_matches_decision(grant, decision)
 
 
+def _paused_execution_side_effect(
+    task: Task,
+    side_effect: MeaningfulSideEffectRequest,
+) -> MeaningfulSideEffectRequest:
+    """Address the paused execution when the active node execution is its recorded resumption.
+
+    A checkpoint resume mints fresh execution ids, so the pending continuation and the grant stay
+    keyed by the paused node execution. The runtime records that link as ``resumed_from_execution_id``
+    on the active execution-tree entry (same task and run, validated tree). Only that recorded link is
+    used; task, run, attempt, operation, scope and argument digest still have to match exactly, and
+    without a recorded link the active execution identity is used unchanged.
+    """
+    checkpoint = task.runtime.orchestration.runtime_checkpoint
+    if checkpoint is None:
+        return side_effect
+    tree = checkpoint.execution_tree
+    if str(tree.task_id) != str(side_effect.task_id) or str(tree.run_id) != str(side_effect.run_id):
+        return side_effect
+    entry = tree.entry_by_execution_id(side_effect.execution_id)
+    if entry is None or entry.resumed_from_execution_id is None:
+        return side_effect
+    return side_effect.model_copy(update={"execution_id": entry.resumed_from_execution_id})
+
+
 def _evaluate_autonomy_allow_for_effect(
     authorization: MeaningfulSideEffectAuthorizationResult,
     *,
@@ -683,6 +707,7 @@ def _evaluate_autonomy_allow_for_effect(
     if continuation_port is None or side_effect is None or task is None or side_effect.side_effect_scope_digest is None:
         return _block(authorization)
 
+    side_effect = _paused_execution_side_effect(task, side_effect)
     context = resolve_effect_continuation_context(
         continuation_port,
         side_effect=side_effect,
@@ -742,15 +767,20 @@ def _evaluate_autonomy_allow_for_effect(
     )
     if continuation is None:
         return _block(authorization)
-    continuation = continuation.model_copy(
-        update={
-            "policy_action": PolicyAction.REQUIRE_HUMAN,
-            "prompt": (
-                f"Autonomy level {requirement.effective_autonomy.value} requires human approval "
-                f"for tool {requirement.tool_id} ({requirement.reason})"
-            ),
-        }
-    )
+    pause_update: dict[str, object] = {
+        "policy_action": PolicyAction.REQUIRE_HUMAN,
+        "prompt": (
+            f"Autonomy level {requirement.effective_autonomy.value} requires human approval "
+            f"for tool {requirement.tool_id} ({requirement.reason})"
+        ),
+    }
+    effective_bundle = _effective_attested_policy_bundle(authorization.decision)
+    if effective_bundle is not None and not continuation.has_attested_policy_bundle_refs():
+        # Bind the grant to the bundle that produced the fresh ALLOW (resume re-checks it exactly).
+        pause_update["policy_bundle_id"] = effective_bundle[0]
+        pause_update["policy_bundle_version"] = effective_bundle[1]
+        pause_update["policy_bundle_digest"] = effective_bundle[2]
+    continuation = continuation.model_copy(update=pause_update)
     return MseHitlEffectGateOutcome(
         disposition=MseHitlEffectGateDisposition.REQUIRE_HITL,
         authorization=replace(

@@ -242,6 +242,8 @@ class RuntimeToolInvoker:
         self._agent_runtime_governance = agent_runtime_governance
         self._inner_execution_guard = inner_execution_guard
         self._meaningful_side_effect_authorization = meaningful_side_effect_authorization
+        # Receipts of a single-use autonomy grant consumed for one in-flight invocation (AFS-W3-22-P23).
+        self._autonomy_grant_receipts: set[tuple[str, str, str, str]] = set()
         self._dependency_attempt_boundary = dependency_attempt_boundary
         self._external_operation_store = external_operation_store
         if external_operation_store is not None and external_operation_owner is None:
@@ -372,6 +374,22 @@ class RuntimeToolInvoker:
         return self._registry
 
     def invoke(
+        self,
+        *,
+        state: RuntimeState,
+        agent_id: str,
+        request: ToolExecutionRequest[BaseModel],
+    ) -> ToolExecutionResult[BaseModel]:
+        try:
+            return self._invoke_prepared(state=state, agent_id=agent_id, request=request)
+        finally:
+            self._autonomy_grant_receipts = {
+                key
+                for key in self._autonomy_grant_receipts
+                if key[:3] != (request.run_id, request.step_id, request.tool_id)
+            }
+
+    def _invoke_prepared(
         self,
         *,
         state: RuntimeState,
@@ -953,6 +971,7 @@ class RuntimeToolInvoker:
                 tool_id=contract.tool_id,
                 reason=SideEffectAuthorizationFailureReason.NOT_CONFIGURED,
             ) from None
+        from intergrax.contracts.runtime_policy import PolicyAction
         from intergrax.runtime.governance.active_governed_execution_task import (
             peek_governed_execution_task,
         )
@@ -963,6 +982,23 @@ class RuntimeToolInvoker:
         )
 
         capability = contract.category.strip() or contract.tool_id
+        receipt_key = None
+        if autonomy_required is not None and enforcement_request.meaningful_side_effect_request is not None:
+            receipt_key = (
+                request.run_id,
+                request.step_id,
+                request.tool_id,
+                str(enforcement_request.meaningful_side_effect_request.side_effect_scope_digest),
+            )
+        if (
+            receipt_key is not None
+            and receipt_key in self._autonomy_grant_receipts
+            and authorization.decision.action is PolicyAction.ALLOW
+            and authorization.permitted
+        ):
+            # Same invocation, fresh policy still ALLOW, same argument digest: the single-use grant
+            # was already consumed for exactly this call (preparation check, then physical attempt).
+            return
         gate = evaluate_mse_hitl_effect_gate(
             authorization,
             enforcement_request=enforcement_request,
@@ -974,6 +1010,8 @@ class RuntimeToolInvoker:
         )
         decision = gate.authorization.decision
         if gate.disposition is MseHitlEffectGateDisposition.PROCEED:
+            if receipt_key is not None:
+                self._autonomy_grant_receipts.add(receipt_key)
             return
         if gate.disposition is MseHitlEffectGateDisposition.REQUIRE_HITL:
             state.trace_event(
