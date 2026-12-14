@@ -876,7 +876,9 @@ class DocumentStoreTaskQueue(TaskQueue):
                         continue  # another instance won the compare-and-set
                     # Re-assert the running index (a settle of a previous attempt may have dropped it).
                     self._put_index(_RUNNING_INDEX_PARTITION, tid, task_id)
-                    self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tid, task_id))
+                    # A claimer paused past its lease must not delete the pending index row that a
+                    # recovery wrote meanwhile: conditional delete of the row read, then a re-check.
+                    self._drop_stale_pending_index(doc, tid, task_id)
                     handle = TaskHandle(
                         task_id=task_id,
                         provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
@@ -1012,6 +1014,7 @@ class DocumentStoreTaskQueue(TaskQueue):
                 return None
             self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
             self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+            self._reindex_pending(tenant_id, task_id)
             request = self._request_from_row(tenant_id, result.updated)
             self._emit_queue_lifecycle_event(result.updated, event_type=RuntimeEventType.TASK_PROGRESS)
             row_claim = invocation_claim_from_row(result.updated, tenant_id=tenant_id)

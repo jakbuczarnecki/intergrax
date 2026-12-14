@@ -176,3 +176,37 @@ def test_index_row_without_an_age_is_stamped_first_and_cleaned_up_later() -> Non
     store.put(DocumentRecord(partition_key=_PENDING, row_key=key, data={**stamped.data, "indexed_at_epoch": 1.0}))
     assert queue.claim_pending(limit=10) == []
     assert key not in _keys(store, _PENDING)
+
+
+def test_claim_pending_paused_past_its_lease_does_not_delete_the_pending_index_of_the_recovered_row() -> None:
+    store = _HookStore()
+    claimer = DocumentStoreTaskQueue(store)
+    recoverer = DocumentStoreTaskQueue(store)
+    handle = claimer.enqueue(_request())
+    # The claimer won the row and is paused before it drops the pending index row; recovery
+    # meanwhile settles the row back to PENDING and writes a new pending index row.
+    store.before("delete", _PENDING, lambda: recoverer.recover_interrupted_running(max_retries=3))
+
+    assert len(claimer.claim_pending(limit=1)) == 1
+
+    assert claimer.get_status(handle) is TaskStatus.PENDING
+    again = DocumentStoreTaskQueue(store).claim_pending(limit=10)
+    assert [h.task_id for h, _ in again] == [handle.task_id]
+
+
+def test_claim_task_for_wake_paused_past_its_lease_does_not_delete_the_pending_index_of_the_recovered_row(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(dstq, "row_claim_is_live", lambda row: False)  # the pause outlasted the lease
+    store = _HookStore()
+    claimer = DocumentStoreTaskQueue(store)
+    recoverer = DocumentStoreTaskQueue(store)
+    handle = claimer.enqueue(_request())
+    ctx = dstq.TaskRowClaimContext(owner_id="w1", lease_seconds=300)
+    store.before("delete", _PENDING, lambda: recoverer.recover_interrupted_running(max_retries=3))
+
+    assert claimer.claim_task_for_wake(handle, claim_context=ctx) is not None
+
+    assert claimer.get_status(handle) is TaskStatus.PENDING
+    again = DocumentStoreTaskQueue(store).claim_pending(limit=10)
+    assert [h.task_id for h, _ in again] == [handle.task_id]
