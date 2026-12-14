@@ -58,6 +58,10 @@ from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
 )
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_lkw_ingest_governance_seed,
+    use_offline_embedding,
+)
 from local_workspace_application.tests.lkw_test_composition import (
     LKW_TEST_HOST_TENANT_ID,
     build_lkw_test_task_worker,
@@ -342,7 +346,7 @@ def e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopback_endpoint: str):
     store = ProcessRestartQualificationDocumentStore()
     data_home = tmp_path / "lkw-data"
     sqlite_dir = tmp_path / "sqlite"
@@ -353,6 +357,11 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(user_docs.resolve()))
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", LKW_TEST_HOST_TENANT_ID)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    # The test provisions ingest governance itself; no shipped LKW deployment does.
+    use_lkw_ingest_governance_seed(monkeypatch, tenant_id=LKW_TEST_HOST_TENANT_ID)
+    use_offline_embedding(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
     monkeypatch.setenv("LKW_DATA_HOME", str(data_home))
@@ -491,7 +500,7 @@ def test_web_url_end_to_end_real_rag_ask_proof(rag_e2e_bundle) -> None:
     settings: LocalWorkspaceBackendSettings = rag_e2e_bundle["settings"]
     vectorstore_manager = rag_e2e_bundle["vectorstore_manager"]
     _ = vectorstore_manager
-    tenant = f"tenant-{uuid.uuid4().hex[:8]}"
+    tenant = LKW_TEST_HOST_TENANT_ID  # governance grants exist only for the host-bound tenant
 
     assert settings.web_url_staging_dir in settings.allowed_read_roots
 
@@ -536,7 +545,8 @@ def test_web_url_end_to_end_real_rag_ask_proof(rag_e2e_bundle) -> None:
 
     wiring_ctx = rag_e2e_bundle["harness_runtime"].env_wiring.tool_wiring.wiring_context
     tenant_stores = wiring_ctx.extras.get("tenant_vectorstore_managers", {})
-    scoped_manager = tenant_stores.get(tenant)
+    # The host-bound tenant uses the wired manager directly; other tenants get a cached scoped one.
+    scoped_manager = tenant_stores.get(tenant) or wiring_ctx.vectorstore_manager
     assert scoped_manager is not None
     assert (
         scoped_manager.count(
