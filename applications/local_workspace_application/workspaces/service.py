@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -77,7 +78,9 @@ class ManagedWorkspaceService:
         ask_repository: WorkspaceAskRepository | None = None,
         vector_cleanup: WorkspaceVectorCleanupPort | None = None,
         managed_file_cleanup: ManagedFileCleanupPort | None = None,
+        on_workspace_created: Callable[[str, str], None] | None = None,
     ) -> None:
+        self._on_workspace_created = on_workspace_created
         self._repository = repository
         self._allowlist_roots = allowlist_roots
         self._shadow_roots = shadow_roots
@@ -106,7 +109,10 @@ class ManagedWorkspaceService:
             created_at=now,
             updated_at=now,
         )
-        return self._repository.put_workspace(workspace)
+        stored = self._repository.put_workspace(workspace)
+        if self._on_workspace_created is not None:
+            self._on_workspace_created(stored.tenant_id, stored.workspace_id)
+        return stored
 
     def list_workspaces(self, *, tenant_id: str) -> list[Workspace]:
         return self._repository.list_workspaces(tenant_id=tenant_id)

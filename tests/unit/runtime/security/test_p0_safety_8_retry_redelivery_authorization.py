@@ -9,12 +9,6 @@ from contextlib import contextmanager
 from unittest.mock import patch
 
 import pytest
-from testing_support.builder import (
-    canonical_governed_execution_scope,
-    canonical_run_id_for_tests,
-)
-from pydantic import BaseModel
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -38,6 +32,11 @@ from intergrax.tools.core.contracts import (
 )
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
+from testing_support.builder import (
+    canonical_governed_execution_scope,
+    canonical_run_id_for_tests,
+)
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -114,6 +113,7 @@ class HealthyOnceSandboxAvailability:
             healthy=self.calls == 1,
         )
 
+
 class AuthCountingInvoker(RuntimeToolInvoker):
     def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)  # type: ignore[arg-type]
@@ -137,7 +137,15 @@ class EventTrackingInvoker(AuthCountingInvoker):
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="p0s8.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)

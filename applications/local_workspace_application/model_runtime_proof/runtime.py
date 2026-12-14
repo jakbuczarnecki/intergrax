@@ -233,6 +233,7 @@ def _compose_proof_runtime_session(
         llm_adapter = resolve_llm_adapter(environment_profile, tenant_id=config.tenant_id)
 
     host = build_local_workspace_harness_host_runtime(
+        own_indexing_governance=True,
         settings=settings,
         environment=environment_profile,
         tenant_binding=LocalWorkspaceHostTenantBinding(tenant_id=config.tenant_id),
@@ -299,6 +300,9 @@ def _compose_proof_runtime_session(
         llm_adapter=llm_adapter,
         vectorstore_manager=harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager,
         object_storage=harness_runtime.env_wiring.tool_wiring.wiring_context.object_storage,
+        on_workspace_created=(
+            host.provision_workspace_governance if host.collaborative_work_repositories is not None else None
+        ),
     )
     ask_service: WorkspaceAskService = app.state.lkw_ask_service
     wiring_context = harness_runtime.env_wiring.tool_wiring.wiring_context

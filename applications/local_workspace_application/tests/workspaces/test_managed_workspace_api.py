@@ -15,7 +15,6 @@ from local_workspace_application.host.factory import create_local_workspace_back
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
-    use_lkw_ingest_governance_seed,
     use_offline_lexical_embedding,
 )
 from local_workspace_application.tests.lkw_test_composition import (
@@ -57,8 +56,6 @@ def api_client(
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     # No HTTP auth on this host: sync enqueue requires an explicitly configured originating principal.
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
-    # The test provisions ingest governance itself, for the host tenant only; no shipped LKW deployment does.
-    use_lkw_ingest_governance_seed(monkeypatch, tenant_id=LKW_TEST_HOST_TENANT_ID)
     use_offline_lexical_embedding(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")

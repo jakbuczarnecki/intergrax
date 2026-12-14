@@ -276,3 +276,37 @@ Changed rows:
 - R-PARALLEL-SEMANTIC-HASH-FLAKE: DISPOSITIONED -> FIXED (PR 1996, `18e9b8539`).
 
 Suspicions checked: S1 (cooperative cancellation claims CANCELLED while the thread lives) is wrong: the tool port reports not_supported and the record is UNKNOWN with intent TERMINATING. S2 (permit released early) is the opposite: the permit was never released.
+
+
+## 24. REG5: register refresh to the merges up to dde28e714 (ECS-S5-42-REG5)
+
+Input: origin/development at `dde28e714841049822971dc53705985791576556` (PR 2045), merged again before the final check. The INPUT_REVISION constant of the builder was not changed (the builder is outside the edit scope of this item), so FIXED rows cannot cite merges after `45171b134`; the delivered fixes below are DISPOSITIONED (delivered_fix) with the merge SHA in the basis and become FIXED when a later update moves the input revision.
+
+New rows:
+- R-REG5-WB08-MODULE-FATE (UNRATED): EXACT_BLOCKED: four WB08 modules have an owner record (OPD-04, PR 2022, 8a8008025) but no recorded fate. Owner ARCH-FREEZE.
+- R-REG5-RETRY-BUDGET-MODULES (UNRATED): no_action (technical reading): LocalProviderRetryBudget and StepRetryBudget are not referenced by product code outside their own modules; reopen on a product reference.
+- R-REG5-NEXUS-HITL-NOTIFIER (UNRATED): delivered_fix (PR 2023, 562056a8d): the HITL integration tests inject a notification adapter; a new test pins the refusal without one.
+- R-REG5-HYBRID-PROOF (UNRATED): delivered_fix (PR 2045, dde28e714): strict host, the host's own indexing authorization, named substitutions.
+- R-REG5-HYBRID-PROOF-RESIDUALS (UNRATED): open, waits for the proof owner: os.environ not restored by run_flagship_proof outside pytest; the wrong-tenant case no longer reaches indexed_configuration_revision_unavailable.
+- R-REG5-DG001-INMEMORY-VECTOR (UNRATED): open candidate defect, read only: two dg001 support scripts set the in-memory vector store for a strict host.
+- R-REG5-OLLAMA-TESTS (UNRATED): EXACT_BLOCKED: three LKW host tests need a live Ollama server; not run with one; not a pass.
+- R-REG5-PR2046-TEST-REPAIRS (UNRATED): delivered_fix (PR 2046, b67b8e9c5): test-only repairs; REG5 read the file list, not the full diff.
+- R-REG5-MCP-DEFAULT-TENANTS (UNRATED): no_action (technical reading): the default tenant is reached only in the explicit local-development mode.
+- R-REG5-CATALOG-BOOTSTRAP-PARTIAL (UNRATED): no_action (technical reading): a core-preset registration before bootstrap_catalogs leaves 11 integrations; no shipped caller found by text search.
+- R-REG5-LKW-TEST-COVERAGE (UNRATED): EXACT_BLOCKED: no CI workflow names applications/local_workspace_application/tests; the run needs the Operator's consent; not counted beyond 209 test files.
+
+Changed rows (status before -> after):
+- MRP-OPPROFILE: EXACT_BLOCKED -> DISPOSITIONED (delivered_fix, PR 2018, c0c9d7514, OPD-16; measured by PR 2047, 96fc5ba49). Limits are in the row: fake provider, stubbed trust admission, ExecutionReconstructionIntegrityError not shown gone, backfill covers the host tenant only, a conflict leaves the stored workspace, has_applicable_rule ignores the enforcement mode, the background worker stays refused.
+- MRP-DEFAULT-ALLOW and TLXV3-F1: both stay EXACT_BLOCKED with one shared note (a register test pins that they name the same decision). The note records that PR 2018 delivers OPD-16a for the invoker path only (no port, no rule: refused); the declarative enforcer default and the public policy_bundle field of CatalogDeclarativeToolInvoker are unchanged, so a gate built directly still allows a tool no rule names.
+- MRP-RECON: stays DISPOSITIONED; the limit text now cites the PR 2047 measurement.
+- R-LKW-ATTEMPT-LIFECYCLE-RED: OPEN_EC -> DISPOSITIONED (delivered_fix, PR 2013, d49e732a4); REG5 did not bisect or rerun.
+- B:EQOA-A1-012 and B:EQOA-A2-030 (parts b and d): stay open; OPD-03 requires a named owner and a reopening condition and no record read names them (the S3-09 ledger has no row for either id).
+- B:EQOA-A4-034: stays EXACT_BLOCKED, owner ARCH-FREEZE (OPD-04), open until FRZ-REL-02 evidence names the inline retry budget at an exact SHA.
+- B:EQOA-A4-027 and B:EQOA-A4-015: stay EXACT_BLOCKED (independent check pending); the text now cites PR 2029 (7a44d20ad). The branch commits named before are not ancestors of the merge.
+- B:EQOA-A7-030: stays EXACT_BLOCKED; text updated to the DS-3 audit (PR 2006) and rerun (PR 2044, 79470679b), both CONDITIONAL; open C-4, F-03, F-04, SSOT-D3, F-12. The C-4 disclosure addendum is appended to TOOL_LIFE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md (producer's text; the auditor decides).
+
+Totals: 315 rows (before 304): FIXED 87 (before 87), DISPOSITIONED 101 (before 93), EXACT_BLOCKED 107 (before 105), OPEN_EC 20 (before 19). EC can work on 0 now; all 20 open rows wait (owners in each row).
+
+Runs by REG5: builder run and --check, register test file (see the PR). The only other run was a probe of bootstrap_catalogs in fresh processes (row R-REG5-CATALOG-BOOTSTRAP-PARTIAL). Nothing here is independently verified; the PR texts are cited as written.
+
+Left out, because it could not be confirmed: the brief's 'redis registered first gives a loud ValueError' measurement (not reproduced); a count of LKW test functions or of files without a result (not counted); the order of integration_health_debug_router.py and package_wiring.py against bootstrap_catalogs (not established); the content of the PR 2046 test diffs (not read); the independence of any delivered fix (none claimed). Rows not changed although touched by the brief: B:W2:ECS-S5-13 (outside its items). Contradicted rows found: A4-027 and A4-015 named branch commits that are not in the history (corrected to the PR 2029 merge); R-LKW-ATTEMPT-LIFECYCLE-RED named a suspicion that the PR 2013 body replaces with a stated cause.

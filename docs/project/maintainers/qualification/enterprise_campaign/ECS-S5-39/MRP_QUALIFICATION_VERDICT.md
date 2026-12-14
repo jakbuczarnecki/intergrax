@@ -108,3 +108,40 @@ Tests: `test_declarative_gate_alone_passes_side_effect_tool_without_matching_rul
 | mrpf1d | 8 files + `test_runtime_context_lifecycle_r6b.py` + `test_local_workspace_policy_wiring.py`, both extras, final code | 1 failed (`test_orchestration_with_fake_providers`), 142 passed | 1 |
 
 The 15 failures of mrpf1: 2 were a bug in my new tests (fixed); 13 are the same ids that fail at base without the extras (missing `ollama` and `qdrant_client`).
+
+## Measurement 2026-12-14 (item ECS-S5-39-MRP, after PR 1839, PR 1852 and PR 2018)
+
+This is a measurement by a reader who did not write the fixes. It sets no qualification status and no verdict. No product code and no test was changed. The run base is `origin/development` at `79470679bfbf032010e85ec44284870d3e64c53a`. PR 2018 (`c0c9d7514`, indexing authorization, OPD-16: the profile authorizes only `rag.ingest_document`) is in it. The two commits above `c0c9d7514` change `scheduler.py`, a scheduler test and an audit record, none of them on the tested paths. The same five files were also run at `c0c9d7514`, with the same result.
+
+### Runs
+
+Command, one shell, each file once: `uv run --extra llm-ollama pytest` on `model_runtime/test_model_runtime_proof.py`, `model_runtime/test_proof_session_close.py`, `model_runtime/test_proof_session_routing_tenant.py`, `host/test_lkw_indexing_operation_profile.py`, `host/test_lkw_host_indexing_governance_wiring.py` (all under `applications/local_workspace_application/tests/`).
+
+| Run | Base | Extras | Result | Exit |
+|---|---|---|---|---|
+| 1 | `c0c9d7514` | none | 10 failed, 67 passed | 1 |
+| 2 | `c0c9d7514` | `llm-ollama` | 77 passed | 0 |
+| 3 | `79470679b` | `llm-ollama` | 77 passed | 0 |
+
+The 10 failures of run 1 come from the environment, not from the code under test: the worktree venv lacks the optional `ollama` package, so the LLM adapter raises `LLMAdapterDependencyError` ("requires dependency 'ollama'", `native_ollama_adapter.py:109`). Eight failures show that error. One more is `test_failed_host_construction_closes_the_bundle_the_host_opened` (`AssertionError: Regex pattern did not match`, line 254 of `test_lkw_host_indexing_governance_wiring.py`); the tenth was not examined. All ten pass with the extra. This is the same missing-extra effect as in the earlier runs of this record. No live model server was started.
+
+### Earlier causes
+
+| Cause in this record | State | Evidence |
+|---|---|---|
+| Trust admission (`RevisionTrustAdmissionNotComposedError`) | Not observable by these tests | `_use_proof_strict_composition` still wraps the composition with `with_admitting_trust_admission` (test stub), so the refusal is neither hit nor shown gone. The refusal stays in product code and is covered by `tests/unit/applications/test_reference_launcher_trust_admission_enforced.py`, not run here. |
+| Durable store (`EffectiveProfileRevisionError`) | Gone | The proof tests pass with an injected file-backed store; `test_proof_composition_without_durable_store_fails_closed_and_restores_env` shows the refusal stays when none is available. |
+| `capability_not_granted` | Gone | `test_orchestration_with_fake_providers` passes through the real governance path to indexing (asserts `fixture.workspace_id is not None` and no re-index). With the profile removed, `test_strict_ingest_without_provisioned_governance_is_refused` shows the denial is `collaborative_work.operation_profile.missing`, not the capability check. |
+| `not_configured` side-effect authorization | Gone | Same two tests: the gate is reached and decides with a rule id from the operation profile, so the enforcer is no longer None. A DEBUG-level run of `test_orchestration_with_fake_providers` contained no `not_configured`. |
+| `operation policy profile missing` (found in F1) | Gone for `rag.ingest_document` | `test_created_workspace_allows_ingest_only_and_survives_a_host_restart` (ALLOW for the ingest operation, DENY for write and delete, also after a host restart) and `test_host_start_provisions_a_workspace_created_before_the_profile_existed`. |
+| `ExecutionReconstructionIntegrityError` (`policy_provenance_projection.py:123`) | Not reproduced; not shown gone | The raising code is unchanged (`_require_non_empty`; known bundle-less decisions are projected explicitly since PR 1830). A DEBUG-level run of `test_orchestration_with_fake_providers` contained no `Reconstruction` or `policy_bundle_id` line. No test in these five files asserts on it, so this is an observation of one run, not a pin. |
+
+### What these tests replace
+
+- Providers: `_FakeAdapter` is not called by the orchestration test. `ModelRuntimeProofRunner._qualify_provider` is replaced by `_fake_qualify`, which returns PASS for every stage (health, generation, planning, tool call, grounded ask, citation) without calling a model. `index_identity_is_complete` is replaced by `lambda identity: True`. Embeddings are `use_offline_embedding`: a hash of the text, no semantic meaning. The OTLP endpoint is a loopback fixture. Whether `vector_store="qdrant"` runs against a server was not examined.
+- Authorization: the orchestration test does not call the governance seed (`lkw_collaborative_governance_seed` supplies only `use_offline_embedding` and the operation id constant there). The indexing authorization comes from the product path (`provision_lkw_indexing_governance`, called at workspace creation and at host start), not from a test seed or stub. The one authorization-related stub is the trust admission above.
+- A green result therefore does not prove: a real model provider (Ollama or vLLM) generates, plans, calls tools or answers grounded questions; embedding or retrieval quality; a live vector store; real trust admission verdicts; that `ExecutionReconstructionIntegrityError` cannot occur. It shows that, with fake qualification, offline embeddings and the stubbed trust admission, the strict LKW composition indexes the fixture through the product's governance path.
+
+### Other side-effecting tools
+
+`test_other_side_effecting_tools_stay_denied_without_profile` (`host/test_lkw_indexing_operation_profile.py`), parametrized over `workspace.delete_file`, `workspace.write_file`, `memory.write`, `cache.set`: after provisioning, each has no operation profile and the gate returns DENY. Related passing tests: `test_enumerated_lkw_tools_allowed_set_is_exactly_the_expected_set`, `test_bare_shared_operation_id_has_no_profile_and_is_denied`, and at host level the DENY for write and delete in `test_created_workspace_allows_ingest_only_and_survives_a_host_restart`.

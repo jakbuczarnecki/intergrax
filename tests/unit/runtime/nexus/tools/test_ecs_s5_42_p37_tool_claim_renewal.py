@@ -96,7 +96,18 @@ def _governed() -> Iterator[None]:
 
 def _bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="p37.allow")
-    env.policy_rules = PolicyRulesProfile(inline_rules=[], policy_enforcement_mode="enforce")
+    env.policy_rules = PolicyRulesProfile(
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
+        policy_enforcement_mode="enforce",
+    )
     return wire_policy_bundle(env)
 
 

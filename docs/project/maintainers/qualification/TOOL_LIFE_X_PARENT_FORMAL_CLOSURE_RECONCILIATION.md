@@ -131,3 +131,20 @@ Auditor should verify @ **DOCUMENTATION_PUBLICATION_SHA** (descendant of **`INDE
 5. **`DIST-SCALE-X`** not marked CLOSED; implementation **not** started.
 
 **Cursor AI reports are not independent acceptance.** Independent acceptance for this closure is the operator-recorded **ChatGPT** review @ **`INDEPENDENT_ACCEPTANCE_BASELINE_SHA`**.
+
+---
+
+## Disclosure addendum (DS-3 audit, C-4)
+
+Dated 2026-12-14. This section is an addendum. It changes no earlier text of this record and no status; section 0 and every later section stand as written. It is written by the ECS-S5-42 producer from the DS-3 audit records, not by the DS-3 auditor. Whether condition C-4 is met is decided by the auditor, not by this section.
+
+Sources: `docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-42/ds3_audit_20261214/RESULTS.md` (pin `2765679a5e4e388e7de27a083a99325bbfc08d89`, C-4 / F-13 in "Defects and conditions"), `.../CRITERIA.md`, and the AUD-TOOLLIFE2 report (`docs/project/maintainers/qualification/iiac_evidence/TOOL-LIFE-X/audit/AUD-TOOLLIFE2/AUDIT_REPORT.md`, condition C-4).
+
+Facts disclosed, as the DS-3 records state them:
+
+1. Commit `a5f813a2c` (TOOL-LIFE-X Batch C, stalled / abandoned / recovery lifecycle) made four tests of `tests/unit/runtime/tools/test_tools_side_effect_safety.py` red. They stayed red from Batch C to the independent acceptance baseline `1548640708c850b3fbfca3f2db0e5ecfee4274dd`. The root cause named by AUD-TOOLLIFE2 is stale tests against the Batch C ABANDONED semantics.
+2. The result "63 passed" holds only at `60a3ad53b` (Batch B, retry, idempotency, unknown outcome). It does not describe the baseline or any later revision.
+3. `tests/unit/runtime/tools/test_tools_side_effect_safety.py` was missing from the standing mandatory L2 inventory.
+4. The four tests were reconciled later by `ec105a789` (T-IGX-030-A), which is an ancestor of the DS-3 pin and not of the baseline: expectations changed from TIMEOUT / VALIDATION_ERROR / thread-pool message to ABANDONED / "abandoned", with UNCERTAIN ledger asserts added. DS-3 found no skip or xfail in the file. DS-3 ran the file at the pin: 38 passed, exit 0 (RESULTS.md, G3).
+
+Not done by this addendum: it does not record `test_tools_side_effect_safety.py` in the standing mandatory L2 inventory (that inventory is not edited here), it does not change the original acceptance disposition, and it does not resolve F-03 or F-04.

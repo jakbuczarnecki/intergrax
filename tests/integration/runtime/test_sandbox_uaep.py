@@ -66,7 +66,15 @@ class _SandboxToolAgent(HarnessReferenceAgent):
             profile_id="sandbox.uaep.integration",
         )
         policy_env.policy_rules = PolicyRulesProfile(
-            inline_rules=[],
+            inline_rules=[
+                {
+                    "rule_id": "sandbox.uaep.allow_sandbox_exec",
+                    "handler_id": "deny_tool",
+                    "resource_kind": "tool",
+                    "resource_id": SANDBOX_TOOL_NAME,
+                    "action": "allow",
+                }
+            ],
             policy_enforcement_mode="enforce",
         )
         wiring_ctx = ToolWiringContext(

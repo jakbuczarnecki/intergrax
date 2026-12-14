@@ -52,6 +52,7 @@ from intergrax.runtime.long_running.scheduler_claim import (
 )
 from intergrax.runtime.long_running.uncertain_reconciler import StartedMarkerSource, UncertainReconciler
 from intergrax.runtime.task.task import Task, TaskResult
+from intergrax.runtime.task.task_state import TaskState
 from intergrax.utils.time_provider import SystemTimeProvider
 
 logger = logging.getLogger(__name__)
@@ -245,6 +246,18 @@ class LongRunningScheduler:
             checkpoint = self._eligible_target(entry)
         if checkpoint is None:
             self._end_unexecuted_claim(claim, recurring=recurring)
+            return 0
+        if _awaits_human_decision(checkpoint):
+            # A schedule is WHEN-only: a timer is never a human decision. The task stays paused (its
+            # human timeout path is unchanged); the schedule row ends SKIPPED, nothing is executed.
+            logger.warning(
+                "scheduled resume %s skipped: task %s still awaits a human decision",
+                claim.schedule_id,
+                entry.task_id,
+            )
+            assert self._schedule_store is not None
+            self._schedule_store.skip_claim(claim)
+            self._release_counts.pop(claim.schedule_id, None)
             return 0
         if recurring and self._recurrence is not None and not self._materialize_successor(claim, now):
             return 0
@@ -627,6 +640,11 @@ class UnifiedTaskResumeExecutor:
             attempt_id=attempt_id,
             resume_checkpoint=checkpoint,
         )
+
+
+def _awaits_human_decision(checkpoint: TaskCheckpoint) -> bool:
+    """True when the checkpointed task is paused for a human decision (a timer cannot supply it)."""
+    return Task.model_validate(checkpoint.task_snapshot).state == TaskState.WAITING_FOR_HUMAN
 
 
 def _ensure_utc(value: datetime) -> datetime:

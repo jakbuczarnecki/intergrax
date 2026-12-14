@@ -59,6 +59,7 @@ def create_intergrax_assistant_application(
         env,
         integration_profile=env.integration_profile,
     )
+    checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     runtime = build_harness_host_runtime(
         manifest,
         env,
@@ -77,11 +78,11 @@ def create_intergrax_assistant_application(
             ),
         ),
         notification_adapter=host_notification_adapter,
+        checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution
     resolved_registry = runtime.registry
     platform = bootstrap_harness_host_platform(runtime)
-    checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,

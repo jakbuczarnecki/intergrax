@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.applications.contracts.profile_resolution.errors import EffectiveProfileRevisionError
+from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.fastapi_core.config import ApiEnvironment
 from testing_support.host_fixture_wiring import (
@@ -17,10 +20,13 @@ from testing_support.host_fixture_wiring import (
 
 from dispute_sim_application.host.factory import create_dispute_sim_backend_app
 from dispute_sim_application.host.settings import DisputeSimBackendSettings
+from dispute_sim_application.host.wiring import DisputeSimHostConfigurationError
 from dispute_sim_application.tests.dispute_sim_ac3_projection import (
     build_dispute_sim_host_test_manifest,
+    build_dispute_sim_test_contract_authority,
     build_dispute_sim_test_registry_projection,
 )
+from dispute_sim_application.tests.host.conftest import DISPUTE_SIM_TEST_OTLP_ENDPOINT, DISPUTE_SIM_TEST_TENANT_ID
 
 pytestmark = pytest.mark.unit
 
@@ -66,6 +72,8 @@ class _QueueWorkerKeyValueCache:
 def dev_settings() -> DisputeSimBackendSettings:
     return DisputeSimBackendSettings(
         environment=ApiEnvironment.DEV,
+        host_tenant_id=DISPUTE_SIM_TEST_TENANT_ID,
+        observability_otlp_endpoint=DISPUTE_SIM_TEST_OTLP_ENDPOINT,
         route_prefix="/v1/dispute_sim",
         default_agent_id="dispute_intake",
         identity_source="body_or_context",
@@ -110,6 +118,8 @@ def _stub_queue_worker_wiring(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_dispute_sim_backend_builds_with_queue_worker_disabled(
+    runtime_events_db_path: Path,
+    execution_continuation_state_store: ExecutionContinuationStateStore,
     dev_settings: DisputeSimBackendSettings,
     _stub_host_llm: None,
     _diagnostic_cursor_secret: None,
@@ -121,6 +131,9 @@ def test_dispute_sim_backend_builds_with_queue_worker_disabled(
     )
     app = create_dispute_sim_backend_app(
         registry_projection=build_dispute_sim_test_registry_projection(),
+        agent_contract_authority=build_dispute_sim_test_contract_authority(),
+        runtime_events_db_path=runtime_events_db_path,
+        execution_continuation_state_store=execution_continuation_state_store,
         settings=dev_settings,
         **reference_host_platform_persistence_kwargs(),
     )
@@ -129,6 +142,8 @@ def test_dispute_sim_backend_builds_with_queue_worker_disabled(
 
 
 def test_dispute_sim_backend_builds_with_queue_worker_and_platform_storage(
+    runtime_events_db_path: Path,
+    execution_continuation_state_store: ExecutionContinuationStateStore,
     dev_settings: DisputeSimBackendSettings,
     dispute_sim_host_test_manifest: None,
     _stub_host_llm: None,
@@ -143,6 +158,9 @@ def test_dispute_sim_backend_builds_with_queue_worker_and_platform_storage(
     settings = replace(dev_settings, include_queue_worker=True)
     app = create_dispute_sim_backend_app(
         registry_projection=build_dispute_sim_test_registry_projection(),
+        agent_contract_authority=build_dispute_sim_test_contract_authority(),
+        runtime_events_db_path=runtime_events_db_path,
+        execution_continuation_state_store=execution_continuation_state_store,
         settings=settings,
         **reference_host_platform_persistence_kwargs(),
     )
@@ -151,6 +169,8 @@ def test_dispute_sim_backend_builds_with_queue_worker_and_platform_storage(
 
 
 def test_dispute_sim_backend_queue_worker_fails_closed_without_platform_storage(
+    runtime_events_db_path: Path,
+    execution_continuation_state_store: ExecutionContinuationStateStore,
     dev_settings: DisputeSimBackendSettings,
     dispute_sim_host_test_manifest: None,
     _stub_host_llm: None,
@@ -162,9 +182,12 @@ def test_dispute_sim_backend_queue_worker_fails_closed_without_platform_storage(
         "dispute_sim_application.host.factory.apply_queue_worker_environment_profile",
         lambda environment: environment,
     )
-    with pytest.raises(ValueError, match="key_value_cache"):
+    with pytest.raises(EffectiveProfileRevisionError, match="durable effective profile revision store"):
         create_dispute_sim_backend_app(
             registry_projection=build_dispute_sim_test_registry_projection(),
+            agent_contract_authority=build_dispute_sim_test_contract_authority(),
+            runtime_events_db_path=runtime_events_db_path,
+            execution_continuation_state_store=execution_continuation_state_store,
             settings=settings,
             document_store=reference_host_document_store(),
         )
@@ -196,3 +219,23 @@ def test_dispute_sim_host_exposes_queue_active_work_sources_on_app_state() -> No
     )
     assert sources_from_wiring
     assert published_on_state
+
+
+def test_dispute_sim_strict_host_without_tenant_refuses_to_start(
+    runtime_events_db_path: Path,
+    execution_continuation_state_store: ExecutionContinuationStateStore,
+    dev_settings: DisputeSimBackendSettings,
+    dispute_sim_host_test_manifest: None,
+    _stub_host_llm: None,
+    _diagnostic_cursor_secret: None,
+) -> None:
+    settings = replace(dev_settings, host_tenant_id="")
+    with pytest.raises(DisputeSimHostConfigurationError, match="DISPUTE_SIM_HOST_TENANT_ID"):
+        create_dispute_sim_backend_app(
+            registry_projection=build_dispute_sim_test_registry_projection(),
+            agent_contract_authority=build_dispute_sim_test_contract_authority(),
+            runtime_events_db_path=runtime_events_db_path,
+            execution_continuation_state_store=execution_continuation_state_store,
+            settings=settings,
+            **reference_host_platform_persistence_kwargs(),
+        )

@@ -8,12 +8,6 @@ from contextlib import contextmanager
 from unittest.mock import patch
 
 import pytest
-from pydantic import BaseModel
-from testing_support.builder import (
-    canonical_governed_execution_scope,
-    canonical_run_id_for_tests,
-)
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -34,6 +28,11 @@ from intergrax.tools.core.contracts import (
     ToolRetryPolicy,
 )
 from intergrax.tools.execution_models import ToolExecutionRequest
+from pydantic import BaseModel
+from testing_support.builder import (
+    canonical_governed_execution_scope,
+    canonical_run_id_for_tests,
+)
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -86,7 +85,15 @@ def _active_governance_identity() -> None:
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="batch-b.gov.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)
@@ -95,7 +102,15 @@ def _enforce_allow_bundle() -> object:
 def _audit_only_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="batch-b.gov.audit")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="audit_only",
     )
     return wire_policy_bundle(env)

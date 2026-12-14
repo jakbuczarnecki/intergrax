@@ -275,17 +275,28 @@ def _skill_adapter(skill_id: str, description: str, *, canonical: str, kind: str
 
 
 def _cursor_native_plan_alias() -> str:
-    """Cursor-only legacy alias. The Claude skill adapter remains unchanged."""
+    """Cursor ``/igx-run-plan``: starts, stops and resumes a goal record; the ``stop`` hook continues it."""
     return (
         "---\n"
         "name: igx-run-plan\n"
-        "description: Cursor-only alias for native plan execution (no Stop hook)\n"
+        "description: Operator command to start, stop and resume a goal in Cursor (goal record, stop hook)\n"
         "disable-model-invocation: true\n"
         "---\n"
-        f"<!-- {GENERATED} from Cursor-only native execution policy - do not edit. -->\n"
-        "Cursor only: follow `.cursor/skills/igx-native-run-plan/SKILL.md` "
-        "instead of the shared `agent-env/skills/igx-run-plan/SKILL.md`.\n"
-        "Do not invoke `igx_stop_guard.py start|stop` or rely on Stop-hook followups.\n"
+        f"<!-- {GENERATED} from Cursor goal start policy - do not edit. -->\n"
+        "Follow `agent-env/skills/igx-run-plan/SKILL.md` and `agent-env/skills/igx-autonomy/SKILL.md` (Goal). "
+        "In Cursor the goal is owned by this conversation; the `stop` hook "
+        "(`scripts/hooks/igx_cursor_stop_dispatch.cmd`) continues it as a `followup_message` until it closes, waits "
+        "or escalates.\n\n"
+        "Start (this alias is the start; plan mode has no accept hook):\n\n"
+        "1. `SESSION=$(python scripts/hooks/igx_reconcile.py cursor-conversation)`: the conversation id the "
+        "`beforeSubmitPrompt` hook recorded. Empty: send the next prompt first, then retry.\n"
+        "2. A plan file: `python -m scripts.hooks.igx_goal import-plan <goal-id> --plan <plan.md> --session $SESSION`. "
+        'An order only: `python -m scripts.hooks.igx_goal open <goal-id> --order "<order>" --spec <paths>` with '
+        "`--session $SESSION`.\n"
+        "3. Work the ready items; never ask for a go-ahead. `stop`: `igx_goal stop <goal-id>`; "
+        "`resume`: `igx_goal resume <goal-id>` (Operator commands).\n\n"
+        "Do not use `igx_stop_guard.py start|stop`. The software factory (`/igx-native-run-plan`) is deprecated in "
+        "favour of this path.\n"
     )
 
 

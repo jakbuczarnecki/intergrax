@@ -35,7 +35,9 @@ Historical roles (provenance only): B6-F10 TEST `496016c0cf6cc5cf1f9a29d88567760
 gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3
 ```
 
-Optional: `-f ebh7_p03_replay_head_sha=<40-char>` for pinned replay audit. For the re-pin replay pass the SHA inputs explicitly (both equal the MANIFEST pins):
+**Correction 2026-12-14 (AFS-W3-22-P72):** `ebh7_p03_replay_head_sha` is NOT a declared `workflow_dispatch` input of `.github/workflows/unit-tests.yml` (inputs: `profile`, `qualification_sha`, `sdd_base_sha`, `ebh7_test_execution_sha`, `ebh7_evidence_publication_sha`, `evol_test_execution_sha`); GitHub rejects a dispatch that passes it. The replay head is always `github.sha` of the dispatched ref, so dispatch on `development` with nothing merged after the digest commit. The sentence below, which offered the input, is kept as history and is superseded.
+
+Optional (superseded, do not use): `-f ebh7_p03_replay_head_sha=<40-char>` for pinned replay audit. For the re-pin replay pass the SHA inputs explicitly (both equal the MANIFEST pins):
 
 ```powershell
 gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=d39a520dda965981a38f8e1a90ec5135ea5d508e -f ebh7_evidence_publication_sha=d39a520dda965981a38f8e1a90ec5135ea5d508e

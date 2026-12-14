@@ -334,9 +334,10 @@ class NexusPlanningRunner:
         task.sync_metadata()
         lifecycle.transition(task, TaskState.PLANNED)
         planner_source = str(plan.plan_metadata.get("planner_source", "default"))
+        run_id, attempt_id = self.execution_identity.require()
         decision = DecisionRecord(
             trace_id=task.task_id,
-            run_id=task.task_id,
+            run_id=run_id,
             tenant_id=task.tenant_id,
             task_id=task.task_id,
             decision_type="nexus_planning",
@@ -362,7 +363,6 @@ class NexusPlanningRunner:
             "decision_record": decision.model_dump(mode="json"),
         }
         plan_payload.update(plan.plan_metadata)
-        run_id, attempt_id = self.execution_identity.require()
         await self.publish(
             runtime_event_from_task_state(
                 task,
@@ -381,6 +381,7 @@ class NexusPlanningRunner:
             await self.publish(
                 build_coordination_advisory_event(
                     task_id=task.task_id,
+                    run_id=run_id,
                     tenant_id=task.tenant_id,
                 )
             )

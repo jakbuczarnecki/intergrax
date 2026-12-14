@@ -647,7 +647,9 @@ def record_graph_node_completion(
         graph_node_id=node.node_id,
         trace_summary=_trace_summary_for_checkpoint(execution),
     )
-    if execution.status is AgentExecutionStatus.FAILED:
+    # A node that failed validation keeps a COMPLETED agent execution; the node outcome decides, or a
+    # resume would skip the failed node as completed.
+    if execution.status is AgentExecutionStatus.FAILED or node.status is ExecutionNodeStatus.FAILED:
         recorder.record_failed(execution_id, prior_output=prior_output)
     elif execution.status is AgentExecutionStatus.NEEDS_INPUT:
         recorder.record_interrupted(execution_id, prior_output=prior_output)

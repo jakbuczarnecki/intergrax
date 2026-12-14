@@ -27,6 +27,7 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
 )
 from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
 from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
 from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
@@ -39,6 +40,7 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.background_tasks.active_work import ActiveWorkSource
+from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.contracts.orchestration_capability_tokens import orchestration_capabilities_from_triggers
 from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.fastapi_core.app_factory import create_app
@@ -53,11 +55,17 @@ from starlette.middleware.cors import CORSMiddleware
 from dispute_sim_application.host.environment_profile import build_dispute_sim_environment_profile
 from dispute_sim_application.host.host_runtime_composition import (
     DisputeSimHostRuntimeComposition,
+    resolve_dispute_sim_memory_admission_evidence,
 )
 from dispute_sim_application.host.orchestration_decision_requirement_policy import (
     resolve_dispute_sim_harness_orchestration_decision_requirement_policy,
 )
 from dispute_sim_application.host.settings import DisputeSimBackendSettings
+from dispute_sim_application.host.wiring import (
+    DisputeSimHostConfigurationError,
+    apply_operator_notification_channel,
+    declare_dispute_sim_tool_admission,
+)
 from dispute_sim_application.manifest import build_dispute_sim_manifest
 from dispute_sim_application.serving.fastapi_router import mount_dispute_sim_routes
 
@@ -69,9 +77,11 @@ def create_dispute_sim_backend_app(
     settings: DisputeSimBackendSettings | None = None,
     trace_db_path: Path | None = None,
     runtime_events_db_path: Path | None = None,
+    execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
     document_store: object | None = None,
     key_value_cache: object | None = None,
     host_runtime: DisputeSimHostRuntimeComposition | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> FastAPI:
     settings = settings or DisputeSimBackendSettings.from_env()
     resolved_host_runtime = host_runtime or DisputeSimHostRuntimeComposition()
@@ -79,14 +89,29 @@ def create_dispute_sim_backend_app(
 
     manifest = build_dispute_sim_manifest()
     env = manifest.environment or build_dispute_sim_environment_profile(settings)
+    production_mode = env.execution_mode is ExecutionMode.STRICT
+    tenant_id = settings.host_tenant_id.strip()
+    if production_mode:
+        if not tenant_id:
+            raise DisputeSimHostConfigurationError(
+                "Dispute Sim STRICT host requires an explicit tenant: set DISPUTE_SIM_HOST_TENANT_ID."
+            )
+        if execution_continuation_state_store is None:
+            raise DisputeSimHostConfigurationError(
+                "Dispute Sim STRICT host requires a durable execution continuation store "
+                "bound to the process composition."
+            )
+    env = apply_operator_notification_channel(env)
+    env = declare_dispute_sim_tool_admission(env)
     if settings.include_queue_worker and document_store is None and key_value_cache is None:
         env = apply_queue_worker_environment_profile(env)
     host_notification_adapter = resolve_host_notification_adapter(
         env,
         integration_profile=env.integration_profile,
     )
+    checkpoint_store = open_default_task_checkpoint_persistence()
     runtime = build_harness_host_runtime(
-        manifest,
+        manifest.model_copy(update={"environment": env}),
         env,
         settings=settings,
         trace_db_path=trace_db_path,
@@ -105,11 +130,17 @@ def create_dispute_sim_backend_app(
         ),
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
+        memory_admission_evidence=(
+            resolved_host_runtime.memory_admission_evidence or resolve_dispute_sim_memory_admission_evidence()
+        ),
+        agent_contract_authority=agent_contract_authority,
+        tenant_id=tenant_id or None,
+        execution_continuation_state_store=execution_continuation_state_store,
+        checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution
     platform = bootstrap_harness_host_platform(runtime)
 
-    checkpoint_store = open_default_task_checkpoint_persistence()
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,

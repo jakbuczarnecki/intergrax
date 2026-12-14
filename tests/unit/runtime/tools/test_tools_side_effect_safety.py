@@ -128,7 +128,15 @@ class DummyHandler:
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="tools.se.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)
@@ -894,7 +902,15 @@ def test_deny_then_allow_executes_once_without_cached_denial() -> None:
 
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="governance.allow")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state.context.config.policy_bundle = wire_policy_bundle(allow_env)
@@ -999,7 +1015,15 @@ def test_cross_operation_same_key_conflicts_on_invoke() -> None:
     state = GovernanceDummyState()
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="governance.allow")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state.context.config.policy_bundle = wire_policy_bundle(allow_env)
@@ -1018,7 +1042,15 @@ def test_replay_after_success_does_not_execute_again() -> None:
     state = GovernanceDummyState()
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="governance.allow")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state.context.config.policy_bundle = wire_policy_bundle(allow_env)

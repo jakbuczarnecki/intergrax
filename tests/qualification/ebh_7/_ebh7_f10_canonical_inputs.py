@@ -641,6 +641,727 @@ C4_RULES: Final[tuple[C4Rule, ...]] = (
         (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
         "proof-library scenario descriptor read only by the proof suite discovery",
     ),
+    # AFS-W3-22-P71: rules for the paths added after the accepted baseline; one rule per component.
+    C4Rule(
+        "agents/dispute_analyst/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/dispute_intake/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/dispute_scenario/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/dispute_strategist/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/intergrax_assistant/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/legal/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/local_indexer/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/local_synthesizer/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/signoff_probe/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package (agent class, contract, steps) run by the agent engine; the range touches "
+            "only its smoke test (canonical_agent_run_smoke_scope) and notebook (NexusLoop production_mode "
+            "flag)"
+        ),
+    ),
+    C4Rule(
+        "agents/problem_radar/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package run by the agent engine; the range touches only its smoke test "
+            "(canonical_agent_run_smoke_scope)"
+        ),
+    ),
+    C4Rule(
+        "agents/vendor_discovery/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent package run by the agent engine; the range touches only its smoke test "
+            "(canonical_agent_run_smoke_scope)"
+        ),
+    ),
+    C4Rule(
+        "agents/boundary_demo/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 demo agent: now derives from the Agent contract, builds its runtime context through "
+            "build_lab_agent_runtime_context and takes get_steps(context); executed by the agent engine"
+        ),
+    ),
+    C4Rule(
+        "agents/lab/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 lab mock agents: get_steps(context) signature and import order only in the range; "
+            "executed by the agent engine in lab runs"
+        ),
+    ),
+    C4Rule(
+        "agents/local_search/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "Tier-2 agent: search job step retrieves through the rag retrieval source scope contract; "
+            "executed by the agent engine"
+        ),
+    ),
+    C4Rule(
+        "agents/organization_worker/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "Tier-2 organization worker agent: runtime context and steps executed by the agent engine",
+    ),
+    C4Rule(
+        "agents/tool_selection_qualifier/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "Tier-2 qualifier agent: tool selection step executed by the agent engine",
+    ),
+    C4Rule(
+        "agents/external_contractor_adapter/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        (
+            "Tier-2 agent whose strict host injection now validates tool dependency concurrency admission and"
+            " an immutable runtime policy bundle with canonical digest before a context is built"
+        ),
+    ),
+    C4Rule(
+        "agents/model_routing_qualifier/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.VENDOR_BACKEND,
+        ),
+        (
+            "Tier-2 qualifier agent: maps typed LLMProviderError categories to invocation failure kinds and "
+            "unwraps model-call runtime evidence of the routing adapter"
+        ),
+    ),
+    C4Rule(
+        "agents/web_search_qualifier/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.VENDOR_BACKEND,
+        ),
+        (
+            "Tier-2 qualifier agent over a web-search provider; the range removes its "
+            "search_provider_resolver and changes the job step"
+        ),
+    ),
+    C4Rule(
+        "agents/README.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "markdown overview of the agents tree (exact path)",
+    ),
+    C4Rule(
+        "applications/attestation_demo/",
+        (
+            ChangeClass.COMPOSITION_CONFIGURATION,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        (
+            "Tier-3 application host: factory binds fail-closed harness identity "
+            "(bind_fail_closed_harness_identity), releases resources on startup failure and wires the "
+            "reference document store; enumerated per application so a new application stays unknown"
+        ),
+    ),
+    C4Rule(
+        "applications/USAGE.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "markdown usage guide of the applications tree (exact path)",
+    ),
+    C4Rule(
+        "applications/legal_agent/IMPLEMENTATION_PLAN.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "markdown plan only; the directory holds no code (exact path)",
+    ),
+    C4Rule(
+        "intergrax/agents/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "Tier-0 agent base, defaults, reference harness and UAEP protocol executed at run time",
+    ),
+    C4Rule(
+        "intergrax/agents/persistence/",
+        (ChangeClass.STATE_RECOVERY,),
+        (
+            "agent checkpoint store, compensation queue and idempotency ledger bridge (sqlite state; schema "
+            "migration now under locked_schema_migration)"
+        ),
+    ),
+    C4Rule(
+        "intergrax/agents/readiness/",
+        (
+            ChangeClass.QUALIFICATION_INFRASTRUCTURE,
+            ChangeClass.RUNTIME_BEHAVIOR,
+        ),
+        (
+            "fleet readiness scoreboard and checklist ship inside intergrax/; the scoreboard now imports an "
+            "agent module only when it is inventoried and located under agents/"
+        ),
+    ),
+    C4Rule(
+        "intergrax/application_runtime_graph.py",
+        (ChangeClass.COMPOSITION_CONFIGURATION,),
+        "declarative Tier-3 runtime graph resolution from application pyproject (exact path)",
+    ),
+    C4Rule(
+        "intergrax/autonomous_work/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        (
+            "work stage capability loop: execution identity is now minted through an injected "
+            "ExecutionIdentityAuthorityPort instead of the default authority"
+        ),
+    ),
+    C4Rule(
+        "intergrax/background_tasks/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        ("worker runtime and the active-work controller used for hosted shutdown (cooperative cancellation)"),
+    ),
+    C4Rule(
+        "intergrax/compat/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        "LangChain document bridge: metadata scope now confirmed against the bound scope",
+    ),
+    C4Rule(
+        "intergrax/core/plugin_env.py",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        "plugin entry-point discovery gate: discovers only with a provenance policy (exact path)",
+    ),
+    C4Rule(
+        "intergrax/core/qualification/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "campaign C change-impact gate and targeted replay CLI; imported by no shipped code",
+    ),
+    C4Rule(
+        "intergrax/debug/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        "debug application, CLI and router: tenant authority for debug intake and host wiring target",
+    ),
+    C4Rule(
+        "intergrax/distributed/",
+        (
+            ChangeClass.STATE_RECOVERY,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        ("distributed KV, idempotency and rate-limit stores: tenant key escaping and durability attestation"),
+    ),
+    C4Rule(
+        "intergrax/distributed/contracts/",
+        (
+            ChangeClass.CONTRACT,
+            ChangeClass.STATE_RECOVERY,
+        ),
+        "public contract of the distributed KV store (durability attestation)",
+    ),
+    C4Rule(
+        "intergrax/distributed/providers/",
+        (
+            ChangeClass.STATE_RECOVERY,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+            ChangeClass.VENDOR_BACKEND,
+        ),
+        "Redis and SQLite distributed store providers; tenant key parts escaped in redis_tenant_key",
+    ),
+    C4Rule(
+        "intergrax/experiments/models.py",
+        (ChangeClass.STATE_RECOVERY,),
+        "experiment models; exact path so siblings and experiments/workflow.py keep their own rule",
+    ),
+    C4Rule(
+        "intergrax/experiments/persistence_contract.py",
+        (ChangeClass.STATE_RECOVERY,),
+        ("experiment persistence contract; exact path so siblings and experiments/workflow.py keep their own rule"),
+    ),
+    C4Rule(
+        "intergrax/experiments/store.py",
+        (ChangeClass.STATE_RECOVERY,),
+        (
+            "experiment sqlite store, schema migration now under locked_schema_migration; exact path so "
+            "siblings and experiments/workflow.py keep their own rule"
+        ),
+    ),
+    C4Rule(
+        "intergrax/fastapi_core/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        (
+            "FastAPI app factory and execution adapters: shutdown lifespan of a factory-owned execution "
+            "adapter, in-flight adapter"
+        ),
+    ),
+    C4Rule(
+        "intergrax/globals/settings.py",
+        (ChangeClass.COMPOSITION_CONFIGURATION,),
+        "global settings: language, locale and timezone defaults changed to neutral values (exact path)",
+    ),
+    C4Rule(
+        "intergrax/harness/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "Tier-0 harness host seams package; authoring facade moved out of its __init__",
+    ),
+    C4Rule(
+        "intergrax/http_auth/",
+        (ChangeClass.SECURITY_GOVERNANCE_TENANT,),
+        "API-key guard and principal for harness HTTP and MCP surfaces (hmac compare)",
+    ),
+    C4Rule(
+        "intergrax/integrations/_shared/",
+        (ChangeClass.VENDOR_BACKEND,),
+        ("shared integration plumbing: circuit breaker, health, P2 factories (p3/clients.py keeps its own rule)"),
+    ),
+    C4Rule(
+        "intergrax/integrations/contracts/",
+        (ChangeClass.CONTRACT,),
+        "public contract modules of the integrations layer",
+    ),
+    C4Rule(
+        "intergrax/integrations/qualification/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "scoped adaptive integration intake now passes a root cancellation view into ExecutionRuntime",
+    ),
+    C4Rule(
+        "intergrax/integrations/configured_relational_store_execution_binding.py",
+        (
+            ChangeClass.STATE_RECOVERY,
+            ChangeClass.COMPOSITION_CONFIGURATION,
+        ),
+        (
+            "binds a configured relational store into an execution; requirement commit and recovery staging "
+            "ports: pin record and requirement recovery staging of the execution integration configuration "
+            "(exact path)"
+        ),
+    ),
+    C4Rule(
+        "intergrax/integrations/execution_bound_configured_relational_store_port.py",
+        (
+            ChangeClass.STATE_RECOVERY,
+            ChangeClass.COMPOSITION_CONFIGURATION,
+        ),
+        (
+            "execution-bound port over a configured relational store: pin record and requirement recovery "
+            "staging of the execution integration configuration (exact path)"
+        ),
+    ),
+    C4Rule(
+        "intergrax/integrations/execution_bound_integration_resolution.py",
+        (
+            ChangeClass.STATE_RECOVERY,
+            ChangeClass.COMPOSITION_CONFIGURATION,
+        ),
+        (
+            "resolves integrations bound to an execution: pin record and requirement recovery staging of the "
+            "execution integration configuration (exact path)"
+        ),
+    ),
+    C4Rule(
+        "intergrax/integrations/execution_integration_configuration_pin_reconciliation.py",
+        (
+            ChangeClass.STATE_RECOVERY,
+            ChangeClass.COMPOSITION_CONFIGURATION,
+        ),
+        (
+            "reconciles execution integration configuration pins; candidate staging may now be a callable and"
+            " only the subject row is read: pin record and requirement recovery staging of the execution "
+            "integration configuration (exact path)"
+        ),
+    ),
+    C4Rule(
+        "intergrax/lab/",
+        (ChangeClass.COMPOSITION_CONFIGURATION,),
+        "lab organization worker composition over the debug store and dev_support registry bootstrap",
+    ),
+    C4Rule(
+        "intergrax/llm/messages.py",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "model message and context block types used on the model-call path (exact path)",
+    ),
+    C4Rule(
+        "intergrax/marketplace/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "capability acquisition strategy: strategy id moved to a contract, behaviour unchanged",
+    ),
+    C4Rule(
+        "intergrax/model_inference/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.VENDOR_BACKEND,
+        ),
+        "vision inference adapters (Hugging Face, Triton, stub), registry, profile and task runner",
+    ),
+    C4Rule(
+        "intergrax/multimedia/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        ("image and video smart loaders; image captioning now resolved through a contract; images_loader removed"),
+    ),
+    C4Rule(
+        "intergrax/prompts/registry/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.STATE_RECOVERY,
+        ),
+        "prompt pin configuration gains content digests used for resume checks; yaml registry",
+    ),
+    C4Rule(
+        "intergrax/proof_data/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        ("data-package descriptor and HTTP transport; transport now builds its client through the egress guard"),
+    ),
+    C4Rule(
+        "intergrax/scaffold/",
+        (ChangeClass.COMPOSITION_CONFIGURATION,),
+        ("generators for applications, agents, Docker and build documents; produce host composition templates"),
+    ),
+    C4Rule(
+        "intergrax/speech_adapters/",
+        (ChangeClass.VENDOR_BACKEND,),
+        "speech vendor adapters (ElevenLabs)",
+    ),
+    C4Rule(
+        "intergrax/utils/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        (
+            "shared utilities: egress HTTP client guard, contained_path, cooperative cancellation, sqlite "
+            "schema migration lock"
+        ),
+    ),
+    C4Rule(
+        "intergrax/websearch/",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        "web fetcher now builds its client through the egress guard",
+    ),
+    C4Rule(
+        "prompts/skills/",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        ("skill prompt catalog (yaml) resolved at run time by the prompt registry (DEFAULT_PROMPT_CATALOG=prompts)"),
+    ),
+    C4Rule(
+        "configs/pricing/",
+        (
+            ChangeClass.COMPOSITION_CONFIGURATION,
+            ChangeClass.RUNTIME_BEHAVIOR,
+        ),
+        "model price table read at run time by the owner accounting factory (PRODUCT_PRICE_TABLE_PATH)",
+    ),
+    C4Rule(
+        "benchmarks/token_optimization/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        ("token-optimization benchmark fixtures read only by the fixture-dataset tests and diagnostics scripts"),
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/ai_incident_investigation/README.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "proof scenario readme (exact path)",
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/ai_incident_investigation/application/decision_verification_stage.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        (
+            "proof-library scenario stage: not shipped, imported only by the proof scenario and tests (exact "
+            "path; siblings stay unknown)"
+        ),
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/ai_incident_investigation/application/scenario.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        (
+            "proof-library scenario stage: not shipped, imported only by the proof scenario and tests (exact "
+            "path; siblings stay unknown)"
+        ),
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/ai_incident_investigation/integration/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        ("proof-library scenario integration validation: not shipped, imported only by the proof suite and tests"),
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/indirect_prompt_injection/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "proof-library scenario: not shipped, imported only by the proof suite and tests",
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/verified_product_identification/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "proof-library scenario (data package, embedding bootstrap, proof-50 tooling): not shipped",
+    ),
+    C4Rule(
+        "proof_infrastructure/governed_hybrid_knowledge_proof/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        (
+            "proof harness of the governed hybrid knowledge proof (runner, Docker scenarios, bootstrap, strict "
+            "composition): not shipped (absent from pyproject packaging), no import from intergrax/, agents/ or "
+            "applications/; enumerated per component, siblings of proof_infrastructure/ stay unknown"
+        ),
+    ),
+    C4Rule(
+        "conftest.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        ("root pytest configuration: test admission and a generated host signing secret fixture (exact path)"),
+    ),
+    C4Rule(
+        ".env.example",
+        (ChangeClass.COMPOSITION_CONFIGURATION,),
+        (
+            "example environment file; documents language, locale, region and timezone variables read by "
+            "GlobalSettings (exact path)"
+        ),
+    ),
+    C4Rule(
+        "scripts/build/",
+        (ChangeClass.COMPOSITION_CONFIGURATION,),
+        (
+            "Tier-3 application image builder: materializes a minimal Docker build context from the "
+            "application pyproject"
+        ),
+    ),
+    C4Rule(
+        "scripts/check_no_upward_application_imports.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "import-boundary checker run by gates (exact path)",
+    ),
+    C4Rule(
+        "scripts/claude/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "Claude Code profile helpers and settings; run by the operator tooling only",
+    ),
+    C4Rule(
+        "scripts/cursor/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "Cursor factory, integrator and worktree helpers; run by the operator tooling only",
+    ),
+    C4Rule(
+        "scripts/hooks/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "agent stop, guard and reconcile hooks; run by agent hosts only",
+    ),
+    C4Rule(
+        "scripts/observer/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "autonomy observer (store, sources, report); not imported by shipped code",
+    ),
+    C4Rule(
+        "scripts/demo/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "factory demo pipeline copied by tests/unit/demo; not shipped",
+    ),
+    C4Rule(
+        "scripts/demob/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "factory E2E demo helpers used by tests/unit/demob; not shipped",
+    ),
+    C4Rule(
+        "scripts/docs/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "documentation maintenance and validation scripts",
+    ),
+    C4Rule(
+        "scripts/proof/dg001b4_pre_b5_qualification_contracts.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "DG-001B qualification support helper (exact path)",
+    ),
+    C4Rule(
+        "scripts/proof/dg001b_r5_qualification_support.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "DG-001B R5 qualification support helper (exact path)",
+    ),
+    C4Rule(
+        "scripts/proof/dg001d_r4_qualification_support.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "DG-001D R4 qualification support helper (exact path)",
+    ),
+    C4Rule(
+        "scripts/release/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "release reports, gates and golden record writers; run by release tooling only",
+    ),
+    C4Rule(
+        ".agents/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        (
+            "agent-host configuration: rules and skills markdown, hooks.json and guard hook scripts run by "
+            "the agent host; no effect on shipped code"
+        ),
+    ),
+    C4Rule(
+        ".codex/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        ("Codex agent configuration, plugin skills and guard hook run by the agent host; no effect on shipped code"),
+    ),
+    C4Rule(
+        ".claude/agents/",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        (
+            "agent instruction artifacts (markdown); read by agent tooling only, not imported by intergrax/, "
+            "agents/, applications/"
+        ),
+    ),
+    C4Rule(
+        ".cursor/agents/",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        (
+            "agent instruction artifacts (markdown); read by agent tooling only, not imported by intergrax/, "
+            "agents/, applications/"
+        ),
+    ),
+    C4Rule(
+        ".cursor/publication/",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "delivery-wave publication records (json: wave, branch, base_sha); read by agent tooling only",
+    ),
+    C4Rule(
+        ".cursor/cli.json",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "Cursor CLI permission allow-list (exact path)",
+    ),
+    C4Rule(
+        ".cursor/hooks.json",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "Cursor hook registration (exact path)",
+    ),
+    C4Rule(
+        ".cursorignore",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "editor indexing exclusion list (exact path)",
+    ),
+    C4Rule(
+        ".cursorindexingignore",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "editor indexing exclusion list (exact path)",
+    ),
+    C4Rule(
+        ".githooks/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "local pre-commit and pre-push hook scripts; run by git only",
+    ),
+    C4Rule(
+        ".tmp/proof/AHS-XP-02/",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "tracked proof run script and evidence of one proof; not imported by any code",
+    ),
+    C4Rule(
+        "AGENTS.override.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "agent instruction markdown (exact path)",
+    ),
+    C4Rule(
+        "GEMINI.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "agent instruction markdown (exact path)",
+    ),
+    C4Rule(
+        "coordination/adaptive-harness-evolution/",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "file-exchange markdown records only (no code, no import)",
+    ),
+    C4Rule(
+        "coordination/arch-freeze/",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "file-exchange markdown records only (no code, no import)",
+    ),
+    C4Rule(
+        "coordination/enterprise-campaign/",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "file-exchange markdown records only (no code, no import)",
+    ),
+    C4Rule(
+        "coordination/intelligence/",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "file-exchange markdown records only (no code, no import)",
+    ),
+    C4Rule(
+        "coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "file-exchange markdown (exact path)",
+    ),
+    C4Rule(
+        "coordination/README.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "file-exchange markdown (exact path)",
+    ),
+    C4Rule(
+        "coordination/REPORT_TEMPLATE.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "file-exchange markdown (exact path)",
+    ),
+    C4Rule(
+        "coordination/SPEC_TEMPLATE.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "file-exchange markdown (exact path)",
+    ),
 )
 
 _TOOLS = "tests/unit/runtime/nexus/tools"

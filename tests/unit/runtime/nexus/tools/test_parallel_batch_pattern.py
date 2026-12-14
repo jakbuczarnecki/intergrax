@@ -188,7 +188,15 @@ def test_mutating_calls_stay_serial_after_read_only_batch() -> None:
     policy_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="parallel-batch-mixed")
     policy_env.policy_rules = PolicyRulesProfile(
         policy_enforcement_mode="enforce",
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
     )
     state.context.config.policy_bundle = wire_policy_bundle(policy_env)
     state.context.config.idempotency_store = idempotency_store
