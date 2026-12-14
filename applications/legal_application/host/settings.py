@@ -76,6 +76,8 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
     allowed_hosts: frozenset[str] = field(default_factory=frozenset)
     openapi_enabled_override: bool | None = None
     session_sqlite_path: str | None = None
+    # STRICT persistence path named by the deployment; the ambient process environment never supplies it.
+    runtime_events_db_path: str | None = None
     api_keys_map: Mapping[str, ApiKeyIdentity] = field(default_factory=dict)
     interaction_execute_default: bool = True
     enable_rag: bool = False
@@ -190,6 +192,7 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
             use_legal_tool_decision = True
 
         return {
+            "runtime_events_db_path": env.optional_str("RUNTIME_EVENTS_DB_PATH"),
             "legal_product_profile": profile,
             "legal_llm_provider": llm,
             "legal_llm_model": llm_model,

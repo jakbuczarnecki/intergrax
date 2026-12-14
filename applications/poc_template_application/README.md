@@ -31,7 +31,7 @@ applications/poc_template_application/docker/build-docker.sh
 curl -s http://127.0.0.1:8095/v1/poc_template/agents
 curl -s -X POST http://127.0.0.1:8095/v1/poc_template/run \
   -H "Content-Type: application/json" \
-  -d '{"message":"hello","capability":"echo.basic"}'
+  -d '{"tenant_id":"my-tenant","message":"hello","capability":"echo.basic"}'
 ```
 
 ## MCP (FastMCP)

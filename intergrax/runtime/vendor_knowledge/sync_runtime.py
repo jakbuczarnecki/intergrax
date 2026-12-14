@@ -361,13 +361,11 @@ def build_vendor_knowledge_sync_runtime(
     def _on_interrupted(_handle: TaskHandle, request: TaskRequest) -> None:
         if request.task_name != VENDOR_KNOWLEDGE_SYNC_TASK_NAME:
             return
-        try:
-            job = decode_vendor_knowledge_sync_job(request.payload)
-            if job.tenant_id != request.tenant_id:
-                return
-            scheduler.enqueue_recovery(interrupted_job=job, run_id=request.run_id)
-        except Exception:
+        # A failure is not swallowed: the worker start logs a failed interrupt hook with the task id.
+        job = decode_vendor_knowledge_sync_job(request.payload)
+        if job.tenant_id != request.tenant_id:
             return
+        scheduler.enqueue_recovery(interrupted_job=job, run_id=request.run_id)
 
     admission = wire_background_execution_admission_dependencies(
         document_store=document_store,

@@ -184,7 +184,12 @@ def test_verdict_7_is_ingested_for_the_rows_it_judged_and_only_those():
     for finding, verdict in judged.items():
         row = rows[finding]
         assert verdict == "CONFIRMED", finding
-        assert row["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V7}, finding
+        if finding in build.V9_ROWS:
+            # Verdict 9 judged the later text; verdict 7 stays as history.
+            assert row["independent_verdict"]["source"] == build.S3_09_V9, finding
+            assert any(v["source"] == build.S3_09_V7 for v in row["superseded_verdicts"]), finding
+        else:
+            assert row["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V7}, finding
         assert "verification_state" not in row, finding
     pending = {f for f, r in rows.items() if r.get("verification_state") == "PENDING_REVERIFICATION"}
     # A7-033 was pending after verdict 7; verdict 8 judged it (see the verdict 8 tests below).
@@ -291,10 +296,15 @@ def test_verdict_8_is_ingested_for_exactly_the_rows_it_judged():
     rows = rows_by_id()
     for finding, verdict in judged.items():
         assert verdict == "CONFIRMED"
-        assert rows[finding]["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V8}
         assert "verification_state" not in rows[finding]
+        if finding == "EQOA-A7-034":
+            # Verdict 9 judged the later text of A7-034; verdict 8 stays as history (see the verdict 9 tests).
+            assert rows[finding]["independent_verdict"]["source"] == build.S3_09_V9
+            assert any(v["source"] == build.S3_09_V8 for v in rows[finding]["superseded_verdicts"])
+        else:
+            assert rows[finding]["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V8}
     ingested = {f for f, r in rows.items() if (r["independent_verdict"] or {}).get("source") == build.S3_09_V8}
-    assert ingested == set(judged)
+    assert ingested == set(judged) - {"EQOA-A7-034"}
 
 
 def test_a_confirmed_blocker_stays_an_exact_blocker_and_is_not_a_disposition():
@@ -302,7 +312,11 @@ def test_a_confirmed_blocker_stays_an_exact_blocker_and_is_not_a_disposition():
     for finding in ("EQOA-A7-034", "EQOA-A3-001"):
         row = rows[finding]
         assert row["disposition"] in build.NOT_A_DISPOSITION and row["blocker"], finding
-        assert row["verdict_qualifier"]["text"] == "ACCEPT as exact blocker"
+        # A7-034 is judged by verdict 9 (CONFIRMED); its verdict 8 qualifier is kept as history.
+        assert (
+            row["verdict_qualifier"]["text"]
+            == {"EQOA-A7-034": "CONFIRMED", "EQOA-A3-001": "ACCEPT as exact blocker"}[finding]
+        )
         assert row["verdict_qualifier"]["counts_as_disposition"] is False
     summary = json.loads((EVIDENCE / "W4_ACCOUNTING_SUMMARY.json").read_text(encoding="utf-8"))
     assert (summary["w4_with_spec_1_8_disposition"], summary["w4_exact_blockers"], summary["w4_routed"]) == (
@@ -324,12 +338,15 @@ def test_a7_033_keeps_its_conditions_and_its_acceptance_level_visible():
 def test_the_superseded_verdicts_stay_as_history_and_the_text_edit_is_recorded_not_verified():
     for finding in ("EQOA-A7-034", "EQOA-A3-001"):
         row = rows_by_id()[finding]
-        (old,) = row["superseded_verdicts"]
+        old = row["superseded_verdicts"][0]
         assert old["source"] == build.S3_09_AUD and "not covering the current text" in old["covers"]
         edit = row["blocker_text_edit_after_verdict"]
         assert edit["implements_finding"] == {"EQOA-A7-034": "V8-2", "EQOA-A3-001": "V8-5"}[finding]
         assert len(edit["verdict_8_reviewed_blocker_text_sha256"]) == 64
-        assert edit["independent_verification"].startswith("none")
+        if finding == "EQOA-A7-034":
+            assert edit["independent_verification"].startswith("verdict 9 judged")
+        else:
+            assert edit["independent_verification"].startswith("none")
 
 
 def test_a7_034_states_the_25_proposed_and_12_stale_rows_from_the_rating_log():
@@ -371,8 +388,10 @@ def test_conditions_hidden_by_confirmed_are_visible_on_their_rows():
     rows = rows_by_id()
     assert 'still says "owner to confirm"' in rows["EQOA-A8-008"]["verdict_condition"]["text"]
     assert "pruning of package lists not verified" in rows["EQOA-A8-005"]["verdict_condition"]["text"]
-    assert "HRN-04" in rows["EQOA-A3-017"]["verdict_condition"]["text"]
-    assert "HRN-07 has no node" in rows["EQOA-A3-017"]["verdict_condition"]["text"]
+    # A3-017 is judged again by verdict 9; the verdict 7 condition stays on the superseded verdict.
+    (old,) = [v for v in rows["EQOA-A3-017"]["superseded_verdicts"] if v["source"] == build.S3_09_V7]
+    assert "HRN-04" in old["condition"]["text"]
+    assert "HRN-07 has no node" in old["condition"]["text"]
 
 
 def test_the_earlier_dispositions_are_counted_literally():
@@ -496,3 +515,63 @@ def test_an_application_that_the_decision_text_does_not_support_is_rejected(chan
     monkeypatch.setattr(build, "jsonl", lambda path: [record])
     with pytest.raises(ValueError):
         build.opd_records()
+
+
+# --- Independent verdict 9 (ECS-S3-09-ING) ---
+
+V9_SCOPED = {"EQOA-A3-017", "EQOA-A4-011", "EQOA-A5-006", "EQOA-A7-008", "EQOA-A7-010", "EQOA-A7-014"} | {
+    "EQOA-A7-015",
+    "EQOA-A7-018",
+    "EQOA-A7-023",
+    "EQOA-A8-014",
+}
+
+
+def test_verdict_9_is_ingested_for_exactly_the_16_rows_it_judged_and_changes_no_disposition():
+    judged = build.per_row_cells_v9(build.S3_09_V9)
+    assert tuple(sorted(judged)) == build.V9_ROWS and len(judged) == 16
+    rows = rows_by_id()
+    ingested = {f for f, r in rows.items() if (r["independent_verdict"] or {}).get("source") == build.S3_09_V9}
+    assert ingested == set(judged)
+    assert {f for f in judged if judged[f][1] == "CONFIRMED_SCOPED"} == V9_SCOPED
+    for finding, cells in judged.items():
+        assert rows[finding]["independent_verdict"] == {"verdict": cells[1], "source": build.S3_09_V9}
+        assert "verification_state" not in rows[finding]
+        assert "current text" in rows[finding]["opd_application"]["independent_verdict_covers"]
+        assert all("not covering the current text" in v["covers"] for v in rows[finding]["superseded_verdicts"])
+    summary = json.loads((EVIDENCE / "W4_ACCOUNTING_SUMMARY.json").read_text(encoding="utf-8"))
+    assert (summary["w4_with_spec_1_8_disposition"], summary["w4_exact_blockers"], summary["listed_for_s5"]) == (
+        150,
+        24,
+        12,
+    )
+    assert summary["w4_acceptance_all_rows_with_disposition"] == "NOT_MET"
+
+
+def test_the_scope_of_each_scoped_verdict_9_row_stays_visible():
+    rows = rows_by_id()
+    for finding in V9_SCOPED:
+        qualifier = rows[finding]["verdict_qualifier"]
+        assert qualifier["source"] == build.S3_09_V9 and qualifier["text"] == "CONFIRMED_SCOPED"
+        assert qualifier["scope"]
+    assert "relayed" in rows["EQOA-A4-011"]["verdict_qualifier"]["scope"]
+    assert "10 of 23" in rows["EQOA-A5-006"]["verdict_qualifier"]["scope"]
+    assert "runtime_intelligence" in rows["EQOA-A8-014"]["verdict_qualifier"]["scope"]
+
+
+def test_the_a2_015_roadmap_line_reference_is_current():
+    text = rows_by_id()["EQOA-A2-015"]["blocker"]["text"]
+    assert "roadmap line 2049" in text and "line 2021" not in text
+    roadmap = (ROOT / "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md").read_text(
+        encoding="utf-8"
+    )
+    assert roadmap.split("\n")[2048].startswith("| ENTERPRISE-FREEZE-CONTROL-01 |")
+
+
+def test_a_rejected_verdict_9_row_is_not_ingested(tmp_path, monkeypatch):
+    fake = tmp_path / "verdict.md"
+    text = (ROOT / build.S3_09_V9).read_text(encoding="utf-8")
+    fake.write_text(text.replace("| A1-011 | CONFIRMED |", "| A1-011 | REJECTED |"), encoding="utf-8")
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    with pytest.raises(ValueError, match="cannot be ingested"):
+        build.per_row_cells_v9("verdict.md")

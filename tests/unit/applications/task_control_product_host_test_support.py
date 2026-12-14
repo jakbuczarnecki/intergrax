@@ -160,6 +160,7 @@ def build_task_control_product_harness_host_runtime(
         registry_projection=build_governed_contractor_test_registry_projection(),
         key_value_cache=platform.kv_store,
         document_store=platform.document_store,
+        runtime_events_db_path=tmp_path / "task-control-product-events.db",
         execution_continuation_state_store=durable_execution_continuation_state_store_for_tests(),
         collaborative_work_repositories=in_memory_collaborative_work_repositories_for_tests(),
         orchestration_decision_requirement_policy=(

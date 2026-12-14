@@ -99,7 +99,10 @@ from intergrax.applications._shared.startup_resource_release import (
     register_startup_failure_release,
     releases_resources_on_startup_failure,
 )
-from intergrax.applications._shared.task_memory_wiring import wire_task_memory_from_profile
+from intergrax.applications._shared.task_memory_wiring import (
+    strict_task_memory_db_path,
+    wire_task_memory_from_profile,
+)
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
@@ -418,6 +421,7 @@ def build_scenario_runtime_from_environment(
     registry: AgentRegistry,
     tenant_id: str,
     runtime_events_db_path: Path | None = None,
+    task_memory_db_path: Path | None = None,
     trace_db_path: Path | None = None,
     document_store: Any | None = None,
     settings: Any = None,
@@ -519,7 +523,14 @@ def build_scenario_runtime_from_environment(
         environment=effective_environment,
         extra_verification_stages=extra_verification_stages,
     )
-    task_memory = wire_task_memory_from_profile(effective_environment)
+    task_memory = wire_task_memory_from_profile(
+        effective_environment,
+        db_path=strict_task_memory_db_path(
+            effective_environment,
+            explicit=task_memory_db_path,
+            runtime_events_db_path=runtime_events_db_path,
+        ),
+    )
     scenario_collaborative_work = _scenario_collaborative_work_repositories(
         effective_environment,
         runtime_events_db_path=runtime_events_db_path,

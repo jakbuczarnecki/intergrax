@@ -152,6 +152,7 @@ from intergrax.applications._shared.strict_production_serving_execution_tenant_a
     StrictProductionServingExecutionTenantBinding,
 )
 from intergrax.applications._shared.task_memory_wiring import (
+    strict_task_memory_db_path,
     wire_task_memory_from_profile,
 )
 from intergrax.applications._shared.tool_life_execution_recovery_wiring import (
@@ -324,6 +325,7 @@ def build_harness_host_runtime(
     trace_db_path: Path | None = None,
     trace_store: RunTraceStore | None = None,
     runtime_events_db_path: Path | None = None,
+    task_memory_db_path: Path | None = None,
     checkpoints_db_path: Path | None = None,
     idempotency_db_path: Path | None = None,
     use_in_memory_trace: bool = False,
@@ -610,7 +612,14 @@ def build_harness_host_runtime(
         spec=decision_spec,
         environment=effective_environment,
     )
-    task_memory = wire_task_memory_from_profile(effective_environment)
+    task_memory = wire_task_memory_from_profile(
+        effective_environment,
+        db_path=strict_task_memory_db_path(
+            effective_environment,
+            explicit=task_memory_db_path,
+            runtime_events_db_path=runtime_events_db_path,
+        ),
+    )
     resolved_tenant_id = (tenant_id or "").strip()
     orchestration_governance_evidence_recorder = (
         build_orchestration_governance_evidence_recorder(

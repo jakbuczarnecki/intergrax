@@ -48,7 +48,7 @@ def test_build_legal_manifest_overrides_contract_id() -> None:
     assert manifest.agents[0].contract_id == "custom-legal-id"
 
 
-def test_legal_environment_observability_assembly_valid() -> None:
+def test_legal_environment_observability_assembly_valid(tmp_path: Path) -> None:
     from intergrax.applications._shared.observability_assembly_resolver import (
         assert_observability_assembly_valid,
     )
@@ -58,7 +58,7 @@ def test_legal_environment_observability_assembly_valid() -> None:
 
     env = build_legal_environment_profile(_dev_settings())
     assert env.integration_profile.observability_backend is not None
-    wiring = wire_application_observability(env)
+    wiring = wire_application_observability(env, runtime_events_db_path=tmp_path / "events.db")
     assert_observability_assembly_valid(wiring, env)
 
 

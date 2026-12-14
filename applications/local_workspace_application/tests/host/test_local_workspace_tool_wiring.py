@@ -64,6 +64,7 @@ def test_factory_runtime_receives_web_url_staging_read_root(
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=SqliteFileDocumentStore(tmp_path / "runtime.sqlite", cursor_secret=token_bytes(32)),
         disable_human_decision_persistence=True,  # the product host's explicit acknowledgement
+        runtime_events_db_path=tmp_path / "events.db",
         execution_continuation_state_store=open_local_workspace_continuation_state_store(
             settings, LocalWorkspaceContinuationRole.API
         ),

@@ -38,6 +38,9 @@ R1_RETIRED_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
     "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"
     "intergrax/applications/_shared/agent_platform_admin_routes.py::"
     "literal_rewrite::resolve_agent_platform_admin_request_identity",
+    # ECS-S5-42-A4B (EQOA-A4-027, OPD-08) removed the hosted sandbox tenant literal in lab tool wiring.
+    "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
+    "applications/lab_application/host/tool_wiring.py::literal_rewrite::wire_lab_tools",
 )
 
 R1_FROZEN_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
@@ -50,8 +53,6 @@ R1_FROZEN_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
     "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
     "applications/governed_contractor_application/host/offline_demo.py::literal_rewrite::"
     "run_offline_governed_contractor_demo",
-    "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
-    "applications/lab_application/host/tool_wiring.py::literal_rewrite::wire_lab_tools",
     "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
     "applications/local_workspace_application/serving/workspace_routes.py::scope_widening",
     "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"

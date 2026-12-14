@@ -211,6 +211,7 @@ def wire_optional_queue_execution(
             DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS,
             create_nexus_celery_worker_app,
             schedule_artifact_retention_sweep,
+            schedule_pending_wake_republish,
         )
 
         durable_queue = DocumentStoreTaskQueue(
@@ -287,6 +288,8 @@ def wire_optional_queue_execution(
                 durable_queue=durable_queue,
                 publish_wake=_publish_wake,
             )
+            # A wake lost at publish (broker failure, process death) is republished from the PENDING row.
+            schedule_pending_wake_republish(worker_app, task_queue)
             if artifact_sweep_tenant_ids:
                 schedule_artifact_retention_sweep(
                     worker_app,
