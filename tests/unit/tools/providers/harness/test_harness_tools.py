@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.persisted_run_trace import (
     PersistedRun,
     PersistedRunErrorCode,
@@ -94,7 +93,7 @@ class InMemoryTraceReader:
 
 
 def test_harness_get_run_returns_metadata_and_events() -> None:
-    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader())
+    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader(), tenant_id="tenant-a")
     out = harness_get_run(ctx, HarnessGetRunInput(run_id="run-1", tenant_id="tenant-a"))
     assert out.metadata.run_id == "run-1"
     assert out.metadata.error_type == "internal_error"
@@ -102,21 +101,21 @@ def test_harness_get_run_returns_metadata_and_events() -> None:
 
 
 def test_harness_list_runs_returns_summaries() -> None:
-    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader())
+    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader(), tenant_id="tenant-a")
     out = harness_list_runs(ctx, HarnessListRunsInput(tenant_id="tenant-a", limit=5))
     assert out.total == 1
     assert out.runs[0].event_count == 2
 
 
 def test_harness_get_run_cost_returns_usage() -> None:
-    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader())
+    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader(), tenant_id="tenant-a")
     out = harness_get_run_cost(ctx, HarnessGetRunCostInput(run_id="run-1", tenant_id="tenant-a"))
     assert out.duration_ms == 120
     assert out.llm_usage["input_tokens"] == 10
 
 
 def test_harness_get_run_events_filters_by_level() -> None:
-    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader())
+    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader(), tenant_id="tenant-a")
     out = harness_get_run_events(
         ctx,
         HarnessGetRunEventsInput(run_id="run-1", tenant_id="tenant-a", level="ERROR"),
