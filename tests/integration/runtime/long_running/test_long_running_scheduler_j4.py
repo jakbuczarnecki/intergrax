@@ -325,7 +325,7 @@ async def test_scheduler_enforces_human_timeout_escalate(tmp_path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_scheduler_delayed_resume_triggers_execution(tmp_path) -> None:
+async def test_scheduler_delayed_resume_does_not_approve_pending_human_gate(tmp_path) -> None:
     scheduler, loop, store = _build_scheduler(tmp_path, _DelayedResumeAgent())
     run_id = mint_run_id()
     paused = await run_lab_nexus_task(
@@ -356,9 +356,17 @@ async def test_scheduler_delayed_resume_triggers_execution(tmp_path) -> None:
         resume_metadata={"correlation": "delayed-lab"},
     )
 
+    # A schedule is WHEN-only (STATE-X-R3-R4 SX-F13): a timer is never a human approval, so a task that
+    # still waits for a human decision stays paused. The row ends without executing the agent.
+    runs_at_pause = _DelayedResumeAgent.runs
     processed = await scheduler.tick(now=datetime.now(UTC))
-    assert processed == 1
-    assert _DelayedResumeAgent.runs == 1
+    assert processed == 0
+    assert _DelayedResumeAgent.runs == runs_at_pause
     due = store.list_due(before_utc_iso=datetime.now(UTC).isoformat())
     assert due == []
+    assert store.list_uncertain(10) == []
+    still_paused = store.get_latest(paused.task_id, "t1")
+    assert still_paused is not None
+    assert still_paused.task_state == TaskState.WAITING_FOR_HUMAN
     assert await scheduler.tick(now=datetime.now(UTC)) == 0
+    assert _DelayedResumeAgent.runs == runs_at_pause
