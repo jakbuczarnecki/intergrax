@@ -52,15 +52,14 @@ class CanonicalAdasRootExecutionAdapter:
         self._port = port
         self._agent_id = agent_id
         self._user_id = user_id
-        # Worst-case tokens of one model call. None means the whole arm grant: safe (a call is
-        # admitted only while the full grant is left) but it allows one call; set a lower ceiling
-        # for multi-call arms.
+        # Worst-case tokens of one model call. None: the grant left at the moment of the call, so
+        # an arm may make several calls and each one is still bounded by what is left.
         self._per_call_token_ceiling = per_call_token_ceiling
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         configuration = adas_effective_configuration(request)
         grant_tokens = request.admitted_run_budget.max_total_tokens
-        ceiling = grant_tokens
+        ceiling = None
         if grant_tokens is not None and self._per_call_token_ceiling is not None:
             ceiling = min(grant_tokens, self._per_call_token_ceiling)
         outcome = await self._port.execute(

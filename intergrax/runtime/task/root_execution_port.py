@@ -142,11 +142,11 @@ class DefaultRootExecutionAdmission:
         if request.run_budget.max_total_tokens is None:
             return "run_budget_unbounded"
         if request.per_call_token_ceiling is not None or request.budget_enforcement is not None:
-            # The bound is all-or-nothing: a ceiling without ABORT (or the reverse) is refused.
+            # A ceiling needs ABORT; ABORT alone bounds each call by the grant left at the call.
             if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
                 return "call_bound_requires_abort"
             ceiling = request.per_call_token_ceiling
-            if ceiling is None or ceiling <= 0 or ceiling > request.run_budget.max_total_tokens:
+            if ceiling is not None and (ceiling <= 0 or ceiling > request.run_budget.max_total_tokens):
                 return "call_ceiling_invalid"
         return None
 
@@ -299,7 +299,7 @@ class CanonicalRootExecutionPort:
             task.options.isolation.sandbox_cleanup = True
         try:
             runner = self._runner_factory(request.run_budget, dict(configuration))
-            if request.per_call_token_ceiling is None:
+            if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
                 result = await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
             else:
                 result = await self._run_bounded(runner, task, identity, request)
@@ -323,7 +323,6 @@ class CanonicalRootExecutionPort:
             reset_call_token_bound,
         )
 
-        assert request.per_call_token_ceiling is not None
         token = bind_call_token_bound(
             CallTokenBound(
                 grant=request.run_budget,

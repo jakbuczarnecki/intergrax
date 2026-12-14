@@ -2,7 +2,9 @@
 
 """Per-call token bound of one root execution (AHS-W5-01).
 
-A root execution may declare a per-call token ceiling and the ABORT mode. While it is bound, every
+A root execution may declare ABORT and, optionally, a per-call token ceiling (unset: the grant still
+left at the moment of the call, so multi-call arms keep working while every call stays bounded).
+While it is bound, every
 model call is admitted only when the call's worst case (the ceiling) still fits in what the
 canonical ledger has left of the grant, and the call is capped to that ceiling through
 ``max_tokens``. The decision is taken by the existing ``BudgetEnforcer`` against the canonical
@@ -25,7 +27,8 @@ class CallTokenBound:
     """Admitted grant and per-call ceiling of one root execution; enforcement is always ABORT."""
 
     grant: RunBudget
-    ceiling: int
+    # Worst-case tokens of one call. None: the grant still left at the moment of the call.
+    ceiling: int | None = None
     run_id: str = ""
 
 
@@ -33,7 +36,7 @@ _ACTIVE_BOUND: ContextVar[CallTokenBound | None] = ContextVar("igx_call_token_bo
 
 
 def bind_call_token_bound(bound: CallTokenBound) -> Token[CallTokenBound | None]:
-    if bound.ceiling <= 0:
+    if bound.ceiling is not None and bound.ceiling <= 0:
         raise ValueError("per-call token ceiling must be positive")
     if bound.grant.max_total_tokens is None:
         raise ValueError("a per-call bound needs a finite token grant")
@@ -65,15 +68,17 @@ def admit_model_call(max_tokens: int | None) -> int | None:
     remaining = state.ledger.snapshot_root_available().max_total_tokens
     if remaining is None:
         raise BudgetExceededError("Budget exceeded: pre-call remaining token grant unknown")
+    worst_case = bound.ceiling if bound.ceiling is not None else max(remaining, 1)
     enforcer = BudgetEnforcer(bound.grant, BudgetPolicy(enforcement_mode=BudgetEnforcementMode.ABORT))
     enforcer.check_call_worst_case(
         run_id=bound.run_id,
         consumed_tokens=max(limit - remaining, 0),
-        worst_case_tokens=bound.ceiling,
+        worst_case_tokens=worst_case,
     )
+    cap = bound.ceiling if bound.ceiling is not None else remaining
     if max_tokens is None:
-        return bound.ceiling
-    return min(max_tokens, bound.ceiling)
+        return cap
+    return min(max_tokens, cap)
 
 
 __all__ = [

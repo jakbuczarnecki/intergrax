@@ -80,14 +80,14 @@ _MSG = [ChatMessage(role="user", content="hi")]
 
 
 @contextmanager
-def _arm(grant: int, ceiling: int | None, *, consumed: int = 0) -> Iterator[Any]:
+def _arm(grant: int, ceiling: int | None, *, consumed: int = 0, bind: bool = True) -> Iterator[Any]:
     """One arm: its own ledger holding ``grant`` tokens, with ``consumed`` already charged."""
     execution_id = mint_execution_id()
     budget = RunBudget(max_total_tokens=grant)
     ledger = create_execution_budget_ledger(budget)
     budget_token = bind_root_execution_budget(execution_id=execution_id, ledger=ledger, run_budget=budget)
     bound_token = None
-    if ceiling is not None:
+    if bind:
         bound_token = bind_call_token_bound(CallTokenBound(grant=budget, ceiling=ceiling, run_id="run_test"))
     if consumed:
         ledger.consume_budget(execution_id, BudgetUsageTotals(total_tokens=consumed))
@@ -132,6 +132,19 @@ def test_the_last_call_that_would_overshoot_is_refused_before_dispatch() -> None
         with pytest.raises(BudgetExceededError):
             adapter.generate_messages(_MSG)
     assert adapter.dispatched == [400, 400]
+
+
+def test_without_a_ceiling_each_call_is_bounded_by_the_grant_left_and_arms_keep_several_calls() -> None:
+    adapter = _FakeAdapter()
+    with _arm(1_000, None) as arm:
+        for used in (300, 300, 300):
+            adapter.generate_messages(_MSG)
+            _charge(arm, used)
+        adapter.generate_messages(_MSG, max_tokens=5_000)  # 100 left: the call is capped to it
+        _charge(arm, 100)
+        with pytest.raises(BudgetExceededError):  # nothing left: refused before dispatch
+            adapter.generate_messages(_MSG)
+    assert adapter.dispatched == [1_000, 700, 400, 100]
 
 
 def test_a_bound_without_a_visible_ledger_refuses_instead_of_assuming_zero() -> None:
@@ -209,7 +222,7 @@ def test_admission_requires_abort_and_a_ceiling_within_the_grant() -> None:
     assert admission.refusal(_request()) is None
     assert admission.refusal(_request(per_call_token_ceiling=500, budget_enforcement="abort")) is None
     assert admission.refusal(_request(per_call_token_ceiling=500)) == "call_bound_requires_abort"
-    assert admission.refusal(_request(budget_enforcement="abort")) == "call_ceiling_invalid"
+    assert admission.refusal(_request(budget_enforcement="abort")) is None  # each call bounded by the grant left
     assert admission.refusal(_request(per_call_token_ceiling=500, budget_enforcement="hitl")) == (
         "call_bound_requires_abort"
     )
@@ -238,7 +251,7 @@ class _ModelCallingRunner:
     async def run_task(self, task: Task, *, run_id: Any, attempt_id: Any) -> TaskResult:
         del attempt_id
         _ModelCallingRunner.seen_bounds.append(peek_call_token_bound())
-        with _arm(1_000, None) as arm:
+        with _arm(1_000, None, bind=False) as arm:
             # The engine charges the ledger after each call; the bound is the one the port bound.
             for _ in range(self._calls):
                 self._adapter.generate_messages(_MSG)
@@ -330,4 +343,4 @@ async def test_adas_arms_always_run_under_the_ceiling_and_abort(monkeypatch: pyt
     assert (await adas(250).execute_root(request())).succeeded
     assert (await adas(5_000).execute_root(request())).succeeded
     ceilings = [b.ceiling for b in _ModelCallingRunner.seen_bounds if b is not None]
-    assert ceilings == [1_000, 250, 1_000]  # never above the arm grant; the default is the whole grant
+    assert ceilings == [None, 250, 1_000]  # default: the grant left at the call; never above the arm grant
