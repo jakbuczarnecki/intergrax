@@ -17,6 +17,7 @@ from intergrax.tools.providers.cache.contracts import (
     CacheSetOutput,
 )
 from intergrax.tools.registry.runtime_bindings import KeyValueCacheListerBinding
+from intergrax.tools.registry.tenant_binding import bound_tenant_id
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 CACHE_GET_TOOL_ID = "cache.get"
@@ -33,15 +34,15 @@ def _require_cache(ctx: ToolWiringContext) -> KeyValueCache:
 
 
 def cache_get(ctx: ToolWiringContext, params: CacheGetInput) -> CacheGetOutput:
-    value = _require_cache(ctx).get(params.tenant_id.strip(), params.key.strip())
+    value = _require_cache(ctx).get(bound_tenant_id(ctx, params.tenant_id), params.key.strip())
     if value is None:
         return CacheGetOutput(
-            tenant_id=params.tenant_id.strip(),
+            tenant_id=bound_tenant_id(ctx, params.tenant_id),
             key=params.key.strip(),
             found=False,
         )
     return CacheGetOutput(
-        tenant_id=params.tenant_id.strip(),
+        tenant_id=bound_tenant_id(ctx, params.tenant_id),
         key=params.key.strip(),
         found=True,
         value_base64=base64.b64encode(value).decode("ascii"),
@@ -51,22 +52,22 @@ def cache_get(ctx: ToolWiringContext, params: CacheGetInput) -> CacheGetOutput:
 def cache_set(ctx: ToolWiringContext, params: CacheSetInput) -> CacheSetOutput:
     body = base64.b64decode(params.value_base64)
     _require_cache(ctx).set(
-        params.tenant_id.strip(),
+        bound_tenant_id(ctx, params.tenant_id),
         params.key.strip(),
         body,
         ttl_seconds=params.ttl_seconds,
     )
     return CacheSetOutput(
-        tenant_id=params.tenant_id.strip(),
+        tenant_id=bound_tenant_id(ctx, params.tenant_id),
         key=params.key.strip(),
         stored=True,
     )
 
 
 def cache_delete(ctx: ToolWiringContext, params: CacheDeleteInput) -> CacheDeleteOutput:
-    _require_cache(ctx).delete(params.tenant_id.strip(), params.key.strip())
+    _require_cache(ctx).delete(bound_tenant_id(ctx, params.tenant_id), params.key.strip())
     return CacheDeleteOutput(
-        tenant_id=params.tenant_id.strip(),
+        tenant_id=bound_tenant_id(ctx, params.tenant_id),
         key=params.key.strip(),
     )
 
@@ -77,9 +78,9 @@ def cache_list_keys(ctx: ToolWiringContext, params: CacheListKeysInput) -> Cache
         raise RuntimeError("cache_list_keys_not_supported")
     keys = list(
         cache.list_keys(
-            params.tenant_id.strip(),
+            bound_tenant_id(ctx, params.tenant_id),
             prefix=params.prefix,
             limit=params.limit,
         )
     )
-    return CacheListKeysOutput(tenant_id=params.tenant_id.strip(), keys=keys, total=len(keys))
+    return CacheListKeysOutput(tenant_id=bound_tenant_id(ctx, params.tenant_id), keys=keys, total=len(keys))

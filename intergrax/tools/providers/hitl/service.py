@@ -24,6 +24,7 @@ from intergrax.tools.providers.hitl.contracts import (
     HitlSummarizeQueueOutput,
 )
 from intergrax.tools.registry.runtime_bindings import HumanDecisionStoreBinding
+from intergrax.tools.registry.tenant_binding import bound_tenant_id
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 HITL_LIST_PENDING_TOOL_ID = "hitl.list_pending"
@@ -64,7 +65,7 @@ def hitl_list_pending(ctx: ToolWiringContext, params: HitlListPendingInput) -> H
     store = _require_store(ctx)
     records = [
         item
-        for item in store.list_escalations(params.tenant_id.strip(), limit=params.limit)
+        for item in store.list_escalations(bound_tenant_id(ctx, params.tenant_id), limit=params.limit)
         if isinstance(item, HumanDecisionRecord)
     ]
     decisions = [_decision_output(item) for item in records]
@@ -78,7 +79,7 @@ def hitl_list_pending(ctx: ToolWiringContext, params: HitlListPendingInput) -> H
 
 def hitl_get_decision(ctx: ToolWiringContext, params: HitlGetDecisionInput) -> HitlGetDecisionOutput:
     store = _require_store(ctx)
-    record = store.get_decision(params.decision_id.strip(), params.tenant_id.strip())
+    record = store.get_decision(params.decision_id.strip(), bound_tenant_id(ctx, params.tenant_id))
     if record is None or not isinstance(record, HumanDecisionRecord):
         return HitlGetDecisionOutput(
             used=True,
@@ -95,7 +96,7 @@ def hitl_get_decision(ctx: ToolWiringContext, params: HitlGetDecisionInput) -> H
 
 def hitl_summarize_queue(ctx: ToolWiringContext, params: HitlSummarizeQueueInput) -> HitlSummarizeQueueOutput:
     store = _require_store(ctx)
-    counts = dict(store.summarize_queue(params.tenant_id.strip()))
+    counts = dict(store.summarize_queue(bound_tenant_id(ctx, params.tenant_id)))
     pending = int(counts.get(HumanResponseVerdict.ESCALATE.value, 0))
     return HitlSummarizeQueueOutput(
         used=True,
@@ -132,9 +133,9 @@ def hitl_submit_response(ctx: ToolWiringContext, params: HitlSubmitResponseInput
 
     record = build_human_decision_record(
         task_id=params.task_id.strip(),
-        tenant_id=params.tenant_id.strip(),
+        tenant_id=bound_tenant_id(ctx, params.tenant_id),
         approver=local_development_approver_evidence(
-            tenant_id=params.tenant_id.strip(),
+            tenant_id=bound_tenant_id(ctx, params.tenant_id),
             actor_id=params.user_id.strip() or "local_development_operator",
         ),
         verdict=verdict,
@@ -162,7 +163,7 @@ def hitl_list_for_task(ctx: ToolWiringContext, params: HitlListForTaskInput) -> 
     store = _require_store(ctx)
     records = [
         item
-        for item in store.list_for_task(params.task_id.strip(), params.tenant_id.strip())
+        for item in store.list_for_task(params.task_id.strip(), bound_tenant_id(ctx, params.tenant_id))
         if isinstance(item, HumanDecisionRecord)
     ]
     decisions = [_decision_output(item) for item in records]
