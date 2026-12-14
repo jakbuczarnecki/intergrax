@@ -8,16 +8,17 @@ import json
 from typing import Protocol
 
 from intergrax.contracts.execution_identity import AttemptId, RunId, TaskId
-from intergrax.queueing.contracts.task_queue import TaskRequest
+from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.queueing.contracts.task_queue import TaskResult as QueueTaskResult
-from intergrax.queueing.contracts.task_queue import TaskStatus
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult as RuntimeTaskResult
+from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task import TaskResult as RuntimeTaskResult
 
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     LkwBackgroundIngestJob,
     decode_background_ingest_job,
 )
+from local_workspace_application.serving.tenant_authority import lkw_request_identity
 from local_workspace_application.workspaces.document_indexing import extract_ingest_summary
 
 LKW_BACKGROUND_INGEST_CAPABILITY = "local.workspace.index"
@@ -31,8 +32,7 @@ class BackgroundIngestTaskRunner(Protocol):
         *,
         run_id: RunId,
         attempt_id: AttemptId,
-    ) -> RuntimeTaskResult:
-        ...
+    ) -> RuntimeTaskResult: ...
 
 
 def decode_background_ingest_task_request(request: TaskRequest) -> LkwBackgroundIngestJob:
@@ -79,6 +79,7 @@ def build_background_ingest_runtime_task(
         message=f"Background ingest for workspace {job.workspace_id}",
         context=TaskContext(capability=LKW_BACKGROUND_INGEST_CAPABILITY),
         metadata=metadata,
+        canonical_identity=lkw_request_identity(job.tenant_id, job.requested_by or "background_ingest"),
     )
 
 

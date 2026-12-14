@@ -770,6 +770,7 @@ class UAEPExecutor:
                     break
 
             answer = self._build_answer(exec_ctx, last_output, run_id)
+            await runtime_state.finalize_llm_tracker(request=request, runtime_answer=answer)
             if last_output is not None and isinstance(last_output.data, dict):
                 # Promote typed domain summaries into TaskResult.structured_data via route.extra.
                 for key in ("search_summary", "ingest_summary", "domain_summary"):

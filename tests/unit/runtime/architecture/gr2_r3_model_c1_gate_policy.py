@@ -78,6 +78,11 @@ LEGACY_UNIFIED_TASK_RUNNER_IMPORT_ALLOWLIST: frozenset[str] = frozenset(
         "intergrax/applications/_shared/sqlite_async_task_index.py",
         "intergrax/eval/nexus_eval_runner.py",
         "intergrax/experiments/workflow.py",
+        # 3b6cfd043 (AHS-XP-01, certified in AHS_XP_01_ROOT_EXECUTION_RECORD.md): the Execution owner's
+        # production composition. The record requires the one canonical runner ("no second engine"), built
+        # per run over HarnessRootTaskExecutionPort; the module is Tier-1 owner code, not a Tier-3 host entry,
+        # and the port consumes the runner only through the RootTaskRunner protocol.
+        "intergrax/runtime/execution/root_execution_production_composition.py",
     }
 )
 

@@ -19,6 +19,34 @@ if TYPE_CHECKING:
         LocalWorkspaceTaskExecutor,
     )
 
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
+from intergrax.runtime.vendor_knowledge.live.contracts import (
+    LiveCapabilityExecutionContextV1,
+    LiveCapabilityExecutionResultV1,
+    LiveCapabilityHandlerV1,
+    LiveCapabilityResultItemV1,
+    LiveExecutionOutcomeV1,
+    LiveExecutionReceiptV1,
+    content_sha256,
+    evidence_id_for_call,
+    result_hash_for_items,
+    safe_locator_or_none,
+)
+from intergrax.runtime.vendor_knowledge.live.errors import LiveErrorCodeV1
+from intergrax.runtime.vendor_knowledge.live.failures import (
+    LiveCallFailureV1,
+    live_call_failure_for_error_code,
+)
+from intergrax.runtime.vendor_knowledge.live.identity import (
+    validate_capability_identity,
+)
+from intergrax.runtime.vendor_knowledge.live.registration import (
+    PublishedLiveRegistrationV1,
+)
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from local_workspace_application.serving.tenant_authority import lkw_request_identity
 from local_workspace_application.serving.workspace_schemas import WorkspaceSearchHitV1
 from local_workspace_application.workspaces.hybrid_ask_models import (
     AskAudienceV1,
@@ -49,37 +77,8 @@ from local_workspace_application.workspaces.knowledge_configuration_service impo
 from local_workspace_application.workspaces.models import Workspace
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.search_evidence import map_search_hits
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
-from intergrax.runtime.vendor_knowledge.live.contracts import (
-    LiveCapabilityExecutionContextV1,
-    LiveCapabilityExecutionResultV1,
-    LiveCapabilityHandlerV1,
-    LiveCapabilityResultItemV1,
-    LiveExecutionOutcomeV1,
-    LiveExecutionReceiptV1,
-    content_sha256,
-    evidence_id_for_call,
-    result_hash_for_items,
-    safe_locator_or_none,
-)
-from intergrax.runtime.vendor_knowledge.live.errors import LiveErrorCodeV1
-from intergrax.runtime.vendor_knowledge.live.failures import (
-    LiveCallFailureV1,
-    live_call_failure_for_error_code,
-)
-from intergrax.runtime.vendor_knowledge.live.identity import (
-    validate_capability_identity,
-)
-from intergrax.runtime.vendor_knowledge.live.registration import (
-    PublishedLiveRegistrationV1,
-)
-
-_LIVE_ERROR_CODES = frozenset(
-    code.value for code in LiveErrorCodeV1
-)
+_LIVE_ERROR_CODES = frozenset(code.value for code in LiveErrorCodeV1)
 
 
 def _utc_now() -> datetime:
@@ -111,9 +110,7 @@ class LiveCapabilityHandlerKeyV1(BaseModel):
     capability_id: str = Field(..., min_length=1, max_length=128)
     contract_version: str = Field(..., min_length=1, max_length=32)
 
-    _validate_ids = field_validator(
-        "provider_id", "capability_id", "contract_version"
-    )(
+    _validate_ids = field_validator("provider_id", "capability_id", "contract_version")(
         lambda value, info: _require_nonblank(value, info.field_name)
     )
 
@@ -159,9 +156,7 @@ class LiveCapabilityHandlerRegistryV1:
                 handler.expected_request_model, BaseModel
             ):
                 raise ValueError("invalid_live_handler_request_model")
-            if not isinstance(handler.request_schema_ref, str) or not isinstance(
-                handler.result_schema_ref, str
-            ):
+            if not isinstance(handler.request_schema_ref, str) or not isinstance(handler.result_schema_ref, str):
                 raise ValueError("invalid_live_handler_schema_reference")
         except (AttributeError, TypeError, ValidationError, ValueError) as exc:
             raise ValueError("invalid_live_handler_identity") from exc
@@ -201,8 +196,7 @@ class TenantConnectionIntegrationResolverPort(Protocol):
         connection_ref: str,
         provider_id: str,
         integration_kind: IntegrationCategory,
-    ) -> object:
-        ...
+    ) -> object: ...
 
 
 class KnowledgeConnectionRegistryIntegrationResolverV1:
@@ -237,8 +231,7 @@ class LiveRuntimeAuthorityPort(Protocol):
         live_access_binding_id: str,
         connection_ref: str,
         capability_id: str,
-    ) -> bool:
-        ...
+    ) -> bool: ...
 
 
 @runtime_checkable
@@ -252,8 +245,7 @@ class IndexedEvidenceRetrieverPort(Protocol):
         question: str,
         directive: IndexedRetrievalDirectiveV1,
         audience_context: AudienceContextV1,
-    ) -> tuple[IndexedWorkspaceEvidenceV1, ...]:
-        ...
+    ) -> tuple[IndexedWorkspaceEvidenceV1, ...]: ...
 
 
 class _RepositoryWorkspaceLookup:
@@ -296,12 +288,12 @@ class WorkspaceIndexedEvidenceRetrieverV1:
         directive: IndexedRetrievalDirectiveV1,
         audience_context: AudienceContextV1,
     ) -> tuple[IndexedWorkspaceEvidenceV1, ...]:
+        from intergrax.contracts.execution_identity import mint_task_id
+        from intergrax.runtime.task.task import Task, TaskContext
+
         from local_workspace_application.serving.run_metadata import (
             attach_lkw_evidence_metadata,
         )
-
-        from intergrax.contracts.execution_identity import mint_task_id
-        from intergrax.runtime.task.task import Task, TaskContext
 
         task = Task(
             task_id=mint_task_id(),
@@ -317,6 +309,7 @@ class WorkspaceIndexedEvidenceRetrieverV1:
                 "top_k": directive.max_results,
                 "requested_by": "lkw.managed_workspace.hybrid_ask",
             },
+            canonical_identity=lkw_request_identity(tenant_id, "lkw.managed_workspace"),
         )
         result = await self._task_executor.execute(task)
         result_metadata = dict(getattr(result, "metadata", None) or {})
@@ -401,9 +394,7 @@ class WorkspaceIndexedEvidenceRetrieverV1:
             location=location,
             score=hit.score,
             safe_source_label=_safe_string(metadata.get("safe_source_label")),
-            indexed_source_binding_id=_safe_string(
-                metadata.get("indexed_source_binding_id")
-            ),
+            indexed_source_binding_id=_safe_string(metadata.get("indexed_source_binding_id")),
         )
 
     def _verify_indexed_hit(
@@ -451,8 +442,7 @@ class WorkspaceIndexedEvidenceRetrieverV1:
         bindings = tuple(
             binding
             for binding in getattr(configuration, "indexed_sources", ())
-            if binding.source_id == hit.source_id
-            and binding.status is WorkspaceIndexedSourceBindingStatusV1.ACTIVE
+            if binding.source_id == hit.source_id and binding.status is WorkspaceIndexedSourceBindingStatusV1.ACTIVE
         )
         if len(bindings) != 1:
             raise ValueError("indexed_source_binding_ambiguous")
@@ -466,21 +456,17 @@ class WorkspaceIndexedEvidenceRetrieverV1:
             raise ValueError("indexed_source_binding_identity_mismatch")
 
         metadata_binding_id = hit.metadata.get("indexed_source_binding_id")
-        if (
-            metadata_binding_id is not None
-            and (
-                not isinstance(metadata_binding_id, str)
-                or not metadata_binding_id.strip()
-                or metadata_binding_id.strip() != binding.indexed_source_binding_id
-            )
+        if metadata_binding_id is not None and (
+            not isinstance(metadata_binding_id, str)
+            or not metadata_binding_id.strip()
+            or metadata_binding_id.strip() != binding.indexed_source_binding_id
         ):
             raise ValueError("indexed_source_binding_metadata_mismatch")
 
         requested_audience = audience_context.audience
         if (
             requested_audience is KnowledgeQueryAudienceV1.SHARED
-            and binding.audience_eligibility
-            is not KnowledgeAudienceEligibilityV1.SHARED_ALLOWED
+            and binding.audience_eligibility is not KnowledgeAudienceEligibilityV1.SHARED_ALLOWED
         ):
             raise ValueError("indexed_source_shared_access_forbidden")
 
@@ -535,9 +521,7 @@ class LiveCapabilityExecutorV1:
         if handler_registry is not None and published_registration is not None:
             raise ValueError("live_handler_registry_sources_conflict")
         self._handler_registry = (
-            LiveCapabilityHandlerRegistryV1.from_published_registration(
-                published_registration
-            )
+            LiveCapabilityHandlerRegistryV1.from_published_registration(published_registration)
             if published_registration is not None
             else handler_registry or LiveCapabilityHandlerRegistryV1()
         )
@@ -796,9 +780,7 @@ class LiveCapabilityExecutorV1:
                 break
             content_bytes = item.content.encode("utf-8")
             if len(content_bytes) > max_content_bytes_per_item:
-                content = content_bytes[:max_content_bytes_per_item].decode(
-                    "utf-8", errors="ignore"
-                )
+                content = content_bytes[:max_content_bytes_per_item].decode("utf-8", errors="ignore")
                 if not content:
                     truncated = True
                     break
@@ -833,9 +815,7 @@ class LiveCapabilityExecutorV1:
                 )
                 truncated = True
                 break
-            bounded.append(
-                item.model_copy(update={"safe_locator": safe_locator_or_none(item.safe_locator)})
-            )
+            bounded.append(item.model_copy(update={"safe_locator": safe_locator_or_none(item.safe_locator)}))
             used_bytes += len(content_bytes)
             if item.truncated:
                 truncated = True
@@ -950,9 +930,7 @@ class KnowledgeQueryExecutionResultV1(BaseModel):
     started_at: datetime
     completed_at: datetime
 
-    _validate_ids = field_validator("run_id", "plan_id")(
-        lambda value, info: _require_nonblank(value, info.field_name)
-    )
+    _validate_ids = field_validator("run_id", "plan_id")(lambda value, info: _require_nonblank(value, info.field_name))
     _validate_timestamps = field_validator("started_at", "completed_at")(
         lambda value, info: _require_aware(value, info.field_name)
     )
@@ -972,8 +950,7 @@ class LiveEvidenceExpansionHookV1(Protocol):
         attempted_calls: tuple[ExecutableLiveCallV1, ...],
         remaining_provider_call_budget: int,
         deadline_reached: bool,
-    ) -> tuple[ExecutableLiveCallV1, ...]:
-        ...
+    ) -> tuple[ExecutableLiveCallV1, ...]: ...
 
 
 class KnowledgeQueryOrchestratorV1:
@@ -1038,9 +1015,7 @@ class KnowledgeQueryOrchestratorV1:
                     audience_context=plan.audience_context,
                 )
                 retrieved_indexed = (
-                    tuple(await indexed_result)
-                    if inspect.isawaitable(indexed_result)
-                    else tuple(indexed_result)
+                    tuple(await indexed_result) if inspect.isawaitable(indexed_result) else tuple(indexed_result)
                 )
                 _validate_indexed_evidence_batch(
                     retrieved_indexed,
@@ -1083,9 +1058,7 @@ class KnowledgeQueryOrchestratorV1:
                     started_at=started_at,
                 )
             live_status = HybridAskLiveExecutionStatusV1.COMPLETED
-            deadline = self._monotonic() + (
-                validated_plan.effective_budget.max_total_duration_ms / 1000
-            )
+            deadline = self._monotonic() + (validated_plan.effective_budget.max_total_duration_ms / 1000)
             attempted_live_calls = 0
             first_live_error: str | None = None
 
@@ -1181,9 +1154,7 @@ class KnowledgeQueryOrchestratorV1:
                         truncation = HybridAskTruncationStateV1.LIVE
                 return tuple(stage_outcomes), tuple(stage_attempted)
 
-            stage_one_outcomes, stage_one_attempted = await execute_stage(
-                validated_plan.executable_live_calls
-            )
+            stage_one_outcomes, stage_one_attempted = await execute_stage(validated_plan.executable_live_calls)
             stage_two_calls: tuple[ExecutableLiveCallV1, ...] = ()
             if live_expansion is not None:
                 stage_two_calls = live_expansion.expand(
@@ -1193,21 +1164,17 @@ class KnowledgeQueryOrchestratorV1:
                     attempted_calls=stage_one_attempted,
                     remaining_provider_call_budget=max(
                         0,
-                        validated_plan.effective_budget.max_live_calls
-                        - attempted_live_calls,
+                        validated_plan.effective_budget.max_live_calls - attempted_live_calls,
                     ),
                     deadline_reached=self._monotonic() >= deadline,
                 )
                 remaining_calls = max(
                     0,
-                    validated_plan.effective_budget.max_live_calls
-                    - attempted_live_calls,
+                    validated_plan.effective_budget.max_live_calls - attempted_live_calls,
                 )
                 stage_two_calls = stage_two_calls[:remaining_calls]
             if stage_two_calls:
-                stage_two_outcomes, stage_two_attempted = await execute_stage(
-                    stage_two_calls
-                )
+                stage_two_outcomes, stage_two_attempted = await execute_stage(stage_two_calls)
                 if live_expansion is not None:
                     live_expansion.expand(
                         stage=2,
@@ -1216,8 +1183,7 @@ class KnowledgeQueryOrchestratorV1:
                         attempted_calls=stage_two_attempted,
                         remaining_provider_call_budget=max(
                             0,
-                            validated_plan.effective_budget.max_live_calls
-                            - attempted_live_calls,
+                            validated_plan.effective_budget.max_live_calls - attempted_live_calls,
                         ),
                         deadline_reached=self._monotonic() >= deadline,
                     )
@@ -1227,9 +1193,7 @@ class KnowledgeQueryOrchestratorV1:
                     live_status = HybridAskLiveExecutionStatusV1.COMPLETED
             else:
                 live_status = (
-                    HybridAskLiveExecutionStatusV1.PARTIAL
-                    if indexed or live
-                    else HybridAskLiveExecutionStatusV1.FAILED
+                    HybridAskLiveExecutionStatusV1.PARTIAL if indexed or live else HybridAskLiveExecutionStatusV1.FAILED
                 )
             return self._result(
                 run_id=run_id,

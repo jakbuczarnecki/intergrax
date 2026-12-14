@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, status
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.fastapi_core.context import get_request_context
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
@@ -21,7 +22,7 @@ from local_workspace_application.serving.run_artifact_metadata import ensure_run
 from local_workspace_application.serving.run_metadata import attach_lkw_evidence_metadata
 from local_workspace_application.serving.runtime_event_metadata import attach_runtime_event_summary_metadata
 from local_workspace_application.serving.schemas import LocalWorkspaceRunRequestV1, LocalWorkspaceRunResponseV1
-from local_workspace_application.serving.tenant_authority import LkwTenantAuthority
+from local_workspace_application.serving.tenant_authority import LkwTenantAuthority, lkw_request_identity
 
 
 @dataclass
@@ -30,8 +31,17 @@ class LocalWorkspaceRunService:
     default_agent_id: str
     runtime_event_persistence: RuntimeEventPersistence | None = None
 
-    async def run_task(self, body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
-        """Run ``body``; its identity fields are trusted, so HTTP callers bind them first."""
+    async def run_task(
+        self,
+        body: LocalWorkspaceRunRequestV1,
+        *,
+        canonical_identity: RequestIdentity | None = None,
+    ) -> LocalWorkspaceRunResponseV1:
+        """Run ``body``; its identity fields are trusted, so HTTP callers bind them first.
+
+        ``canonical_identity`` is the identity the route resolved from the host authority; it is never
+        derived from the body here.
+        """
         metadata = dict(body.metadata)
         metadata["tenant_id"] = body.tenant_id
         task = Task(
@@ -41,6 +51,7 @@ class LocalWorkspaceRunService:
             message=body.message,
             context=TaskContext(capability=body.capability or "local.workspace.search"),
             metadata=metadata,
+            canonical_identity=canonical_identity,
         )
         try:
             result = await self.task_executor.execute(task)
@@ -87,8 +98,8 @@ def bind_run_request_identity(
     *,
     host_bound_tenant_id: str | None,
     require_authenticated_principal: bool,
-) -> LocalWorkspaceRunRequestV1:
-    """Bind the run to the host tenant authority (W-19)."""
+) -> tuple[LocalWorkspaceRunRequestV1, RequestIdentity]:
+    """Bind the run to the host tenant authority (W-19); return the bound body and its canonical identity."""
     authority = LkwTenantAuthority(host_bound_tenant_id, require_authenticated_principal)
     tenant_id = authority.resolve(request, body.tenant_id)
     for asserted in (body.tenant_id, body.metadata.get("tenant_id", tenant_id)):
@@ -102,7 +113,8 @@ def bind_run_request_identity(
     except (AttributeError, RuntimeError):
         context = None
     verified_user = ((context.user_id if context else None) or "").strip()
-    return body.model_copy(update={"user_id": verified_user or body.user_id})
+    bound = body.model_copy(update={"tenant_id": tenant_id, "user_id": verified_user or body.user_id})
+    return bound, lkw_request_identity(tenant_id, bound.user_id)
 
 
 def mount_local_workspace_routes(
@@ -125,14 +137,13 @@ def mount_local_workspace_routes(
 
     @router.post("/run", response_model=LocalWorkspaceRunResponseV1)
     async def run_agent(request: Request, body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
-        return await service.run_task(
-            bind_run_request_identity(
-                request,
-                body,
-                host_bound_tenant_id=host_bound_tenant_id,
-                require_authenticated_principal=require_authenticated_principal,
-            )
+        bound_body, identity = bind_run_request_identity(
+            request,
+            body,
+            host_bound_tenant_id=host_bound_tenant_id,
+            require_authenticated_principal=require_authenticated_principal,
         )
+        return await service.run_task(bound_body, canonical_identity=identity)
 
     @router.get("/agents")
     async def list_agents() -> dict[str, list[dict[str, object]]]:

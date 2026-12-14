@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -20,7 +20,8 @@ _PUBLIC_CONTRACT_IMPORTS = (
     "from intergrax.contracts import AgentContract; assert AgentContract is not None",
     "from intergrax.contracts import ExecutionInterrupt; assert ExecutionInterrupt is not None",
     "from intergrax.contracts.context_budget import ContextBudgetPolicy; assert ContextBudgetPolicy is not None",
-    "from intergrax.contracts.evaluator_loop import EvaluatorLoopGraphBinding; assert EvaluatorLoopGraphBinding is not None",
+    "from intergrax.contracts.evaluator_loop import EvaluatorLoopGraphBinding; "
+    "assert EvaluatorLoopGraphBinding is not None",
 )
 
 
@@ -38,9 +39,7 @@ def _direct_runtime_imports(path: Path) -> list[str]:
     tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
     hits: list[str] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(
-            "intergrax.runtime"
-        ):
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("intergrax.runtime"):
             hits.append(node.module)
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -74,17 +73,13 @@ def test_contracts_package_init_does_not_import_runtime() -> None:
         if not stripped.startswith("from ") and not stripped.startswith("import "):
             continue
         for prefix in forbidden_prefixes:
-            assert prefix not in stripped, (
-                f"contracts/__init__.py imports forbidden dependency: {line}"
-            )
+            assert prefix not in stripped, f"contracts/__init__.py imports forbidden dependency: {line}"
         assert "runtime_mapping" not in stripped
 
 
 def test_runtime_answer_mapping_lives_outside_contracts() -> None:
     assert not (_REPO_ROOT / "intergrax" / "contracts" / "runtime_mapping.py").exists()
-    mapping = (
-        _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "agents" / "runtime_answer_mapping.py"
-    )
+    mapping = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "agents" / "runtime_answer_mapping.py"
     assert mapping.is_file()
     source = mapping.read_text(encoding="utf-8")
     assert "RuntimeAnswer" in source

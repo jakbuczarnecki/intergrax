@@ -17,6 +17,7 @@ from intergrax.runtime.task.task_run_bridge import new_run_id
 from local_workspace_application.host.source_scope_authority import LkwSourceScopeAuthority
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.run_metadata import attach_lkw_evidence_metadata
+from local_workspace_application.serving.tenant_authority import lkw_request_identity
 from local_workspace_application.serving.workspace_schemas import WorkspaceSearchHitV1
 from local_workspace_application.workspaces.ask_answer_assembler import (
     AskAnswerAssembler,
@@ -320,6 +321,7 @@ class WorkspaceAskService:
             message=question,
             context=TaskContext(capability="local.workspace.search"),
             metadata=metadata,
+            canonical_identity=lkw_request_identity(tenant_id, "lkw.managed_workspace"),
         )
         if allowed_source_ids:
             task = self._source_scope_authority.grant(task, allowed_source_ids)

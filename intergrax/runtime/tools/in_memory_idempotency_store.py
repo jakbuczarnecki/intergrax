@@ -6,13 +6,11 @@ from __future__ import annotations
 
 import threading
 from datetime import UTC, datetime, timedelta
-from typing import Dict, Optional, Tuple
 from uuid import uuid4
 
 from pydantic import BaseModel
 
 from intergrax.contracts.idempotency_store import (
-    assert_operation_identity_compatible,
     ClaimOutcome,
     ClaimResult,
     IdempotencyStore,
@@ -20,6 +18,7 @@ from intergrax.contracts.idempotency_store import (
     InvocationOperationIdentity,
     InvocationStatus,
     PreEffectSuspendedWorkRecoveryAuthority,
+    assert_operation_identity_compatible,
     validate_pre_effect_recovery_authority,
 )
 from intergrax.contracts.lease_claim import StaleClaimError
@@ -39,7 +38,7 @@ class _LedgerEntry:
     def __init__(
         self,
         status: InvocationStatus,
-        result: Optional[ToolExecutionResult[BaseModel]],
+        result: ToolExecutionResult[BaseModel] | None,
         claim: InvocationClaim | None,
         operation_identity: InvocationOperationIdentity | None,
         *,
@@ -60,14 +59,14 @@ class InMemoryIdempotencyStore(IdempotencyStore):
         return PersistenceTopology.PROCESS_LOCAL
 
     def __init__(self) -> None:
-        self._store: Dict[Tuple[str, str], _LedgerEntry] = {}
+        self._store: dict[tuple[str, str], _LedgerEntry] = {}
         self._lock = threading.Lock()
 
     def get_status(
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[InvocationStatus]:
+    ) -> InvocationStatus | None:
         with self._lock:
             entry = self._store.get((tenant_id, key))
             if entry is None:
@@ -160,18 +159,14 @@ class InMemoryIdempotencyStore(IdempotencyStore):
         key: str,
         claim: InvocationClaim,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         del completed_ttl_seconds
         composite_key = (tenant_id, key)
         now = datetime.now(UTC)
         with self._lock:
             entry = self._store.get(composite_key)
-            if (
-                entry is None
-                or entry.status != InvocationStatus.STARTED
-                or entry.claim is None
-            ):
+            if entry is None or entry.status != InvocationStatus.STARTED or entry.claim is None:
                 raise StaleClaimError(
                     f"Cannot complete key={key}: missing or invalid active claim.",
                 )
@@ -199,11 +194,7 @@ class InMemoryIdempotencyStore(IdempotencyStore):
         composite_key = (tenant_id, key)
         with self._lock:
             entry = self._store.get(composite_key)
-            if (
-                entry is None
-                or entry.status != InvocationStatus.STARTED
-                or entry.claim is None
-            ):
+            if entry is None or entry.status != InvocationStatus.STARTED or entry.claim is None:
                 raise StaleClaimError(
                     f"Cannot mark uncertain key={key}: missing or invalid active claim.",
                 )
@@ -232,11 +223,7 @@ class InMemoryIdempotencyStore(IdempotencyStore):
         now = datetime.now(UTC)
         with self._lock:
             entry = self._store.get(composite_key)
-            if (
-                entry is None
-                or entry.status != InvocationStatus.STARTED
-                or entry.claim is None
-            ):
+            if entry is None or entry.status != InvocationStatus.STARTED or entry.claim is None:
                 raise StaleClaimError(
                     f"Cannot abandon key={key}: missing or invalid active claim.",
                 )
@@ -276,11 +263,7 @@ class InMemoryIdempotencyStore(IdempotencyStore):
         now = datetime.now(UTC)
         with self._lock:
             entry = self._store.get(composite_key)
-            if (
-                entry is None
-                or entry.status != InvocationStatus.STARTED
-                or entry.claim is None
-            ):
+            if entry is None or entry.status != InvocationStatus.STARTED or entry.claim is None:
                 raise StaleClaimError(
                     f"Cannot admit effect for key={key}: missing or invalid active claim.",
                 )
@@ -350,6 +333,9 @@ class InMemoryIdempotencyStore(IdempotencyStore):
                 return False
             if not entry.external_effect_may_have_started:
                 return False
+            # A STARTED row whose lease is still live belongs to a running owner: never delete it.
+            if entry.claim is not None and entry.claim.lease_expires_at > datetime.now(UTC):
+                return False
             del self._store[composite_key]
             return True
 
@@ -357,7 +343,7 @@ class InMemoryIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-        lease_seconds: Optional[int] = None,
+        lease_seconds: int | None = None,
     ) -> None:
         lease = lease_seconds if lease_seconds is not None else 300
         owner_id = f"legacy-{uuid4().hex}"
@@ -376,17 +362,13 @@ class InMemoryIdempotencyStore(IdempotencyStore):
         tenant_id: str,
         key: str,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         del completed_ttl_seconds
         composite_key = (tenant_id, key)
         with self._lock:
             entry = self._store.get(composite_key)
-            if (
-                entry is None
-                or entry.status != InvocationStatus.STARTED
-                or entry.claim is None
-            ):
+            if entry is None or entry.status != InvocationStatus.STARTED or entry.claim is None:
                 raise RuntimeError("Cannot mark completed without STARTED state.")
             self._store[composite_key] = _LedgerEntry(
                 InvocationStatus.COMPLETED,
@@ -399,7 +381,7 @@ class InMemoryIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[ToolExecutionResult[BaseModel]]:
+    ) -> ToolExecutionResult[BaseModel] | None:
         with self._lock:
             entry = self._store.get((tenant_id, key))
             if entry is None or entry.status != InvocationStatus.COMPLETED:

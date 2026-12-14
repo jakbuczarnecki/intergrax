@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.catalog_runtime_bridge import (
     apply_tool_engine_settings_from_environment,
 )
@@ -26,6 +24,7 @@ from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.tool_executor import ToolHandler
+from pydantic import BaseModel
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager, tools_agent_make_contract
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -115,7 +114,6 @@ def test_wire_catalog_tool_planner_skips_when_tools_mode_off() -> None:
 
 
 def test_runtime_context_build_wires_planner_and_scope_policy() -> None:
-    from intergrax.tools.registry.profile import ToolProfile
 
     scope = StaticToolScopePolicy(allowed_tools={"interaction.list_sessions"})
     config = RuntimeConfig(
@@ -188,9 +186,19 @@ class _ClosePoolState:
         del args, kwargs
 
 
+class _CountingHandler(_Handler):
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def execute(self, request: ToolExecutionRequest[_In]) -> _Out:
+        self.calls += 1
+        return super().execute(request)
+
+
 def test_runtime_context_close_shuts_down_tool_invoker_pool() -> None:
     registry = ToolRegistry()
-    _register_dummy(registry, "r6a.context.tool")
+    handler = _CountingHandler()
+    registry.register(tools_agent_make_contract("r6a.context.tool", _In, _Out), handler)
     config = RuntimeConfig(
         llm_adapter=FakeLLMAdapter(),
         production_mode=False,
@@ -217,6 +225,7 @@ def test_runtime_context_close_shuts_down_tool_invoker_pool() -> None:
 
     result = invoker.invoke(state=state, agent_id="agent", request=request)
     assert result.success
+    assert handler.calls == 1
 
     ctx.close()
     after_close = invoker.invoke(
@@ -232,4 +241,9 @@ def test_runtime_context_close_shuts_down_tool_invoker_pool() -> None:
     )
     assert not after_close.success
     assert after_close.error is not None
-    assert "cannot schedule new futures after shutdown" in after_close.error.error_message
+    # The typed refusal fires before submit; the closed pool itself would only raise the generic RuntimeError.
+    assert "_RuntimeToolInvokerNotAcceptingAttemptsError" in after_close.error.error_message
+    assert "tool invoker is closed or retired; attempt refused before submit" in after_close.error.error_message
+    assert handler.calls == 1  # the refused attempt never ran the tool
+    with pytest.raises(RuntimeError, match="cannot schedule new futures after shutdown"):
+        invoker._execution_pool.submit(lambda: None)

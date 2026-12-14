@@ -153,7 +153,12 @@ def fixed_execution_budget_ledger_factory(
 
 
 class InMemoryExecutionBudgetLedger:
-    """Thread-safe in-process canonical execution budget ledger."""
+    """Thread-safe in-process canonical execution budget ledger.
+
+    Limits hold within one process and survive a restart only through the durable wrapper
+    (``persistence``); they are not safe across several processes sharing one run budget.
+    A reservation can be released only after all of its child reservations were released.
+    """
 
     __slots__ = ("_lock", "_root_limits", "_records", "_root_shared_consumed", "_root_permanent_consumed")
 
@@ -258,6 +263,13 @@ class InMemoryExecutionBudgetLedger:
             if record.released:
                 raise ExecutionBudgetReservationError(
                     f"budget reservation already released for execution {execution_id!r}"
+                )
+            if any(
+                other.parent_execution_id == execution_id and not other.released and other_id != execution_id
+                for other_id, other in self._records.items()
+            ):
+                raise ExecutionBudgetReservationError(
+                    f"execution {execution_id!r} still has unreleased child budget reservations"
                 )
             if record.mode is ExecutionBudgetAllocationMode.RESERVED:
                 self._release_child_reservation_from_parent(

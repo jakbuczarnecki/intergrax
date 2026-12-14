@@ -158,7 +158,7 @@
     {
       "id": "KR-06",
       "name": "diag-final-external-proof: otel collector endpoint did not become reachable",
-      "disposition": "ENV",
+      "disposition": "FIX",
       "source": "W0 baseline, job diag-final-external-proof",
       "evidence": "`RuntimeError: diag-final otel collector endpoint did not become reachable` (`tests/integration/runtime/diag_final_otel_support.py:201`, 30 s deadline after a container start). Whether the runner, the collector start or the collector configuration is at fault was not isolated.",
       "owner_node": "UNASSIGNED",
@@ -170,12 +170,12 @@
       "nodes_enumerated": true,
       "note": "The node runs green on the CI runner. The evidence points to a test-harness defect, so PROVEN-ENV is not claimed; a change of disposition from ENV to FIX is an Operator decision.",
       "nodes_kind": "node_ids",
-      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change. The node is also the HARDEN-3F external OTLP proof left open by PR #1584 (same test, same Docker need). AFS-W3-22 update: in CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development), job diag-final-external-proof (150611656848) succeeded: step 'HARDEN-3F external canonical OTLP proof' reports 1 passed, 1 warning in 16.81 s and the step 'Assert HARDEN-3F external OTLP proof executed (no skip)' passed (junit 1 passed, 0 skipped); the registered node test_diag_final_external_otel_spine_proof still exists. PR #1658 also changed that test file (350 lines) and diag_final_otel_support.py, so the green run does not show whether the old red was the runner or the code. Job durable-diagnostics-external-proof also succeeded. Status not changed. Analysis (AFS-W3-22): the node also passed in run 48972948431 (9e0eee93c). In run 48957395618 (4cc2afcb9) the job got past the collector start and failed on `OTLP export requires non-empty otlp_export_endpoint` (repaired by #1658). aaf3bdb0c (#1573) made the collector output file writable for the non-root container user, which is consistent with a test-harness defect, not a runner cause, for the original unreachable endpoint. So this run does not prove ENV. A reclassification to FIX with status FIXED is left to the Operator.",
-      "red_class": "PENDING-ENV",
-      "class_basis": "ENV candidate (collector container start); cause not isolated, no proving run",
-      "pending_reason": "Needs a docker daemon (C10/C15 environment freeze); .tmp/proof/af-c6/result.md (@ 75128ba94) could not run it. Owner of proving or reclassifying: AFS-W3-22.",
-      "out_proposal": "PROPOSAL only: OUT (Docker excluded by the environment freeze) if the Operator records a decision; not applied.",
-      "afs_task": "AFS-W3-22"
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change. The node is also the HARDEN-3F external OTLP proof left open by PR #1584 (same test, same Docker need). AFS-W3-22 update: in CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development), job diag-final-external-proof (150611656848) succeeded: step 'HARDEN-3F external canonical OTLP proof' reports 1 passed, 1 warning in 16.81 s and the step 'Assert HARDEN-3F external OTLP proof executed (no skip)' passed (junit 1 passed, 0 skipped); the registered node test_diag_final_external_otel_spine_proof still exists. PR #1658 also changed that test file (350 lines) and diag_final_otel_support.py, so the green run does not show whether the old red was the runner or the code. Job durable-diagnostics-external-proof also succeeded. Status not changed. Analysis (AFS-W3-22): the node also passed in run 48972948431 (9e0eee93c). In run 48957395618 (4cc2afcb9) the job got past the collector start and failed on `OTLP export requires non-empty otlp_export_endpoint` (repaired by #1658). aaf3bdb0c (#1573) made the collector output file writable for the non-root container user, which is consistent with a test-harness defect, not a runner cause, for the original unreachable endpoint. So this run does not prove ENV. A reclassification to FIX with status FIXED is left to the Operator. AFS-W3-22-P2 (Operator decision AF-PKG2-KR-43, 2026-12-13: KR-06 to FIXED; disposition ENV to FIX with it, because FIXED needs FIX). Evidence checked: CI run 49111376021 (`ci full` workflow_dispatch at 564af5d48b920a5e3c33070bc5112042571a483f), job diag-final-external-proof (id 151071700648) concluded success; its steps 'HARDEN-3F external canonical OTLP proof' and 'Assert HARDEN-3F external OTLP proof executed (no skip)' both succeeded and the log reports `1 passed, 1 warning in 16.95s`; the registered node tests/integration/runtime/test_diag_final_external_otel_e2e.py::test_diag_final_external_otel_spine_proof still exists. The same node was green in runs 48967857342 and 48972948431 before. The change that fixed it: the harness changes #1573 (aaf3bdb0c, collector output file writable for the non-root container user, diag_final_otel_support.py) and #1658 (e8b007929, diag-final strict proof and the OTLP endpoint repair); the reds before them were the collector start and then `OTLP export requires non-empty otlp_export_endpoint`, both test-harness causes. out_proposal removed: the Operator did not order OUT for this row.",
+      "red_class": "FIXED",
+      "class_basis": "node green in CI run 49111376021 at 564af5d48 (job diag-final-external-proof 151071700648: 1 passed, 0 skipped); Operator decision AF-PKG2-KR-43 (2026-12-13) orders KR-06 to FIXED; the old red was a test-harness defect, not the runner",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "measured_red_count": 0
     },
     {
       "id": "KR-07",
@@ -333,12 +333,11 @@
       "nodes_enumerated": false,
       "note": "Node ids are not enumerated in the sources read.",
       "nodes_kind": "none",
-      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). AFS-W3-22: no CI workflow has a `services:` key or mentions dist_scale_x (runs 48957395618 and 48957401098 at 4cc2afcb9 ran no such node). ECS-S5-34 ran the PostgreSQL-only physical files on a throwaway native PostgreSQL 17.6 (pgphys2: 16 passed, 1 skipped; record DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md): out of the locked profile, it shows only the PostgreSQL part. RabbitMQ nodes and the Docker pause nodes (`p4_physical_faults.py`, `p5_network_unavailable.py`) are not run. No status change.",
-      "red_class": "PENDING-ENV",
-      "class_basis": "ENV candidate (PostgreSQL handshake and Docker); the PDC decision excludes scope from PDC-X, not from ARCH-FREEZE",
-      "pending_reason": "Needs docker and postgres (C10/C15 freeze); .tmp/proof/af-c6/result.md (@ 75128ba94). Node ids are not enumerated. Owner of proving or reclassifying: AFS-W3-22.",
-      "out_proposal": "PROPOSAL only: OUT for the DIST-SCALE-X scoped envelope if the Operator cites an ARCH-FREEZE decision; not applied.",
-      "afs_task": "AFS-W3-22"
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). AFS-W3-22: no CI workflow has a `services:` key or mentions dist_scale_x (runs 48957395618 and 48957401098 at 4cc2afcb9 ran no such node). ECS-S5-34 ran the PostgreSQL-only physical files on a throwaway native PostgreSQL 17.6 (pgphys2: 16 passed, 1 skipped; record DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md): out of the locked profile, it shows only the PostgreSQL part. RabbitMQ nodes and the Docker pause nodes (`p4_physical_faults.py`, `p5_network_unavailable.py`) are not run. No status change. AFS-W3-22-P2: CI checked first, as the Operator ordered. At dfef3a4c5 no workflow file mentions dist_scale_x (`grep -rn dist_scale_x .github/workflows` finds nothing). The only `services:` block is the postgres:16.6 service of job gate-tests-shard in .github/workflows/unit-tests.yml (port 5434), added for tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py; the shard targets list tests/unit/... directories and no DIST-SCALE-X physical node. Run 49111376021 therefore has no dist_scale_x result in any job, so there is no green CI evidence that would override the decision. Row set to OUT with the cited Operator decision; disposition stays ENV.",
+      "red_class": "OUT",
+      "class_basis": "OUT by the Operator decision AF-PKG2-KR-43 (2026-12-13): needs Docker and PostgreSQL, excluded by the environment freeze; no CI job runs dist_scale_x",
+      "afs_task": "AFS-W3-22",
+      "operator_decision": "AF-PKG2-KR-43 in ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md (Operator chat order 2026-12-13: KR-12 to OUT, it needs Docker, which the environment freeze excludes)"
     },
     {
       "id": "KR-13",
@@ -908,7 +907,7 @@
       "red_class": "FIX-OPEN",
       "class_basis": "red at a31d38eee; criterion Q-WB-03 undecided",
       "afs_task": "AFS-W3-22",
-      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt13a still red; the criterion Q-WB-03 is still undecided."
+      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt13a still red; the criterion Q-WB-03 is still undecided. AFS-W3-22-P2 re-measurement at dfef3a4c5 (development head), run once from a _wt worktree (D:/Projekty/_wt/intergrax/af-w3-22-p2-nt13a): the refusal exists on development (AFS-W3-23-P2 #1781, AFS-W3-23-P4 #1788: `UnconsumedProfileValueError`, intergrax/applications/_shared/unconsumed_profile_value_admission.py) and tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py passes (10 passed); tests/unit/applications/test_nt13_not_projected_values_have_a_consumer.py and tests/unit/contracts/test_wb_profile_projection.py also pass (13 passed, 1 skipped together with the probe, which skipped in that main-checkout run). The registered node test_nt13a_profile_projection_no_silent_drop still FAILS (1 failed, 16 s): `projection silently dropped configured values` for 7 values (memory_profile.retention_days, scope_boundary, cost_profile.tenant_fairness_quotas_enabled, max_tool_calls, budget_enforcement_enabled, reliability_profile.compensation_enabled, recovery_contract). Cause: the probe only calls application_profile_to_runtime_profile; the refusal lives in the strict composition (admission), which the probe does not call, and four of the seven values are declared `not_projected` with a working consumer. Missing for FIXED: either the probe is brought to the decided Q-WB-03 criterion (call the admission and count a refusal or a consumed value as safe) or the projection carries the values; the probe file is outside this item's instruction. Not written as FIXED."
     },
     {
       "id": "KR-36",
@@ -1101,16 +1100,16 @@
       "env_proof": "n/a",
       "nodes": [],
       "nodes_enumerated": false,
-      "note": "The remaining sites are orchestration files; the repair belongs to the Operator, not to this item. Each call reads a platform-specific flag or an optional argparse or pytest attribute.",
+      "note": "Only four sites remain at dfef3a4c5; AFS-W2-08-P59 replaces them mechanically (Operator decision AF-PKG2-KR-43, 2026-12-13). Status FIXED is written after P59 lands on development and the scan exits 0.",
       "nodes_kind": "none",
       "red_class": "FIX-OPEN",
-      "class_basis": "red at 4cc2afcb9 and re-measured at 1bf049d72; part repaired in PR #1658, the rest unrepaired",
+      "class_basis": "red at 4cc2afcb9; at dfef3a4c5 the full scan exits 1 with 4 violations (2 product, 2 test sites); the repair is owned by AFS-W2-08-P59 and is not yet on development",
       "afs_task": "AFS-W3-22",
       "file_scope": [
         "scripts/maintenance/check_harness_no_getattr.py"
       ],
       "negative_test_id": "NT-KR-43-01",
-      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): jobs gate-governance-wiring and gate-governance-tier fail only on harness_no_getattr, with findings only in orchestration files: scripts/governance/agent_merge.py:2349, scripts/governance/igx_gov/cli.py:47, scripts/hooks/igx_reconcile.py:2180, scripts/observer/autonomy_observer.py (28 lines), scripts/observer/obs_sources.py:1453, scripts/observer/obs_store.py:146, testing_support/pytest_admission.py:468-480. No tests/ finding remains. Status not changed. At e568efca3 one new tests/ site had appeared (test_dist_scale_x_wl07_followup_defects.py, setattr); it now uses dataclasses.replace (12 passed). The scan still exits 1 on the orchestration files listed above only."
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): jobs gate-governance-wiring and gate-governance-tier fail only on harness_no_getattr, with findings only in orchestration files: scripts/governance/agent_merge.py:2349, scripts/governance/igx_gov/cli.py:47, scripts/hooks/igx_reconcile.py:2180, scripts/observer/autonomy_observer.py (28 lines), scripts/observer/obs_sources.py:1453, scripts/observer/obs_store.py:146, testing_support/pytest_admission.py:468-480. No tests/ finding remains. Status not changed. At e568efca3 one new tests/ site had appeared (test_dist_scale_x_wl07_followup_defects.py, setattr); it now uses dataclasses.replace (12 passed). The scan still exits 1 on the orchestration files listed above only. AFS-W3-22-P2 re-measurement: CI run 49111376021 (`ci full` at 564af5d48), job gate-governance-wiring (151071700743): doctor step reports `[FAIL] harness_no_getattr` with exactly 4 lines: intergrax/runtime/nexus/execution/graph_executor.py:317, intergrax/runtime/nexus/posture_contract.py:44, tests/unit/applications/test_harness_task_control_wiring.py:26, tests/unit/runtime/execution/test_p50_ee_final_findings.py:237. A local run of scripts/maintenance/check_harness_no_getattr.py at dfef3a4c5 (once, log .tmp/session/kr46/getattr_now.log, not committed) prints the same 4 lines, exit 1. The earlier orchestration-file sites (agent_merge.py, igx_gov/cli.py, igx_reconcile.py, observer, pytest_admission.py) are gone. These code sites were not touched by AFS-W3-22-P2. To close: after AFS-W2-08-P59 is on development, run the script once on that SHA (expect exit 0, no output) or read `[PASS] harness_no_getattr` in a finished CI doctor step; then set red_class FIXED, status FIXED, measured_red_count 0 and cite that run or SHA and the P59 PR."
     },
     {
       "id": "KR-44",
@@ -1144,16 +1143,18 @@
       "env_proof": "n/a",
       "nodes": [],
       "nodes_enumerated": false,
-      "note": "Open: the limit was not hit in run 49021939727 (slowest shard 13m35s of 15m, small margin), but that run failed for other reasons and one run does not close the row.",
+      "note": "Closed for the limit and the unlisted failures. The shard failures that run lists (14 nodes in shards runtime, governance-quality and applications) are separate reds owned by AFS-W2-08 repair packages, not by this row.",
       "nodes_kind": "none",
-      "red_class": "FIX-OPEN",
-      "class_basis": "job cancelled at its time limit in run 48957395618; failing nodes not enumerated; triage in AFS-W2-08",
+      "red_class": "FIXED",
+      "class_basis": "gate-tests is sharded; in CI run 49111376021 every gate-tests-shard job ended well inside the 15-minute limit (slowest 12m08s) and every failure is listed by node id in the shard logs",
       "afs_task": "AFS-W3-22",
       "file_scope": [
         ".github/workflows/unit-tests.yml"
       ],
       "negative_test_id": "NT-KR-45-01",
-      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): gate-tests CANCELLED at the 15-minute limit, so its durable-diagnostics steps never ran in CI (no CI result is claimed for them). The AFS-W2-08 triage of the failures behind that limit counts 365 nodes in 15 causes; repair packages are in progress (the classification record is not in the repository yet). Status not changed. Run 49021939727 (Regression gate, workflow_dispatch, development b39bc87665d7426455e10be76ba497d89434cf80): no gate-tests-shard job reached the 15-minute limit; the slowest, runtime-qual-5f-r3, ran 13m35s (815 s), so the margin is about 85 s. The run as a whole FAILED for other reasons: shards runtime, runtime-qual-5f-r1, -r2 and -r3 concluded failure, as did gate-governance-wiring, gate-governance-tier and the aggregate gate-tests job. This shows the limit was not hit in this one run, with a small margin; it does not show that the failures behind the earlier cancellations are fixed or that the job is stable. Row stays open."
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): gate-tests CANCELLED at the 15-minute limit, so its durable-diagnostics steps never ran in CI (no CI result is claimed for them). The AFS-W2-08 triage of the failures behind that limit counts 365 nodes in 15 causes; repair packages are in progress (the classification record is not in the repository yet). Status not changed. Run 49021939727 (Regression gate, workflow_dispatch, development b39bc87665d7426455e10be76ba497d89434cf80): no gate-tests-shard job reached the 15-minute limit; the slowest, runtime-qual-5f-r3, ran 13m35s (815 s), so the margin is about 85 s. The run as a whole FAILED for other reasons: shards runtime, runtime-qual-5f-r1, -r2 and -r3 concluded failure, as did gate-governance-wiring, gate-governance-tier and the aggregate gate-tests job. This shows the limit was not hit in this one run, with a small margin; it does not show that the failures behind the earlier cancellations are fixed or that the job is stable. Row stays open. AFS-W3-22-P2 (Operator decision 2026-12-13: settle the row from run 49111376021). Evidence checked: CI run 49111376021 (`ci full` at 564af5d48b920a5e3c33070bc5112042571a483f). Job gate-tests-shard has `timeout-minutes: 15` (unit-tests.yml, matrix of 10 shards). Wall times from the jobs API: runtime-qual-5f-r3 12m08s (151071700844, the slowest), runtime 7m36s, rest 5m26s, runtime-qual-5e 5m27s, runtime-qual-5f-r2 5m20s, applications 5m03s, governance-quality 4m28s, integrations 3m25s, runtime-qual-5f-r1 2m52s; none was cancelled and none reached the limit (margin at least 172 s). Failures are listed by node id: job runtime (151071700919) prints 5 `FAILED tests/unit/runtime/...::test_...` lines and `5 failed, 7144 passed` in 404.88s; governance-quality (151071700959) prints `FAILED tests/unit/testing_support/decision_e2e/controlled_alignment/test_controlled_alignment_matrix.py::test_source_freeze_gate` and `1 failed, 1746 passed`; applications (151071701173) prints 8 `FAILED tests/unit/applications/local_workspace_application/...` lines and `8 failed, 2715 passed`. So the red behind the old cancellation (unlisted failures at the time limit) is gone: the sharded job finishes and names its failures. The aggregate job gate-tests is still red because of those listed nodes (other items).",
+      "status": "FIXED",
+      "measured_red_count": 0
     },
     {
       "id": "KR-46",
@@ -1165,10 +1166,10 @@
       "env_proof": "n/a",
       "nodes": [],
       "nodes_enumerated": false,
-      "note": "Bounded by PR #1752 (merge f10d21892: concurrency, per-child limit, progress); still open: doctor --ci exits 1 on harness_no_getattr (KR-43) and no finished run after the merge shows the runtime.",
+      "note": "Bounded by PR #1752 (f10d21892: concurrency, per-child limit, progress); CI shows the bounded runtime since run 49111376021; doctor --ci still exits 1 on harness_no_getattr (KR-43, 4 sites, P59). No small cause visible for the local overrun: the time is the design of audit_ideal_dx_subset.",
       "nodes_kind": "none",
       "red_class": "FIX-OPEN",
-      "class_basis": "doctor --ci exceeded 290 s at f26e37470 and 1bf049d72; child timings measured; two child reds named",
+      "class_basis": "doctor --ci runtime is bounded in CI (run 49111376021: 15 children with progress output, slowest audit_ideal_dx_subset 158.1 s) but exceeds 600 s on the local Windows host (measured, cut at the limit); closing also needs the KR-43 red resolved",
       "afs_task": "AFS-W3-22",
       "file_scope": [
         "intergrax/cli/doctor.py",
@@ -1176,7 +1177,7 @@
         "scripts/maintenance/check_harness_no_getattr.py"
       ],
       "negative_test_id": "NT-KR-46-01",
-      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): the doctor step of gate-governance-wiring ran to its end (about 6 min on the runner) and printed [PASS] audit_ideal_dx_subset and [PASS] harness_maturity_score; the only [FAIL] is harness_no_getattr (KR-43). So the live-model-routing child red no longer shows in CI (PR #1658 changed check_live_model_routing_wiring.py and test_audit_ideal_depth_gate.py). The runtime of the chain and the getattr red are unchanged, so the row stays open. Not re-measured locally. At e568efca3 both child reds named in this row are green locally (check_live_model_routing_wiring.py OK; test_audit_ideal_6_2_live_model_routing passed). In run 48972948431 (9e0eee93c) doctor --ci finished in about 4.5 min on the runner with harness_no_getattr as the only [FAIL] (KR-43). Status not changed. PR #1752 (merge f10d21892) bounded doctor: checks run concurrently, each child has a time limit (600 s, 1800 s for audit_ideal_dx_subset) and doctor prints progress per child (intergrax/cli/doctor.py). doctor --ci still exits 1 on harness_no_getattr (KR-43, Operator decision). Reported local measurement, not re-measured in this register update: child audit_ideal_dx_subset alone took about 547 s. No finished run after the merge exists in this record (the Regression gate runs for f10d21892 were still in progress), so the bounded runtime is not shown on the runner. Row stays FIX-OPEN; closing needs a finished run on a development SHA containing f10d21892 whose doctor step shows the progress output and a bounded total time, plus the KR-43 red resolved by the Operator."
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): the doctor step of gate-governance-wiring ran to its end (about 6 min on the runner) and printed [PASS] audit_ideal_dx_subset and [PASS] harness_maturity_score; the only [FAIL] is harness_no_getattr (KR-43). So the live-model-routing child red no longer shows in CI (PR #1658 changed check_live_model_routing_wiring.py and test_audit_ideal_depth_gate.py). The runtime of the chain and the getattr red are unchanged, so the row stays open. Not re-measured locally. At e568efca3 both child reds named in this row are green locally (check_live_model_routing_wiring.py OK; test_audit_ideal_6_2_live_model_routing passed). In run 48972948431 (9e0eee93c) doctor --ci finished in about 4.5 min on the runner with harness_no_getattr as the only [FAIL] (KR-43). Status not changed. PR #1752 (merge f10d21892) bounded doctor: checks run concurrently, each child has a time limit (600 s, 1800 s for audit_ideal_dx_subset) and doctor prints progress per child (intergrax/cli/doctor.py). doctor --ci still exits 1 on harness_no_getattr (KR-43, Operator decision). Reported local measurement, not re-measured in this register update: child audit_ideal_dx_subset alone took about 547 s. No finished run after the merge exists in this record (the Regression gate runs for f10d21892 were still in progress), so the bounded runtime is not shown on the runner. Row stays FIX-OPEN; closing needs a finished run on a development SHA containing f10d21892 whose doctor step shows the progress output and a bounded total time, plus the KR-43 red resolved by the Operator. AFS-W3-22-P2 measurement. CI: run 49111376021 (`ci full` at 564af5d48, which contains f10d21892), job gate-governance-wiring (151071700743, 4m11s in total): the doctor step printed `doctor progress 1/15` to `15/15`; children ended between 0.0 s and 20.8 s except audit_ideal_dx_subset 158.1 s (PASS); harness_no_getattr FAIL 20.8 s (KR-43, 4 sites); doctor finished about 2m40 after its start (12:48:47 to 12:51:28). So the runtime is bounded and visible in CI; the closing condition on the runtime (a finished run on a SHA containing f10d21892 with progress and bounded total) is met. Local, once, at dfef3a4c5 (Windows host, `python -m intergrax.cli doctor --ci`, bounded background run with a 600 s limit, log .tmp/session/kr46/doctor.log, not committed): 14 of 15 children finished (slowest harness_no_getattr FAIL 184.8 s, runtime_event_tenant 134.2 s); child 15 audit_ideal_dx_subset had not finished when the 600 s limit cut the run, so local doctor --ci exceeds 600 s (the earlier local figure for that child alone was about 547 s). No small cause: the extra local time is the child's own chain of about 75 scripts (design, slow host), not the getattr scan; so no code change is made here. The row stays FIX-OPEN only because doctor --ci still exits 1 on KR-43. To close: after KR-43 is FIXED (P59 on development), a finished CI doctor step on that SHA with no [FAIL] and its total time (about 2m40 on the runner); then set red_class FIXED, status FIXED, measured_red_count 0 and cite the run; state the local figure (more than 600 s on this host) as the known host limit."
     }
   ],
   "status_values": {
@@ -1203,10 +1204,10 @@
     "unclassified": 0,
     "counts": {
       "PROVEN-ENV": 8,
-      "FIXED": 30,
-      "PENDING-ENV": 2,
+      "FIXED": 32,
+      "OUT": 1,
       "EXPECTED-RED-UNTIL": 1,
-      "FIX-OPEN": 5
+      "FIX-OPEN": 4
     }
   }
 }

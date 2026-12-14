@@ -22,7 +22,12 @@ from fastapi.testclient import TestClient
 
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_lkw_ingest_governance_seed,
+    use_offline_embedding,
+)
 from local_workspace_application.tests.lkw_test_composition import (
+    LKW_TEST_HOST_TENANT_ID,
     lkw_strict_host,  # noqa: F401
     use_lkw_strict_composition,
 )
@@ -36,7 +41,11 @@ _RUNTIME_EVENT_SUMMARY_KEY = "runtime_event_summary.v1"
 _ARTIFACT_BUNDLE_KEY = "run_artifact_bundle.v1"
 _PROOF_SUMMARY_KEY = "lkw_proof_summary.v1"
 _PIPELINE_AGENTS = ("local_indexer", "local_search", "local_synthesizer")
-_PIPELINE_TENANT_ID = "tenant-lkw-pipeline"
+
+# The identity the host derives for POST /run: the harness workspace of the host tenant and the
+# default local principal.
+_RUN_WORKSPACE_ID = f"harness-workspace:{LKW_TEST_HOST_TENANT_ID}"
+_RUN_PRINCIPAL_ID = "default-user"
 
 _FIXTURE_TEXT = "Intergrax LKW evidence smoke fixture — searchable paragraph."
 _QUERY = "Intergrax LKW evidence smoke"
@@ -70,6 +79,7 @@ def lkw_smoke_workspace(tmp_path: Path) -> tuple[Path, str]:
 def lkw_smoke_client(
     lkw_smoke_workspace: tuple[Path, str],
     monkeypatch: pytest.MonkeyPatch,
+    otlp_loopback_endpoint: str,
 ):
     fixture_doc, fixture_path = lkw_smoke_workspace
     _ = fixture_doc
@@ -77,8 +87,21 @@ def lkw_smoke_client(
 
     use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
+    # A per-test durable store: the governance seed below must not collide across tests.
+    sqlite_dir = workspace_root.parent / "sqlite"
+    sqlite_dir.mkdir()
+    monkeypatch.setenv("INTERGRAX_SQLITE_DATA_DIR", str(sqlite_dir))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    # The test provisions ingest governance itself; no shipped LKW deployment does.
+    use_lkw_ingest_governance_seed(
+        monkeypatch,
+        tenant_id=LKW_TEST_HOST_TENANT_ID,
+        principal_id=_RUN_PRINCIPAL_ID,
+        workspace_ids=(_RUN_WORKSPACE_ID,),
+    )
+    use_offline_embedding(monkeypatch)
 
     app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection())
     with TestClient(app) as client:
@@ -86,7 +109,7 @@ def lkw_smoke_client(
 
 
 def _post_run(client: TestClient, payload: dict[str, Any]) -> dict[str, Any]:
-    response = client.post(f"{_PREFIX}/run", json={"tenant_id": "default", **payload})
+    response = client.post(f"{_PREFIX}/run", json={"tenant_id": LKW_TEST_HOST_TENANT_ID, **payload})
     assert response.status_code == 200, response.text
     body = response.json()
     assert body.get("state") == "completed", body
@@ -494,7 +517,6 @@ def test_lkw_evidence_live_smoke_pipeline(
     body = _post_run(
         lkw_smoke_client,
         {
-            "tenant_id": _PIPELINE_TENANT_ID,
             "message": _QUERY,
             "capability": "local.workspace.pipeline",
             "metadata": {
@@ -534,3 +556,31 @@ def test_lkw_evidence_live_smoke_pipeline(
     _assert_companion_metadata_unchanged(metadata)
 
     assert fixture_doc.read_bytes() == original_bytes
+
+
+def test_lkw_evidence_live_smoke_synthesize_refused_at_default_autonomy(
+    lkw_smoke_client: TestClient,
+    lkw_smoke_workspace: tuple[Path, str],
+) -> None:
+    """The shipped default (ASK) refuses the shadow write: no approval path completes it, no artifact is written."""
+    fixture_doc, fixture_path = lkw_smoke_workspace
+    body = _post_run(
+        lkw_smoke_client,
+        {
+            "message": "synthesize draft",
+            "capability": "local.workspace.synthesize",
+            "metadata": {
+                "shadow_workspace": True,
+                "output_name": "synthesis-draft.md",
+                "search_summary": {"query": _QUERY, "num_results": 1, "evidence_count": 1},
+                "evidence": [{"text": _FIXTURE_TEXT, "source_path": fixture_path, "chunk_id": "chunk-smoke-1"}],
+            },
+        },
+    )
+    evidence = _metadata(body)[_EVIDENCE_KEY]
+    synth_diag = evidence["diagnostics"].get("lkw.synthesize_summary.v1")
+    assert isinstance(synth_diag, dict), evidence["diagnostics"]
+    assert synth_diag.get("raw_tool_reason") == "ask_requires_human_approval", synth_diag
+    assert synth_diag.get("reason") == "write_failed", synth_diag
+    assert not synth_diag.get("artifact_path") and not synth_diag.get("artifact_ref"), synth_diag
+    assert not list(fixture_doc.parent.parent.rglob("synthesis-draft.md"))

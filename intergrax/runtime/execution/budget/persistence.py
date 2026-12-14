@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import math
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -295,15 +296,20 @@ def decode_run_budget_snapshot(raw: bytes) -> RunBudgetLedgerSnapshot:
 
 
 def _require_int(raw: object, *, field: str) -> int:
-    if not isinstance(raw, int):
+    if isinstance(raw, bool) or not isinstance(raw, int):
         raise RunBudgetLedgerSnapshotError(f"{field} must be int")
+    if raw < 0:
+        raise RunBudgetLedgerSnapshotError(f"{field} must not be negative")
     return raw
 
 
 def _require_float(raw: object, *, field: str) -> float:
-    if not isinstance(raw, (int, float)):
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise RunBudgetLedgerSnapshotError(f"{field} must be number")
-    return float(raw)
+    value = float(raw)
+    if not math.isfinite(value) or value < 0:
+        raise RunBudgetLedgerSnapshotError(f"{field} must be finite and not negative")
+    return value
 
 
 def _require_bool(raw: object, *, field: str) -> bool:
