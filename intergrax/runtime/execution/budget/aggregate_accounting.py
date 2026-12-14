@@ -360,11 +360,44 @@ def _limits_payload(limits: AccountingLimits) -> dict[str, object]:
     }
 
 
+def _payload_number(payload: Mapping[str, object], key: str) -> float:
+    """A persisted numeric field as a float; anything else is a corrupt payload (fails closed)."""
+    value = payload[key]
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise AggregateAccountingError(f"corrupt accounting payload: {key!r} is not a number")
+    return float(value)
+
+
+def _payload_int(payload: Mapping[str, object], key: str) -> int:
+    """A persisted integral field as an int; anything else is a corrupt payload (fails closed)."""
+    value = payload[key]
+    if isinstance(value, bool) or not isinstance(value, int | float) or value != int(value):
+        raise AggregateAccountingError(f"corrupt accounting payload: {key!r} is not an integer")
+    return int(value)
+
+
+def _payload_list(payload: Mapping[str, object], key: str) -> list[object]:
+    """A persisted sequence field; anything else is a corrupt payload (fails closed)."""
+    value = payload[key]
+    if not isinstance(value, list | tuple):
+        raise AggregateAccountingError(f"corrupt accounting payload: {key!r} is not a list")
+    return list(value)
+
+
+def _usage_from_payload(entry: object) -> ModelUsage:
+    if not isinstance(entry, list | tuple) or len(entry) < 3:
+        raise AggregateAccountingError("model_id and non-negative integral token counts are required")
+    input_tokens, output_tokens = _token_count(entry[1]), _token_count(entry[2])
+    if input_tokens is None or output_tokens is None:
+        raise AggregateAccountingError("model_id and non-negative integral token counts are required")
+    return ModelUsage(str(entry[0]), input_tokens, output_tokens, str(entry[3]) if len(entry) > 3 else "")
+
+
 def _limits_from_payload(payload: Mapping[str, object]) -> AccountingLimits:
     return AccountingLimits(
-        max_executions=int(payload["max_executions"]),  # type: ignore[call-overload]
-        token_allowance=float(payload["token_allowance"]),  # type: ignore[arg-type]
-        monetary_allowance=float(payload["monetary_allowance"]),  # type: ignore[arg-type]
+        max_executions=_payload_int(payload, "max_executions"),
+        token_allowance=_payload_number(payload, "token_allowance"),
+        monetary_allowance=_payload_number(payload, "monetary_allowance"),
         deadline_at=datetime.fromisoformat(str(payload["deadline_at"])),
     )
 
@@ -387,10 +420,7 @@ def _record_from_payload(scope: AccountingScope, record_id: str, payload: Mappin
     # Token counts go to ModelUsage unchanged: it accepts integral values (3 or 3.0) and refuses a
     # fractional, negative, boolean or non-numeric count, so a corrupt record is never truncated.
     try:
-        usages = tuple(
-            ModelUsage(str(u[0]), u[1], u[2], str(u[3]) if len(u) > 3 else "")  # type: ignore[arg-type]
-            for u in payload["usages"]  # type: ignore[attr-defined]
-        )
+        usages = tuple(_usage_from_payload(u) for u in _payload_list(payload, "usages"))
     except AggregateAccountingError as exc:
         raise AggregateAccountingError(f"corrupt accounting record {record_id!r}: {exc}") from exc
     return ConsumptionRecord(
@@ -398,11 +428,11 @@ def _record_from_payload(scope: AccountingScope, record_id: str, payload: Mappin
         record_id=record_id,
         kind=ConsumptionKind(str(payload["kind"])),
         usages=usages,
-        wall_seconds=None if payload["wall_seconds"] is None else float(payload["wall_seconds"]),  # type: ignore[arg-type]
-        parallel_work=None if payload["parallel_work"] is None else int(payload["parallel_work"]),  # type: ignore[call-overload]
-        tokens=float(payload["tokens"]),  # type: ignore[arg-type]
-        monetary=None if monetary is None else float(monetary),  # type: ignore[arg-type]
-        price_refs=tuple(str(r) for r in payload["price_refs"]),  # type: ignore[attr-defined]
+        wall_seconds=None if payload["wall_seconds"] is None else _payload_number(payload, "wall_seconds"),
+        parallel_work=None if payload["parallel_work"] is None else _payload_int(payload, "parallel_work"),
+        tokens=_payload_number(payload, "tokens"),
+        monetary=None if monetary is None else _payload_number(payload, "monetary"),
+        price_refs=tuple(str(r) for r in _payload_list(payload, "price_refs")),
         execution_id=str(payload["execution_id"]),
     )
 
@@ -447,7 +477,9 @@ class ExecutionAggregateAccounting:
             return
         book = self._books[scope]
         if event.kind == "reserved":
-            book.reservations[event.key] = _Reservation(float(payload["tokens"]), float(payload["monetary"]))  # type: ignore[arg-type]
+            book.reservations[event.key] = _Reservation(
+                _payload_number(payload, "tokens"), _payload_number(payload, "monetary")
+            )
         elif event.kind == "arm_unknown":
             book.reservations[event.key].unknown = True
         elif event.kind == "record":
