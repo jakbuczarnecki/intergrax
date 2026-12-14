@@ -47,6 +47,10 @@ class AdasRootExecutionRequest:
     max_parallel_nodes: int | None = None
     # Digest of the model settings the arm runs with; every arm of one search must carry the same one.
     model_settings_digest: str | None = None
+    # Declared priced routes (provider slug, model id) the arm may use, and the highest cost one token of
+    # them can incur; both come from the search's cost bound. None: not declared (no route check).
+    priced_routes: tuple[tuple[str, str], ...] | None = None
+    max_cost_per_token: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +64,10 @@ class AdasRootExecutionOutcome:
     failure_reason: str | None = None
     scenario_outputs: tuple[AdasScenarioResult, ...] = ()
     effective_max_parallel_nodes: int | None = None
+    # Upper bound of the cost of an arm that failed with known tokens but no measured cost: the tokens
+    # charged times the highest declared price. It is a bound, never a measurement; ``monetary_consumed``
+    # stays None for such an arm.
+    monetary_upper_bound: float | None = None
 
 
 class AdasRootExecutionPort(Protocol):

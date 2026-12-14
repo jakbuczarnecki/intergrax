@@ -94,6 +94,19 @@ class RootExecutionRequest:
     workspace_id: str | None = None
     label: str = ""
     require_sandbox: bool = True
+    # Optional hard per-call token bound (AHS-W5-01). Both unset: behaviour is unchanged. Neither
+    # enters ``effective_configuration``, so the configuration digest and run identity are not
+    # affected. When set, the execution is bound under ABORT: a model call is refused before
+    # dispatch when its worst case (the ceiling) no longer fits in the remaining token grant.
+    per_call_token_ceiling: int | None = None
+    budget_enforcement: str | None = None
+    # (provider slug, model id) routes the execution may use under the bound; None leaves it open.
+    priced_routes: tuple[tuple[str, str], ...] | None = None
+    # Model calls the execution may run at the same time; sizes each call's fair share under the bound.
+    call_parallelism: int | None = None
+
+
+BUDGET_ENFORCEMENT_ABORT = "abort"
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +145,20 @@ class DefaultRootExecutionAdmission:
             return "run_budget_invalid"
         if request.run_budget.max_total_tokens is None:
             return "run_budget_unbounded"
+        if (
+            request.per_call_token_ceiling is not None
+            or request.budget_enforcement is not None
+            or request.priced_routes is not None
+            or request.call_parallelism is not None
+        ):
+            # A ceiling needs ABORT; ABORT alone bounds each call by the grant left at the call.
+            if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
+                return "call_bound_requires_abort"
+            ceiling = request.per_call_token_ceiling
+            if ceiling is not None and (ceiling <= 0 or ceiling > request.run_budget.max_total_tokens):
+                return "call_ceiling_invalid"
+            if request.call_parallelism is not None and request.call_parallelism < 1:
+                return "call_parallelism_invalid"
         return None
 
 
@@ -244,7 +271,8 @@ class CanonicalRootExecutionPort:
         )
         refusal = self._admission.refusal(request)
         if refusal is not None:
-            return _failed(identity, STAGE_ADMISSION, refusal, dispatched=False)
+            # Refused before any run: no model call was made, so the tokens are a measured zero.
+            return _failed(identity, STAGE_ADMISSION, refusal, dispatched=False, tokens=0)
         supported: Any = (
             self._runner_factory.supported_configuration_fields
             if isinstance(self._runner_factory, _DeclaresSupportedFields)
@@ -258,6 +286,7 @@ class CanonicalRootExecutionPort:
                 STAGE_ADMISSION,
                 "configuration_unsupported:" + ",".join(unsupported),
                 dispatched=False,
+                tokens=0,
             )
 
         configuration = dict(request.effective_configuration)
@@ -281,15 +310,53 @@ class CanonicalRootExecutionPort:
         if request.require_sandbox:
             task.options.isolation.sandbox = True
             task.options.isolation.sandbox_cleanup = True
+        bound = self._call_bound(request, identity)
         try:
             runner = self._runner_factory(request.run_budget, dict(configuration))
-            result = await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
+            if bound is None:
+                result = await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
+            else:
+                result = await self._run_bounded(runner, task, identity, bound)
         except RootExecutionSandboxError as exc:
-            return _failed(identity, STAGE_SANDBOX, type(exc).__name__, dispatched=True)
+            return _failed(identity, STAGE_SANDBOX, type(exc).__name__, dispatched=True, tokens=_consumed(bound))
         except Exception as exc:  # cancellation (BaseException) still propagates
-            # Only the exception type is evidence; messages may carry sensitive data.
-            return _failed(identity, STAGE_EXECUTION, type(exc).__name__, dispatched=True)
+            # Only the exception type is evidence; messages may carry sensitive data. Under a bound the
+            # tokens the canonical ledger already charged are known and are reported, never None.
+            return _failed(identity, STAGE_EXECUTION, type(exc).__name__, dispatched=True, tokens=_consumed(bound))
         return _from_result(identity, request, result, runner)
+
+    @staticmethod
+    def _call_bound(request: RootExecutionRequest, identity: RootExecutionIdentity) -> Any:
+        if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
+            return None
+        from intergrax.runtime.execution.budget.call_bound import CallTokenBound
+
+        return CallTokenBound(
+            grant=request.run_budget,
+            ceiling=request.per_call_token_ceiling,
+            run_id=str(identity.run_id),
+            routes=request.priced_routes,
+            call_parallelism=request.call_parallelism or 1,
+        )
+
+    @staticmethod
+    async def _run_bounded(
+        runner: RootTaskRunner,
+        task: Task,
+        identity: RootExecutionIdentity,
+        bound: Any,
+    ) -> TaskResult:
+        from intergrax.runtime.execution.budget.call_bound import bind_call_token_bound, reset_call_token_bound
+
+        token = bind_call_token_bound(bound)
+        try:
+            return await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
+        finally:
+            reset_call_token_bound(token)
+
+
+def _consumed(bound: Any) -> int | None:
+    return None if bound is None else bound.consumed_tokens()
 
 
 def _failed(
@@ -298,13 +365,14 @@ def _failed(
     reason: str,
     *,
     dispatched: bool,
+    tokens: int | None = None,
 ) -> RootExecutionOutcome:
     return RootExecutionOutcome(
         identity=identity,
         succeeded=False,
         state=TaskState.FAILED.value,
         answer="",
-        tokens=None,
+        tokens=tokens,
         cost=None,
         dispatched=dispatched,
         failure_stage=stage,

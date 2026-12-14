@@ -50,6 +50,7 @@ class AccountingRefusal(str, Enum):  # noqa: UP042
     EXECUTIONS_EXHAUSTED = "aggregate_executions_exhausted"
     TOKENS_EXHAUSTED = "aggregate_tokens_exhausted"
     COST_EXHAUSTED = "aggregate_cost_exhausted"
+    CANDIDATES_EXHAUSTED = "aggregate_candidates_exhausted"
 
 
 class AggregateAccountingError(ValueError):
@@ -330,6 +331,10 @@ class _Reservation:
 class _ScopeBook:
     def __init__(self, limits: AccountingLimits) -> None:
         self.limits = limits
+        # Candidate limit of the scope (AHS-W5-01): bound once, None until bound; the slots taken are
+        # the reservations made as candidates. Both are replayed from the event log.
+        self.max_candidates: int | None = None
+        self.candidate_reservations: set[str] = set()
         self.reservations: dict[str, _Reservation] = {}
         self.records: list[ConsumptionRecord] = []
 
@@ -480,6 +485,10 @@ class ExecutionAggregateAccounting:
             book.reservations[event.key] = _Reservation(
                 _payload_number(payload, "tokens"), _payload_number(payload, "monetary")
             )
+            if payload.get("candidate") is True:
+                book.candidate_reservations.add(event.key)
+        elif event.kind == "candidate_limit_bound":
+            book.max_candidates = _payload_int(payload, "max_candidates")
         elif event.kind == "arm_unknown":
             book.reservations[event.key].unknown = True
         elif event.kind == "record":
@@ -502,8 +511,47 @@ class ExecutionAggregateAccounting:
             elif book.limits != limits:
                 raise AggregateAccountingError("scope is already bound to different limits")
 
+    def bind_candidate_limit(self, scope: AccountingScope, max_candidates: int) -> None:
+        """Bind the candidate limit of an opened scope once, durably; another value is refused."""
+        if type(max_candidates) is not int or max_candidates < 0:
+            raise AggregateAccountingError("max_candidates must be a non-negative integer")
+        with self._lock:
+            book = self._books.get(scope)
+            if book is None:
+                raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
+            if book.max_candidates is None:
+                self._emit(AccountingEvent(scope, "candidate_limit_bound", "", {"max_candidates": max_candidates}))
+            elif book.max_candidates != max_candidates:
+                raise AggregateAccountingError("scope is already bound to a different candidate limit")
+
+    def read_candidates(self, scope: AccountingScope) -> int | None:
+        """Candidate slots taken in the scope; None when the scope is unknown or has no bound limit."""
+        with self._lock:
+            book = self._books.get(scope)
+            if book is None or book.max_candidates is None:
+                return None
+            return len(book.candidate_reservations)
+
+    def reserve_candidate(
+        self, scope: AccountingScope, execution_id: str, *, tokens: float, monetary: float, now: datetime
+    ) -> None:
+        """``reserve`` that also takes one candidate slot, decided in the same locked step."""
+        self._reserve(scope, execution_id, tokens=tokens, monetary=monetary, now=now, candidate=True)
+
     def reserve(
         self, scope: AccountingScope, execution_id: str, *, tokens: float, monetary: float, now: datetime
+    ) -> None:
+        self._reserve(scope, execution_id, tokens=tokens, monetary=monetary, now=now, candidate=False)
+
+    def _reserve(
+        self,
+        scope: AccountingScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+        candidate: bool,
     ) -> None:
         if not execution_id.strip():
             raise AggregateAccountingError("execution_id is required")
@@ -524,13 +572,19 @@ class ExecutionAggregateAccounting:
                 raise AggregateAccountingRefused(AccountingRefusal.DEADLINE_EXCEEDED)
             if (used.executions or 0) >= limits.max_executions:
                 raise AggregateAccountingRefused(AccountingRefusal.EXECUTIONS_EXHAUSTED)
+            if candidate:
+                if book.max_candidates is None:
+                    raise AggregateAccountingRefused(AccountingRefusal.UNKNOWN)
+                if len(book.candidate_reservations) >= book.max_candidates:
+                    raise AggregateAccountingRefused(AccountingRefusal.CANDIDATES_EXHAUSTED)
             if used.tokens >= limits.token_allowance or used.tokens + tokens > limits.token_allowance:
                 raise AggregateAccountingRefused(AccountingRefusal.TOKENS_EXHAUSTED)
             if used.monetary >= limits.monetary_allowance or used.monetary + monetary > limits.monetary_allowance:
                 raise AggregateAccountingRefused(AccountingRefusal.COST_EXHAUSTED)
-            self._emit(
-                AccountingEvent(scope, "reserved", execution_id, {"tokens": float(tokens), "monetary": float(monetary)})
-            )
+            payload: dict[str, object] = {"tokens": float(tokens), "monetary": float(monetary)}
+            if candidate:
+                payload["candidate"] = True
+            self._emit(AccountingEvent(scope, "reserved", execution_id, payload))
 
     def _open_reservation(self, scope: AccountingScope, reservation_id: str) -> _Reservation:
         book = self._books.get(scope)

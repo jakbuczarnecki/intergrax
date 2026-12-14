@@ -48,6 +48,9 @@ def consume_llm_token_usage(
         )
     )
     record_llm_token_usage_for_step(input_tokens=input_tokens, output_tokens=output_tokens, total_tokens=total_tokens)
+    from intergrax.runtime.execution.budget.call_bound import note_call_charged
+
+    note_call_charged(total_tokens)
 
 
 def consume_tool_call() -> None:

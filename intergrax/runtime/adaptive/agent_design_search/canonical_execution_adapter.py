@@ -17,7 +17,9 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionRequest,
 )
 from intergrax.runtime.task.root_execution_port import (
+    BUDGET_ENFORCEMENT_ABORT,
     CanonicalRootExecutionPort,
+    RootExecutionOutcome,
     RootExecutionRequest,
     effective_configuration_digest,
     is_production_root_execution_port,
@@ -38,15 +40,29 @@ class CanonicalAdasRootExecutionAdapter:
 
     dispatches_scenarios = False
 
-    def __init__(self, port: CanonicalRootExecutionPort, *, agent_id: str, user_id: str) -> None:
+    def __init__(
+        self,
+        port: CanonicalRootExecutionPort,
+        *,
+        agent_id: str,
+        user_id: str,
+        per_call_token_ceiling: int | None = None,
+    ) -> None:
         if not is_production_root_execution_port(port):
             raise TypeError("ADAS production execution requires a port minted by the Execution owner")
         self._port = port
         self._agent_id = agent_id
         self._user_id = user_id
+        # Worst-case tokens of one model call. None: the grant left at the moment of the call, so
+        # an arm may make several calls and each one is still bounded by what is left.
+        self._per_call_token_ceiling = per_call_token_ceiling
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         configuration = adas_effective_configuration(request)
+        grant_tokens = request.admitted_run_budget.max_total_tokens
+        ceiling = None
+        if grant_tokens is not None and self._per_call_token_ceiling is not None:
+            ceiling = min(grant_tokens, self._per_call_token_ceiling)
         outcome = await self._port.execute(
             RootExecutionRequest(
                 tenant_id=request.tenant_id,
@@ -57,6 +73,11 @@ class CanonicalAdasRootExecutionAdapter:
                 run_budget=request.admitted_run_budget,
                 workspace_id=request.workspace_id,
                 label=request.label,
+                # An ADAS arm always runs under the hard per-call bound and ABORT.
+                per_call_token_ceiling=ceiling,
+                budget_enforcement=BUDGET_ENFORCEMENT_ABORT,
+                priced_routes=request.priced_routes,
+                call_parallelism=request.max_parallel_nodes,
             ),
         )
         identity = outcome.identity
@@ -85,11 +106,31 @@ class CanonicalAdasRootExecutionAdapter:
             final_response=outcome.answer if succeeded else "",
             effective_merge_strategy=effective_strategy,
             tokens_consumed=None if outcome.tokens is None else float(outcome.tokens),
-            monetary_consumed=outcome.cost,
+            monetary_consumed=_measured_cost(outcome),
+            monetary_upper_bound=None if succeeded else _cost_upper_bound(outcome, request),
             succeeded=succeeded,
             failure_reason=reason,
             effective_max_parallel_nodes=effective_parallel,
         )
+
+
+def _measured_cost(outcome: RootExecutionOutcome) -> float | None:
+    """The measured cost; unknown stays None. An arm that never dispatched cost exactly nothing."""
+    if outcome.cost is not None:
+        return outcome.cost
+    return 0.0 if (not outcome.dispatched and outcome.tokens == 0) else None
+
+
+def _cost_upper_bound(outcome: RootExecutionOutcome, request: AdasRootExecutionRequest) -> float | None:
+    """For a failed or refused arm without a measured cost: the tokens charged at the highest price.
+
+    Only a labelled bound: the highest known cost per token of the declared routes times the tokens
+    the canonical ledger charged. Without a declared price, or without known tokens, it is None.
+    """
+    per_token = request.max_cost_per_token
+    if outcome.cost is not None or outcome.tokens is None or per_token is None:
+        return None
+    return float(outcome.tokens) * per_token
 
 
 def build_production_experiment_bridge(
