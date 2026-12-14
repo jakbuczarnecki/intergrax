@@ -86,6 +86,10 @@ class GovernedContractorBackendSettings(ApplicationSettingsEnvHost, IntergraxApp
     post_run_replay_policy_config: ExecutionPolicyConfig | None = None
     post_run_history_policy_config: HistoryPolicyConfig | None = None
 
+    # Strict persistence paths: named by the deployment, never taken from the ambient process environment.
+    runtime_events_db_path: Path | None = None
+    task_memory_db_path: Path | None = None
+
     # OTLP collector of the deployment: strict startup fails closed while it is empty.
     observability_otlp_endpoint: str = ""
     observability_otlp_timeout_seconds: float = 30.0
@@ -169,6 +173,11 @@ class GovernedContractorBackendSettings(ApplicationSettingsEnvHost, IntergraxApp
                 Path(raw_path.strip()) if raw_path and raw_path.strip() else None
             )
 
+        persistence_paths: dict[str, Path | None] = {}
+        for name in ("runtime_events", "task_memory"):
+            raw_path = env.optional_str(f"{name.upper()}_DB_PATH")
+            persistence_paths[f"{name}_db_path"] = Path(raw_path.strip()) if raw_path and raw_path.strip() else None
+
         bundle_path_raw = (env.optional_str("RUNTIME_POLICY_BUNDLE_PATH") or "").strip()
         runtime_policy_bundle = None
         if bundle_path_raw:
@@ -184,6 +193,7 @@ class GovernedContractorBackendSettings(ApplicationSettingsEnvHost, IntergraxApp
 
         return {
             **post_run_paths,
+            **persistence_paths,
             "runtime_policy_bundle": runtime_policy_bundle,
             "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
             "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),

@@ -33,6 +33,9 @@ class LabApplicationSettings(ApplicationSettingsEnvHost, IntergraxApplicationSet
     secrets_backend_slug: str | None = None
     enable_llm_guardrails: bool = False
     tool_invocation_mode: str = "single_pass"
+    # Hosted sandbox session tenant; no default.
+    # Required (LAB_SANDBOX_TENANT_ID) with include_mcp and a sandbox_host.
+    sandbox_tenant_id: str | None = None
 
     @property
     def requires_harness_api_key(self) -> bool:
@@ -48,7 +51,9 @@ class LabApplicationSettings(ApplicationSettingsEnvHost, IntergraxApplicationSet
     def _load_app_env(cls, env: EnvReader) -> dict[str, object]:
         feature_flag_raw = env.optional_str("ADAPTIVE_FEATURE_FLAG")
         secrets_backend = env.optional_str("SECRETS_BACKEND")
+        sandbox_tenant = env.optional_str("SANDBOX_TENANT_ID")
         return {
+            "sandbox_tenant_id": sandbox_tenant,
             "include_mock_agents": env.bool("INCLUDE_MOCK_AGENTS", default=True),
             "include_echo": env.bool("INCLUDE_ECHO", default=True),
             "include_signoff_probe": env.bool("INCLUDE_SIGNOFF_PROBE", default=True),
@@ -62,6 +67,5 @@ class LabApplicationSettings(ApplicationSettingsEnvHost, IntergraxApplicationSet
             "adaptive_feature_flag_slug": feature_flag_raw.lower() if feature_flag_raw else None,
             "secrets_backend_slug": secrets_backend.lower() if secrets_backend else None,
             "enable_llm_guardrails": env.bool("ENABLE_LLM_GUARDRAILS", default=False),
-            "tool_invocation_mode": env.str("TOOL_INVOCATION_MODE", default="single_pass").lower()
-            or "single_pass",
+            "tool_invocation_mode": env.str("TOOL_INVOCATION_MODE", default="single_pass").lower() or "single_pass",
         }

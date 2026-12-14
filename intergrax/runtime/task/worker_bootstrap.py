@@ -16,6 +16,9 @@ from intergrax.queueing.contracts.task_queue import TaskQueue, TaskRequest
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
 )
+from intergrax.queueing.providers.document_store.durable_wake_task_queue import (
+    DurableWakeTaskQueue,
+)
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
 from intergrax.queueing.worker.rate_limit_event import RateLimitEvent
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
@@ -76,6 +79,8 @@ if TYPE_CHECKING:
 
 ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME = "intergrax.artifacts.retention_sweep.trigger"
 DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS = 3600.0
+PENDING_WAKE_REPUBLISH_TRIGGER_NAME = "intergrax.queue.pending_wake_republish.trigger"
+DEFAULT_PENDING_WAKE_REPUBLISH_INTERVAL_SECONDS = 60.0
 
 
 def build_nexus_task_execution_registry(
@@ -344,7 +349,38 @@ def schedule_artifact_retention_sweep(
     }
 
 
+def schedule_pending_wake_republish(
+    app: Celery,
+    task_queue: DurableWakeTaskQueue,
+    *,
+    interval_seconds: float = DEFAULT_PENDING_WAKE_REPUBLISH_INTERVAL_SECONDS,
+) -> None:
+    """Add the periodic republish of lost wakes to the Celery beat schedule of a worker app.
+
+    A wake whose publish failed (or whose enqueuing process died before publishing) leaves a
+    durable PENDING row nobody delivers; each tick publishes the wake again for rows that stayed
+    PENDING for one interval. The schedule runs only where Celery beat runs.
+    """
+    if interval_seconds <= 0:
+        raise ValueError("the pending wake republish interval must be positive")
+
+    def _trigger() -> None:
+        task_queue.republish_pending_wakes(min_age_seconds=interval_seconds)
+
+    app.task(name=PENDING_WAKE_REPUBLISH_TRIGGER_NAME, shared=False)(_trigger)
+    app.conf.beat_schedule = {
+        **(app.conf.beat_schedule or {}),
+        PENDING_WAKE_REPUBLISH_TRIGGER_NAME: {
+            "task": PENDING_WAKE_REPUBLISH_TRIGGER_NAME,
+            "schedule": interval_seconds,
+        },
+    }
+
+
 __all__ = [
+    "PENDING_WAKE_REPUBLISH_TRIGGER_NAME",
+    "DEFAULT_PENDING_WAKE_REPUBLISH_INTERVAL_SECONDS",
+    "schedule_pending_wake_republish",
     "ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME",
     "DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS",
     "schedule_artifact_retention_sweep",

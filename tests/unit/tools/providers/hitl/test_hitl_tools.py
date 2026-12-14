@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.human.models import (
     EscalationTarget,
@@ -46,7 +45,7 @@ def hitl_ctx(tmp_path: Path) -> ToolWiringContext:
         escalation_target=EscalationTarget.HUMAN_OPERATOR,
     )
     store.record(record)
-    return ToolWiringContext(human_decision_store=store)
+    return ToolWiringContext(human_decision_store=store, tenant_id="tenant-1")
 
 
 def test_hitl_list_pending(hitl_ctx: ToolWiringContext) -> None:
@@ -100,7 +99,7 @@ def test_hitl_submit_response(hitl_ctx: ToolWiringContext) -> None:
 
 def test_hitl_submit_response_uses_vendor_neutral_factory() -> None:
     store = InMemoryHumanDecisionPersistence()
-    ctx = ToolWiringContext(human_decision_store=store)
+    ctx = ToolWiringContext(human_decision_store=store, tenant_id="tenant-1")
     out = hitl_submit_response(
         ctx,
         HitlSubmitResponseInput(

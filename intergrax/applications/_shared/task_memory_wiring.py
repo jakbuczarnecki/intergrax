@@ -16,7 +16,10 @@ from intergrax.integrations.providers.relational_store.sqlite.paths import (
     resolve_task_memory_db_path,
 )
 from intergrax.runtime.task_memory.persistence_contract import TaskMemoryPersistence
-from intergrax.runtime.task_memory.store import resolve_task_memory_persistence
+from intergrax.runtime.task_memory.store import (
+    TaskMemoryPersistenceNotConfiguredError,
+    resolve_task_memory_persistence,
+)
 
 
 @dataclass(frozen=True)
@@ -55,6 +58,29 @@ def wire_task_memory(
     return TaskMemoryWiring(store=store, db_path=resolved_path)
 
 
+STRICT_TASK_MEMORY_DB_FILENAME = "task_memory.db"
+
+
+def strict_task_memory_db_path(
+    env: ApplicationEnvironmentProfile,
+    *,
+    explicit: Path | None,
+    runtime_events_db_path: Path | None,
+) -> Path | None:
+    """
+    Explicit task memory path of a STRICT host.
+
+    The host's own ``task_memory_db_path`` wins; otherwise the file lives beside the explicit
+    ``runtime_events_db_path`` (the layout the scenario baseline already uses for collaborative work).
+    Outside STRICT the argument is returned unchanged, so non-strict behaviour is not affected.
+    """
+    if explicit is not None or env.execution_mode is not ExecutionMode.STRICT:
+        return explicit
+    if runtime_events_db_path is None:
+        return None
+    return runtime_events_db_path.parent / STRICT_TASK_MEMORY_DB_FILENAME
+
+
 def wire_task_memory_from_profile(
     env: ApplicationEnvironmentProfile,
     *,
@@ -67,6 +93,10 @@ def wire_task_memory_from_profile(
     A STRICT host whose profile disables every memory kind passes ``enabled=False``: the ambient
     ``INTERGRAX_TASK_MEMORY_DB`` variable must not re-enable what the profile turned off. LAB keeps
     ``None`` (environment-controlled).
+
+    A STRICT host that keeps task memory enabled must name its ``db_path``: the ambient
+    ``INTERGRAX_TASK_MEMORY_DB`` variable and the default path never select strict persistence
+    (:class:`TaskMemoryPersistenceNotConfiguredError` otherwise).
     """
     memory = env.memory_profile
     enabled = (
@@ -75,7 +105,13 @@ def wire_task_memory_from_profile(
         or memory.enable_org_memory
         or memory.enable_long_term_memory
     )
-    disabled_value = False if env.execution_mode is ExecutionMode.STRICT else None
+    strict = env.execution_mode is ExecutionMode.STRICT
+    if strict and enabled and db_path is None:
+        raise TaskMemoryPersistenceNotConfiguredError(
+            "STRICT task memory requires an explicit db_path; the ambient environment variable and the "
+            "default path are not used.",
+        )
+    disabled_value = False if strict else None
     return wire_task_memory(
         db_path=db_path,
         enabled=True if enabled else disabled_value,

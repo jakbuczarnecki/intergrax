@@ -205,6 +205,15 @@ def _assert_reentry_matches_carried_row(
         )
 
 
+def _wake_error_is_retried(exc: Exception, retry_policy: RetryPolicy) -> bool:
+    """True when the dispatcher retries this error through the retry policy (same rule as the retry branch)."""
+    if isinstance(exc, IdempotencyLockConflictError):
+        return retry_policy.retry_on_lock_conflict
+    if isinstance(exc, RetryableHandlerError):
+        return retry_policy.retry_on_handler_exception
+    return False
+
+
 def _execute_document_store_wake(
     *,
     self,
@@ -224,6 +233,7 @@ def _execute_document_store_wake(
     attempt_lifecycle: AttemptLifecycleService,
     execution_terminal: ExecutionTerminalService,
     max_retries: int | None,
+    retry_policy: RetryPolicy | None = None,
     lease_heartbeat_interval_seconds: float | None = None,
 ) -> bytes:
     """Run one durable wake: claim the task row, run the handler, settle the row (fenced).
@@ -381,11 +391,21 @@ def _execute_document_store_wake(
     except Exception as exc:
         presented = heartbeat.stop()
         try:
-            document_store_task_queue.mark_failed(
-                handle,
-                error_message=str(exc),
-                presented_claim=presented,
-            )
+            if retry_policy is not None and _wake_error_is_retried(exc, retry_policy):
+                # The redelivered wake must find a row the retry policy can still run: settle it
+                # against the retry budget (back to PENDING, or dead-lettered once spent), not FAILED.
+                document_store_task_queue.retry_or_dead_letter(
+                    handle,
+                    error_message=str(exc),
+                    retry_policy=retry_policy,
+                    presented_claim=presented,
+                )
+            else:
+                document_store_task_queue.mark_failed(
+                    handle,
+                    error_message=str(exc),
+                    presented_claim=presented,
+                )
         except Exception as unrecorded:
             raise _DurableWakeEndNotRecordedError(str(unrecorded)) from unrecorded
         raise
@@ -567,6 +587,7 @@ def register_dispatcher_task(
                     attempt_lifecycle=attempt_lifecycle,
                     execution_terminal=execution_terminal,
                     max_retries=retry_policy.max_retries if retry_policy is not None else None,
+                    retry_policy=retry_policy,
                 )
             transport_ref = BackgroundTransportExecutionRef(
                 tenant_id=tenant_id,

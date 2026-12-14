@@ -179,9 +179,9 @@ def test_declared_fields_stay_immutable_and_the_instance_stays_hashable(
     exc = factory()
     for field in dataclasses.fields(exc):  # type: ignore[arg-type]
         with pytest.raises(dataclasses.FrozenInstanceError):
-            setattr(exc, field.name, None)
+            exc.__setattr__(field.name, None)
         with pytest.raises(dataclasses.FrozenInstanceError):
-            delattr(exc, field.name)
+            exc.__delattr__(field.name)
     assert isinstance(hash(exc), int)
     assert hash(exc) == hash(exc)
 
@@ -216,7 +216,9 @@ def test_two_equal_instances_still_compare_and_hash_equal() -> None:
 
 def _decorator_name(node: ast.expr) -> str:
     target = node.func if isinstance(node, ast.Call) else node
-    return target.attr if isinstance(target, ast.Attribute) else getattr(target, "id", "")
+    if isinstance(target, ast.Attribute):
+        return target.attr
+    return target.id if isinstance(target, ast.Name) else ""
 
 
 def _is_frozen_dataclass(node: ast.ClassDef) -> bool:
@@ -229,7 +231,9 @@ def _is_frozen_dataclass(node: ast.ClassDef) -> bool:
 
 
 def _base_name(node: ast.expr) -> str:
-    return node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", ast.unparse(node))
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return node.id if isinstance(node, ast.Name) else ast.unparse(node)
 
 
 def _product_classes(roots: tuple[str, ...] = _PRODUCT_ROOTS) -> dict[str, list[tuple[str, ast.ClassDef]]]:
@@ -248,7 +252,7 @@ def _product_classes(roots: tuple[str, ...] = _PRODUCT_ROOTS) -> dict[str, list[
 
 
 def _is_exception_name(name: str, classes: dict[str, list[tuple[str, ast.ClassDef]]], seen: frozenset[str]) -> bool:
-    builtin = getattr(builtins, name, None)
+    builtin = builtins.__dict__.get(name)
     if isinstance(builtin, type) and issubclass(builtin, BaseException):
         return True
     if name in seen:

@@ -215,7 +215,12 @@ def build_local_workspace_harness_host_runtime(
         settings=settings,
         tenant_id=resolved_tenant.tenant_id,
         trace_db_path=trace_db_path,
-        runtime_events_db_path=runtime_events_db_path,
+        # STRICT names its events store explicitly: beside the host's other durable sqlite stores.
+        runtime_events_db_path=(
+            runtime_events_db_path
+            if runtime_events_db_path is not None or resolved_environment.execution_mode is not ExecutionMode.STRICT
+            else Path(settings.sqlite_data_dir) / "runtime_events.db"
+        ),
         idempotency_db_path=resolved_idempotency,
         document_store=resolved_document_store,
         registry_projection=registry_projection,

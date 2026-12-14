@@ -198,6 +198,7 @@ def _strict_harness(
         settings=settings,
         tenant_id=manifest.app_id,
         registry_projection=build_governed_contractor_test_registry_projection(),
+        runtime_events_db_path=tmp_path / "events.db",
         key_value_cache=platform.kv_store,
         document_store=platform.document_store,
         execution_continuation_state_store=continuation_store,

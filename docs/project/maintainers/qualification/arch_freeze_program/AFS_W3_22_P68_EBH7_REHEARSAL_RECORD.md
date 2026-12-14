@@ -1,0 +1,87 @@
+# AFS-W3-22-P68 - EBH-7 requalification rehearsal (KR-09)
+
+**Status: rehearsal. It certifies nothing and claims no PASS.** No pin, digest, evidence file, register row or CI run was changed or started for the EBH-7 requalification. The real requalification is item AFS-W3-22-P3; it runs last, after the COMPAT-X / Replay-X re-pin.
+
+- Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W3-22, AFS-W2-08, AFS-G2-01).
+- Rehearsal tip: `562056a8db00407658ad3e161c09c73dada11414` (`development`). Current pin: `d39a520dda965981a38f8e1a90ec5135ea5d508e` (4562 commits behind the tip).
+- Implementer session: `local_a107a227-4b62-4408-a894-686a2b04748a`.
+- CI profile `ebh7_p3_l3` was **not dispatched** (two heavy CI runs were already in flight). Every result below is a local run, on a Windows host, in one invocation of the L3 command from `MANIFEST.json` `pytest_profile.command` (see 3 and 4.7 for how it was expanded).
+
+## 1. Result in one table
+
+Local L3 run at the tip, 104 pytest targets (the directory `tests/qualification/ebh_7/` expanded to its 46 `test_*.py` files, see 4.7): **12 failed, 740 passed, 9 skipped in 780.67 s.** The 9 skips are the nine dispositioned ones; they were not re-dispositioned here.
+
+| # | Red node | Class | Cause (proved, see section 3) | What clears it |
+| --- | --- | --- | --- | --- |
+| 1 | `tests/qualification/ebh_5/test_ebh_5_l2_integrity_gates.py::test_ebh5_q09_sqlite_touchpoints_fully_accounted` | **b** (test defect) | `intergrax/runtime/adaptive/agent_design_search/selection_report.py:16` and `:409` open SQLite (`SQLiteSelectionReportStore`); the closed-world annex registry had no row for it (53 registered, 54 discovered) | **Fixed in this PR**: one row in `tests/qualification/ebh_5/_sqlite_touchpoint_registry.py` (INTERNAL, like the other ADAS stores) |
+| 2 | `tests/qualification/ebh_6/test_ebh_6_mechanical_exit_gates.py::test_ebh6_exit_sqlite_annex_accountability` | **b** | same missing row | same fix |
+| 3 | `tests/qualification/ebh_7/test_ebh_7_p03_b5_immutable_gates.py::test_b5_executable_identity_test_vs_replay_head` | **a** | identity gate: 5026 of 7529 changed paths between the pin and the tip are not on the verifier allowlist | re-pin to S (step 3 of section 4) |
+| 4 | `tests/qualification/ebh_7/test_ebh_7_p03_b5_immutable_gates.py::test_b5_cli_all_pre_pytest_exit_zero` | **a** | same | same |
+| 5 | `tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py::test_b6_f10_matrix_markdown_matches_generated` | **a** | matrix markdown is rendered from the pin; stale after the identity change | re-render after the re-pin (step 5) |
+| 6 | `tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py::test_b6_f10_normative_certification_computed` | **b** (test side, not fixed here) | after the identity cause is removed, exactly one F10 obligation stays failed: `C4-UNCLASSIFIED`, 684 changed paths have no C4 rule | extend `C4_RULES` and the class regressions at S (step 2) |
+| 7 | `tests/qualification/ebh_7/test_ebh_7_certification_ssot_gates.py::test_ebh7_closure_ten_xdm_evidence_ssot` | **b** (cascade of 6) | reads the F10 certification | clears with 6 |
+| 8-11 | `tests/qualification/ebh_7/test_ebh_7_closure_evidence_audit_gates.py::` `test_ebh7_closure_evidence_audit_zero_open_findings`, `..._markdown_matches_ssot`, `..._open_register_empty`, `test_ebh7_gate_findings_resolution_complete` | **b** (cascade of 6) | open findings `G09:B6-F09-FINDING-RESOLUTION-EVIDENCE`, `G09:B6-F10-ECAP-NORMATIVE-C1-C5`; the audit markdown is out of sync with them | clears with 6, then re-render the closure matrix |
+| 12 | `tests/qualification/ebh_7/test_ebh_7_gate_finding_resolution_adversarial.py::test_ebh7_f09_registry_integrity_passes` | **b** (cascade of 6) | F09 hook asserts the F10 hook | clears with 6 |
+
+Class **c** (environment): none. No missing extra, no Docker; nothing in the L3 profile touches `dist_scale_x`. Class **b** items 6-12 are test-side, not product code; no product defect was found.
+
+Why item 6 is not fixed here although it is test-side: `C4_RULES` is deliberately per component ("enumerated per application so a new application stays unknown", `tests/qualification/ebh_7/_ebh7_f10_canonical_inputs.py:227-230`), every class needs regression nodes in `C4_CLASS_REGRESSIONS`, and the set still grows until S. The rules have to be written against the tree at S, with a judgement per component, so doing it now would be redone.
+
+## 2. Procedure facts read from the code
+
+1. **The pin cannot stay.** `verify_ebh7_p03_immutable_evidence.py` (`verify_executable_tree_identity`, line 133) fails when any path between `TEST_EXECUTION_SHA` and the replay head is outside `_EXECUTABLE_IDENTITY_ALLOWLIST_PREFIXES` / `_EXACT` (lines 20-39). Pin to tip: 7529 changed paths, 5026 violations (product, tests, scripts, `uv.lock`, `.agents/`, `.codex/`...). So `TEST_EXECUTION_SHA` has to be re-pinned to S itself, and from S onward **only** the allowlisted paths may change on `development` until the replay is done.
+2. **Allowed after the pin** (lines 20-39): prefix `docs/project/maintainers/qualification/`, prefix `.github/`, `scripts/qualification/verify_ebh7_p03_immutable_evidence.py`; exact: `tests/qualification/ebh_7/{test_ebh_7_p03_b5_immutable_gates,test_ebh_7_b6_f10_f11_corrective_gates,test_ebh_7_w11_closure_gates}.py`, `_ebh7_closure_audit_markdown_sync.py`, `_ebh7_p03_evidence_integrity.py`, `_ebh7_f10_ecap_normative_matrix.py`, `_constants.py`, `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`, `scripts/qualification/render_ebh7_p03_artifact_digests.py`, `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json`. **Not allowed:** `_ebh7_f10_canonical_inputs.py` (so `C4_RULES`, `C1_CLOSED_STAGE_FAMILY_EVIDENCE` and `C4_CLASS_REGRESSIONS` must be final **before** S), `tests/qualification/ebh_5/_sqlite_touchpoint_registry.py`, `uv.lock`, and the other `ebh_7` test files.
+3. **This record's location is allowed:** `docs/project/maintainers/qualification/arch_freeze_program/AFS_W3_22_P68_EBH7_REHEARSAL_RECORD.md` matches the prefix `docs/project/maintainers/qualification/` (checked by calling `_path_allowed` on it: `True`). It therefore does not break identity, and it is not one of the 14 digested artifacts.
+4. **Pin sites** (all must carry the new S): `docs/project/maintainers/qualification/ebh_7_p03_independent_replay/MANIFEST.json` (`TEST_EXECUTION_SHA`, `EVIDENCE_PUBLICATION_SHA`, `pytest_profile.last_replay.test_execution_sha` / `.evidence_publication_sha`, `TEST_EXECUTION_NOTE`); `tests/qualification/ebh_7/_constants.py:9-10`; `.github/workflows/unit-tests.yml:89,1031,1032,1035,1037`; `EBH_7_SHA_LADDER.md` (2 hits), `L3_REPLAY_RECORD.md` (3), `B6_EVIDENCE_CONSISTENCY_MATRIX.md` (4), `EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md` (7, history, edit by hand), and the two generated files `EBH_7_B6_F10_ECAP_NORMATIVE_MATRIX.md`, `EBH_7_ECAP_CURRENT_HEAD_AUDIT_REPORT.md`. Tests that read them: `_ebh7_p03_evidence_integrity.py:46-178` (roles, digests, ladder and L3 record cite the pin, consistency matrix), `test_b6_f11_dossier_replay_profile_current` (needs `EBH7_TEST_EXECUTION_SHA` from `_constants.py` inside the MANIFEST text).
+5. **Digest order matters.** `render_ebh7_p03_artifact_digests.py` hashes `git show HEAD:<path>` (line 33), so the 14 artifacts (including `MANIFEST.json`) must be **committed first**, then rendered, then committed again. Any later change to one of those 14 files breaks `immutable_git_objects` and `immutable_working_tree`.
+
+## 3. How each class was proved
+
+- **Rehearsal of the requalification in a throwaway worktree** (never pushed, never merged; `D:/Projekty/_wt/intergrax/p68-scratch`, local branch `af-w3-22-p68-scratch`): replaced the pin by the tip `562056a8d` in the six pin files, ran `render_ebh7_f10_normative_matrix.py` (95 s) and `render_ebh7_closure_evidence_audit_matrix.py` (about 2.5 min, produced no file change), committed (C1 `c0311f6ba`), ran `render_ebh7_p03_artifact_digests.py`, committed (C2 `881a56e36`).
+- Verifier at C2 with pin `562056a8d`: `git-objects` PASS, `identity` PASS (9 changed paths, all allowlisted), `replay-disk` PASS (pins, working-tree digests, clean tree).
+- The five test files holding the identity and F10 reds, run at C2: **7 failed, 24 passed** (252 s). Reds 3, 4, 5 became green (class a proved). The seven remaining are exactly items 6-12; `certify_f10().failed_obligation_ids()` at C2 returns `('C4-UNCLASSIFIED',)` only.
+- **C4 gap, measured:** diff `5a3a05347aaea93a8e4086fc90bc08e6d5eeaf92` (accepted baseline) to the tip = 10306 paths; 684 match no rule (0 at `d39a520dd`). By top directory: `prompts` 306 (`prompts/skills`), `intergrax` 96 (`agents` 19, `integrations` 15, `scaffold` 13, `model_inference` 7, `utils` 6, `distributed` 4, ...), `coordination` 59, `scripts` 55 (`hooks` 18, `cursor` 7, `observer` 7, `claude` 5, `demo` 5, `release` 4, ...), `.codex` 45, `agents` 40 (about 25 agent packages), `.agents` 18, `platform_proofs` 16, `.cursor` 12, `applications` 12 (`attestation_demo` 10, `legal_agent` 1, `USAGE.md`), `benchmarks` 10, `.githooks` 4, `.claude` 2, `.tmp` 2 (two `.tmp/proof` files are tracked), and single files (`.env.example`, `GEMINI.md`, `AGENTS.override.md`, `conftest.py`, `configs/pricing`, `.cursorignore`, `.cursorindexingignore`). The list is reproduced with the loop in 4.2.
+- Class b items 1-2: in this worktree `test_ebh_5_l2_integrity_gates.py` and `test_ebh_6_mechanical_exit_gates.py` give **20 passed** with the registry row.
+- Environment (c): none of the 12 failures names a missing module, extra, port or Docker; the full L3 profile imports and runs on this host.
+
+## 4. Ordered command list for the real run (AFS-W3-22-P3)
+
+Order is fixed by the verifier: product, tests and classifier rules stop changing at S; everything after S is on the allowlist (section 2.2).
+
+1. **Preconditions before S (own PRs, normal path):** this PR (SQLite annex row); COMPAT-X / Replay-X re-pin merged; no other product change pending. `development` is then frozen for non-allowlisted paths until step 9.
+2. **Classifier at S (tests, not allowlisted after S).** In `tests/qualification/ebh_7/_ebh7_f10_canonical_inputs.py`, `C4_RULES` (line 236 onward): add one rule per prefix listed in 3 (class from `ChangeClass`, with a reason; product prefixes need regressions in `C4_CLASS_REGRESSIONS`). Check: `python -c` with the loop below must print 0 unknown paths for `git diff --name-only 5a3a05347aaea93a8e4086fc90bc08e6d5eeaf92 <S>`. Also review `C1_CLOSED_STAGE_FAMILY_EVIDENCE` (line 207) and that the 9 skipped nodes are still the dispositioned ones.
+   ```
+   uv run python - <<'E'
+   import subprocess
+   from tests.qualification.ebh_7._ebh7_f10_canonical_inputs import C4_RULES
+   ps = subprocess.check_output(["git","diff","--name-only","5a3a05347aaea93a8e4086fc90bc08e6d5eeaf92","<S>"], text=True).split()
+   print(sorted(p for p in ps if not any(p == r.prefix or (r.prefix.endswith("/") and p.startswith(r.prefix)) for r in C4_RULES)))
+   E
+   ```
+3. **S** = the merge commit of the last product/test/classifier PR (`git rev-parse origin/development`). Record it; it is the new `TEST_EXECUTION_SHA` and `EVIDENCE_PUBLICATION_SHA`.
+4. **Fix the profile command in `MANIFEST.json` (`pytest_profile.command`) in the pin commit.** Still present at the tip: the node `tests/unit/runtime/architecture/test_ee_final_arch_owner_uniqueness.py::test_ee_final_arch_owner_matrix_documented` and its whole file are both named, so the strict JUnit summary fails with `duplicate testcase (repeated statistics)` (`scripts/qualification/ebh7_junit_evidence.py:138`; the same defect failed run `43738431866`). Drop the node argument; the file covers it.
+5. **Pin commit C1** (one commit, only allowlisted paths): replace the old pin by S in the files of 2.4; set `pytest_profile.last_replay` to `status: PENDING` with `test_execution_sha` = S and no result fields (rule at `_ebh7_p03_evidence_integrity.py:157-165`, the previous run `41238620036` must stay in `historical_replays`); then, at the C1 working tree, run in this order (all idempotent):
+   - `uv run python scripts/qualification/render_ebh7_f10_normative_matrix.py` (about 95 s; rewrites `EBH_7_B6_F10_ECAP_NORMATIVE_MATRIX.md` and `EBH_7_ECAP_CURRENT_HEAD_AUDIT_REPORT.md`);
+   - `uv run python scripts/qualification/render_ebh7_closure_evidence_audit_matrix.py` (about 2.5 min; renders `EBH_7_CLOSURE_EVIDENCE_AUDIT_MATRIX.md`);
+   - the other `render_ebh7_*.py` for the digested artifacts only if their inputs changed (`render_ebh7_final_audit_matrices.py` etc.); `ARTIFACT_DIGESTS.json` shows which of the 14 are digested.
+6. **Digest commit C2:** after C1 is committed, `uv run python scripts/qualification/render_ebh7_p03_artifact_digests.py`, commit `ARTIFACT_DIGESTS.json` alone. C2 is the replay head.
+7. **Local gate before the PR** (targeted files, each once, no xdist; the L3 command contains the directory `tests/qualification/ebh_7/` which the local guard refuses, so pass the files: `find tests/qualification/ebh_7 -name 'test_*.py'`). Run through `uv run python scripts/hooks/igx_bounded.py run --name ebh7p3-<n> --limit 2400 -- <python> -m pytest <files...>`; full profile took 780 s at the tip, the five identity/F10 files 252 s. Verifier at C2 (seconds): `python scripts/qualification/verify_ebh7_p03_immutable_evidence.py --mode {git-objects,identity,replay-disk} --git-tree-sha C2 --replay-head-sha C2 --test-execution-sha S --evidence-publication-sha S`; all three must print `RESULT=PASS`.
+8. **Merge C1 and C2 as one PR** (merge commit; both commits stay in order). Nothing else may merge to `development` until the replay run ends: the CI job checks out the dispatched `github.sha` as the replay head and re-runs the identity check.
+9. **Dispatch** (needs an Operator slot, because it is a heavy run): `gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=<S> -f ebh7_evidence_publication_sha=<S>`. Duration at the last run (`43738431866`): pytest 149 s; whole job well inside `timeout-minutes: 45` (pytest step 35); expect about 10-15 min with `uv sync`. **Do not pass `ebh7_p03_replay_head_sha`:** see 5.1.
+10. **Record the result** (allowlisted paths only; no re-render of anything digested unless C3/C4 repeat steps 5-6): new section in `EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md`, `MANIFEST.json` `last_replay` results (then **digest commit again**, because `MANIFEST.json` is digested), `KNOWN_RED_REGISTER.md` and `known_red_register.v1.json` KR-09. A PASS is claimed only from the run's artifact (`junit-summary.json`, `skip-disposition.json`, `f10-attestation.json`), not from the local runs.
+
+Expected duration of the real run: pre-S classifier work is the open item (hours, judgement per component); after S, steps 5-8 about 30 min of machine time (renders about 4 min, digests seconds, local gate 13 min for the full profile or 5 min for the five files), step 9 about 10-15 min, step 10 about 15 min.
+
+## 5. Places where the existing records no longer fit the code
+
+1. **`ebh7_p03_replay_head_sha` is not a `workflow_dispatch` input** (`.github/workflows/unit-tests.yml`: it is read at line 1039 but not declared among the inputs, lines 43-75). `EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md` ("Trigger", "Optional: `-f ebh7_p03_replay_head_sha=...`") describes a dispatch that GitHub rejects as an unexpected input. The replay head is always `github.sha` of the dispatched ref. Either declare the input in the C1 commit (`.github/` is allowlisted) or dispatch on `development` at C2 with nothing merged after it. Not proved by a run (no dispatch here); it follows from the file.
+2. **The recorded fix of the duplicate JUnit node was never applied to the MANIFEST command** (4 above). The record says the two test defects were fixed by T-IGX-041-Q; the duplicate-testcase part is still in the command.
+3. **The pin `d39a520dd` is no longer usable at all** (2.1); the record's "executable tree identity PASS - 13 changed paths" belongs to run `43738431866`, 4562 commits earlier. The re-pin is a pin to S, not a re-run at the old pin.
+4. **The C4 classifier has no rule for 684 paths** (3). The records speak of "re-pin", but the re-pin includes a classifier extension; `_ebh7_f10_canonical_inputs.py` is not allowlisted after the pin, so it cannot be done after S.
+5. **Local runs of the L3 profile are refused for the directory argument** (`ERROR: pytest refused a whole-layer run of tests/qualification/ebh_7`): use the file list (4.7). `-p no:cacheprovider` breaks the repository config (`Unknown config option: cache_dir`); do not pass it.
+6. `render_ebh7_f10_normative_matrix.py --check` and the F10 inputs build take 95-180 s each (the whole canonical input set is rebuilt), so the render-then-check loop in 4.5 costs about 4 min per pass.
+7. `uv.lock`, `.agents/`, `.codex/`, `.cursor/`, `scripts/hooks`, `prompts/skills` and `coordination/` have changed since the pin and none of them is on the allowlist; this is why the pin moves to S and not to an earlier SHA.
+
+## 6. Non-claims
+
+No B6 PASS, no EBH-7 requalification, no L3 PASS, no KR-09 status change, no pin / digest / register change. The 780 s run and the scratch rehearsal are local, on a Windows host, outside the CI environment; they were not recorded as qualification evidence.

@@ -32,6 +32,7 @@ from intergrax.contracts.idempotency_store import (
 )
 from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.contracts.persistence_topology import PersistenceTopology
+from intergrax.distributed.providers.redis_tenant_key import escape_tenant_key_part
 from intergrax.tools.execution_models import ToolExecutionResult
 
 _CLUSTER_REFUSAL = (
@@ -470,7 +471,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         # and the mapping stays injective. The key part is verbatim: keys with ":" or "%" (for example
         # "...:run:...:exec:...") keep their historical Redis key. Only tenant ids containing ":" or "%" get a
         # new key.
-        tenant_part = tenant_id.replace("%", "%25").replace(":", "%3A")
+        tenant_part = escape_tenant_key_part(tenant_id)
         return f"idempotency:{tenant_part}:{key}"
 
     @staticmethod

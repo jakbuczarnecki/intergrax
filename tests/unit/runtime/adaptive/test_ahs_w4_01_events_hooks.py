@@ -60,6 +60,7 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStat
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedVariantStrategy
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.utils import attribute_access
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import lab_admission, lab_evaluator
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
     AdasLabBudgetLedger,
@@ -459,7 +460,7 @@ class _Tap:
         self._inner, self._wraps = inner, wraps
 
     def __getattr__(self, name: str):  # noqa: ANN204
-        attr = getattr(self._inner, name)
+        attr = attribute_access.optional(self._inner, name)
         wrap = self._wraps.get(name)
         if wrap is None:
             return attr
@@ -523,7 +524,7 @@ async def _lab_search(runner: AdasStageRunner, state: _LabState):  # noqa: ANN20
 
     def propose(call, **kwargs):  # noqa: ANN001, ANN202
         def draft_of(r):  # noqa: ANN001, ANN202
-            return getattr(r, "draft", r)
+            return attribute_access.optional(r, "draft", r)
 
         proposed = _staged(
             state,

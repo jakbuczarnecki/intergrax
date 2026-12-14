@@ -18,14 +18,14 @@ import json
 import subprocess
 import sys
 import time
-import uuid
 import urllib.error
 import urllib.request
+import uuid
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Callable, Mapping, Sequence
 
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
@@ -42,6 +42,9 @@ from intergrax.runtime.diagnostics.diagnostic_subject import DiagnosticSubjectKi
 from intergrax.runtime.diagnostics.problem_grouping import DeterministicSignalFindingSignature
 from intergrax.runtime.diagnostics.problem_lifecycle import ProblemOccurrence
 from intergrax.runtime.diagnostics.problem_occurrence_id import problem_occurrence_id_for
+from scripts.proof.dg001b_r5_qualification_contracts import qualification_secret_sentinel
+from scripts.proof.intergrax_proof_reachability import http_reachable, tcp_reachable
+
 from local_workspace_application.host.background_worker_main import (
     activate_local_workspace_reference_production_authority,
 )
@@ -49,12 +52,10 @@ from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from scripts.proof.dg001b_r5_qualification_contracts import qualification_secret_sentinel
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
-from scripts.proof.intergrax_proof_reachability import http_reachable, tcp_reachable
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_MONGODB_HOST_PORT = "27018"
@@ -257,9 +258,7 @@ def default_mongodb_uri() -> str:
     password = "intergrax-local-dev-only"
     database = "intergrax_proofs"
     host_port = _DEFAULT_MONGODB_HOST_PORT
-    return (
-        f"mongodb://{username}:{password}@127.0.0.1:{host_port}/{database}?authSource=admin"
-    )
+    return f"mongodb://{username}:{password}@127.0.0.1:{host_port}/{database}?authSource=admin"
 
 
 def evaluate_prerequisites(
@@ -306,68 +305,64 @@ def build_qualification_environment(
 
     mongo_uri = merged.get("INTERGRAX_MONGODB_URI", "").strip() or default_mongodb_uri()
     mongo_database = merged.get("INTERGRAX_MONGODB_DATABASE", "").strip() or "intergrax_proofs"
-    mongo_collection = (
-        merged.get("LKW_MANAGED_WORKSPACE_COLLECTION", "").strip() or "lkw_managed_workspaces"
-    )
+    mongo_collection = merged.get("LKW_MANAGED_WORKSPACE_COLLECTION", "").strip() or "lkw_managed_workspaces"
     redis_url = merged.get("INTERGRAX_REDIS_URL", "").strip() or _DEFAULT_REDIS_URL
     elasticsearch_url = (
-        merged.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_URL", "").strip()
-        or _DEFAULT_ELASTICSEARCH_URL
+        merged.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_URL", "").strip() or _DEFAULT_ELASTICSEARCH_URL
     )
     elasticsearch_index = (
-        merged.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX", "").strip()
-        or _DEFAULT_ELASTICSEARCH_INDEX
+        merged.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX", "").strip() or _DEFAULT_ELASTICSEARCH_INDEX
     )
 
     qualification_env = dict(merged)
     qualification_env.update(
         {
-        "INTERGRAX_HARNESS_API_KEY": merged.get(
-            "INTERGRAX_HARNESS_API_KEY",
-            "dg001b-r5-qualification-harness-key",
-        ),
-        "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET": merged.get(
-            "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET",
-            "dg001b-r5-qualification-cursor-secret-32b-min",
-        ),
-        "LOCAL_WORKSPACE_ENABLE_MESSAGE_BUS": "true",
-        "LOCAL_WORKSPACE_ENABLE_KAFKA_MESSAGE_BUS": "true",
-        "LOCAL_WORKSPACE_ENABLE_REDIS": "true",
-        "INTERGRAX_REDIS_URL": redis_url,
-        "INTERGRAX_MONGODB_URI": mongo_uri,
-        "INTERGRAX_MONGODB_DATABASE": mongo_database,
-        "INTERGRAX_MONGODB_COLLECTION": mongo_collection,
-        "LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND": "mongodb",
-        "LKW_MANAGED_WORKSPACE_COLLECTION": mongo_collection,
-        "DATA_HOME": attempt_data_home.as_posix(),
-        "LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_ENABLED": "true",
-        "LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_BACKEND": "elasticsearch",
-        "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_URL": elasticsearch_url,
-        "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX": elasticsearch_index,
-        "LOCAL_WORKSPACE_OBSERVABILITY_ENVIRONMENT": marker,
-        "LOCAL_WORKSPACE_OBSERVABILITY_SERVICE_NAME": "intergrax-lkw",
-        "LOCAL_WORKSPACE_VECTOR_STORE": "inmemory",
-        "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS": merged.get(
-            "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS",
-            "127.0.0.1:9094",
-        ),
-        "INTERGRAX_KAFKA_TOPIC": merged.get("INTERGRAX_KAFKA_TOPIC", "intergrax.tasks"),
-        "INTERGRAX_KAFKA_EVENTS_TOPIC": merged.get(
-            "INTERGRAX_KAFKA_EVENTS_TOPIC",
-            "intergrax.task-events",
-        ),
-        "INTERGRAX_KAFKA_STATUS_TOPIC": merged.get(
-            "INTERGRAX_KAFKA_STATUS_TOPIC",
-            "intergrax.task-status",
-        ),
-        "INTERGRAX_KAFKA_RESULTS_TOPIC": merged.get(
-            "INTERGRAX_KAFKA_RESULTS_TOPIC",
-            "intergrax.task-results",
-        ),
-        "INTERGRAX_KAFKA_CONSUMER_GROUP": merged.get(
-            "INTERGRAX_KAFKA_CONSUMER_GROUP",
-            "dg001b-r5-qualification",
-        ),
+            "INTERGRAX_HARNESS_API_KEY": merged.get(
+                "INTERGRAX_HARNESS_API_KEY",
+                "dg001b-r5-qualification-harness-key",
+            ),
+            "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET": merged.get(
+                "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET",
+                "dg001b-r5-qualification-cursor-secret-32b-min",
+            ),
+            "LOCAL_WORKSPACE_ENABLE_MESSAGE_BUS": "true",
+            "LOCAL_WORKSPACE_ENABLE_KAFKA_MESSAGE_BUS": "true",
+            "LOCAL_WORKSPACE_ENABLE_REDIS": "true",
+            "INTERGRAX_REDIS_URL": redis_url,
+            "INTERGRAX_MONGODB_URI": mongo_uri,
+            "INTERGRAX_MONGODB_DATABASE": mongo_database,
+            "INTERGRAX_MONGODB_COLLECTION": mongo_collection,
+            "LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND": "mongodb",
+            "LKW_MANAGED_WORKSPACE_COLLECTION": mongo_collection,
+            "DATA_HOME": attempt_data_home.as_posix(),
+            "LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_ENABLED": "true",
+            "LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_BACKEND": "elasticsearch",
+            "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_URL": elasticsearch_url,
+            "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX": elasticsearch_index,
+            "LOCAL_WORKSPACE_OBSERVABILITY_ENVIRONMENT": marker,
+            "LOCAL_WORKSPACE_OBSERVABILITY_SERVICE_NAME": "intergrax-lkw",
+            "LOCAL_WORKSPACE_VECTOR_STORE": "inmemory",
+            "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS": merged.get(
+                "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS",
+                "127.0.0.1:9094",
+            ),
+            "INTERGRAX_KAFKA_TOPIC": merged.get("INTERGRAX_KAFKA_TOPIC", "intergrax.tasks"),
+            "INTERGRAX_KAFKA_EVENTS_TOPIC": merged.get(
+                "INTERGRAX_KAFKA_EVENTS_TOPIC",
+                "intergrax.task-events",
+            ),
+            "INTERGRAX_KAFKA_STATUS_TOPIC": merged.get(
+                "INTERGRAX_KAFKA_STATUS_TOPIC",
+                "intergrax.task-status",
+            ),
+            "INTERGRAX_KAFKA_RESULTS_TOPIC": merged.get(
+                "INTERGRAX_KAFKA_RESULTS_TOPIC",
+                "intergrax.task-results",
+            ),
+            "INTERGRAX_KAFKA_CONSUMER_GROUP": merged.get(
+                "INTERGRAX_KAFKA_CONSUMER_GROUP",
+                "dg001b-r5-qualification",
+            ),
         }
     )
     existing_pythonpath = merged.get("PYTHONPATH", "").strip()
@@ -449,6 +444,7 @@ def build_canonical_diagnostic_read_service(
             LOCAL_WORKSPACE_APPLICATION_MANIFEST.resolved_environment(),
             settings=settings,
             idempotency_db_path=Path(settings.idempotency_db_path),
+            runtime_events_db_path=Path(settings.sqlite_data_dir) / "runtime_events.db",
             document_store=document_store,
             registry_projection=registry_projection,
         )
@@ -689,9 +685,7 @@ def _query_observability(
     )
     event_type = str(intergrax.get("event_type", "") or source.get("intergrax.event_type", ""))
     occurred_at = str(
-        source.get("hosting.occurred_at", "")
-        or intergrax.get("occurred_at", "")
-        or source.get("@timestamp", ""),
+        source.get("hosting.occurred_at", "") or intergrax.get("occurred_at", "") or source.get("@timestamp", ""),
     )
     if not resolved_event_id:
         return None

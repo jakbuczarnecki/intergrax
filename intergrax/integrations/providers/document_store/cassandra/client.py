@@ -98,6 +98,10 @@ class CassandraCqlClient:
         self._select_partition_after = session.prepare(f"{select} AND row_key > ? LIMIT ?")
         self._select_partition_before = session.prepare(f"{select} AND row_key < ? LIMIT ?")
         self._select_partition_after_before = session.prepare(f"{select} AND row_key > ? AND row_key < ? LIMIT ?")
+        # row_key_upper_bound is inclusive (in-memory and MongoDB stores); the prefix end stays exclusive.
+        self._select_partition_range_incl = session.prepare(f"{select} AND row_key >= ? AND row_key <= ? LIMIT ?")
+        self._select_partition_before_incl = session.prepare(f"{select} AND row_key <= ? LIMIT ?")
+        self._select_partition_after_before_incl = session.prepare(f"{select} AND row_key > ? AND row_key <= ? LIMIT ?")
 
     @property
     def config(self) -> CassandraIntegrationConfig:
@@ -211,8 +215,10 @@ class CassandraCqlClient:
         bounded_limit = max(1, int(limit))
         lower = row_key_prefix or None
         upper = f"{row_key_prefix}\uffff" if row_key_prefix else None
+        upper_inclusive = False
         if row_key_upper_bound is not None and (upper is None or row_key_upper_bound < upper):
             upper = row_key_upper_bound
+            upper_inclusive = True
         if after_row_key is not None:
             if lower is not None and after_row_key < lower:
                 after_row_key = None
@@ -223,14 +229,16 @@ class CassandraCqlClient:
                 statement = self._select_partition_after
                 params: tuple[Any, ...] = (partition_key, after_row_key, bounded_limit)
             else:
-                statement = self._select_partition_after_before
+                statement = (
+                    self._select_partition_after_before_incl if upper_inclusive else self._select_partition_after_before
+                )
                 params = (partition_key, after_row_key, upper, bounded_limit)
         elif lower is not None:
             assert upper is not None
-            statement = self._select_partition_range
+            statement = self._select_partition_range_incl if upper_inclusive else self._select_partition_range
             params = (partition_key, lower, upper, bounded_limit)
         elif upper is not None:
-            statement = self._select_partition_before
+            statement = self._select_partition_before_incl if upper_inclusive else self._select_partition_before
             params = (partition_key, upper, bounded_limit)
         else:
             statement = self._select_partition

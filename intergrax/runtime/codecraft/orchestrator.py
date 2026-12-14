@@ -4,16 +4,14 @@
 """CodeCraftOrchestrator — harness craft loop (ECC-2+)."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import time
-from uuid import uuid4
-
 from dataclasses import replace
+from uuid import uuid4
 
 from intergrax.codecraft.codegen_adapter import CodeGenerationAdapter, TemplateCodeGenerationAdapter
 from intergrax.codecraft.contracts import CodeCraftSession, CraftResult, IterationRecord, StaticGateResult
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.codecraft.profile import CodeCraftProfile, CraftMode
 from intergrax.codecraft.promoter import CraftResultPromoter
 from intergrax.codecraft.static_gate import StaticCodeGate
 from intergrax.codecraft.test_runner import CraftTestRunner
@@ -31,6 +29,7 @@ from intergrax.runtime.codecraft.trace import CodeCraftTraceEmitter
 from intergrax.tools.providers.sandbox.contracts import CodeExecInput
 from intergrax.tools.providers.sandbox.extended_service import code_exec
 from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.utils import attribute_access
 
 
 def resolve_codegen_adapter(ctx: ToolWiringContext) -> CodeGenerationAdapter:
@@ -39,8 +38,6 @@ def resolve_codegen_adapter(ctx: ToolWiringContext) -> CodeGenerationAdapter:
         return raw
     return TemplateCodeGenerationAdapter()
 
-
-from intergrax.codecraft.profile import CodeCraftProfile, CraftMode
 
 _MODE_RESTRICTIVENESS: dict[CraftMode, int] = {
     "disabled": 0,
@@ -579,7 +576,7 @@ class CodeCraftOrchestrator:
             report = self._ctx.security_scanner.scan_repo("inline://craft")
             return report.status.lower() in {"ok", "passed", "clean", "success"}
         except Exception:  # noqa: BLE001
-            return "eval(" not in code and "exec(" not in code
+            return False
 
     @staticmethod
     def _deny_result(

@@ -16,6 +16,7 @@ from intergrax.distributed.contracts.rate_limiter import (
     DistributedRateLimiter,
     RateLimitResult,
 )
+from intergrax.distributed.providers.redis_tenant_key import escape_tenant_key_part
 
 
 class RedisDistributedRateLimiter(DistributedRateLimiter):
@@ -93,7 +94,7 @@ class RedisDistributedRateLimiter(DistributedRateLimiter):
         refill_rate_per_second: float,
     ) -> RateLimitResult:
 
-        redis_key = f"rate:{tenant_id}:{key}"
+        redis_key = f"rate:{escape_tenant_key_part(tenant_id)}:{key}"
 
         result = self._script(
             keys=[redis_key],

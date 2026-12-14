@@ -38,8 +38,8 @@ from intergrax.tools.providers.memory.tool_ids import (
     MEMORY_SEMANTIC_SEARCH_TOOL_ID,  # noqa: F401
     MEMORY_WRITE_TOOL_ID,  # noqa: F401
 )
-from intergrax.tools.providers.storage.service import TenantScopeRequiredError
 from intergrax.tools.registry.runtime_bindings import TaskMemoryViewBinding
+from intergrax.tools.registry.tenant_binding import bound_tenant_id
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 
@@ -167,17 +167,6 @@ def _session_manager_from_context(ctx: ToolWiringContext):
     return manager
 
 
-def _bound_tenant_id(ctx: ToolWiringContext, asserted_tenant_id: str) -> str:
-    """The host-wired tenant is the authority; tool input may only agree with it."""
-    tenant_id = (ctx.tenant_id or "").strip()
-    if not tenant_id:
-        raise TenantScopeRequiredError("tool wiring context requires a non-blank tenant_id")
-    asserted = asserted_tenant_id.strip()
-    if asserted and asserted != tenant_id:
-        raise TenantScopeRequiredError("tool input tenant_id does not match the tool wiring context")
-    return tenant_id
-
-
 def memory_semantic_search(
     ctx: ToolWiringContext,
     params: MemorySemanticSearchInput,
@@ -216,7 +205,7 @@ def memory_semantic_search(
         session_manager = _session_manager_from_context(ctx)
         episodic = run_async(
             session_manager.search_session_semantic_recall(
-                tenant_id=_bound_tenant_id(ctx, params.tenant_id),
+                tenant_id=bound_tenant_id(ctx, params.tenant_id),
                 session_id=params.session_id.strip(),
                 user_id=user_id,
                 query=query,

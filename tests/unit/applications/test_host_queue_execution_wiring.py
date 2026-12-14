@@ -111,6 +111,7 @@ def strict_runtime(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[
             registry_projection=projection,
             document_store=ProcessRestartQualificationDocumentStore(),
             key_value_cache=build_sqlite_distributed_kv_store(tmp_path / "platform-kv.db"),
+            runtime_events_db_path=tmp_path / "events.db",
             orchestration_decision_requirement_policy=resolve_legal_harness_orchestration_decision_requirement_policy(
                 None
             ),
