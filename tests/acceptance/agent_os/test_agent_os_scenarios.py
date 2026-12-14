@@ -23,6 +23,7 @@ from intergrax.contracts.execution_identity import mint_run_id
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.tool_request import ToolRequest
 from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.runtime_checkpoint import UAEP_STEP_CURSOR_KEY
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.config import RuntimeConfig
@@ -574,7 +575,12 @@ async def test_acceptance_04_human_approval_flow(tmp_path):
     registry = AgentRegistry()
     registry.register(_HitlAcceptanceAgent())
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "hitl.db")
-    loop = NexusLoop(registry, checkpoint_store=store, production_mode=False)
+    loop = NexusLoop(
+        registry,
+        checkpoint_store=store,
+        notification_adapter=LoggingNotificationAdapter(),
+        production_mode=False,
+    )
     task = Task(
         tenant_id="t1",
         user_id="u1",
@@ -605,7 +611,12 @@ async def test_acceptance_05_checkpoint_recovery(tmp_path):
     registry = AgentRegistry()
     registry.register(_HitlAcceptanceAgent())
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "ckpt.db")
-    loop = NexusLoop(registry, checkpoint_store=store, production_mode=False)
+    loop = NexusLoop(
+        registry,
+        checkpoint_store=store,
+        notification_adapter=LoggingNotificationAdapter(),
+        production_mode=False,
+    )
     task = Task(
         tenant_id="t1",
         user_id="u1",
@@ -639,7 +650,12 @@ async def test_acceptance_05b_mid_step_uaep_resume(tmp_path):
     registry = AgentRegistry()
     registry.register(_MidStepAcceptanceAgent())
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "mid_step.db")
-    loop = NexusLoop(registry, checkpoint_store=store, production_mode=False)
+    loop = NexusLoop(
+        registry,
+        checkpoint_store=store,
+        notification_adapter=LoggingNotificationAdapter(),
+        production_mode=False,
+    )
     task = Task(
         tenant_id="t1",
         user_id="u1",
@@ -714,7 +730,12 @@ async def test_acceptance_07_partial_results(tmp_path):
     registry = AgentRegistry()
     registry.register(_HitlAcceptanceAgent())
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "progress.db")
-    loop = NexusLoop(registry, checkpoint_store=store, production_mode=False)
+    loop = NexusLoop(
+        registry,
+        checkpoint_store=store,
+        notification_adapter=LoggingNotificationAdapter(),
+        production_mode=False,
+    )
     task = Task(
         tenant_id="t1",
         user_id="u1",
