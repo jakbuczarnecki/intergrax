@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -76,6 +77,8 @@ async def test_proof_refuses_without_the_indexing_authorization(
     with caplog.at_level(logging.WARNING), pytest.raises(RuntimeError, match="deployment_policy_index_failed"):
         await _bootstrap()
     assert "local_folder_indexing_file_failed" in caplog.text
+    assert "governance denied tool 'rag.ingest_document'" in caplog.text
+    assert "operation policy profile missing" in caplog.text
 
 
 def _strict_projection_inputs(**projection_kwargs: object):
@@ -114,3 +117,27 @@ def test_strict_observability_without_events_path_is_refused() -> None:
             wire_application_observability(env)
     finally:
         shutil.rmtree(base, ignore_errors=True)
+
+
+_ENVIRONMENT_PROBE = "INTERGRAX_PROOF_ENV_ISOLATION_PROBE"
+
+
+def test_proof_environment_writes_do_not_outlive_the_test_part_one() -> None:
+    os.environ.pop("INTERGRAX_MONGODB_URI", None)
+    base = Path(tempfile.mkdtemp(prefix="governed-hybrid-env-"))
+    try:
+        _configure_indexed_environment(base, base / "docs", tenant_id=PROOF_TENANT_ID)
+        os.environ[_ENVIRONMENT_PROBE] = "set"
+        assert os.environ["LOCAL_WORKSPACE_VECTOR_STORE"] == "qdrant"
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def test_proof_environment_writes_do_not_outlive_the_test_part_two() -> None:
+    """Runs after part one (file order): nothing the bootstrap or the probe wrote is still set."""
+    assert _ENVIRONMENT_PROBE not in os.environ
+    assert os.environ.get("LOCAL_WORKSPACE_VECTOR_STORE") != "qdrant"
+    assert (
+        "LOCAL_WORKSPACE_HOST_TENANT_ID" not in os.environ
+        or os.environ["LOCAL_WORKSPACE_HOST_TENANT_ID"] != PROOF_TENANT_ID
+    )
