@@ -260,3 +260,19 @@ Totals: 300 rows (before 298): FIXED 84 (before 81), DISPOSITIONED 90 (before 88
 Runs by D6 (worktree of the branch ecs-s5-42-d6, `uv run --no-sync pytest`, once per part, no `-n`): embedders before the fix with PYTHONHASHSEED=7, both files: exit 1, 1 failed, 3 passed; the second file alone under seeds 1 to 6, 8 and 9: exit 0 each; after the fix both files under seeds 1 and 7 and unset: exit 0, 4 passed each; P38 file: exit 0, 26 passed; P38 and P37 files before the boundary variants: exit 0, 53 passed; policy integration and P34 files: exit 0, 54 passed; test_context_engine_ref_guard.py: exit 0, 14 passed; mutation A and B on the P38 file: exit 1, 4 failed and 22 passed each (restored by git); real-gates file (before the case (c) test: 8): 10 passed (exit 0), mutation 1 (physical check off) exit 1, 6 failed, 2 passed, mutation 2 (physical and intent check off) exit 1, 6 failed, 2 passed (both restored by git). Register test after the last register edit: exit 0, 19 passed; builder run and `--check`: exit 0.
 
 Limits: nothing here is independently verified; PR texts and the producer's reading are cited as written; D6 did not run the PR 1980 tests, the COMPAT-X repin file, or the real-reconcile redrive.
+
+
+## 23. P39: the interrupted wait (ECS-S5-42-P39)
+
+Input revision moved from 0f87e79c0 to 18e9b8539 (PR 1996, D6).
+
+New rows:
+- R-LLM-ATTEMPT-INTERRUPT-RECORDS-FAILED (UNRATED): open, EC can work on it now. Same pattern as the tool path, found in the LLM attempt (llm_external_operation_attempt.py lines 240 to 242, callers base_llm_adapter.py lines 391 to 393 and 400 to 402, provider_stream_admission.py lines 83 to 84 and 100 to 105). Not fixed by P39.
+- R-REDRIVE-LIVE-FIRST-THREAD-SECOND-CALL (UNRATED): dispositioned (accepted_limitation). A redrive with a live first thread makes a second call with the same key and fingerprint; the Class B contract declares provider-side idempotency, not verified against a real provider.
+- R-BOUNDARY-PERMIT-LEAK-ON-INTERRUPT (UNRATED): dispositioned (delivered_fix). With a dependency boundary an interrupted wait raised an invariant RuntimeError and left the permit held; fixed by detaching first.
+
+Changed rows:
+- R-REDRIVE-INTERRUPT-RECORDS-FAILED: OPEN_EC -> DISPOSITIONED (delivered_fix) by this PR; it becomes FIXED when a later update can cite the merge commit of this PR.
+- R-PARALLEL-SEMANTIC-HASH-FLAKE: DISPOSITIONED -> FIXED (PR 1996, `18e9b8539`).
+
+Suspicions checked: S1 (cooperative cancellation claims CANCELLED while the thread lives) is wrong: the tool port reports not_supported and the record is UNKNOWN with intent TERMINATING. S2 (permit released early) is the opposite: the permit was never released.
