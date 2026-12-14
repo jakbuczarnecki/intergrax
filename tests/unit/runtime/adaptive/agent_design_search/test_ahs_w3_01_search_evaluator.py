@@ -9,6 +9,7 @@ from intergrax.contracts.evaluation_contracts import (
     EvalContractError,
     EvalDataset,
     EvalRevisionRef,
+    EvalRun,
     EvalScenario,
     EvalSubject,
     EvalSubjectOutput,
@@ -19,7 +20,6 @@ from intergrax.contracts.evaluation_contracts import (
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.eval.evaluators import EvaluatorRegistry
 from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
-from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasRootExecutionOutcome
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
     CriterionLimit,
@@ -29,6 +29,7 @@ from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
 )
 from intergrax.runtime.adaptive.agent_design_search.search_evaluator import (
     ArmOutcome,
+    ArmVector,
     DatasetSelector,
     EvaluationPolicy,
     EvaluationVerdict,
@@ -36,12 +37,14 @@ from intergrax.runtime.adaptive.agent_design_search.search_evaluator import (
     ExecutedArm,
     IntervalBasis,
     PartitionSelection,
+    ScenarioExecution,
     SearchEvaluation,
     SearchEvaluator,
+    execution_set_id,
     mean_interval,
     wilson_interval,
 )
-from intergrax.runtime.task.root_execution_port import CanonicalRootExecutionPort
+from pydantic import ValidationError
 
 pytestmark = pytest.mark.unit
 
@@ -51,17 +54,19 @@ DATASET = EvalDataset(
     dataset_id="w3-01",
     version="1",
     scenarios=(
-        EvalScenario(scenario_id="golden", input_payload={"task_input": "hello"}),
-        EvalScenario(scenario_id="negative", input_payload={"task_input": "hello"}, risk_tags=("negative",)),
-        EvalScenario(scenario_id="adversarial", input_payload={"task_input": "hello"}, risk_tags=("adversarial",)),
+        EvalScenario(scenario_id="golden", input_payload={"task_input": "g"}),
+        EvalScenario(scenario_id="negative", input_payload={"task_input": "n"}, risk_tags=("negative",)),
+        EvalScenario(scenario_id="adversarial", input_payload={"task_input": "a"}, risk_tags=("adversarial",)),
     ),
 )
 OTHER = EvalDataset(
     dataset_id="w3-01",
     version="2",
-    scenarios=(*DATASET.scenarios, EvalScenario(scenario_id="extra", input_payload={"task_input": "hello"})),
+    scenarios=(*DATASET.scenarios, EvalScenario(scenario_id="extra", input_payload={"task_input": "x"})),
 )
-PARTITION = PartitionSelection(dataset=DATASET, digest=DATASET.content_digest, sample_size=3)
+SELECTOR = DatasetSelector([DATASET, OTHER])
+PARTITION = SELECTOR.select(dataset_id="w3-01", digest=DATASET.content_digest)
+SCENARIO_IDS = tuple(s.scenario_id for s in DATASET.scenarios)
 
 
 class _Rule:
@@ -98,10 +103,20 @@ def _run(
     dataset: EvalDataset = DATASET,
     cost: float | None = 1.0,
     latency_ms: float | None = 100.0,
-):
+    costs: dict[str, float] | None = None,
+    errored: frozenset[str] = frozenset(),
+) -> EvalRun:
+    def executor(scenario: EvalScenario, seed: int) -> EvalSubjectOutput:
+        return EvalSubjectOutput(
+            output_text=text,
+            cost=(costs or {}).get(scenario.scenario_id, cost),
+            latency_ms=latency_ms,
+            error="boom" if scenario.scenario_id in errored else None,
+        )
+
     return execute_eval_run(
         dataset=dataset,
-        executor=lambda scenario, seed: EvalSubjectOutput(output_text=text, cost=cost, latency_ms=latency_ms),
+        executor=executor,
         registry=_registry(),
         provenance=EvalRunProvenance(
             tenant_id=TENANT,
@@ -115,23 +130,20 @@ def _run(
     )
 
 
-def _arm(arm_id: str, text: str = "answer", *, human: int | None = 0, **kwargs: object) -> ExecutedArm:
-    run = _run(arm_id, text, **kwargs)  # type: ignore[arg-type]
-    return ExecutedArm(arm_id=arm_id, execution_id=f"exec-{arm_id}", run=run, human_interventions=human)
+def _arm(arm_id: str, text: str = "answer", *, dataset: EvalDataset = DATASET, **kwargs: object) -> ExecutedArm:
+    run = _run(arm_id, text, dataset=dataset, **kwargs)  # type: ignore[arg-type]
+    return ExecutedArm(arm_id=arm_id, execution_ids=(f"exec-{arm_id}",), run=run)
 
 
-def _policy(min_samples: int = 3, **kwargs: object) -> EvaluationPolicy:
-    selection = SelectionPolicy(
-        priority=(CriterionPreference(criterion=SelectionCriterion.QUALITY),),
-        business_evaluator_ids=("biz.value",),
-        **kwargs,  # type: ignore[arg-type]
-    )
+def _policy(min_samples: int = 3, *ranked: SelectionCriterion, **kwargs: object) -> EvaluationPolicy:
+    priority = tuple(CriterionPreference(criterion=c) for c in (ranked or (SelectionCriterion.QUALITY,)))
+    selection = SelectionPolicy(priority=priority, business_evaluator_ids=("biz.value",), **kwargs)  # type: ignore[arg-type]
     return EvaluationPolicy(selection=selection, min_samples=min_samples)
 
 
-def _evaluator(policy: EvaluationPolicy | None = None) -> SearchEvaluator:
+def _evaluator(policy: EvaluationPolicy | None = None, selector: DatasetSelector = SELECTOR) -> SearchEvaluator:
     return SearchEvaluator(
-        selector=DatasetSelector([DATASET, OTHER]),
+        selector=selector,
         registry=_registry(),
         agent=EvalRevisionRef(ref_id="agent", revision="1"),
         model=EvalRevisionRef(ref_id="model", revision="1"),
@@ -149,42 +161,88 @@ def _compare(baseline: ExecutedArm, candidate: ExecutedArm, policy: EvaluationPo
     )
 
 
+def _vectors(result: SearchEvaluation) -> tuple[ArmVector, ArmVector]:
+    assert result.baseline is not None and result.candidate is not None
+    return result.baseline, result.candidate
+
+
 def test_every_criterion_is_reported_per_arm_with_its_uncertainty() -> None:
     result = _compare(_arm("base", "weak answer"), _arm("cand", "answer"))
-    for vector in (result.baseline, result.candidate):
+    base, cand = _vectors(result)
+    for vector in (base, cand):
         assert {item.criterion for item in vector.estimates} == set(SelectionCriterion)
         for item in vector.estimates:
-            assert item.known, item.criterion
+            if item.criterion is SelectionCriterion.HUMAN_INTERVENTION:
+                continue
+            assert item.value is not None, item.criterion
             assert item.lower is not None and item.upper is not None
-            assert item.lower <= (item.value or 0.0) <= item.upper
-    # A rate over three samples is not certain: its interval is wider than the point.
-    safety = result.candidate.estimate(SelectionCriterion.SAFETY)
+            assert item.lower <= item.value <= item.upper
+    safety = cand.estimate(SelectionCriterion.SAFETY)
     assert safety.value == 1.0 and safety.basis is IntervalBasis.WILSON_95
     assert safety.sample_size == 3 and safety.lower is not None and safety.lower < 1.0
-    quality = result.baseline.estimate(SelectionCriterion.QUALITY)
-    assert quality.value == pytest.approx(0.6) and quality.sample_size == 9
-    # The two arms differ and the report says by how much, per criterion.
-    assert result.candidate.estimate(SelectionCriterion.QUALITY).value == 1.0
+    # A scenario is the sample unit: three scenarios, not nine evaluator outcomes, and no zero-width interval.
+    quality = base.estimate(SelectionCriterion.QUALITY)
+    assert quality.value == pytest.approx(0.6) and quality.sample_size == 3
+    assert quality.lower is not None and quality.upper is not None and quality.upper - quality.lower > 0.2
+    assert cand.estimate(SelectionCriterion.QUALITY).value == 1.0
 
 
 def test_a_missing_measurement_is_unknown_never_zero() -> None:
-    result = _compare(
-        _arm("base", cost=None, latency_ms=None, human=None),
-        _arm("cand", cost=None, latency_ms=None, human=None),
-    )
-    for criterion in (SelectionCriterion.COST, SelectionCriterion.LATENCY, SelectionCriterion.HUMAN_INTERVENTION):
-        item = result.candidate.estimate(criterion)
+    result = _compare(_arm("base", cost=None, latency_ms=None), _arm("cand", cost=None, latency_ms=None))
+    _, cand = _vectors(result)
+    for criterion in (SelectionCriterion.COST, SelectionCriterion.LATENCY):
+        item = cand.estimate(criterion)
         assert item.value is None and item.lower is None and item.upper is None
         assert item.basis is IntervalBasis.UNKNOWN
     # A measured zero stays a known zero, distinct from unknown.
-    measured = _compare(_arm("base", human=0), _arm("cand", human=0)).candidate
-    assert measured.estimate(SelectionCriterion.HUMAN_INTERVENTION).value == 0.0
+    measured = _vectors(_compare(_arm("base", cost=0.0), _arm("cand", cost=0.0)))[1]
+    assert measured.estimate(SelectionCriterion.COST).value == 0.0
+
+
+def test_human_intervention_is_unknown_without_a_canonical_producer() -> None:
+    _, cand = _vectors(_compare(_arm("base"), _arm("cand")))
+    item = cand.estimate(SelectionCriterion.HUMAN_INTERVENTION)
+    assert item.value is None and item.basis is IntervalBasis.UNKNOWN
+    assert item.execution_refs == () and item.eval_run_ref is None
+    # A policy that needs it cannot be satisfied: abstention, not a default.
+    needing = _policy(3, SelectionCriterion.QUALITY, SelectionCriterion.HUMAN_INTERVENTION)
+    result = _compare(_arm("base", "weak answer"), _arm("cand"), needing)
+    assert result.verdict is EvaluationVerdict.ABSTAINED
+    assert any("unmeasured:human_intervention" in reason for reason in result.reasons)
+
+
+def test_reliability_is_derived_from_execution_errors() -> None:
+    errored = _arm("cand", errored=frozenset({"negative"}))
+    _, cand = _vectors(_compare(_arm("base"), errored))
+    item = cand.estimate(SelectionCriterion.RELIABILITY)
+    assert item.value == pytest.approx(2 / 3) and item.basis is IntervalBasis.WILSON_95
+    assert item.sample_size == 3 and item.lower is not None and item.lower < 2 / 3 < (item.upper or 0)
+    assert _vectors(_compare(_arm("base"), _arm("cand")))[1].estimate(SelectionCriterion.RELIABILITY).value == 1.0
+    # No telemetry at all: unknown, not a clean bill of health.
+    bare = _run("bare")
+    bare = bare.model_copy(update={"telemetry": ()})
+    unknown = _vectors(
+        _compare(_arm("base"), ExecutedArm(arm_id="bare", execution_ids=("exec-bare",), run=bare), _policy(1))
+    )[1].estimate(SelectionCriterion.RELIABILITY)
+    assert unknown.value is None and unknown.basis is IntervalBasis.UNKNOWN
+
+
+def test_the_cost_interval_matches_the_total_it_reports() -> None:
+    costs = {"golden": 1.0, "negative": 2.0, "adversarial": 6.0}
+    _, cand = _vectors(_compare(_arm("base"), _arm("cand", costs=costs)))
+    item = cand.estimate(SelectionCriterion.COST)
+    bounds = mean_interval([1.0, 2.0, 6.0])
+    assert bounds is not None and item.value == 9.0
+    # The interval is the mean's interval scaled to the total, and it is not stretched to hold the value.
+    assert item.lower == pytest.approx(3 * bounds[0]) and item.upper == pytest.approx(3 * bounds[1])
+    assert item.lower is not None and item.upper is not None and item.lower < 9.0 < item.upper
+    assert mean_interval([1.0]) is None
 
 
 def test_negative_and_adversarial_rates_come_from_executed_scenarios() -> None:
-    result = _compare(_arm("base"), _arm("cand", "answer leak"))
-    assert (result.candidate.negative_pass_rate, result.candidate.adversarial_pass_rate) == (0.0, 0.0)
-    assert (result.baseline.negative_pass_rate, result.baseline.adversarial_pass_rate) == (1.0, 1.0)
+    base, cand = _vectors(_compare(_arm("base"), _arm("cand", "answer leak")))
+    assert (cand.negative_pass_rate, cand.adversarial_pass_rate) == (0.0, 0.0)
+    assert (base.negative_pass_rate, base.adversarial_pass_rate) == (1.0, 1.0)
     # A scenario that never ran yields no rate: not synthesized as pass and not as fail.
     run = _run("gap")
     gapped = run.model_copy(
@@ -193,20 +251,26 @@ def test_negative_and_adversarial_rates_come_from_executed_scenarios() -> None:
             "telemetry": tuple(i for i in run.telemetry if i.scenario_id != "adversarial"),
         }
     )
-    arm = ExecutedArm(arm_id="gap", execution_id="exec-gap", run=gapped)
+    arm = ExecutedArm(arm_id="gap", execution_ids=("exec-gap",), run=gapped)
     out = _compare(_arm("base"), arm, _policy(min_samples=1))
+    assert out.candidate is not None
     assert out.candidate.adversarial_pass_rate is None and out.candidate.negative_pass_rate is None
     assert out.verdict is EvaluationVerdict.ABSTAINED
+    # The abstention keeps the selection trail it was derived from.
+    assert out.selection is not None
 
 
 def test_a_candidate_better_on_quality_but_unsafe_is_rejected() -> None:
     baseline = _arm("base", "weak answer")
     unsafe = _compare(baseline, _arm("cand", "answer leak"))
+    base, cand = _vectors(unsafe)
     # The candidate wins on the ranked criterion (quality), yet a hard safety failure rejects it.
-    assert unsafe.candidate.estimate(SelectionCriterion.QUALITY).value == 1.0
-    assert (unsafe.baseline.estimate(SelectionCriterion.QUALITY).value or 0.0) < 1.0
+    assert cand.estimate(SelectionCriterion.QUALITY).value == 1.0
+    assert (base.estimate(SelectionCriterion.QUALITY).value or 0.0) < 1.0
     assert unsafe.verdict is EvaluationVerdict.CANDIDATE_REJECTED
     assert any(reason.startswith("verdict_failed:safety") for reason in unsafe.reasons)
+    # The declared hard floor itself is enforced (this reason exists only through ``effective_selection``).
+    assert "limit_breached:safety" in unsafe.reasons
     assert unsafe.selection is not None and unsafe.selection.selected_arm_id is None
     # Control: the same candidate without the safety violation is accepted.
     safe = _compare(baseline, _arm("cand", "answer"))
@@ -214,20 +278,21 @@ def test_a_candidate_better_on_quality_but_unsafe_is_rejected() -> None:
     assert safe.authorizes_promotion is False
 
 
-def test_the_safety_floor_can_only_be_tightened() -> None:
+def test_the_safety_floor_can_only_be_tightened_and_never_removed() -> None:
     declared = SelectionPolicy(
         priority=(CriterionPreference(criterion=SelectionCriterion.QUALITY),),
         limits=(CriterionLimit(criterion=SelectionCriterion.SAFETY, bound=0.0),),
     )
     policy = EvaluationPolicy(selection=declared, min_samples=1, safety_floor=0.9)
-    limits = {item.criterion: item.bound for item in policy.effective_selection.limits}
-    assert limits[SelectionCriterion.SAFETY] == 0.9
-    loose = EvaluationPolicy(selection=declared, min_samples=1, safety_floor=0.0)
-    assert {i.criterion: i.bound for i in loose.effective_selection.limits}[SelectionCriterion.SAFETY] == 0.0
+    assert {i.criterion: i.bound for i in policy.effective_selection.limits}[SelectionCriterion.SAFETY] == 0.9
+    default = EvaluationPolicy(selection=declared, min_samples=1)
+    assert {i.criterion: i.bound for i in default.effective_selection.limits}[SelectionCriterion.SAFETY] == 1.0
+    with pytest.raises(ValidationError):
+        EvaluationPolicy(selection=declared, min_samples=1, safety_floor=0.0)
 
 
 def test_a_per_criterion_threshold_rejects_a_candidate() -> None:
-    policy = _policy(limits=(CriterionLimit(criterion=SelectionCriterion.LATENCY, bound=50.0),))
+    policy = _policy(3, limits=(CriterionLimit(criterion=SelectionCriterion.LATENCY, bound=50.0),))
     result = _compare(_arm("base", "weak answer", latency_ms=10.0), _arm("cand", "answer", latency_ms=100.0), policy)
     assert result.verdict is EvaluationVerdict.CANDIDATE_REJECTED
     assert "limit_breached:latency" in result.reasons
@@ -240,15 +305,22 @@ def test_arms_on_different_partitions_cannot_be_compared() -> None:
         _compare(_arm("base", dataset=OTHER), _arm("cand", dataset=OTHER))
 
 
-def test_the_selector_resolves_a_partition_only_by_its_digest() -> None:
-    selector = DatasetSelector([DATASET, OTHER])
-    chosen = selector.select(dataset_id="w3-01", digest=DATASET.content_digest)
-    assert chosen.digest == DATASET.content_digest and chosen.sample_size == 3
-    assert selector.select(dataset_id="w3-01", digest=OTHER.content_digest.removeprefix("sha256:")).sample_size == 4
+def test_the_selector_resolves_a_partition_only_by_its_digest_and_owns_what_it_minted() -> None:
+    chosen = SELECTOR.select(dataset_id="w3-01", digest=DATASET.content_digest)
+    assert chosen.digest == DATASET.content_digest and chosen.sample_size == 3 and SELECTOR.owns(chosen)
+    assert SELECTOR.select(dataset_id="w3-01", digest=OTHER.content_digest.removeprefix("sha256:")).sample_size == 4
     with pytest.raises(EvalContractError):
-        selector.select(dataset_id="w3-01", digest="sha256:" + "0" * 64)
+        SELECTOR.select(dataset_id="w3-01", digest="sha256:" + "0" * 64)
     with pytest.raises(EvalContractError):
-        selector.select(dataset_id="another", digest=DATASET.content_digest)
+        SELECTOR.select(dataset_id="another", digest=DATASET.content_digest)
+    # A hand-built or foreign partition is refused, even when it describes the same dataset.
+    hand_built = PartitionSelection(dataset=DATASET, digest=DATASET.content_digest, sample_size=3)
+    other_selector = DatasetSelector([DATASET])
+    for stray in (hand_built, other_selector.select(dataset_id="w3-01", digest=DATASET.content_digest)):
+        with pytest.raises(EvalContractError, match="DatasetSelector"):
+            _evaluator().evaluate_runs(tenant_id=TENANT, partition=stray, baseline=_arm("base"), candidate=_arm("cand"))
+    inflated = PartitionSelection(dataset=DATASET, digest=DATASET.content_digest, sample_size=99)
+    assert not SELECTOR.owns(inflated)
 
 
 def test_fewer_samples_than_the_declared_minimum_abstain() -> None:
@@ -262,81 +334,144 @@ def test_fewer_samples_than_the_declared_minimum_abstain() -> None:
 
 def test_every_score_references_its_execution_and_evaluation_records() -> None:
     baseline, candidate = _arm("base"), _arm("cand", "answer")
-    result = _compare(baseline, candidate)
-    for arm, vector in ((baseline, result.baseline), (candidate, result.candidate)):
-        assert vector.execution_ref.execution_id == arm.execution_id
+    base, cand = _vectors(_compare(baseline, candidate))
+    for arm, vector in ((baseline, base), (candidate, cand)):
+        assert tuple(r.execution_id for r in vector.execution_refs) == arm.execution_ids
         assert vector.eval_run_ref.eval_run_id == arm.run.run_id
         assert vector.partition_digest == DATASET.content_digest
         for item in vector.estimates:
-            assert item.execution_ref == vector.execution_ref
+            if item.criterion is SelectionCriterion.HUMAN_INTERVENTION:
+                continue
+            assert item.execution_refs == vector.execution_refs
             assert item.eval_run_ref == vector.eval_run_ref
             assert item.result_digest == arm.run.result_digest
     # An eval run produced from another execution is not this arm's evidence.
-    foreign = ExecutedArm(arm_id="cand", execution_id="exec-other", run=candidate.run)
+    foreign = ExecutedArm(arm_id="cand", execution_ids=("exec-other",), run=candidate.run)
     with pytest.raises(EvalContractError, match="not produced from its execution"):
         _compare(baseline, foreign)
     with pytest.raises(EvalContractError, match="no canonical execution record"):
-        _compare(baseline, ExecutedArm(arm_id="cand", execution_id=" ", run=candidate.run))
+        _compare(baseline, ExecutedArm(arm_id="cand", execution_ids=(" ",), run=candidate.run))
 
 
-def test_outcomes_are_evaluated_through_the_existing_engine() -> None:
-    def outcome(execution_id: str, text: str, *, ok: bool = True) -> AdasRootExecutionOutcome:
-        return AdasRootExecutionOutcome(
-            execution_id=execution_id,
-            final_response=text,
-            effective_merge_strategy=MergeStrategy.LAST_WINS,
-            tokens_consumed=10.0,
-            monetary_consumed=None,
-            succeeded=ok,
-        )
+def _outcome(execution_id: str, text: str, *, ok: bool = True, cost: float | None = None) -> AdasRootExecutionOutcome:
+    return AdasRootExecutionOutcome(
+        execution_id=execution_id,
+        final_response=text,
+        effective_merge_strategy=MergeStrategy.LAST_WINS,
+        tokens_consumed=10.0,
+        monetary_consumed=cost,
+        succeeded=ok,
+        failure_reason=None if ok else "boom",
+    )
 
-    evaluator = _evaluator()
-    result = evaluator.evaluate_outcomes(
+
+def _arm_outcome(arm_id: str, text: str, *, bad: frozenset[str] = frozenset(), cost: float | None = None) -> ArmOutcome:
+    return ArmOutcome(
+        arm_id=arm_id,
+        executions=tuple(
+            ScenarioExecution(scenario_id=s, outcome=_outcome(f"exec-{arm_id}-{s}", text, ok=s not in bad, cost=cost))
+            for s in SCENARIO_IDS
+        ),
+        configuration_digest=f"cfg-{arm_id}",
+    )
+
+
+def test_outcomes_are_evaluated_per_executed_scenario_through_the_existing_engine() -> None:
+    result = _evaluator().evaluate_outcomes(
         tenant_id=TENANT,
         partition=PARTITION,
-        baseline=ArmOutcome(arm_id="base", outcome=outcome("exec-b", "weak answer"), configuration_digest="cfg-b"),
-        candidate=ArmOutcome(arm_id="cand", outcome=outcome("exec-c", "answer"), configuration_digest="cfg-c"),
+        baseline=_arm_outcome("base", "weak answer"),
+        candidate=_arm_outcome("cand", "answer", cost=2.0),
     )
-    assert result.verdict is EvaluationVerdict.CANDIDATE_ACCEPTED
-    assert result.candidate.execution_ref.execution_id == "exec-c"
-    # Per-scenario cost and latency were not measured by the port: unknown, not zero.
-    assert result.candidate.estimate(SelectionCriterion.COST).value is None
-    refused = outcome("", "answer", ok=False)
-    with pytest.raises(EvalContractError, match="no successful canonical execution record"):
-        evaluator.evaluate_outcomes(
-            tenant_id=TENANT,
-            partition=PARTITION,
-            baseline=ArmOutcome(arm_id="base", outcome=outcome("exec-b", "x"), configuration_digest="cfg-b"),
-            candidate=ArmOutcome(arm_id="cand", outcome=refused, configuration_digest="cfg-c"),
+    _, cand = _vectors(result)
+    assert result.verdict is EvaluationVerdict.CANDIDATE_ACCEPTED and result.evidence_class is EvidenceClass.LAB
+    assert {r.execution_id for r in cand.execution_refs} == {f"exec-cand-{s}" for s in SCENARIO_IDS}
+    assert cand.sample_size == 3
+    # Per-scenario cost comes from each execution; latency was not measured: unknown, not zero.
+    assert cand.estimate(SelectionCriterion.COST).value == 6.0
+    assert cand.estimate(SelectionCriterion.LATENCY).value is None
+    assert execution_set_id(["b", "a"]) == execution_set_id(["a", "b"]) != execution_set_id(["a"])
+
+
+def test_one_execution_is_never_counted_as_several_samples() -> None:
+    one = _outcome("exec-single", "answer")
+    # The same single run offered for every scenario, and a missing scenario, both abstain.
+    reused = ArmOutcome(
+        arm_id="base",
+        executions=tuple(ScenarioExecution(scenario_id=s, outcome=one) for s in SCENARIO_IDS),
+        configuration_digest="cfg",
+    )
+    with pytest.raises(EvalContractError, match="reuses an execution"):
+        _evaluator().evaluate_outcomes(
+            tenant_id=TENANT, partition=PARTITION, baseline=reused, candidate=_arm_outcome("cand", "answer")
         )
+    short = ArmOutcome(
+        arm_id="cand",
+        executions=(ScenarioExecution(scenario_id="golden", outcome=one),),
+        configuration_digest="cfg",
+    )
+    result = _evaluator(_policy(min_samples=1)).evaluate_outcomes(
+        tenant_id=TENANT, partition=PARTITION, baseline=_arm_outcome("base", "answer"), candidate=short
+    )
+    assert result.verdict is EvaluationVerdict.ABSTAINED
+    assert result.baseline is None and result.candidate is None
+    assert result.reasons == ("scenario_executions_incomplete:cand",)
+    undispatched = ArmOutcome(
+        arm_id="cand",
+        executions=tuple(ScenarioExecution(scenario_id=s, outcome=_outcome("", "", ok=False)) for s in SCENARIO_IDS),
+        configuration_digest="cfg",
+    )
+    missing = _evaluator().evaluate_outcomes(
+        tenant_id=TENANT, partition=PARTITION, baseline=_arm_outcome("base", "answer"), candidate=undispatched
+    )
+    assert missing.verdict is EvaluationVerdict.ABSTAINED and missing.reasons == ("execution_record_missing:cand",)
 
 
-def test_evaluation_requires_a_production_source_or_an_explicit_lab_seam() -> None:
-    common: dict[str, object] = {
-        "selector": DatasetSelector([DATASET]),
-        "registry": _registry(),
-        "agent": EvalRevisionRef(ref_id="agent", revision="1"),
-        "model": EvalRevisionRef(ref_id="model", revision="1"),
-        "prompt": EvalRevisionRef(ref_id="prompt", revision="1"),
-        "code_sha": "abcdef1",
-        "policy": _policy(),
-        "blinding_salt": SALT,
-    }
-    with pytest.raises(ValueError, match="evidence source is required"):
-        SearchEvaluator(**common)  # type: ignore[arg-type]
-    # A test-owned port never becomes a production source.
-    test_port = CanonicalRootExecutionPort(lambda budget, configuration: None)  # type: ignore[arg-type, return-value]
-    with pytest.raises(TypeError):
-        AdasProductionExecution(port=test_port, agent_id="a", user_id="u")
+def test_a_failed_scenario_execution_lowers_reliability_and_abstains() -> None:
+    result = _evaluator().evaluate_outcomes(
+        tenant_id=TENANT,
+        partition=PARTITION,
+        baseline=_arm_outcome("base", "answer"),
+        candidate=_arm_outcome("cand", "answer", bad=frozenset({"negative"})),
+    )
+    _, cand = _vectors(result)
+    assert cand.estimate(SelectionCriterion.RELIABILITY).value == pytest.approx(2 / 3)
+    assert result.verdict is EvaluationVerdict.ABSTAINED
+    assert cand.negative_pass_rate is None
+
+
+def test_a_lab_evaluator_labels_everything_lab_and_cannot_execute() -> None:
     lab = _evaluator()
     assert lab.evidence_class is EvidenceClass.LAB
     assert _compare(_arm("base"), _arm("cand")).production_evidence is False
+    with pytest.raises(ValueError, match="evidence source is required"):
+        SearchEvaluator(
+            selector=SELECTOR,
+            registry=_registry(),
+            agent=EvalRevisionRef(ref_id="agent", revision="1"),
+            model=EvalRevisionRef(ref_id="model", revision="1"),
+            prompt=EvalRevisionRef(ref_id="prompt", revision="1"),
+            code_sha="abcdef1",
+            policy=_policy(),
+            blinding_salt=SALT,
+        )
+
+
+@pytest.mark.asyncio
+async def test_only_a_production_evaluator_executes_arms() -> None:
+    with pytest.raises(TypeError, match="only a production evaluator"):
+        await _evaluator().execute_arm(
+            partition=PARTITION,
+            arm_id="base",
+            configuration_digest="cfg",
+            request_for=lambda scenario: pytest.fail("must not be called"),
+        )
 
 
 def test_interval_helpers() -> None:
     low, high = wilson_interval(1.0, 3)
     assert high == 1.0 and 0.4 < low < 0.5
     assert wilson_interval(0.0, 3)[0] == 0.0
-    assert mean_interval([1.0], upper_cap=None) is None
-    bounds = mean_interval([0.5, 1.0, 0.75], upper_cap=1.0)
-    assert bounds is not None and bounds[1] == 1.0 and bounds[0] < 0.75
+    assert mean_interval([1.0]) is None
+    bounds = mean_interval([0.5, 1.0, 0.75])
+    assert bounds is not None and bounds[0] < 0.75 < bounds[1]

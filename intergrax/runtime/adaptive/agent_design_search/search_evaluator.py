@@ -2,17 +2,21 @@
 
 """Search-time evaluation of a baseline and a candidate on one frozen partition (AHS-W3-01).
 
-No second evaluation engine: arms are scored by ``AgentCandidateEvaluator`` (``execute_eval_run``), the
-criteria by ``score_arm`` and the decision by ``select_among_candidates``. This module adds what those lack:
-a frozen partition identified by digest, a declared minimum sample size, a hard safety floor, an uncertainty
-interval and canonical references on every score. An unmeasured criterion is unknown, never zero.
+No second evaluation engine: runs are assembled by ``execute_eval_run``, criteria derived by ``score_arm`` and the
+decision taken by ``select_among_candidates``. This module adds what those lack: a frozen partition identified by
+digest and minted by a ``DatasetSelector``, a declared sample minimum, a hard safety floor, uncertainty on every
+criterion, canonical references on every score and a production source bound to the evidence it produced.
+
+A sample is one scenario that was actually executed. An unmeasured criterion is unknown, never zero.
 """
 
 from __future__ import annotations
 
+import hashlib
 import math
-from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+import weakref
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Literal
 
@@ -23,17 +27,22 @@ from intergrax.contracts.evaluation_contracts import (
     EvalDataset,
     EvalRevisionRef,
     EvalRun,
+    EvalScenario,
+    EvalSubjectOutput,
     EvaluatorKind,
     EvaluatorOutcomeStatus,
 )
 from intergrax.eval.evaluators import EvaluatorRegistry
-from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AdasArmOutput, AgentCandidateEvaluator
+from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
 from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     SelectionDecision,
     SelectionDecisionKind,
     select_among_candidates,
 )
-from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
+from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (
+    AdasProductionExecution,
+    build_production_experiment_bridge,
+)
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasEvalRunReference,
     AdasExecutionReference,
@@ -42,7 +51,11 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     adas_eval_profile_ref,
     derive_adas_evaluation,
 )
-from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasRootExecutionOutcome
+from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
+    AdasExperimentBridge,
+    AdasRootExecutionOutcome,
+    AdasRootExecutionRequest,
+)
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
     ArmEvidence,
     CriterionLimit,
@@ -70,7 +83,6 @@ class EvaluationVerdict(StrEnum):
 class IntervalBasis(StrEnum):
     WILSON_95 = "wilson_95"
     MEAN_NORMAL_95 = "mean_normal_95"
-    OBSERVED_COUNT = "observed_count"
     UNAVAILABLE = "interval_unavailable"
     UNKNOWN = "unknown"
 
@@ -82,7 +94,8 @@ class EvaluationPolicy(BaseModel):
 
     selection: SelectionPolicy
     min_samples: int = Field(ge=1)
-    safety_floor: float = Field(default=1.0, ge=0.0, le=1.0, allow_inf_nan=False)
+    # A floor of zero would remove the hard safety constraint, so it is not accepted.
+    safety_floor: float = Field(default=1.0, gt=0.0, le=1.0, allow_inf_nan=False)
 
     @property
     def effective_selection(self) -> SelectionPolicy:
@@ -94,9 +107,9 @@ class EvaluationPolicy(BaseModel):
         return self.selection.model_copy(update={"limits": (*others, floor)})
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class PartitionSelection:
-    """One frozen dataset partition, identified by the content digest of its scenarios."""
+    """One frozen dataset partition. Only a ``DatasetSelector`` mints one that an evaluator accepts."""
 
     dataset: EvalDataset
     digest: str
@@ -107,22 +120,34 @@ class DatasetSelector:
     """Selects a registered frozen partition by identity and digest; an unknown digest is refused."""
 
     def __init__(self, partitions: Iterable[EvalDataset]) -> None:
-        by_digest: dict[str, EvalDataset] = {}
+        minted: dict[str, PartitionSelection] = {}
         for dataset in partitions:
-            known = by_digest.setdefault(dataset.content_digest, dataset)
-            if known.dataset_id != dataset.dataset_id:
+            known = minted.get(dataset.content_digest)
+            if known is not None and known.dataset.dataset_id != dataset.dataset_id:
                 raise EvalContractError("one digest names two datasets")
-        self._by_digest = by_digest
+            minted.setdefault(
+                dataset.content_digest,
+                PartitionSelection(dataset=dataset, digest=dataset.content_digest, sample_size=len(dataset.scenarios)),
+            )
+        self._minted = minted
 
     def select(self, *, dataset_id: str, digest: str) -> PartitionSelection:
         normalized = digest if digest.startswith("sha256:") else f"sha256:{digest}"
-        dataset = self._by_digest.get(normalized)
-        if dataset is None or dataset.dataset_id != dataset_id:
+        partition = self._minted.get(normalized)
+        if partition is None or partition.dataset.dataset_id != dataset_id:
             raise EvalContractError("no frozen partition is registered for this dataset and digest")
-        return PartitionSelection(dataset=dataset, digest=normalized, sample_size=len(dataset.scenarios))
+        return partition
 
     def for_objective(self, objective: AgentDesignObjective | W2AgentDesignObjective) -> PartitionSelection:
         return self.select(dataset_id=objective.dataset_id, digest=objective.dataset_content_digest)
+
+    def owns(self, partition: PartitionSelection) -> bool:
+        """True only for the object this selector minted, still consistent with its dataset."""
+        return (
+            self._minted.get(partition.digest) is partition
+            and partition.dataset.content_digest == partition.digest
+            and partition.sample_size == len(partition.dataset.scenarios)
+        )
 
 
 class CriterionEstimate(BaseModel):
@@ -136,9 +161,9 @@ class CriterionEstimate(BaseModel):
     upper: float | None
     sample_size: int = Field(ge=0)
     basis: IntervalBasis
-    execution_ref: AdasExecutionReference
-    eval_run_ref: AdasEvalRunReference
-    result_digest: str
+    execution_refs: tuple[AdasExecutionReference, ...] = ()
+    eval_run_ref: AdasEvalRunReference | None = None
+    result_digest: str | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> CriterionEstimate:
@@ -148,21 +173,21 @@ class CriterionEstimate(BaseModel):
             raise ValueError("a known value needs an interval basis")
         if (self.lower is None) != (self.upper is None):
             raise ValueError("an interval needs both bounds")
-        if self.lower is not None and self.upper is not None and self.value is not None:
-            if not self.lower - 1e-9 <= self.value <= self.upper + 1e-9:
-                raise ValueError("the value lies outside its interval")
+        if self.value is not None:
+            if not self.execution_refs or self.eval_run_ref is None or self.result_digest is None:
+                raise ValueError("a known score references its canonical execution and evaluation records")
+            if self.lower is not None and self.upper is not None:
+                slack = 1e-9 * max(1.0, abs(self.value))
+                if not self.lower - slack <= self.value <= self.upper + slack:
+                    raise ValueError("the value lies outside its interval")
         return self
-
-    @property
-    def known(self) -> bool:
-        return self.value is not None
 
 
 class ArmVector(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     arm_id: str
-    execution_ref: AdasExecutionReference
+    execution_refs: tuple[AdasExecutionReference, ...]
     eval_run_ref: AdasEvalRunReference
     result_digest: str
     partition_digest: str
@@ -179,7 +204,10 @@ class ArmVector(BaseModel):
 
 
 class SearchEvaluation(BaseModel):
-    """Advisory evaluation of one candidate against its baseline; it promotes nothing."""
+    """Advisory evaluation of one candidate against its baseline; it promotes nothing.
+
+    The vectors are absent only when the arms could not be scored at all (abstention).
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -189,8 +217,8 @@ class SearchEvaluation(BaseModel):
     partition_digest: str
     verdict: EvaluationVerdict
     reasons: tuple[str, ...]
-    baseline: ArmVector
-    candidate: ArmVector
+    baseline: ArmVector | None = None
+    candidate: ArmVector | None = None
     selection: SelectionDecision | None = None
 
     @property
@@ -200,48 +228,65 @@ class SearchEvaluation(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class ExecutedArm:
-    """An arm that was executed and evaluated: its execution record, its eval run and what a rubric may see."""
+    """An arm that was executed and evaluated: its execution records and its eval run."""
 
     arm_id: str
-    execution_id: str
+    execution_ids: tuple[str, ...]
     run: EvalRun
-    human_interventions: int | None = None
-    outputs: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
+class ScenarioExecution:
+    """The canonical execution of one scenario input."""
+
+    scenario_id: str
+    outcome: AdasRootExecutionOutcome
+
+
+@dataclass(frozen=True, slots=True, weakref_slot=True, eq=False)
 class ArmOutcome:
-    """The outcome one arm obtained from the canonical execution path, plus its configuration identity."""
+    """Every scenario of the partition executed for one arm, plus the arm's configuration identity."""
 
     arm_id: str
-    outcome: AdasRootExecutionOutcome
+    executions: tuple[ScenarioExecution, ...]
     configuration_digest: str
-    human_interventions: int | None = None
+
+
+def execution_set_id(execution_ids: Sequence[str]) -> str:
+    """Identity of the executions behind one eval run: the id itself for one, a digest of the set otherwise."""
+    ordered = sorted(execution_ids)
+    if len(ordered) == 1:
+        return ordered[0]
+    return "set:" + hashlib.sha256("\n".join(ordered).encode()).hexdigest()[:32]
 
 
 def wilson_interval(rate: float, n: int) -> tuple[float, float]:
-    """95 percent Wilson score interval of an observed rate over ``n`` samples."""
+    """95 percent Wilson score interval of an observed rate (or bounded mean score) over ``n`` samples."""
     if n < 1:
         raise ValueError("a rate needs at least one sample")
     z2 = _Z95 * _Z95
     centre = (rate + z2 / (2 * n)) / (1 + z2 / n)
-    half = _Z95 * math.sqrt(rate * (1 - rate) / n + z2 / (4 * n * n)) / (1 + z2 / n)
-    return max(0.0, centre - half), min(1.0, centre + half)
+    half = _Z95 * math.sqrt(max(0.0, rate * (1 - rate) / n + z2 / (4 * n * n))) / (1 + z2 / n)
+    return max(0.0, min(rate, centre - half)), min(1.0, max(rate, centre + half))
 
 
-def mean_interval(values: Sequence[float], *, upper_cap: float | None) -> tuple[float, float] | None:
+def mean_interval(values: Sequence[float]) -> tuple[float, float] | None:
     """Normal-approximation 95 percent interval of a mean; None when fewer than two samples exist."""
     n = len(values)
     if n < 2:
         return None
     mean = sum(values) / n
     spread = _Z95 * math.sqrt(sum((v - mean) ** 2 for v in values) / (n - 1) / n)
-    upper = mean + spread if upper_cap is None else min(upper_cap, mean + spread)
-    return max(0.0, mean - spread), upper
+    return max(0.0, mean - spread), mean + spread
 
 
 class SearchEvaluator:
-    """Evaluates a baseline and a candidate on the same frozen partition over the canonical eval path."""
+    """Evaluates a baseline and a candidate on the same frozen partition over the canonical eval path.
+
+    Production evidence is bound to its source: the evaluator executes the scenarios itself through the
+    Execution-owned port (``execute_arm``) and accepts only the outcomes it minted. A lab evaluator accepts any
+    arm and labels everything LAB.
+    """
 
     def __init__(
         self,
@@ -262,11 +307,18 @@ class SearchEvaluator:
             raise ValueError("pass either production_execution or lab_seam, not both")
         if production_execution is None and not lab_seam:
             raise ValueError("an evidence source is required: production_execution (default) or lab_seam (tests)")
-        if production_execution is not None and not (
-            isinstance(production_execution, AdasProductionExecution)
-            and is_production_root_execution_port(production_execution.port)
-        ):
-            raise TypeError("production evaluation requires a port minted by the Execution owner")
+        self._bridge: AdasExperimentBridge | None = None
+        if production_execution is not None:
+            if not (
+                isinstance(production_execution, AdasProductionExecution)
+                and is_production_root_execution_port(production_execution.port)
+            ):
+                raise TypeError("production evaluation requires a port minted by the Execution owner")
+            self._bridge = build_production_experiment_bridge(
+                production_execution.port,
+                agent_id=production_execution.agent_id,
+                user_id=production_execution.user_id,
+            )
         self._selector = selector
         self._registry = registry
         self._agent = agent
@@ -276,7 +328,41 @@ class SearchEvaluator:
         self._policy = policy
         self._salt = blinding_salt
         self._seed = seed
-        self.evidence_class = EvidenceClass.PRODUCTION if production_execution is not None else EvidenceClass.LAB
+        self._minted: dict[int, weakref.ReferenceType[ArmOutcome]] = {}
+        self.evidence_class = EvidenceClass.PRODUCTION if self._bridge is not None else EvidenceClass.LAB
+
+    async def execute_arm(
+        self,
+        *,
+        partition: PartitionSelection,
+        arm_id: str,
+        configuration_digest: str,
+        request_for: Callable[[EvalScenario], AdasRootExecutionRequest],
+    ) -> ArmOutcome:
+        """Execute every scenario input of the partition through the production port, one root each."""
+        bridge = self._bridge
+        if bridge is None:
+            raise TypeError("only a production evaluator executes arms; a lab evaluator takes supplied outcomes")
+        self._require_partition(partition)
+        executions: list[ScenarioExecution] = []
+        for scenario in partition.dataset.scenarios:
+            request = request_for(scenario)
+            if request.task_input != _task_input(scenario):
+                raise EvalContractError(f"the request for scenario {scenario.scenario_id} does not run its input")
+            executions.append(
+                ScenarioExecution(scenario_id=scenario.scenario_id, outcome=await bridge.run_configuration_arm(request))
+            )
+        arm = ArmOutcome(arm_id=arm_id, executions=tuple(executions), configuration_digest=configuration_digest)
+        self._minted[id(arm)] = weakref.ref(arm)
+        return arm
+
+    def _is_minted(self, arm: ArmOutcome) -> bool:
+        ref = self._minted.get(id(arm))
+        return ref is not None and ref() is arm
+
+    def _require_partition(self, partition: PartitionSelection) -> None:
+        if not self._selector.owns(partition):
+            raise EvalContractError("the partition was not selected by the registered DatasetSelector")
 
     def evaluate_outcomes(
         self,
@@ -286,54 +372,84 @@ class SearchEvaluator:
         baseline: ArmOutcome,
         candidate: ArmOutcome,
     ) -> SearchEvaluation:
-        """Score the outcomes of two executed arms; the eval runs are built by the existing engine."""
+        """Score two arms executed scenario by scenario; the eval runs are assembled by the existing engine."""
+        self._require_partition(partition)
+        if self._bridge is not None and not (self._is_minted(baseline) and self._is_minted(candidate)):
+            raise TypeError("production evidence only accepts arms this evaluator executed through its port")
+        problems: list[str] = []
+        scenario_ids = sorted(s.scenario_id for s in partition.dataset.scenarios)
         for arm in (baseline, candidate):
-            if not arm.outcome.execution_id or not arm.outcome.succeeded:
-                raise EvalContractError(f"arm {arm.arm_id} has no successful canonical execution record")
-        engine = AgentCandidateEvaluator(
-            dataset=partition.dataset,
-            registry=self._registry,
-            agent=self._agent,
-            model=self._model,
-            prompt=self._prompt,
-            code_sha=self._code_sha,
-            seed=self._seed,
-        )
-
-        def output(arm: ArmOutcome) -> AdasArmOutput:
-            return AdasArmOutput(
-                execution_id=arm.outcome.execution_id,
-                final_response=arm.outcome.final_response,
-                configuration_digest=arm.configuration_digest,
-                tokens_consumed=arm.outcome.tokens_consumed,
-                scenario_outputs=arm.outcome.scenario_outputs,
-            )
-
-        evaluation = engine.evaluate(
-            tenant_id=tenant_id,
-            candidate_id=candidate.arm_id,
-            baseline=output(baseline),
-            candidate=output(candidate),
-        )
-
-        def executed(arm: ArmOutcome, run: EvalRun) -> ExecutedArm:
-            texts = output(arm)
-            return ExecutedArm(
-                arm_id=arm.arm_id,
-                execution_id=arm.outcome.execution_id,
-                run=run,
-                human_interventions=arm.human_interventions,
-                outputs={s.scenario_id: texts.output_for(s.scenario_id) for s in partition.dataset.scenarios},
-            )
-
-        return self.evaluate_runs(
+            if sorted(item.scenario_id for item in arm.executions) != scenario_ids:
+                problems.append(f"scenario_executions_incomplete:{arm.arm_id}")
+            elif any(not item.outcome.execution_id for item in arm.executions):
+                problems.append(f"execution_record_missing:{arm.arm_id}")
+        if problems:
+            # Without a real execution per scenario there are no samples; nothing is synthesized from one run.
+            return self._abstain(tenant_id, partition, problems)
+        return self._evaluate(
             tenant_id=tenant_id,
             partition=partition,
-            baseline=executed(baseline, evaluation.baseline_run),
-            candidate=executed(candidate, evaluation.candidate_run),
+            baseline=self._executed(tenant_id, partition, baseline),
+            candidate=self._executed(tenant_id, partition, candidate),
         )
 
     def evaluate_runs(
+        self,
+        *,
+        tenant_id: str,
+        partition: PartitionSelection,
+        baseline: ExecutedArm,
+        candidate: ExecutedArm,
+    ) -> SearchEvaluation:
+        """Lab entry for runs assembled elsewhere; production evidence is never accepted this way."""
+        if self._bridge is not None:
+            raise TypeError("production evidence only comes from arms this evaluator executed through its port")
+        self._require_partition(partition)
+        return self._evaluate(tenant_id=tenant_id, partition=partition, baseline=baseline, candidate=candidate)
+
+    def _abstain(self, tenant_id: str, partition: PartitionSelection, reasons: Sequence[str]) -> SearchEvaluation:
+        return SearchEvaluation(
+            evidence_class=self.evidence_class,
+            tenant_id=tenant_id,
+            partition_digest=partition.digest,
+            verdict=EvaluationVerdict.ABSTAINED,
+            reasons=tuple(reasons),
+        )
+
+    def _executed(self, tenant_id: str, partition: PartitionSelection, arm: ArmOutcome) -> ExecutedArm:
+        by_scenario = {item.scenario_id: item.outcome for item in arm.executions}
+        ids = tuple(sorted(item.outcome.execution_id for item in arm.executions))
+        if len(set(ids)) != len(ids):
+            raise EvalContractError(f"arm {arm.arm_id} reuses an execution for several scenarios")
+
+        def executor(scenario: EvalScenario, seed: int) -> EvalSubjectOutput:
+            outcome = by_scenario[scenario.scenario_id]
+            return EvalSubjectOutput(
+                output_text=outcome.final_response,
+                cost=outcome.monetary_consumed,
+                # Per-scenario latency is not part of the execution outcome: unknown.
+                latency_ms=None,
+                tokens=None if outcome.tokens_consumed is None else int(outcome.tokens_consumed),
+                error=None if outcome.succeeded else (outcome.failure_reason or "execution_failed"),
+            )
+
+        run = execute_eval_run(
+            dataset=partition.dataset,
+            executor=executor,
+            registry=self._registry,
+            provenance=EvalRunProvenance(
+                tenant_id=tenant_id,
+                agent=self._agent,
+                model=self._model,
+                prompt=self._prompt,
+                profile=adas_eval_profile_ref(execution_set_id(ids), arm.configuration_digest),
+                code_sha=self._code_sha,
+                seed=self._seed,
+            ),
+        )
+        return ExecutedArm(arm_id=arm.arm_id, execution_ids=ids, run=run)
+
+    def _evaluate(
         self,
         *,
         tenant_id: str,
@@ -346,16 +462,12 @@ class SearchEvaluator:
         for arm in (baseline, candidate):
             self._require_records(arm)
         # Same partition, by digest: an arm that ran on anything else cannot be compared.
-        digests = {baseline.run.dataset_digest, candidate.run.dataset_digest}
-        if digests != {partition.digest} or partition.dataset.content_digest != partition.digest:
+        if {baseline.run.dataset_digest, candidate.run.dataset_digest} != {partition.digest}:
             raise EvalContractError("baseline and candidate were not evaluated on the same frozen partition")
 
         policy = self._policy.effective_selection
-        vectors = {
-            arm.arm_id: self._vector(tenant_id=tenant_id, partition=partition, arm=arm, policy=policy)
-            for arm in (baseline, candidate)
-        }
-        base_vector, cand_vector = vectors[baseline.arm_id], vectors[candidate.arm_id]
+        base_vector = self._vector(tenant_id=tenant_id, partition=partition, arm=baseline, policy=policy)
+        cand_vector = self._vector(tenant_id=tenant_id, partition=partition, arm=candidate, policy=policy)
 
         def done(
             verdict: EvaluationVerdict,
@@ -379,8 +491,6 @@ class SearchEvaluator:
             for vector in (base_vector, cand_vector)
             if vector.sample_size < self._policy.min_samples
         ]
-        if partition.sample_size < self._policy.min_samples:
-            thin.append(f"insufficient_samples:partition:{partition.sample_size}<{self._policy.min_samples}")
         if thin:
             return done(EvaluationVerdict.ABSTAINED, thin)
 
@@ -388,20 +498,8 @@ class SearchEvaluator:
             tenant_id=tenant_id,
             dataset=partition.dataset,
             policy=policy,
-            baseline=ArmEvidence(
-                arm_id=baseline.arm_id,
-                run=baseline.run,
-                human_interventions=baseline.human_interventions,
-                outputs=baseline.outputs,
-            ),
-            candidates=(
-                ArmEvidence(
-                    arm_id=candidate.arm_id,
-                    run=candidate.run,
-                    human_interventions=candidate.human_interventions,
-                    outputs=candidate.outputs,
-                ),
-            ),
+            baseline=ArmEvidence(arm_id=baseline.arm_id, run=baseline.run),
+            candidates=(ArmEvidence(arm_id=candidate.arm_id, run=candidate.run),),
             blinding_salt=self._salt,
         )
         if decision.kind is SelectionDecisionKind.SELECT_CANDIDATE:
@@ -411,16 +509,18 @@ class SearchEvaluator:
             return done(EvaluationVerdict.ABSTAINED, [decision.reason, *gaps], decision)
         if cand_vector.evidence_gaps and not cand_vector.mandatory_failures:
             # A candidate that could not be fully measured is not rejected on evidence it does not have.
-            return done(EvaluationVerdict.ABSTAINED, ["candidate_evidence_insufficient", *cand_vector.evidence_gaps])
+            reasons = ["candidate_evidence_insufficient", *cand_vector.evidence_gaps]
+            return done(EvaluationVerdict.ABSTAINED, reasons, decision)
         reasons = [decision.reason, *cand_vector.mandatory_failures, *cand_vector.evidence_gaps]
         return done(EvaluationVerdict.CANDIDATE_REJECTED, reasons, decision)
 
     @staticmethod
     def _require_records(arm: ExecutedArm) -> None:
-        """A score refers to one canonical execution and one eval run; the two must be the same arm's."""
-        if not arm.execution_id.strip():
+        """A score refers to canonical executions and one eval run; the run must come from those executions."""
+        ids = arm.execution_ids
+        if not ids or any(not item.strip() for item in ids) or len(set(ids)) != len(ids):
             raise EvalContractError(f"arm {arm.arm_id} has no canonical execution record")
-        expected = adas_eval_profile_ref(arm.execution_id, arm.run.profile.revision)
+        expected = adas_eval_profile_ref(execution_set_id(ids), arm.run.profile.revision)
         if arm.run.profile.ref_id != expected.ref_id:
             raise EvalContractError(f"the eval run of arm {arm.arm_id} was not produced from its execution")
 
@@ -433,69 +533,64 @@ class SearchEvaluator:
         policy: SelectionPolicy,
     ) -> ArmVector:
         run = arm.run
+        # Human intervention has no canonical producer yet: it is never supplied, so it stays unknown.
         card = score_arm(
             tenant_id=tenant_id,
             dataset=partition.dataset,
-            arm=ArmEvidence(
-                arm_id=arm.arm_id,
-                run=run,
-                human_interventions=arm.human_interventions,
-                outputs=arm.outputs,
-            ),
+            arm=ArmEvidence(arm_id=arm.arm_id, run=run),
             policy=policy,
         )
         derived = derive_adas_evaluation(partition.dataset, run, tokens_measured=True)
-        execution_ref = AdasExecutionReference(execution_id=arm.execution_id)
+        refs = tuple(AdasExecutionReference(execution_id=item) for item in arm.execution_ids)
         run_ref = AdasEvalRunReference(eval_run_id=run.run_id)
         total = len(partition.dataset.scenarios)
         decided = [item for item in run.outcomes if item.status is not EvaluatorOutcomeStatus.PENDING]
-        rule_scores = [item.score for item in run.outcomes if item.kind in _RULE_KINDS]
-        business_scores = [item.score for item in run.outcomes if item.evaluator_id in policy.business_evaluator_ids]
-
-        def known(values: Sequence[float | None]) -> list[float]:
-            return [value for value in values if value is not None]
-
-        def sizes(criterion: SelectionCriterion) -> tuple[int, Sequence[float]]:
-            """Sample size and, for mean criteria, the per-scenario samples."""
-            if criterion is SelectionCriterion.DETERMINISTIC:
-                return sum(1 for i in decided if i.kind is EvaluatorKind.DETERMINISTIC), ()
-            if criterion is SelectionCriterion.SAFETY:
-                return sum(1 for i in decided if i.kind is EvaluatorKind.SAFETY), ()
-            if criterion is SelectionCriterion.QUALITY:
-                return len(rule_scores), known(rule_scores)
-            if criterion is SelectionCriterion.BUSINESS:
-                return len(business_scores), known(business_scores)
-            if criterion is SelectionCriterion.COST:
-                return len(run.telemetry), known([item.cost for item in run.telemetry])
-            if criterion is SelectionCriterion.LATENCY:
-                return len(run.telemetry), known([item.latency_ms for item in run.telemetry])
-            if criterion is SelectionCriterion.HUMAN_INTERVENTION:
-                return 1, ()
-            return total, ()
+        business = [item for item in run.outcomes if item.evaluator_id in policy.business_evaluator_ids]
 
         def estimate(criterion: SelectionCriterion) -> CriterionEstimate:
             value = card.value(criterion)
-            n, samples = sizes(criterion)
             lower: float | None = None
             upper: float | None = None
             basis = IntervalBasis.UNKNOWN
+            if criterion is SelectionCriterion.HUMAN_INTERVENTION:
+                return CriterionEstimate(
+                    criterion=criterion, value=None, lower=None, upper=None, sample_size=0, basis=basis
+                )
+            if criterion is SelectionCriterion.DETERMINISTIC:
+                n = sum(1 for i in decided if i.kind is EvaluatorKind.DETERMINISTIC)
+            elif criterion is SelectionCriterion.SAFETY:
+                n = sum(1 for i in decided if i.kind is EvaluatorKind.SAFETY)
+            elif criterion is SelectionCriterion.QUALITY:
+                n = len({i.scenario_id for i in run.outcomes if i.kind in _RULE_KINDS})
+            elif criterion is SelectionCriterion.BUSINESS:
+                n = len({i.scenario_id for i in business})
+            elif criterion in (SelectionCriterion.COST, SelectionCriterion.LATENCY, SelectionCriterion.RELIABILITY):
+                n = len(run.telemetry)
+            else:
+                n = total
             if value is not None:
-                if criterion is SelectionCriterion.HUMAN_INTERVENTION:
-                    lower, upper, basis = value, value, IntervalBasis.OBSERVED_COUNT
-                elif samples:
-                    cap = 1.0 if criterion in (SelectionCriterion.QUALITY, SelectionCriterion.BUSINESS) else None
-                    bounds = mean_interval(samples, upper_cap=cap)
-                    if bounds is None:
-                        basis = IntervalBasis.UNAVAILABLE
+                if criterion in (SelectionCriterion.COST, SelectionCriterion.LATENCY):
+                    samples = [
+                        v
+                        for v in (
+                            (item.cost if criterion is SelectionCriterion.COST else item.latency_ms)
+                            for item in run.telemetry
+                        )
+                        if v is not None
+                    ]
+                    bounds = mean_interval(samples)
+                    if bounds is not None:
+                        # The cost value is the total over the scenarios: scale the mean's interval to it.
+                        scale = float(len(samples)) if criterion is SelectionCriterion.COST else 1.0
+                        lower, upper = bounds[0] * scale, bounds[1] * scale
+                        basis = IntervalBasis.MEAN_NORMAL_95
                     else:
-                        lower, upper, basis = bounds[0], bounds[1], IntervalBasis.MEAN_NORMAL_95
+                        basis = IntervalBasis.UNAVAILABLE
                 elif n >= 1:
                     lower, upper = wilson_interval(value, n)
                     basis = IntervalBasis.WILSON_95
                 else:
                     basis = IntervalBasis.UNAVAILABLE
-                if lower is not None and upper is not None:
-                    lower, upper = min(lower, value), max(upper, value)
             return CriterionEstimate(
                 criterion=criterion,
                 value=value,
@@ -503,16 +598,17 @@ class SearchEvaluator:
                 upper=upper,
                 sample_size=n,
                 basis=basis,
-                execution_ref=execution_ref,
+                execution_refs=refs,
                 eval_run_ref=run_ref,
                 result_digest=run.result_digest,
             )
 
-        # Scenarios with a decided rule verdict; a missing verdict is not a sample.
-        sampled = len({item.scenario_id for item in decided if item.kind in _RULE_KINDS})
+        # A sample is a scenario with a decided rule verdict and an execution record.
+        executed = {item.scenario_id for item in run.telemetry}
+        sampled = len({i.scenario_id for i in decided if i.kind in _RULE_KINDS and i.scenario_id in executed})
         return ArmVector(
             arm_id=arm.arm_id,
-            execution_ref=execution_ref,
+            execution_refs=refs,
             eval_run_ref=run_ref,
             result_digest=run.result_digest,
             partition_digest=partition.digest,
@@ -526,6 +622,13 @@ class SearchEvaluator:
         )
 
 
+def _task_input(scenario: EvalScenario) -> str | None:
+    value = scenario.input_payload.get("task_input")
+    if set(scenario.input_payload) != {"task_input"} or not isinstance(value, str) or not value.strip():
+        return None
+    return value
+
+
 __all__ = [
     "ArmOutcome",
     "ArmVector",
@@ -537,8 +640,10 @@ __all__ = [
     "ExecutedArm",
     "IntervalBasis",
     "PartitionSelection",
+    "ScenarioExecution",
     "SearchEvaluation",
     "SearchEvaluator",
+    "execution_set_id",
     "mean_interval",
     "wilson_interval",
 ]

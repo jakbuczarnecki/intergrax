@@ -11,50 +11,60 @@ The evaluation engine already existed. Nothing was duplicated.
 | Capability | Existing owner (reused as is) |
 |---|---|
 | Eval run, verdicts, per-scenario telemetry, digests | `intergrax/eval/typed_run.py::execute_eval_run`, `intergrax/contracts/evaluation_contracts.py` |
-| Arm evaluation over the canonical path | `agent_design_search/candidate_evaluator.py::AgentCandidateEvaluator` |
+| Arm evaluation over the canonical path | `eval/typed_run.py::execute_eval_run` driven per scenario by `SearchEvaluator`; `candidate_evaluator.py` remains the controllers' path |
 | Criteria derivation, mandatory failures, evidence gaps | `agent_design_search/multi_criteria.py::score_arm` |
 | Golden, negative and adversarial rates | `agent_design_search/contracts.py::derive_adas_evaluation` |
 | Gating, ranking, abstention | `agent_design_search/candidate_selection.py::select_among_candidates` |
 | Execution records | AHS-XP-01 root execution port (`AHS_XP_01_ROOT_EXECUTION_RECORD.md`), `AdasProductionExecution` |
 
-Gaps found and closed by the new `agent_design_search/search_evaluator.py` (a thin layer over the above):
+Gaps found and closed by `agent_design_search/search_evaluator.py` (a thin layer over the above) and one additive criterion in `multi_criteria.py`:
 
 | Gap | Closure |
 |---|---|
-| No `SearchEvaluator` / `DatasetSelector` | Added. `SearchEvaluator` builds eval runs through `AgentCandidateEvaluator`, scores through `score_arm`, decides through `select_among_candidates`. |
-| Criteria were bare floats | `CriterionEstimate`: value, interval (95 percent Wilson for rates, normal approximation for means, exact for the observed human-intervention count), sample size, basis. |
-| No partition identity | `DatasetSelector` resolves a frozen partition only by `(dataset_id, digest)`; `evaluate_runs` refuses arms whose `run.dataset_digest` differs from the partition or from each other. |
-| No declared sample minimum | `EvaluationPolicy.min_samples`; either arm or the partition below it yields `ABSTAINED`. |
-| Safety floor not declared | `EvaluationPolicy.safety_floor` (default 1.0) becomes a mandatory `CriterionLimit` on safety; a declared limit can only be tightened. |
-| Scores not bound to records | Every `CriterionEstimate` and `ArmVector` carries `AdasExecutionReference`, `AdasEvalRunReference` and the run `result_digest`; the run profile must name the arm's execution. |
-| Production path guard | `SearchEvaluator` needs `production_execution` (an `AdasProductionExecution`, re-checked with `is_production_root_execution_port`) or an explicit `lab_seam=True`; neither, or both, fails closed. The evaluation carries `evidence_class` (`production` or `lab`). A test-owned port cannot build `AdasProductionExecution`. |
+| No `SearchEvaluator` / `DatasetSelector` | Added. Runs go through `execute_eval_run`, scoring through `score_arm`, the decision through `select_among_candidates`. |
+| Criteria were bare floats | `CriterionEstimate`: value, interval (95 percent Wilson for rates and bounded scores, normal approximation for cost and latency), sample size, basis. Scenarios are the sample unit for quality and business scores. The cost value is the total and its interval is the mean interval scaled to the total (no stretching). |
+| Reliability missing | `SelectionCriterion.RELIABILITY` (additive in `multi_criteria.py`): share of executions without error, from telemetry; unknown when any telemetry is missing. |
+| Human intervention had no canonical producer | Always reported `UNKNOWN`, with no execution references. A policy that ranks or limits it abstains. Residual below. |
+| Partition identity | `DatasetSelector` pre-mints partitions keyed by digest and resolves only by `(dataset_id, digest)`. A hand-built or foreign `PartitionSelection`, or one with a wrong `sample_size`, is refused (`owns`). Both arms must carry the partition digest. |
+| Samples were synthesized | `execute_arm` runs one canonical root execution per scenario input (the port does not fan out scenarios; XP-01). `evaluate_outcomes` abstains on missing scenario executions or execution ids and refuses a reused execution. One run is never counted as N samples. |
+| Evidence class not bound to provenance | A production evaluator accepts only `ArmOutcome` objects it executed itself through its checked `AdasProductionExecution` (identity-tracked); `evaluate_runs` and hand-built outcomes are refused (`TypeError`). A lab evaluator accepts anything and labels it `lab`. |
+| No declared sample minimum | `EvaluationPolicy.min_samples`; either arm below it yields `ABSTAINED`. |
+| Safety floor | `EvaluationPolicy.safety_floor` (greater than 0, default 1.0) becomes a safety `CriterionLimit`; a declared limit can only be tightened and the floor cannot be set to zero. |
+| Scores not bound to records | Each estimate and vector carries `AdasExecutionReference`s, `AdasEvalRunReference` and the run `result_digest`; the run profile must name the arm's execution set. |
+| Abstention lost its trail | An abstention for evidence gaps keeps the `select_among_candidates` decision. |
 
 `trials.py`, budget code, the controllers and the specification were not touched.
 
 ## Acceptance clause to test
 
-| Clause | Test (`tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py` unless noted) |
+Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py` (19 tests); integration file `tests/integration/runtime/adaptive/agent_design_search/test_ahs_w3_01_production_evaluation.py` (3 tests). 22 tests in total.
+
+| Clause | Test |
 |---|---|
-| Every criterion reported per arm with uncertainty (deterministic, business, quality, completeness, safety, cost, latency, human intervention, evidence quality, uncertainty; reliability is carried by evidence quality and the uncertainty share, as in `multi_criteria`) | `test_every_criterion_is_reported_per_arm_with_its_uncertainty` |
-| Missing measurement is unknown, never zero (measured zero stays distinct) | `test_a_missing_measurement_is_unknown_never_zero` |
-| Negative and adversarial pass rates come from executed scenarios; a scenario that did not run gives no rate | `test_negative_and_adversarial_rates_come_from_executed_scenarios`; integration `test_production_arms_are_evaluated_as_production_evidence` |
-| Better on quality but violating a hard safety constraint is rejected (control: same candidate safe is accepted) | `test_a_candidate_better_on_quality_but_unsafe_is_rejected`, `test_the_safety_floor_can_only_be_tightened` |
+| Every criterion reported per arm with uncertainty (including reliability, human intervention unknown) | `test_every_criterion_is_reported_per_arm_with_its_uncertainty`, `test_reliability_is_derived_from_execution_errors`, `test_human_intervention_is_unknown_without_a_canonical_producer`, `test_the_cost_interval_matches_the_total_it_reports` |
+| Missing measurement is unknown, never zero | `test_a_missing_measurement_is_unknown_never_zero` |
+| Negative and adversarial rates from executed scenarios, distinct inputs each executed | `test_negative_and_adversarial_rates_come_from_executed_scenarios`, `test_one_execution_is_never_counted_as_several_samples`; integration `test_each_scenario_is_executed_and_scored_as_production_evidence` |
+| Better on quality but unsafe is rejected (control: safe accepted) | `test_a_candidate_better_on_quality_but_unsafe_is_rejected` (asserts `limit_breached:safety`, which exists only through the floor), `test_the_safety_floor_can_only_be_tightened_and_never_removed` |
 | Per-criterion threshold | `test_a_per_criterion_threshold_rejects_a_candidate` |
-| Same partition, identified by digest | `test_arms_on_different_partitions_cannot_be_compared`, `test_the_selector_resolves_a_partition_only_by_its_digest` |
-| Fewer samples than the minimum abstain (control: minimum met selects) | `test_fewer_samples_than_the_declared_minimum_abstain` |
-| Every score references canonical execution and evaluation records | `test_every_score_references_its_execution_and_evaluation_records`, `test_outcomes_are_evaluated_through_the_existing_engine` |
-| Evaluation never on a test-owned port on the production path | `test_evaluation_requires_a_production_source_or_an_explicit_lab_seam`; integration test runs real arms through the Execution-owned production port and the result is `production` evidence |
+| Same partition by digest, minted partitions only | `test_arms_on_different_partitions_cannot_be_compared`, `test_the_selector_resolves_a_partition_only_by_its_digest_and_owns_what_it_minted` |
+| Fewer samples than the minimum abstain | `test_fewer_samples_than_the_declared_minimum_abstain` |
+| Every score references execution and evaluation records | `test_every_score_references_its_execution_and_evaluation_records`, `test_outcomes_are_evaluated_per_executed_scenario_through_the_existing_engine` |
+| Failed execution lowers reliability and abstains | `test_a_failed_scenario_execution_lowers_reliability_and_abstains` |
+| No test-owned port on the production path; evidence class bound to provenance | integration `test_the_production_source_guards` (both sources, none, swapped test port), `test_each_scenario_is_executed_and_scored_as_production_evidence` (hand-built outcomes and runs refused), `test_a_lab_evaluator_labels_everything_lab_and_cannot_execute`, `test_only_a_production_evaluator_executes_arms` |
 
 ## Decisions and limits
 
-- A candidate with incomplete evidence and no mandatory failure is `ABSTAINED`, not rejected. A mandatory failure rejects regardless of the gaps.
-- Cost and latency stay unknown when the port does not measure them per scenario (existing rule, arm totals are not split). The integration test asserts this on the real production port.
-- Reliability has no separate field in `SelectionCriterion` (unchanged vocabulary); it is covered by evidence quality, uncertainty share and the execution-failure handling (a failed arm is refused with `EvalContractError`).
-- Controller wiring (`search_controller`, `w2_search`) still uses `AgentCandidateEvaluator.select`; switching the controllers to `SearchEvaluator` is left to the integration task (W2-06) so that W5-01 budget work is not contended.
-- Evidence level: LAB for the unit witnesses, PRODUCT-path for the integration test. No PASS is claimed for qualification.
+- A candidate with incomplete evidence and no mandatory failure is `ABSTAINED`; a mandatory failure rejects regardless of gaps.
+- The echo agent through the production port reports a measured zero spend, so cost is a known 0.0; latency is not reported and stays unknown.
+- Residual: human intervention has no canonical producer (`AHE_EXECUTION_REGISTER.md`), so it is `UNKNOWN` until one exists.
+- Residual: the production guard is an owner-side registry plus a frame check, not a security boundary.
+- Controller wiring (`search_controller`, `w2_search`) still uses `AgentCandidateEvaluator.select`; switching is left to W2-06 so W5-01 budget work is not contended.
+- Evidence level: LAB for unit witnesses, PRODUCT-path for the integration test. No PASS is claimed for qualification.
 
 ## Commands
 
 ```text
 uv run pytest tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py tests/integration/runtime/adaptive/agent_design_search/test_ahs_w3_01_production_evaluation.py tests/unit/runtime/adaptive/agent_design_search/test_adas_w3_selection.py tests/unit/runtime/adaptive/agent_design_search/test_candidate_evaluator.py tests/unit/runtime/adaptive/agent_design_search/test_w1_aud08_type_witness.py
 ```
+
+Result: 55 passed. Ruff clean; pyright clean on the changed files except the `echo.echo_agent` import shared with the existing production-composition test.

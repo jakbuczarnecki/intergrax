@@ -36,6 +36,7 @@ class SelectionCriterion(StrEnum):
     HUMAN_INTERVENTION = "human_intervention"
     EVIDENCE_QUALITY = "evidence_quality"
     UNCERTAINTY = "uncertainty"
+    RELIABILITY = "reliability"
 
 
 LOWER_IS_BETTER = frozenset(
@@ -199,6 +200,10 @@ def score_arm(
             None if arm.human_interventions is None else float(arm.human_interventions)
         ),
         SelectionCriterion.EVIDENCE_QUALITY: sum(corroborated(s) for s in by_scenario) / total,
+        # Share of scenarios whose execution did not error; unknown unless every scenario has telemetry.
+        SelectionCriterion.RELIABILITY: (
+            sum(item.error is None for item in telemetry.values()) / total if len(telemetry) == total else None
+        ),
         SelectionCriterion.UNCERTAINTY: sum(uncertain(s) for s in by_scenario) / total,
     }
 

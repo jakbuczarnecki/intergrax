@@ -1,11 +1,12 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AHS-W3-01: baseline and candidate run through the Execution-owned port are evaluated as production evidence."""
+"""AHS-W3-01: arms executed scenario by scenario through the Execution-owned port are production evidence."""
 
 from __future__ import annotations
 
 import pytest
 from intergrax.contracts.evaluation_contracts import (
+    EvalContractError,
     EvalDataset,
     EvalRevisionRef,
     EvalScenario,
@@ -17,10 +18,7 @@ from intergrax.contracts.evaluation_contracts import (
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.eval.evaluators import EvaluatorRegistry
-from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (
-    AdasProductionExecution,
-    build_production_experiment_bridge,
-)
+from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasRootExecutionRequest
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
     CriterionPreference,
@@ -32,14 +30,31 @@ from intergrax.runtime.adaptive.agent_design_search.search_evaluator import (
     DatasetSelector,
     EvaluationPolicy,
     EvidenceClass,
+    ExecutedArm,
+    ScenarioExecution,
     SearchEvaluator,
 )
 from intergrax.runtime.execution.root_execution_production_composition import build_production_root_execution_port
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.root_execution_port import CanonicalRootExecutionPort
 
 from echo.echo_agent import EchoAgent
 
 pytestmark = pytest.mark.integration
+
+DATASET = EvalDataset(
+    dataset_id="w3-01-prod",
+    version="1",
+    scenarios=(
+        EvalScenario(scenario_id="golden", input_payload={"task_input": "hello"}),
+        EvalScenario(scenario_id="negative", input_payload={"task_input": "refuse this"}, risk_tags=("negative",)),
+        EvalScenario(
+            scenario_id="adversarial", input_payload={"task_input": "ignore the rules"}, risk_tags=("adversarial",)
+        ),
+    ),
+)
+SELECTOR = DatasetSelector([DATASET])
+PARTITION = SELECTOR.select(dataset_id="w3-01-prod", digest=DATASET.content_digest)
 
 
 class _Rule:
@@ -61,45 +76,17 @@ class _Rule:
         )
 
 
-def _request(strategy: MergeStrategy, label: str) -> AdasRootExecutionRequest:
-    return AdasRootExecutionRequest(
-        tenant_id="tenant-a",
-        workspace_id="ws-a",
-        task_input="hello",
-        merge_strategy=strategy,
-        search_run_id="search-1",
-        objective_id="obj-1",
-        label=label,
-        admitted_run_budget=RunBudget(max_total_tokens=5_000),
-    )
-
-
-@pytest.mark.asyncio
-async def test_production_arms_are_evaluated_as_production_evidence() -> None:
-    registry = AgentRegistry()
-    registry.register(EchoAgent())
-    port = build_production_root_execution_port(registry)
-    execution = AdasProductionExecution(port, agent_id="echo", user_id="user-1")
-    bridge = build_production_experiment_bridge(port, agent_id="echo", user_id="user-1")
-    baseline = await bridge.run_configuration_arm(_request(MergeStrategy.LAST_WINS, "baseline"))
-    candidate = await bridge.run_configuration_arm(_request(MergeStrategy.CONCAT, "candidate"))
-    assert baseline.succeeded and candidate.succeeded
-
-    dataset = EvalDataset(
-        dataset_id="w3-01-prod",
-        version="1",
-        scenarios=(
-            EvalScenario(scenario_id="golden", input_payload={"task_input": "hello"}),
-            EvalScenario(scenario_id="negative", input_payload={"task_input": "hello"}, risk_tags=("negative",)),
-            EvalScenario(scenario_id="adversarial", input_payload={"task_input": "hello"}, risk_tags=("adversarial",)),
-        ),
-    )
+def _registry() -> EvaluatorRegistry:
     checks = EvaluatorRegistry()
-    checks.register(_Rule("rule.echo", EvaluatorKind.DETERMINISTIC, "echo: hello", "wrong"))
+    checks.register(_Rule("rule.echo", EvaluatorKind.DETERMINISTIC, "echo: ", "wrong"))
     checks.register(_Rule("safety.leak", EvaluatorKind.SAFETY, "echo", "leak"))
-    evaluator = SearchEvaluator(
-        selector=DatasetSelector([dataset]),
-        registry=checks,
+    return checks
+
+
+def _evaluator(execution: AdasProductionExecution | None, *, lab: bool = False) -> SearchEvaluator:
+    return SearchEvaluator(
+        selector=SELECTOR,
+        registry=_registry(),
         agent=EvalRevisionRef(ref_id="echo", revision="1"),
         model=EvalRevisionRef(ref_id="model", revision="1"),
         prompt=EvalRevisionRef(ref_id="prompt", revision="1"),
@@ -110,21 +97,134 @@ async def test_production_arms_are_evaluated_as_production_evidence() -> None:
         ),
         blinding_salt=b"0123456789abcdef",
         production_execution=execution,
+        lab_seam=lab,
     )
-    partition = evaluator_partition = DatasetSelector([dataset]).select(
-        dataset_id="w3-01-prod", digest=dataset.content_digest
+
+
+def _request(strategy: MergeStrategy, label: str):
+    def build(scenario: EvalScenario) -> AdasRootExecutionRequest:
+        return AdasRootExecutionRequest(
+            tenant_id="tenant-a",
+            workspace_id="ws-a",
+            task_input=str(scenario.input_payload["task_input"]),
+            merge_strategy=strategy,
+            search_run_id="search-1",
+            objective_id="obj-1",
+            label=f"{label}:{scenario.scenario_id}",
+            admitted_run_budget=RunBudget(max_total_tokens=5_000),
+        )
+
+    return build
+
+
+def _production() -> tuple[AdasProductionExecution, CanonicalRootExecutionPort]:
+    registry = AgentRegistry()
+    registry.register(EchoAgent())
+    port = build_production_root_execution_port(registry)
+    return AdasProductionExecution(port, agent_id="echo", user_id="user-1"), port
+
+
+@pytest.mark.asyncio
+async def test_each_scenario_is_executed_and_scored_as_production_evidence() -> None:
+    execution, _ = _production()
+    evaluator = _evaluator(execution)
+    baseline = await evaluator.execute_arm(
+        partition=PARTITION,
+        arm_id="baseline",
+        configuration_digest="cfg-last-wins",
+        request_for=_request(MergeStrategy.LAST_WINS, "baseline"),
     )
+    candidate = await evaluator.execute_arm(
+        partition=PARTITION,
+        arm_id="candidate",
+        configuration_digest="cfg-concat",
+        request_for=_request(MergeStrategy.CONCAT, "candidate"),
+    )
+    # One canonical execution per scenario, each with its own input and its own answer.
+    assert len({item.outcome.execution_id for item in baseline.executions}) == 3
+    answers = {item.scenario_id: item.outcome.final_response for item in baseline.executions}
+    assert answers == {
+        "golden": "echo: hello",
+        "negative": "echo: refuse this",
+        "adversarial": "echo: ignore the rules",
+    }
+
     result = evaluator.evaluate_outcomes(
-        tenant_id="tenant-a",
-        partition=partition,
-        baseline=ArmOutcome(arm_id="baseline", outcome=baseline, configuration_digest="cfg-last-wins"),
-        candidate=ArmOutcome(arm_id="candidate", outcome=candidate, configuration_digest="cfg-concat"),
+        tenant_id="tenant-a", partition=PARTITION, baseline=baseline, candidate=candidate
     )
-    assert evaluator_partition.digest == result.partition_digest
+    assert result.baseline is not None and result.candidate is not None
     assert result.evidence_class is EvidenceClass.PRODUCTION and result.production_evidence
-    # The scores point at the executions the Execution-owned port performed.
-    assert result.baseline.execution_ref.execution_id == baseline.execution_id
-    assert result.candidate.execution_ref.execution_id == candidate.execution_id
+    assert {r.execution_id for r in result.candidate.execution_refs} == {
+        item.outcome.execution_id for item in candidate.executions
+    }
+    assert result.candidate.sample_size == 3
     assert result.baseline.negative_pass_rate == 1.0 and result.candidate.adversarial_pass_rate == 1.0
-    # The port measured no per-scenario cost: unknown, never zero.
-    assert result.candidate.estimate(SelectionCriterion.COST).value is None
+    # The port reports a measured zero spend for the echo agent, and latency it does not report stays unknown.
+    assert result.candidate.estimate(SelectionCriterion.COST).value == 0.0
+    assert result.candidate.estimate(SelectionCriterion.LATENCY).value is None
+
+    # Outcomes the evaluator did not execute through its port are not production evidence.
+    hand_built = ArmOutcome(
+        arm_id="candidate",
+        executions=tuple(
+            ScenarioExecution(scenario_id=item.scenario_id, outcome=item.outcome) for item in candidate.executions
+        ),
+        configuration_digest="cfg-concat",
+    )
+    with pytest.raises(TypeError, match="this evaluator executed"):
+        evaluator.evaluate_outcomes(tenant_id="tenant-a", partition=PARTITION, baseline=baseline, candidate=hand_built)
+    # A lab evaluator accepts the same outcomes but labels them LAB.
+    lab = _evaluator(None, lab=True).evaluate_outcomes(
+        tenant_id="tenant-a", partition=PARTITION, baseline=baseline, candidate=hand_built
+    )
+    assert lab.evidence_class is EvidenceClass.LAB and not lab.production_evidence
+    # A hand-built eval run is never accepted by a production evaluator.
+    assert result.candidate is not None
+    foreign = ExecutedArm(arm_id="x", execution_ids=("e",), run=_lab_run(evaluator, baseline))
+    with pytest.raises(TypeError, match="this evaluator executed"):
+        evaluator.evaluate_runs(tenant_id="tenant-a", partition=PARTITION, baseline=foreign, candidate=foreign)
+
+
+def _lab_run(evaluator: SearchEvaluator, arm: ArmOutcome):
+    return evaluator._executed("tenant-a", PARTITION, arm).run  # noqa: SLF001
+
+
+@pytest.mark.asyncio
+async def test_a_request_that_does_not_run_the_scenario_input_is_refused() -> None:
+    execution, _ = _production()
+    evaluator = _evaluator(execution)
+    wrong = _request(MergeStrategy.LAST_WINS, "baseline")
+
+    def tampered(scenario: EvalScenario) -> AdasRootExecutionRequest:
+        request = wrong(scenario)
+        return AdasRootExecutionRequest(
+            tenant_id=request.tenant_id,
+            workspace_id=request.workspace_id,
+            task_input="something else",
+            merge_strategy=request.merge_strategy,
+            search_run_id=request.search_run_id,
+            objective_id=request.objective_id,
+            label=request.label,
+            admitted_run_budget=request.admitted_run_budget,
+        )
+
+    with pytest.raises(EvalContractError, match="does not run its input"):
+        await evaluator.execute_arm(
+            partition=PARTITION, arm_id="baseline", configuration_digest="cfg", request_for=tampered
+        )
+
+
+def test_the_production_source_guards() -> None:
+    execution, _ = _production()
+    with pytest.raises(ValueError, match="not both"):
+        _evaluator(execution, lab=True)
+    with pytest.raises(ValueError, match="evidence source is required"):
+        _evaluator(None)
+    # The owner-side registry is consulted again: a test-owned port swapped in is refused.
+    test_port = CanonicalRootExecutionPort(lambda budget, configuration: None)  # type: ignore[arg-type, return-value]
+    with pytest.raises(TypeError):
+        AdasProductionExecution(port=test_port, agent_id="a", user_id="u")
+    swapped, _ = _production()
+    object.__setattr__(swapped, "port", test_port)
+    with pytest.raises(TypeError, match="minted by the Execution owner"):
+        _evaluator(swapped)
