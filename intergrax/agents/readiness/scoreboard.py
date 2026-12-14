@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ast
 import importlib
+import importlib.util
 import json
 import re
 from datetime import UTC, datetime
@@ -68,9 +69,30 @@ def _require_inventoried_module(agent_module: str, inventory: dict[str, Any]) ->
     import_path = _import_path_from_module(agent_module)
     if not agent_module.startswith("agents.") or not all(part.isidentifier() for part in import_path.split(".")):
         raise RuntimeError(f"Agent module {agent_module!r} is not an inventoried agents.* module")
-    if import_path.split(".", 1)[0] not in _inventoried_agent_packages(inventory):
+    top_package = import_path.split(".", 1)[0]
+    if top_package not in _inventoried_agent_packages(inventory):
         raise RuntimeError(f"Agent module {agent_module!r} is not in the fleet inventory")
+    if not _is_located_under_agents_tree(top_package):
+        raise RuntimeError(f"Agent module {agent_module!r} is not located under the repository agents/ tree")
     return import_path
+
+
+def _is_located_under_agents_tree(top_package: str) -> bool:
+    """True when ``top_package`` is a package directory under ``REPO_ROOT/agents`` and resolves there.
+
+    The authority is the filesystem layout, not the inventory. ``find_spec`` of a top-level name
+    does not execute the package.
+    """
+    agents_root = (REPO_ROOT / "agents").resolve()
+    if not (agents_root / top_package).is_dir():
+        return False
+    try:
+        spec = importlib.util.find_spec(top_package)
+    except (ImportError, ValueError):
+        return False
+    if spec is None or not spec.submodule_search_locations:
+        return False
+    return all(Path(location).resolve().is_relative_to(agents_root) for location in spec.submodule_search_locations)
 
 
 def _load_agent_instance(
