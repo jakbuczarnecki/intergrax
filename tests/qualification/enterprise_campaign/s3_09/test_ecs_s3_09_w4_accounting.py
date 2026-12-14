@@ -264,10 +264,16 @@ def test_a7_034_names_every_unrated_register_row():
     register = (ROOT / "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl").read_text(
         encoding="utf-8"
     )
-    unrated = [r["reg_id"] for r in map(json.loads, register.splitlines()) if r["severity"] == "UNRATED"]
+    rows = [json.loads(line) for line in register.splitlines()]
+    unrated = [r["reg_id"] for r in rows if r["severity"] == "UNRATED"]
     text = {r["finding_id"]: r for r in committed_rows()}["EQOA-A7-034"]["blocker"]["text"]
     assert unrated and all(reg_id in text for reg_id in unrated)
-    assert f"{len(unrated)} register rows" in text
+    # The record names the 37 rows unrated at its revision; the 25 the Operator confirmed as HIGH (OPD-05,
+    # OWNER_RATED) are no longer unrated, every other named row must still be.
+    rated = {r["reg_id"] for r in rows if r["severity"] == "HIGH" and r["severity_source"] == "OWNER_RATED"}
+    named = {r["reg_id"] for r in rows if r["reg_id"] in text}
+    assert named - set(unrated) <= rated
+    assert "37 register rows" in text or f"{len(unrated)} register rows" in text
 
 
 def test_the_record_has_no_dangling_sentence():
@@ -340,9 +346,14 @@ def test_a7_034_states_the_25_proposed_and_12_stale_rows_from_the_rating_log():
         )
     }
     register = map(json.loads, (QUAL / "enterprise_debt_register/register.jsonl").read_text("utf-8").splitlines())
-    unrated = [r["reg_id"] for r in register if r["severity"] == "UNRATED"]
+    rows = list(register)
+    unrated = [r["reg_id"] for r in rows if r["severity"] == "UNRATED"]
+    confirmed = [r["reg_id"] for r in rows if r["severity"] == "HIGH" and r["severity_source"] == "OWNER_RATED"]
+    # The 25 proposed rows are either still unrated or confirmed HIGH by the Operator (OPD-05, OWNER_RATED).
     proposed = [
-        i for i in unrated if log[i]["justification"].startswith("Proposed HIGH, awaiting Operator confirmation")
+        i
+        for i in unrated + confirmed
+        if i in log and log[i]["justification"].startswith("Proposed HIGH, awaiting Operator confirmation")
     ]
     stale = [i for i in unrated if i not in proposed]
     assert (len(proposed), len(stale)) == (25, 12)
