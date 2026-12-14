@@ -400,3 +400,34 @@ def test_third_root_admission_rejected() -> None:
     assert outcome is SearchAdmissionOutcome.REJECTED_BUDGET
     assert stop is not None
     assert stop.detail == "root execution budget exhausted"
+
+
+def _policy_with_allowance() -> AgentDesignSearchPolicy:
+    baseline = seed_baseline_profile(InMemoryProfileVersionStore())
+    limits = AggregateResourceLimits(
+        aggregate_token_allowance=10_000.0,
+        aggregate_monetary_allowance=100.0,
+        deadline_at=datetime.now(UTC) + timedelta(hours=1),
+    )
+    objective = sample_w1_objective(baseline=baseline, limits=limits)
+    return AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
+
+
+def test_unpriced_model_call_charge_refuses_admission_as_unknown_accounting() -> None:
+    policy = _policy_with_allowance()
+    policy.charge_model_call(tokens=10.0, monetary=None)
+
+    outcome, _ = policy.admit_search_root(search_run_id="run-1")
+
+    assert outcome is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
+    assert policy.evidence().monetary_consumed is None
+
+
+def test_priced_model_call_charge_keeps_admission_open() -> None:
+    policy = _policy_with_allowance()
+    policy.charge_model_call(tokens=10.0, monetary=0.5)
+
+    outcome, _ = policy.admit_search_root(search_run_id="run-1")
+
+    assert outcome is SearchAdmissionOutcome.ADMITTED
+    assert policy.evidence().monetary_consumed == 0.5

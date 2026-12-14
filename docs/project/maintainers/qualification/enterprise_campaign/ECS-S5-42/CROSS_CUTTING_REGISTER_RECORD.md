@@ -4,6 +4,8 @@ Item: ECS-S5-42-D4 (producer; D, D2 and D3 earlier). Specification: `docs/projec
 
 **This record does not claim the ECS-S5-42 criterion.** Independent verification is a separate later item. ECS-S5-32 and ECS-S5-34 are still open.
 
+**D5 (ECS-S5-42-D5) update:** input revision `development` @ `ce1d02775bf836c8db4fcecffe7c1b01854beb96` (PR 1989, P37). Sections 12 to 16 below are the D5 state and supersede the counts of sections 8 to 11; this record does not claim the criterion, and no independent verification is claimed.
+
 Input revision of D4: `development` @ `eb6cc42ef97953ab57c356db8e6dbd34581ef6a6` (PR 1947, AHS-W1-03). D4 updates the D3 register (271 rows at `5af3f6a09`) for the packages ECS-S5-42-P27 to P31 (PRs 1942, 1943, 1941, 1946, 1948) and PR 1939 (AFS-W3-22-P18); the new state is in sections 8 to 11, which also say where the older text below is superseded. The D3 text below (sections 1 to 7) describes the state at `5af3f6a09` unless a D4 section corrects it.
 
 Input revision: `development` @ `5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a` (PR 1924, ECS-S2-01-RP6). This is the update item ECS-S5-42-D3 over the D2 register (232 rows at `2ca908197`, PR 1888), which updated the first register (PR 1852, 203 rows). D3 adds PRs 1892, 1896, 1900, 1902, 1903, 1905, 1906, 1908, 1913, 1914, 1917, 1920-1923, 1926, 1927, 1929 (P9 to P26), the independent verdicts V2 (`INDEPENDENT_VERDICT_ROWS.md`, PR 1919) and V3 (`INDEPENDENT_VERDICT_ROWS_2.md`, committed verbatim, sha256 `1bc05341f0352ec43a2e009a2b6b38ecf83210c45fc5f4a20b5961dbcf7ff3f8`) and `ECS-S2-01/REPIN_6.md`. Earlier text below that cites `2ca908197` describes the D2 state.
@@ -148,3 +150,71 @@ Waiting (18): S2-F3-RP7, A5-007, A5-007-F1, A5-007-F2, A5-007-B1 (ECS-S2-01-RP7 
 The D4 item changed no product code. Evidence runs at `eb6cc42ef` (all exit 0): `tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py` 3 passed; the P27, P28, P29 and P31 unit test files (177 passed); `test_meaningful_side_effect_bundle_provenance.py` and `tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py` (79 passed, 1 skipped: the J reuse entries are stale, NOT RUN). Builder `--check`, the register test file and the status mutation are listed in the PR description with their exit codes.
 
 Limits: no live Redis, PostgreSQL or Cassandra run of the P26, P28 or P31 code (row V3-LIVE-STORES, EXACT_BLOCKED on the Operator); nothing here is independently verified; the stale-head count of the replay freshness test was not recomputed.
+
+## 12. D5: new rows (ECS-S5-42-D5)
+
+Rows added by D5 (one line each; the severity is UNRATED, a producer reading only):
+
+- R-LEDGER-CLAIM-RENEWAL (UNRATED): fixed by PR 1970 (P35).
+- R-WAKE-ROW-CLAIM-RENEWAL (UNRATED): fixed by PR 1979 (P36).
+- R-TOOL-CLAIM-RENEWAL (UNRATED): fixed by PR 1989 (P37).
+- R-FROZEN-EXC-CONTEXTLIB (UNRATED): fixed by PR 1962 (P34).
+- R-REG-1941-REENTRY (UNRATED): regression of PR 1941, repaired in PR 1958.
+- R-REG-1941-BINDING-TEST (UNRATED): regression of PR 1941, repaired in PR 1954.
+- R-REG-1955-ACTIVE-CLAIM (UNRATED): regression of PR 1955, repaired in PR 1962.
+- R-REG-ECS-GATES-1950 (UNRATED): regressions of earlier ECS-S5-42 packages, repaired in PR 1950.
+- R-TOOL-THREAD-AFTER-RETURN (UNRATED): open, EC can work on it now (corrected: the claim is settled UNCERTAIN; the residual is a missing test).
+- R-FROZEN-EXC-VPI (UNRATED): open, EC can work on it now.
+- R-POLICY-TOOL-INTEGRATION-RED (UNRATED): open, EC can work on it now.
+- R-LKW-ATTEMPT-LIFECYCLE-RED (UNRATED): open, waits (suspicion, not bisected).
+- R-PREVERSION-ADOPT (UNRATED): open, waits.
+- R-ENV-PACKAGES-NOT-RUN (UNRATED): the packages import after an offline sync of the declared extras; the named files were run (dispositioned, requalification).
+- R-PARALLEL-SEMANTIC-HASH-FLAKE (UNRATED): open, EC can work on it now (test uses hash(), red under some hash seeds).
+- R-X4-E2E-KAFKA-NOT-RUN (UNRATED): exact-blocked on the Operator (live Kafka broker).
+
+## 13. D5: changed rows, before -> after
+
+Input revision `ce1d02775bf836c8db4fcecffe7c1b01854beb96`; the register before had 282 rows (FIXED 63, DISPOSITIONED 86, EXACT_BLOCKED 104, OPEN_EC 29) and has 298 after (FIXED 81, DISPOSITIONED 88, EXACT_BLOCKED 105, OPEN_EC 24). Fix commits are the squash merge commits on development; each was read in the code and the test file exists. D5 did not re-run the tests of FIXED rows; it cites the PR runs and says so in each row note.
+
+OPEN_EC -> FIXED (10): V2-QW-2 (PR 1958, task row lease renewal), V3-INFO-N1, V3-INFO-N9, R-REDIS-CLUSTER-CLAIM (PR 1955; the last one fails closed with RedisClusterLegacyGuardError, cluster support is NOT delivered), V3-INFO-N2, V3-INFO-N3, V3-INFO-N7 (fixed in part, documented in part), R-PROMO-APPROVER-EQ, R-WORKER-LEASE-LOG-TEST, R-FINALIZE-TRACKER-PATHS (PR 1958).
+OPEN_EC -> DISPOSITIONED (1, no_action): V3-INFO-N8 (the tenant stays out of the digest; the reason is a technical reading by the producer, not an Operator decision).
+Unchanged state, text refreshed: S2-F3-RP7, A5-007, A5-007-F1, A5-007-F2, A5-007-B1 to B5, CUR-B3, CUR-B5, TLXV3-NV-7, R-J-REUSE-STALE, B:EQOA-A2-023, A2-027, A2-030, A3-019, B:CF-S5-36-BLOCKERS (still OPEN_EC, waits). RP7 (PR 1977, ce4c11303) is merged but resolves none of them: the freshness gate run once by D5 at this revision (task d5-fresh) exits 1, 7 failed, 8 passed, because rows are stale for paths changed after 66f8bfc48 (REPIN_7 section 7 named 28 of them). The counter and REPLAY-X re-pins are done once by the ARCH-FREEZE owner at a later stabilization revision; EC verifies and cites that record. This is a wait, not done.
+EXACT_BLOCKED, text refreshed: S2-F1 (PR 1980, Operator decision 2026-12-14, twelve further members; the criterion text change is PR 1985, which is open, so ECS-S2-01 stays open and the row does NOT say it is met; PR 1980 reports 6 failures in test_compat_x_pdc_x_p7_repin_delta.py needing the later re-measure; its two named tests are reported passing in the PR text and were not re-run), V3-LIVE-STORES (now also names the P32 refusal and the P35 Lua renewal).
+FIXED, note only: S2-F8-P46-D1 was already FIXED in D3 (PR 1923); RP7 only made the row 52 text name the witness node, so "fixed by RP7" in the order was wrong. MRP-RECON basis: PR 1949 added four bundle-less PRE_MODEL decisions.
+
+New: 8 FIXED rows (P34, P35, P36, P37 and four regressions), 6 OPEN_EC, 1 EXACT_BLOCKED (section 12). Correction round of D5: R-ENV-PACKAGES-NOT-RUN moved from EXACT_BLOCKED (Operator) to DISPOSITIONED (requalification), because the packages are declared extras pinned in uv.lock and import after an offline sync; section 17 has the runs.
+
+## 14. D5: facts of the order that did not hold or needed a correction
+
+- Of the 29 OPEN_EC rows, 11 "work now" rows are resolved as listed (not 11 fixed: V3-INFO-N8 is a disposition, and R-REDIS-CLUSTER-CLAIM is a fail-closed refusal). 18 waited and 18 still wait.
+- VpiDataPackResumePreflightError is the only frozen dataclass exception still without the P34 decorator (AST scan of every top-level directory by D5); it is raised and caught in one file and no failing path was found (row R-FROZEN-EXC-VPI).
+- test_policy_tool_integration.py: still 2 failed, exit 1 (run once, task d5-policy). Cause read: the invoker calls record_governance_policy_decision_evidence_for_active_identity, introduced by 01fe7ae35; the test never sets an identity. No documented owner; proposed ECS-S5-42, test-only repair (row R-POLICY-TOOL-INTEGRATION-RED).
+- LKW: test_knowledge_intake_foundation.py 34 and test_web_url_ingestion.py 6 are still red, 40 failed, 10 passed, exit 1 (run once, task d5-lkw), all AttemptLifecycleError. PRs 1951 and 1964 did not fix them. PRs 1970 and 1979 report the same set red on their bases, so no P-package causes it. The cause is NOT bisected; the suspects are 23de16074 (PR 1868) and 8021c450a (PR 1909). Proposed owner ARCH-FREEZE, not documented as accepted (row R-LKW-ATTEMPT-LIFECYCLE-RED).
+- REPIN_7 observation (pre-version data adopted in place by two PR 1931 stores) is row R-PREVERSION-ADOPT; the postgresql/adapter.py replay needs only psycopg, which now imports; what is left is the replay run by the ledger owner (row S2-F3-RP7).
+- Regressions found beyond the two named: PR 1941 also broke test_adr3_imp_03_bind_run_does_not_mutate_execution_identity_on_binding (repaired by PR 1954), and earlier ECS-S5-42 packages left the getattr and quality gates red (repaired by PR 1950).
+
+## 15. D5: every PR in eb6cc42ef..HEAD (44 commits)
+
+Resolve or add a row: 1955 (P32), 1958 (P33), 1962 (P34), 1970 (P35), 1979 (P36), 1989 (P37); regressions 1954 and 1950; 1977 (RP7) and the RP7 commits 6335b168d, d12ec8137, 3fd807f23, 9f08e2c59, 6a1b74888 (wait text of the replay rows, S2-F8-P46-D1 note); 1980 (S2-F1); 1949 (MRP-RECON note); 1951, 1964 (checked for the LKW suspicion, no fix).
+Judged irrelevant, one reason each: 1952 (D4 itself); 1950 counted above; 1953 (pin requalification, no product code); 1956, 1957, 1981 (AHS-W1/W2 certification documents); 1959, 1961, 1963, 1965, 1967, 1973, 1982 (new AHS adaptive code; no register row names those files, except promotion_bridge.py already covered by R-PROMO-APPROVER-EQ); 1960 (test caching of architecture gates); 1933 (REPLAY-X ledger rows, a ledger change, not a finding); 1785 (gates for architecture tests no CI job runs); 1968, 1969, 1971, 1972, 1975, 1976, 1984 (prepared ARCH-FREEZE drafts); 1974, 1978, 1988 (EDER register test contract and proposals); 1983 (path containment in shadow workspace and sandbox; no register row, one similar flaw left in tools/providers/workspace/service.py per the PR, not a register finding of EC); 1985 is not merged (cited in S2-F1).
+
+## 16. D5: totals, remaining OPEN_EC, runs and limits
+
+OPEN_EC: 24 (before 29). EC can work on 4 now: R-TOOL-THREAD-AFTER-RETURN, R-FROZEN-EXC-VPI, R-POLICY-TOOL-INTEGRATION-RED, R-PARALLEL-SEMANTIC-HASH-FLAKE. 20 wait: S2-F3-RP7, A5-007, A5-007-F1, A5-007-F2, A5-007-B1 to B5, CUR-B3, CUR-B5, TLXV3-NV-7, R-J-REUSE-STALE, B:EQOA-A2-023, A2-027, A2-030, A3-019, B:CF-S5-36-BLOCKERS (owners and unblocking inputs in each row), R-LKW-ATTEMPT-LIFECYCLE-RED, R-PREVERSION-ADOPT. EC-owned unresolved BLOCKER rows: 0. The criterion clause 1 stays NOT MET (OPEN_EC rows exist) and clause 3 is OPEN.
+
+Runs by D5 at `ce1d02775` (igx_bounded logs in `.tmp/session/tasks/`, not committed): d5-register (tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_42_register.py) exit 0, 19 passed; d5-policy exit 1, 2 failed; d5-lkw exit 1, 40 failed, 10 passed; d5-fresh exit 1, 7 failed, 8 passed; builder run and `--check` exit 0. Not run: the tests of FIXED rows (cited from the PR texts) and live Redis and Kafka (section 17 lists the correction-round runs).
+Limits: nothing here is independently verified; PR texts are cited as written; the LKW cause is a suspicion; ownership by ARCH-FREEZE of the LKW reds and the re-pins is proposed or stated by the order, not documented as accepted; tests/qualification/ent_audit_x/unit/test_changed_since_impact_map.py only mentions this directory and was not run.
+
+## 17. D5 correction round: packages and the tool-thread residual
+
+Environment: `uv sync --offline --frozen --inexact --extra dev-ci --extra dev-ci-rag --extra integrations-postgresql` in the D5 worktree only (exit 0, no network; pyproject.toml and uv.lock unchanged). celery, redis, langchain_core and psycopg import. They are declared extras pinned in uv.lock, so the earlier "not installed, Operator" claim is withdrawn.
+
+Runs at `ce1d02775` (`uv run --no-sync pytest`, once each, via igx_bounded, no `-n`, no broker contacted):
+- d5-env-1: the 9 files of PR 1979 (the celery dispatcher and wake files and test_background_causal_evidence_admission_paths.py): exit 0, 91 passed.
+- d5-env-2: adds test_obs_universal_spine_cross_process_x4_e2e.py: exit 2, collection error `ModuleNotFoundError: confluent_kafka` (also needs a live Kafka broker); not run (row R-X4-E2E-KAFKA-NOT-RUN). test_redis_idempotency_store.py is not run: it needs a live Redis (row V3-LIVE-STORES).
+- d5-env-3: test_unified_execution_entry_j3.py and test_parallel_semantic_batch_pattern.py: exit 1, 4 passed, 1 failed (`test_parallel_semantic_batch_invokes_semantic_top_k`, `tool_traces[0]` is websearch.query, not rag.retrieve).
+- Cause of that failure, shown by comparison: the test embedder uses the randomized `hash(token)`. Two further plain runs at ce1d02775 gave pass and fail; with `PYTHONHASHSEED` 1 to 6 it passes at both c15f0263b (P36, before PR 1989) and ce1d02775, and with seed 7 it fails at both (a separate detached worktree at c15f0263b, not committed). eb6cc42ef and c15f0263b also passed in plain runs by chance. So it is a test-owned flake, not a regression of PR 1989 (row R-PARALLEL-SEMANTIC-HASH-FLAKE, test-only repair).
+- postgresql/adapter.py replay: psycopg imports; per REPIN_7 line 25 the replay needs psycopg only. What is left is the replay run and the removal of the pending entry by the ledger owner at the single re-pin (row S2-F3-RP7). D5 did not run the replay and did not edit the ledger or the pending set.
+
+R-TOOL-THREAD-AFTER-RETURN, traced: the earlier claim "expires into recovery" was wrong. With a pre-effect claim, a timeout (invoker.py line 1491) gives UNCERTAIN, or NOT_STARTED when the effect never started (lines 1508-1510); the ABANDONED disposition (lines 1511-1526) carries the same certainty; `after_external_effect` (invoker.py line 475) classifies a failed side-effect result other than NOT_STARTED as uncertain (idempotency_pre_effect_coordinator.py lines 48-59) and calls `mark_uncertain_with_claim` (lines 228-233). The row is UNCERTAIN before the call returns and the stores answer `ClaimOutcome.UNCERTAIN`, so a second call raises InvocationUncertaintyError (lines 349-350). A proven NOT_STARTED timeout settles safe_terminal. The timeout branch returns and does not retry in the same call. Without a claim (line 482) there is no ledger row, by design. The residual is only that no test pins this; the row stays OPEN_EC for ECS-S5-42-P38.
+

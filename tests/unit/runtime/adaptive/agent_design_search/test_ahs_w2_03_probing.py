@@ -45,6 +45,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSea
 from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2Store, W2SearchResult
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 
+from .cost_bound import fixture_cost_bound
 from .lab_eval import LAB_DATASET_DIGEST, LAB_MARKERS, LAB_TASK_INPUT, lab_admission, lab_evaluator
 from .test_search_controller import AdasLabBudgetLedger
 from .test_static_gate import w2_objective
@@ -125,6 +126,21 @@ class _TrackedAccounting(SQLiteAdasAggregateAccounting):
         now: datetime,
     ) -> None:
         super().reserve(scope, execution_id, tokens=tokens, monetary=monetary, now=now)
+        self._observe(execution_id, tokens)
+
+    def reserve_candidate(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None:
+        super().reserve_candidate(scope, execution_id, tokens=tokens, monetary=monetary, now=now)
+        self._observe(execution_id, tokens)
+
+    def _observe(self, execution_id: str, tokens: float) -> None:
         self.trace.events.append(("reserve", execution_id, self.trace.in_flight))
         self.reserved[execution_id] = tokens
         self.reserved_ids.append(execution_id)
@@ -195,6 +211,7 @@ def _runner(
             deadline_at=datetime.now(UTC) + timedelta(hours=1),
         ),
         width=width,
+        cost_bound=fixture_cost_bound(),
         cancelled=lambda: cancelled[0],
         **options,
     )
@@ -446,6 +463,7 @@ def _search(
         evaluator=lab_evaluator(),
         ledger=_TracedLedger(trace),
         accounting=accounting,
+        cost_bound=fixture_cost_bound(),
         task_input=controller_options.pop("task_input", LAB_TASK_INPUT),
         admission_context=lab_admission(),
         **controller_options,

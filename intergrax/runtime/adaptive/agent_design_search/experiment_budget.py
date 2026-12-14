@@ -12,7 +12,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
@@ -33,6 +33,7 @@ class AdasBudgetRefusal(str, Enum):  # noqa: UP042
     EXECUTIONS_EXHAUSTED = "aggregate_executions_exhausted"
     TOKENS_EXHAUSTED = "aggregate_tokens_exhausted"
     COST_EXHAUSTED = "aggregate_cost_exhausted"
+    CANDIDATES_EXHAUSTED = "aggregate_candidates_exhausted"
 
 
 def is_known_amount(value: float | None) -> bool:
@@ -73,6 +74,53 @@ class AdasAggregateAccountingPort(Protocol):
     """
 
     def read_usage(self, scope: AdasExperimentScope) -> AdasAggregateUsage: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdasReservationRecord:
+    """One durable reservation as the accounting recorded it; ``actual_*`` is ``None`` while unknown."""
+
+    execution_id: str
+    reserved_tokens: float
+    # None: the reservation amount is not recorded (never read as 0).
+    reserved_monetary: float | None
+    settled: bool
+    actual_tokens: float | None
+    actual_monetary: float | None
+    # Whether the reservation was charged against the candidate limit.
+    candidate: bool = False
+
+
+@runtime_checkable
+class AdasCandidateAccountingPort(Protocol):
+    """Durable candidate limit kept by the accounting authority, per scope like the execution count.
+
+    ``reserve_candidate`` is ``reserve`` plus one candidate slot, decided atomically; the limit is
+    bound once per scope, so a restart or a second runner cannot reset it.
+    """
+
+    def bind_candidate_limit(self, scope: AdasExperimentScope, max_candidates: int) -> None: ...
+
+    def reserve_candidate(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None: ...
+
+    def read_candidates(self, scope: AdasExperimentScope) -> int | None: ...
+
+
+@runtime_checkable
+class AdasAccountingRecordsPort(Protocol):
+    """Read view of the per-reservation records and bound limits behind an accounting reading."""
+
+    def read_records(self, scope: AdasExperimentScope) -> tuple[AdasReservationRecord, ...] | None: ...
+
+    def read_limits(self, scope: AdasExperimentScope) -> AdasExperimentLimits | None: ...
 
 
 @dataclass(frozen=True, slots=True)

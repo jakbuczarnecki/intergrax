@@ -27,6 +27,8 @@ from intergrax.llm_adapters.registry.model_catalog import ModelRecord, lookup_mo
 class CatalogCapabilityAdapter(BaseLLMAdapter):
     """Overlay ModelCatalog capability flags on a concrete adapter."""
 
+    igx_delegates_model_calls = True
+
     def __init__(self, inner: LLMAdapter, record: ModelRecord) -> None:
         super().__init__()
         self._inner = inner

@@ -13,7 +13,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset
@@ -36,6 +36,15 @@ from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
     RubricReport,
     RubricReportStatus,
     assess_with_rubric,
+    ensure_comparable,
+)
+from intergrax.runtime.adaptive.agent_design_search.selection_robustness import (
+    FindingVerdict,
+    RobustnessFinding,
+    RobustnessPolicy,
+    improvement_findings,
+    leakage_findings,
+    require_disjoint_partitions,
 )
 
 
@@ -50,6 +59,7 @@ class ArmStatus(StrEnum):
     ACCEPTABLE = "acceptable"
     MANDATORY_FAILURE = "mandatory_failure"
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    ROBUSTNESS_REJECTED = "robustness_rejected"
 
 
 class ArmAssessment(BaseModel):
@@ -62,6 +72,7 @@ class ArmAssessment(BaseModel):
     eval_run_id: str
     result_digest: str
     eval_comparison_id: str | None = None
+    findings: tuple[RobustnessFinding, ...] = Field(default=())
 
 
 class SelectionDecision(BaseModel):
@@ -89,7 +100,12 @@ class SelectionDecision(BaseModel):
 
     @property
     def decision_digest(self) -> str:
-        return stable_payload_hash(self.model_dump(mode="json"))
+        payload = self.model_dump(mode="json")
+        # Fields added by AHS-W3-04 are left out while empty, so earlier digests stay reproducible.
+        for arm in (payload["baseline"], *payload["candidates"]):
+            if not arm["findings"]:
+                del arm["findings"]
+        return stable_payload_hash(payload)
 
 
 def _status(card: ArmScorecard) -> ArmStatus:
@@ -146,11 +162,18 @@ def select_among_candidates(
     blinding_salt: bytes,
     assessor: RubricAssessorPort | None = None,
     rubric: Rubric | None = None,
+    prior_reports: tuple[RubricReport, ...] = (),
     errors_observed: bool = False,
+    robustness: RobustnessPolicy | None = None,
 ) -> SelectionDecision:
     """Gate every arm, rank the acceptable ones and decide, with explicit abstention."""
     if (assessor is None) != (rubric is None):
         raise EvalContractError("rubric assessment needs both an assessor and a rubric")
+    # Earlier assessments join this selection only under the very same rubric version.
+    ensure_comparable(
+        tuple(item.identity for item in prior_reports)
+        + (() if rubric is None else ((rubric.objective_id, rubric.rubric_id, rubric.revision, rubric.digest),))
+    )
     arms = (baseline, *candidates)
     if len({arm.arm_id for arm in arms}) != len(arms):
         raise EvalContractError("arm ids must be unique")
@@ -172,6 +195,21 @@ def select_among_candidates(
 
     base = assessed(baseline)
     ranked = tuple(sorted((assessed(arm) for arm in candidates), key=lambda item: item.label))
+    by_id = {arm.arm_id: arm for arm in candidates}
+    if robustness is not None:
+        require_disjoint_partitions(robustness, dataset)
+
+        def leaks(item: ArmAssessment) -> ArmAssessment:
+            # Only a positive hit rejects here; an unchecked leakage is judged for the candidates that
+            # would be selected, so a candidate that cannot win does not force an abstention.
+            hits = tuple(
+                f for f in leakage_findings(robustness, by_id[item.arm_id]) if f.verdict is FindingVerdict.REJECTED
+            )
+            if not hits:
+                return item
+            return item.model_copy(update={"status": ArmStatus.ROBUSTNESS_REJECTED, "findings": hits})
+
+        ranked = tuple(leaks(item) if item.status is ArmStatus.ACCEPTABLE else item for item in ranked)
     acceptable = [item for item in ranked if item.status is ArmStatus.ACCEPTABLE]
 
     report: RubricReport | None = None
@@ -212,6 +250,27 @@ def select_among_candidates(
     if base.status is ArmStatus.INSUFFICIENT_EVIDENCE:
         return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "baseline_evidence_insufficient")
 
+    def _improvement_review(item: ArmAssessment) -> ArmAssessment:
+        assert robustness is not None
+        arm = by_id[item.arm_id]
+        findings = tuple(f for f in leakage_findings(robustness, arm) if f.verdict is FindingVerdict.INSUFFICIENT)
+        findings += improvement_findings(
+            policy=robustness,
+            tenant_id=tenant_id,
+            dataset=dataset,
+            selection=policy,
+            baseline=baseline,
+            arm=arm,
+            errors_observed=errors_observed,
+        )
+        if any(f.verdict is FindingVerdict.REJECTED for f in findings):
+            status = ArmStatus.ROBUSTNESS_REJECTED
+        elif findings:
+            status = ArmStatus.INSUFFICIENT_EVIDENCE
+        else:
+            return item
+        return item.model_copy(update={"status": status, "findings": findings})
+
     def advisory_gain(arm: ArmAssessment) -> bool:
         if report is None or not policy.advisory_may_decide:
             return False
@@ -224,13 +283,40 @@ def select_among_candidates(
             gain = _gain(item.scorecard, base.scorecard, policy)
             if gain > 0 or (gain == 0 and advisory_gain(item)):
                 improved.append(item)
+        if robustness is not None and improved:
+            # Every candidate that would be selected over the baseline, the advisory path included,
+            # must also survive the leakage-coverage, overfitting and noise checks.
+            checked = {item.arm_id: _improvement_review(item) for item in improved}
+            ranked = tuple(checked.get(item.arm_id, item) for item in ranked)
+            improved = [item for item in improved if checked[item.arm_id].status is ArmStatus.ACCEPTABLE]
         if not improved:
+            if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE and item.findings for item in ranked):
+                return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "robustness_evidence_insufficient")
+            if any(item.status is ArmStatus.ROBUSTNESS_REJECTED for item in ranked):
+                return decide(SelectionDecisionKind.RETAIN_BASELINE, "improvement_rejected_by_robustness")
             return decide(SelectionDecisionKind.RETAIN_BASELINE, "no_candidate_improves_on_baseline")
     else:
         improved = acceptable
+        if robustness is not None and improved:
+            # No baseline to compare against: only the leakage coverage can still be judged.
+            unchecked = {
+                item.arm_id: item.model_copy(update={"status": ArmStatus.INSUFFICIENT_EVIDENCE, "findings": found})
+                for item in improved
+                if (
+                    found := tuple(
+                        f
+                        for f in leakage_findings(robustness, by_id[item.arm_id])
+                        if f.verdict is FindingVerdict.INSUFFICIENT
+                    )
+                )
+            }
+            ranked = tuple(unchecked.get(item.arm_id, item) for item in ranked)
+            improved = [item for item in improved if item.arm_id not in unchecked]
         if not improved:
             if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE for item in ranked):
                 return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "candidate_evidence_insufficient")
+            if any(item.status is ArmStatus.ROBUSTNESS_REJECTED for item in ranked):
+                return decide(SelectionDecisionKind.NO_ACCEPTABLE_CANDIDATE, "candidates_rejected_by_robustness")
             return decide(SelectionDecisionKind.NO_ACCEPTABLE_CANDIDATE, "every_arm_fails_a_mandatory_gate")
 
     winners = _prioritised(improved, policy)

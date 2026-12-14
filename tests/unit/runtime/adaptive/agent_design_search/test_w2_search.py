@@ -50,6 +50,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from tests.unit.runtime.adaptive.agent_design_search.test_strategies import w2_context
 
+from .cost_bound import fixture_cost_bound
 from .lab_eval import LAB_DATASET_DIGEST, LAB_MARKERS, LAB_TASK_INPUT, lab_admission, lab_evaluator
 from .root_port_seam import accept_seam_ports, seam_root_execution_port
 from .test_search_controller import AdasLabBudgetLedger
@@ -129,6 +130,7 @@ def _lab(
         evaluator=controller_options.pop("evaluator", None) or lab_evaluator(),
         ledger=ledger or AdasLabBudgetLedger(),
         accounting=SQLiteAdasAggregateAccounting(tmp_path / "accounting.db"),
+        cost_bound=fixture_cost_bound(),
         task_input=LAB_TASK_INPUT,
         admission_context=admission or lab_admission(),
         **controller_options,
@@ -434,6 +436,7 @@ def _w2_controller(tmp_path: Path, **execution: Any) -> W2DesignSearchController
         evaluator=lab_evaluator(),
         ledger=AdasLabBudgetLedger(),
         accounting=SQLiteAdasAggregateAccounting(tmp_path / "accounting.db"),
+        cost_bound=fixture_cost_bound(),
         task_input=LAB_TASK_INPUT,
         admission_context=lab_admission(),
         **execution,

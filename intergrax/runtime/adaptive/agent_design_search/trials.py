@@ -10,6 +10,7 @@ to the canonical execution budget ledger.
 from __future__ import annotations
 
 import asyncio
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -25,10 +26,21 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionRequest,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasAccountingRecordsPort,
     AdasAggregateAccountingPort,
+    AdasBudgetRefusal,
+    AdasCandidateAccountingPort,
+    AdasExperimentBudgetGuard,
     AdasExperimentLimits,
     AdasExperimentScope,
     is_known_amount,
+)
+from intergrax.runtime.adaptive.agent_design_search.search_envelope import (
+    AdasArmCostBound,
+    AdasSearchBudgetReport,
+    AdasSearchEnvelope,
+    AdasStopRecord,
+    build_search_budget_report,
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
     AdasAccountingRefused,
@@ -68,6 +80,8 @@ class AdasTrialStopped(RuntimeError):
         super().__init__(f"{reason}: {detail}")
         self.reason = reason
         self.detail = detail
+        # Set once the stop is kept as evidence, so it is recorded exactly once.
+        self.recorded = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,26 +108,107 @@ class W2TrialRunner:
     tokens_unknown: bool = False
     monetary_unknown: bool = False
     execution_ids: tuple[str, ...] = ()
+    # Candidate arms the search may admit in total; ``None`` leaves only the execution limit.
+    max_candidates: int | None = None
+    # Highest cost one token can incur on the arm's model routes; unknown (None) blocks admission.
+    cost_bound: AdasArmCostBound | None = None
+    baseline_label: str = "baseline"
+    candidates_admitted: int = 0
+    peak_parallelism: int = 0
+    stops: tuple[AdasStopRecord, ...] = ()
+    # Reservations of failed arms settled at a cost upper bound (tokens charged x highest price), not at a
+    # measured cost; kept so the report can label those amounts as bounds.
+    cost_bounded: tuple[str, ...] = ()
     _blocked: bool = False
     _binding: tuple[object, ...] | None = None
     _labels: frozenset[str] = frozenset()
+    _search_run_id: str = ""
 
     def __post_init__(self) -> None:
         if type(self.width) is not int or not 1 <= self.width <= 2:
             raise ValueError("trial width must be 1 or 2")
         if self.limits.max_executions < 1:
             raise ValueError("at least one execution must be authorized")
+        if self.max_candidates is not None and (type(self.max_candidates) is not int or self.max_candidates < 0):
+            raise ValueError("max_candidates must be a non-negative integer")
+
+    @property
+    def search_envelope(self) -> AdasSearchEnvelope:
+        """The declared envelope of this search; every dimension is enforced before dispatch."""
+        return AdasSearchEnvelope(
+            tokens=self.limits.token_allowance,
+            cost=self.limits.monetary_allowance,
+            deadline_at=self.limits.deadline_at,
+            parallelism=self.width,
+            executions=self.limits.max_executions,
+            candidates=self.max_candidates,
+        )
+
+    def budget_report(self) -> AdasSearchBudgetReport:
+        """Consumption against the envelope, re-derived from the accounting authority's records."""
+        records = bound = usage = None
+        admitted = self.candidates_admitted
+        if isinstance(self.accounting, AdasCandidateAccountingPort):
+            try:
+                # The durable count, so a restart or a second runner of the scope is included.
+                admitted = self.accounting.read_candidates(self.scope) or admitted
+            except Exception:
+                admitted = self.candidates_admitted
+        if isinstance(self.accounting, AdasAccountingRecordsPort):
+            try:
+                records = self.accounting.read_records(self.scope)
+                bound = self.accounting.read_limits(self.scope)
+                usage = self.accounting.read_usage(self.scope)
+            except Exception:
+                records = bound = usage = None
+        return build_search_budget_report(
+            self.search_envelope,
+            records=records,
+            bound_limits=bound,
+            usage=usage,
+            now=self.clock(),
+            candidates_admitted=admitted,
+            peak_parallelism=self.peak_parallelism,
+            dispatched=self.dispatched,
+            stops=self.stops,
+            cost_bounded=self.cost_bounded,
+            search_run_id=self._search_run_id,
+        )
 
     @property
     def envelope(self) -> AdasArmEnvelope:
-        return AdasArmEnvelope(
-            tokens=float(int(self.limits.token_allowance / self.limits.max_executions)),
-            monetary=self.limits.monetary_allowance / self.limits.max_executions,
-        )
+        """The identical per-arm grant; its worst-case cost never exceeds the arm's share of the cost.
+
+        The arm's token grant is the smaller of its token share and its cost share divided by the
+        highest known cost per token, so the cost of an arm that stays inside its grant cannot exceed
+        the reserved amount. An unknown price blocks admission; it is never treated as free.
+        """
+        share_tokens = float(int(self.limits.token_allowance / self.limits.max_executions))
+        share_cost = self.limits.monetary_allowance / self.limits.max_executions
+        per_token = self.cost_bound.max_cost_per_token() if self.cost_bound is not None else None
+        if per_token is None or not is_known_amount(per_token):
+            raise AdasTrialStopped("admission_rejected_unknown_accounting", "model price unknown")
+        tokens = share_tokens if per_token == 0 else min(share_tokens, float(math.floor(share_cost / per_token)))
+        return AdasArmEnvelope(tokens=tokens, monetary=share_cost)
+
+    def _route_bound(self) -> dict[str, object]:
+        """Declared priced routes and the highest per-token cost, so dispatch can refuse any other route."""
+        if self.cost_bound is None:
+            return {}
+        return {
+            "priced_routes": self.cost_bound.priced_routes(),
+            "max_cost_per_token": self.cost_bound.max_cost_per_token(),
+        }
 
     def open(self) -> None:
         try:
             self.accounting.open_scope(self.scope, self.limits)
+            if self.max_candidates is not None:
+                if not isinstance(self.accounting, AdasCandidateAccountingPort):
+                    raise AdasTrialStopped("admission_rejected_unknown_accounting", "candidate limit unsupported")
+                self.accounting.bind_candidate_limit(self.scope, self.max_candidates)
+        except AdasTrialStopped:
+            raise
         except Exception as exc:
             raise AdasTrialStopped("admission_rejected_unknown_accounting", type(exc).__name__) from exc
 
@@ -124,11 +219,39 @@ class W2TrialRunner:
         dispatched stay in ``execution_ids``.
         """
         # The whole request set is bound before the first arm of it is reserved or dispatched.
-        self._check_comparability(requests)
+        try:
+            self._check_comparability(requests)
+        except AdasTrialStopped as stop:
+            self.note_stop(stop, tuple(item.label for item in requests))
+            raise
         outcomes: list[AdasRootExecutionOutcome] = []
         for start in range(0, len(requests), self.width):
-            outcomes.extend(await self._batch(requests[start : start + self.width]))
+            batch = requests[start : start + self.width]
+            before = self.dispatched
+            try:
+                outcomes.extend(await self._batch(batch))
+            except AdasTrialStopped as stop:
+                labels = tuple(item.label for item in batch)
+                # A stop after dispatch concerns arms that ran; one before it, arms kept from running.
+                if self.dispatched > before:
+                    self.note_stop(stop, (), dispatched=labels)
+                else:
+                    self.note_stop(stop, labels)
+                raise
         return tuple(outcomes)
+
+    def note_stop(
+        self,
+        stop: AdasTrialStopped,
+        refused: tuple[str, ...],
+        *,
+        dispatched: tuple[str, ...] = (),
+    ) -> None:
+        """Keep a stop as evidence, once; arms it refused and arms already dispatched stay apart."""
+        if stop.recorded:
+            return
+        stop.recorded = True
+        self.stops += (AdasStopRecord(stop.reason, stop.detail, refused, dispatched),)
 
     def _check_comparability(self, batch: Sequence[AdasRootExecutionRequest]) -> None:
         """Fail closed before any reservation or dispatch when an arm is not comparable.
@@ -150,6 +273,7 @@ class W2TrialRunner:
             )
             if self._binding is None:
                 self._binding = key
+                self._search_run_id = request.search_run_id
             elif key != self._binding:
                 names = ("scope", "scope", "task_input", "dataset", "model_settings", "search", "objective")
                 field = next(name for name, a, b in zip(names, key, self._binding, strict=True) if a != b)
@@ -177,28 +301,87 @@ class W2TrialRunner:
         # Parallel arms draw on the same canonical pool: the whole batch has to fit.
         if envelope.tokens < 1 or (available is not None and envelope.tokens * len(batch) > available):
             raise AdasTrialStopped("admission_rejected_budget", "canonical admission rejected")
+        candidates = sum(1 for request in batch if request.label != self.baseline_label)
+        self._check_batch_fits(batch, envelope, now, candidates)
         remaining = (self.limits.deadline_at - now).total_seconds()
         admitted: list[tuple[str, AdasRootExecutionRequest]] = []
         for request in batch:
             reservation = f"{request.search_run_id}:{request.label}"
             try:
-                self.accounting.reserve(
-                    self.scope,
-                    reservation,
-                    tokens=envelope.tokens,
-                    monetary=envelope.monetary,
-                    now=now,
-                )
+                if self.max_candidates is not None and request.label != self.baseline_label:
+                    if not isinstance(self.accounting, AdasCandidateAccountingPort):
+                        raise AdasTrialStopped("admission_rejected_unknown_accounting", "candidate limit unsupported")
+                    reserve = self.accounting.reserve_candidate
+                else:
+                    reserve = self.accounting.reserve
+                reserve(self.scope, reservation, tokens=envelope.tokens, monetary=envelope.monetary, now=now)
             except Exception as exc:
                 # Nothing of this batch was dispatched: release what it already reserved.
                 for released, _ in admitted:
                     self.accounting.settle(self.scope, released, tokens=0.0, monetary=0.0)
+                if isinstance(exc, AdasTrialStopped):
+                    raise
                 detail = str(exc.refusal.value) if isinstance(exc, AdasAccountingRefused) else type(exc).__name__
-                raise AdasTrialStopped("admission_rejected_budget", detail) from exc
+                reason = "admission_rejected_budget"
+                if isinstance(exc, AdasAccountingRefused) and exc.refusal is AdasBudgetRefusal.CANDIDATES_EXHAUSTED:
+                    reason = "admission_rejected_candidates"
+                raise AdasTrialStopped(reason, detail) from exc
             # Each arm gets its own child grant object of the common envelope: no state is shared.
             grant = RunBudget(max_total_tokens=int(envelope.tokens), max_wall_time_seconds=remaining)
-            admitted.append((reservation, replace(request, admitted_run_budget=grant)))
+            admitted.append((reservation, replace(request, admitted_run_budget=grant, **self._route_bound())))
+        self.candidates_admitted += candidates
+        self.peak_parallelism = max(self.peak_parallelism, len(admitted))
         return admitted
+
+    def _check_batch_fits(
+        self,
+        batch: Sequence[AdasRootExecutionRequest],
+        envelope: AdasArmEnvelope,
+        now: datetime,
+        candidates: int,
+    ) -> None:
+        """Refuse the whole batch before anything is reserved when its next arm would not fit.
+
+        This pre-check is advisory: it only keeps a batch that cannot fit from taking slots. The
+        binding decision is ``reserve`` in the accounting authority, atomic per arm, which holds the
+        hard limit even when another runner of the scope reserves between the check and the reserve.
+
+        Reservations are read from the accounting authority, so arms in flight are charged. A batch
+        that does not fit never takes an execution slot or an allowance it cannot use.
+        """
+        verdict = AdasExperimentBudgetGuard(self.scope, self.limits, self.accounting).check(
+            requested=self.scope,
+            now=now,
+            local_executions=self.dispatched,
+            local_tokens=self.tokens_consumed,
+            local_monetary=self.monetary_consumed,
+        )
+        remaining = verdict.remaining
+        if verdict.refusal is not None or remaining is None:
+            refusal = verdict.refusal or AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE
+            unknown = {
+                AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE,
+                AdasBudgetRefusal.ACCOUNTING_UNKNOWN,
+                AdasBudgetRefusal.ACCOUNTING_STALE,
+                AdasBudgetRefusal.SCOPE_MISMATCH,
+            }
+            reason = "admission_rejected_unknown_accounting" if refusal in unknown else "admission_rejected_budget"
+            if refusal is AdasBudgetRefusal.DEADLINE_EXCEEDED:
+                reason = "admission_rejected_deadline"
+            raise AdasTrialStopped(reason, refusal.value)
+        count = len(batch)
+        if self.max_candidates is not None and isinstance(self.accounting, AdasCandidateAccountingPort):
+            taken = self.accounting.read_candidates(self.scope)
+            if taken is None:
+                raise AdasTrialStopped("admission_rejected_unknown_accounting", "candidate count unknown")
+            if taken + candidates > self.max_candidates:
+                raise AdasTrialStopped("admission_rejected_candidates", AdasBudgetRefusal.CANDIDATES_EXHAUSTED.value)
+        if remaining.executions < count:
+            raise AdasTrialStopped("admission_rejected_budget", AdasBudgetRefusal.EXECUTIONS_EXHAUSTED.value)
+        if math.fsum([envelope.tokens] * count) > remaining.tokens:
+            raise AdasTrialStopped("admission_rejected_budget", AdasBudgetRefusal.TOKENS_EXHAUSTED.value)
+        if math.fsum([envelope.monetary] * count) > remaining.monetary:
+            raise AdasTrialStopped("admission_rejected_budget", AdasBudgetRefusal.COST_EXHAUSTED.value)
 
     async def _batch(self, batch: Sequence[AdasRootExecutionRequest]) -> list[AdasRootExecutionOutcome]:
         admitted = self._admit(batch)
@@ -240,10 +423,18 @@ class W2TrialRunner:
     def _settle(self, reservation: str, outcome: AdasRootExecutionOutcome) -> str | None:
         tokens = outcome.tokens_consumed if is_known_amount(outcome.tokens_consumed) else None
         monetary = outcome.monetary_consumed if is_known_amount(outcome.monetary_consumed) else None
-        self.tokens_unknown |= tokens is None
-        self.monetary_unknown |= monetary is None
-        self.tokens_consumed += tokens or 0.0
-        self.monetary_consumed += monetary or 0.0
+        if monetary is None and is_known_amount(outcome.monetary_upper_bound) and not outcome.succeeded:
+            # A failed arm with known tokens: settle at the labelled bound (the reservation is never
+            # lowered below what the arm can have cost); it is not recorded as a measured consumption.
+            monetary = outcome.monetary_upper_bound
+            self.cost_bounded += (reservation,)
+            self.tokens_unknown |= tokens is None
+            self.tokens_consumed += tokens or 0.0
+        else:
+            self.tokens_unknown |= tokens is None
+            self.monetary_unknown |= monetary is None
+            self.tokens_consumed += tokens or 0.0
+            self.monetary_consumed += monetary or 0.0
         try:
             self.accounting.settle(self.scope, reservation, tokens=tokens, monetary=monetary)
             if tokens is None or monetary is None or not outcome.execution_id:
