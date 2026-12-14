@@ -353,7 +353,20 @@ def digest_delegated_execution_request(
     operation: DelegatedExecutionOperationMetadata,
     payload_digest: str,
 ) -> str:
-    """Stable request digest for provider invocation evidence."""
+    """Stable request digest for provider invocation evidence.
+
+    ``tenant_id`` is deliberately NOT part of the material (V3-INFO-N8, ECS-S5-42-P32). The digest is
+    persisted inside ``ProviderInvocation`` of every ``DelegatedExecutionInvocationBinding`` (correlation,
+    continuation, control and status records) and re-verified by the binding validator on every load, so
+    adding the tenant would make the digest of an unfinished execution persisted before the change read
+    as a mismatch (lost or repeated work), and an old-form fallback would have to accept the very digest
+    the change wants to retire. The omission has no cross-tenant effect: the digest is only compared
+    against a value recomputed from the same stored invocation (tenant taken from ``inv.tenant_id``), it
+    is never compared across records, ``execution_id`` is minted per child, and every lookup of a binding
+    is tenant-scoped (a record of another tenant reads as not found; see
+    ``DelegatedInvocationCorrelationStore.get_by_execution_id``). Pinned by
+    ``test_request_digest_is_tenant_independent_and_every_lookup_is_tenant_scoped``.
+    """
     material = {
         "execution_id": str(context.execution_id),
         "parent_execution_id": str(context.parent_execution_id),
