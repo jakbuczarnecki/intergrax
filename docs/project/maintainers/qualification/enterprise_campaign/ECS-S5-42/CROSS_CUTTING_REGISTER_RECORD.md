@@ -1,8 +1,10 @@
-# ECS-S5-42-D3: cross-cutting register, producer record (update of D and D2)
+# ECS-S5-42-D4: cross-cutting register, producer record (update of D, D2 and D3)
 
-Item: ECS-S5-42-D3 (producer; D and D2 earlier). Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`, ECS-S5-42, section 1.8, contracts C-DSP and C-AUD.
+Item: ECS-S5-42-D4 (producer; D, D2 and D3 earlier). Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`, ECS-S5-42, section 1.8, contracts C-DSP and C-AUD.
 
 **This record does not claim the ECS-S5-42 criterion.** Independent verification is a separate later item. ECS-S5-32 and ECS-S5-34 are still open.
+
+Input revision of D4: `development` @ `eb6cc42ef97953ab57c356db8e6dbd34581ef6a6` (PR 1947, AHS-W1-03). D4 updates the D3 register (271 rows at `5af3f6a09`) for the packages ECS-S5-42-P27 to P31 (PRs 1942, 1943, 1941, 1946, 1948) and PR 1939 (AFS-W3-22-P18); the new state is in sections 8 to 11, which also say where the older text below is superseded. The D3 text below (sections 1 to 7) describes the state at `5af3f6a09` unless a D4 section corrects it.
 
 Input revision: `development` @ `5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a` (PR 1924, ECS-S2-01-RP6). This is the update item ECS-S5-42-D3 over the D2 register (232 rows at `2ca908197`, PR 1888), which updated the first register (PR 1852, 203 rows). D3 adds PRs 1892, 1896, 1900, 1902, 1903, 1905, 1906, 1908, 1913, 1914, 1917, 1920-1923, 1926, 1927, 1929 (P9 to P26), the independent verdicts V2 (`INDEPENDENT_VERDICT_ROWS.md`, PR 1919) and V3 (`INDEPENDENT_VERDICT_ROWS_2.md`, committed verbatim, sha256 `1bc05341f0352ec43a2e009a2b6b38ecf83210c45fc5f4a20b5961dbcf7ff3f8`) and `ECS-S2-01/REPIN_6.md`. Earlier text below that cites `2ca908197` describes the D2 state.
 
@@ -67,8 +69,8 @@ Operator decisions named on rows: D-2 (accepted limitations: DSX-N4-RES, TLX-R2,
 
 | Clause | State | Reason |
 | --- | --- | --- |
-| Every cross-cutting finding dispositioned or exact-blocked on an external owner | NOT MET | 34 rows are OPEN_EC: 17 an agent can do now (smallest fix, files and test on each row) and 17 that wait on ECS-S2-01-RP7, ECS-S5-44, ECS-S6-01 or a verifier. |
-| 0 EC-owned unresolved BLOCKER | MET by the register content | No OPEN_EC row has severity BLOCKER. Holds only for severities as written; 177 rows are UNRATED, which the independent verification must test. |
+| Every cross-cutting finding dispositioned or exact-blocked on an external owner | NOT MET | At `5af3f6a09` (D3): 34 rows OPEN_EC. At `eb6cc42ef` (D4, section 9): 29 rows OPEN_EC, 11 an agent can do now (files and test on each row) and 18 that wait on ECS-S2-01-RP7, ECS-S6-01, ECS-S5-44, the roadmap owner or an Operator or ARCH-FREEZE owner. |
+| 0 EC-owned unresolved BLOCKER | MET by the register content | No OPEN_EC row has severity BLOCKER (also at D4). Holds only for severities as written; the UNRATED count is in `CROSS_CUTTING_REGISTER.md` and the independent verification must test it. |
 | Independent verification recorded | OPEN | A separate later item; this record is the producer part and does not claim it. |
 
 ## 5. Not read, limits
@@ -88,3 +90,61 @@ Recorded in the pull request description (commands and exit codes). New test inv
 Verified by reading the code at `5af3f6a09` (no run): the out-of-order `release_child_budget` (no descendant check, `ledger.py`), the per-instance lock, the legacy Redis key guard on claim only, the in-memory idempotency reconcile without a lease check, the PostgreSQL cancel that raises after 5 s while the driver cancel may finish late, legacy correlation rows decoded without `query_tenant_id`, repeated worker failure only logged and no lease renewal, replay `int(u[1])` truncation, approver equality by exact string, `evaluate_meaningful_side_effect` stamping no bundle, `step_usage.py` under-count and per-execution-id delta, `finalize_llm_tracker` with no caller, and the `_BOOTSTRAPPED` early return. Each is an OPEN_EC row with an owner (ECS-S5-42, next package), files and a test. Rows R-POLICY-BUNDLE, R-STEP-USAGE, R-FINALIZE-TRACKER and R-BOOTSTRAP-LATCH have no source record other than the order, so their severity is UNRATED and they cite this section.
 
 Not verified: TLXV3-NV-4-D4 (declarative invoker blocking the loop, shared `binding.user_id`), the backfill half of V3-F6-RES, the 14 V3 INFO notes (row V3-INFO), the cited `bootstrap` smallest fix, and whether the 17 now-rows are free of other callers. Not run: the LKW proof run, the COMPAT-X and replay sets at the head, any live Redis, Cassandra or PostgreSQL test, the full test suites. The tests named as evidence of FIXED rows were not re-run by this item except as listed in the pull request. P41 and `experience_strategy` rows of S2-F8-P46 are labelled no behaviour to witness and were not challenged.
+
+## 8. V3 INFO notes (D4 triage at `eb6cc42ef`)
+
+Each of the 14 INFO notes of `INDEPENDENT_VERDICT_ROWS_2.md` section 4 was checked against the code and tests at `eb6cc42ef` (read, not trusted from the PR text). Row V3-INFO is DISPOSITIONED as delivered_fix only because every note has its own outcome below; the open ones are rows.
+
+| Note | Outcome |
+| --- | --- |
+| N1 Redis store reads bytes keys only | Not fixed. get_status and get_completed_result use `data.get(b"status")`; row V3-INFO-N1. |
+| N2 queue worker wiring default SQLite checkpoint store | Fixed in part (PR 1948): opened clients are closed if worker creation fails. The default store is still fixed; row V3-INFO-N2. |
+| N3 checkpoint store corruption | Fixed in part (PR 1948): the save path raises CheckpointDurableCorruptionError. get_latest still lets a raw validation error through; row V3-INFO-N3. |
+| N4 decision checkpoint unconditional update | Fixed (PR 1948): snapshot_revision is bumped; test_unconditional_checkpoint_update_bumps_snapshot_revision. |
+| N5 NULL checkpoint revision | No change. The store refuses the row (fails closed) and the startup migration back-fills NULL. Not re-run by D4. |
+| N6 outcome without intent | Documented no-change (PR 1948): put_outcome docstring and a test. |
+| N7 activation store persist_hook | Not changed by any package; row V3-INFO-N7. |
+| N8 request digest omits tenant_id | Not changed by any package; row V3-INFO-N8. |
+| N9 live claim with another operation or owner | Both refuse execution; Redis raises, SQLite and in-memory return BLOCKED_ACTIVE. Row V3-INFO-N9. |
+| N10 compensation enqueue | Fixed (PR 1948, setdefault). |
+| N11 LIKE escaping | Fixed (PR 1948, _escape_like and ESCAPE). |
+| N12 set_decision write lock | Fixed (PR 1948, BEGIN IMMEDIATE). |
+| N13 PostgreSQL execute rollback | Fixed (PR 1948). |
+| N14 snapshot decoder | Fixed (PR 1942, _require_int and _require_float refuse bool, negative, NaN, inf). |
+
+Rows below carry the producer's own text; none of them is an accepted limitation.
+
+- V3-INFO-N1 (INFO)
+- V3-INFO-N2 (INFO)
+- V3-INFO-N3 (INFO)
+- V3-INFO-N7 (INFO)
+- V3-INFO-N8 (INFO)
+- V3-INFO-N9 (INFO)
+
+## 9. New residual rows and package verification (D4)
+
+New rows from the order of ECS-S5-42-D4 (severity is the producer rating; the independent verification tests it):
+
+- R-PROMO-APPROVER-EQ (LOW, producer rating): `promotion_bridge.py` line 360 tests `approval.approver_id in {requested_by, user_id, auth_subject, created_by}` by exact string. requested_by and the principal ids are stripped by canonical_principal_id_from_request_identity; approver_id is stored as given. A case or whitespace variant passes, so the check is a real but narrow bypass (the requester cannot write approvals).
+- R-REDIS-CLUSTER-CLAIM (UNRATED): the two-key claim script of PR 1943 is not Redis Cluster safe (the store docstring says so); no live Redis or Cluster run.
+- R-WORKER-LEASE-LOG-TEST (UNRATED): the lease-overrun log is tested through its helper only.
+- R-FINALIZE-TRACKER-PATHS (UNRATED): finalize_llm_tracker is pinned by a source-text assertion; only the normal-completion path was read.
+- R-J-REUSE-STALE (UNRATED): all 5 J reuse entries are stale since PR 1946 (J-01 sha 8656fb7d8; J-02, J-04, J-07, J-08 sha e6020efc3).
+
+Rows set FIXED (15) after reading the merged diff and the test at `eb6cc42ef`; the caveat is in each row note: V3-RES-LEDGER and V2-AA-RES, R-STEP-USAGE, R-FINALIZE-TRACKER (PR 1942); V3-F5-RES, V3-F6-RES, V3-F9-RES, V3-RES-IDEMP-INMEM (PR 1943); TLXV3-NV-4-D2, TLXV3-NV-4-D4, V2-APPROVER-EQ, R-POLICY-BUNDLE, R-BOOTSTRAP-LATCH (PR 1941); DSX-F9-3 (PR 1946); PDC-XD12-REGRESSION (PR 1939, test run exit 0).
+
+Rows a package claimed but that are not FIXED: V2-QW-2 (PR 1941 documented the lease limit, logs the overrun and settles a mismatch row; it added no renewal and no handler time bound, so the handler can still be reclaimed after 300 s). Fixed only in part, and still FIXED because the row demanded less than the ideal: TLXV3-NV-4-D2 (a typed error, not an UNKNOWN status), V3-F9-RES (connection discard instead of a generation check; fake connection only), V3-F5-RES (fail-closed readers; the cluster limit is the new row).
+
+ECS-S2-01-F2 (PR 1931) was running in D3 and is merged. ECS-S2-01-RP7 is running and not merged: the rows owned by it (S2-F3-RP7, A5-007, A5-007-F1, A5-007-F2, A5-007-B1) stay OPEN_EC with text that says so.
+
+## 10. Remaining OPEN_EC rows: possible now and waiting
+
+Possible now (11, each has files and a test on its row): V2-QW-2 (lease renewal on the task-row claim), V3-INFO-N1, V3-INFO-N2, V3-INFO-N3, V3-INFO-N7, V3-INFO-N8, V3-INFO-N9, R-PROMO-APPROVER-EQ, R-REDIS-CLUSTER-CLAIM, R-WORKER-LEASE-LOG-TEST, R-FINALIZE-TRACKER-PATHS. Each file path was checked to exist at `eb6cc42ef`.
+
+Waiting (18): S2-F3-RP7, A5-007, A5-007-F1, A5-007-F2, A5-007-B1 (ECS-S2-01-RP7 merge); A5-007-B2, A5-007-B3 (ECS-S6-01 and the ARCH-FREEZE FCS owner); A5-007-B4 (ECS-S5-44 or a separate verifier); A5-007-B5 (roadmap owner); CUR-B3, CUR-B5, TLXV3-NV-7, R-J-REUSE-STALE (ECS-S6-01); B:EQOA-A2-023, B:EQOA-A2-027, B:EQOA-A2-030, B:EQOA-A3-019, B:CF-S5-36-BLOCKERS (Operator, ARCH-FREEZE owner tasks, ECS-S2-01-RP7 and ECS-S6-01 as the row text names).
+
+## 11. Runs and limits (D4)
+
+The D4 item changed no product code. Evidence runs at `eb6cc42ef` (all exit 0): `tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py` 3 passed; the P27, P28, P29 and P31 unit test files (177 passed); `test_meaningful_side_effect_bundle_provenance.py` and `tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py` (79 passed, 1 skipped: the J reuse entries are stale, NOT RUN). Builder `--check`, the register test file and the status mutation are listed in the PR description with their exit codes.
+
+Limits: no live Redis, PostgreSQL or Cassandra run of the P26, P28 or P31 code (row V3-LIVE-STORES, EXACT_BLOCKED on the Operator); nothing here is independently verified; the stale-head count of the replay freshness test was not recomputed.
