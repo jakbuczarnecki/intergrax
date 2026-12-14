@@ -18,11 +18,11 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | AHE-W0-01 | DOCUMENT | CLOSED (AHE-W0-SETTLEMENT-01, revision 1.3) | AHE-W0-IQ-01; F-AHE-01 waiver | Revision 2.0 not audited |
 | AHE-W0-02 | DOCUMENT | CLOSED | OD-AHE-02 | — |
 | AHE-W0-03 | DOCUMENT | CLOSED | W1 contract (archive A4) | — |
-| AHE-W1-01 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | W1-B01 commits; PR #815 | Mandatory before W1 closure; F-AHE-05, F-AHE-08 |
-| AHE-W1-02 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PR #815 and corrective PRs | §3 residuals |
-| AHE-W1-03 | INTEGRATED, PENDING_QUALIFICATION (test-owned execution port) | NOT_RECORDED | same | No qualified real root execution composition owned by Execution (R-11) |
-| AHE-W1-04 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | same; PR #911; T-IGX-230-A | Token counts not re-derivable |
-| AHE-W1-05 | INTEGRATED, PENDING_QUALIFICATION (witnesses executed) | NOT_RECORDED | AHE-0005 report; [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) | Independent qualification and AUD dispositions open |
+| AHE-W1-01 | INTEGRATED, PENDING_QUALIFICATION | ACCEPTED (LAB) | W1-B01 commits; PR #815 | Mandatory before W1 closure; F-AHE-05, F-AHE-08 |
+| AHE-W1-02 | INTEGRATED, PENDING_QUALIFICATION | ACCEPTED (LAB) | PR #815 and corrective PRs | §3 residuals |
+| AHE-W1-03 | INTEGRATED, PENDING_QUALIFICATION (test-owned execution port) | ACCEPTED (LAB) | same | No qualified real root execution composition owned by Execution (R-11) |
+| AHE-W1-04 | INTEGRATED, PENDING_QUALIFICATION | ACCEPTED (LAB) | same; PR #911; T-IGX-230-A | Token counts not re-derivable |
+| AHE-W1-05 | INTEGRATED, PENDING_QUALIFICATION (witnesses executed) | ACCEPTED (LAB) | AHE-0005 report; [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) | Independent qualification and AUD dispositions open |
 | AHE-W2-01 | INTEGRATED (contracts, static gate) | NOT_RECORDED | PR #896, T-IGX-132-A | W2-B01 acceptance |
 | AHE-W2-02 | INTEGRATED (W2 controller), PENDING_QUALIFICATION | NOT_RECORDED | PRs #896, #1129, #1133; T-IGX-310-A, 311-A | Test-owned execution port (R-11) |
 | AHE-W2-03 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PRs #1129, #1133; T-IGX-310-A, 311-A | Cancellation observed between dispatch batches |
@@ -40,8 +40,9 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | Gate | Status |
 |---|---|
 | AHE-G0 | ACCEPTED_WITH_HISTORICAL_WAIVER (revision 1.3) |
-| AHE-G1 | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT; evidence closes only at formal W1 acceptance |
-| AHE-G2 … AHE-G7 | No acceptance recorded (recorded as PLANNED in revision 1.3) |
+| AHE-G1 | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT; evidence CLOSED (LAB) at formal W1 acceptance, 2026-12-14 |
+| AHE-G2 | ACCEPTED (LAB), 2026-12-14; no production activation, promotion or trusted memory publication (OD-AHE-08) |
+| AHE-G3 … AHE-G7 | No acceptance recorded (recorded as PLANNED in revision 1.3) |
 
 G6/IIAC and freeze gates were not commissioned or reached for AHE.
 
