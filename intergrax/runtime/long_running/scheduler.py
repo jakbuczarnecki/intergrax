@@ -249,6 +249,23 @@ class LongRunningScheduler:
         if recurring and self._recurrence is not None and not self._materialize_successor(claim, now):
             return 0
 
+        # A notifier configuration error is found BEFORE the started marker and the one-shot claim are written:
+        # afterwards the claim would end UNCERTAIN for good and the due resume could never run once the
+        # configuration is corrected. The claim is handed back (not counted against the release cap) and the
+        # error still propagates, so the resume stays fail-closed.
+        latest = self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id)
+        task = build_scheduled_resume_task(
+            checkpoint,
+            entry,
+            latest_checkpoint=latest,
+            execution_terminal=self._execution_terminal,
+        )
+        try:
+            LongRunningCoordinator.ensure_notifier_configured(task, adapter=self._notification_adapter_for(task))
+        except IntegrationConfigurationError:
+            self._hand_back_unstarted_claim(claim)
+            raise
+
         if isinstance(self._schedule_store, StartedMarkerSource):
             # Durable "execution started" marker (fenced), written BEFORE the one-shot ledger claim and before
             # any hand-off: a failed write means no execution and nothing durable beyond the claim. From here
@@ -276,13 +293,6 @@ class LongRunningScheduler:
                 self._release_counts.pop(claim.schedule_id, None)
                 return 0
 
-        latest = self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id)
-        task = build_scheduled_resume_task(
-            checkpoint,
-            entry,
-            latest_checkpoint=latest,
-            execution_terminal=self._execution_terminal,
-        )
         await self._execute_resume(
             task,
             checkpoint,
@@ -369,6 +379,19 @@ class LongRunningScheduler:
             self._release_claim(claim)
             return False
         return True
+
+    def _hand_back_unstarted_claim(self, claim: ScheduledResumeClaim) -> None:
+        """Release a claim that provably started nothing, so the due row is claimable again at once."""
+        assert self._schedule_store is not None
+        try:
+            self._schedule_store.release_claim(claim)
+        except NotImplementedError:
+            logger.error(
+                "schedule store cannot release claims; schedule_id=%s is left to its lease",
+                claim.schedule_id,
+            )
+        except StaleClaimError:
+            logger.warning("claim %s was already taken over; nothing to release", claim.schedule_id)
 
     def _release_claim(self, claim: ScheduledResumeClaim) -> None:
         """Hand a claim back for retry, at most ``max_claim_release_attempts`` times in a row (G-20).

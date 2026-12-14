@@ -270,6 +270,19 @@ class LongRunningCoordinator:
         return saved
 
     @staticmethod
+    def ensure_notifier_configured(task: Task, *, adapter: NotificationAdapter | None = None) -> None:
+        """Raise ``IntegrationConfigurationError`` when ``notify_progress`` could not resolve a notifier.
+
+        Pure resolution check with no delivery, so a host can fail closed before it writes any durable state.
+        """
+        if not LongRunningCoordinator.is_long_running(task):
+            return
+        _resolve_long_running_notifier(
+            adapter=adapter,
+            channel=task.options.long_running.notify_channel,
+        )
+
+    @staticmethod
     async def notify_progress(
         task: Task,
         *,
