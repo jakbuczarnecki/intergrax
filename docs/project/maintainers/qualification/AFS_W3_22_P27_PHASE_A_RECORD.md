@@ -430,3 +430,53 @@ Counters 7612 / 5510 / 2102 / 2005 and the fingerprint (`_compat_x_semantic_iden
   stamped on the eval runs of both arms; scoring refuses a run of another tenant; the tenant the arms were executed under is not compared with it) and `selection_report.py::SelectionReport.tenant_id` (stores key it as (tenant_id, search_run_id); digest covers it).
   Both TENANT_SCOPED. Interim pin 890 and the digest; the final value belongs to the S procedure (default tenant removal, AFS-W3-23-P9, P10, P41, P69, P70 may move it).
 - Left for S additionally: PDC-X inventory freshness (`tests/unit/governance/test_pdc_x_inventory.py`), re-read queue_worker_wiring.py classification (without an opener it opens the default SQLite checkpoint store, so a host with another store must pass the opener), TENANT-X pin and digest, and the products named above.
+
+## 8. Update AFS-W3-22-P72 (development tip 58273c334; S not set)
+
+### 8.1 Product changes since phase A that are covered here
+
+PR 2027 (P41), 2028 (P69), 2029 (A4B, default tenant removed), 2030 (P10), 2032 (P12), 2033 (P70), 2034 (P9), 2035 (P13), 2036 (P15), 2038 (EBH-5 annex row).
+Not yet on development: AFS-W3-23-P14 (host checkpoint store, host factories) and Enterprise PR 2018 (LKW split).
+
+### 8.2 Replay-X rows
+
+176 paths in 9 new heads (7a44d20ad, 0d9ed5b7a, 3e1c1db4c, 91619fce9, a6582417c, 267bfa0b2, 949859ca2, d9b3a5464, 374b0003e) were written to
+`_afs_w3_22_p27_prod_delta.py`. Each row text comes from the diff of its PR. Documentation and test files carry the nature in the text
+("documentation only", "test file"). The PostgreSQL adapter row stays pending (same reason as section 1).
+
+### 8.3 Registry entries
+
+- TRACE-X restart/resume inventory: `paused_row_isolation.py` added (class A: converts `list_paused` rows one by one, logs an unreadable row by
+  identity only and skips it; the row stays in the store). `queue_worker_wiring.py` re-read after PR 2034: it also starts
+  `schedule_pending_wake_republish`; the republish logic lives in `intergrax/queueing`; still class A. "Re-read at S" stays (P14 may change the file).
+- TENANT-X R1 resolutions: new mechanism `PLATFORM_CORE|TENANT_SCOPE_REWRITE|domain:tool_invocation|intergrax/tools/providers/records/service.py::literal_rewrite::_store_partition`
+  (PR 2035). It reads `ctx.tenant_id` only and narrows the store partition to that tenant (percent-encoded), so it is classed as a subordinate derivation
+  (SANCTIONED_SEMANTIC_AUTHORITY with the `NON_ROOT_DERIVATION` marker, not a critical participant). Counts in the tests: mechanisms 20 -> 21, positive mint/rewrite surfaces 33 -> 34
+  (`test_tenant_x_r1_fast.py:62`, `test_tenant_x_p0_current_head.py:122-127`). Frozen id list is ordered by the inventory.
+- The tool tenant binding (`tenant_binding.py`, PR 2036) and the Redis key escape add no mechanism: the tenant of the context is the authority and a
+  differing input is refused (no rewrite).
+
+### 8.4 Checks run on this tree
+
+TENANT-X p0/r1/r2/r3/r4 current head, final, replay carrier: 156 passed. TRACE-X closed world gates, STATE-X closed world R1, `test_pdc_x_inventory.py`: green
+(the one TRACE-X red was the missing `paused_row_isolation.py` entry, fixed). Replay-X ledger file, persisted-schema reconciliation, TRACE-X gates, replay carrier test: 154 passed. Evidence files of the new rows: 1327 passed, 2 skipped, 2 failed.
+The 2 failures are `applications/intergrax_assistant_application/tests/host/test_intergrax_assistant_host_smoke.py` (two tests; `UnknownIntegrationError: slug 'log' is not registered`
+from `notification_wiring.resolve_host_notification_adapter`). They fail in isolation at aa61e1463 (the parent of #2029) as well, so they are not caused by A4B; they are a pre-existing defect
+in that test file or its catalog bootstrap, not repaired here. The assistant rows cite `tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py` instead.
+No real product defect was found in the diffs read; the behavior changes are the intended ones of their items.
+
+### 8.5 Remaining at S (ordered; measurement only)
+
+1. Merge AFS-W3-23-P14 and Enterprise PR 2018 into development; merge development into this branch; set S.
+2. `PYTHONPATH=. PYTHONUTF8=1 python gate27.py` (scratch script that lists stale and unrowed ledger paths), then add rows for P14, PR 2018 paths and the
+   invoker.py row (new head, add `test_ecs_s5_39_opp_no_rule_no_port.py` as evidence); regenerate the module; `ruff format` and `ruff check` on that module only.
+3. COMPAT-X: `c27dump.py` plus `c27diff.py` at S; fixture edits for exclusion ids (appendix A.1-A.3 regenerated); stale wire ids of 7.3 plus new wire sites
+   (promotion_*.py, sqlite_archive.py, sqlite_aggregate_accounting.py, paused-row and records changes) re-measured.
+4. Counters 7612 / 5510 / 2102 / 2005 and the fingerprint at `_compat_x_semantic_identity_reconciliation.py:39` and `:81-86`; shim guard 522 -> 525 and `_KNOWN_GROUPS`.
+5. p7 subset check (7.6): fill the fixture list of `defect.persisted_without_version` ids and add `assert added_defects`.
+6. Stale STRICT fixtures with `inline_rules=[]` (list in 7.4) rechecked after PR 2018.
+7. EE-final: recheck drift with `git log --format=%h 1b130296b..<S> -- intergrax/runtime/execution` (new since phase A: P70 `call_bound.py`,
+   `call_charge_context.py`, `consumption.py`), add rows 182+ and move `REVALIDATION_COMMIT` in `_ee_final_enterprise_facts.py:56` and `_ee_b2_final_facts.py:15`.
+8. TENANT-X: final carrier pin `TENANT_X_REPLAY_HEAD_CARRIER_TOTAL` (interim 890) and `TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256`; re-count mechanisms and surfaces (21 / 34 now).
+9. TRACE-X: re-read `queue_worker_wiring.py` and any P14 file with the markers; PDC-X inventory freshness (`test_pdc_x_inventory.py`).
+10. Re-run the freshness negatives (`test_ec03_prod_delta_disposition.py`, the long freshness file once) and the reconciliation test; then prepush.

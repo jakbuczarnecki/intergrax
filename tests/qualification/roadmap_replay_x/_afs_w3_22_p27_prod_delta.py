@@ -5,8 +5,8 @@
 Each row describes the net change of the path since the ledger window base (or since its previous row where
 that is newer) and names the PR. The head of a row is the squash-merge commit on `development` of the latest
 PR that changed the path. The evidence files exercise the module and were run on the tree that carries the rows
-(AFS-W3-22-P27 phase A, see the record file);
-a row that names a partial replay says so. Path-exact; not an independent replay.
+(AFS-W3-22-P27 phase A, see the record file); a row that names a partial replay says so.
+Path-exact; not an independent replay.
 """
 
 from __future__ import annotations
@@ -34,6 +34,15 @@ _H_4ACC49A34: Final[str] = "4acc49a34a3950a57674a571ce15c61e599394c4"  # AFS-W3-
 _H_CA7F09E9B: Final[str] = "ca7f09e9bac6e2a3b9b61c4c6c51276a522727c9"  # AFS-W3-22-P67: schema versio
 _H_45171B134: Final[str] = "45171b1349fe75577765b3a70c0ed0825111558b"  # ECS-S5-42-P39: an interrupte
 _H_D49E732A4: Final[str] = "d49e732a44360676f28f5cb5a1a467fb12670b53"  # ECS-S5-42-T2-F: LKW intake a
+_H_91619FCE9: Final[str] = "91619fce97e82873dd0352b44b061a3505e0e3cd"  # AFS-W3-23-P9: queued work su
+_H_D9B3A5464: Final[str] = "d9b3a54649f249ed1998d55f1002103e907733ba"  # AFS-W3-23-P15: bind tool ten
+_H_374B0003E: Final[str] = "374b0003e27c2b7bff894ea69c1cb83637f4ffcd"  # AFS-W3-23-P13: scheduler pre
+_H_949859CA2: Final[str] = "949859ca273ddada6c829b098055ada127d9f5ae"  # AFS-W3-23-P10: security read
+_H_7A44D20AD: Final[str] = "7a44d20ad6e9cf0cde6289634825a2ec3b8512d0"  # ECS-S5-42-A4B: remove the de
+_H_267BFA0B2: Final[str] = "267bfa0b2cc2edf7c106dff9070909b262939554"  # AFS-W3-22-P69: version the r
+_H_0D9ED5B7A: Final[str] = "0d9ed5b7a3153727cf9f885d9a5ec99624a60e09"  # AFS-W3-23-P12: external work
+_H_A6582417C: Final[str] = "a6582417c02e767c622a1713a3c78e274e8c4b9b"  # AFS-W3-22-P70: call bound wi
+_H_3E1C1DB4C: Final[str] = "3e1c1db4c8b49a26ffae3d58aaef70979fcc22cf"  # AFS-W2-03-P41: manifest prof
 
 AFS_W3_22_P27_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
@@ -58,6 +67,15 @@ AFS_W3_22_P27_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_CA7F09E9B,
         _H_45171B134,
         _H_D49E732A4,
+        _H_91619FCE9,
+        _H_D9B3A5464,
+        _H_374B0003E,
+        _H_949859CA2,
+        _H_7A44D20AD,
+        _H_267BFA0B2,
+        _H_0D9ED5B7A,
+        _H_A6582417C,
+        _H_3E1C1DB4C,
     }
 )
 
@@ -820,5 +838,524 @@ AFS_W3_22_P27_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "ECS-S5-42-T2-F #2013: the web URL ingestion fixture runs on a durable document store; test file, no product "
         "behavior",
         "applications/local_workspace_application/tests/workspaces/test_web_url_ingestion.py",
+    ),
+    (
+        _H_91619FCE9,
+        "intergrax/queueing/providers/document_store/document_store_task_queue.py",
+        "AFS-W3-23-P9 #2034: index rows are written through one _put_index; an enqueue that finds an existing row "
+        "re-creates its pending index row (_reindex_pending), recovery decides a stale running-index row "
+        "(_running_index_is_stale; a PENDING row gets its pending index rebuilt), and pending_wake_candidates lists "
+        "due PENDING rows without claiming them",
+        "tests/unit/queueing/test_afs_w3_23_p9_queue_crash_recovery.py",
+    ),
+    (
+        _H_91619FCE9,
+        "intergrax/queueing/providers/document_store/durable_wake_task_queue.py",
+        "AFS-W3-23-P9 #2034: adds republish_pending_wakes: the wake of a PENDING row whose publish failed or never "
+        "happened is published again; a publish failure is logged and the row stays PENDING; the claim stays a "
+        "compare-and-set, so a republish cannot run a task twice",
+        "tests/unit/queueing/test_afs_w3_23_p9_queue_crash_recovery.py",
+    ),
+    (
+        _H_91619FCE9,
+        "intergrax/queueing/worker/dispatcher.py",
+        "AFS-W3-23-P9 #2034: a wake error that the retry policy retries (lock conflict, retryable handler error) goes "
+        "through retry_or_dead_letter instead of mark_failed when a retry_policy is passed; other errors still mark "
+        "the row failed",
+        "tests/unit/queueing/test_afs_w3_23_p9_queue_crash_recovery.py",
+    ),
+    (
+        _H_91619FCE9,
+        "intergrax/runtime/task/nexus_worker_execution.py",
+        "AFS-W3-23-P9 #2034: mark_completed and the return of the result payload move out of the inner try block "
+        "(same behavior on the success path; a failure in mark_completed is no longer handled by the block that "
+        "guards the task run)",
+        "tests/unit/runtime/task/test_afs_w3_23_p9_nexus_worker_completion.py",
+    ),
+    (
+        _H_91619FCE9,
+        "intergrax/runtime/task/worker_bootstrap.py",
+        "AFS-W3-23-P9 #2034: adds schedule_pending_wake_republish and its trigger name and interval constants: a "
+        "Celery beat entry that calls republish_pending_wakes for rows that stayed PENDING for one interval (positive "
+        "interval required)",
+        "tests/unit/queueing/test_afs_w3_23_p9_queue_crash_recovery.py; "
+        "tests/unit/applications/test_ecs_s5_42_p31_queue_worker_wiring_cleanup.py",
+    ),
+    (
+        _H_91619FCE9,
+        "intergrax/runtime/vendor_knowledge/sync_runtime.py",
+        "AFS-W3-23-P9 #2034: the recovery wake handler no longer swallows every exception around decode and "
+        "enqueue_recovery; a failure now reaches the dispatcher retry path (a job of another tenant is still ignored)",
+        "tests/unit/runtime/vendor_knowledge/test_sync_runtime.py",
+    ),
+    (
+        _H_91619FCE9,
+        "intergrax/applications/_shared/queue_worker_wiring.py",
+        "AFS-W3-23-P9 #2034: after the worker app is created the wiring calls "
+        "schedule_pending_wake_republish(worker_app, task_queue), so a wake lost at publish is republished from the "
+        "PENDING row",
+        "tests/unit/applications/test_ecs_s5_42_p31_queue_worker_wiring_cleanup.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/distributed/providers/redis_tenant_key.py",
+        "AFS-W3-23-P15 #2036: new module with escape_tenant_key_part (percent first, then colon): the tenant segment "
+        "of a Redis key cannot contain the separator, ids without colon or percent keep their key",
+        "tests/unit/distributed/test_redis_tenant_key_escaping.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/distributed/providers/redis_idempotency_store.py",
+        "AFS-W3-23-P15 #2036: the inline tenant escape is replaced by escape_tenant_key_part (same result)",
+        "tests/unit/distributed/test_redis_tenant_key_escaping.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/distributed/providers/redis_kv_store.py",
+        "AFS-W3-23-P15 #2036: the key is built with the escaped tenant segment; tenants with colon or percent get a "
+        "different Redis key than before, others are unchanged",
+        "tests/unit/distributed/test_redis_tenant_key_escaping.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/distributed/providers/redis_rate_limiter.py",
+        "AFS-W3-23-P15 #2036: the rate key is built with the escaped tenant segment (as the kv store)",
+        "tests/unit/distributed/test_redis_tenant_key_escaping.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/tools/registry/tenant_binding.py",
+        "AFS-W3-23-P15 #2036: new module with bound_tenant_id: the tenant of the wiring context is the authority, a "
+        "blank context tenant is refused and a differing tool input tenant is refused (moved from the memory tools)",
+        "tests/unit/tools/providers/test_tool_tenant_binding.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/tools/providers/cache/service.py",
+        "AFS-W3-23-P15 #2036: every tool resolves its tenant through bound_tenant_id(ctx, params.tenant_id) instead "
+        "of using the input tenant, so a differing input tenant is refused",
+        "tests/unit/tools/providers/cache/test_cache_extensions.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/tools/providers/harness/service.py",
+        "AFS-W3-23-P15 #2036: every tool resolves its tenant through bound_tenant_id(ctx, params.tenant_id) instead "
+        "of using the input tenant, so a differing input tenant is refused",
+        "tests/unit/tools/providers/harness/test_harness_tools.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/tools/providers/hitl/service.py",
+        "AFS-W3-23-P15 #2036: every tool resolves its tenant through bound_tenant_id(ctx, params.tenant_id) instead "
+        "of using the input tenant, so a differing input tenant is refused",
+        "tests/unit/tools/providers/hitl/test_hitl_tools.py",
+    ),
+    (
+        _H_D9B3A5464,
+        "intergrax/tools/providers/memory/service.py",
+        "AFS-W3-23-P15 #2036: every tool resolves its tenant through bound_tenant_id(ctx, params.tenant_id) instead "
+        "of using the input tenant, so a differing input tenant is refused (the local helper moves to tenant_binding)",
+        "tests/unit/tools/providers/test_tool_tenant_binding.py",
+    ),
+    (
+        _H_374B0003E,
+        "intergrax/integrations/providers/document_store/mongodb/client.py",
+        "AFS-W3-23-P13 #2035: a prefix filter is regex-escaped; query pages until the limit is filled with live rows "
+        "or the data ends (expired rows are skipped, keyset or row key cursor); an expired row is deleted only while "
+        "it still carries the expiry that was read",
+        "tests/unit/integrations/providers/document_store/test_mongodb.py",
+    ),
+    (
+        _H_374B0003E,
+        "intergrax/runtime/long_running/coordinator.py",
+        "AFS-W3-23-P13 #2035: adds ensure_notifier_configured, a pure check that raises IntegrationConfigurationError "
+        "when the notifier of a long running task cannot be resolved",
+        "tests/unit/runtime/long_running/test_p13_scheduler_config_preflight.py",
+    ),
+    (
+        _H_374B0003E,
+        "intergrax/runtime/long_running/paused_row_isolation.py",
+        "AFS-W3-23-P13 #2035: new module with read_paused_checkpoints: rows are converted one by one, an unreadable "
+        "row is logged by identity (no payload) and skipped, it stays in the store",
+        "tests/unit/runtime/long_running/test_p13_list_paused_unreadable_row.py",
+    ),
+    (
+        _H_374B0003E,
+        "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+        "AFS-W3-23-P13 #2035: list_paused converts its rows through read_paused_checkpoints",
+        "tests/unit/runtime/long_running/test_p13_list_paused_unreadable_row.py",
+    ),
+    (
+        _H_374B0003E,
+        "intergrax/runtime/long_running/store.py",
+        "AFS-W3-23-P13 #2035: the SQLite list_paused converts its rows through read_paused_checkpoints",
+        "tests/unit/runtime/long_running/test_p13_list_paused_unreadable_row.py",
+    ),
+    (
+        _H_374B0003E,
+        "intergrax/runtime/long_running/scheduler.py",
+        "AFS-W3-23-P13 #2035: before a scheduled resume starts, the scheduler builds the resume task and checks the "
+        "notifier; a missing notifier hands the claim back (release_claim) and re-raises, so the due row is claimable "
+        "at once",
+        "tests/unit/runtime/long_running/test_p13_scheduler_config_preflight.py",
+    ),
+    (
+        _H_374B0003E,
+        "intergrax/tools/providers/records/service.py",
+        "AFS-W3-23-P13 #2035: with a tenant in the wiring context the store partition becomes "
+        "intergrax.records.tenant.v1:<tenant>:<key> (tenant percent-encoded) and the caller sees its own key; a "
+        "context without tenant keeps the legacy key and refuses the reserved prefix",
+        "tests/unit/tools/providers/records/test_records_tenant_scope.py",
+    ),
+    (
+        _H_949859CA2,
+        "applications/lab_application/manifest.py",
+        "AFS-W3-23-P10 #2030: the manifest lists the capabilities of problem_radar (CAPABILITIES) instead of the "
+        "single literal problem_radar.scan",
+        "tests/unit/applications/test_lab_manifest_problem_radar_capabilities.py",
+    ),
+    (
+        _H_949859CA2,
+        "intergrax/integrations/_shared/p2/factories.py",
+        "AFS-W3-23-P10 #2030: the DynamoDB query reads consistently and follows LastEvaluatedKey until the limit is "
+        "filled",
+        "tests/unit/integrations/providers/document_store/test_dynamodb_query_paging.py",
+    ),
+    (
+        _H_949859CA2,
+        "intergrax/integrations/providers/collaboration_suite/google_workspace/tenant_connection_auth.py",
+        "AFS-W3-23-P10 #2030: token revocation posts to the Google revoke endpoint (egress checked) without the OAuth "
+        "client secret and logs a failure by exception class instead of returning silently",
+        "tests/unit/integrations/providers/collaboration_suite/google_workspace/test_tenant_connection_auth_revoke.py",
+    ),
+    (
+        _H_949859CA2,
+        "intergrax/integrations/providers/document_store/cassandra/client.py",
+        "AFS-W3-23-P10 #2030: adds inclusive upper bound prepared statements so row_key_upper_bound is inclusive (<=) "
+        "as in the other stores",
+        "tests/unit/integrations/providers/document_store/test_cassandra.py",
+    ),
+    (
+        _H_949859CA2,
+        "intergrax/runtime/codecraft/orchestrator.py",
+        "AFS-W3-23-P10 #2030: the default static check of generated code refuses everything (False) instead of a "
+        "substring test for eval( and exec(; import order only otherwise",
+        "tests/unit/runtime/codecraft/test_security_scan_fail_closed.py",
+    ),
+    (
+        _H_949859CA2,
+        "intergrax/tools/providers/codecraft/service.py",
+        "AFS-W3-23-P10 #2030: the default static check refuses everything; the run resolves ownership first and a "
+        "tenant, task or run mismatch returns an abort result (code ending _mismatch) before any trace event; events "
+        "use the resolved ownership tenant and task",
+        "tests/unit/tools/providers/codecraft/test_codecraft_run.py; "
+        "tests/unit/runtime/codecraft/test_security_scan_fail_closed.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/dispute_sim_application/host/factory.py",
+        "ECS-S5-42-A4B #2029: runtime_events_db_path falls back to the settings value (Path) when no explicit path is "
+        "passed",
+        "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/legal_application/host/factory.py",
+        "ECS-S5-42-A4B #2029: runtime_events_db_path falls back to the settings value (Path) when no explicit path is "
+        "passed",
+        "applications/legal_application/tests/host/test_legal_host_app.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/research_application/host/factory.py",
+        "ECS-S5-42-A4B #2029: runtime_events_db_path falls back to the settings value (Path) when no explicit path is "
+        "passed",
+        "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/dispute_sim_application/host/settings.py",
+        "ECS-S5-42-A4B #2029: adds the optional runtime_events_db_path setting; typing imports modernized",
+        "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/legal_application/host/settings.py",
+        "ECS-S5-42-A4B #2029: adds the optional runtime_events_db_path setting read from RUNTIME_EVENTS_DB_PATH",
+        "applications/legal_application/tests/host/test_legal_host_app.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/research_application/host/settings.py",
+        "ECS-S5-42-A4B #2029: adds the optional runtime_events_db_path setting read from RUNTIME_EVENTS_DB_PATH",
+        "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/governed_contractor_application/host/factory.py",
+        "ECS-S5-42-A4B #2029: runtime_events_db_path and task_memory_db_path come from the settings when not passed",
+        "applications/governed_contractor_application/tests/host/test_af_w3_23_p12_enrichment_failure_host.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/governed_contractor_application/host/settings.py",
+        "ECS-S5-42-A4B #2029: adds runtime_events_db_path and task_memory_db_path read from RUNTIME_EVENTS_DB_PATH "
+        "and TASK_MEMORY_DB_PATH",
+        "applications/governed_contractor_application/tests/host/test_af_w3_23_p12_enrichment_failure_host.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/local_workspace_application/host/host_runtime_composition.py",
+        "ECS-S5-42-A4B #2029: a STRICT host without an explicit runtime events path uses "
+        "<sqlite_data_dir>/runtime_events.db",
+        "applications/local_workspace_application/tests/host/test_local_workspace_tool_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/intergrax_assistant_application/README.md",
+        "ECS-S5-42-A4B #2029: the curl example sends an explicit tenant_id (the default tenant is removed)",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/intergrax_assistant_application/docs/BUILD_AND_DEPLOY.md",
+        "ECS-S5-42-A4B #2029: the curl example sends an explicit tenant_id (the default tenant is removed)",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/intergrax_assistant_application/serving/fastapi_router.py",
+        "ECS-S5-42-A4B #2029: the request tenant_id is required and non-blank (no default tenant lab)",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/poc_template_application/README.md",
+        "ECS-S5-42-A4B #2029: the curl example sends an explicit tenant_id (the default tenant is removed)",
+        "applications/poc_template_application/tests/host/test_poc_template_host_smoke.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/poc_template_application/docs/BUILD_AND_DEPLOY.md",
+        "ECS-S5-42-A4B #2029: the curl example sends an explicit tenant_id (the default tenant is removed)",
+        "applications/poc_template_application/tests/host/test_poc_template_host_smoke.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/poc_template_application/serving/fastapi_router.py",
+        "ECS-S5-42-A4B #2029: the request tenant_id is required and non-blank (no default tenant lab)",
+        "applications/poc_template_application/tests/host/test_poc_template_host_smoke.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/intergrax_assistant_application/docs/ARCHITECTURE.md",
+        "ECS-S5-42-A4B #2029: the curl example sends an explicit tenant_id (the default tenant is removed)",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/intergrax_assistant_application/tests/host/test_intergrax_assistant_host_smoke.py",
+        "ECS-S5-42-A4B #2029: the smoke request carries an explicit tenant_id; test file, no product behavior (the "
+        "file itself fails in isolation at the baseline too: catalog slug log not registered; evidence is the A4B "
+        "tenant test)",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/poc_template_application/tests/host/test_poc_template_host_smoke.py",
+        "ECS-S5-42-A4B #2029: the smoke request carries an explicit tenant_id; test file, no product behavior",
+        "applications/poc_template_application/tests/host/test_poc_template_host_smoke.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/legal_application/tests/host/test_legal_host_app.py",
+        "ECS-S5-42-A4B #2029: the dev settings fixture passes a runtime events path under tmp_path; test file",
+        "applications/legal_application/tests/host/test_legal_host_app.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py",
+        "ECS-S5-42-A4B #2029: the two hosts get a temporary runtime events path; test file",
+        "applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/local_workspace_application/tests/host/test_local_workspace_tool_wiring.py",
+        "ECS-S5-42-A4B #2029: the host gets runtime_events_db_path under tmp_path; test file",
+        "applications/local_workspace_application/tests/host/test_local_workspace_tool_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/lab_application/README.md",
+        "ECS-S5-42-A4B #2029: the curl example sends an explicit tenant_id and LAB_SANDBOX_TENANT_ID is documented",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/lab_application/docs/BUILD_AND_DEPLOY.md",
+        "ECS-S5-42-A4B #2029: the curl example sends an explicit tenant_id",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/lab_application/host/settings.py",
+        "ECS-S5-42-A4B #2029: adds sandbox_tenant_id read from LAB_SANDBOX_TENANT_ID",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/lab_application/host/tool_wiring.py",
+        "ECS-S5-42-A4B #2029: the hosted sandbox session uses the configured tenant; with a sandbox host and no "
+        "tenant it raises HostedSandboxTenantRequiredError instead of using lab",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/lab_application/mcp/server.py",
+        "ECS-S5-42-A4B #2029: default_tenant_id is empty instead of lab",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/lab_application/serving/fastapi_router.py",
+        "ECS-S5-42-A4B #2029: the request tenant_id is required and non-blank (no default tenant lab)",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "intergrax/applications/_shared/harness_host_runtime.py",
+        "ECS-S5-42-A4B #2029: the host passes task_memory_db_path and the STRICT task memory path "
+        "(strict_task_memory_db_path) to the task memory wiring",
+        "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "intergrax/applications/_shared/scenario_runtime_baseline.py",
+        "ECS-S5-42-A4B #2029: the baseline passes task_memory_db_path and the STRICT task memory path to the task "
+        "memory wiring",
+        "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "intergrax/applications/_shared/observability_wiring.py",
+        "ECS-S5-42-A4B #2029: a STRICT host with runtime events enabled and no explicit path raises "
+        "RuntimeEventPersistenceNotConfiguredError",
+        "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "intergrax/applications/_shared/task_memory_wiring.py",
+        "ECS-S5-42-A4B #2029: adds strict_task_memory_db_path (explicit path, else beside the runtime events file) "
+        "and a STRICT host that keeps task memory enabled must name db_path (TaskMemoryPersistenceNotConfiguredError)",
+        "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py",
+    ),
+    (
+        _H_267BFA0B2,
+        "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+        "AFS-W3-22-P69 #2028: stored approvals carry schema_version adas_promotion_approval.v1; an unversioned row is "
+        "read as before, another version is refused",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_persistence_versions.py",
+    ),
+    (
+        _H_267BFA0B2,
+        "intergrax/runtime/adaptive/agent_design_search/promotion_journal.py",
+        "AFS-W3-22-P69 #2028: stored operations carry schema_version adas_promotion_operation.v1; unversioned rows "
+        "read as before, another version refused",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_persistence_versions.py",
+    ),
+    (
+        _H_267BFA0B2,
+        "intergrax/runtime/adaptive/agent_design_search/promotion_registration.py",
+        "AFS-W3-22-P69 #2028: stored registrations carry schema_version adas_active_registration.v1; unversioned rows "
+        "read as before, another version refused",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_persistence_versions.py",
+    ),
+    (
+        _H_267BFA0B2,
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_aggregate_accounting.py",
+        "AFS-W3-22-P69 #2028: the store checks PRAGMA user_version before opening (0 or 1 accepted, another version "
+        "refused with AdasAccountingError)",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_persistence_versions.py",
+    ),
+    (
+        _H_267BFA0B2,
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py",
+        "AFS-W3-22-P69 #2028: stored candidate records and evidence bundles are checked against "
+        "ADAS_CONTRACT_SCHEMA_VERSION on read; deployment state carries adas_deployment_state.v1",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_persistence_versions.py",
+    ),
+    (
+        _H_0D9ED5B7A,
+        "agents/external_contractor_adapter/external_work_adapter.py",
+        "AFS-W3-23-P12 #2032: after a dispatched provider mutation the enrichment is best effort: a failed follow-up "
+        "read keeps what was read, reports each failure in metadata enrichment_failures and logs it",
+        "tests/unit/agents/external_contractor_adapter/test_af_w3_23_p12_best_effort_enrichment.py; "
+        "applications/governed_contractor_application/tests/host/test_af_w3_23_p12_enrichment_failure_host.py",
+    ),
+    (
+        _H_0D9ED5B7A,
+        "applications/governed_contractor_application/tests/host/test_af_w3_23_p12_enrichment_failure_host.py",
+        "AFS-W3-23-P12 #2032: new host test of the enrichment failure path; test file",
+        "applications/governed_contractor_application/tests/host/test_af_w3_23_p12_enrichment_failure_host.py",
+    ),
+    (
+        _H_A6582417C,
+        "intergrax/contracts/frozen_exception.py",
+        "AFS-W3-22-P70 #2033: the interpreter-owned attribute value is typed (InterpreterOwnedValue) instead of "
+        "object; same behavior",
+        "tests/unit/contracts/test_ecs_s5_42_p34_frozen_exception_interpreter_attributes.py",
+    ),
+    (
+        _H_A6582417C,
+        "intergrax/llm_adapters/base/base_llm_adapter.py",
+        "AFS-W3-22-P70 #2033: the call-bounded marker is a weak set instead of an attribute set by reflection; the "
+        "wrapper is installed with type.__setattr__",
+        "tests/unit/runtime/adaptive/agent_design_search/test_ahs_w5_01_call_bound_hygiene.py",
+    ),
+    (
+        _H_A6582417C,
+        "intergrax/runtime/execution/budget/call_bound.py",
+        "AFS-W3-22-P70 #2033: no reflection, local import or Any: attribute reads go through attribute_access, the "
+        "active admission context comes from call_charge_context",
+        "tests/unit/runtime/adaptive/agent_design_search/test_ahs_w5_01_call_bound_hygiene.py",
+    ),
+    (
+        _H_A6582417C,
+        "intergrax/runtime/execution/budget/call_charge_context.py",
+        "AFS-W3-22-P70 #2033: new leaf module with the active admission context variable (activate_admission, "
+        "deactivate_admission, note_call_charged)",
+        "tests/unit/runtime/adaptive/agent_design_search/test_ahs_w5_01_call_bound_hygiene.py",
+    ),
+    (
+        _H_A6582417C,
+        "intergrax/runtime/execution/budget/consumption.py",
+        "AFS-W3-22-P70 #2033: note_call_charged is imported from call_charge_context at the top (no local import)",
+        "tests/unit/runtime/adaptive/agent_design_search/test_ahs_w5_01_call_bound_hygiene.py",
+    ),
+    (
+        _H_3E1C1DB4C,
+        "intergrax/agents/readiness/scoreboard.py",
+        "AFS-W2-03-P41 #2027: an agent module must be located under the repository agents tree (find_spec of the top "
+        "package), not only listed in the inventory",
+        "tests/unit/agents/readiness/test_scoreboard_agents_tree_authority.py",
+    ),
+    (
+        _H_3E1C1DB4C,
+        "intergrax/applications/_shared/import_policy.py",
+        "AFS-W2-03-P41 #2027: import_policy_for_manifest takes the environment and a PRODUCT manifest always gets the "
+        "guarded import policy",
+        "tests/unit/applications/test_a4007_manifest_posture_floor.py",
+    ),
+    (
+        _H_3E1C1DB4C,
+        "intergrax/applications/_shared/wiring.py",
+        "AFS-W2-03-P41 #2027: the import policy is resolved by import_policy_for_manifest(manifest, environment)",
+        "tests/unit/applications/test_a4007_manifest_posture_floor.py",
+    ),
+    (
+        _H_7A44D20AD,
+        "applications/lab_application/host/factory.py",
+        "ECS-S5-42-A4B #2029: the hosted tool wiring receives settings.sandbox_tenant_id",
+        "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py",
     ),
 )
