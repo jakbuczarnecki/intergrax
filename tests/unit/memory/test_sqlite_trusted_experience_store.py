@@ -10,6 +10,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperiencePublicationConflict,
@@ -176,3 +177,79 @@ def test_unknown_schema_version_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="unsupported trusted experience schema version"):
         again.retrieve(_q())
     again.close()
+
+
+# Payload as the encoder at 577e62b78 (PR 1837) wrote it for ``_req()``: no ``schema_version``, no ``lab_only``
+# (``lab_only`` arrived with 532dd7ae7, ``schema_version`` later). Produced by running that revision's contract and
+# ``_encode``; the key set was compared with the current payload (it differs by exactly those two keys).
+_PRE_LAB_ONLY_PAYLOAD = (
+    '{"applicable_conditions": ["c"], "baseline_version": "v1", "candidate_version": "v2", "change_summary": "x", '
+    '"confidence": 0.9, "deletion_requirement": "delete_on_request", "domain": "d", "evaluation_refs": ["ev"], '
+    '"experience_id": "e1", "failure_modes": [], "limitations": ["lab"], "observed_at": "2026-12-01T00:00:00+00:00", '
+    '"outcome": "verified_improvement", "provenance_ref": "prov", "publisher_id": "pub", "retention": 5184000.0, '
+    '"scope": {"tenant_id": "tenant-a", "workspace_id": "ws-a"}, "task_class": "tc"}'
+)
+
+
+def _seed_old_row(db: Path, payload: str = _PRE_LAB_ONLY_PAYLOAD) -> None:
+    SQLiteTrustedExperienceService(str(db)).close()
+    conn = sqlite3.connect(str(db))
+    conn.execute(
+        "INSERT INTO trusted_experience VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("tenant-a", "ws-a", "e1", "trusted", "auth-old", (_T0 + timedelta(days=60)).isoformat(), payload),
+    )
+    conn.commit()
+    conn.close()
+
+
+def _open_in(path: Path, env: ExperienceEnvironment) -> SQLiteTrustedExperienceService:
+    return SQLiteTrustedExperienceService(str(path), clock=lambda: _T0 + timedelta(days=1), environment=lambda: env)
+
+
+def test_old_payload_matches_the_current_shape_except_for_the_two_new_keys(tmp_path: Path) -> None:
+    db = tmp_path / "exp.db"
+    svc = _open(db)
+    svc.publish(_req())
+    svc.close()
+    conn = sqlite3.connect(str(db))
+    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience").fetchone()
+    conn.close()
+    assert set(json.loads(payload)) - set(json.loads(_PRE_LAB_ONLY_PAYLOAD)) == {"schema_version", "lab_only"}
+    assert set(json.loads(_PRE_LAB_ONLY_PAYLOAD)) <= set(json.loads(payload))
+
+
+def test_row_written_before_lab_only_is_withheld_in_production_and_returned_in_lab(tmp_path: Path) -> None:
+    db = tmp_path / "exp.db"
+    _seed_old_row(db)
+    prod = _open_in(db, ExperienceEnvironment.PRODUCTION)
+    assert prod.retrieve(_q()) == ()
+    prod.close()
+    lab = _open_in(db, ExperienceEnvironment.LAB)
+    assert [g.experience_id for g in lab.retrieve(_q())] == ["e1"]
+    lab.close()
+
+
+def test_row_with_schema_v1_but_without_lab_only_is_withheld_in_production(tmp_path: Path) -> None:
+    db = tmp_path / "exp.db"
+    _seed_old_row(db, json.dumps({**json.loads(_PRE_LAB_ONLY_PAYLOAD), "schema_version": SCHEMA_TRUSTED_EXPERIENCE_V1}))
+    prod = _open_in(db, ExperienceEnvironment.PRODUCTION)
+    assert prod.retrieve(_q()) == ()
+    prod.close()
+    lab = _open_in(db, ExperienceEnvironment.LAB)
+    assert len(lab.retrieve(_q())) == 1
+    lab.close()
+
+
+def test_new_row_with_lab_only_false_is_still_returned_in_production(tmp_path: Path) -> None:
+    db = tmp_path / "exp.db"
+    first = _open_in(db, ExperienceEnvironment.PRODUCTION)
+    first.grant_publisher(_A, "pub")
+    first.publish(_req())
+    first.close()
+    conn = sqlite3.connect(str(db))
+    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience").fetchone()
+    conn.close()
+    assert json.loads(payload)["lab_only"] is False
+    reopened = _open_in(db, ExperienceEnvironment.PRODUCTION)
+    assert [g.experience_id for g in reopened.retrieve(_q())] == ["e1"]
+    reopened.close()

@@ -103,7 +103,9 @@ def test_unlisted_source_file_fails_the_build(tmp_path: Path, monkeypatch: pytes
 
 def test_open_ec_now_row_needs_files_and_test() -> None:
     rows = copy.deepcopy(_register()["rows"])
-    now = next(r for r in rows if r["status"] == "OPEN_EC" and r["work"] == "now")
+    # Any OPEN_EC row is made a "now" row here, so the test does not depend on one being open now.
+    now = next(r for r in rows if r["status"] == "OPEN_EC")
+    now["work"] = "now"
     now["files"] = []
     assert any("needs files" in p for p in _problems(rows))
 
