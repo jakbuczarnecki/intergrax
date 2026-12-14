@@ -919,13 +919,18 @@ class AgentDesignSearchController:
                 generated=(draft.candidate_id,),
             )
 
-        def failed_after_candidate(reason: str, exc: Exception) -> AgentDesignSearchRun:
+        def failed_after_candidate(
+            reason: str, exc: Exception, accounting_error: str | None = None
+        ) -> AgentDesignSearchRun:
+            detail = type(exc).__name__
+            if accounting_error is not None:
+                detail += f"; assessment accounting failed: {accounting_error}"
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
                 started=started,
                 reason=reason,
-                detail=type(exc).__name__,
+                detail=detail,
                 accounting=accounting,
                 baseline_ref=baseline_exec.execution_id,
                 candidate_ref=candidate_exec.execution_id,
@@ -964,10 +969,10 @@ class AgentDesignSearchController:
         except Exception as exc:
             unevaluated_trial_note(evaluation)
             # Assessor calls made before the failure were consumed: they are accounted too.
-            self._account_assessment_calls(objective, search_run_id)
+            accounting_error = self._account_assessment_calls(objective, search_run_id)
             if self._policy.model_calls_charged:
                 accounting = self._policy.evidence()
-            return failed_after_candidate("evaluation failed", exc)
+            return failed_after_candidate("evaluation failed", exc, accounting_error)
         call_error = self._account_assessment_calls(objective, search_run_id)
         if self._policy.model_calls_charged:
             accounting = self._policy.evidence()

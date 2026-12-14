@@ -29,9 +29,11 @@ from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
     RubricScores,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_controller import (
+    AdasAccountingSettings,
     AdasSelectionSettings,
     AgentDesignSearchController,
 )
+from intergrax.runtime.adaptive.agent_design_search.search_policy import SearchAdmissionOutcome
 from intergrax.runtime.execution.budget.aggregate_accounting import ConsumptionKind, ModelUsage
 from tests.integration.runtime.adaptive.agent_design_search.test_ahs_xp_02_production_accounting import (
     _seam,  # noqa: F401 - autouse fixture of the shared seam
@@ -207,3 +209,62 @@ async def test_assessment_usage_charges_the_per_run_budget_when_the_accounting_c
     evidence = policy.evidence()
     assert evidence.tokens_consumed == 250
     assert evidence.monetary_consumed is None  # unpriced here: unknown, never zero
+
+
+class _NonRecordingAccounting:
+    """Reserve and settle only: it cannot record model calls."""
+
+    def reserve(self, scope: object, execution_id: str, *, tokens: float, monetary: float, now: object) -> None:
+        return None
+
+    def settle(self, scope: object, execution_id: str, *, tokens: float | None, monetary: float | None) -> None:
+        return None
+
+
+@pytest.mark.asyncio
+async def test_non_recording_accounting_charges_the_run_and_admission_sees_it() -> None:
+    host = _UsageHost(LLMAdapterUsageLog())
+    controller, objective, owner, scope = _search(host)
+    assessor = _ModelAssessor("lab-model-aux")
+    _assessable(controller, objective.objective_id, assessor)
+    controller._accounting = AdasAccountingSettings(
+        accounting=_NonRecordingAccounting(),  # type: ignore[arg-type]
+        max_tokens_per_execution=5000,
+        max_monetary_per_execution=10.0,
+    )
+
+    result = await controller.run(objective)
+
+    assert result.status == "completed"
+    assert assessor.calls > 0
+    assert ConsumptionKind.ASSESSMENT_CALL not in owner.aggregate(scope).model_calls_by_kind  # owner never saw it
+    # The charge reached the run record: both arms (3000) plus the assessment usage.
+    assert result.resource_accounting.tokens_consumed == 3000 + 250 * assessor.calls
+    assert result.resource_accounting.monetary_consumed is None  # unpriced here: unknown, never zero
+    outcome, _ = controller._policy.admit_search_root(search_run_id="next", candidate_id="cand-next")
+    assert outcome is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
+
+
+@pytest.mark.asyncio
+async def test_failed_assessment_accounting_on_the_failure_path_is_in_the_run_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    host = _UsageHost(LLMAdapterUsageLog())
+    controller, objective, _, _ = _search(host)
+    _assessable(controller, objective.objective_id, _ModelAssessor("lab-model-aux"))
+    real = search_controller.select_among_candidates
+
+    def assess_then_fail(**kwargs: object) -> object:
+        real(**kwargs)  # type: ignore[arg-type]
+        raise RuntimeError("selection failed after the assessment")
+
+    def refuse(*args: object, **kwargs: object) -> object:
+        raise OSError("store down")
+
+    monkeypatch.setattr(search_controller, "select_among_candidates", assess_then_fail)
+    monkeypatch.setattr(controller._owner_default, "record_model_call", refuse)
+
+    result = await controller.run(objective)
+
+    assert result.status == "failed"
+    assert result.stop_reason == "RuntimeError; assessment accounting failed: OSError"

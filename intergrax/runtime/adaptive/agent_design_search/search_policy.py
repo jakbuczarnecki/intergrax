@@ -127,7 +127,8 @@ class AgentDesignSearchPolicy:
                 tenant_id=scope.tenant_id,
                 workspace_id=scope.workspace_id,
             )
-        if self._reconciliation_pending or not self._accounting_complete:
+        # An unpriced model call leaves money unknown: with a monetary allowance, nothing is admitted.
+        if self._reconciliation_pending or not self._accounting_complete or self._model_call_monetary_unknown:
             return SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING, _stop(
                 kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
                 detail="previous execution accounting incomplete",
