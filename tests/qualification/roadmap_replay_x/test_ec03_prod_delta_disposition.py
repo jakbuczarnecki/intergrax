@@ -26,6 +26,7 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
 )
 from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import ECS_S2_01_RP5_QUALIFICATION_HEAD
 from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import ECS_S2_01_RP6_QUALIFICATION_HEAD
+from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import ECS_S2_01_RP7_QUALIFICATION_HEAD
 from tests.qualification.roadmap_replay_x._prod_delta_disposition import (
     REPLAY_X_L2_SCOPED_PROD_DELTA,
     REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS,
@@ -54,7 +55,9 @@ def _ec03_authoritative_paths() -> frozenset[str]:
     return frozenset(record["path"] for record in records)
 
 
-_ADDITIVE_HEADS: Final[frozenset[str]] = frozenset({ECS_S2_01_RP5_QUALIFICATION_HEAD, ECS_S2_01_RP6_QUALIFICATION_HEAD})
+_ADDITIVE_HEADS: Final[frozenset[str]] = frozenset(
+    {ECS_S2_01_RP5_QUALIFICATION_HEAD, ECS_S2_01_RP6_QUALIFICATION_HEAD, ECS_S2_01_RP7_QUALIFICATION_HEAD}
+)
 
 
 # ECS-S2-01-RP5: a later change of an EC03 path gets its own path-exact row at a later head (freshness gate). Those rows
@@ -363,6 +366,7 @@ def test_ec03_settled_residual_head_is_path_exact(tmp_path: Path, monkeypatch: p
     [
         pytest.param(EC03_RESIDUAL_SETTLEMENT_HEAD, False, id="settlement-head"),
         pytest.param(ECS_S2_01_RP5_QUALIFICATION_HEAD, False, id="rp5-head"),
+        pytest.param(ECS_S2_01_RP7_QUALIFICATION_HEAD, True, id="rp7-head-is-not-authorized-for-a-settled-path"),
         pytest.param(EC03_REPLAY_QUALIFICATION_HEAD, True, id="stale-ec03-head"),
         pytest.param(EC03_LKW_REPLAY_QUALIFICATION_HEAD, True, id="cross-path-lkw-head"),
         pytest.param(disp.REPLAY_X_L2_QUALIFICATION_HEAD, True, id="unauthorized-head"),
@@ -447,3 +451,22 @@ def test_ecs_s2_01_rp6_lkw_path_keeps_its_era_row_and_allows_one_additive_rp6_ro
         assert "missing_era_rows" in _ec03_era_row_violations(rows, frozenset({path}))
     else:
         assert violations == tuple(f"{e}:{path}" for e in expected)
+
+
+def test_ecs_s2_01_rp7_additive_row_does_not_hide_a_broken_or_missing_ec03_era_row() -> None:
+    """RP7 negative: the RP7 head is additive for an EC03 path (task_row_lease.py); the era row is still checked."""
+    path = "intergrax/queueing/providers/document_store/task_row_lease.py"
+    rp7_rows = tuple(
+        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha == ECS_S2_01_RP7_QUALIFICATION_HEAD
+    )
+    assert any(r.path == path for r in rp7_rows)
+    real_era = tuple(r for r in _EC03_ERA_ROWS if r.path == path)
+    assert real_era
+    assert not any(r.qualification_head_sha == ECS_S2_01_RP7_QUALIFICATION_HEAD for r in _EC03_ERA_ROWS)
+    # with the era row dropped the RP7 row alone must not satisfy the check
+    assert "missing_era_rows" in _ec03_era_row_violations(rp7_rows, frozenset({path}))
+    # a broken era row (not witness=PASS) is reported although the RP7 row exists
+    broken = tuple(
+        ProdDeltaDisposition(r.path, "later change", r.regression_evidence, r.qualification_head_sha) for r in real_era
+    )
+    assert _ec03_era_row_violations(broken, frozenset({path}))
