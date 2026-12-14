@@ -54,7 +54,7 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C review fix 2 (intentional): start --resume clears the record stop, 639f6cc1 -> 7a8c15a0.
     # Agent-env rebuild C review fix 3 (intentional): truthful start --resume failure, 7a8c15a0 -> b0ff4ee5.
     # Cursor parity (intentional): goal mode also judges Cursor-native payloads; Claude path unchanged.
-    "scripts/hooks/igx_stop_guard.py": "b2b2a940d1fa39a60f5a92699d253e70970e1f8b",
+    "scripts/hooks/igx_stop_guard.py": "b0ff4ee5dc82dcbecec2ecdd602394ca14e0516f",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -312,9 +312,9 @@ def test_at_a02_commit_right_names_implementer_session() -> None:
 
 def test_at_a18a_run_plan_cursor_stop_hook_matches_cursor_hooks() -> None:
     skill = _read("agent-env/skills/igx-run-plan/SKILL.md")
-    assert "igx_sdd_cursor_stop.cmd" in skill and "loop_limit: 5" in skill
+    assert "igx_cursor_stop_dispatch.cmd" in skill and "loop_limit: null" in skill
     stop = json.loads(_read(".cursor/hooks.json"))["hooks"]["stop"]
-    assert {"command": "scripts/hooks/igx_sdd_cursor_stop.cmd", "loop_limit": 5} in stop
+    assert stop == [{"command": "scripts/hooks/igx_cursor_stop_dispatch.cmd", "loop_limit": None}]
 
 
 def test_at_a18a_policy_hierarchy_has_source_classes() -> None:
