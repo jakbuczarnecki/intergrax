@@ -10,10 +10,11 @@ from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.contracts.frozen_exception import interpreter_settable
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.paths import (
     resolve_data_pack_paths,
 )
-from platform_proofs.scenarios.verified_product_identification.scripts.dataset.operator_lifecycle.vpi_data_pack_resume_config import (
+from platform_proofs.scenarios.verified_product_identification.scripts.dataset.operator_lifecycle.vpi_data_pack_resume_config import (  # noqa: E501
     VPI_DATA_PACK_PROCESS_JSON,
     VPI_DATA_PACK_RESUME_BUILD_SOURCE_SHA,
     VpiDataPackResumeLaunchPlan,
@@ -25,6 +26,7 @@ _STILL_ACTIVE = 259
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class VpiDataPackResumePreflightError(Exception):
     message: str
@@ -52,13 +54,9 @@ def _read_process_pids(process_json: Path) -> tuple[int | None, int | None]:
     try:
         payload = json.loads(process_json.read_text(encoding="utf-8-sig"))
     except OSError as exc:
-        raise VpiDataPackResumePreflightError(
-            f"invalid process evidence: {process_json}"
-        ) from exc
+        raise VpiDataPackResumePreflightError(f"invalid process evidence: {process_json}") from exc
     except json.JSONDecodeError as exc:
-        raise VpiDataPackResumePreflightError(
-            f"invalid process evidence: {process_json}"
-        ) from exc
+        raise VpiDataPackResumePreflightError(f"invalid process evidence: {process_json}") from exc
     python_pid = payload.get("python_pid")
     powershell_pid = payload.get("powershell_pid")
     py = int(python_pid) if isinstance(python_pid, int) else None
@@ -75,8 +73,7 @@ def assert_no_active_canonical_writer(
             continue
         if _windows_pid_alive(pid):
             raise VpiDataPackResumePreflightError(
-                "VPI DATA PACK IS ALREADY RUNNING\nNO SECOND WRITER STARTED "
-                f"({label} pid={pid})"
+                f"VPI DATA PACK IS ALREADY RUNNING\nNO SECOND WRITER STARTED ({label} pid={pid})"
             )
 
 
@@ -98,9 +95,7 @@ def assert_cuda_preflight(cuda_python: Path) -> str:
     )
     if completed.returncode != 0:
         stderr = completed.stderr.strip()
-        raise VpiDataPackResumePreflightError(
-            f"CUDA preflight failed (exit {completed.returncode}): {stderr}"
-        )
+        raise VpiDataPackResumePreflightError(f"CUDA preflight failed (exit {completed.returncode}): {stderr}")
     lines = [line for line in completed.stdout.splitlines() if line.strip()]
     gpu_name = lines[-1] if lines else "unknown"
     return gpu_name
@@ -122,13 +117,9 @@ def assert_path_preflight(plan: VpiDataPackResumeLaunchPlan) -> None:
     if not paths.build_state_file.is_file():
         missing.append(str(paths.build_state_file))
     if missing:
-        raise VpiDataPackResumePreflightError(
-            "resume path preflight failed; missing:\n" + "\n".join(missing)
-        )
+        raise VpiDataPackResumePreflightError("resume path preflight failed; missing:\n" + "\n".join(missing))
     if VPI_DATA_PACK_RESUME_BUILD_SOURCE_SHA == "PENDING_R1_COMMIT":
-        raise VpiDataPackResumePreflightError(
-            "resume build-source SHA not pinned; create immutable snapshot first"
-        )
+        raise VpiDataPackResumePreflightError("resume build-source SHA not pinned; create immutable snapshot first")
 
 
 def print_operator_banner(
@@ -183,9 +174,7 @@ def run_vpi_data_pack_resume(*, dry_run: bool = False) -> int:
         print(str(exc), file=sys.stderr)
         return 1
 
-    ready, total, resume_shard, boundary_shard = _read_build_progress_counts(
-        plan.output_root
-    )
+    ready, total, resume_shard, boundary_shard = _read_build_progress_counts(plan.output_root)
     print_operator_banner(
         plan=plan,
         ready_shards=ready,
