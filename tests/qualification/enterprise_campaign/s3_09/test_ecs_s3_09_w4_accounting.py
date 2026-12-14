@@ -184,7 +184,12 @@ def test_verdict_7_is_ingested_for_the_rows_it_judged_and_only_those():
     for finding, verdict in judged.items():
         row = rows[finding]
         assert verdict == "CONFIRMED", finding
-        assert row["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V7}, finding
+        if finding in build.V9_ROWS:
+            # Verdict 9 judged the later text; verdict 7 stays as history.
+            assert row["independent_verdict"]["source"] == build.S3_09_V9, finding
+            assert any(v["source"] == build.S3_09_V7 for v in row["superseded_verdicts"]), finding
+        else:
+            assert row["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V7}, finding
         assert "verification_state" not in row, finding
     pending = {f for f, r in rows.items() if r.get("verification_state") == "PENDING_REVERIFICATION"}
     # A7-033 was pending after verdict 7; verdict 8 judged it (see the verdict 8 tests below).
@@ -307,7 +312,11 @@ def test_a_confirmed_blocker_stays_an_exact_blocker_and_is_not_a_disposition():
     for finding in ("EQOA-A7-034", "EQOA-A3-001"):
         row = rows[finding]
         assert row["disposition"] in build.NOT_A_DISPOSITION and row["blocker"], finding
-        assert row["verdict_qualifier"]["text"] == "ACCEPT as exact blocker"
+        # A7-034 is judged by verdict 9 (CONFIRMED); its verdict 8 qualifier is kept as history.
+        assert (
+            row["verdict_qualifier"]["text"]
+            == {"EQOA-A7-034": "CONFIRMED", "EQOA-A3-001": "ACCEPT as exact blocker"}[finding]
+        )
         assert row["verdict_qualifier"]["counts_as_disposition"] is False
     summary = json.loads((EVIDENCE / "W4_ACCOUNTING_SUMMARY.json").read_text(encoding="utf-8"))
     assert (summary["w4_with_spec_1_8_disposition"], summary["w4_exact_blockers"], summary["w4_routed"]) == (
@@ -379,8 +388,10 @@ def test_conditions_hidden_by_confirmed_are_visible_on_their_rows():
     rows = rows_by_id()
     assert 'still says "owner to confirm"' in rows["EQOA-A8-008"]["verdict_condition"]["text"]
     assert "pruning of package lists not verified" in rows["EQOA-A8-005"]["verdict_condition"]["text"]
-    assert "HRN-04" in rows["EQOA-A3-017"]["verdict_condition"]["text"]
-    assert "HRN-07 has no node" in rows["EQOA-A3-017"]["verdict_condition"]["text"]
+    # A3-017 is judged again by verdict 9; the verdict 7 condition stays on the superseded verdict.
+    (old,) = [v for v in rows["EQOA-A3-017"]["superseded_verdicts"] if v["source"] == build.S3_09_V7]
+    assert "HRN-04" in old["condition"]["text"]
+    assert "HRN-07 has no node" in old["condition"]["text"]
 
 
 def test_the_earlier_dispositions_are_counted_literally():
