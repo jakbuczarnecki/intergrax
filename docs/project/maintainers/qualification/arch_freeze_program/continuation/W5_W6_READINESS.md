@@ -53,7 +53,7 @@ Source of truth: `PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md` (rows `| F
 | ECAP section 3 ID set vs checklist | 225 = 225, 0 missing each side | - | equal |
 | Status cells | OPEN 109, PASS 108, other 8 (`PASS - SCOPED` 6, `PASS (EVOL-X SCOPED)` 1, `PASS - COMPENSATING (SCOPED)` 1) | draft: 109 / 108 / 8 | unchanged |
 
-Differences to `ECAP_REVISION_DRAFT.md` (written at `a7f023615`): none in the numbers. The checklist file changed after `a7f023615` (132 insertions, 106 deletions) without changing any count; ECAP itself is unchanged since. What is stale in the draft is context, not counts: (a) known-red register is now 46 rows (37 FIX, 9 ENV; none UNKNOWN), so draft gap G-06 ("7 UNKNOWN rows") is outdated, and the M3 rule (no FIX row) still needs 37 closures; (b) manifest violation counts (draft cites the manifest at `332c5217c`: 92 edges) are now 6 (section 3); (c) companion paths of ECAP section 18 were checked at `a7f023615` only. Open drafting gaps G-01..G-10 stand; G-01 (A/B split form fixes the post-split totals) and G-08 (ECAP edit after PT-D11 stales the F10 matrix, so ECAP edits go before W5-06) are the ones that constrain order. The 225/26 target holds only if the A/B split stays inside rows.
+Differences to `ECAP_REVISION_DRAFT.md` (written at `a7f023615`): none in the numbers. The checklist file changed after `a7f023615` (132 insertions, 106 deletions) without changing any count; ECAP itself is unchanged since. What is stale in the draft is context, not counts: (a) known-red register at `a151486a9` is 46 rows by `red_class` (= `status` where set): FIXED 32, PROVEN-ENV 8, OUT 1, FIX-OPEN 4 (KR-09, KR-35, KR-43, KR-46), EXPECTED-RED-UNTIL 1 (KR-08, AFS-W4-02); the `disposition` field (37 FIX, 9 ENV) is the closing route, not openness. Draft gap G-06 ("7 UNKNOWN rows") is outdated; (b) manifest violation counts (draft cites the manifest at `332c5217c`: 92 edges) are now 6 (section 3); (c) companion paths of ECAP section 18 were checked at `a7f023615` only. Open drafting gaps G-01..G-10 stand; G-01 (A/B split form fixes the post-split totals) and G-08 (ECAP edit after PT-D11 stales the F10 matrix, so ECAP edits go before W5-06) are the ones that constrain order. The 225/26 target holds only if the A/B split stays inside rows.
 
 ## 3. Manifests (W5-08)
 
@@ -87,10 +87,10 @@ FIND-VBN-PARTIAL stays a blocker until independent acceptance (W7, PT-VBN). Gaps
 
 ### 5a. Predecessors and M3 pin (W6-04..13)
 
-State of the 10 N3 predecessors per `RM499_ENTRY_MAP.md` (labels are quoted roadmap wording at `332c5217c`, not current proof): SKILL-X OPEN (no dedicated independent exact-SHA node; wording only); TOOL-LIFE-X OPEN (AUD CONDITIONAL / chain gate STOP; W6-03 re-audit); DIST-SCALE-X OPEN (operator scoped label; W6-03); ROADMAP-REPLAY-X OPEN (diagnostic counters 2 and 1; W6-04); DUP-X EVIDENCED label only (replay W6-04); EVOL-X, ENT-AUDIT-X, MCP-SERVER-X, PDC-X EVIDENCED labels (published closures; MCP residual and ENT re-judging in W6-06/08); EBH-7 OPEN (W6-11). 0 of 10 is accepted at this SHA. "EDER ready" (W2-03): [`EDER_CLOSURE_RECORD_AFS_W2_03_D.md`](../eder_triage/EDER_CLOSURE_RECORD_AFS_W2_03_D.md) closed no row; the register has 1,073 rows (`CLOSED_VERIFIED` 78), a reviewer other than the implementer is the missing input.
+State of the 10 N3 predecessors per `RM499_ENTRY_MAP.md` (labels are quoted roadmap wording at `332c5217c`, not current proof): SKILL-X OPEN (no dedicated independent exact-SHA node; wording only); TOOL-LIFE-X OPEN (AUD CONDITIONAL / chain gate STOP; W6-03 re-audit); DIST-SCALE-X OPEN (operator scoped label; W6-03); ROADMAP-REPLAY-X OPEN (diagnostic counters 2 and 1; W6-04); DUP-X EVIDENCED label only (replay W6-04); EVOL-X, ENT-AUDIT-X, MCP-SERVER-X, PDC-X EVIDENCED labels (published closures; MCP residual and ENT re-judging in W6-06/08); EBH-7 OPEN (W6-11). 0 of 10 is accepted at this SHA. "EDER ready" (W2-03): [`EDER_CLOSURE_RECORD_AFS_W2_03_D.md`](../eder_triage/EDER_CLOSURE_RECORD_AFS_W2_03_D.md) closed no row; the register has 1,073 rows by `lifecycle_state` (CLOSED 78, TRIAGED 493, INGESTED 502), a reviewer other than the implementer is the missing input.
 
 **EBH-7 final pin procedure** (from [`EBH_7_B6_EXTERNAL_AUDIT_HANDOFF.md`](../../EBH_7_B6_EXTERNAL_AUDIT_HANDOFF.md), whose SHAs are historical `dc18e36d9`): choose the pre-pin tip (product tree = G2, W6-09 passed); dispatch `unit-tests.yml` with `profile=ebh7_p3_l3`, `ebh7_test_execution_sha` = that tip and `ebh7_evidence_publication_sha` = the MANIFEST value; the run executes `attest_ebh7_f10_execution.py`; record the run id in `ebh_7_p03_independent_replay/EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md`; verify `git merge-base --is-ancestor <TEST_EXECUTION_SHA> HEAD` and that `git diff --name-only` shows only docs/CI/allowlist paths; then set M3 = FREEZE_CERTIFICATION_SHA = TEST_EXECUTION_SHA in the ladder (merge commit, not squash). The workflow input defaults to the historical EBH-7 baseline, so a W6 run must override it.
-**Independent B6:** a session that is not planner, implementer, executor or signer of W6-01..10 reads the replay record, F10 matrix and blocker register ([`EBH_7_B6_BLOCKER_REGISTER.md`](../../EBH_7_B6_BLOCKER_REGISTER.md)) and records a verdict (C-AUD). No such session exists; allocation owner: orchestrator. Known-red at M3 must be ENV/OUT only: **37 FIX rows** are open in `known_red_register.v1.json` (9 ENV).
+**Independent B6:** a session that is not planner, implementer, executor or signer of W6-01..10 reads the replay record, F10 matrix and blocker register ([`EBH_7_B6_BLOCKER_REGISTER.md`](../../EBH_7_B6_BLOCKER_REGISTER.md)) and records a verdict (C-AUD). No such session exists; allocation owner: orchestrator. **M3 rule** (specification line 1080, AFS-W6-11 Acceptance): "M3 pinned; product tree equals G2; independent B6 PASS; known-red set contains no FIX row and no EXPECTED-RED-UNTIL row." Stage exit (line 981): known-red at M3 only ENV/OUT. FIXED rows (32 at `a151486a9`) satisfy it because their class is FIXED; open by `red_class`: FIX-OPEN KR-09, KR-35, KR-43, KR-46 and EXPECTED-RED-UNTIL KR-08 (AFS-W4-02, line 781). `disposition` (37 FIX / 9 ENV) is not the test.
 
 ### 5b. Protected files (W5-03, W5-04)
 
@@ -118,14 +118,18 @@ The 36 / 20 / 88 figures come from `WP12_DAG.md` and `WP12_TICKETS_DRAFT.md` (DB
 - **Must run in CI:** W5-01, W5-10 (ebh_5), W5-11, W6-01..08 execution, W6-11. **Local is enough:** W5-06, W5-08, W5-09 recount, W5-12, document edits.
 - **External services:** none of the families above needs a live Postgres/Redis/Kafka/Qdrant service in the Windows environment; PROD-Q live profile, live IdP and real sandbox providers (E2B, Modal, Daytona) are Path B / `NOT_CLAIMED` and out of scope (OD-AF-18, X-1). Per-family dependency is a file-level grep only; the authoritative check is collection in CI.
 
-## 7. Gaps that can be closed before G2 without breaking dependencies
+## 7. Gaps closable before G2 (worker-checkable), with files touched
 
-1. W5-12: reconfirm rows OD-AF-06, -16a, -18 unchanged (no dependencies).
-2. W5-08: fix `manifests/README.md` (outdated generator/gate text); doc only.
-3. W5-10: draft the classification of the 14 SQLite touchpoints added since `332c5217c` (53 vs dossier 39) and refresh stale counts; final evidence waits for the G2 tree.
-4. W5-09: refresh draft gaps G-06 (known-red now 37 FIX / 9 ENV) and the manifest counts; decide G-01 (A/B split form) with the Operator, since it fixes ECAP totals.
-5. W6-01/10: create the `enterprise_quality_oversight/campaign_b/` skeleton and charter template (tracked, not gitignored).
-6. W6-02/04/05/06/08/11: name independent auditor sessions in advance (orchestrator); today none is allocated.
-7. W5-03/04: write the DB-A/DB-B hunk maps against the current files so 36/20/88 become measured numbers; edits to the two files themselves wait for FCS.
+"Held" = prefix in `scripts/governance/held_paths.py` (`intergrax/`, `agents/`, `applications/`, `scripts/`, `.github/`, `pyproject.toml`, `uv.lock`). All items below are documentation under `docs/project/maintainers/qualification/` or `tests/`-read-only: **none touches a held path.** `qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` is `operator_reserved` in `protected_paths.yaml`.
 
-Not closable before G2: any measurement bound to the G2/FCS tree, M3, and anything under the held paths.
+| # | Gap (task) | Files it would touch | Held |
+| --- | --- | --- | --- |
+| 1 | W5-12 reconfirm OD-AF-06, -16a, -18 unchanged | new `arch_freeze_program/continuation/W5_12_DECISION_CHECK.md` only; reads `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` (do not edit) | no |
+| 2 | W5-08 outdated manifests README | `arch_freeze_program/manifests/README.md` | no |
+| 3 | W5-10 classify the 14 SQLite touchpoints added since `332c5217c` (53 vs 39) | new `arch_freeze_program/continuation/W5_10_SQLITE_DELTA.md`; reads `tests/qualification/ebh_5/_sqlite_touchpoint_registry.py` (not edited) | no |
+| 4 | W5-09 refresh ECAP draft gap G-06 and manifest counts | `arch_freeze_program/ECAP_REVISION_DRAFT.md` (G-01 needs the Operator) | no |
+| 5 | W6-01/10 Campaign B skeleton and charter template | new `enterprise_quality_oversight/campaign_b/CAMPAIGN_B_CHARTER.md` (tracked; no run artifacts) | no |
+| 6 | Independent auditor allocation for W5-05, W6-02/04/05/06/08/11 | new `arch_freeze_program/continuation/AUDITOR_ALLOCATION.md` | no |
+| 7 | W5-03/04 hunk maps (measure 36/20/88) | new `arch_freeze_program/continuation/W5_HUNK_MAPS.md`; reads `plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` and the FRZ checklist (not edited before FCS) | no |
+
+Not closable before G2: measurements bound to the G2/FCS tree, M3, and the open known-red rows (KR-09, -35, -43, -46 are product fixes; KR-08 waits for AFS-W4-02), which touch held paths and belong to their own tasks.
