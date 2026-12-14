@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from enum import Enum
-from typing import Final, Optional
+from typing import Final
 
 from pydantic import BaseModel, ConfigDict
 
@@ -35,7 +35,7 @@ def assert_tool_idempotency_ledger_schema_version(schema_version: str | None) ->
         )
 
 
-class InvocationStatus(str, Enum):
+class InvocationStatus(str, Enum):  # noqa: UP042 - str() of a StrEnum member differs; persisted values stay as they are
     """
     Persistent invocation state.
 
@@ -49,7 +49,7 @@ class InvocationStatus(str, Enum):
     UNCERTAIN = "uncertain"
 
 
-class ClaimOutcome(str, Enum):
+class ClaimOutcome(str, Enum):  # noqa: UP042 - str() of a StrEnum member differs; kept as is
     """Result of an atomic invocation claim attempt."""
 
     ACQUIRED = "acquired"
@@ -119,13 +119,9 @@ def validate_pre_effect_recovery_authority(
 ) -> None:
     """Fail closed when suspended-work recovery correlation is missing."""
     if not recovery_authority.owner_id.strip():
-        raise ValueError(
-            "recovery_authority.owner_id is required for pre-effect recovery."
-        )
+        raise ValueError("recovery_authority.owner_id is required for pre-effect recovery.")
     if recovery_authority.fence < 1:
-        raise ValueError(
-            "recovery_authority.fence must be positive for pre-effect recovery."
-        )
+        raise ValueError("recovery_authority.fence must be positive for pre-effect recovery.")
 
 
 def assert_operation_identity_compatible(
@@ -161,7 +157,7 @@ class IdempotencyStore(ABC):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[InvocationStatus]:
+    ) -> InvocationStatus | None:
         """Returns current invocation status or None if not recorded."""
         ...
 
@@ -192,12 +188,35 @@ class IdempotencyStore(ABC):
         key: str,
         claim: InvocationClaim,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         """
         Transition STARTED -> COMPLETED when ``claim`` matches current ownership.
 
         Raises ``StaleClaimError`` when fence or owner is superseded.
+        """
+        ...
+
+    @abstractmethod
+    def renew_lease_with_claim(
+        self,
+        tenant_id: str,
+        key: str,
+        claim: InvocationClaim,
+        lease_seconds: int,
+    ) -> InvocationClaim:
+        """
+        Fenced lease renewal of an active STARTED claim, atomic with every other claim operation.
+
+        Only the current owner with the current fence and a lease that has NOT ended may renew.
+        A missing, expired, lost (other owner or fence), COMPLETED, UNCERTAIN or abandoned claim
+        raises ``StaleClaimError`` and writes nothing: a renewal never resurrects a claim.
+
+        Moves only the lease end, to ``now + lease_seconds``, and never shortens it. Operation
+        identity, the effect-admission state and the fence are preserved. The lease end is not part
+        of the ownership match of any store (owner, fence and a live lease are), so a claim returned
+        by an earlier renewal, or the original one, still matches ``complete_with_claim`` and the other
+        fenced operations. Returns the claim to present next.
         """
         ...
 
@@ -287,7 +306,7 @@ class IdempotencyStore(ABC):
         self,
         tenant_id: str,
         key: str,
-        lease_seconds: Optional[int] = None,
+        lease_seconds: int | None = None,
     ) -> None:
         """
         Legacy STARTED transition without typed ownership.
@@ -302,7 +321,7 @@ class IdempotencyStore(ABC):
         tenant_id: str,
         key: str,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         """Legacy STARTED -> COMPLETED without fence validation."""
 
@@ -311,6 +330,6 @@ class IdempotencyStore(ABC):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[ToolExecutionResult[BaseModel]]:
+    ) -> ToolExecutionResult[BaseModel] | None:
         """Returns previously completed execution result if exists."""
         ...

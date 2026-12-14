@@ -156,7 +156,9 @@ def test_scorecard_measures_every_criterion() -> None:
     card = score_arm(tenant_id=TENANT, dataset=DATASET, arm=_arm("candidate-1", "weak"), policy=policy)
 
     assert {item.criterion for item in card.values} == set(SelectionCriterion)
-    assert all(item.value is not None for item in card.values)
+    # Reliability is unknown here: this source does not populate per-scenario execution errors.
+    assert all(item.value is not None for item in card.values if item.criterion is not SelectionCriterion.RELIABILITY)
+    assert card.value(SelectionCriterion.RELIABILITY) is None
     assert card.value(SelectionCriterion.QUALITY) == pytest.approx(0.6)
     assert card.value(SelectionCriterion.BUSINESS) == pytest.approx(0.6)
     assert card.value(SelectionCriterion.COST) == pytest.approx(3.0)

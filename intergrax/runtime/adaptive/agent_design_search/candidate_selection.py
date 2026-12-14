@@ -146,6 +146,7 @@ def select_among_candidates(
     blinding_salt: bytes,
     assessor: RubricAssessorPort | None = None,
     rubric: Rubric | None = None,
+    errors_observed: bool = False,
 ) -> SelectionDecision:
     """Gate every arm, rank the acceptable ones and decide, with explicit abstention."""
     if (assessor is None) != (rubric is None):
@@ -155,7 +156,7 @@ def select_among_candidates(
         raise EvalContractError("arm ids must be unique")
 
     def assessed(arm: ArmEvidence) -> ArmAssessment:
-        card = score_arm(tenant_id=tenant_id, dataset=dataset, arm=arm, policy=policy)
+        card = score_arm(tenant_id=tenant_id, dataset=dataset, arm=arm, policy=policy, errors_observed=errors_observed)
         comparison_id = None
         if arm is not baseline:
             comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline.run, arm.run))

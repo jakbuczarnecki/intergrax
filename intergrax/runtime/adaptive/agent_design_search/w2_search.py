@@ -444,7 +444,9 @@ class W2DesignSearchController:
         (outcome,) = await search.runner.run((request,))
         if not outcome.succeeded:
             raise AdasTrialStopped("candidate_execution_failed", outcome.failure_reason or "unknown")
-        self._evaluate(search, composite.composite_id, composite.candidate_configuration_digest, outcome)
+        selection = self._evaluate(search, composite.composite_id, composite.candidate_configuration_digest, outcome)
+        if selection.outcome is not SearchSelectionOutcome.SELECT_CANDIDATE:
+            return "composite_rejected:evaluation"
         return "composite_verified"
 
     def _select(self, search: _Search, note: str) -> W2SearchResult:
@@ -453,13 +455,21 @@ class W2DesignSearchController:
         if self._clock() >= search.objective.aggregate_limits.deadline_at:
             return self._result(search, "failed", "admission_rejected_deadline", detail="expired before selection")
         evaluated = [item for item in search.verdicts.values() if item.evaluation is not None]
-        winners = [item for item in evaluated if item.outcome is SearchSelectionOutcome.SELECT_CANDIDATE]
+        if not evaluated:
+            # No candidate was measured: nothing supports keeping the baseline either.
+            return self._result(search, "completed", note)
+        # A selected candidate always carries a measured gain; a missing one is never read as zero.
+        winners = [
+            item
+            for item in evaluated
+            if item.outcome is SearchSelectionOutcome.SELECT_CANDIDATE and item.utility_delta is not None
+        ]
         if winners:
             # Highest gain; on a tie the single change wins over the composite.
             best = min(
                 winners,
                 key=lambda item: (
-                    -(item.utility_delta or 0.0),
+                    -(item.utility_delta if item.utility_delta is not None else 0.0),
                     item.composite,
                     item.configuration_digest,
                 ),

@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "20d1d3815909e8fdf940003f31c231f9c7b2f31f",
+  "measured_at_sha": "66f8bfc484e4bf03d9fc65fecaad59bd34d1ba7e",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,12 +40,12 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7609,
-    "remainder_raw_candidates": 7608,
-    "remainder_fingerprint_sha256": "53c78bf2868c2e951efd4dcf907005e11f6454f7610e7573fe2ab15605bb915c",
-    "semantic_surfaces": 2101,
-    "legacy_projected_semantic_surfaces": 2004,
-    "exclusions": 5508,
+    "raw_candidates": 7612,
+    "remainder_raw_candidates": 7611,
+    "remainder_fingerprint_sha256": "899fde033240addc32087adaad9e67fb804949d41aaa944f7f1e03913b40578a",
+    "semantic_surfaces": 2102,
+    "legacy_projected_semantic_surfaces": 2005,
+    "exclusions": 5510,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
       "intergrax/agent_distribution/admin_service.py",
@@ -153,7 +153,9 @@
     "G-577e62b78": "577e62b78 AHS-XP-03: acceptance fixes (republication refusal, LAB composition over the Memory port) (#1837)",
     "G-5e5e4f14e": "5e5e4f14e AFS-W3-22-P8: accept the reference root admission allow as a known bundle-less decision (#1858)",
     "G-bd0bc6b37": "bd0bc6b37 AHS-XP-06: review fixes (governed path wiring, reconciliation, concurrency) (#1885)",
-    "G-4697957f2": "4697957f2 AHS-XP-06: AHI activation consistency integrity (#1877)"
+    "G-4697957f2": "4697957f2 AHS-XP-06: AHI activation consistency integrity (#1877)",
+    "G-64fba7a67": "64fba7a67 ECS-S5-42-P28: in-memory redrive lease parity, Redis reader legacy guard, correlation legacy/backfill corruption, PG cancel discard (#1943)",
+    "G-c4dd28946": "c4dd28946 AHS-W2-01: complete the W2 static gate for declared configuration surfaces (#1945)"
   },
   "added_candidate_ids": [
     {
@@ -1892,6 +1894,24 @@
       "kind": "wire.persistence",
       "group": "G-4697957f2",
       "owning_change": "4697957f2 AHS-XP-06: AHI activation consistency integrity (#1877)"
+    },
+    {
+      "id": "migration.intergrax.runtime.execution.delegated_execution.correlation_query_persistence.py",
+      "kind": "migration.mechanism",
+      "group": "G-64fba7a67",
+      "owning_change": "64fba7a67 ECS-S5-42-P28: in-memory redrive lease parity, Redis reader legacy guard, correlation legacy/backfill corruption, PG cancel discard (#1943)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/static_gate.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "G-c4dd28946",
+      "owning_change": "c4dd28946 AHS-W2-01: complete the W2 static gate for declared configuration surfaces (#1945)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/w2_search.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "G-c4dd28946",
+      "owning_change": "c4dd28946 AHS-W2-01: complete the W2 static gate for declared configuration surfaces (#1945)"
     }
   ],
   "removed_candidate_ids": [
@@ -2111,7 +2131,8 @@
     "semantic.migration:intergrax/runtime/nexus/orchestration/governed_consequential_operation.py",
     "semantic.shim:intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
     "semantic.shim:intergrax/runtime/execution/budget/execution_usage_records.py",
-    "semantic.shim:intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py"
+    "semantic.shim:intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+    "semantic.migration:intergrax/runtime/execution/delegated_execution/correlation_query_persistence.py"
   ],
   "removed_surface_ids": [
     "semantic.class.field:intergrax/applications/contracts/application_artifacts.py:RunArtifactBundle:schema_version",
@@ -2633,39 +2654,39 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1359:8",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1387:8",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1583:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1611:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2029:9",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2057:9",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2194:6",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2222:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2194:7",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2222:7",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2275:3",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2303:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2280:4",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2308:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1612:5",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1640:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1849:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1877:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -2849,7 +2870,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:312:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:339:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3237,23 +3258,23 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1143:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1174:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:727:6",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:730:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:972:4",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:543:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1005:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1036:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_validate:541:3",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_validate:543:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3458,6 +3479,14 @@
     },
     {
       "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:585:6",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.static_gate.py::module_level.model_dump:51:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:336:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
@@ -3947,7 +3976,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1003:4",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:541:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -4208,7 +4237,8 @@
     "ECS-S2-01",
     "ECS-S2-01 RP2",
     "ECS-S2-01 RP5",
-    "ECS-S2-01 RP6"
+    "ECS-S2-01 RP6",
+    "ECS-S2-01 RP7"
   ],
   "compat_preserved": [
     {
