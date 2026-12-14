@@ -22,10 +22,42 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2AgentDesignObjective,
     W2ConfigurationDelta,
 )
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     merge_strategy_configuration_digest,
     w2_configuration_digest,
 )
+
+W2_MAX_CANDIDATES_CAP = 3  # W2D-4: hard cap per search, independent of the objective value.
+
+
+class ForeignScopeError(ValueError):
+    """The context scope does not match the objective or run a proposal is requested for."""
+
+
+def _require_scope(
+    context: AgentDesignContext,
+    *,
+    tenant_id: str,
+    workspace_id: str,
+    objective_id: str,
+    task_class: str | None,
+    search_run_id: str,
+) -> None:
+    """Refuse a proposal request whose objective or run lies outside the context scope."""
+    mismatched = [
+        name
+        for name, expected, actual in (
+            ("tenant_id", context.tenant_id, tenant_id),
+            ("workspace_id", context.workspace_id, workspace_id),
+            ("objective_id", context.objective_id, objective_id),
+            ("search_run_id", context.search_run_id, search_run_id),
+            ("task_class", context.task_class, task_class if task_class is not None else context.task_class),
+        )
+        if expected != actual
+    ]
+    if mismatched:
+        raise ForeignScopeError("foreign scope refused: " + ", ".join(mismatched))
 
 
 class AgentDesignStrategy(Protocol):
@@ -76,7 +108,17 @@ class RuleBasedVariantStrategy:
         search_run_id: str,
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
     ) -> AgentCandidateDraft | None:
+        if context is not None:
+            _require_scope(
+                context,
+                tenant_id=objective.tenant_id,
+                workspace_id=objective.workspace_id,
+                objective_id=objective.objective_id,
+                task_class=None,
+                search_run_id=search_run_id,
+            )
         if objective.max_candidates != 1:
             return None
         # Propose the complementary merge strategy when baseline is last_wins (default LAB pair).
@@ -127,8 +169,18 @@ class RuleBasedW2VariantStrategy:
         baseline_merge_strategy: MergeStrategy,
         baseline_max_parallel_nodes: int | None,
         known_configuration_digests: frozenset[str] = frozenset(),
+        context: AgentDesignContext | None = None,
     ) -> tuple[W2AgentCandidateDraft, ...]:
-        limit = min(objective.aggregate_limits.max_candidates, self._MAX_SINGLES)
+        if context is not None:
+            _require_scope(
+                context,
+                tenant_id=objective.tenant_id,
+                workspace_id=objective.workspace_id,
+                objective_id=objective.objective_id,
+                task_class=objective.task_class,
+                search_run_id=search_run_id,
+            )
+        limit = min(objective.aggregate_limits.max_candidates, self._MAX_SINGLES, W2_MAX_CANDIDATES_CAP)
         variants: list[tuple[str, str | int | None, str | int, str]] = []
         flip = {
             MergeStrategy.LAST_WINS: MergeStrategy.CONCAT,
