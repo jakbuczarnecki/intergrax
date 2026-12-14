@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, rglob_files
 from tests.unit.runtime.architecture.gr3_inner_enforcement_ast import (
     InnerEnforcementViolation,
     collect_forbidden_concrete_inner_guard_imports,
@@ -34,7 +35,7 @@ def _iter_production_python_files() -> list[Path]:
     for root in PRODUCTION_SCAN_ROOTS:
         if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in rglob_files(root):
             if "__pycache__" in path.parts:
                 continue
             if "docker" in path.parts or "runtime-context" in path.parts:
@@ -63,7 +64,7 @@ def test_production_authorize_and_execute_calls_are_allowlisted() -> None:
         rel = _rel(path)
         if rel in AUTHORIZE_AND_EXECUTE_CALL_ALLOWLIST:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+        tree = parse_tree(path)
         violations.extend(
             collect_unauthorized_authorize_and_execute_calls(tree, rel_path=rel),
         )

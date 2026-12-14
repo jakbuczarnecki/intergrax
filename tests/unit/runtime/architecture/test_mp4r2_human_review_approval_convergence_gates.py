@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 import ast
+from functools import cache
 from pathlib import Path
 
 import pytest
+from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, read_source, rglob_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -30,24 +32,25 @@ _PRODUCTION_ROOTS = (
 )
 
 
-def _production_python_files() -> list[Path]:
+@cache
+def _production_python_files() -> tuple[Path, ...]:
     skip_parts = ("docker/runtime-context", "__pycache__", "tests")
     files: list[Path] = []
     for root in _PRODUCTION_ROOTS:
         if not root.is_dir():
             continue
-        for path in root.rglob("*.py"):
+        for path in rglob_files(root):
             if not path.is_file():
                 continue
             rel = path.relative_to(_REPO_ROOT).as_posix()
             if any(part in rel for part in skip_parts):
                 continue
             files.append(path)
-    return files
+    return tuple(files)
 
 
 def _collect_import_modules(path: Path) -> list[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+    tree = parse_tree(path)
     modules: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -80,7 +83,7 @@ def test_mp4r2_no_production_imports_of_legacy_approval() -> None:
 def test_mp4r2_no_orphaned_approval_operation_ids_in_production() -> None:
     violations: list[str] = []
     for path in _production_python_files():
-        text = path.read_text(encoding="utf-8")
+        text = read_source(path, "utf-8")
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for op_id in _FORBIDDEN_OPERATION_IDS:
             if op_id in text:
@@ -100,8 +103,8 @@ def test_mp4r2_multiplayer_does_not_define_approval_hitl_authority() -> None:
         "MultiplayerApprovalRepository",
     )
     violations: list[str] = []
-    for path in _MULTIPLAYER_ROOT.rglob("*.py"):
-        text = path.read_text(encoding="utf-8")
+    for path in rglob_files(_MULTIPLAYER_ROOT):
+        text = read_source(path, "utf-8")
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for name in forbidden_names:
             if f"class {name}" in text:

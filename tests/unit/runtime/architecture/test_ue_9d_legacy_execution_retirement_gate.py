@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 import ast
+from functools import cache
 from pathlib import Path
 
 import pytest
+from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, read_source, rglob_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -62,11 +64,11 @@ def test_legacy_compat_modules_are_absent() -> None:
 
 def test_execution_runtime_has_zero_legacy_symbols() -> None:
     violations: list[str] = []
-    for path in _EXECUTION_ROOT.rglob("*.py"):
+    for path in rglob_files(_EXECUTION_ROOT):
         if "__pycache__" in path.parts:
             continue
         rel = path.relative_to(_REPO_ROOT).as_posix()
-        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        for lineno, line in enumerate(read_source(path, "utf-8").splitlines(), start=1):
             for symbol in _LEGACY_SYMBOLS:
                 if symbol in line:
                     violations.append(f"{rel}:{lineno}: {symbol}")
@@ -95,19 +97,16 @@ def _call_name(func: ast.AST) -> str | None:
     return None
 
 
-def _read_python_source(path: Path) -> str:
-    return path.read_text(encoding="utf-8-sig")
-
-
-def _iter_production_python_files() -> list[Path]:
+@cache
+def _iter_production_python_files() -> tuple[Path, ...]:
     paths: list[Path] = []
-    for path in _PRODUCTION_ROOT.rglob("*.py"):
+    for path in rglob_files(_PRODUCTION_ROOT):
         if "__pycache__" in path.parts:
             continue
         if path.parts[-1].startswith("test_"):
             continue
         paths.append(path)
-    return paths
+    return tuple(paths)
 
 
 def _collect_handle_task_call_sites() -> list[str]:
@@ -115,7 +114,7 @@ def _collect_handle_task_call_sites() -> list[str]:
     for path in _iter_production_python_files():
         if path in _HANDLE_TASK_ALLOWLIST:
             continue
-        tree = ast.parse(_read_python_source(path), filename=str(path))
+        tree = parse_tree(path)
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and _call_name(node.func) == "handle_task":
@@ -151,7 +150,7 @@ def _collect_strategy_resolver_usages() -> list[str]:
             continue
         if path == _STRATEGY_RESOLVER_OWNER:
             continue
-        tree = ast.parse(_read_python_source(path), filename=str(path))
+        tree = parse_tree(path)
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and _call_name(node.func) == "StrategyResolver":
@@ -227,7 +226,7 @@ def _collect_strategic_backend_execute_bypasses() -> list[str]:
             continue
         if path.name in ("agentic.py", "inference.py"):
             continue
-        tree = ast.parse(_read_python_source(path), filename=str(path))
+        tree = parse_tree(path)
         rel = path.relative_to(_REPO_ROOT).as_posix()
         executor_names = _collect_strategic_backend_executor_names(tree)
         for node in ast.walk(tree):

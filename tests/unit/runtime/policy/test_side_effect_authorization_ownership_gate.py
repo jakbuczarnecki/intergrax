@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, rglob_files
 
 pytestmark = pytest.mark.unit
 
@@ -33,23 +34,17 @@ def _static_imports(path: Path) -> list[str]:
 @pytest.mark.gate
 def test_declarative_tool_authorization_gate_has_no_nexus_dependency() -> None:
     nexus_imports = [
-        module
-        for module in _static_imports(_AUTHORIZATION_GATE)
-        if module.startswith("intergrax.runtime.nexus")
+        module for module in _static_imports(_AUTHORIZATION_GATE) if module.startswith("intergrax.runtime.nexus")
     ]
     assert not nexus_imports, (
-        "declarative_tool_authorization_gate.py must not import Nexus internals; "
-        f"found: {nexus_imports}"
+        f"declarative_tool_authorization_gate.py must not import Nexus internals; found: {nexus_imports}"
     )
 
 
-def _class_definitions(path: Path) -> set[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
-    return {
-        node.name
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ClassDef)
-    }
+def _class_definitions(path: Path, *, shared_tree: bool = False) -> set[str]:
+    # Only product trees are shared through the read-only cache; the large test tree is parsed once and dropped.
+    tree = parse_tree(path) if shared_tree else ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+    return {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
 
 
 @pytest.mark.gate
@@ -59,11 +54,11 @@ def test_side_effect_authorization_error_has_single_authoritative_definition() -
     error_def_paths: set[str] = set()
     reason_def_paths: set[str] = set()
     for root in scan_roots:
-        for path in root.rglob("*.py"):
+        for path in rglob_files(root) if root.name == "intergrax" else root.rglob("*.py"):
             if "__pycache__" in path.parts:
                 continue
             try:
-                class_names = _class_definitions(path)
+                class_names = _class_definitions(path, shared_tree=root.name == "intergrax")
             except (SyntaxError, UnicodeDecodeError):
                 continue
             rel = str(path.relative_to(repo_root)).replace("\\", "/")
@@ -71,9 +66,7 @@ def test_side_effect_authorization_error_has_single_authoritative_definition() -
                 error_def_paths.add(rel)
             if "SideEffectAuthorizationFailureReason" in class_names:
                 reason_def_paths.add(rel)
-    assert error_def_paths == {_ERROR_MODULE}, (
-        f"expected single error definition, found: {sorted(error_def_paths)}"
-    )
+    assert error_def_paths == {_ERROR_MODULE}, f"expected single error definition, found: {sorted(error_def_paths)}"
     assert reason_def_paths == {_ERROR_MODULE}, (
         f"expected single reason enum definition, found: {sorted(reason_def_paths)}"
     )

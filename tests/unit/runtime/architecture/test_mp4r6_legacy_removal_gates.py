@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import ast
 import re
+from functools import cache
 from pathlib import Path
 
 import pytest
+from tests.unit.runtime.architecture.arch_scan_cache import parse_tree, read_source, rglob_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -78,24 +80,25 @@ _DECISION_ID_NEWTYPE = re.compile(
 )
 
 
-def _production_python_files() -> list[Path]:
+@cache
+def _production_python_files() -> tuple[Path, ...]:
     skip_parts = ("docker/runtime-context", "__pycache__", "tests")
     files: list[Path] = []
     for root in _PRODUCTION_ROOTS:
         if not root.is_dir():
             continue
-        for path in root.rglob("*.py"):
+        for path in rglob_files(root):
             if not path.is_file():
                 continue
             rel = path.relative_to(_REPO_ROOT).as_posix()
             if any(part in rel for part in skip_parts):
                 continue
             files.append(path)
-    return files
+    return tuple(files)
 
 
 def _collect_import_modules(path: Path) -> list[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+    tree = parse_tree(path)
     modules: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -167,7 +170,7 @@ def test_mp4r6_decision_package_has_no_dynamic_legacy_bridge() -> None:
 def test_mp4r6_exactly_one_decision_id_newtype_in_production() -> None:
     matches: list[str] = []
     for path in _production_python_files():
-        text = path.read_text(encoding="utf-8-sig")
+        text = read_source(path)
         if _DECISION_ID_NEWTYPE.search(text):
             matches.append(path.relative_to(_REPO_ROOT).as_posix())
     assert matches == ["intergrax/contracts/decision_identity.py"], "\n".join(matches)
@@ -177,8 +180,8 @@ def test_mp4r6_collaborative_work_has_no_duplicate_continuation_authority_types(
     if not _COLLABORATIVE_ROOT.is_dir():
         pytest.skip("collaborative_work root missing")
     violations: list[str] = []
-    for path in _COLLABORATIVE_ROOT.rglob("*.py"):
-        source = path.read_text(encoding="utf-8-sig")
+    for path in rglob_files(_COLLABORATIVE_ROOT):
+        source = read_source(path)
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for prefix in _FORBIDDEN_CONTINUATION_AUTHORITY_PREFIXES:
             if re.search(rf"\bclass\s+{prefix}\w*", source):
@@ -190,8 +193,8 @@ def test_mp4r6_collaborative_work_has_no_multiplayer_evidence_store_types() -> N
     if not _COLLABORATIVE_ROOT.is_dir():
         pytest.skip("collaborative_work root missing")
     violations: list[str] = []
-    for path in _COLLABORATIVE_ROOT.rglob("*.py"):
-        source = path.read_text(encoding="utf-8-sig")
+    for path in rglob_files(_COLLABORATIVE_ROOT):
+        source = read_source(path)
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for name in _FORBIDDEN_EVIDENCE_STORE_NAMES:
             if name in source:
@@ -243,8 +246,8 @@ def test_mp4r6_generic_restore_paths_do_not_synthesize_approver_from_task_user()
         rel = path.relative_to(_REPO_ROOT).as_posix()
         if rel in _GENERIC_RESTORE_ALLOWLIST:
             continue
-        if "prepare_hitl_resume_after_checkpoint_restore" in path.read_text(encoding="utf-8-sig"):
-            source = path.read_text(encoding="utf-8-sig")
+        if "prepare_hitl_resume_after_checkpoint_restore" in read_source(path):
+            source = read_source(path)
             if needle_call in source or user_fallback in source:
                 violations.append(rel)
     assert not violations, "\n".join(violations)
