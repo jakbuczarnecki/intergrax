@@ -46,10 +46,18 @@ def test_strict_host_without_notification_binding_still_refuses(unbootstrapped_c
         resolve_host_notification_adapter(env, integration_profile=env.integration_profile)
 
 
-def test_dispute_sim_environment_binds_notification_channel() -> None:
+def test_dispute_sim_binds_the_notification_channel_the_operator_selected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from dispute_sim_application.host.environment_profile import build_dispute_sim_environment_profile
     from dispute_sim_application.host.settings import DisputeSimBackendSettings
+    from dispute_sim_application.host.wiring import apply_operator_notification_channel
 
     env = build_dispute_sim_environment_profile(DisputeSimBackendSettings.from_env())
-    assert env.integration_profile.notification_channel is not None
-    assert env.integration_profile.notification_channel.manifest.slug == LOG.slug
+    monkeypatch.delenv("INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL", raising=False)
+    assert apply_operator_notification_channel(env) == env
+
+    monkeypatch.setenv("INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL", LOG.slug)
+    bound = apply_operator_notification_channel(env)
+    assert bound.integration_profile.notification_channel is not None
+    assert bound.integration_profile.notification_channel.slug == LOG.slug

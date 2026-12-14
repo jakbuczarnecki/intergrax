@@ -32,6 +32,12 @@
         | ``INTERGRAX_ENV`` | ``dev`` | ``prod`` for production-like runs |
         | ``DISPUTE_SIM_BACKEND_HOST`` | see ``.env.example`` | Bind address |
         | ``DISPUTE_SIM_BACKEND_PORT`` | ``8020`` | HTTP port |
+        | ``DISPUTE_SIM_HOST_TENANT_ID`` | none (required) | Tenant of the STRICT host; startup is refused without it |
+        | ``DISPUTE_SIM_OBSERVABILITY_OTLP_ENDPOINT`` | none (required) | OTLP endpoint for critical runtime events |
+        | ``DISPUTE_SIM_OBSERVABILITY_OTLP_TIMEOUT_SECONDS`` | ``30`` | OTLP export timeout |
+        | ``DISPUTE_SIM_RUNTIME_EVENTS_DB_PATH`` | none (required) | Durable runtime events database |
+        | ``INTERGRAX_SANDBOX_ROOT`` | none (required) | Sandbox root of tool execution |
+        | ``INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL`` | none (required) | Notification channel the operator binds |
 
         Agent roster and integrations: ``manifest.py``, ``host/wiring.py``, ``host/integration_wiring.py``.
 
