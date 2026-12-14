@@ -298,6 +298,49 @@ def build_w1_selection_report(
     return SelectionReport(report_digest=_digest(unsealed), **fields)
 
 
+SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"
+
+
+class SelectionReportSchemaError(EvalContractError):
+    """A stored selection report carries a schema version this build does not read."""
+
+
+def _encode_report(report: SelectionReport) -> str:
+    """Stored form: the sealed report body plus the ``schema_version`` key (as in the other durable stores)."""
+    return json.dumps(
+        {"schema_version": SCHEMA_SELECTION_REPORT_V1, **report.model_dump(mode="json")},
+        sort_keys=True,
+        allow_nan=False,
+    )
+
+
+def _stored_body(payload: str) -> dict[str, Any]:
+    """The report body of a stored payload; an unknown version is refused (fail closed).
+
+    A payload with no ``schema_version`` key is a row written before versioning: it is read as the
+    unversioned body and must still pass the model validation and its report digest. It is never rewritten.
+    """
+    data = json.loads(payload)
+    if not isinstance(data, dict):
+        raise SelectionReportSchemaError("stored selection report is not a JSON object")
+    if "schema_version" not in data:
+        return data
+    version = data.pop("schema_version")
+    if version != SCHEMA_SELECTION_REPORT_V1:
+        raise SelectionReportSchemaError(
+            f"unsupported selection report schema version {version!r}; expected {SCHEMA_SELECTION_REPORT_V1!r}"
+        )
+    return data
+
+
+def _decode_report(payload: str) -> SelectionReport:
+    return SelectionReport.model_validate(_stored_body(payload))
+
+
+def _same_report(stored: str, report: SelectionReport) -> bool:
+    return _stored_body(stored) == report.model_dump(mode="json")
+
+
 class SelectionReportStore(Protocol):
     """Where per-run reports are persisted and read back. ``is_durable`` says they survive a restart."""
 
@@ -327,17 +370,16 @@ class InMemorySelectionReportStore:
 
     def put(self, report: SelectionReport) -> None:
         key = (report.tenant_id, report.search_run_id)
-        payload = json.dumps(report.model_dump(mode="json"), sort_keys=True, allow_nan=False)
         if key not in self._reports:
-            self._reports[key] = payload
+            self._reports[key] = _encode_report(report)
             while len(self._reports) > self._max:
                 self._reports.popitem(last=False)
-        elif self._reports[key] != payload:
+        elif not _same_report(self._reports[key], report):
             raise ValueError("a different selection report is already stored for this search run")
 
     def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None:
         payload = self._reports.get((tenant_id, search_run_id))
-        return None if payload is None else SelectionReport.model_validate(json.loads(payload))
+        return None if payload is None else _decode_report(payload)
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None:
         if report.search_run_id != search_run_id:
@@ -369,7 +411,7 @@ class SQLiteSelectionReportStore:
         return conn
 
     def put(self, report: SelectionReport) -> None:
-        payload = json.dumps(report.model_dump(mode="json"), sort_keys=True, allow_nan=False)
+        payload = _encode_report(report)
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
@@ -382,7 +424,7 @@ class SQLiteSelectionReportStore:
                     "INSERT INTO adas_selection_reports VALUES (?, ?, ?)",
                     (report.tenant_id, report.search_run_id, payload),
                 )
-            elif row[0] != payload:
+            elif not _same_report(row[0], report):
                 conn.execute("ROLLBACK")
                 raise ValueError("a different selection report is already stored for this search run")
             if conn.in_transaction:
@@ -400,7 +442,7 @@ class SQLiteSelectionReportStore:
             ).fetchone()
         finally:
             conn.close()
-        return None if row is None else SelectionReport.model_validate(json.loads(row[0]))
+        return None if row is None else _decode_report(row[0])
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None:
         """``AdasSelectionSettings.report_sink`` shape."""
