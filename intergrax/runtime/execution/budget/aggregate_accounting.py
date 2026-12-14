@@ -133,12 +133,14 @@ class ModelUsage:
         """Refuse an unusable usage; integral finite floats are normalised to int, nothing is truncated."""
         if not isinstance(self.model_id, str) or not self.model_id.strip():
             raise AggregateAccountingError("model_id and non-negative integral token counts are required")
-        for name in ("input_tokens", "output_tokens"):
-            value = _token_count(getattr(self, name))
-            if value is None:
-                raise AggregateAccountingError("model_id and non-negative integral token counts are required")
-            if value is not getattr(self, name):
-                object.__setattr__(self, name, value)
+        input_tokens = _token_count(self.input_tokens)
+        output_tokens = _token_count(self.output_tokens)
+        if input_tokens is None or output_tokens is None:
+            raise AggregateAccountingError("model_id and non-negative integral token counts are required")
+        if input_tokens is not self.input_tokens:
+            object.__setattr__(self, "input_tokens", input_tokens)
+        if output_tokens is not self.output_tokens:
+            object.__setattr__(self, "output_tokens", output_tokens)
 
     @property
     def tokens(self) -> int:
