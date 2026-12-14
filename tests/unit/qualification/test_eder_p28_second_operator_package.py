@@ -82,3 +82,26 @@ def test_every_row_has_a_next_action_and_none_impact_is_labelled() -> None:
         imp = r["proposal"].get("impact")
         if imp and imp[0] == "NONE" and r["route"] in ("R1", "R2", "R3", "R4") and not imp[1].startswith("dossier"):
             assert imp[1].startswith("CONDITIONAL"), r["reg_id"]
+
+
+def test_product_work_verdicts_are_complete_and_c5_asks_for_no_r5_row() -> None:
+    recs = _jl(PKG)
+    rows = {r["reg_id"]: r for r in recs if r["kind"] == "row"}
+    pw = {k: r["product_work"] for k, r in rows.items() if r["product_work"]}
+    allowed = {"FIXED_AT_HEAD", "LIVE_PRODUCT", "NOT_PRODUCT", "UNDECIDED"}
+    assert len(pw) >= 56
+    for k, w in pw.items():
+        assert w["verdict"] in allowed, k
+        assert w["evidence"].strip(), k
+        assert w["checked"] in ("RERUN", "READ", "P25"), k
+        if w["verdict"] in ("LIVE_PRODUCT", "UNDECIDED"):
+            assert w["fix"].strip() and w["size"].strip() and w["freeze_relevance"].strip(), k
+        if w["verdict"] == "LIVE_PRODUCT":
+            assert ".py:" in w["evidence"], k
+    for rid in ("EDER-D-0125", "EDER-D-0163", "EDER-D-0742", "EDER-D-0740", "EDER-F-0116", "EDER-D-0646"):
+        assert rid in pw
+    code_rows = [k for k, r in rows.items() if r["route"] == "R5" and (r["scope"] or "").startswith(("code", "tests"))]
+    assert code_rows
+    assert all(k in pw for k in code_rows)
+    c5 = next(c for c in recs if c["kind"] == "card" and c["card"] == "C5")
+    assert all(rows[k]["route"] != "R5" for k in c5["rows"])

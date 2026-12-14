@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import eder_p28_product_work as PWD  # noqa: E402
 import eder_p28_rework_data as RD  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[6]
@@ -568,6 +569,12 @@ def finish(rows: list[dict[str, Any]], reg: dict[str, Any]) -> int:
         r["c4"] = RD.C4.get(r["reg_id"])
         r["agent_edits"] = agent_edits(r)
         r["next_action"] = next_action(r, reg)
+        pw = PWD.PW.get(r["reg_id"])
+        r["product_work"] = (
+            dict(zip(("verdict", "evidence", "fix", "size", "freeze_relevance", "checked"), pw, strict=True))
+            if pw
+            else None
+        )
     cards = build_cards(rows)
     with OUT.open("w", encoding="utf-8", newline="\n") as f:
         for c in cards:
@@ -690,12 +697,15 @@ def build_cards(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         card(
             "C5",
             "Closure-condition text (INGESTED rows)",
-            "Approve the closure-condition text of each route for the listed rows (the text replaces the register template; a non-empty condition can only be rewritten by the Operator tier). Impact and audit need of the same rows are agent edits, not asked.",
+            "Approve the closure-condition text of each route for the listed rows (R5 rows are not asked: their closure condition is already written; the text replaces the register template; a non-empty condition can only be rewritten by the Operator tier). Impact and audit need of the same rows are agent edits, not asked.",
             "The condition is written; with the agent edits the gate can move the row to TRIAGED.",
             "Rows stay INGESTED.",
             "Yes where every blocker has a proposal; values marked UNDECIDED are not asked here.",
             lambda r: (
-                r["state"] == "INGESTED" and r["proposal"] and not r["undecided"] and r["route"] not in ("R3", "R4")
+                r["state"] == "INGESTED"
+                and r["proposal"]
+                and not r["undecided"]
+                and r["route"] not in ("R3", "R4", "R5")
             ),
         ),
         card(
@@ -753,6 +763,67 @@ def _sv(r: dict[str, Any]) -> str:
     return "; ".join(f"{sid(k)} ({v['state']}, {v['severity']}/{v['impact']}/{v['audit']})" for k, v in d.items())
 
 
+ORDER = {"EDER-D-0371": 1, "EDER-D-0364": 2}
+
+
+def product_work_md(rows: list[dict[str, Any]]) -> list[str]:
+    pw = [r for r in rows if r["product_work"]]
+    cnt = Counter(r["product_work"]["verdict"] for r in pw)
+    chk = Counter(r["product_work"]["checked"] for r in pw)
+    L = [
+        "## Product work before G2",
+        "",
+        "Checked at development tip 008513a0e676a01de4e548a419035b394460ef28 (candidate stabilization point S). Scope: the 46 R5 rows with scope code or tests, D-0125, D-0163, D-0742, D-0740, F-0116, D-0646 and every other open row whose closure could need a change under intergrax/, agents/ or applications/ (F-0136, F-0140, F-0207, D-0073). No product code was changed here. Each verdict is a field `product_work` in the row record (verdict, evidence, fix, size, freeze_relevance, checked).",
+        "",
+        "| Verdict | Rows |",
+        "|---|---|",
+    ]
+    for v in ("FIXED_AT_HEAD", "LIVE_PRODUCT", "NOT_PRODUCT", "UNDECIDED"):
+        L.append(f"| {v} | {cnt.get(v, 0)} |")
+    L += [
+        f"| total | {len(pw)} |",
+        "",
+        f"How each verdict was checked: RERUN {chk.get('RERUN', 0)} (the named gate or test file was run once at the tip, logged in EDER_P28_GATE_RUNS.txt), READ {chk.get('READ', 0)} (code read or grepped at the tip), P25 {chk.get('P25', 0)} (carried over from the P25 record at base 2b83e2d27, not re-run).",
+        "",
+        "### LIVE_PRODUCT (ordered by freeze relevance)",
+        "",
+    ]
+    live = sorted(
+        (r for r in pw if r["product_work"]["verdict"] == "LIVE_PRODUCT"), key=lambda r: ORDER.get(r["reg_id"], 9)
+    )
+    for r in live:
+        w = r["product_work"]
+        L += [
+            f"- {sid(r['reg_id'])}: {w['evidence']}. Fix: {w['fix']}. Size: {w['size']}. Freeze relevance: {w['freeze_relevance']}.",
+        ]
+    L += [
+        "",
+        "No LIVE_PRODUCT row is a freeze criterion or is required by the specification."
+        if all("not a freeze criterion" in r["product_work"]["freeze_relevance"] for r in live)
+        else "",
+        "",
+        "### UNDECIDED",
+        "",
+    ]
+    for r in pw:
+        w = r["product_work"]
+        if w["verdict"] == "UNDECIDED":
+            L.append(
+                f"- {sid(r['reg_id'])}: {w['evidence']}. {w['freeze_relevance']}. If decided in favour of a change: {w['fix']}."
+            )
+    L += ["", "### FIXED_AT_HEAD", ""]
+    for r in pw:
+        w = r["product_work"]
+        if w["verdict"] == "FIXED_AT_HEAD":
+            L.append(f"- {sid(r['reg_id'])} [{w['checked']}]: {w['evidence']}")
+    L += ["", "### NOT_PRODUCT", ""]
+    for r in pw:
+        w = r["product_work"]
+        if w["verdict"] == "NOT_PRODUCT":
+            L.append(f"- {sid(r['reg_id'])} [{w['checked']}]: {w['evidence']}")
+    return [*L, ""]
+
+
 def write_md(rows: list[dict[str, Any]], cards: list[dict[str, Any]]) -> None:
     by = Counter(r["route"] for r in rows)
     ro = {r["reg_id"]: r for r in rows}
@@ -788,6 +859,7 @@ def write_md(rows: list[dict[str, Any]], cards: list[dict[str, Any]]) -> None:
         + ".",
         f"Agent work not applied: {len(ed)} rows with field edits ({', '.join(f'{k} {v}' for k, v in sorted(n_edit.items()))}); {n_cond} are conditional on a review or acceptance. The exact edits are in EDER_P28_AGENT_EDITS_PROPOSED.jsonl.",
         f"Rows with BLOCKS impact or HIGH severity are on no group card: list at the end ({sum(1 for r in rows if r['excluded_from_group_cards'])} rows, each with its next action).",
+        f"Product work before G2 (section below): {', '.join(f'{k} {v}' for k, v in sorted(Counter(r['product_work']['verdict'] for r in rows if r['product_work']).items()))}; the LIVE_PRODUCT rows are not freeze criteria. C5 no longer lists the R5 rows (their closure condition is already written).",
         "",
         "## C1: supersessions",
         "",
@@ -956,6 +1028,7 @@ def write_md(rows: list[dict[str, Any]], cards: list[dict[str, Any]]) -> None:
     for k, v in fin.items():
         L += [f"### {k} ({len(v)})", "", ", ".join(v), ""]
     L += FIXED_TEXT.splitlines()
+    L += product_work_md(rows)
     undec = [r for r in rows if r["undecided"]]
     L += [
         "## Rows with an UNDECIDED proposal",

@@ -98,3 +98,15 @@ exit=0
 == rework (head 4e0352bf4 + this change): tests/unit/qualification/test_eder_p28_second_operator_package.py + test_eder_p27_register_edits.py
 13 passed (5 package tests incl. C1 survivor rules, C4 completeness, next action, conditional NONE; 8 p27)
 exit=0
+
+== pre-G2 product check at development tip 008513a0e676a01de4e548a419035b394460ef28 (merged into branch as 3a14964d0) ==
+main venv, PYTHONPATH=., each gate or test file run once, no xdist
+gate scripts, exit 0 each: scripts/maintenance/check_intergrax_no_applications_imports.py, check_dependency_ownership.py, check_agents_no_vendor_sdk_imports.py, check_agents_vendor_imports.py, check_agents_no_tier3_imports.py, check_agent_registry_bypass.py, check_runtime_event_tenant_propagation.py
+pytest, 17 files (the P25 set): 239 passed, exit=0
+pytest, 7 files (d6 audit trail durable, d6 poisoning default, ent_audit_x non-certifying fast modes, s3_04 audit report header truth, fc1 agent router posture, nt_rel red-first probes, afs_w3_05 selector matrix) plus uaep laboratory posture test: 82 passed, exit=0
+pytest tests/unit/model_inference/test_fc3_vision_fail_closed.py tests/unit/skills/test_skill_execution_pinning_durability_guard.py: 30 passed, exit=0
+pytest tests/unit/architecture/test_g01_profile_parity.py tests/unit/architecture/test_g01_ebh3_scan_roots.py: 12 passed, exit=0
+pytest tests/qualification/ent_audit_x/unit/test_changed_since_impact_map.py: 12 passed, exit=0
+pytest tests/unit/applications/test_afs_w3_18_default_tenant_removal.py tests/unit/runtime/execution/test_context_engine_ref_guard.py: 31 passed, exit=0
+pytest tests/unit/applications/test_a4007_caller_import_refusal.py: 13 passed, exit=0
+pytest tests/unit/qualification/test_eder_p28_second_operator_package.py tests/unit/qualification/test_eder_p27_register_edits.py: 14 passed, exit=0

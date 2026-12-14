@@ -12,13 +12,14 @@ Status: PROPOSAL. Nothing here accepts risk, closes a row or changes a register 
 | C2 not a debt | 81 | declare not a debt on resolving evidence | yes | 0 rows with unresolved evidence |
 | C3 declared limitations | 6 | accept as a limitation, one line per row | accept D-0062, D-0063, D-0064, D-0535, D-0562; no recommendation for F-0015 | the debt stays on its later task or trigger; 6 rows that were here are work and moved to R5 |
 | C4 questions | 11 (8 questions) | Q1-Q8 below | answer as recommended | 17 rows go to agent work or review (no question, answer exists); D-0166 waits for Q4 |
-| C5 closure text | 87 | approve the closure-condition text per route | yes | rows with an UNDECIDED value stay INGESTED |
+| C5 closure text | 83 | approve the closure-condition text per route | yes | rows with an UNDECIDED value stay INGESTED |
 | C6 severity | 0 | none | none | severity edits are agent work (below) |
 | C7 owner gaps | 2 | name an owner task for Operator-owned rows | yes | other owner gaps wait for the ARCH-FREEZE owner (agent work list) |
 
 Open rows covered: 839 (INGESTED 502, TRIAGED 337). Routes: R1 8, R2 125, R3 99, R4 87, R5 410, R6 110.
 Agent work not applied: 260 rows with field edits (frz_arch_freeze_impact 237, needs_independent_audit 243, severity 15); 232 are conditional on a review or acceptance. The exact edits are in EDER_P28_AGENT_EDITS_PROPOSED.jsonl.
 Rows with BLOCKS impact or HIGH severity are on no group card: list at the end (119 rows, each with its next action).
+Product work before G2 (section below): FIXED_AT_HEAD 29, LIVE_PRODUCT 2, NOT_PRODUCT 23, UNDECIDED 2; the LIVE_PRODUCT rows are not freeze criteria. C5 no longer lists the R5 rows (their closure condition is already written).
 
 ## C1: supersessions
 
@@ -259,16 +260,15 @@ Rows that were on C3 and are work, not acceptance (now R5):
 - F-0215: route R5 docs/records, finished by ARCH-FREEZE owner (DP-49). Cited: docs/project/maintainers/qualification/eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md (DP-49 recommended option accepted): each chain ends at a stage that owns the concern; closed-stage terminals get a successor
 - F-0219: route R5 code, finished by ARCH-FREEZE owner (OD-REM-02). Cited: docs/project/maintainers/qualification/eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md / docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md (OD-REM-02): per-model canonical owner and a parity or projection test
 
-## C5: closure-condition text (87 rows)
+## C5: closure-condition text (83 rows)
 
-Ask: Approve the closure-condition text of each route for the listed rows (the text replaces the register template; a non-empty condition can only be rewritten by the Operator tier). Impact and audit need of the same rows are agent edits, not asked.
+Ask: Approve the closure-condition text of each route for the listed rows (R5 rows are not asked: their closure condition is already written; the text replaces the register template; a non-empty condition can only be rewritten by the Operator tier). Impact and audit need of the same rows are agent edits, not asked.
 
 Text per route (the first listed row of each route is the example; each row's own text is in the jsonl `proposal.closure`):
 
 - R2 (83 rows), example D-0077: A reviewer who is not the implementer confirms the cited fix evidence at an exact SHA; the independent audit runs at wave head if the audit need is yes.
-- R5 (4 rows), example F-0050: (no template to replace: closure condition already written)
 
-Rows: D-0077, D-0081, D-0174, D-0180, D-0184, D-0188, D-0189, D-0206, D-0210, D-0216, D-0217, D-0222, D-0233, D-0234, D-0236, D-0237, D-0240, D-0248, D-0257, D-0259, D-0280, D-0322, D-0376, D-0390, D-0402, D-0403, D-0408, D-0413, D-0435, D-0446, D-0459, D-0463, D-0466, D-0467, D-0468, D-0509, D-0514, D-0515, D-0517, D-0521, D-0523, D-0524, D-0528, D-0532, D-0551, D-0597, D-0598, D-0599, D-0600, D-0601, D-0602, D-0603, D-0604, D-0605, D-0606, D-0607, D-0608, D-0609, D-0610, D-0611, D-0612, D-0613, D-0614, D-0615, D-0616, D-0617, D-0618, D-0619, D-0620, D-0621, D-0622, D-0623, D-0624, D-0625, D-0626, D-0627, D-0628, D-0629, D-0630, D-0631, F-0037, F-0050, F-0051, F-0061, F-0103, F-0111, F-0220
+Rows: D-0077, D-0081, D-0174, D-0180, D-0184, D-0188, D-0189, D-0206, D-0210, D-0216, D-0217, D-0222, D-0233, D-0234, D-0236, D-0237, D-0240, D-0248, D-0257, D-0259, D-0280, D-0322, D-0376, D-0390, D-0402, D-0403, D-0408, D-0413, D-0435, D-0446, D-0459, D-0463, D-0466, D-0467, D-0468, D-0509, D-0514, D-0515, D-0517, D-0521, D-0523, D-0524, D-0528, D-0532, D-0551, D-0597, D-0598, D-0599, D-0600, D-0601, D-0602, D-0603, D-0604, D-0605, D-0606, D-0607, D-0608, D-0609, D-0610, D-0611, D-0612, D-0613, D-0614, D-0615, D-0616, D-0617, D-0618, D-0619, D-0620, D-0621, D-0622, D-0623, D-0624, D-0625, D-0626, D-0627, D-0628, D-0629, D-0630, D-0631, F-0037, F-0051, F-0061
 
 ## C6: severity ratings
 
@@ -465,6 +465,90 @@ The one row outside the P27 set citing 650673b6e45c884a20a69bcd704016eb8355f5c9 
 ## Register state
 
 No register row was changed. Counts before and after: INGESTED 502, TRIAGED 337, EXCEPTION_ACCEPTED 156, CLOSED 78 (open 839). ec_register_triage.py --check passes.
+## Product work before G2
+
+Checked at development tip 008513a0e676a01de4e548a419035b394460ef28 (candidate stabilization point S). Scope: the 46 R5 rows with scope code or tests, D-0125, D-0163, D-0742, D-0740, F-0116, D-0646 and every other open row whose closure could need a change under intergrax/, agents/ or applications/ (F-0136, F-0140, F-0207, D-0073). No product code was changed here. Each verdict is a field `product_work` in the row record (verdict, evidence, fix, size, freeze_relevance, checked).
+
+| Verdict | Rows |
+|---|---|
+| FIXED_AT_HEAD | 29 |
+| LIVE_PRODUCT | 2 |
+| NOT_PRODUCT | 23 |
+| UNDECIDED | 2 |
+| total | 56 |
+
+How each verdict was checked: RERUN 28 (the named gate or test file was run once at the tip, logged in EDER_P28_GATE_RUNS.txt), READ 14 (code read or grepped at the tip), P25 14 (carried over from the P25 record at base 2b83e2d27, not re-run).
+
+### LIVE_PRODUCT (ordered by freeze relevance)
+
+- D-0371: intergrax/applications/_shared/history_continuity_composition.py:44 compose_history_continuity_authority has no production caller (grep over intergrax, agents, applications at the tip); intergrax/runtime/governance/local_history_continuity.py:348 raises when it was not composed. Fix: call compose_history_continuity_authority from the host wiring of the hosts that use history continuity and add a wiring test. Size: about 2 to 4 files, under 100 lines. Freeze relevance: not a freeze criterion and not required by the specification: Operator Q2 decided it scoped, no code before G2 (P26 record).
+- D-0364: same absence as D-0371 (no production caller of compose_history_continuity_authority, intergrax/applications/_shared/history_continuity_composition.py:44); GovernedProviderInvocationDispatchGate (applications/governed_contractor_application/host/provider_invocation_lifecycle.py:146) carries no history-continuity predicate; implementation also waits for the trusted history-evidence inventory. Fix: fix of D-0371 plus a predicate on the dispatch gate; blocked on the inventory input. Size: about 3 to 5 files, 100 to 200 lines. Freeze relevance: not a freeze criterion and not required by the specification: Operator Q2 decided it scoped, no code before G2 (P26 record).
+
+No LIVE_PRODUCT row is a freeze criterion or is required by the specification.
+
+### UNDECIDED
+
+- D-0082: intergrax/platform/enterprise_audit/baseline.py has no delegation handling; delegated OD-ENT-01 promotion was moved out of intergrax/ to scripts/enterprise_audit/iiac_baseline_promotion.py (e02dc2b19, ACT-N11). missing fact: the Operator ruling on Q-12 part (1) (whether baseline.py itself must accept the delegated signing form or the scripts-side validator suffices); the row closure is exactly that decision. If decided in favour of a change: if the Operator wants part (1) of Q-12 in baseline.py: accept the delegation line there (small, one module plus test).
+- D-0163: invoker tenant guard retained at 5df074fcb pending W1-PROD-ADR; the guard is fail-closed (interim). missing fact: the recorded outcome of W1-PROD-ADR (retroactive approval, rework or revert). If decided in favour of a change: none if retroactive approval; a rework or revert would be a product change.
+
+### FIXED_AT_HEAD
+
+- D-0073 [READ]: no module under intergrax/runtime/tools imports intergrax.runtime.nexus (grep at the tip); the tier and dependency gates are green (F-0112, F-0114 runs); the independent reviewer is a record item
+- D-0125 [RERUN]: key moved out of HostDeploymentProfile to intergrax/contracts/business_agent_deployment.py:18,27 (PR #1788, 9fbd1768d); proof tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py + test_host_deployment_profile_business_agents_flag.py
+- D-0127 [RERUN]: intergrax/eval/typed_run.py:84 EvalRunProvenance; tests/qualification/pdc_x/d5/test_d5_contracts.py:142,:161
+- D-0135 [RERUN]: durable audit trail proven by tests/qualification/pdc_x/d6/test_d6_audit_trail_durable.py (the test named by PDC_GAP_REGISTER L120)
+- D-0138 [RERUN]: intergrax/runtime/task/recurrence.py:25-30,225-243; tests/qualification/pdc_x/d7/test_d7_recurrence.py:284
+- D-0145 [RERUN]: intergrax/artifacts/sqlite_artifact_store.py:70; tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py:78
+- D-0146 [RERUN]: retention composed in the Legal and Local Workspace hosts; tests/qualification/pdc_x/d8/test_d8_retention.py:83,:162; other hosts are scoped in AF-PKG2-D03-A1 (recorded, not a defect)
+- D-0147 [RERUN]: tests/qualification/pdc_x/d8/test_d8_collaborative_work_and_bundle.py:145
+- D-0238 [RERUN]: intergrax/runtime/nexus/nexus_loop.py:790,:1208 (commit 2fbd21617); tests/unit/runtime/nexus/test_authoritative_decision_exposure_propagation.py
+- D-0658 [RERUN]: tests/qualification/pdc_x/d6/test_d6_poisoning_default.py:42,:51,:58,:66 (test_d6_r014_*: missing profile or toggle still enforces the filter; only an explicit False disables it)
+- F-0111 [RERUN]: intergrax/skills/execution_pinning_persistence.py:314,:411 (durability derived from survives_process_restart, strict check); guard intergrax/skills/execution_pinning_durability.py:36; tests/unit/skills/test_skill_execution_pinning_durability_guard.py
+- F-0112 [RERUN]: scripts/maintenance/check_intergrax_no_applications_imports.py exit 0 at the tip (gate introduced by AFS-W3-01/02/10, 6e3927235, #1497)
+- F-0113 [RERUN]: scripts/maintenance/check_agent_registry_bypass.py exit 0 at the tip
+- F-0114 [RERUN]: scripts/maintenance/check_dependency_ownership.py exit 0 at the tip (core ownership checks pass)
+- F-0115 [RERUN]: scripts/maintenance/check_runtime_event_tenant_propagation.py exit 0 at the tip; the file intergrax/agents/uaep.py named by the finding no longer exists
+- F-0116 [RERUN]: AFS-W3-22-P61 (8f7b2df6b, #1994): intergrax/context/registry.py and intergrax/runtime/execution/context_engine_resolver.py guard engine_ref imports with the host-registered permission; tests/unit/runtime/execution/test_context_engine_ref_guard.py (Operator Q4 decided the code guard)
+- F-0118 [RERUN]: intergrax/runtime/nexus/agent_router.py:47-68,:131-149 (production_mode has no default, first-routable fallback is LAB opt-in and refused with production_mode, event carries fallback_used); tests/unit/runtime/nexus/test_fc1_agent_router_posture_and_fallback.py
+- F-0126 [RERUN]: intergrax/model_inference/adapters/stub_vision.py:31 emits provenance=VisionResultProvenance.STUB; tests/unit/model_inference/test_fc3_vision_fail_closed.py:158 (test_nt_fc3_vis5_stub_operations_carry_stub_provenance)
+- F-0127 [RERUN]: no ollama SDK import outside intergrax/llm_adapters/providers and intergrax/integrations/providers (grep at the tip); the vendor gates check_agents_no_vendor_sdk_imports.py, check_agents_vendor_imports.py and check_agents_no_tier3_imports.py exit 0. Residual outside product code: the two agent gate scripts still list no ollama entry (scripts, not a product change)
+- F-0128 [RERUN]: tests/unit/architecture/test_afs_w3_05_selector_fail_closed_matrix.py (AFS-W3-05): unset, empty or unknown embedding, vector store, notification, inbound verifier, guardrail and LLM selectors raise. Recorded residual: the vision environment selector keeps a documented OpenCV default (asserted by test_afs_w3_05_vision_env_unset_keeps_documented_opencv_default); CONFIG-X scan and OQ-3 label are not product
+- F-0136 [RERUN]: the default-tenant sites fail closed (AFS-W3-18, f94756388, #1621); tests/unit/applications/test_afs_w3_18_default_tenant_removal.py. Open parts are not product: the reachability test and the FRZ-TEN-10 scope for reference Tier-3 apps are a test and a decision
+- F-0141 [RERUN]: a75edf37c (#1800) refuses an unset sandbox manager in strict UAEP posture; 0102b241d (#1826) logs laboratory posture skips in intergrax/runtime/nexus/uaep/uaep_executor.py; tests/unit/agents/test_uaep_executor_laboratory_posture_not_silent.py
+- F-0144 [RERUN]: intergrax/runtime/capacity/production_adapters.py:100-120 resolve_kubernetes_backend raises CapacityBackendNotConfiguredError in PRODUCTION posture, in-memory scaler only for CI_DETERMINISTIC; tests/unit/architecture/test_nt_rel_red_first_probes.py::test_nt_rel_10. ELASTIC doc line 179 is a docs item
+- F-0145 [RERUN]: tests/unit/architecture/test_nt_rel_red_first_probes.py::test_nt_rel_09_kafka_rabbitmq_must_not_be_silently_rewritten_to_eager_celery and test_nt_rel_09_broker_backend_must_not_build_an_eager_memory_worker pass at the tip; eager mode is explicit (intergrax/runtime/task/worker_bootstrap.py:196,:273). Env var documentation is a docs item
+- F-0157 [RERUN]: tests/unit/architecture/test_g01_ebh3_scan_roots.py (the EBH-3 gate scans intergrax, agents and applications; any other root is scanned there as a closed census); no non-test module under agents/ or applications/ imports intergrax.integrations._shared (grep at the tip)
+- F-0178 [RERUN]: intergrax/platform/enterprise_audit/impact_map.py:593 unmapped_product_paths is default-deny (14a85f843, DP-66); tests/qualification/ent_audit_x/unit/test_changed_since_impact_map.py::test_unknown_platform_path_fail_closed
+- F-0179 [RERUN]: tests/qualification/ent_audit_x/unit/test_non_certifying_fast_modes.py and tests/qualification/enterprise_campaign/s3_04/test_audit_report_header_truth.py pass at the tip
+- F-0219 [RERUN]: tests/unit/architecture/test_g01_profile_parity.py (PT-G01): every mirrored Tier-0/Tier-3 profile pair has a verified projection with no unmapped field; the per-hub owner statement is a docs item
+- N-0003 [RERUN]: intergrax/applications/_shared/wiring_posture.py is threaded by the application callers (interaction_wiring, identity_wiring, environment_wiring, guardrail_runtime_bridge, memory_provider_admission and others); tests/unit/applications/test_a4007_caller_import_refusal.py. The row text keeps A4-007 open as a record
+
+### NOT_PRODUCT
+
+- D-0004 [P25]: a committed inventory at an exact SHA plus a reviewer confirmation; no product code (P25: NO-CODE)
+- D-0006 [P25]: a committed inventory of PARTIAL entries plus a reviewer confirmation (P25: NO-CODE)
+- D-0009 [P25]: promotion of FRZ-DEBT-01..06 in the freeze checklist (T-B7-PROMOTE-DEBT) is a record step (P25: NO-CODE)
+- D-0139 [P25]: retry policy is composed in intergrax/runtime/task/worker_bootstrap.py:187,:228; DocumentStoreTaskWorker hosts are the recorded exception EX-D7-02 (NOT_COMPOSED): a decision, not a defect (P25)
+- D-0144 [P25]: reviewer and record item (P25: NO-CODE)
+- D-0148 [P25]: reviewer and record item (P25: NO-CODE)
+- D-0149 [P25]: reviewer and record item (P25: NO-CODE)
+- D-0150 [P25]: d8 artifact store is dormant and not composed in non-store hosts: the recorded exception EX-D8-02 (P25)
+- D-0153 [P25]: documentation (BACKGROUND_TASKS.md B.2.3; PDC_GAP_REGISTER.md:171) (P25)
+- D-0214 [P25]: record item (P25: NO-CODE)
+- D-0310 [P25]: record item (P25: NO-CODE)
+- D-0318 [READ]: a separate durable proof of hook_error/hook_timeout events is a test; the closure condition is a triage record
+- D-0537 [READ]: run of the P6/CERT closed-world gates at an exact SHA and a known-red record; no product edit
+- D-0646 [READ]: closure is an accepted-limitation record (owner, scope, impact class, expiry); the five surfaces are structural N/A
+- D-0740 [READ]: closure is a run by a party other than the parent with committed log
+- D-0742 [READ]: closure is a re-run of the state_x suite with committed log and a delta audit
+- F-0140 [READ]: laboratory posture keeps its behaviour and is logged (0102b241d, #1826); closure is V6 recorded plus a cited or added gate
+- F-0172 [P25]: ENT-AUDIT semantic wrappers and the debt gate are tests and scripts, not under intergrax/ (P25)
+- F-0173 [P25]: ticket validators and T-ENF-2 are scripts and governance (P25)
+- F-0175 [READ]: Operator decision OQ-10 first; a mapping, if chosen, adds checks under scripts/ and tests/ only
+- F-0177 [P25]: wrappers and the debt gate are tests and scripts (P25)
+- F-0207 [READ]: closure traces W1-PROD-ADR and RPL-REL-SQLITE-DUCKDB evidence; its product part follows D-0163
+- N-0004 [READ]: the standalone ECAP executable is a qualification script (scripts/qualification/ecap_section_2c_gate.py exists), not under intergrax/, agents/ or applications/
+
 ## Rows with an UNDECIDED proposal
 
 265 rows; the reason is in each row record under `proposal`.
