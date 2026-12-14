@@ -102,9 +102,34 @@ def application_graph_spec_to_nexus_plan(
     )
 
 
+def _paused_plan_was_seeded_from(task: Task, spec: ApplicationGraphTopology) -> bool:
+    """True when the checkpointed plan is the graph-seeded plan of this very topology.
+
+    Requires the paused plan snapshot to carry the same plan id as the task, the ``graph_spec``
+    planner source, and exactly the step ids this topology derives.
+    """
+    orchestration = task.runtime.orchestration
+    checkpoint = orchestration.runtime_checkpoint
+    if checkpoint is None or checkpoint.plan_snapshot is None:
+        return False
+    snapshot = checkpoint.plan_snapshot
+    if snapshot.get("plan_id") != orchestration.plan_id:
+        return False
+    metadata = snapshot.get("plan_metadata")
+    if not isinstance(metadata, dict) or metadata.get("planner_source") != "graph_spec":
+        return False
+    steps = snapshot.get("steps")
+    if not isinstance(steps, list):
+        return False
+    paused_step_ids = [step.get("step_id") for step in steps if isinstance(step, dict)]
+    expected = [_step_id_for_agent(node.agent_id) for node in spec.nodes]
+    return len(paused_step_ids) == len(steps) and paused_step_ids == expected
+
+
 def should_seed_plan_from_graph_spec(task: Task, spec: ApplicationGraphTopology) -> bool:
     """
-    True when the task has no pre-built plan id and capability matches graph seed rules.
+    True when the task has no pre-built plan id (or resumes a plan seeded from this topology) and
+    capability matches graph seed rules.
 
     Rules (ORCH-CONFIG.2 / ADR-FLOW-004):
     1. ``trigger_capabilities`` non-empty → capability must be listed explicitly.
@@ -112,7 +137,10 @@ def should_seed_plan_from_graph_spec(task: Task, spec: ApplicationGraphTopology)
     """
     plan_id = task.runtime.orchestration.plan_id
     if plan_id is not None and plan_id.strip():
-        return False
+        # A resumed task carries the paused plan id and its runtime checkpoint. Re-seed only when the
+        # paused plan demonstrably came from this topology; a pre-built plan keeps blocking seeding.
+        if not _paused_plan_was_seeded_from(task, spec):
+            return False
     if not spec.nodes:
         return False
 

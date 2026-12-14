@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import time
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
 from intergrax.runtime.hooks.tool_hooks import run_tool_call_hooks, tool_hook_context
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
@@ -28,6 +29,25 @@ from intergrax.tools.unified.constants import RAG_RETRIEVE_TOOL_ID, WEBSEARCH_QU
 
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
+
+
+def _with_deterministic_request_id(request: ToolRequest, request_id: str | None) -> ToolRequest:
+    """Autonomy path only: a caller that did not pick a request id gets the derived stable one.
+
+    The pause and the resume run the same step, so they must produce the same request identity
+    (and so the same idempotency key); an explicit caller-chosen id is never overridden.
+    """
+    if request_id is None or "request_id" in request.model_fields_set:
+        return request
+    return request.model_copy(update={"request_id": request_id})
+
+
+@runtime_checkable
+class AutonomyHumanRequiredCapableInvoker(Protocol):
+    """Invoker that composes the canonical MSE HITL pause for an autonomy ASK."""
+
+    def can_honor_autonomy_human_required(self, *, tool_id: str) -> bool: ...
+
 
 NEXUS_CAPABILITY_PLAN = "nexus.capability_plan"
 NEXUS_RAG = "nexus.rag"
@@ -80,6 +100,7 @@ class RuntimeToolGateway:
         request: ToolRequest,
         *,
         invocation_context: ToolInvocationContext | None = None,
+        deterministic_request_id: str | None = None,
     ) -> ToolResponse:
         hook_ctx = tool_hook_context(self._state, request, step_id=self._trace_step)
         return await run_tool_call_hooks(
@@ -87,13 +108,46 @@ class RuntimeToolGateway:
             hook_ctx,
             request,
             invoke=lambda: self._invoke_inner(request, invocation_context=invocation_context),
+            invoke_with_autonomy_human_required=lambda requirement: self._invoke_inner(
+                _with_deterministic_request_id(request, deterministic_request_id),
+                invocation_context=invocation_context,
+                autonomy_human_required=requirement,
+            ),
+            can_honor_autonomy_human_required=lambda requirement: self._can_honor_autonomy_human_required(
+                request,
+                requirement,
+            ),
         )
+
+    def _can_honor_autonomy_human_required(
+        self,
+        request: ToolRequest,
+        requirement: AutonomyHumanRequirement,
+    ) -> bool:
+        """Only a registered catalog tool whose invoker composes the canonical MSE HITL pause."""
+        if requirement.tool_id != request.tool_name or request.tool_name in _KNOWN_CAPABILITY_TOOLS:
+            return False
+        if not ToolAccessPolicy.is_tool_allowed(
+            request.tool_name,
+            self._allowed_tools,
+            fail_closed=self._state.context.config.tool_access_fail_closed,
+            declared_tool_ids=self._state.context.config.declared_tool_ids,
+        ):
+            return False
+        invoker = self._state.context.config.tool_invoker
+        registry = resolve_tool_registry(invoker)
+        if invoker is None or registry is None or not is_registered_catalog_tool(registry, request.tool_name):
+            return False
+        if not isinstance(invoker, AutonomyHumanRequiredCapableInvoker):
+            return False
+        return invoker.can_honor_autonomy_human_required(tool_id=request.tool_name)
 
     async def _invoke_inner(
         self,
         request: ToolRequest,
         *,
         invocation_context: ToolInvocationContext | None = None,
+        autonomy_human_required: AutonomyHumanRequirement | None = None,
     ) -> ToolResponse:
         started = time.perf_counter()
         if request.tool_name not in _KNOWN_CAPABILITY_TOOLS:
@@ -118,6 +172,7 @@ class RuntimeToolGateway:
                     request=request,
                     trace_step=self._trace_step,
                     invocation_context=invocation_context,
+                    autonomy_human_required=autonomy_human_required,
                 )
             return ToolResponse(
                 request_id=request.request_id,

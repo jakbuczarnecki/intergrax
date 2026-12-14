@@ -6,7 +6,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.contracts.application_graph_topology import HostGraphTopologySource
+from intergrax.contracts.application_graph_topology import (
+    HostGraphTopologySource,
+    effective_topology_for_capability,
+)
 from intergrax.contracts.delegation_budget_policy import DelegationBudgetPolicy
 from intergrax.contracts.host_orchestration_environment import HostOrchestrationPlanningSpec
 from intergrax.contracts.orchestration_enums import (
@@ -126,6 +129,7 @@ class GraphSpecSeedingPlanner:
         graph_spec = self._topology_source.current_graph_topology()
         if graph_spec is None or not graph_spec.nodes:
             return self._inner.plan(task, registry)
+        graph_spec = effective_topology_for_capability(graph_spec, task.context.capability)
         if should_seed_plan_from_graph_spec(task, graph_spec):
             classification = task.classification or ""
 

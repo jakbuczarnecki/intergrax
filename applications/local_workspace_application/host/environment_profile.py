@@ -73,7 +73,10 @@ def build_local_workspace_pipeline_graph_spec() -> ApplicationGraphSpec:
             GraphEdge(source_agent_id="local_indexer", target_agent_id="local_search"),
             GraphEdge(source_agent_id="local_search", target_agent_id="local_synthesizer"),
         ],
-        trigger_capabilities=["local.workspace.pipeline"],
+        trigger_capabilities=["local.workspace.pipeline", "local.workspace.synthesize"],
+        # The direct synthesize call runs only the synthesizer, but inside a governed execution so the
+        # canonical HITL gate can carry the autonomy ASK (AFS-W3-22-P23).
+        capability_nodes={"local.workspace.synthesize": ["local_synthesizer"]},
     )
 
 

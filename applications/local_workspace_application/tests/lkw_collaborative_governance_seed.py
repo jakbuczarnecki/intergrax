@@ -55,6 +55,9 @@ from local_workspace_application.workspaces.service import ManagedWorkspaceServi
 LKW_PROOF_PRINCIPAL_ID = "lkw.managed_workspace"
 LKW_PROOF_INGEST_OPERATION = f"{CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID}:rag.ingest_document"
 LKW_PROOF_INGEST_AUTHORITY_SCOPE = "lkw.proof.ingest"
+# The shadow write of the synthesize step: a MEDIUM side-effecting tool the autonomy ASK parks behind
+# the canonical human approval (AFS-W3-22-P23). Policy still has to ALLOW it afresh on every attempt.
+LKW_PROOF_WRITE_OPERATION = f"{CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID}:workspace.write_file"
 
 
 def seed_lkw_ingest_governance(

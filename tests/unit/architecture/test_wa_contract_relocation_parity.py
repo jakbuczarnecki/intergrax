@@ -35,8 +35,10 @@ _PRE_CHANGE_PROPERTY_ORDER = (
     "pipeline_capability_suffix",
     "evaluator_loop",
     "codecraft_node",
+    # AFS-W3-22-P23: optional, default empty; the schema hash below is re-pinned for this one field.
+    "capability_nodes",
 )
-_PRE_CHANGE_SCHEMA_SHA256 = "c121c3d2c11773ae0d8715a7e7694ad535eecfee4358f4a56e1bc8a2937a1c7d"
+_PRE_CHANGE_SCHEMA_SHA256 = "4dab4d4c2fe88a8648d596c1e58d869b5e124a14e4b9fca51a6b4feefa0d7ecf"
 
 
 def test_wa_09_graph_spec_is_topology_subclass_schema_stable() -> None:
