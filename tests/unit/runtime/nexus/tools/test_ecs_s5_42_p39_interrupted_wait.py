@@ -86,7 +86,10 @@ class _State:
 
 
 class _Tool:
-    """Executor: the first call blocks on ``release`` (or raises ``fail_with``); the thread is observable."""
+    """Executor: the first call blocks on ``release`` (or raises ``fail_with``); later calls return at once.
+
+    A later call therefore never hangs a test: on a defect it shows up as ``calls`` above 1.
+    """
 
     def __init__(self, release: threading.Event, *, fail_with: BaseException | None = None) -> None:
         self.release = release
@@ -100,8 +103,11 @@ class _Tool:
     def execute(self, request: ToolExecutionRequest[_In]) -> _Out:
         with self._lock:
             self.calls += 1
+            first = self.calls == 1
         if self.fail_with is not None:
             raise self.fail_with
+        if not first:
+            return _Out(value=request.input.value)
         with self._lock:
             self.in_flight += 1
         self.entered.set()
@@ -203,6 +209,12 @@ class _Rig:
 
         self._monkeypatch.setattr(self.invoker, "_submit_physical_attempt", _submit)
 
+    def stop_interrupting(self) -> None:
+        """Later calls wait for real: a defect then shows as an executed call, never as an escaping interrupt."""
+        self._monkeypatch.undo()
+        self._monkeypatch = pytest.MonkeyPatch()
+        self._monkeypatch.setattr(self.invoker, "_require_current_attempt_authorization", lambda **_: None)
+
     def run(self, state: _State | None = None) -> object:
         return self.invoker._execute_once(  # noqa: SLF001
             state or _State(),  # type: ignore[arg-type]
@@ -275,6 +287,7 @@ def test_late_completion_changes_nothing_and_a_second_call_executes_nothing(
         rig.run()
     assert rig.tool.entered.wait(_SAFETY_WAIT_S)
     snapshot = rig.record()
+    rig.stop_interrupting()
 
     # A second call over the same durable operation is refused before it submits anything.
     with pytest.raises(ExternalOperationStartSuppressedError):
@@ -317,11 +330,7 @@ def test_the_permit_is_held_until_the_worker_returns(make_rig: Any, interruption
 # --------------------------------------------------------------------------- the worker future decides, not the type
 
 
-@pytest.mark.parametrize("interruption", _INTERRUPTIONS)
-def test_a_tools_own_exception_keeps_its_classification(
-    make_rig: Any, with_boundary: bool, interruption: type[BaseException]
-) -> None:
-    del interruption
+def test_a_tools_own_exception_keeps_its_classification(make_rig: Any, with_boundary: bool) -> None:
     release = threading.Event()
     for failure, expected in (
         (RuntimeError("plain tool failure"), _PHYS.FAILED),
