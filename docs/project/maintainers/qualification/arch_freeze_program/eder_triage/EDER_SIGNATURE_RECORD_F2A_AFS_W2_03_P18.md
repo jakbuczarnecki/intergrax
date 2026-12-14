@@ -1,6 +1,6 @@
 # EDER signature record F2A: Decisions the Operator signed, recorded in tracked stage records (group F2a)
 
-Status: PENDING OPERATOR SIGNATURE. Nothing in this record is accepted, closed or fixed. It has no effect on the register until the Operator signs the line at the end of this record. Merging, reviewing or reading this record is not an acceptance. A refusal is recorded by leaving the line empty or writing REFUSED in it.
+Status: ACCEPTED by the recorded chat decision of the Operator, 2026-12-14. Exact words: "Akceptuję rekomendowane karty EDER, kontynuuj autonomicznie scaliłem 1985" (English: "I accept the recommended EDER cards, continue autonomously, I merged 1985"). Card: F2A. This decision is recorded by the orchestrating session; it is a chat decision, not a handwritten signature. The terms below (rows, limits, owners, compensating controls, review triggers) are exactly those prepared before the decision; none was changed.
 
 Prepared by implementer session local_a107a227-4b62-4408-a894-686a2b04748a (AFS-W2-03-P18). Source: `EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md` (per-row verdicts at the checked tree, STILL TRUE AS RESIDUAL unless stated); every row below was re-read against the current register (all rows TRIAGED, none closed, none changed since the packet).
 
@@ -34,8 +34,8 @@ Twelve stage decisions whose tracked records carry the Operator's explicit chat 
 | <a id="eder-d-0707"></a>`EDER-D-0707` | OD-EBH7-08: program closure (B6 + evidence dossier), operator approved 2026-11-01 | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/EBH_7_OPERATOR_DECISION_REGISTER.md:12 and EBH_7_OD_EBH7_08_CLOSURE_SIGNATURE_RECORD.md:5-6,20@db1b95e58 OD-EBH7-08 APPROVED 2026-11-01, Operator explicit chat authorization, phrase OPERATOR APPROVED - OD-EBH7-08. Operator-signed per tracked record (agent-recorded chat authorization, proce... | CONDITIONS / INFO | EBH-7 (CONFIRMED) |
 | <a id="eder-d-0708"></a>`EDER-D-0708` | OD-REPLAYX-08: formal ROADMAP-REPLAY-X closure + roadmap section 5 (approved 2026-10-30) | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/ROADMAP_REPLAY_X_OPERATOR_DECISION_REGISTER.md:5 and ROADMAP_REPLAY_X_OD_REPLAYX_08_CLOSURE_SIGNATURE_RECORD.md:5@db1b95e58 OD-REPLAYX-08 APPROVED 2026-10-30, Operator explicit chat authorization. Operator-signed per tracked record (agent-recorded chat authorization, process-level, no cryp... | CONDITIONS / INFO | ROADMAP-REPLAY-X (CONFIRMED) |
 
-## Operator signature
+## Operator decision
 
-One line. The register edit for these rows is applied only from a signed copy of this line (`apply_eder_signed_records_p18.py`).
+The Operator's chat decision accepts this card as stated. The register edit is applied only from this line (`apply_eder_signed_records_p18.py`).
 
-SIGNATURE: I accept the rows of this record as stated. Operator: ______________ | Date: ______________
+OPERATOR DECISION: card F2A accepted as stated | Date: 2026-12-14 | Operator: the Operator's chat decision of 2026-12-14, recorded by the orchestrating session (not a handwritten signature)

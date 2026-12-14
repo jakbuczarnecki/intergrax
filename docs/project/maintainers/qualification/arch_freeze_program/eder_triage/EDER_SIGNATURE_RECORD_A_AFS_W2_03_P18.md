@@ -1,6 +1,6 @@
 # EDER signature record A: Live production, provider and capacity qualification stays outside the freeze (group A)
 
-Status: PENDING OPERATOR SIGNATURE. Nothing in this record is accepted, closed or fixed. It has no effect on the register until the Operator signs the line at the end of this record. Merging, reviewing or reading this record is not an acceptance. A refusal is recorded by leaving the line empty or writing REFUSED in it.
+Status: ACCEPTED by the recorded chat decision of the Operator, 2026-12-14. Exact words: "Akceptuję rekomendowane karty EDER, kontynuuj autonomicznie scaliłem 1985" (English: "I accept the recommended EDER cards, continue autonomously, I merged 1985"). Card: A. This decision is recorded by the orchestrating session; it is a chat decision, not a handwritten signature. The terms below (rows, limits, owners, compensating controls, review triggers) are exactly those prepared before the decision; none was changed.
 
 Prepared by implementer session local_a107a227-4b62-4408-a894-686a2b04748a (AFS-W2-03-P18). Source: `EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md` (per-row verdicts at the checked tree, STILL TRUE AS RESIDUAL unless stated); every row below was re-read against the current register (all rows TRIAGED, none closed, none changed since the packet).
 
@@ -38,8 +38,8 @@ Live production, provider and capacity qualification (FRZ-PRD, FRZ-REL, FRZ-SEC 
 | <a id="eder-d-0108"></a>`EDER-D-0108` | REQ-MCP-O-01: No separate MCP readiness probe | TRIAGED (DEFERRED_AS_STATED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/mcp_server_x/MCP_SERVER_X_GAP_REGISTER.md:55 and :108@db1b95e58 DEFERRED, no delivery claimed; no readiness probe in intergrax/applications/_shared/mcp_application_server.py or fastapi_mcp.py (grep for readiness/ready: none) | NONE / LOW | MCP-SERVER-X (CONFIRMED) |
 | <a id="eder-d-0159"></a>`EDER-D-0159` | OD-EBH5-03: allow L4 physical/live vendor tests | TRIAGED (DEFERRED_AS_STATED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/EBH_5_OPERATOR_DECISION_REGISTER.md:11@db1b95e58 OD-EBH5-03 "OPEN (default: deferred)"; no L4 decision recorded | CONDITIONS / INFO | EBH-5 (CONFIRMED) |
 
-## Operator signature
+## Operator decision
 
-One line. The register edit for these rows is applied only from a signed copy of this line (`apply_eder_signed_records_p18.py`).
+The Operator's chat decision accepts this card as stated. The register edit is applied only from this line (`apply_eder_signed_records_p18.py`).
 
-SIGNATURE: I accept the rows of this record as stated. Operator: ______________ | Date: ______________
+OPERATOR DECISION: card A accepted as stated | Date: 2026-12-14 | Operator: the Operator's chat decision of 2026-12-14, recorded by the orchestrating session (not a handwritten signature)

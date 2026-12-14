@@ -36,6 +36,11 @@ DEFAULT_EDITS = Path(__file__).resolve().parent / "EDER_REGISTER_EDITS_AFS_W2_03
 SIGNATURE = re.compile(
     r"^SIGNATURE: I accept the rows of this record as stated\. Operator: (?P<name>.*?) \| Date: (?P<date>.*)$", re.M
 )
+DECISION = re.compile(
+    r"^OPERATOR DECISION: card (?P<card>\S+) accepted as stated \| Date: (?P<date>\d{4}-\d{2}-\d{2})"
+    r" \| Operator: (?P<name>.+)$",
+    re.M,
+)
 SHA = re.compile(r"[0-9a-f]{40}")
 
 
@@ -44,7 +49,11 @@ def row_hash(row: dict[str, Any]) -> str:
 
 
 def signed_by(record_text: str) -> str | None:
-    """The signer's name when the signature line is filled in (name and date), else None."""
+    """The signer's name when the signature line is filled in (name and date) or the recorded decision line is
+    present, else None."""
+    decided = DECISION.search(record_text)
+    if decided:
+        return decided.group("name").strip()
     found = SIGNATURE.search(record_text)
     if not found:
         return None
@@ -64,7 +73,11 @@ def _git_show(commit: str, path: str) -> str | None:
 
 
 def plan(
-    edits: list[dict[str, Any]], rows: dict[str, dict[str, Any]], record_sha: str, read_record: Any
+    edits: list[dict[str, Any]],
+    rows: dict[str, dict[str, Any]],
+    record_sha: str,
+    read_record: Any,
+    cards: list[str] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, str], list[str]]:
     """(new rows by id, signer by group, problems). Problems refuse the whole run."""
     signers: dict[str, str] = {}
@@ -74,15 +87,19 @@ def plan(
         signer = signed_by(text) if text else None
         if signer:
             signers[group] = signer
-    problems: list[str] = []
+    problems: list[str] = [
+        f"card {c}: not signed or not accepted, refused" for c in (cards or []) if c not in signers
+    ] + [f"card {c}: unknown" for c in (cards or []) if c not in {e["group"] for e in edits}]
     changed: dict[str, dict[str, Any]] = {}
     for edit in edits:
-        if edit["group"] not in signers:
+        if edit["group"] not in signers or (cards and edit["group"] not in cards):
             continue
         rid = edit["reg_id"]
         row = rows.get(rid)
         if row is None:
             problems.append(f"{rid}: not in the register")
+        elif row.get("lifecycle_state") == "EXCEPTION_ACCEPTED":
+            problems.append(f"{rid}: already applied (a second application is refused)")
         elif row_hash(row) != edit["base_sha256"]:
             state = row.get("lifecycle_state")
             problems.append(f"{rid}: the register row changed since the edit was prepared (state {state})")
@@ -99,6 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--record-sha", required=True, help="commit that contains the signed records")
     parser.add_argument("--register", type=Path, default=DEFAULT_REGISTER)
     parser.add_argument("--edits", type=Path, default=DEFAULT_EDITS)
+    parser.add_argument("--cards", nargs="*", help="apply only these cards; an unsigned or unknown card is refused")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     if not SHA.fullmatch(args.record_sha):
@@ -107,7 +125,8 @@ def main(argv: list[str] | None = None) -> int:
     edits = [json.loads(x) for x in args.edits.read_text(encoding="utf-8").splitlines() if x.strip()]
     lines = args.register.read_text(encoding="utf-8").split("\n")
     rows = {json.loads(x)["reg_id"]: json.loads(x) for x in lines if x.strip()}
-    changed, signers, problems = plan(edits, rows, args.record_sha, lambda p: _git_show(args.record_sha, p))
+    read = lambda path: _git_show(args.record_sha, path)  # noqa: E731
+    changed, signers, problems = plan(edits, rows, args.record_sha, read, args.cards)
     if problems:
         print("REFUSED, nothing written:")
         print("\n".join(f"  {p}" for p in problems))

@@ -1,6 +1,6 @@
 # EDER signature record RATIFY: Ratification by name of delegated campaign decisions (D-0661..D-0671, D-0673..D-0677)
 
-Status: PENDING OPERATOR SIGNATURE. Nothing in this record is accepted, closed or fixed. It has no effect on the register until the Operator signs the line at the end of this record. Merging, reviewing or reading this record is not an acceptance. A refusal is recorded by leaving the line empty or writing REFUSED in it.
+Status: PENDING OPERATOR SIGNATURE. NOT accepted: the Operator's chat decision of 2026-12-14 accepted only cards A, B, C, D, F2a, F2c, F3, X and D0750; this card was not named and is not applied. Nothing in this record is accepted, closed or fixed. It has no effect on the register until the Operator signs the line at the end of this record. Merging, reviewing or reading this record is not an acceptance. A refusal is recorded by leaving the line empty or writing REFUSED in it.
 
 Prepared by implementer session local_a107a227-4b62-4408-a894-686a2b04748a (AFS-W2-03-P18). Source: `EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md` (per-row verdicts at the checked tree, STILL TRUE AS RESIDUAL unless stated); every row below was re-read against the current register (all rows TRIAGED, none closed, none changed since the packet).
 

@@ -1,6 +1,6 @@
 # EDER signature record C: Verified by-design limits and ratified DUP-X rows (group C)
 
-Status: PENDING OPERATOR SIGNATURE. Nothing in this record is accepted, closed or fixed. It has no effect on the register until the Operator signs the line at the end of this record. Merging, reviewing or reading this record is not an acceptance. A refusal is recorded by leaving the line empty or writing REFUSED in it.
+Status: ACCEPTED by the recorded chat decision of the Operator, 2026-12-14. Exact words: "Akceptuję rekomendowane karty EDER, kontynuuj autonomicznie scaliłem 1985" (English: "I accept the recommended EDER cards, continue autonomously, I merged 1985"). Card: C. This decision is recorded by the orchestrating session; it is a chat decision, not a handwritten signature. The terms below (rows, limits, owners, compensating controls, review triggers) are exactly those prepared before the decision; none was changed.
 
 Prepared by implementer session local_a107a227-4b62-4408-a894-686a2b04748a (AFS-W2-03-P18). Source: `EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md` (per-row verdicts at the checked tree, STILL TRUE AS RESIDUAL unless stated); every row below was re-read against the current register (all rows TRIAGED, none closed, none changed since the packet).
 
@@ -39,8 +39,8 @@ Features deliberately unsupported in v1 (stdio and SSE, resources, prompts, othe
 | <a id="eder-d-0656"></a>`EDER-D-0656` | REQ-MCP-X-02: Child execution per ADR TL11 exists | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/mcp_server_x/MCP_SERVER_X_GAP_REGISTER.md:48@db1b95e58 row unchanged | NONE / INFO | MCP-SERVER-X (CONFIRMED) |
 | <a id="eder-d-0657"></a>`EDER-D-0657` | REQ-MCP-X-03: Retry/deadline owner unchanged | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/mcp_server_x/MCP_SERVER_X_GAP_REGISTER.md:49@db1b95e58 row unchanged | NONE / INFO | TOOL-LIFE-X (CONFIRMED) |
 
-## Operator signature
+## Operator decision
 
-One line. The register edit for these rows is applied only from a signed copy of this line (`apply_eder_signed_records_p18.py`).
+The Operator's chat decision accepts this card as stated. The register edit is applied only from this line (`apply_eder_signed_records_p18.py`).
 
-SIGNATURE: I accept the rows of this record as stated. Operator: ______________ | Date: ______________
+OPERATOR DECISION: card C accepted as stated | Date: 2026-12-14 | Operator: the Operator's chat decision of 2026-12-14, recorded by the orchestrating session (not a handwritten signature)

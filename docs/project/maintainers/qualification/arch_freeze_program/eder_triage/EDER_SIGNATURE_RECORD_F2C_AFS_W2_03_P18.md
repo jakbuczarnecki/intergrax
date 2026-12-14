@@ -1,6 +1,6 @@
 # EDER signature record F2C: EBH-7 skip dispositions with an executed equivalent (group F2c)
 
-Status: PENDING OPERATOR SIGNATURE. Nothing in this record is accepted, closed or fixed. It has no effect on the register until the Operator signs the line at the end of this record. Merging, reviewing or reading this record is not an acceptance. A refusal is recorded by leaving the line empty or writing REFUSED in it.
+Status: ACCEPTED by the recorded chat decision of the Operator, 2026-12-14. Exact words: "Akceptuję rekomendowane karty EDER, kontynuuj autonomicznie scaliłem 1985" (English: "I accept the recommended EDER cards, continue autonomously, I merged 1985"). Card: F2C. This decision is recorded by the orchestrating session; it is a chat decision, not a handwritten signature. The terms below (rows, limits, owners, compensating controls, review triggers) are exactly those prepared before the decision; none was changed.
 
 Prepared by implementer session local_a107a227-4b62-4408-a894-686a2b04748a (AFS-W2-03-P18). Source: `EDER_RESIDUAL_DECISION_PACKET_AFS_W2_03_P10.md` (per-row verdicts at the checked tree, STILL TRUE AS RESIDUAL unless stated); every row below was re-read against the current register (all rows TRIAGED, none closed, none changed since the packet).
 
@@ -30,8 +30,8 @@ Eight EBH-7 scenarios (TEN-E2E-04, 07, 11, 14, XDM-010, 016, 017, 029) are skipp
 | <a id="eder-d-0688"></a>`EDER-D-0688` | Skip EBH7-XDM-017 (Failure x Diagnostics REJECT tenant leak): ACCEPTED_NA, mandatory, routed to equivalent proof | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md:17@db1b95e58 ACCEPTED_NA, mandatory, routed to test_ebh7_xdm_017_failure_diagnostics_tenant_leak; node passed @db1b95e58. Signer of the disposition: EBH_7_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md:73 (independent audit, 9 A... | CONDITIONS / INFO | EBH-7 (CONFIRMED) |
 | <a id="eder-d-0689"></a>`EDER-D-0689` | Skip EBH7-XDM-029 (Integration x External DENY DI bypass): ACCEPTED_NA, mandatory, routed to equivalent proof | TRIAGED (ACCEPTED_AS_STATED_RECORD_REQUIRED) -> EXCEPTION_ACCEPTED | docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md:18@db1b95e58 ACCEPTED_NA, mandatory, routed to test_ebh7_w7_cross_domain_xdm_029_integration_external_di_boundary and test_ebh7_xdm_029_integration_external_di_boundary; both passed @db1b95e58. Signer of the disposition: EBH_7... | CONDITIONS / INFO | EBH-7 (CONFIRMED) |
 
-## Operator signature
+## Operator decision
 
-One line. The register edit for these rows is applied only from a signed copy of this line (`apply_eder_signed_records_p18.py`).
+The Operator's chat decision accepts this card as stated. The register edit is applied only from this line (`apply_eder_signed_records_p18.py`).
 
-SIGNATURE: I accept the rows of this record as stated. Operator: ______________ | Date: ______________
+OPERATOR DECISION: card F2C accepted as stated | Date: 2026-12-14 | Operator: the Operator's chat decision of 2026-12-14, recorded by the orchestrating session (not a handwritten signature)
