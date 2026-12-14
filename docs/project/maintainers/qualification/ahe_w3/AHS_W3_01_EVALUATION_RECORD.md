@@ -22,10 +22,10 @@ Gaps found and closed by `agent_design_search/search_evaluator.py` (a thin layer
 | Gap | Closure |
 |---|---|
 | No `SearchEvaluator` / `DatasetSelector` | Added. Runs go through `execute_eval_run`, scoring through `score_arm`, the decision through `select_among_candidates`. |
-| Criteria were bare floats | `CriterionEstimate`: value, interval (95 percent Wilson for rates and bounded scores, normal approximation for cost and latency), sample size, basis. Scenarios are the sample unit for quality and business scores. The cost value is the total and its interval is the mean interval scaled to the total (no stretching). |
-| Reliability missing | `SelectionCriterion.RELIABILITY` (additive in `multi_criteria.py`): share of executions without error, from telemetry; unknown when any telemetry is missing. |
+| Criteria were bare floats | `CriterionEstimate`: value, interval (95 percent Wilson for rates and bounded scores, normal approximation for cost and latency); scenarios are the sample unit for every criterion, including deterministic and safety with several evaluators, sample size, basis. Scenarios are the sample unit for quality and business scores. The cost value is the total and its interval is the mean interval scaled to the total (no stretching). |
+| Reliability missing | `SelectionCriterion.RELIABILITY` (additive in `multi_criteria.py`): share of executions without error. `score_arm(errors_observed=...)` defaults to False, so a source that does not populate execution errors (the controller path through `AgentCandidateEvaluator`) reports it unknown, never a default 1.0; `SearchEvaluator` populates errors and passes True. |
 | Human intervention had no canonical producer | Always reported `UNKNOWN`, with no execution references. A policy that ranks or limits it abstains. Residual below. |
-| Partition identity | `DatasetSelector` pre-mints partitions keyed by digest and resolves only by `(dataset_id, digest)`. A hand-built or foreign `PartitionSelection`, or one with a wrong `sample_size`, is refused (`owns`). Both arms must carry the partition digest. |
+| Partition identity | `DatasetSelector` pre-mints partitions keyed by digest and resolves only by `(dataset_id, digest)`. A hand-built or foreign `PartitionSelection`, or one with a wrong `sample_size`, is refused (`owns`). Both arms must carry the partition digest, and a minted arm is bound to the digest of the partition it ran on (`ArmOutcome.partition_digest`; scoring on another partition is refused). |
 | Samples were synthesized | `execute_arm` runs one canonical root execution per scenario input (the port does not fan out scenarios; XP-01). `evaluate_outcomes` abstains on missing scenario executions or execution ids and refuses a reused execution. One run is never counted as N samples. |
 | Evidence class not bound to provenance | A production evaluator accepts only `ArmOutcome` objects it executed itself through its checked `AdasProductionExecution` (identity-tracked); `evaluate_runs` and hand-built outcomes are refused (`TypeError`). A lab evaluator accepts anything and labels it `lab`. |
 | No declared sample minimum | `EvaluationPolicy.min_samples`; either arm below it yields `ABSTAINED`. |
@@ -37,16 +37,16 @@ Gaps found and closed by `agent_design_search/search_evaluator.py` (a thin layer
 
 ## Acceptance clause to test
 
-Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py` (19 tests); integration file `tests/integration/runtime/adaptive/agent_design_search/test_ahs_w3_01_production_evaluation.py` (3 tests). 22 tests in total.
+Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py` (22 tests); integration file `tests/integration/runtime/adaptive/agent_design_search/test_ahs_w3_01_production_evaluation.py` (4 tests). 26 tests in total.
 
 | Clause | Test |
 |---|---|
-| Every criterion reported per arm with uncertainty (including reliability, human intervention unknown) | `test_every_criterion_is_reported_per_arm_with_its_uncertainty`, `test_reliability_is_derived_from_execution_errors`, `test_human_intervention_is_unknown_without_a_canonical_producer`, `test_the_cost_interval_matches_the_total_it_reports` |
+| Every criterion reported per arm with uncertainty (including reliability, human intervention unknown) | `test_every_criterion_is_reported_per_arm_with_its_uncertainty`, `test_reliability_is_derived_from_execution_errors`, `test_human_intervention_is_unknown_without_a_canonical_producer`, `test_the_cost_interval_matches_the_total_it_reports`, `test_deterministic_and_safety_samples_are_scenarios_not_evaluator_outcomes`, `test_reliability_is_unknown_when_the_source_does_not_populate_errors` |
 | Missing measurement is unknown, never zero | `test_a_missing_measurement_is_unknown_never_zero` |
 | Negative and adversarial rates from executed scenarios, distinct inputs each executed | `test_negative_and_adversarial_rates_come_from_executed_scenarios`, `test_one_execution_is_never_counted_as_several_samples`; integration `test_each_scenario_is_executed_and_scored_as_production_evidence` |
 | Better on quality but unsafe is rejected (control: safe accepted) | `test_a_candidate_better_on_quality_but_unsafe_is_rejected` (asserts `limit_breached:safety`, which exists only through the floor), `test_the_safety_floor_can_only_be_tightened_and_never_removed` |
 | Per-criterion threshold | `test_a_per_criterion_threshold_rejects_a_candidate` |
-| Same partition by digest, minted partitions only | `test_arms_on_different_partitions_cannot_be_compared`, `test_the_selector_resolves_a_partition_only_by_its_digest_and_owns_what_it_minted` |
+| Same partition by digest, minted partitions only | `test_arms_on_different_partitions_cannot_be_compared`, `test_the_selector_resolves_a_partition_only_by_its_digest_and_owns_what_it_minted`, `test_an_arm_bound_to_another_partition_is_refused`; integration `test_a_minted_arm_is_bound_to_the_partition_it_ran_on` (two partitions, same scenario ids, different content) |
 | Fewer samples than the minimum abstain | `test_fewer_samples_than_the_declared_minimum_abstain` |
 | Every score references execution and evaluation records | `test_every_score_references_its_execution_and_evaluation_records`, `test_outcomes_are_evaluated_per_executed_scenario_through_the_existing_engine` |
 | Failed execution lowers reliability and abstains | `test_a_failed_scenario_execution_lowers_reliability_and_abstains` |
@@ -55,7 +55,8 @@ Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search
 ## Decisions and limits
 
 - A candidate with incomplete evidence and no mandatory failure is `ABSTAINED`; a mandatory failure rejects regardless of gaps.
-- The echo agent through the production port reports a measured zero spend, so cost is a known 0.0; latency is not reported and stays unknown.
+- Production cost is reported unknown. `TaskExecutionMetrics.cost` defaults to 0.0 and the port (`root_execution_port.py`) drops the `unmeasured_executions` count, so a port cost cannot be shown measured. Changing the port is not additive-safe (it is pinned by replay fixtures), so the evaluator keeps cost unknown for production-minted arms; lab outcomes pass their reported cost through. The integration test discriminates the two. Residual: expose the unmeasured count in `RootExecutionOutcome` (Execution owner).
+- Residual (W2-06): the controller path `AgentCandidateEvaluator._run` and `SearchEvaluator._executed` both turn an execution outcome into `EvalSubjectOutput` with different sources (per-scenario port measurements versus per-scenario root executions). They are not factored into one helper here; do it when the controllers move to `SearchEvaluator`.
 - Residual: human intervention has no canonical producer (`AHE_EXECUTION_REGISTER.md`), so it is `UNKNOWN` until one exists.
 - Residual: the production guard is an owner-side registry plus a frame check, not a security boundary.
 - Controller wiring (`search_controller`, `w2_search`) still uses `AgentCandidateEvaluator.select`; switching is left to W2-06 so W5-01 budget work is not contended.
@@ -67,4 +68,4 @@ Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search
 uv run pytest tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py tests/integration/runtime/adaptive/agent_design_search/test_ahs_w3_01_production_evaluation.py tests/unit/runtime/adaptive/agent_design_search/test_adas_w3_selection.py tests/unit/runtime/adaptive/agent_design_search/test_candidate_evaluator.py tests/unit/runtime/adaptive/agent_design_search/test_w1_aud08_type_witness.py
 ```
 
-Result: 55 passed. Ruff clean; pyright clean on the changed files except the `echo.echo_agent` import shared with the existing production-composition test.
+Result: 59 passed. Ruff clean; pyright 0 errors on the changed product and unit files (the integration file only has the shared `echo.echo_agent` import).

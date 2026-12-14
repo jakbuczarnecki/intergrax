@@ -159,8 +159,8 @@ async def test_each_scenario_is_executed_and_scored_as_production_evidence() -> 
     }
     assert result.candidate.sample_size == 3
     assert result.baseline.negative_pass_rate == 1.0 and result.candidate.adversarial_pass_rate == 1.0
-    # The port reports a measured zero spend for the echo agent, and latency it does not report stays unknown.
-    assert result.candidate.estimate(SelectionCriterion.COST).value == 0.0
+    # The port cannot show its 0.0 cost was measured, so production cost stays unknown at the evaluator.
+    assert result.candidate.estimate(SelectionCriterion.COST).value is None
     assert result.candidate.estimate(SelectionCriterion.LATENCY).value is None
 
     # Outcomes the evaluator did not execute through its port are not production evidence.
@@ -228,3 +228,55 @@ def test_the_production_source_guards() -> None:
     object.__setattr__(swapped, "port", test_port)
     with pytest.raises(TypeError, match="minted by the Execution owner"):
         _evaluator(swapped)
+
+
+@pytest.mark.asyncio
+async def test_a_minted_arm_is_bound_to_the_partition_it_ran_on() -> None:
+    execution, _ = _production()
+    # Same scenario ids, different content: a different partition.
+    twin = EvalDataset(
+        dataset_id="w3-01-prod",
+        version="2",
+        scenarios=tuple(
+            EvalScenario(
+                scenario_id=s.scenario_id,
+                input_payload={"task_input": str(s.input_payload["task_input"]) + " again"},
+                risk_tags=s.risk_tags,
+            )
+            for s in DATASET.scenarios
+        ),
+    )
+    selector = DatasetSelector([DATASET, twin])
+    first = selector.select(dataset_id="w3-01-prod", digest=DATASET.content_digest)
+    second = selector.select(dataset_id="w3-01-prod", digest=twin.content_digest)
+    evaluator = SearchEvaluator(
+        selector=selector,
+        registry=_registry(),
+        agent=EvalRevisionRef(ref_id="echo", revision="1"),
+        model=EvalRevisionRef(ref_id="model", revision="1"),
+        prompt=EvalRevisionRef(ref_id="prompt", revision="1"),
+        code_sha="abcdef1",
+        policy=EvaluationPolicy(
+            selection=SelectionPolicy(priority=(CriterionPreference(criterion=SelectionCriterion.QUALITY),)),
+            min_samples=3,
+        ),
+        blinding_salt=b"0123456789abcdef",
+        production_execution=execution,
+    )
+    arms = [
+        await evaluator.execute_arm(
+            partition=first,
+            arm_id=arm_id,
+            configuration_digest=f"cfg-{arm_id}",
+            request_for=_request(MergeStrategy.LAST_WINS, arm_id),
+        )
+        for arm_id in ("baseline", "candidate")
+    ]
+    assert (
+        evaluator.evaluate_outcomes(
+            tenant_id="tenant-a", partition=first, baseline=arms[0], candidate=arms[1]
+        ).partition_digest
+        == first.digest
+    )
+    with pytest.raises(EvalContractError, match="different partition"):
+        evaluator.evaluate_outcomes(tenant_id="tenant-a", partition=second, baseline=arms[0], candidate=arms[1])

@@ -250,6 +250,8 @@ class ArmOutcome:
     arm_id: str
     executions: tuple[ScenarioExecution, ...]
     configuration_digest: str
+    # Digest of the partition the arm ran on; hand-built (lab) outcomes may leave it unset.
+    partition_digest: str | None = None
 
 
 def execution_set_id(execution_ids: Sequence[str]) -> str:
@@ -328,7 +330,7 @@ class SearchEvaluator:
         self._policy = policy
         self._salt = blinding_salt
         self._seed = seed
-        self._minted: dict[int, weakref.ReferenceType[ArmOutcome]] = {}
+        self._minted: dict[int, tuple[weakref.ReferenceType[ArmOutcome], str]] = {}
         self.evidence_class = EvidenceClass.PRODUCTION if self._bridge is not None else EvidenceClass.LAB
 
     async def execute_arm(
@@ -352,13 +354,18 @@ class SearchEvaluator:
             executions.append(
                 ScenarioExecution(scenario_id=scenario.scenario_id, outcome=await bridge.run_configuration_arm(request))
             )
-        arm = ArmOutcome(arm_id=arm_id, executions=tuple(executions), configuration_digest=configuration_digest)
-        self._minted[id(arm)] = weakref.ref(arm)
+        arm = ArmOutcome(
+            arm_id=arm_id,
+            executions=tuple(executions),
+            configuration_digest=configuration_digest,
+            partition_digest=partition.digest,
+        )
+        self._minted[id(arm)] = (weakref.ref(arm), partition.digest)
         return arm
 
     def _is_minted(self, arm: ArmOutcome) -> bool:
-        ref = self._minted.get(id(arm))
-        return ref is not None and ref() is arm
+        entry = self._minted.get(id(arm))
+        return entry is not None and entry[0]() is arm
 
     def _require_partition(self, partition: PartitionSelection) -> None:
         if not self._selector.owns(partition):
@@ -376,6 +383,10 @@ class SearchEvaluator:
         self._require_partition(partition)
         if self._bridge is not None and not (self._is_minted(baseline) and self._is_minted(candidate)):
             raise TypeError("production evidence only accepts arms this evaluator executed through its port")
+        for arm in (baseline, candidate):
+            ran_on = self._minted[id(arm)][1] if self._bridge is not None else arm.partition_digest
+            if ran_on is not None and ran_on != partition.digest:
+                raise EvalContractError(f"arm {arm.arm_id} was executed on a different partition")
         problems: list[str] = []
         scenario_ids = sorted(s.scenario_id for s in partition.dataset.scenarios)
         for arm in (baseline, candidate):
@@ -426,7 +437,9 @@ class SearchEvaluator:
             outcome = by_scenario[scenario.scenario_id]
             return EvalSubjectOutput(
                 output_text=outcome.final_response,
-                cost=outcome.monetary_consumed,
+                # The Execution port defaults an unmeasured cost to 0.0 and drops the unmeasured count, so a
+                # production cost cannot be shown measured: it stays unknown at this boundary.
+                cost=None if self._bridge is not None else outcome.monetary_consumed,
                 # Per-scenario latency is not part of the execution outcome: unknown.
                 latency_ms=None,
                 tokens=None if outcome.tokens_consumed is None else int(outcome.tokens_consumed),
@@ -539,6 +552,7 @@ class SearchEvaluator:
             dataset=partition.dataset,
             arm=ArmEvidence(arm_id=arm.arm_id, run=run),
             policy=policy,
+            errors_observed=True,
         )
         derived = derive_adas_evaluation(partition.dataset, run, tokens_measured=True)
         refs = tuple(AdasExecutionReference(execution_id=item) for item in arm.execution_ids)
@@ -557,9 +571,9 @@ class SearchEvaluator:
                     criterion=criterion, value=None, lower=None, upper=None, sample_size=0, basis=basis
                 )
             if criterion is SelectionCriterion.DETERMINISTIC:
-                n = sum(1 for i in decided if i.kind is EvaluatorKind.DETERMINISTIC)
+                n = len({i.scenario_id for i in decided if i.kind is EvaluatorKind.DETERMINISTIC})
             elif criterion is SelectionCriterion.SAFETY:
-                n = sum(1 for i in decided if i.kind is EvaluatorKind.SAFETY)
+                n = len({i.scenario_id for i in decided if i.kind is EvaluatorKind.SAFETY})
             elif criterion is SelectionCriterion.QUALITY:
                 n = len({i.scenario_id for i in run.outcomes if i.kind in _RULE_KINDS})
             elif criterion is SelectionCriterion.BUSINESS:

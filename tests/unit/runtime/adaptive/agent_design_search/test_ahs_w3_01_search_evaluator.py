@@ -22,10 +22,12 @@ from intergrax.eval.evaluators import EvaluatorRegistry
 from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasRootExecutionOutcome
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
+    ArmEvidence,
     CriterionLimit,
     CriterionPreference,
     SelectionCriterion,
     SelectionPolicy,
+    score_arm,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_evaluator import (
     ArmOutcome,
@@ -475,3 +477,41 @@ def test_interval_helpers() -> None:
     assert mean_interval([1.0]) is None
     bounds = mean_interval([0.5, 1.0, 0.75])
     assert bounds is not None and bounds[0] < 0.75 < bounds[1]
+
+
+def test_deterministic_and_safety_samples_are_scenarios_not_evaluator_outcomes() -> None:
+    # Two deterministic evaluators (rule.task, biz.value) over three scenarios: three samples, not six.
+    _, cand = _vectors(_compare(_arm("base"), _arm("cand")))
+    assert cand.estimate(SelectionCriterion.DETERMINISTIC).sample_size == 3
+    assert cand.estimate(SelectionCriterion.SAFETY).sample_size == 3
+    wide = cand.estimate(SelectionCriterion.DETERMINISTIC)
+    assert wide.lower == wilson_interval(1.0, 3)[0]
+
+
+def test_reliability_is_unknown_when_the_source_does_not_populate_errors() -> None:
+    run = _run("ctl")
+    policy = _policy().selection
+    unobserved = score_arm(tenant_id=TENANT, dataset=DATASET, arm=ArmEvidence(arm_id="ctl", run=run), policy=policy)
+    assert unobserved.value(SelectionCriterion.RELIABILITY) is None
+    observed = score_arm(
+        tenant_id=TENANT,
+        dataset=DATASET,
+        arm=ArmEvidence(arm_id="ctl", run=run),
+        policy=policy,
+        errors_observed=True,
+    )
+    assert observed.value(SelectionCriterion.RELIABILITY) == 1.0
+
+
+def test_an_arm_bound_to_another_partition_is_refused() -> None:
+    arm = _arm_outcome("cand", "answer")
+    bound = ArmOutcome(
+        arm_id=arm.arm_id,
+        executions=arm.executions,
+        configuration_digest=arm.configuration_digest,
+        partition_digest=OTHER.content_digest,
+    )
+    with pytest.raises(EvalContractError, match="different partition"):
+        _evaluator().evaluate_outcomes(
+            tenant_id=TENANT, partition=PARTITION, baseline=_arm_outcome("base", "answer"), candidate=bound
+        )

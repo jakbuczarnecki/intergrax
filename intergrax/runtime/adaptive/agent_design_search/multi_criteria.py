@@ -152,8 +152,13 @@ def score_arm(
     dataset: EvalDataset,
     arm: ArmEvidence,
     policy: SelectionPolicy,
+    errors_observed: bool = False,
 ) -> ArmScorecard:
-    """Derive criteria, mandatory failures and evidence gaps from one arm."""
+    """Derive criteria, mandatory failures and evidence gaps from one arm.
+
+    ``errors_observed`` says the evidence source populates per-scenario execution errors; without it
+    reliability is unknown rather than a default of fully reliable.
+    """
     run = arm.run
     _require_bound(dataset, run, tenant_id)
     # Same coverage rule as W1; token accounting is the execution ledger's obligation.
@@ -202,7 +207,9 @@ def score_arm(
         SelectionCriterion.EVIDENCE_QUALITY: sum(corroborated(s) for s in by_scenario) / total,
         # Share of scenarios whose execution did not error; unknown unless every scenario has telemetry.
         SelectionCriterion.RELIABILITY: (
-            sum(item.error is None for item in telemetry.values()) / total if len(telemetry) == total else None
+            sum(item.error is None for item in telemetry.values()) / total
+            if errors_observed and len(telemetry) == total
+            else None
         ),
         SelectionCriterion.UNCERTAINTY: sum(uncertain(s) for s in by_scenario) / total,
     }
