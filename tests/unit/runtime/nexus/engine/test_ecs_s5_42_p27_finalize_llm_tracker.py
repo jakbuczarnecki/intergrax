@@ -22,6 +22,7 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.policy_action import PolicyAction
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.llm_adapters.contracts.llm_usage_report import LLMUsageReport
 from intergrax.llm_adapters.contracts.llm_usage_stats import LLMRunStats
@@ -76,8 +77,9 @@ def test_finalize_without_any_call_keeps_unknown_stats_instead_of_writing_zero()
 class _PathAgent(Agent):
     """One step; ``fail_step`` makes the step raise."""
 
-    def __init__(self, *, fail_step: bool = False) -> None:
+    def __init__(self, *, fail_step: bool = False, pause_step: bool = False) -> None:
         self.fail_step = fail_step
+        self.pause_step = pause_step
 
     def get_contract(self) -> AgentContract:
         return AgentContract(
@@ -109,6 +111,28 @@ class _PathAgent(Agent):
         _ = ctx
         if self.fail_step:
             raise RuntimeError("step failed")
+        if self.pause_step:
+            from intergrax.contracts.runtime_policy import PolicyDecision
+            from intergrax.runtime.interrupts.handler import GovernanceResolution
+            from intergrax.runtime.nexus.tools.mse_governed_continuation_hitl_bridge import (
+                GovernedContinuationHitlPauseRequired,
+            )
+
+            governance = GovernanceResolution(
+                policy_decision=PolicyDecision(action=PolicyAction.REQUIRE_HUMAN),
+                agent_decision=AgentDecision(type=AgentDecisionType.REQUEST_HUMAN, reason="pause"),
+            )
+
+            class _RaisablePause(GovernedContinuationHitlPauseRequired):
+                # The frozen dataclass refuses the interpreter's traceback assignment; the executor only
+                # needs the isinstance relation and the ``governance`` field.
+                __setattr__ = BaseException.__setattr__
+                __delattr__ = BaseException.__delattr__
+
+            raise _RaisablePause(
+                governed_continuation_request=SimpleNamespace(continuation_request_id="c1", operation_id="o1"),  # type: ignore[arg-type]
+                governance=governance,
+            )
         return StepOutput(step_id=step.step_id, summary="ok")
 
     def decide_after_step(
@@ -211,3 +235,17 @@ async def test_each_execute_call_finalizes_its_own_tracker_once(finalize_calls: 
     second = await UAEPExecutor().execute(_PathAgent(fail_step=False), _path_request())
 
     assert finalize_calls == [first[0], second[0]]
+
+
+@pytest.mark.asyncio
+async def test_execute_finalizes_the_tracker_once_with_the_pause_answer_when_the_run_pauses_for_human_input(
+    finalize_calls: list[RuntimeAnswer | None],
+) -> None:
+    answer, validation, governance = await UAEPExecutor().execute(_PathAgent(pause_step=True), _path_request())
+
+    assert not validation.valid
+    assert validation.errors == ["awaiting human input"]
+    assert governance.should_pause
+    # The finally block would also finalize, but with None: the pause answer must be what is passed.
+    assert len(finalize_calls) == 1
+    assert finalize_calls[0] is answer

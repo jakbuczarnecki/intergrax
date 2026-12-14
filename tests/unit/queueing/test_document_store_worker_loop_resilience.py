@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
+from types import SimpleNamespace
 
 import pytest
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
@@ -483,4 +485,135 @@ def test_a_dead_workers_row_is_still_reclaimed_after_its_last_renewed_lease_expi
     # ... and once the lease ends it is reclaimed (no beat is running to extend it).
     _expire_row_lease(queue, handle)
     assert [h for h, _ in queue.recover_interrupted_running()] == [handle]
+    assert queue.get_status(handle) is TaskStatus.FAILED
+
+
+# --- ECS-S5-42-P33 correction: heartbeat stop without a lock, settlement guard before reentry ---------------
+
+
+def test_heartbeat_stop_returns_within_bounds_when_a_renewal_hangs_and_logs_the_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from intergrax.contracts.lease_claim import LeaseOwnership
+    from intergrax.queueing.providers.document_store.colocated_worker import _LeaseHeartbeat
+
+    entered = threading.Event()
+    release = threading.Event()
+    initial = LeaseOwnership(owner_id="w", lease_expires_at=datetime.now(UTC) + timedelta(seconds=300), fence=1)
+
+    def hanging_renewal(handle, *, presented_claim, lease_seconds):
+        entered.set()
+        release.wait(30)
+        return presented_claim
+
+    queue = SimpleNamespace(renew_row_claim=hanging_renewal)
+    beat = _LeaseHeartbeat(
+        queue,  # type: ignore[arg-type]
+        SimpleNamespace(task_id="task-hang"),  # type: ignore[arg-type]
+        initial,
+        lease_seconds=300,
+        interval_seconds=0.01,
+        join_seconds=0.2,
+    )
+    beat.start()
+    try:
+        assert entered.wait(10)
+        with caplog.at_level(logging.WARNING):
+            started = time.monotonic()
+            presented = beat.stop()
+            elapsed = time.monotonic() - started
+        assert elapsed < 5
+        assert presented is initial
+        assert any(
+            "document_store_task_worker_lease_heartbeat_join_timeout" in r.getMessage()
+            and "task-hang" in r.getMessage()
+            for r in caplog.records
+        )
+    finally:
+        release.set()
+        beat._thread.join(10)
+    assert not beat._thread.is_alive()
+
+
+def _store_bootstrap_identity(worker, handle):
+    from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id, mint_task_id
+    from intergrax.runtime.background_execution.transport_ref import BackgroundTransportExecutionRef
+    from intergrax.runtime.execution.identity_authority import BackgroundTransportIdentity
+
+    worker._identity_persistence.store_if_absent(
+        BackgroundTransportExecutionRef(tenant_id="t1", provider=handle.provider, transport_task_id=handle.task_id),
+        BackgroundTransportIdentity(
+            task_id=mint_task_id(),
+            run_id=mint_run_id(),
+            attempt_id=mint_attempt_id(),
+            execution_id=mint_execution_id(),
+        ),
+    )
+
+
+def _refuse_before_reentry(queue) -> None:
+    from intergrax.queueing.providers.document_store.document_store_task_queue import TaskDeliveryMismatchError
+
+    def refuse(*args, **kwargs):
+        raise TaskDeliveryMismatchError("claimed durable request does not match authoritative row fields")
+
+    queue.assert_authoritative_claimed_request = refuse  # type: ignore[method-assign]
+
+
+def test_refusal_before_reentry_does_not_settle_failed_when_a_terminal_is_recorded(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    queue, worker, executed, _ = _build()
+    handle = _enqueue(queue, "r1")
+    _store_bootstrap_identity(worker, handle)
+    _refuse_before_reentry(queue)
+    lookups: list[str] = []
+
+    def recorded(*, tenant_id, task_id):
+        lookups.append(task_id)
+        return object()
+
+    worker._execution_terminal = SimpleNamespace(get_terminal_record=recorded)  # type: ignore[assignment]
+
+    with caplog.at_level(logging.WARNING):
+        assert worker.drain_once() == 1
+
+    assert lookups
+    assert executed == []
+    assert queue.get_status(handle) is TaskStatus.RUNNING
+    assert any(
+        "document_store_task_worker_delivery_mismatch_not_settled" in r.getMessage()
+        and handle.task_id in r.getMessage()
+        for r in caplog.records
+    )
+
+
+def test_refusal_before_reentry_does_not_settle_failed_when_the_terminal_is_unreadable() -> None:
+    queue, worker, executed, _ = _build()
+    handle = _enqueue(queue, "r1")
+    _store_bootstrap_identity(worker, handle)
+    _refuse_before_reentry(queue)
+
+    def unreadable(*, tenant_id, task_id):
+        raise RuntimeError("terminal authority unavailable")
+
+    worker._execution_terminal = SimpleNamespace(get_terminal_record=unreadable)  # type: ignore[assignment]
+
+    assert worker.drain_once() == 1
+
+    assert executed == []
+    assert queue.get_status(handle) is TaskStatus.RUNNING
+
+
+def test_refusal_before_reentry_settles_failed_when_no_terminal_is_recorded() -> None:
+    queue, worker, executed, _ = _build()
+    handle = _enqueue(queue, "r1")
+    _store_bootstrap_identity(worker, handle)
+    _refuse_before_reentry(queue)
+
+    assert worker.drain_once() == 1
+
+    assert executed == []
     assert queue.get_status(handle) is TaskStatus.FAILED
