@@ -21,10 +21,14 @@ from intergrax.collaborative_work.persistence import (
     collaborative_work_core_repositories,
 )
 from intergrax.collaborative_work.repository import (
+    CollaborativeOperationPolicyProfileAlreadyExists,
+    CollaborativePolicyRuleAlreadyExists,
     CreateCollaborativeOperationPolicyProfileCommand,
     CreateCollaborativePolicyRuleCommand,
     CreatePrincipalAuthorityGrantCommand,
     CreateWorkspaceMembershipCommand,
+    PrincipalAuthorityGrantAlreadyExists,
+    WorkspaceMembershipAlreadyExists,
 )
 from intergrax.contracts.collaborative_work import (
     AuthorityGrantStatus,
@@ -60,6 +64,18 @@ LKW_PROOF_INGEST_AUTHORITY_SCOPE = "lkw.proof.ingest"
 LKW_PROOF_WRITE_OPERATION = f"{CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID}:workspace.write_file"
 
 
+def _once(create: Callable[..., object], already_exists: type[Exception]) -> Callable[..., None]:
+    """The product provisions the same rows at workspace creation; a seed row that exists stays."""
+
+    def _call(command: object) -> None:
+        try:
+            create(command)
+        except already_exists:
+            return
+
+    return _call
+
+
 def seed_lkw_ingest_governance(
     repositories: CollaborativeWorkMaterializedRepositories,
     *,
@@ -71,7 +87,7 @@ def seed_lkw_ingest_governance(
 ) -> None:
     """Provision membership, grant, workspace policy and one operation profile per named operation."""
     core = collaborative_work_core_repositories(repositories)
-    core.membership.create(
+    _once(core.membership.create, WorkspaceMembershipAlreadyExists)(
         CreateWorkspaceMembershipCommand(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
@@ -81,7 +97,7 @@ def seed_lkw_ingest_governance(
             status=MembershipStatus.ACTIVE,
         )
     )
-    core.principal_authority.create(
+    _once(core.principal_authority.create, PrincipalAuthorityGrantAlreadyExists)(
         CreatePrincipalAuthorityGrantCommand(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
@@ -91,7 +107,7 @@ def seed_lkw_ingest_governance(
             status=AuthorityGrantStatus.ACTIVE,
         )
     )
-    core.policy.create(
+    _once(core.policy.create, CollaborativePolicyRuleAlreadyExists)(
         CreateCollaborativePolicyRuleCommand(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
@@ -103,7 +119,7 @@ def seed_lkw_ingest_governance(
         )
     )
     for operation_id in operations:
-        core.operation_profile.create(
+        _once(core.operation_profile.create, CollaborativeOperationPolicyProfileAlreadyExists)(
             CreateCollaborativeOperationPolicyProfileCommand(
                 tenant_id=tenant_id,
                 workspace_id=workspace_id,
