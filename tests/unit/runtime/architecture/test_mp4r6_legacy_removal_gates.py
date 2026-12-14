@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
-import ast
 import re
+from functools import cache
 from pathlib import Path
 
 import pytest
+from tests.unit.runtime.architecture.arch_scan_cache import import_modules, rglob_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -78,32 +79,25 @@ _DECISION_ID_NEWTYPE = re.compile(
 )
 
 
-def _production_python_files() -> list[Path]:
+@cache
+def _production_python_files() -> tuple[Path, ...]:
     skip_parts = ("docker/runtime-context", "__pycache__", "tests")
     files: list[Path] = []
     for root in _PRODUCTION_ROOTS:
         if not root.is_dir():
             continue
-        for path in root.rglob("*.py"):
+        for path in rglob_files(root):
             if not path.is_file():
                 continue
             rel = path.relative_to(_REPO_ROOT).as_posix()
             if any(part in rel for part in skip_parts):
                 continue
             files.append(path)
-    return files
+    return tuple(files)
 
 
 def _collect_import_modules(path: Path) -> list[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
-    modules: list[str] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                modules.append(alias.name)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            modules.append(node.module)
-    return modules
+    return list(import_modules(path))
 
 
 def _is_legacy_mp4b_decision_import(module: str) -> bool:
