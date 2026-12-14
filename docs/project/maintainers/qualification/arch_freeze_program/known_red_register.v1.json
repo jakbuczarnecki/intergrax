@@ -1210,10 +1210,10 @@
     "unclassified": 0,
     "counts": {
       "PROVEN-ENV": 8,
-      "FIXED": 32,
+      "FIXED": 35,
       "OUT": 1,
       "EXPECTED-RED-UNTIL": 1,
-      "FIX-OPEN": 4
+      "FIX-OPEN": 1
     }
   }
 }
