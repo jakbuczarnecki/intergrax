@@ -1,5 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
+from contextvars import ContextVar
+
 import pytest
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
@@ -115,7 +117,9 @@ async def test_catalog_declarative_invoker_bind_run_sets_session_user_id() -> No
         tool_invoker=build_catalog_declarative_invoker_from_registry(registry).tool_invoker,
     )
     invoker.bind_run(user_id="user-session-1")
-    assert invoker.binding.user_id == "user-session-1"
+    # The user is bound to the current run, never written into the shared default binding.
+    assert invoker.run_binding().user_id == "user-session-1"
+    assert invoker.binding.user_id == ""
 
 
 # --- ECS-S5-39-MRP-F1: the host policy bundle reaches the run config of the invoker ----------
@@ -313,3 +317,134 @@ async def test_rule_denying_a_side_effect_tool_executes_nothing(tmp_path) -> Non
     assert result.status != "success"
     assert result.error is not None and "rules=test.deny" in result.error
     assert handler.calls == 0
+
+
+# --- ECS-S5-42-P29 (NV-4-D4): per-run binding, blocking call off the event loop -------------------
+
+_CTX: ContextVar[str] = ContextVar("p29_ctx", default="unset")
+
+
+def _fake_dispatch(monkeypatch, seen: list[dict], *, hold=None):  # noqa: ANN001, ANN202
+    import threading
+
+    from intergrax.contracts.tool_request import ToolResponse, ToolResponseStatus
+    from intergrax.runtime.nexus.agents import catalog_declarative_invoker as module
+
+    def fake(*, state, request, trace_step):  # noqa: ANN001, ANN202
+        _ = trace_step
+        entry = {
+            "user_id": state.request.user_id,
+            "thread": threading.get_ident(),
+            "ctx": _CTX.get(),
+            "done": False,
+        }
+        seen.append(entry)
+        if hold is not None:
+            hold(entry)
+        entry["done"] = True
+        return ToolResponse(
+            request_id=request.request_id,
+            status=ToolResponseStatus.SUCCESS,
+            output={},
+        )
+
+    monkeypatch.setattr(module, "invoke_catalog_tool_request", fake)
+
+
+def _call(invoker, run_key: str):  # noqa: ANN001, ANN202
+    return invoker.invoke(
+        tenant_id="tenant-1",
+        run_id=str(mint_run_id()),
+        task_id=str(mint_task_id()),
+        agent_id="agent-a",
+        tool_id=TOOL_ID,
+        args={},
+        idempotency_key=run_key,
+    )
+
+
+@pytest.mark.asyncio
+async def test_concurrent_runs_keep_their_own_user_binding(monkeypatch) -> None:  # noqa: ANN001
+    import asyncio
+
+    seen: list[dict] = []
+    _fake_dispatch(monkeypatch, seen)
+    invoker = build_catalog_declarative_invoker_from_registry(_registry_with_tool())
+    both_bound = asyncio.Barrier(2)
+
+    async def run(user: str) -> None:
+        invoker.bind_run(user_id=user)
+        await both_bound.wait()  # both runs are bound before either invokes
+        await _call(invoker, user)
+
+    await asyncio.gather(run("alice"), run("bob"))
+
+    assert sorted(entry["user_id"] for entry in seen) == ["alice", "bob"]
+    assert invoker.binding.user_id == ""
+
+
+@pytest.mark.asyncio
+async def test_blocking_dispatch_runs_off_the_event_loop_with_context_variables(monkeypatch) -> None:  # noqa: ANN001
+    import threading
+
+    seen: list[dict] = []
+    _fake_dispatch(monkeypatch, seen)
+    invoker = build_catalog_declarative_invoker_from_registry(_registry_with_tool())
+    _CTX.set("run-ctx")
+
+    result = await _call(invoker, "k")
+
+    assert result.status == "success"
+    assert seen[0]["thread"] != threading.get_ident()
+    assert seen[0]["ctx"] == "run-ctx"
+
+
+@pytest.mark.asyncio
+async def test_event_loop_stays_responsive_while_the_tool_blocks(monkeypatch) -> None:  # noqa: ANN001
+    import asyncio
+    import threading
+
+    release = threading.Event()
+    entered = threading.Event()
+
+    def hold(entry) -> None:  # noqa: ANN001
+        _ = entry
+        entered.set()
+        assert release.wait(10)
+
+    _fake_dispatch(monkeypatch, [], hold=hold)
+    invoker = build_catalog_declarative_invoker_from_registry(_registry_with_tool())
+    task = asyncio.ensure_future(_call(invoker, "k"))
+    # Waiting for the tool to start on a helper thread proves the loop is free while it blocks.
+    assert await asyncio.get_running_loop().run_in_executor(None, entered.wait, 10)
+    assert not task.done()
+    release.set()
+    assert (await task).status == "success"
+
+
+@pytest.mark.asyncio
+async def test_cancelled_invoke_waits_for_the_running_tool_then_raises_cancelled(monkeypatch) -> None:  # noqa: ANN001
+    import asyncio
+    import threading
+
+    release = threading.Event()
+    entered = threading.Event()
+    seen: list[dict] = []
+
+    def hold(entry) -> None:  # noqa: ANN001
+        _ = entry
+        entered.set()
+        assert release.wait(10)
+
+    _fake_dispatch(monkeypatch, seen, hold=hold)
+    invoker = build_catalog_declarative_invoker_from_registry(_registry_with_tool())
+    task = asyncio.ensure_future(_call(invoker, "k"))
+    assert await asyncio.get_running_loop().run_in_executor(None, entered.wait, 10)
+    task.cancel()
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    assert not task.done()  # the call cannot be interrupted: the caller is not released early
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert seen[0]["done"] is True  # the effect state is known when the cancellation surfaces

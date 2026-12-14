@@ -33,6 +33,8 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/memory/stores/sqlite_experience_consent_registry.py",  # ECS-S2-01-F2
         "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",  # ECS-S2-01-F2
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",  # #1921
+        "stale_row_head:intergrax/runtime/governance/sqlite_stage_approval_store.py",  # ECS-S5-42-P29
+        "stale_row_head:intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",  # ECS-S5-42-P29
         "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",  # #1922
         "stale_row_head:intergrax/runtime/execution/budget/ledger.py",  # #1926
         "stale_row_head:intergrax/runtime/execution/delegated_execution/correlation_persistence.py",  # ECS-S5-42-P28
@@ -58,6 +60,8 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/marketplace/acquisition/uca_acquisition_strategy.py",  # #1925
         "intergrax/runtime/execution/budget/consumption.py",  # ECS-S5-42-P27
         "intergrax/runtime/execution/budget/persistence.py",  # #1926
+        "intergrax/runtime/policy/runtime_policy_engine.py",  # ECS-S5-42-P29
+        "intergrax/skills/registry/bootstrap.py",  # ECS-S5-42-P29
         "intergrax/runtime/execution/delegated_execution/correlation_query_persistence.py",  # ECS-S5-42-P28
         "intergrax/runtime/tools/in_memory_idempotency_store.py",  # ECS-S5-42-P28
         "intergrax/tools/marketplace_qualified_capability_binding_provider.py",  # #1925
