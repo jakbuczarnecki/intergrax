@@ -86,10 +86,10 @@ def test_get_status_reads_an_existing_row_in_both_key_forms(str_keys: bool) -> N
 
 @pytest.mark.parametrize("str_keys", [True, False], ids=["str_keys", "bytes_keys"])
 def test_get_completed_result_reads_an_existing_row_in_both_key_forms(str_keys: bool) -> None:
-    result = ToolExecutionResult[_Out](data=_Out(result=7), error=None)
+    result = ToolExecutionResult.ok(_Out(result=7))
     fake = _HashRedis({"idempotency:t:k": _completed_row(result)}, str_keys=str_keys)
     got = RedisIdempotencyStore(fake).get_completed_result("t", "k")
-    assert got is not None and got.data == _Out(result=7)
+    assert got is not None and got.output == _Out(result=7)
 
 
 def test_get_completed_result_of_a_started_str_keyed_row_is_none_not_absent_by_accident() -> None:
@@ -123,7 +123,7 @@ def test_record_completed_sees_a_str_keyed_started_row() -> None:
             return lambda **_k: 0
 
     store = RedisIdempotencyStore(_Fake({"idempotency:t:k": row}))
-    store.record_completed("t", "k", ToolExecutionResult[_Out](data=_Out(result=1), error=None))
+    store.record_completed("t", "k", ToolExecutionResult.ok(_Out(result=1)))
     assert calls and calls[0][0] == "o" and calls[0][1] == "3"
 
 
@@ -196,7 +196,7 @@ def test_settled_row_with_a_different_operation_keeps_its_behaviour(
     store = factory(tmp_path)
     res = store.claim("t", "k", "owner-a", 60, _ID_A)
     assert res.claim is not None
-    store.complete_with_claim("t", "k", res.claim, ToolExecutionResult[_Out](data=_Out(result=1), error=None))
+    store.complete_with_claim("t", "k", res.claim, ToolExecutionResult.ok(_Out(result=1)))
     with pytest.raises(IdempotencyOperationConflictError):
         store.claim("t", "k", "owner-b", 60, _ID_B)
     assert store.claim("t", "k", "owner-b", 60, _ID_A).outcome is ClaimOutcome.REPLAY_COMPLETED
