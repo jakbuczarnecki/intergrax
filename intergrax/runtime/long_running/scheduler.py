@@ -253,15 +253,16 @@ class LongRunningScheduler:
         # afterwards the claim would end UNCERTAIN for good and the due resume could never run once the
         # configuration is corrected. The claim is handed back (not counted against the release cap) and the
         # error still propagates, so the resume stays fail-closed.
-        latest = self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id)
-        task = build_scheduled_resume_task(
+        preflight_task = build_scheduled_resume_task(
             checkpoint,
             entry,
-            latest_checkpoint=latest,
+            latest_checkpoint=self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id),
             execution_terminal=self._execution_terminal,
         )
         try:
-            LongRunningCoordinator.ensure_notifier_configured(task, adapter=self._notification_adapter_for(task))
+            LongRunningCoordinator.ensure_notifier_configured(
+                preflight_task, adapter=self._notification_adapter_for(preflight_task)
+            )
         except IntegrationConfigurationError:
             self._hand_back_unstarted_claim(claim)
             raise
@@ -293,6 +294,15 @@ class LongRunningScheduler:
                 self._release_counts.pop(claim.schedule_id, None)
                 return 0
 
+        # The execution task is built from the latest checkpoint as of NOW (after the marker and the claim),
+        # not from the preflight read: a checkpoint written in between must not be missed.
+        latest = self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id)
+        task = build_scheduled_resume_task(
+            checkpoint,
+            entry,
+            latest_checkpoint=latest,
+            execution_terminal=self._execution_terminal,
+        )
         await self._execute_resume(
             task,
             checkpoint,

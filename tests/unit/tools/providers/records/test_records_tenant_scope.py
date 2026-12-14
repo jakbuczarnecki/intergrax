@@ -75,3 +75,25 @@ def test_tenantless_context_keeps_unscoped_keys() -> None:
     records_put(ctx, RecordsPutInput(partition_key="p", row_key="r", data={"k": 1}))
     assert store.get("p", "r") is not None
     assert records_get(ctx, RecordsGetInput(partition_key="p", row_key="r")).found is True
+
+
+def test_tenantless_context_cannot_address_reserved_tenant_namespace() -> None:
+    from intergrax.tools.providers.records.service import RECORDS_TENANT_PARTITION_PREFIX
+    from intergrax.tools.providers.storage.service import TenantScopeRequiredError
+
+    store = create_reference_in_memory_document_store()
+    records_put(_ctx(store, "tenant-a"), RecordsPutInput(partition_key="shared", row_key="r1", data={}))
+    forged = f"{RECORDS_TENANT_PARTITION_PREFIX}tenant-a:shared"
+    ctx = _ctx(store, None)
+    calls = (
+        lambda: records_get(ctx, RecordsGetInput(partition_key=forged, row_key="r1")),
+        lambda: records_put(ctx, RecordsPutInput(partition_key=forged, row_key="r1", data={})),
+        lambda: records_delete(ctx, RecordsDeleteInput(partition_key=forged, row_key="r1")),
+        lambda: records_query(ctx, RecordsQueryInput(partition_key=forged)),
+        lambda: records_describe_collection(ctx, RecordsDescribeCollectionInput(partition_key=forged)),
+        lambda: records_count(ctx, RecordsCountInput(partition_key=forged)),
+    )
+    for call in calls:
+        with pytest.raises(TenantScopeRequiredError):
+            call()
+    assert records_get(_ctx(store, "tenant-a"), RecordsGetInput(partition_key="shared", row_key="r1")).found is True

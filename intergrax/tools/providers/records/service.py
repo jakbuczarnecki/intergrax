@@ -21,6 +21,7 @@ from intergrax.tools.providers.records.contracts import (
     RecordsQueryInput,
     RecordsQueryOutput,
 )
+from intergrax.tools.providers.storage.service import TenantScopeRequiredError
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 RECORDS_GET_TOOL_ID = "records.get"
@@ -54,6 +55,10 @@ def _store_partition(ctx: ToolWiringContext, caller_partition_key: str) -> str:
     """
     tenant = (ctx.tenant_id or "").strip()
     if not tenant:
+        if caller_partition_key.startswith(RECORDS_TENANT_PARTITION_PREFIX):
+            raise TenantScopeRequiredError(
+                "a context without a tenant cannot address the reserved tenant partition namespace"
+            )
         return caller_partition_key
     return f"{RECORDS_TENANT_PARTITION_PREFIX}{quote(tenant, safe='')}:{caller_partition_key}"
 
