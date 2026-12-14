@@ -286,8 +286,9 @@ def test_real_redrive_interrupted_wait_leaves_the_record_not_redrivable_and_a_se
 
     assert tool.entered.wait(_SAFETY_WAIT_S) and tool.in_flight == 1
     assert _ledger_status(ledger) is InvocationStatus.STARTED
-    # Not NOT_STARTED: the record is never offered to a redrive while the thread lives.
-    assert rig.record().physical_state is not ExternalOperationPhysicalState.NOT_STARTED
+    # UNKNOWN (P39), as on a timeout: the outcome is not known while the thread lives, never FAILED and never
+    # NOT_STARTED, so the record is not offered to a redrive.
+    assert rig.record().physical_state is ExternalOperationPhysicalState.UNKNOWN
     assert _beats() == []
 
     _second_redrive_is_refused_before_the_ledger(rig, ledger)
@@ -350,5 +351,66 @@ def test_a_timeout_of_the_original_invoke_with_a_live_thread_cannot_by_itself_tr
             )
         assert store.load(_TENANT, operation_id) == record
         assert not store.load(_TENANT, operation_id).consumed_redrive_admission_ids
+    finally:
+        rig.teardown()
+
+
+class _RecordingTool(_BlockingTool):
+    """The P38 blocking tool that also records what each provider call carried (key and effect fingerprint)."""
+
+    def __init__(self, release: threading.Event, plan: tuple[str, ...] = ("block",)) -> None:
+        super().__init__(release, plan)
+        self.seen: list[tuple[str | None, str]] = []
+
+    def execute(self, request: ToolExecutionRequest[Any]) -> Any:
+        self.seen.append(
+            (
+                request.idempotency_key,
+                compute_invocation_operation_identity(request.tool_id, request.input).operation_fingerprint,
+            )
+        )
+        return super().execute(request)
+
+
+def test_p39_redrive_with_a_live_first_thread_makes_a_second_call_with_the_same_key_and_fingerprint(
+    ledger: IdempotencyStore, durable: SqliteToolLifeDurableStoresBundle
+) -> None:
+    """The first attempt's thread is alive; owner loss, revocation and the authority transfer exist; then the redrive.
+
+    The first attempt is an ordinary ``invoke`` that timed out (thread alive, ledger row ``UNCERTAIN``). The durable
+    record of the redrive is the one the F8 helper builds (certified owner loss, revoked epoch, authority transferred,
+    ``NOT_STARTED``); nothing of the gates is replaced. Result: the real gates admit the redrive, a SECOND provider
+    call takes place while the first thread lives, and it carries the same physical idempotency key and the same
+    effect fingerprint as the first. That is the designed guarantee for a Class B effect: the trusted contract
+    ``tool_life.http_idempotent_post.qual.v1`` declares idempotency (provider-side deduplication on the key); the
+    platform declares it and does not verify it here.
+    """
+    rig = _Rig(ledger, durable, prepared=False)
+    try:
+        first = _RecordingTool(rig.release)
+        request = ToolExecutionRequest(
+            run_id=_RUN_ID,
+            step_id="step-d6-real",
+            tool_id=HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID,
+            input=_HTTP_INPUT,
+            idempotency_key=_IDEM,
+        )
+        rig.invoker(first).invoke(state=_TenantState(), agent_id="d6-real-agent", request=request)
+        assert first.entered.is_set() and first.in_flight == 1
+        assert _ledger_status(ledger) is InvocationStatus.UNCERTAIN
+
+        _bind_class_b_and_transfer(durable, op_id=_OP)
+        second = _RecordingTool(rig.release, ("raise",))
+        with pytest.raises(RuntimeError, match="transient backend failure"):
+            rig.redrive(rig.invoker(second))
+
+        # A second provider call took place while the first thread is still inside its call.
+        assert second.calls == 1 and first.in_flight == 1 and first.calls == 1
+        # Same physical idempotency key and same effect fingerprint on both calls.
+        assert len(first.seen) == 1 and len(second.seen) == 1
+        assert first.seen[0][0] == _IDEM and second.seen[0][0] == _IDEM
+        assert first.seen[0][1] == second.seen[0][1]
+        # The redrive that failed leaves its own record FAILED; the first attempt's record stays UNKNOWN.
+        assert rig.record().physical_state is ExternalOperationPhysicalState.FAILED
     finally:
         rig.teardown()

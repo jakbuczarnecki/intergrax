@@ -1,5 +1,5 @@
 {
-  "input_revision": "0f87e79c0332c7134a6492b402ba0cbe6b279fa4",
+  "input_revision": "18e9b8539c0e92126b82ab8f5f542b24f627e15e",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -4420,11 +4420,11 @@
       "title": "celery, redis, langchain_core and psycopg were reported as not installed: they are declared in the pyproject extras and pinned in uv.lock, so the P35, P36 and P37 test files named by the PRs were run"
     },
     {
-      "basis": "Fixed by this PR (ECS-S5-42-D6), test-only: both bag-of-words test embedders (test_parallel_semantic_batch_pattern.py and test_tool_catalog_embedder.py) now index by int(sha256(token)[:8]) % 32 instead of hash(token) % 32, so the vectors no longer depend on PYTHONHASHSEED. The row is DISPOSITIONED (delivered_fix) and not FIXED only because FIXED needs a commit that is an ancestor of the input revision and a PR cannot cite its own squash merge commit; the next register update re-labels it FIXED with that commit.",
+      "commit": "18e9b8539c0e92126b82ab8f5f542b24f627e15e",
       "group": "curated",
       "id": "R-PARALLEL-SEMANTIC-HASH-FLAKE",
-      "kind": "delivered_fix",
-      "note": "Reproduced before the fix at the D6 base (b7122d7c7, PYTHONHASHSEED=7, both files, one run): test_parallel_semantic_batch_invokes_semantic_top_k fails (tool_traces order), 1 failed, 3 passed, exit 1. test_tool_catalog_embedder.py (same hash(token) % 32 mechanism) passed under seeds 1 to 6, 8 and 9 (one run each) and under seed 7 in the combined run, so no failing seed was found for it; it is exposed to the same mechanism and was fixed the same way. After the fix both files: PYTHONHASHSEED=1, 7 and unset, each exit 0, 4 passed. The dimension stays 32 because no assertion was changed or tuned and the stable mapping passes; a stable mapping is the same in every process, so the outcome no longer depends on the seed. The ruff gate required import-order and collections.abc fixes in the two touched files (UP035, I001); behaviour unchanged. Not independently verified.",
+      "note": "Reproduced before the fix at the D6 base (b7122d7c7, PYTHONHASHSEED=7, both files, one run): test_parallel_semantic_batch_invokes_semantic_top_k fails (tool_traces order), 1 failed, 3 passed, exit 1. test_tool_catalog_embedder.py (same hash(token) % 32 mechanism) passed under seeds 1 to 6, 8 and 9 (one run each) and under seed 7 in the combined run, so no failing seed was found for it; it is exposed to the same mechanism and was fixed the same way. After the fix both files: PYTHONHASHSEED=1, 7 and unset, each exit 0, 4 passed. The dimension stays 32 because no assertion was changed or tuned and the stable mapping passes; a stable mapping is the same in every process, so the outcome no longer depends on the seed. The ruff gate required import-order and collections.abc fixes in the two touched files (UP035, I001); behaviour unchanged. Not independently verified. Merged by PR 1996 (18e9b8539), re-labelled FIXED by ECS-S5-42-P39.",
+      "pr": 1996,
       "refs": [],
       "severity": "UNRATED",
       "source": {
@@ -4432,7 +4432,7 @@
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-PARALLEL-SEMANTIC-HASH-FLAKE (UNRATED"
       },
-      "status": "DISPOSITIONED",
+      "status": "FIXED",
       "test": "tests/unit/runtime/nexus/tools/test_parallel_semantic_batch_pattern.py",
       "title": "test_parallel_semantic_batch_invokes_semantic_top_k fails under some PYTHONHASHSEED values: the test embedder indexes by hash(token), so the semantic top-k order depends on the process hash seed"
     },
@@ -4472,24 +4472,76 @@
       "title": "The in-memory idempotency ledger drops external_effect_may_have_started when a row turns UNCERTAIN (mark_uncertain_with_claim builds a new entry); the SQLite and Redis ledgers keep it"
     },
     {
-      "files": [
-        "intergrax/runtime/nexus/tools/invoker.py",
-        "intergrax/runtime/tools/http_side_effect_physical_outcome.py"
-      ],
+      "basis": "Fixed by this PR (ECS-S5-42-P39) in invoker.py: _execute_once now routes the broken wait (CancelledError, KeyboardInterrupt, SystemExit) of both branches (no boundary: call at line 2142; dependency boundary: call at line 2237) through one helper, _record_broken_wait_terminal (line 1996). The deciding fact is whether the worker future has settled, not the exception type: a settled future keeps the tool's own classification (result SUCCEEDED, exception FAILED, or UNKNOWN for http_transport_error); a still queued call is cancelled and recorded UNKNOWN like on a timeout; a running worker records UNKNOWN (intent TERMINATING) and, with a dependency boundary, is detached so that the permit is held until the worker returns. The original exception propagates unchanged. The row is DISPOSITIONED (delivered_fix) and not FIXED only because FIXED needs a commit that is an ancestor of the input revision and a PR cannot cite its own merge commit; the next register update re-labels it FIXED.",
       "group": "curated",
       "id": "R-REDRIVE-INTERRUPT-RECORDS-FAILED",
+      "kind": "delivered_fix",
+      "note": "Reproduced before the fix (unfixed invoker.py at 18e9b8539): the new file ends 24 failed, 4 passed, 10 teardown errors; the live-thread tests show physical FAILED where UNKNOWN is required, and with a dependency boundary a RuntimeError 'invariant: complete attached before worker terminal' replaces the interrupt. After the fix the new file and the D6 file: 40 passed, exit 0. The D6 real-gates test is tightened from 'not NOT_STARTED' to UNKNOWN. Consumers read: UNKNOWN is stricter than FAILED in assert_may_begin_physical_attempt (intent TERMINATING blocks a later attempt, external_operation_ownership.py lines 95 to 118) and recovery_external_operation_gate.py fails closed on UNKNOWN; no consumer newly allows a retry or redrive. The redrive transfer still needs consumed owner-loss evidence, a worker binding and a revoked epoch (external_operation_state_store.py line 639), which a bare interrupted wait does not have. Not independently verified.",
       "refs": [],
-      "settle": "Owner ECS-S5-42 (EC-owned; no other owner is documented). Observed by D6 with the real redrive gates (test_ecs_s5_42_d6_real_redrive_admission.py, interrupted wait, in-memory and SQLite ledger): after the interrupt the durable record is physical FAILED with intent ACTIVE, the ledger row STARTED with the effect admission durable and the tool thread still running. Cause read in the code: _execute_once catches the BaseException of future.result (invoker.py lines 2096 to 2103) and calls _record_physical_failure_terminal (lines 1976 to 1993); _record_uncertain_physical_terminal (lines 1960 to 1974) answers UNKNOWN only when http_side_effect_outcome_uncertain_after_submit(exc) holds, and that function is true only for a RuntimeError whose message starts with http_transport_error: (http_side_effect_physical_outcome.py lines 9 to 14), so every other exception, including a cancellation, ends in mark_failed (line 1993). FAILED is a terminal state that says the attempt failed, not that its effect may still happen. Consequences read, not shown to cause a second effect: assert_may_begin_physical_attempt lets a later attempt with sequence above 1 start on a FAILED record (external_operation_ownership.py lines 112 to 116); certified owner loss staging needs RUNNING or UNKNOWN (worker_execution_certified_owner_loss.py lines 171 to 174) and the redrive transfer needs UNKNOWN (external_operation_state_store.py line 639), so such an operation can never be reconciled or redriven through the sanctioned path. What D6 shows is that a second sanctioned redrive is refused (physical NOT_STARTED required, sanctioned_physical_redrive_dispatch_admission.py lines 84 to 87) and the ledger row blocks a second claim; with the admission check disabled, the expired STARTED row with the effect admitted would be deleted by the real reconcile (in-memory lines 365 to 372, SQLite lines 658 to 688), so the durable record is the layer that matters. Fix to decide and make (a product change, not made by D6): record UNKNOWN when the effect may have started and the wait ends in any exception that does not prove the effect did not run, or document why FAILED is intended and pin it; then pin the choice with a test.",
       "severity": "UNRATED",
       "source": {
         "line": 226,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-REDRIVE-INTERRUPT-RECORDS-FAILED (UNRATED"
       },
+      "status": "DISPOSITIONED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_p39_interrupted_wait.py",
+      "title": "An interrupted wait (CancelledError, KeyboardInterrupt) while the tool thread of a side-effect call is alive records the durable external operation as FAILED, while a timeout of the same wait records UNKNOWN"
+    },
+    {
+      "files": [
+        "intergrax/runtime/external_operations/llm_external_operation_attempt.py",
+        "intergrax/llm_adapters/base/base_llm_adapter.py",
+        "intergrax/llm_adapters/_shared/provider_stream_admission.py"
+      ],
+      "group": "curated",
+      "id": "R-LLM-ATTEMPT-INTERRUPT-RECORDS-FAILED",
+      "refs": [],
+      "settle": "Owner: item ECS-S5-42-P42. Found by P39 while checking the pattern: LlmExternalOperationAttempt.mark_failed (llm_external_operation_attempt.py lines 240 to 242) is an unconditional FAILED with the intent not finalized. Its callers record it on every BaseException: base_llm_adapter.py lines 391 to 393 and 400 to 402, provider_stream_admission.py lines 83 to 84 and 100 to 105 (GeneratorExit and BaseException). The shape differs from the tool path: the provider call runs in the caller's own thread and there is no worker future, so an interrupt raised inside fn() cannot say whether the provider request was already sent. P39 did not change it (the order was to report, not fix). Fix to decide and make: record UNKNOWN (mark_unknown, line 288) when the exception does not prove the request was never sent, keep FAILED for a provider error that proves it, then pin both with a test.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 270,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-LLM-ATTEMPT-INTERRUPT-RECORDS-FAILED (UNRATED"
+      },
       "status": "OPEN_EC",
-      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_d6_real_redrive_admission.py",
-      "title": "An interrupted wait (CancelledError, KeyboardInterrupt) while the tool thread of a side-effect call is alive records the durable external operation as FAILED, while a timeout of the same wait records UNKNOWN",
+      "test": "tests/unit/llm_adapters/test_llm_attempt_interrupt_terminal.py",
+      "title": "The LLM external operation attempt records physical FAILED for any BaseException, including an interrupt that lands after the provider request was sent (same pattern as R-REDRIVE-INTERRUPT-RECORDS-FAILED)",
       "work": "now"
+    },
+    {
+      "basis": "Technical reading by the producer of the designed Class B guarantee, not an Operator decision; the independent verification of ECS-S5-42 confirms or reopens it. Observed by P39 with the real gates and a first thread that stays alive (D6 helpers, in-memory and SQLite ledger): the redrive is admitted and the second call carries the same idempotency key (the key bound to the record) and the same operation fingerprint as the first call, so the pair is one operation for a provider that deduplicates. That is the designed Class B guarantee: the trusted contract tool_life.http_idempotent_post.qual.v1 declares idempotency SUPPORTED (external_operation_redrive_trusted_effect_contracts.py lines 38 to 47), resolve_authoritative_redrive_effect_class maps it to CLASS_B_IDEMPOTENT_OR_RECONCILED (external_operation_redrive_authority.py), and the tool intergrax/tools/providers/http/idempotent_post_qual.py sends the mandatory Idempotency-Key header with request.idempotency_key and documents that it enforces the provider idempotency key contract. TOOL_LIFE_X_R4_REDRIVE_AUTHORITY_AND_GATE_A_RESOLUTION.md states that no universal remote atomic fencing is claimed. Limit: this is a declaration (contract_declares_idempotency is per declaration, not per execution) and was not verified against a real provider; the code does not stop the first thread.",
+      "group": "curated",
+      "id": "R-REDRIVE-LIVE-FIRST-THREAD-SECOND-CALL",
+      "kind": "no_action",
+      "note": "Pinned by test_p39_redrive_with_a_live_first_thread_makes_a_second_call_with_the_same_key_and_fingerprint (in-memory and SQLite): the second call is made once, both keys are equal, both fingerprints are equal. Not independently verified.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 271,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REDRIVE-LIVE-FIRST-THREAD-SECOND-CALL (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_d6_real_redrive_admission.py",
+      "title": "A sanctioned redrive of a Class B operation whose first tool thread is still alive makes a second provider call while the first may still run; the same physical idempotency key and effect fingerprint are sent"
+    },
+    {
+      "basis": "Fixed by this PR (ECS-S5-42-P39): the helper _record_broken_wait_terminal (invoker.py line 1996) detaches the attempt first (detach_if_still_running), so the worker's own terminal callback releases the permit, and complete_attached is called only once the worker has settled. The suspicion was an early release; the observed effect was the opposite (complete_attached raises while the worker is not done, the phase stays ATTACHED, _on_worker_terminal does nothing for ATTACHED).",
+      "group": "curated",
+      "id": "R-BOUNDARY-PERMIT-LEAK-ON-INTERRUPT",
+      "kind": "delivered_fix",
+      "note": "Pinned by test_the_permit_is_held_until_the_worker_returns (a 0.05 s acquire times out while the worker lives, a later acquire succeeds after it returns; both interrupts) and by the dependency-boundary cases of the live-thread test. Red on the unfixed code. Not independently verified.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 272,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-BOUNDARY-PERMIT-LEAK-ON-INTERRUPT (UNRATED"
+      },
+      "status": "DISPOSITIONED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_p39_interrupted_wait.py",
+      "title": "With a dependency boundary, an interrupted wait on a live tool thread called complete_attached before the worker ended, which raised an invariant RuntimeError, masked the interrupt and left the permit held for ever"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -5958,6 +6010,7 @@
       "ECS-S2-01/COMPAT_EXACT_DELTA.json",
       "ECS-S2-01/EVIDENCE.md",
       "ECS-S2-01/GATE_R1.md",
+      "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_VERDICT.md",
       "ECS-S2-01/REPIN_2.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
@@ -6031,6 +6084,13 @@
           "S2-F6"
         ],
         "statement": "Read. F1 is S2-F6, F2 and F3 are carried by S2-F3; the wire exclusion line shift is outside the scope of this register."
+      },
+      "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "S2-F1"
+        ],
+        "statement": "Read. Independent verdict NOT ACCEPTED at e8d278577: clauses 1 to 3 hold, clause 4 (COMPAT-X gates exit 0) does not (23 tests in 6 gate files red, none caused by a member of the 24 added / 2 removed delta). Carried by S2-F1, which stays EXACT_BLOCKED; P39 did not change that row."
       },
       "ECS-S2-01/REPIN_2.md": {
         "disposition": "covered_by_rows",
@@ -6325,17 +6385,17 @@
       "LOW": 51,
       "MEDIUM": 22,
       "MEDIUM-LOW": 1,
-      "UNRATED": 199
+      "UNRATED": 202
     },
     "by_status": {
-      "DISPOSITIONED": 90,
+      "DISPOSITIONED": 92,
       "EXACT_BLOCKED": 105,
-      "FIXED": 84,
+      "FIXED": 85,
       "OPEN_EC": 21
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "R-REDRIVE-INTERRUPT-RECORDS-FAILED"
+      "R-LLM-ATTEMPT-INTERRUPT-RECORDS-FAILED"
     ],
     "open_ec_waits": [
       "A5-007",
@@ -6367,7 +6427,7 @@
         "LOW": 11,
         "MEDIUM": 7,
         "MEDIUM-LOW": 1,
-        "UNRATED": 60
+        "UNRATED": 62
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -6381,7 +6441,7 @@
         "INFO": 6,
         "LOW": 30,
         "MEDIUM": 9,
-        "UNRATED": 39
+        "UNRATED": 40
       },
       "OPEN_EC": {
         "HIGH": 1,
@@ -6389,7 +6449,7 @@
         "UNRATED": 17
       }
     },
-    "total": 300
+    "total": 303
   },
   "version": 1
 }
