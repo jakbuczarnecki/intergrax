@@ -154,11 +154,36 @@ def test_unlisted_decision_without_bundle_still_fails() -> None:
     env = _Env()
     env.record(
         GovernedExecutionEvaluationPoint.PRE_MODEL,
-        PolicyDecision(action=PolicyAction.ALLOW, reason="ok", policy_rule_id="default.pre_llm_allow"),
+        PolicyDecision(action=PolicyAction.ALLOW, reason="ok", policy_rule_id="some.other.pre_model_rule"),
         "unbundled_pre_model",
     )
     with pytest.raises(ExecutionReconstructionIntegrityError, match="policy_bundle_id"):
         env.reconstruct()
+
+
+def test_engine_default_pre_llm_allow_reconstructs_as_not_bundle_attested() -> None:
+    """The planner's default allow is an engine default rule: no bundle takes part, none is fabricated."""
+    env = _Env()
+    env.record(
+        GovernedExecutionEvaluationPoint.PRE_MODEL,
+        PolicyDecision(
+            action=PolicyAction.ALLOW, reason="pre_llm_default_allow", policy_rule_id="default.pre_llm_allow"
+        ),
+        "planner_pre_model",
+    )
+    (item,) = env.reconstruct().policy_decision_provenance
+    assert item.policy_bundle_attested is False
+    assert (item.policy_bundle_id, item.policy_bundle_version, item.policy_bundle_digest) == ("", "", "")
+
+
+def test_pre_model_registry_entry_is_exactly_the_default_allow() -> None:
+    from intergrax.runtime.observability.reconstruction.bundleless_policy_decisions import (
+        is_known_bundleless_decision,
+    )
+
+    assert is_known_bundleless_decision(evaluation_point="pre_model", policy_rule_id="default.pre_llm_allow")
+    for rule in ("default.pre_llm_context", "reasoning.planner_model_denied", "runtime.agent_model_denied"):
+        assert not is_known_bundleless_decision(evaluation_point="pre_model", policy_rule_id=rule)
 
 
 def test_listed_point_with_unlisted_rule_still_fails() -> None:

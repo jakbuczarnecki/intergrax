@@ -31,6 +31,9 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
         (_Point.ROOT_EXECUTION_ADMISSION.value, "test.runtime_execution.allow"),
         # Plain (non bundle-attested) post-run evaluation.
         (_Point.POST_RUN.value, "post_run.governance_evaluation"),
+        # Planner pre-model default allow (RuntimePolicyEngine.evaluate_pre_llm): the engine default takes no
+        # bundle and the host admits none for it; its deny rules are not listed.
+        (_Point.PRE_MODEL.value, "default.pre_llm_allow"),
         # Engine default rules, evaluated without a bundle.
         (_Point.PRE_OUTPUT.value, "default.pre_output_empty"),
         (_Point.PRE_OUTPUT.value, "default.pre_output_allow"),
