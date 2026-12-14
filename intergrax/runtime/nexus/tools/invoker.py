@@ -123,6 +123,7 @@ from intergrax.runtime.policy.side_effect_authorization_errors import (
 from intergrax.runtime.resilience.dependency_attempt_execution_boundary import (
     DependencyAttemptExecutionBoundary,
     DependencyAttemptExecutionBoundaryClosedError,
+    DependencyAttemptHandle,
 )
 from intergrax.runtime.sandbox.isolation_gate import (
     SandboxIsolationAvailability,
@@ -2099,6 +2100,50 @@ class RuntimeToolInvoker:
         ):
             ext_op.mark_failed()
 
+    def _record_broken_wait_terminal(
+        self,
+        state: RuntimeState,
+        ext_op: ToolExternalOperationAttempt,
+        future: ConcurrentFuture[BaseModel],
+        *,
+        exc: BaseException,
+        effect_boundary: _ExternalEffectBoundary | None,
+        dep_boundary: DependencyAttemptExecutionBoundary | None = None,
+        attempt_handle: DependencyAttemptHandle | None = None,
+    ) -> None:
+        """Terminal record when the caller's wait raised something other than a timeout.
+
+        Whether the worker future has settled decides, not the exception type. A settled future gives the tool's own
+        outcome (its exception keeps its classification; a result is SUCCEEDED). An unsettled one gives an unknown
+        outcome, recorded as on a timeout: a still queued call is cancelled so that it never starts, a running worker
+        keeps its dependency permit until it returns. The caller re-raises ``exc`` unchanged.
+        """
+        if not future.done():
+            if future.cancel():
+                ext_op.mark_unknown()
+                if dep_boundary is not None and attempt_handle is not None:
+                    dep_boundary.complete_attached(attempt_handle)
+                return
+            if dep_boundary is not None and attempt_handle is not None:
+                still_running = dep_boundary.detach_if_still_running(attempt_handle)
+            else:
+                still_running = not future.done()
+            if still_running:
+                ext_op.mark_unknown()
+                return
+        outcome: BaseException | None = exc if future.cancelled() else future.exception()
+        if outcome is None:
+            ext_op.mark_succeeded()
+        else:
+            self._record_physical_failure_terminal(
+                state,
+                ext_op,
+                exc=outcome,
+                effect_boundary=effect_boundary,
+            )
+        if dep_boundary is not None and attempt_handle is not None:
+            dep_boundary.complete_attached(attempt_handle)
+
     def _discard_inflight_attempt(self, future: ConcurrentFuture[BaseModel]) -> None:
         """Done-callback: drop a settled attempt from the in-flight set under its lock.
 
@@ -2201,9 +2246,10 @@ class RuntimeToolInvoker:
                 ext_op.mark_unknown()
                 raise
             except BaseException as exc:
-                self._record_physical_failure_terminal(
+                self._record_broken_wait_terminal(
                     state,
                     ext_op,
+                    future,
                     exc=exc,
                     effect_boundary=effect_boundary,
                 )
@@ -2295,13 +2341,15 @@ class RuntimeToolInvoker:
             ext_op.mark_unknown()
             raise
         except BaseException as exc:
-            self._record_physical_failure_terminal(
+            self._record_broken_wait_terminal(
                 state,
                 ext_op,
+                future,
                 exc=exc,
                 effect_boundary=effect_boundary,
+                dep_boundary=dep_boundary,
+                attempt_handle=attempt_handle,
             )
-            dep_boundary.complete_attached(attempt_handle)
             raise
         else:
             ext_op.mark_succeeded()

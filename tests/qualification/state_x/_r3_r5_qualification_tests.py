@@ -11,17 +11,12 @@ import sqlite3
 import threading
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-
 import pytest
-from pydantic import ValidationError
-
 from intergrax.agents.authoring import acp_run as acp_run_module
 from intergrax.agents.persistence.checkpoint_store import (
     AgentCheckpointStore,
     InMemoryAgentCheckpointStore,
     SQLiteAgentCheckpointStore,
-    build_checkpoint,
     validate_agent_checkpoint_for_persistence,
 )
 from intergrax.agents.persistence.checkpoint_wiring import should_resume_acp_checkpoint
@@ -34,8 +29,8 @@ from intergrax.contracts.checkpoint_revision import (
     CheckpointRevisionConflictError,
     CheckpointSideEffectLineageError,
     CheckpointStepRegressionError,
-    CheckpointStreamIdentityConflictError,
 )
+from pydantic import ValidationError
 from tests.qualification.state_x._r3_r5_support import (
     agent_checkpoint_store_implementations,
     build_side_effect_record,
@@ -45,6 +40,8 @@ from tests.qualification.state_x._r3_r5_support import (
     post_construction_invalid_checkpoint,
     save_source_uses_canonical_validator,
 )
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -58,11 +55,7 @@ def test_r3_r5_q02_exactly_one_checkpoint_persistence_contract() -> None:
     tree = ast.parse(
         (_REPO_ROOT / "intergrax/agents/persistence/checkpoint_store.py").read_text(encoding="utf-8"),
     )
-    abcs = [
-        node
-        for node in tree.body
-        if isinstance(node, ast.ClassDef) and node.name == "AgentCheckpointStore"
-    ]
+    abcs = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "AgentCheckpointStore"]
     assert len(abcs) == 1
 
 
@@ -90,9 +83,7 @@ def test_r3_r5_q04_q05_valid_create_revision_one(factory_name: str, factory: typ
 
 @pytest.mark.parametrize("label,factory", [("memory", InMemoryAgentCheckpointStore), ("sqlite", None)])
 def test_r3_r5_q06_provider_update_cas_parity(label: str, factory: type | None, tmp_path: Path) -> None:
-    store: AgentCheckpointStore = (
-        factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q06.db")
-    )
+    store: AgentCheckpointStore = factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q06.db")
     store.save(build_valid_checkpoint(step_index=0))
     current = store.get_latest("run-r5", "tenant-a")
     assert current is not None
@@ -102,9 +93,7 @@ def test_r3_r5_q06_provider_update_cas_parity(label: str, factory: type | None, 
 
 @pytest.mark.parametrize("label,factory", [("memory", InMemoryAgentCheckpointStore), ("sqlite", None)])
 def test_r3_r5_q07_stale_writer_rejected(label: str, factory: type | None, tmp_path: Path) -> None:
-    store: AgentCheckpointStore = (
-        factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q07.db")
-    )
+    store: AgentCheckpointStore = factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q07.db")
     store.save(build_valid_checkpoint(step_index=0))
     rev = store.get_latest("run-r5", "tenant-a")
     assert rev is not None
@@ -115,9 +104,7 @@ def test_r3_r5_q07_stale_writer_rejected(label: str, factory: type | None, tmp_p
 
 @pytest.mark.parametrize("label,factory", [("memory", InMemoryAgentCheckpointStore), ("sqlite", None)])
 def test_r3_r5_q08_missing_expected_revision_on_update(label: str, factory: type | None, tmp_path: Path) -> None:
-    store: AgentCheckpointStore = (
-        factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q08.db")
-    )
+    store: AgentCheckpointStore = factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q08.db")
     store.save(build_valid_checkpoint())
     with pytest.raises(CheckpointRevisionConflictError):
         store.save(build_valid_checkpoint(step_index=1))
@@ -125,9 +112,7 @@ def test_r3_r5_q08_missing_expected_revision_on_update(label: str, factory: type
 
 @pytest.mark.parametrize("label,factory", [("memory", InMemoryAgentCheckpointStore), ("sqlite", None)])
 def test_r3_r5_q09_step_regression_rejected(label: str, factory: type | None, tmp_path: Path) -> None:
-    store: AgentCheckpointStore = (
-        factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q09.db")
-    )
+    store: AgentCheckpointStore = factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q09.db")
     store.save(build_valid_checkpoint(step_index=2))
     current = store.get_latest("run-r5", "tenant-a")
     assert current is not None
@@ -170,9 +155,7 @@ def test_r3_r5_q10_concurrent_sqlite_same_revision_one_winner(tmp_path: Path) ->
 
 @pytest.mark.parametrize("label,factory", [("memory", InMemoryAgentCheckpointStore), ("sqlite", None)])
 def test_r3_r5_q11_incoming_revision_cannot_control_durable(label: str, factory: type | None, tmp_path: Path) -> None:
-    store: AgentCheckpointStore = (
-        factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q11.db")
-    )
+    store: AgentCheckpointStore = factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q11.db")
     incoming = build_valid_checkpoint().model_copy(update={"revision": 999})
     saved = store.save(incoming)
     assert saved.revision == 1
@@ -180,9 +163,7 @@ def test_r3_r5_q11_incoming_revision_cannot_control_durable(label: str, factory:
 
 @pytest.mark.parametrize("label,factory", [("memory", InMemoryAgentCheckpointStore), ("sqlite", None)])
 def test_r3_r5_q12_post_construction_invalid_rejected(label: str, factory: type | None, tmp_path: Path) -> None:
-    store: AgentCheckpointStore = (
-        factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q12.db")
-    )
+    store: AgentCheckpointStore = factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q12.db")
     valid = build_valid_checkpoint()
     bad_ledger = [build_side_effect_record(run_id="other-run", step_index=0)]
     invalid = post_construction_invalid_checkpoint(valid, ledger=bad_ledger)
@@ -192,9 +173,7 @@ def test_r3_r5_q12_post_construction_invalid_rejected(label: str, factory: type 
 
 @pytest.mark.parametrize("label,factory", [("memory", InMemoryAgentCheckpointStore), ("sqlite", None)])
 def test_r3_r5_q13_invalid_checkpoint_zero_mutation(label: str, factory: type | None, tmp_path: Path) -> None:
-    store: AgentCheckpointStore = (
-        factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q13.db")
-    )
+    store: AgentCheckpointStore = factory() if label == "memory" else SQLiteAgentCheckpointStore(tmp_path / "q13.db")
     valid = build_valid_checkpoint()
     invalid = post_construction_invalid_checkpoint(
         valid,
@@ -289,7 +268,7 @@ def test_r3_r5_q19_existing_checkpoint_can_resume_under_policy() -> None:
 def test_r3_r5_q20_q22_checkpoint_cannot_mint_identity_on_resume() -> None:
     store = InMemoryAgentCheckpointStore()
     store.save(build_valid_checkpoint(run_id="run-r5", agent_id="agent-a"))
-    request = AgentRunRequest(
+    _request = AgentRunRequest(
         input="x",
         identity=RequestIdentity(tenant_id="tenant-a", user_id="u1"),
         agent_id="agent-a",
@@ -431,8 +410,10 @@ def test_r3_r5_q29_invalid_schema_version_fails_closed(tmp_path: Path) -> None:
             ),
         )
     store = SQLiteAgentCheckpointStore(db)
-    with pytest.raises(ValidationError):
+    with pytest.raises(CheckpointDurableCorruptionError) as excinfo:
         store.get_latest("run-schema", "tenant-a")
+    # The store now maps the schema rejection to durable corruption (#1958); the cause stays the schema error.
+    assert isinstance(excinfo.value.__cause__, ValidationError)
 
 
 def test_r3_r5_q30_checkpoint_not_governance_execution_authority() -> None:
