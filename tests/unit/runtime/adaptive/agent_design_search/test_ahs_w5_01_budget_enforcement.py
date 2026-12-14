@@ -575,8 +575,8 @@ def test_in_flight_worst_case_cost_never_exceeds_the_cost_envelope(tmp_path: Pat
         records = probe.accounting.read_records(probe.runner.scope) or ()
         grant = request.admitted_run_budget.max_total_tokens or 0
         # An arm in flight may cost up to its full grant: that must already be reserved for it.
-        assert all(grant * 0.2 <= r.reserved_monetary + 1e-9 for r in records if not r.settled)
-        worst.append(sum((r.actual_monetary or 0.0) if r.settled else r.reserved_monetary for r in records))
+        assert all(grant * 0.2 <= (r.reserved_monetary or 0.0) + 1e-9 for r in records if not r.settled)
+        worst.append(sum((r.actual_monetary or 0.0) if r.settled else (r.reserved_monetary or 0.0) for r in records))
 
     probe = _make(tmp_path, 2, cost_bound=fixture_cost_bound(200.0), port=_Port(_Trace(), on_dispatch=sample))
     holder["probe"] = probe
@@ -818,3 +818,76 @@ def test_owner_accounting_exposes_its_canonical_records_to_the_report() -> None:
     assert report.totals is not None and report.totals.consumed_tokens == 1500.0
     assert report.charged_monetary == 2.0
     assert report.envelope.candidates is None
+
+
+# -------------------------------------------------- the owner accounting keeps the candidate limit
+
+
+def _owner_adapter(store: Any = None) -> OwnerAggregateAccountingAdapter:
+    prices = StaticPriceSource({"m-test": ModelPrice("test-fixture-price", 1.0, 2.0)})
+    return OwnerAggregateAccountingAdapter(ExecutionAggregateAccounting(prices, store=store))
+
+
+def test_owner_accounting_enforces_a_durable_candidate_limit_in_one_step() -> None:
+    from intergrax.runtime.execution.budget.aggregate_accounting import InMemoryAccountingEventLog
+
+    store = InMemoryAccountingEventLog()
+    scope = AdasExperimentScope("tenant-a", "ws-a", "scope-owner-candidates")
+    now = datetime.now(UTC)
+    limits = AdasExperimentLimits(5, 100_000.0, 50.0, now + timedelta(hours=1))
+    first = _owner_adapter(store)
+    first.open_scope(scope, limits)
+    # Not bound yet: a candidate reservation is unknown accounting, never unlimited.
+    with pytest.raises(AdasAccountingRefused) as unbound:
+        first.reserve_candidate(scope, "c0", tokens=1.0, monetary=1.0, now=now)
+    assert unbound.value.refusal is AdasBudgetRefusal.ACCOUNTING_UNKNOWN
+    assert first.read_candidates(scope) is None
+    first.bind_candidate_limit(scope, 2)
+    first.reserve_candidate(scope, "c1", tokens=1.0, monetary=1.0, now=now)
+    first.reserve_candidate(scope, "c2", tokens=1.0, monetary=1.0, now=now)
+    with pytest.raises(AdasAccountingRefused) as refused:
+        first.reserve_candidate(scope, "c3", tokens=1.0, monetary=1.0, now=now)
+    assert refused.value.refusal is AdasBudgetRefusal.CANDIDATES_EXHAUSTED
+    assert first.read_usage(scope).executions == 2  # the refused candidate took no execution slot
+
+    # A restart replays the owner's event log: the limit and the slots taken are still there.
+    second = _owner_adapter(store)
+    second.open_scope(scope, limits)
+    assert second.read_candidates(scope) == 2
+    with pytest.raises(AdasAccountingError):
+        second.bind_candidate_limit(scope, 3)
+    second.bind_candidate_limit(scope, 2)  # the same value is idempotent
+    with pytest.raises(AdasAccountingRefused):
+        second.reserve_candidate(scope, "c4", tokens=1.0, monetary=1.0, now=now)
+    second.reserve(scope, "baseline", tokens=1.0, monetary=1.0, now=now)  # no candidate slot
+    assert second.read_candidates(scope) == 2
+
+
+def test_a_w2_search_on_the_owner_accounting_opens_with_a_candidate_limit(tmp_path: Path) -> None:
+    probe = _make(tmp_path, 1, max_candidates=2)
+    probe.runner.accounting = _owner_adapter()
+    probe.runner.open()  # no admission_rejected_unknown_accounting: the owner keeps the candidate count
+    assert probe.runner.accounting.read_candidates(probe.runner.scope) == 0
+
+
+def test_owner_record_view_leaves_an_unmeasured_reservation_amount_unknown_not_zero() -> None:
+    from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasReservationRecord
+
+    record = AdasReservationRecord("r", 10.0, None, False, None, None)
+    totals = rederive_totals([record])
+    assert totals.reserved_monetary is None  # an open reservation whose amount is unknown is not 0.0
+
+
+def test_the_cost_bound_declares_the_only_routes_an_arm_may_use() -> None:
+    prices = StaticPriceSource({"a": ModelPrice("test-fixture-price", 1.0, 3.0)})
+    assert AdasPriceCostBound(prices, (("", "a"),)).priced_routes() == (("", "a"),)
+    assert AdasPriceCostBound(prices, (("", "a"), ("", "missing"))).priced_routes() is None  # unpriced: no route
+
+
+def test_the_runner_hands_the_declared_routes_and_the_highest_price_to_every_arm(tmp_path: Path) -> None:
+    probe = _make(tmp_path, 2, cost_bound=fixture_cost_bound(200.0))
+    _run(probe, _arms(2))
+    seen = {(item.priced_routes, item.max_cost_per_token) for item in probe.port.requests}
+    bound = fixture_cost_bound(200.0)
+    assert seen == {(bound.priced_routes(), bound.max_cost_per_token())}
+    assert None not in {route for route, _ in seen}

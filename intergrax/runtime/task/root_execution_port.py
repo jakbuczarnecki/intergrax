@@ -100,6 +100,8 @@ class RootExecutionRequest:
     # dispatch when its worst case (the ceiling) no longer fits in the remaining token grant.
     per_call_token_ceiling: int | None = None
     budget_enforcement: str | None = None
+    # (provider slug, model id) routes the execution may use under the bound; None leaves it open.
+    priced_routes: tuple[tuple[str, str], ...] | None = None
 
 
 BUDGET_ENFORCEMENT_ABORT = "abort"
@@ -141,7 +143,11 @@ class DefaultRootExecutionAdmission:
             return "run_budget_invalid"
         if request.run_budget.max_total_tokens is None:
             return "run_budget_unbounded"
-        if request.per_call_token_ceiling is not None or request.budget_enforcement is not None:
+        if (
+            request.per_call_token_ceiling is not None
+            or request.budget_enforcement is not None
+            or request.priced_routes is not None
+        ):
             # A ceiling needs ABORT; ABORT alone bounds each call by the grant left at the call.
             if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
                 return "call_bound_requires_abort"
@@ -297,43 +303,52 @@ class CanonicalRootExecutionPort:
         if request.require_sandbox:
             task.options.isolation.sandbox = True
             task.options.isolation.sandbox_cleanup = True
+        bound = self._call_bound(request, identity)
         try:
             runner = self._runner_factory(request.run_budget, dict(configuration))
-            if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
+            if bound is None:
                 result = await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
             else:
-                result = await self._run_bounded(runner, task, identity, request)
+                result = await self._run_bounded(runner, task, identity, bound)
         except RootExecutionSandboxError as exc:
-            return _failed(identity, STAGE_SANDBOX, type(exc).__name__, dispatched=True)
+            return _failed(identity, STAGE_SANDBOX, type(exc).__name__, dispatched=True, tokens=_consumed(bound))
         except Exception as exc:  # cancellation (BaseException) still propagates
-            # Only the exception type is evidence; messages may carry sensitive data.
-            return _failed(identity, STAGE_EXECUTION, type(exc).__name__, dispatched=True)
+            # Only the exception type is evidence; messages may carry sensitive data. Under a bound the
+            # tokens the canonical ledger already charged are known and are reported, never None.
+            return _failed(identity, STAGE_EXECUTION, type(exc).__name__, dispatched=True, tokens=_consumed(bound))
         return _from_result(identity, request, result, runner)
+
+    @staticmethod
+    def _call_bound(request: RootExecutionRequest, identity: RootExecutionIdentity) -> Any:
+        if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
+            return None
+        from intergrax.runtime.execution.budget.call_bound import CallTokenBound
+
+        return CallTokenBound(
+            grant=request.run_budget,
+            ceiling=request.per_call_token_ceiling,
+            run_id=str(identity.run_id),
+            routes=request.priced_routes,
+        )
 
     @staticmethod
     async def _run_bounded(
         runner: RootTaskRunner,
         task: Task,
         identity: RootExecutionIdentity,
-        request: RootExecutionRequest,
+        bound: Any,
     ) -> TaskResult:
-        from intergrax.runtime.execution.budget.call_bound import (
-            CallTokenBound,
-            bind_call_token_bound,
-            reset_call_token_bound,
-        )
+        from intergrax.runtime.execution.budget.call_bound import bind_call_token_bound, reset_call_token_bound
 
-        token = bind_call_token_bound(
-            CallTokenBound(
-                grant=request.run_budget,
-                ceiling=request.per_call_token_ceiling,
-                run_id=str(identity.run_id),
-            )
-        )
+        token = bind_call_token_bound(bound)
         try:
             return await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
         finally:
             reset_call_token_bound(token)
+
+
+def _consumed(bound: Any) -> int | None:
+    return None if bound is None else bound.consumed_tokens()
 
 
 def _failed(
@@ -342,13 +357,14 @@ def _failed(
     reason: str,
     *,
     dispatched: bool,
+    tokens: int | None = None,
 ) -> RootExecutionOutcome:
     return RootExecutionOutcome(
         identity=identity,
         succeeded=False,
         state=TaskState.FAILED.value,
         answer="",
-        tokens=None,
+        tokens=tokens,
         cost=None,
         dispatched=dispatched,
         failure_stage=stage,

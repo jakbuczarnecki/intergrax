@@ -30,6 +30,10 @@ class AdasArmCostBound(Protocol):
 
     def max_cost_per_token(self) -> float | None: ...
 
+    def priced_routes(self) -> tuple[tuple[str, str], ...] | None:
+        """The only (provider slug, model id) routes an arm may use; None when none are priced."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class AdasPriceCostBound:
@@ -52,6 +56,9 @@ class AdasPriceCostBound:
                 return None
             worst_per_1k = max(worst_per_1k, price.input_per_1k, price.output_per_1k)
         return worst_per_1k / 1000.0
+
+    def priced_routes(self) -> tuple[tuple[str, str], ...] | None:
+        return self.routes if self.max_cost_per_token() is not None else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,7 +131,7 @@ class AdasBudgetTotals:
     in_flight: int
     unknown_arms: int
     reserved_tokens: float
-    reserved_monetary: float
+    reserved_monetary: float | None
     consumed_tokens: float | None
     consumed_monetary: float | None
 
@@ -140,7 +147,9 @@ def rederive_totals(records: Sequence[AdasReservationRecord]) -> AdasBudgetTotal
         in_flight=len(open_records),
         unknown_arms=sum(1 for item in settled if item.actual_tokens is None or item.actual_monetary is None),
         reserved_tokens=math.fsum(item.reserved_tokens for item in open_records),
-        reserved_monetary=math.fsum(item.reserved_monetary for item in open_records),
+        reserved_monetary=None
+        if any(item.reserved_monetary is None for item in open_records)
+        else math.fsum(item.reserved_monetary for item in open_records if item.reserved_monetary is not None),
         consumed_tokens=None
         if any(value is None for value in tokens)
         else math.fsum(v for v in tokens if v is not None),

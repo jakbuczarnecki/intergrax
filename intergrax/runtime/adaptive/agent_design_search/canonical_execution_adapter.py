@@ -19,6 +19,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
 from intergrax.runtime.task.root_execution_port import (
     BUDGET_ENFORCEMENT_ABORT,
     CanonicalRootExecutionPort,
+    RootExecutionOutcome,
     RootExecutionRequest,
     effective_configuration_digest,
     is_production_root_execution_port,
@@ -75,6 +76,7 @@ class CanonicalAdasRootExecutionAdapter:
                 # An ADAS arm always runs under the hard per-call bound and ABORT.
                 per_call_token_ceiling=ceiling,
                 budget_enforcement=BUDGET_ENFORCEMENT_ABORT,
+                priced_routes=request.priced_routes,
             ),
         )
         identity = outcome.identity
@@ -103,11 +105,25 @@ class CanonicalAdasRootExecutionAdapter:
             final_response=outcome.answer if succeeded else "",
             effective_merge_strategy=effective_strategy,
             tokens_consumed=None if outcome.tokens is None else float(outcome.tokens),
-            monetary_consumed=outcome.cost,
+            monetary_consumed=_cost_of(outcome, request),
             succeeded=succeeded,
             failure_reason=reason,
             effective_max_parallel_nodes=effective_parallel,
         )
+
+
+def _cost_of(outcome: RootExecutionOutcome, request: AdasRootExecutionRequest) -> float | None:
+    """The reported cost; for an arm that failed with known tokens and no cost, the highest possible one.
+
+    Tokens charged by the canonical ledger times the highest known cost per token of the declared
+    routes is an upper bound of what the arm cost; without a declared price it stays unknown.
+    """
+    if outcome.cost is not None:
+        return outcome.cost
+    per_token = request.max_cost_per_token
+    if outcome.tokens is None or per_token is None:
+        return None
+    return float(outcome.tokens) * per_token
 
 
 def build_production_experiment_bridge(

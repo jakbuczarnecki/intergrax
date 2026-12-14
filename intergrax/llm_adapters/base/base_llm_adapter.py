@@ -144,20 +144,51 @@ _BOUNDED_CALL_METHODS = (
 )
 
 
-def _with_call_token_bound(method: Callable[..., Any]) -> Callable[..., Any]:
+def _with_call_token_bound(method: Callable[..., Any], *, streaming: bool) -> Callable[..., Any]:
     """Admit the call under an active per-call token bound (AHS-W5-01), before any dispatch.
 
-    No bound active: the call is passed through unchanged. Bound active: the call is refused when
-    its worst case would cross the remaining grant, and ``max_tokens`` is capped to the ceiling.
+    No bound active: the call is passed through unchanged. Bound active: the worst case of the call
+    (conservative input estimate plus the output cap) is reserved against the canonical ledger, the
+    call is refused when it does not fit or its route is not a declared one, ``max_tokens`` is capped
+    to what was reserved, and the reservation is released when the call settles, also on error and
+    at the end of a stream. An adapter that delegates to an inner adapter reserves for its own call
+    and the inner adapter reserves again (conservative); one adapter instance is admitted once.
     """
 
     @functools.wraps(method)
     def bounded(self: Any, *args: Any, **kwargs: Any) -> Any:
-        from intergrax.runtime.execution.budget.call_bound import admit_model_call, peek_call_token_bound
+        from intergrax.runtime.execution.budget.call_bound import (
+            adapter_already_admitted,
+            admit_model_call,
+            estimate_input_tokens_upper_bound,
+            mark_adapter_admitted,
+            peek_call_token_bound,
+            reset_adapter_admitted,
+        )
 
-        if peek_call_token_bound() is not None:
-            kwargs["max_tokens"] = admit_model_call(kwargs.get("max_tokens"))
-        return method(self, *args, **kwargs)
+        if peek_call_token_bound() is None or adapter_already_admitted(id(self)):
+            return method(self, *args, **kwargs)
+        route = (llm_provider_slug(self.provider), str(self.model or ""))
+        admission = admit_model_call(
+            kwargs.get("max_tokens"),
+            input_tokens=estimate_input_tokens_upper_bound(args, kwargs),
+            route=route,
+        )
+        if admission is None:
+            return method(self, *args, **kwargs)
+        kwargs["max_tokens"] = admission.max_tokens
+        marker = mark_adapter_admitted(id(self))
+        try:
+            result = method(self, *args, **kwargs)
+        except BaseException:
+            admission.release()
+            raise
+        finally:
+            reset_adapter_admitted(marker)
+        if streaming:
+            return admission.release_after(result)
+        admission.release()
+        return result
 
     bounded.__igx_call_bounded__ = True  # type: ignore[attr-defined]
     return bounded
@@ -181,7 +212,7 @@ class BaseLLMAdapter(ABC):
         for name in _BOUNDED_CALL_METHODS:
             method = cls.__dict__.get(name)
             if callable(method) and not getattr(method, "__igx_call_bounded__", False):
-                setattr(cls, name, _with_call_token_bound(method))
+                setattr(cls, name, _with_call_token_bound(method, streaming=name.startswith("stream_")))
 
     # Hint used by the generic token estimator (e.g. OpenAI model name).
     model_name_for_token_estimation: str | None = None

@@ -42,6 +42,7 @@ _REFUSALS = {
     AccountingRefusal.EXECUTIONS_EXHAUSTED: AdasBudgetRefusal.EXECUTIONS_EXHAUSTED,
     AccountingRefusal.TOKENS_EXHAUSTED: AdasBudgetRefusal.TOKENS_EXHAUSTED,
     AccountingRefusal.COST_EXHAUSTED: AdasBudgetRefusal.COST_EXHAUSTED,
+    AccountingRefusal.CANDIDATES_EXHAUSTED: AdasBudgetRefusal.CANDIDATES_EXHAUSTED,
 }
 
 
@@ -90,6 +91,43 @@ class OwnerAggregateAccountingAdapter:
             raise AdasAccountingRefused(_REFUSALS[exc.refusal]) from exc
         except AggregateAccountingError as exc:
             raise AdasAccountingError(str(exc)) from exc
+
+    def _candidate_owner(self) -> ExecutionAggregateAccounting:
+        """The candidate count is kept by the owner store itself; an owner without it is unknown."""
+        if not isinstance(self._owner, ExecutionAggregateAccounting):
+            raise AdasAccountingError("owner accounting keeps no candidate limit")
+        return self._owner
+
+    def bind_candidate_limit(self, scope: AdasExperimentScope, max_candidates: int) -> None:
+        """Bind the durable candidate limit of the scope in the owner's event log, once."""
+        try:
+            self._candidate_owner().bind_candidate_limit(_owner_scope(scope), max_candidates)
+        except AggregateAccountingRefused as exc:
+            raise AdasAccountingRefused(_REFUSALS[exc.refusal]) from exc
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
+    def reserve_candidate(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None:
+        """``reserve`` plus one candidate slot, decided by the owner in one locked step."""
+        try:
+            self._candidate_owner().reserve_candidate(
+                _owner_scope(scope), execution_id, tokens=tokens, monetary=monetary, now=now
+            )
+        except AggregateAccountingRefused as exc:
+            raise AdasAccountingRefused(_REFUSALS[exc.refusal]) from exc
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
+    def read_candidates(self, scope: AdasExperimentScope) -> int | None:
+        return self._candidate_owner().read_candidates(_owner_scope(scope))
 
     def settle(
         self,
@@ -201,7 +239,7 @@ class OwnerAggregateAccountingAdapter:
             AdasReservationRecord(
                 execution_id=record.record_id,
                 reserved_tokens=record.tokens,
-                reserved_monetary=0.0 if record.monetary is None else record.monetary,
+                reserved_monetary=record.monetary,
                 settled=True,
                 actual_tokens=record.tokens,
                 actual_monetary=record.monetary,

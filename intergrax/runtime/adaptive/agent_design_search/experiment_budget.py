@@ -82,7 +82,8 @@ class AdasReservationRecord:
 
     execution_id: str
     reserved_tokens: float
-    reserved_monetary: float
+    # None: the reservation amount is not recorded (never read as 0).
+    reserved_monetary: float | None
     settled: bool
     actual_tokens: float | None
     actual_monetary: float | None

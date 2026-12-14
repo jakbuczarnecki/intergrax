@@ -47,6 +47,10 @@ class AdasRootExecutionRequest:
     max_parallel_nodes: int | None = None
     # Digest of the model settings the arm runs with; every arm of one search must carry the same one.
     model_settings_digest: str | None = None
+    # Declared priced routes (provider slug, model id) the arm may use, and the highest cost one token of
+    # them can incur; both come from the search's cost bound. None: not declared (no route check).
+    priced_routes: tuple[tuple[str, str], ...] | None = None
+    max_cost_per_token: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

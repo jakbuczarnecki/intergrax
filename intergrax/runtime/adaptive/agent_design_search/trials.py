@@ -187,6 +187,15 @@ class W2TrialRunner:
         tokens = share_tokens if per_token == 0 else min(share_tokens, float(math.floor(share_cost / per_token)))
         return AdasArmEnvelope(tokens=tokens, monetary=share_cost)
 
+    def _route_bound(self) -> dict[str, object]:
+        """Declared priced routes and the highest per-token cost, so dispatch can refuse any other route."""
+        if self.cost_bound is None:
+            return {}
+        return {
+            "priced_routes": self.cost_bound.priced_routes(),
+            "max_cost_per_token": self.cost_bound.max_cost_per_token(),
+        }
+
     def open(self) -> None:
         try:
             self.accounting.open_scope(self.scope, self.limits)
@@ -315,7 +324,7 @@ class W2TrialRunner:
                 raise AdasTrialStopped(reason, detail) from exc
             # Each arm gets its own child grant object of the common envelope: no state is shared.
             grant = RunBudget(max_total_tokens=int(envelope.tokens), max_wall_time_seconds=remaining)
-            admitted.append((reservation, replace(request, admitted_run_budget=grant)))
+            admitted.append((reservation, replace(request, admitted_run_budget=grant, **self._route_bound())))
         self.candidates_admitted += candidates
         self.peak_parallelism = max(self.peak_parallelism, len(admitted))
         return admitted
