@@ -58,7 +58,12 @@ DATASET = EvalDataset(
     ),
 )
 SCENARIOS = tuple(s.scenario_id for s in DATASET.scenarios)
-RUBRIC = Rubric(rubric_id="r", revision="1", criteria=(RubricCriterion(criterion_id="clarity", description="clear"),))
+RUBRIC = Rubric(
+    rubric_id="r",
+    revision="1",
+    objective_id="obj-1",
+    criteria=(RubricCriterion(criterion_id="clarity", description="clear"),),
+)
 
 
 class _Marker:
@@ -144,7 +149,7 @@ class _Assessor:
     def assess(self, rubric: Rubric, submission: BlindedSubmission) -> RubricScores | None:
         self.seen.append(submission)
         value = self._score(submission)
-        return None if value is None else RubricScores(scores={"clarity": value})
+        return None if value is None else RubricScores(scores={"clarity": value}, confidence=0.8)
 
 
 def _by_text(submission: BlindedSubmission) -> float:
