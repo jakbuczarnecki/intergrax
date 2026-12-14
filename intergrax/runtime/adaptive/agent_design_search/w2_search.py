@@ -53,6 +53,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasExperimentLimits,
     AdasExperimentScope,
 )
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasAdmissionContext,
 )
@@ -61,6 +62,7 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     StaticGateDecision,
     w2_executed_digest,
 )
+from intergrax.runtime.adaptive.agent_design_search.strategies import W2_MAX_CANDIDATES_CAP
 from intergrax.runtime.adaptive.agent_design_search.trials import (
     AdasReservingAccountingPort,
     AdasTrialStopped,
@@ -73,7 +75,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
     W2SearchResult,
 )
 
-_MAX_SINGLES = 2
+_MAX_SINGLES = W2_MAX_CANDIDATES_CAP
 
 
 class W2ProposalStrategy(Protocol):
@@ -84,6 +86,7 @@ class W2ProposalStrategy(Protocol):
         search_run_id: str,
         baseline_merge_strategy: MergeStrategy,
         baseline_max_parallel_nodes: int | None,
+        context: AgentDesignContext,
     ) -> tuple[W2AgentCandidateDraft, ...]: ...
 
 
@@ -207,6 +210,15 @@ class W2DesignSearchController:
             search_run_id=search.search_run_id,
             baseline_merge_strategy=merge,
             baseline_max_parallel_nodes=width,
+            context=AgentDesignContext(
+                tenant_id=self._context.tenant_id,
+                workspace_id=self._context.workspace_id,
+                objective_id=objective.objective_id,
+                search_run_id=search.search_run_id,
+                task_class=objective.task_class,
+                correlation_id=objective.envelope.correlation_id,
+                trace_id=objective.envelope.trace_id,
+            ),
         )
         cap = min(_MAX_SINGLES, objective.aggregate_limits.max_candidates)
         if len(drafts) > cap or len({item.candidate_id for item in drafts}) != len(drafts):

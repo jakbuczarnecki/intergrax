@@ -116,7 +116,7 @@ class RuleBasedVariantStrategy:
                 tenant_id=objective.tenant_id,
                 workspace_id=objective.workspace_id,
                 objective_id=objective.objective_id,
-                task_class=None,
+                task_class=objective.task_class,
                 search_run_id=search_run_id,
             )
         if objective.max_candidates != 1:
@@ -132,6 +132,8 @@ class RuleBasedVariantStrategy:
             return None
         if replacement == baseline_merge_strategy:
             return None
+        tenant_id = context.tenant_id if context is not None else objective.tenant_id
+        workspace_id = context.workspace_id if context is not None else objective.workspace_id
         candidate_id = f"cand_{uuid4().hex[:24]}"
         delta = ConfigurationDelta(prior_value=baseline_merge_strategy, replacement_value=replacement)
         digest = merge_strategy_configuration_digest(replacement)
@@ -140,8 +142,8 @@ class RuleBasedVariantStrategy:
             candidate_id=candidate_id,
             objective_id=objective.objective_id,
             search_run_id=search_run_id,
-            tenant_id=objective.tenant_id,
-            workspace_id=objective.workspace_id,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
             lineage_id=f"lineage_{candidate_id}",
             generated_by="rule_based_variant",
             generation_strategy=self._name,
@@ -156,10 +158,12 @@ class RuleBasedVariantStrategy:
 class RuleBasedW2VariantStrategy:
     """Deterministic bounded single-delta candidates for the W2 LAB profile."""
 
-    _MAX_SINGLES = 2
-
-    def __init__(self, *, generation_strategy: str = "rule_based_w2_scoped") -> None:
+    def __init__(self, *, generation_strategy: str = "rule_based_w2_scoped", max_proposals: int = 2) -> None:
+        """`max_proposals` defaults to 2 so a composite still fits the 3-candidate cap (W2-04); 3 uses the full cap."""
+        if not 1 <= max_proposals <= W2_MAX_CANDIDATES_CAP:
+            raise ValueError("max_proposals must be within 1..W2_MAX_CANDIDATES_CAP")
         self._name = generation_strategy
+        self._max_proposals = max_proposals
 
     def propose(
         self,
@@ -168,19 +172,19 @@ class RuleBasedW2VariantStrategy:
         search_run_id: str,
         baseline_merge_strategy: MergeStrategy,
         baseline_max_parallel_nodes: int | None,
+        context: AgentDesignContext,
         known_configuration_digests: frozenset[str] = frozenset(),
-        context: AgentDesignContext | None = None,
     ) -> tuple[W2AgentCandidateDraft, ...]:
-        if context is not None:
-            _require_scope(
-                context,
-                tenant_id=objective.tenant_id,
-                workspace_id=objective.workspace_id,
-                objective_id=objective.objective_id,
-                task_class=objective.task_class,
-                search_run_id=search_run_id,
-            )
-        limit = min(objective.aggregate_limits.max_candidates, self._MAX_SINGLES, W2_MAX_CANDIDATES_CAP)
+        """Propose from the context scope; a request that lies outside it is refused."""
+        _require_scope(
+            context,
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            objective_id=objective.objective_id,
+            task_class=objective.task_class,
+            search_run_id=search_run_id,
+        )
+        limit = min(objective.aggregate_limits.max_candidates, self._max_proposals, W2_MAX_CANDIDATES_CAP)
         variants: list[tuple[str, str | int | None, str | int, str]] = []
         flip = {
             MergeStrategy.LAST_WINS: MergeStrategy.CONCAT,
@@ -202,13 +206,13 @@ class RuleBasedW2VariantStrategy:
             if surface not in objective.admitted_configuration_surface or digest in seen:
                 continue
             seen.add(digest)
-            drafts.append(self._draft(objective, search_run_id, surface, prior, replacement, digest))
+            drafts.append(self._draft(objective, context, surface, prior, replacement, digest))
         return tuple(drafts)
 
     def _draft(
         self,
         objective: W2AgentDesignObjective,
-        search_run_id: str,
+        context: AgentDesignContext,
         surface: str,
         prior: str | int | None,
         replacement: str | int,
@@ -217,9 +221,9 @@ class RuleBasedW2VariantStrategy:
         scope = W2_SURFACE_CHANGE_SCOPE[surface]
         binding = (
             AdasDomainBinding(
-                tenant_id=objective.tenant_id,
-                workspace_id=objective.workspace_id,
-                task_class=objective.task_class,
+                tenant_id=context.tenant_id,
+                workspace_id=context.workspace_id,
+                task_class=context.task_class,
             )
             if scope is AdasChangeScope.DOMAIN
             else None
@@ -227,10 +231,10 @@ class RuleBasedW2VariantStrategy:
         candidate_id = f"cand_{uuid4().hex[:24]}"
         return W2AgentCandidateDraft(
             candidate_id=candidate_id,
-            objective_id=objective.objective_id,
-            search_run_id=search_run_id,
-            tenant_id=objective.tenant_id,
-            workspace_id=objective.workspace_id,
+            objective_id=context.objective_id,
+            search_run_id=context.search_run_id,
+            tenant_id=context.tenant_id,
+            workspace_id=context.workspace_id,
             lineage_id=f"lineage_{candidate_id}",
             generated_by="rule_based_variant",
             generation_strategy=self._name,

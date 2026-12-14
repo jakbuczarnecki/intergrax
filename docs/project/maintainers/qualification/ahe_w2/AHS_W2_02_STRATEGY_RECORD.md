@@ -13,8 +13,11 @@ This record claims no qualification PASS. It states what was reused, what change
 
 ## Changed
 
-- `ForeignScopeError` and the hard constant `W2_MAX_CANDIDATES_CAP = 3`: the W2 strategy clamps its limit to the cap even if an objective was built without validation.
-- Both strategies take an optional `context: AgentDesignContext`. When given, the request is checked against it (tenant, workspace, objective, search run and, for W2, task class). Any mismatch raises `ForeignScopeError` naming the fields, and nothing is proposed. Drafts carry only identifiers that equal the context. Callers that pass no context behave as before. The `AgentDesignStrategy` protocol is unchanged.
+- `ForeignScopeError` and the hard constant `W2_MAX_CANDIDATES_CAP = 3`.
+- `RuleBasedW2VariantStrategy.propose` requires `context: AgentDesignContext`. A call without it is a `TypeError`. The request (objective, run, task class) is checked against the context; a mismatch raises `ForeignScopeError` naming the fields and nothing is proposed. Draft tenant, workspace, objective, run and domain-binding task class are built from the context.
+- `W2DesignSearchController` builds the context from its admission context (tenant, workspace) plus the objective id, task class, envelope correlation and trace, and the run id, and passes it to the strategy (`W2ProposalStrategy`, `propose_w2_with_experience` and `LabW2ExperienceStrategy` carry it). A foreign objective scope is still refused before the strategy is called.
+- Cap: the proposal limit is `min(objective max_candidates, max_proposals, 3)`. The constructor argument `max_proposals` (default 2, allowed 1..3) replaces the fixed two-singles constant. Default 2 is kept on purpose: the composite of W2-04/05 counts as a candidate against the cap of 3 (`composite_skipped:search_limits` otherwise), so two singles plus one composite is the accepted shape. `max_proposals=3` reaches three distinct single candidates when three non-baseline variants exist, and the search can then not add a composite.
+- W1 `RuleBasedVariantStrategy`: the context stays optional, because the `AgentDesignStrategy` protocol and the accepted W1 test strategies (fixed-signature subclasses and wrappers in the W1 witness tests) would break if the W1 controller passed it. With a context it applies the same checks (now including task class) and builds tenant and workspace from the context. The W1 controller (`search_controller.py`) already validates the baseline binding against the admission context (`authoritative_tenant_id`, `authoritative_workspace_id`) before it proposes, so the objective the W1 strategy reads is bound to the admitted scope. W1 stays one candidate.
 - The strategies stay rule-based only (W2D-3): no model call, deterministic order, `generated_by="rule_based_variant"`.
 
 ## Acceptance witnesses
@@ -23,15 +26,14 @@ All in `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w2_02_strategy.
 
 | Clause | Tests |
 |---|---|
-| never more candidates than the cap | `test_caps_are_declared_and_enforced_by_the_limit_model`, `test_limits_above_the_cap_are_refused` (negative: 4, 5, 2, 3), `test_search_never_proposes_more_than_cap`, `test_unvalidated_objective_cannot_exceed_hard_cap`, `test_w1_strategy_refuses_when_cap_is_not_one` |
-| duplicates and baseline-equivalent not admitted | `test_known_digests_are_never_readmitted`, `test_repeated_search_proposals_are_distinct`, `test_baseline_digest_is_never_proposed`, `test_baseline_digest_in_known_set_is_not_proposed_even_if_forced`, `test_w1_strategy_never_proposes_baseline_equivalent` |
-| context is the only scope source; foreign scope refused | `test_matching_context_yields_context_scoped_drafts`, `test_w2_foreign_context_is_refused` (tenant, workspace, objective, run, task class), `test_w1_foreign_context_is_refused`, `test_context_model_is_frozen_closed_and_non_blank` |
-| rule-based only | `test_strategy_is_deterministic_rule_based_and_matches_the_protocol` |
+| never more candidates than the cap | `test_caps_are_declared_by_the_limit_model`, `test_limits_above_the_cap_are_refused`, `test_search_never_proposes_more_than_the_objective_cap`, `test_strategy_reaches_the_cap_of_three_distinct_candidates`, `test_hard_cap_clamps_an_unvalidated_objective_and_strategy` (fails if the cap term leaves `min()`), `test_max_proposals_outside_the_cap_is_refused` |
+| duplicates and baseline-equivalent not admitted | `test_known_digests_are_never_readmitted`, `test_proposals_are_distinct_by_digest_and_identity`, `test_baseline_equivalent_variants_are_excluded_exactly`, `test_a_variant_that_equals_the_baseline_digest_is_not_admitted`, `test_w1_strategy_proposes_the_complement_and_never_the_baseline` |
+| context is the only scope source; foreign scope refused | `test_w2_drafts_carry_the_context_scope_not_the_objective_scope`, `test_w2_call_without_a_context_is_refused`, `test_w2_foreign_context_is_refused` (five fields), `test_w1_matching_context_is_accepted`, `test_w1_foreign_context_is_refused` (five fields, including run id and task class), `test_context_model_is_frozen_closed_and_non_blank`, `test_w2_search_passes_a_context_built_from_the_admission_scope`, `test_w2_search_foreign_scope_never_reaches_the_strategy`, `test_w2_search_strategy_refusal_fails_the_search_without_dispatch` |
+| rule-based only, protocol shape | `test_strategies_conform_to_the_protocol_and_are_deterministic` |
 
-Existing `test_strategies.py`, `test_experience.py` and `test_hooks.py` pass unchanged.
+Existing strategy, static gate, W2 search, experience, hooks and controller tests pass with the context threaded through their W2 calls.
 
 ## Limits
 
-- The context is optional on the strategy call to keep existing callers (controller, experience path) unchanged; refusal applies to every caller that supplies one. Making it mandatory in the controller is not part of this item.
-- The context carries no baseline or objective body; the objective stays the proposal input and the context is the scope authority checked against it.
+- The W1 strategy context is optional (see above); the W2 one is required.
 - Parallel probing, composition and selection are later items (W2-03 onward).

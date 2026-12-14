@@ -60,7 +60,7 @@ from tests.unit.runtime.adaptive.agent_design_search.test_search_controller impo
     sample_w1_objective,
     seed_baseline_profile,
 )
-from tests.unit.runtime.adaptive.agent_design_search.test_strategies import w2_objective
+from tests.unit.runtime.adaptive.agent_design_search.test_strategies import w2_context, w2_objective
 
 pytestmark = pytest.mark.unit
 
@@ -386,6 +386,7 @@ async def test_w2_budget_skips_a_counterexample_configuration() -> None:
             identity=_IDENTITY,
             objective=objective,
             search_run_id="run-w2",
+            context=w2_context(objective),
             baseline_merge_strategy=MergeStrategy.CONCAT,
             baseline_max_parallel_nodes=None,
             reference_time=datetime.now(UTC) + timedelta(seconds=1),

@@ -26,6 +26,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
     ExperienceQuery,
     ExperienceRecall,
 )
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     w2_configuration_digest,
     w2_executed_digest,
@@ -166,6 +167,7 @@ def propose_w2_with_experience(
     baseline_max_parallel_nodes: int | None,
     reference_time: datetime,
     max_age: timedelta = timedelta(days=30),
+    context: AgentDesignContext,
     base: RuleBasedW2VariantStrategy | None = None,
 ) -> tuple[W2AgentCandidateDraft, ...]:
     """Exclude counterexample configurations so the bounded budget goes to other admitted variants."""
@@ -186,6 +188,7 @@ def propose_w2_with_experience(
         search_run_id=search_run_id,
         baseline_merge_strategy=baseline_merge_strategy,
         baseline_max_parallel_nodes=baseline_max_parallel_nodes,
+        context=context,
         known_configuration_digests=frozenset(blocked),
     )
     kept = (
