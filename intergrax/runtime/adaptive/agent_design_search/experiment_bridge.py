@@ -64,6 +64,10 @@ class AdasRootExecutionOutcome:
     failure_reason: str | None = None
     scenario_outputs: tuple[AdasScenarioResult, ...] = ()
     effective_max_parallel_nodes: int | None = None
+    # Upper bound of the cost of an arm that failed with known tokens but no measured cost: the tokens
+    # charged times the highest declared price. It is a bound, never a measurement; ``monetary_consumed``
+    # stays None for such an arm.
+    monetary_upper_bound: float | None = None
 
 
 class AdasRootExecutionPort(Protocol):

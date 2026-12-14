@@ -43,6 +43,8 @@ RoutingAdapterFactory = Callable[[RoutingEvaluation, RoutingContext], LLMAdapter
 class RoutingEvaluatingLLMAdapter(BaseLLMAdapter):
     """Re-evaluates ``LLMRoutingProfile`` before each LLM call and swaps inner adapter."""
 
+    igx_delegates_model_calls = True
+
     def __init__(
         self,
         *,

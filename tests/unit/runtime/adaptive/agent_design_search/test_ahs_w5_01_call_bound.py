@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import gc
 import threading
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
@@ -15,7 +16,7 @@ import pytest
 from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import BudgetEnforcementMode, BudgetPolicy, RunBudget
-from intergrax.llm.messages import ChatMessage
+from intergrax.llm.messages import AttachmentRef, ChatMessage
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (
@@ -24,6 +25,7 @@ from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter 
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasRootExecutionRequest
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
+    peek_active_execution_budget,
     reset_active_execution_budget,
 )
 from intergrax.runtime.execution.budget.call_bound import (
@@ -31,6 +33,7 @@ from intergrax.runtime.execution.budget.call_bound import (
     admit_model_call,
     bind_call_token_bound,
     estimate_input_tokens_upper_bound,
+    note_call_charged,
     peek_call_token_bound,
     reset_call_token_bound,
 )
@@ -63,7 +66,10 @@ class _FakeAdapter(BaseLLMAdapter):
         self.dispatched: list[int | None] = []
         self.model = model
         self.fail = False
-        self.inside: threading.Event | None = None
+        self.inside: threading.Event | threading.Barrier | None = None
+        # Tokens the provider usage reports (and charges) for a call; None: the call reports no usage.
+        self.usage: int | None = None
+        self.stream_usage_at_end: int | None = None
 
     @property
     def context_window_tokens(self) -> int:
@@ -83,7 +89,18 @@ class _FakeAdapter(BaseLLMAdapter):
             self.inside.wait(timeout=5)  # stays in flight until the test lets the admitted calls settle
         if self.fail:
             raise RuntimeError("provider failure")
+        self._report(self.usage)
         return LLMAdapterResponse(content="ok")
+
+    @staticmethod
+    def _report(tokens: int | None) -> None:
+        """What the usage log does at the end of a call: charge the ledger and tell the call bound."""
+        if tokens is None:
+            return
+        state = peek_active_execution_budget()
+        assert state is not None
+        state.ledger.consume_budget(state.execution_id, BudgetUsageTotals(total_tokens=tokens))
+        note_call_charged(tokens)
 
     def stream_messages(
         self,
@@ -97,6 +114,7 @@ class _FakeAdapter(BaseLLMAdapter):
         self.dispatched.append(max_tokens)
         yield "a"
         yield "b"
+        self._report(self.stream_usage_at_end)
 
 
 _MSG = [ChatMessage(role="user", content="hi")]
@@ -156,6 +174,7 @@ def test_the_input_estimate_is_an_upper_bound_of_the_text_not_of_a_redacted_repr
 
 def test_bound_call_is_capped_to_the_ceiling_less_its_input() -> None:
     adapter = _FakeAdapter()
+    adapter.usage = 10
     with _arm(2_000, _N + 400):
         adapter.generate_messages(_MSG)
         adapter.generate_messages(_MSG, max_tokens=10_000)
@@ -165,11 +184,11 @@ def test_bound_call_is_capped_to_the_ceiling_less_its_input() -> None:
 
 def test_the_last_call_that_would_overshoot_is_refused_before_dispatch() -> None:
     adapter = _FakeAdapter()
-    with _arm(1_500, _N + 400) as arm:
-        adapter.generate_messages(_MSG)
-        _charge(arm, 756)  # remaining _N + 400: exactly one worst-case call still fits
-        adapter.generate_messages(_MSG)
-        _charge(arm, 700)  # remaining 44 < the input alone: nothing can be dispatched
+    with _arm(1_500, _N + 400):
+        adapter.usage = 756
+        adapter.generate_messages(_MSG)  # remaining _N + 400: exactly one worst-case call still fits
+        adapter.usage = 700
+        adapter.generate_messages(_MSG)  # remaining 44 < the input alone: nothing can be dispatched
         with pytest.raises(BudgetExceededError):
             adapter.generate_messages(_MSG)
     assert adapter.dispatched == [400, 400]
@@ -190,14 +209,13 @@ def test_a_large_prompt_against_a_small_remaining_grant_is_refused_before_dispat
 
 def test_without_a_ceiling_each_call_is_bounded_by_the_grant_left_and_arms_keep_several_calls() -> None:
     adapter = _FakeAdapter()
-    with _arm(2_000, None) as arm:
+    with _arm(2_000, None):
+        adapter.usage = 600
         adapter.generate_messages(_MSG)
-        _charge(arm, 600)
         adapter.generate_messages(_MSG)
-        _charge(arm, 600)
+        adapter.usage = 800 - _N
         adapter.generate_messages(_MSG, max_tokens=5_000)  # remaining 800: capped to what the input leaves
-        _charge(arm, 800 - _N)  # remaining _N: no output room left
-        with pytest.raises(BudgetExceededError):
+        with pytest.raises(BudgetExceededError):  # remaining _N: no output room left
             adapter.generate_messages(_MSG)
     assert adapter.dispatched == [2_000 - _N, 1_400 - _N, 800 - _N]
 
@@ -256,28 +274,123 @@ def test_concurrent_calls_of_one_arm_cannot_jointly_exceed_the_grant() -> None:
         for thread in threads:
             thread.join(timeout=10)
         assert bound._book.reserved == 0  # everything is released once the calls settled
+        # no usage was reported: each admitted call is charged at its reserved worst case, never at 0
+        assert bound.consumed_tokens() == sum(_N + (cap or 0) for cap in adapter.dispatched)
     assert sorted(outcomes) == ["ok", "ok", "refused"]
     # in flight together, the worst cases (input plus output cap) never exceeded the grant
     assert sum(_N + (cap or 0) for cap in adapter.dispatched) <= 2_000
 
 
-def test_the_reservation_is_released_on_error_and_when_a_stream_ends() -> None:
+def test_a_failed_call_is_charged_its_reserved_worst_case_and_releases_the_reservation() -> None:
     adapter = _FakeAdapter()
-    with _arm(2_000, None):
+    with _arm(3_000, None):
         bound = peek_call_token_bound()
         assert bound is not None
         adapter.fail = True
         with pytest.raises(RuntimeError):
             adapter.generate_messages(_MSG, max_tokens=700)
         assert bound._book.reserved == 0
-        stream = iter(adapter.stream_messages(_MSG, max_tokens=700))
-        assert next(stream) == "a"
+        assert bound.consumed_tokens() == _N + 700  # not 0: the provider may have spent it
+
+
+def test_a_call_that_reports_no_usage_is_charged_its_worst_case_and_one_that_reports_is_charged_that() -> None:
+    adapter = _FakeAdapter()
+    with _arm(3_000, None):
+        bound = peek_call_token_bound()
+        assert bound is not None
+        adapter.generate_messages(_MSG, max_tokens=500)  # usage unknown
+        assert bound.consumed_tokens() == _N + 500
+        adapter.usage = 120
+        adapter.generate_messages(_MSG, max_tokens=500)  # usage reported: exactly that is charged
+        assert bound.consumed_tokens() == _N + 500 + 120
+
+
+def test_a_stream_is_charged_when_it_ends_and_at_the_worst_case_when_it_is_cut_short() -> None:
+    adapter = _FakeAdapter()
+    with _arm(5_000, None):
+        bound = peek_call_token_bound()
+        assert bound is not None
+        adapter.stream_usage_at_end = 200
+        done = iter(adapter.stream_messages(_MSG, max_tokens=700))
+        assert next(done) == "a"
         assert bound._book.reserved == _N + 700  # held while the stream is open
-        assert list(stream) == ["b"]
+        assert list(done) == ["b"]
         assert bound._book.reserved == 0
-        adapter.fail = False
-        adapter.generate_messages(_MSG)  # the freed reservation admits the next call in full
-    assert adapter.dispatched[-1] == 2_000 - _N
+        assert bound.consumed_tokens() == 200
+        cut = iter(adapter.stream_messages(_MSG, max_tokens=700))
+        assert next(cut) == "a"
+        cut.close()  # type: ignore[attr-defined]  # abandoned before the usage was reported
+        assert bound._book.reserved == 0
+        assert bound.consumed_tokens() == 200 + _N + 700  # settled at the worst case, not 0 or a part
+        dropped = iter(adapter.stream_messages(_MSG, max_tokens=700))
+        assert next(dropped) == "a"
+        del dropped  # dropped mid-stream
+        gc.collect()
+        assert bound._book.reserved == 0
+        assert bound.consumed_tokens() == 200 + 2 * (_N + 700)
+
+
+def test_a_stream_that_is_never_started_releases_its_reservation_and_charges_nothing() -> None:
+    adapter = _FakeAdapter()
+    with _arm(3_000, None):
+        bound = peek_call_token_bound()
+        assert bound is not None
+        stream = adapter.stream_messages(_MSG, max_tokens=700)
+        assert bound._book.reserved == _N + 700
+        del stream
+        gc.collect()
+        assert bound._book.reserved == 0  # no leak
+        assert bound.consumed_tokens() == 0  # nothing was dispatched, so nothing was spent
+        assert adapter.dispatched == []
+
+
+def test_a_call_with_non_text_attachments_is_refused_before_dispatch() -> None:
+    adapter = _FakeAdapter()
+    images = [
+        ChatMessage(
+            role="user",
+            content="see",
+            attachments=[AttachmentRef(id=f"i{n}", type="image", uri="s3://b/i") for n in range(3)],
+        )
+    ]
+    parts = [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "x"}}]}]
+    with _arm(100_000, None):
+        for prompt in (images, parts):
+            with pytest.raises(BudgetExceededError):  # a short URI says nothing about the tokens of an image
+                adapter.generate_messages(prompt)
+        adapter.generate_messages(_MSG)  # text is still admitted
+    assert len(adapter.dispatched) == 1
+
+
+def test_default_settings_give_each_call_a_fair_share_so_parallel_calls_are_admitted() -> None:
+    adapter = _FakeAdapter()
+    adapter.inside = threading.Barrier(2)  # both calls must be admitted and in flight at the same time
+    outcomes: list[str] = []
+
+    def call() -> None:
+        try:
+            adapter.generate_messages(_MSG)  # default settings: no max_tokens, no ceiling
+            outcomes.append("ok")
+        except (BudgetExceededError, threading.BrokenBarrierError):
+            outcomes.append("failed")
+
+    bound = CallTokenBound(grant=RunBudget(max_total_tokens=2_000), call_parallelism=2, run_id="r")
+    execution_id = mint_execution_id()
+    ledger = create_execution_budget_ledger(bound.grant)
+    budget_token = bind_root_execution_budget(execution_id=execution_id, ledger=ledger, run_budget=bound.grant)
+    bound_token = bind_call_token_bound(bound)
+    try:
+        threads = [threading.Thread(target=contextvars.copy_context().run, args=(call,)) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+    finally:
+        reset_call_token_bound(bound_token)
+        reset_active_execution_budget(budget_token)
+    assert outcomes == ["ok", "ok"]
+    assert adapter.dispatched == [1_000 - _N, 1_000 - _N]  # the cap is enforced as max_tokens, not left open
+    assert sum(_N + (cap or 0) for cap in adapter.dispatched) <= 2_000
 
 
 @pytest.mark.asyncio
@@ -286,16 +399,14 @@ async def test_parallel_arms_in_flight_never_dispatch_past_their_grants() -> Non
     refused: dict[str, int] = {"a": 0, "b": 0}
 
     async def run_arm(name: str, per_call_usage: int | None) -> None:
-        with _arm(2_000, _N + 400) as arm:
+        adapters[name].usage = per_call_usage  # None: no usage reported, charged at the worst case
+        with _arm(2_000, _N + 400):
             for _ in range(5):
                 await asyncio.sleep(0)  # interleave with the other arm
                 try:
                     adapters[name].generate_messages(_MSG)
                 except BudgetExceededError:
                     refused[name] += 1
-                    continue
-                cap = adapters[name].dispatched[-1] or 0
-                _charge(arm, _N + cap if per_call_usage is None else per_call_usage)
 
     await asyncio.gather(run_arm("a", None), run_arm("b", 150))
     # Arm a charges the worst case each time: 744, 744, then what is left (512); then nothing fits.
@@ -363,11 +474,11 @@ class _ModelCallingRunner:
     async def run_task(self, task: Task, *, run_id: Any, attempt_id: Any) -> TaskResult:
         del attempt_id
         _ModelCallingRunner.seen_bounds.append(peek_call_token_bound())
-        with _arm(1_000, None, bind=False) as arm:
-            # The engine charges the ledger after each call; the bound is the one the port bound.
+        with _arm(1_000, None, bind=False):
+            # The provider usage is charged by each call; the bound is the one the port bound.
+            self._adapter.usage = self._usage
             for _ in range(self._calls):
                 self._adapter.generate_messages(_MSG)
-                _charge(arm, self._usage)
         return TaskResult(
             task_id=task.task_id,
             run_id=run_id,
@@ -492,4 +603,5 @@ async def test_a_refused_arm_settles_at_its_known_tokens_and_their_worst_case_co
     )
     assert not outcome.succeeded and outcome.failure_reason == "execution:BudgetExceededError"
     assert outcome.tokens_consumed == 800.0  # known, not None
-    assert outcome.monetary_consumed == pytest.approx(0.8)  # tokens at the highest declared price: an upper bound
+    assert outcome.monetary_consumed is None  # not a measured cost
+    assert outcome.monetary_upper_bound == pytest.approx(0.8)  # tokens at the highest declared price: a labelled bound

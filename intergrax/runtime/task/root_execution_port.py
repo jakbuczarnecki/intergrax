@@ -102,6 +102,8 @@ class RootExecutionRequest:
     budget_enforcement: str | None = None
     # (provider slug, model id) routes the execution may use under the bound; None leaves it open.
     priced_routes: tuple[tuple[str, str], ...] | None = None
+    # Model calls the execution may run at the same time; sizes each call's fair share under the bound.
+    call_parallelism: int | None = None
 
 
 BUDGET_ENFORCEMENT_ABORT = "abort"
@@ -147,6 +149,7 @@ class DefaultRootExecutionAdmission:
             request.per_call_token_ceiling is not None
             or request.budget_enforcement is not None
             or request.priced_routes is not None
+            or request.call_parallelism is not None
         ):
             # A ceiling needs ABORT; ABORT alone bounds each call by the grant left at the call.
             if request.budget_enforcement != BUDGET_ENFORCEMENT_ABORT:
@@ -154,6 +157,8 @@ class DefaultRootExecutionAdmission:
             ceiling = request.per_call_token_ceiling
             if ceiling is not None and (ceiling <= 0 or ceiling > request.run_budget.max_total_tokens):
                 return "call_ceiling_invalid"
+            if request.call_parallelism is not None and request.call_parallelism < 1:
+                return "call_parallelism_invalid"
         return None
 
 
@@ -266,7 +271,8 @@ class CanonicalRootExecutionPort:
         )
         refusal = self._admission.refusal(request)
         if refusal is not None:
-            return _failed(identity, STAGE_ADMISSION, refusal, dispatched=False)
+            # Refused before any run: no model call was made, so the tokens are a measured zero.
+            return _failed(identity, STAGE_ADMISSION, refusal, dispatched=False, tokens=0)
         supported: Any = (
             self._runner_factory.supported_configuration_fields
             if isinstance(self._runner_factory, _DeclaresSupportedFields)
@@ -280,6 +286,7 @@ class CanonicalRootExecutionPort:
                 STAGE_ADMISSION,
                 "configuration_unsupported:" + ",".join(unsupported),
                 dispatched=False,
+                tokens=0,
             )
 
         configuration = dict(request.effective_configuration)
@@ -329,6 +336,7 @@ class CanonicalRootExecutionPort:
             ceiling=request.per_call_token_ceiling,
             run_id=str(identity.run_id),
             routes=request.priced_routes,
+            call_parallelism=request.call_parallelism or 1,
         )
 
     @staticmethod

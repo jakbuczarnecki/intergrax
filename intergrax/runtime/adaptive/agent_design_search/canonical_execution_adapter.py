@@ -77,6 +77,7 @@ class CanonicalAdasRootExecutionAdapter:
                 per_call_token_ceiling=ceiling,
                 budget_enforcement=BUDGET_ENFORCEMENT_ABORT,
                 priced_routes=request.priced_routes,
+                call_parallelism=request.max_parallel_nodes,
             ),
         )
         identity = outcome.identity
@@ -105,23 +106,29 @@ class CanonicalAdasRootExecutionAdapter:
             final_response=outcome.answer if succeeded else "",
             effective_merge_strategy=effective_strategy,
             tokens_consumed=None if outcome.tokens is None else float(outcome.tokens),
-            monetary_consumed=_cost_of(outcome, request),
+            monetary_consumed=_measured_cost(outcome),
+            monetary_upper_bound=None if succeeded else _cost_upper_bound(outcome, request),
             succeeded=succeeded,
             failure_reason=reason,
             effective_max_parallel_nodes=effective_parallel,
         )
 
 
-def _cost_of(outcome: RootExecutionOutcome, request: AdasRootExecutionRequest) -> float | None:
-    """The reported cost; for an arm that failed with known tokens and no cost, the highest possible one.
-
-    Tokens charged by the canonical ledger times the highest known cost per token of the declared
-    routes is an upper bound of what the arm cost; without a declared price it stays unknown.
-    """
+def _measured_cost(outcome: RootExecutionOutcome) -> float | None:
+    """The measured cost; unknown stays None. An arm that never dispatched cost exactly nothing."""
     if outcome.cost is not None:
         return outcome.cost
+    return 0.0 if (not outcome.dispatched and outcome.tokens == 0) else None
+
+
+def _cost_upper_bound(outcome: RootExecutionOutcome, request: AdasRootExecutionRequest) -> float | None:
+    """For a failed or refused arm without a measured cost: the tokens charged at the highest price.
+
+    Only a labelled bound: the highest known cost per token of the declared routes times the tokens
+    the canonical ledger charged. Without a declared price, or without known tokens, it is None.
+    """
     per_token = request.max_cost_per_token
-    if outcome.tokens is None or per_token is None:
+    if outcome.cost is not None or outcome.tokens is None or per_token is None:
         return None
     return float(outcome.tokens) * per_token
 

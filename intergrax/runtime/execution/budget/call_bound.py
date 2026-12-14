@@ -14,11 +14,20 @@ this call. A call is refused when nothing is left, when its route is not a decla
 ledger or the grant is unknown. The worst case of each admitted call stays reserved until the call
 settles (success, error or the end of a stream), so concurrent calls of one arm cannot both be
 admitted against the same remaining tokens. When nothing is bound, nothing changes.
+
+Settlement never charges less than was possibly spent. A call that failed, a stream that was cut short,
+abandoned or closed early, and a call that reported no usage are settled at their reserved worst case
+(the part the provider usage did not already charge is charged to the canonical ledger when the
+call settles). A stream that was never started dispatched nothing and charges nothing. A call that
+carries a non-text attachment (image, audio, file) is refused: its token cost cannot be bounded from the
+reference, and no per-attachment worst case is configured.
 """
 
 from __future__ import annotations
 
+import inspect
 import json
+import logging
 import threading
 from collections.abc import Iterable, Iterator
 from contextvars import ContextVar, Token
@@ -26,8 +35,10 @@ from dataclasses import dataclass, field, fields, is_dataclass
 from typing import Any
 
 from intergrax.contracts.run_budget import BudgetEnforcementMode, BudgetPolicy, RunBudget
-from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
-from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedger
+from intergrax.llm.messages import AttachmentRef
+from intergrax.runtime.execution.active_execution_budget import ActiveExecutionBudgetState, peek_active_execution_budget
+from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT, ExecutionBudgetLedger
+from intergrax.runtime.execution.budget.models import BudgetUsageTotals
 from intergrax.runtime.nexus.budget.budget_enforcer import BudgetEnforcer, BudgetExceededError
 
 # Tokens added on top of the argument bytes: provider message framing, system and structured-output
@@ -36,7 +47,15 @@ _FRAMING_TOKENS_PER_MESSAGE = 8
 _FIXED_OVERHEAD_TOKENS = 256
 _MAX_DEPTH = 12
 _UNWALKED_BYTES = 100_000
+_LOG = logging.getLogger(__name__)
+_NON_TEXT_PART_TYPES = frozenset(
+    {"image", "image_url", "input_image", "audio", "input_audio", "file", "input_file", "video", "document"}
+)
 _NON_PROMPT_ARGUMENTS = frozenset({"temperature", "max_tokens", "run_id", "tool_choice"})
+
+
+class NonTextInputError(ValueError):
+    """The call carries a non-text part whose token cost cannot be bounded from its reference."""
 
 
 def _text_bytes(value: Any, seen: set[int], depth: int) -> int:
@@ -51,7 +70,11 @@ def _text_bytes(value: Any, seen: set[int], depth: int) -> int:
         # A cycle or an over-deep structure is not walked: charge a large fixed amount, never zero.
         return _UNWALKED_BYTES
     seen = seen | {id(value)}
+    if isinstance(value, AttachmentRef):
+        raise NonTextInputError("non-text attachment")
     if isinstance(value, dict):
+        if value.get("type") in _NON_TEXT_PART_TYPES or "image_url" in value or "input_audio" in value:
+            raise NonTextInputError("non-text content part")
         return sum(_text_bytes(k, seen, depth + 1) + _text_bytes(v, seen, depth + 1) for k, v in value.items())
     if isinstance(value, list | tuple | set | frozenset):
         return sum(_text_bytes(item, seen, depth + 1) + _FRAMING_TOKENS_PER_MESSAGE for item in value)
@@ -82,7 +105,9 @@ def estimate_input_tokens_upper_bound(args: tuple[Any, ...], kwargs: dict[str, A
     their tool calls and names, tool definitions, the output model's JSON schema), plus a framing
     allowance per list item and a fixed overhead. A byte-level or sub-word tokenizer never yields more
     tokens than bytes, so the figure is safe, and deliberately several times larger than a tokenizer
-    count for ordinary prose. ``repr`` is not used: a type may redact it.
+    count for ordinary prose. ``repr`` is not used: a type may redact it. A non-text attachment or
+    content part (image, audio, file) raises ``NonTextInputError``: its tokens are not a function of its
+    reference (a URI length says nothing about an image), and no per-attachment worst case exists.
     """
     values: list[Any] = list(args)
     values.extend(value for name, value in kwargs.items() if name not in _NON_PROMPT_ARGUMENTS)
@@ -96,6 +121,7 @@ class _InFlight:
     lock: threading.Lock = field(default_factory=threading.Lock)
     reserved: int = 0
     ledger: ExecutionBudgetLedger | None = None
+    admitted: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,45 +134,123 @@ class CallTokenBound:
     run_id: str = ""
     # (provider slug, model id) the execution may use; None leaves the route open.
     routes: tuple[tuple[str, str], ...] | None = None
+    # Calls the execution may run at the same time; with no explicit ``max_tokens`` and no ceiling each
+    # call is capped to its fair share (the grant left divided by this), so that many calls fit at once.
+    call_parallelism: int = 1
     _book: _InFlight = field(default_factory=_InFlight, compare=False, repr=False)
 
     def consumed_tokens(self) -> int | None:
         """Tokens the canonical ledger has charged so far; None when no call was ever admitted."""
-        ledger = self._book.ledger
+        with self._book.lock:
+            ledger = self._book.ledger
         limit = self.grant.max_total_tokens
         if ledger is None or limit is None:
             return None
         remaining = ledger.snapshot_root_available().max_total_tokens
         return None if remaining is None else max(limit - remaining, 0)
 
+    def calls_admitted(self) -> int:
+        with self._book.lock:
+            return self._book.admitted
 
-@dataclass(slots=True)
+
+@dataclass(slots=True, eq=False)
 class CallAdmission:
-    """One admitted call: the ``max_tokens`` to dispatch with and the reservation to release."""
+    """One admitted call: the ``max_tokens`` to dispatch with and the reservation to settle."""
 
     max_tokens: int
     reserved: int
     _bound: CallTokenBound
-    _released: bool = False
+    _state: ActiveExecutionBudgetState
+    charged: int = 0
+    _settled: bool = False
+
+    def note_charged(self, tokens: int) -> None:
+        """Tokens the provider usage of this call already charged to the canonical ledger."""
+        self.charged += max(int(tokens), 0)
 
     def release(self) -> None:
-        """Release the reservation once the call settled (idempotent)."""
+        """Release without charging (nothing was dispatched); idempotent."""
+        self.settle(completed=True, dispatched=False)
+
+    def settle(self, *, completed: bool, dispatched: bool = True) -> None:
+        """Settle the call and release its reservation (idempotent).
+
+        A call that did not complete, or completed without any reported usage, is charged up to its
+        reserved worst case; the charge is made before the reservation is released, so the room is never
+        offered to another call while it is still unaccounted.
+        """
         book = self._bound._book
         with book.lock:
-            if self._released:
+            if self._settled:
                 return
-            self._released = True
-            book.reserved = max(book.reserved - self.reserved, 0)
+            self._settled = True
+            try:
+                if dispatched and (not completed or self.charged <= 0):
+                    top_up = max(self.reserved - self.charged, 0)
+                    if top_up > 0:
+                        ledger = self._state.ledger
+                        ledger.ensure_shared_participant(
+                            self._state.execution_id, parent_execution_id=ROOT_BUDGET_POOL_PARENT
+                        )
+                        ledger.consume_budget(self._state.execution_id, BudgetUsageTotals(total_tokens=top_up))
+                        self.charged += top_up
+            finally:
+                book.reserved = max(book.reserved - self.reserved, 0)
 
-    def release_after(self, stream: Iterable[Any]) -> Iterator[Any]:
-        """Hold the reservation until a streamed response is exhausted, failed or closed."""
+
+class GuardedStream:
+    """A streamed response that holds its reservation until it is exhausted, failed, closed or dropped.
+
+    The provider usage of the stream is charged while it is iterated, so each step runs with this call
+    active. Exhaustion settles the call; a failure, ``close()`` or garbage collection before that settles it
+    at the reserved worst case; a stream that was never started dispatched nothing and charges nothing.
+    """
+
+    def __init__(self, inner: Iterable[Any], admission: CallAdmission) -> None:
+        self._inner = inner
+        self._iterator: Iterator[Any] | None = None
+        self._admission = admission
+        self._started = not (inspect.isgenerator(inner) and inspect.getgeneratorstate(inner) == inspect.GEN_CREATED)
+
+    def __iter__(self) -> GuardedStream:
+        return self
+
+    def __next__(self) -> Any:
+        self._started = True
+        token = _ACTIVE_ADMISSION.set(self._admission)
         try:
-            yield from stream
+            if self._iterator is None:
+                self._iterator = iter(self._inner)
+            return next(self._iterator)
+        except StopIteration:
+            self._admission.settle(completed=True)
+            raise
+        except BaseException:
+            self._admission.settle(completed=False)
+            raise
         finally:
-            self.release()
+            _ACTIVE_ADMISSION.reset(token)
+
+    def close(self) -> None:
+        token = _ACTIVE_ADMISSION.set(self._admission)
+        try:
+            closer = getattr(self._inner, "close", None)
+            if callable(closer):
+                closer()
+        finally:
+            _ACTIVE_ADMISSION.reset(token)
+            self._admission.settle(completed=False, dispatched=self._started)
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:
+            _LOG.warning("call bound: a dropped stream could not be settled", exc_info=True)
 
 
 _ACTIVE_BOUND: ContextVar[CallTokenBound | None] = ContextVar("igx_call_token_bound", default=None)
+_ACTIVE_ADMISSION: ContextVar[CallAdmission | None] = ContextVar("igx_call_active_admission", default=None)
 _ADMITTED_ADAPTER: ContextVar[int | None] = ContextVar("igx_call_admitted_adapter", default=None)
 
 
@@ -164,6 +268,21 @@ def reset_call_token_bound(token: Token[CallTokenBound | None]) -> None:
 
 def peek_call_token_bound() -> CallTokenBound | None:
     return _ACTIVE_BOUND.get()
+
+
+def activate_admission(admission: CallAdmission) -> Token[CallAdmission | None]:
+    return _ACTIVE_ADMISSION.set(admission)
+
+
+def deactivate_admission(token: Token[CallAdmission | None]) -> None:
+    _ACTIVE_ADMISSION.reset(token)
+
+
+def note_call_charged(tokens: int) -> None:
+    """Called when provider usage is charged to the ledger: credit the call in progress, if any."""
+    admission = _ACTIVE_ADMISSION.get()
+    if admission is not None:
+        admission.note_charged(tokens)
 
 
 def mark_adapter_admitted(adapter_id: int) -> Token[int | None]:
@@ -211,7 +330,13 @@ def admit_model_call(
         room = remaining - book.reserved - input_tokens
         if bound.ceiling is not None:
             room = min(room, bound.ceiling - input_tokens)
-        output = room if max_tokens is None else min(max_tokens, room)
+        if max_tokens is None:
+            # No explicit cap: the call gets its fair share of what is left, not all of it, so that the
+            # calls the execution may run at once each fit. The cap is enforced as ``max_tokens``.
+            share = (remaining // max(bound.call_parallelism, 1)) - input_tokens
+            output = min(room, share) if bound.ceiling is None else room
+        else:
+            output = min(max_tokens, room)
         enforcer = BudgetEnforcer(bound.grant, BudgetPolicy(enforcement_mode=BudgetEnforcementMode.ABORT))
         enforcer.check_call_worst_case(
             run_id=bound.run_id,
@@ -221,10 +346,36 @@ def admit_model_call(
         if output <= 0:
             raise BudgetExceededError("Budget exceeded: no output tokens left within the per-call ceiling")
         book.reserved += input_tokens + output
-        return CallAdmission(max_tokens=output, reserved=input_tokens + output, _bound=bound)
+        book.admitted += 1
+        return CallAdmission(max_tokens=output, reserved=input_tokens + output, _bound=bound, _state=state)
+
+
+def admit_call(
+    max_tokens: int | None,
+    *,
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+    route: tuple[str, str] | None,
+) -> CallAdmission | None:
+    """``admit_model_call`` for the arguments of a call: estimates the input, refuses non-text input."""
+    if _ACTIVE_BOUND.get() is None:
+        return None
+    try:
+        input_tokens = estimate_input_tokens_upper_bound(args, kwargs)
+    except NonTextInputError:
+        raise BudgetExceededError(
+            "Budget exceeded: a call with a non-text attachment cannot be bounded without a declared worst case"
+        ) from None
+    return admit_model_call(max_tokens, input_tokens=input_tokens, route=route)
 
 
 __all__ = [
+    "GuardedStream",
+    "NonTextInputError",
+    "activate_admission",
+    "admit_call",
+    "deactivate_admission",
+    "note_call_charged",
     "CallAdmission",
     "CallTokenBound",
     "admit_model_call",

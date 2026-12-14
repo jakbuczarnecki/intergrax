@@ -68,6 +68,8 @@ class FailoverLLMAdapter(BaseLLMAdapter):
     Uses the primary adapter for context window and token estimation.
     """
 
+    igx_delegates_model_calls = True
+
     def __init__(
         self,
         adapters: Sequence[LLMAdapter],

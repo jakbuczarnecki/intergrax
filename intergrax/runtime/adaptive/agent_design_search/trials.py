@@ -116,6 +116,9 @@ class W2TrialRunner:
     candidates_admitted: int = 0
     peak_parallelism: int = 0
     stops: tuple[AdasStopRecord, ...] = ()
+    # Reservations of failed arms settled at a cost upper bound (tokens charged x highest price), not at a
+    # measured cost; kept so the report can label those amounts as bounds.
+    cost_bounded: tuple[str, ...] = ()
     _blocked: bool = False
     _binding: tuple[object, ...] | None = None
     _labels: frozenset[str] = frozenset()
@@ -168,6 +171,7 @@ class W2TrialRunner:
             peak_parallelism=self.peak_parallelism,
             dispatched=self.dispatched,
             stops=self.stops,
+            cost_bounded=self.cost_bounded,
             search_run_id=self._search_run_id,
         )
 
@@ -419,10 +423,18 @@ class W2TrialRunner:
     def _settle(self, reservation: str, outcome: AdasRootExecutionOutcome) -> str | None:
         tokens = outcome.tokens_consumed if is_known_amount(outcome.tokens_consumed) else None
         monetary = outcome.monetary_consumed if is_known_amount(outcome.monetary_consumed) else None
-        self.tokens_unknown |= tokens is None
-        self.monetary_unknown |= monetary is None
-        self.tokens_consumed += tokens or 0.0
-        self.monetary_consumed += monetary or 0.0
+        if monetary is None and is_known_amount(outcome.monetary_upper_bound) and not outcome.succeeded:
+            # A failed arm with known tokens: settle at the labelled bound (the reservation is never
+            # lowered below what the arm can have cost); it is not recorded as a measured consumption.
+            monetary = outcome.monetary_upper_bound
+            self.cost_bounded += (reservation,)
+            self.tokens_unknown |= tokens is None
+            self.tokens_consumed += tokens or 0.0
+        else:
+            self.tokens_unknown |= tokens is None
+            self.monetary_unknown |= monetary is None
+            self.tokens_consumed += tokens or 0.0
+            self.monetary_consumed += monetary or 0.0
         try:
             self.accounting.settle(self.scope, reservation, tokens=tokens, monetary=monetary)
             if tokens is None or monetary is None or not outcome.execution_id:

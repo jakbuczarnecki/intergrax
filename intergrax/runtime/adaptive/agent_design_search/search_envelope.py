@@ -41,6 +41,12 @@ class AdasPriceCostBound:
 
     Every route must have a known price: one unpriced route makes the bound unknown. The caller
     passes the price source of the Execution owner (XP-02); this class holds no prices.
+
+    ``prices`` MUST be the Execution owner's price source (the XP-02 versioned price table), the same one
+    the owner accounting prices settled usage with; a different table would let the grant clamp and the
+    owner's cost disagree. This class cannot check that identity (the owner table exposes no version to
+    compare), so the composition root is responsible; an arm may only use the declared routes, which the
+    call bound enforces before every model call.
     """
 
     prices: PriceSource
@@ -184,6 +190,8 @@ class AdasSearchBudgetReport:
     seconds_to_deadline: float
     stops: tuple[AdasStopRecord, ...]
     consistent: bool
+    # Reservations settled at a cost upper bound (failed arms), not at a measured cost.
+    cost_bounded: tuple[str, ...] = ()
 
     @property
     def records_available(self) -> bool:
@@ -202,6 +210,7 @@ def build_search_budget_report(
     dispatched: int,
     stops: Sequence[AdasStopRecord],
     search_run_id: str,
+    cost_bounded: Sequence[str] = (),
 ) -> AdasSearchBudgetReport:
     """Report the envelope against the records; missing records leave the amounts unknown."""
     totals = None if records is None else rederive_totals(records)
@@ -252,6 +261,7 @@ def build_search_budget_report(
         seconds_to_deadline=(envelope.deadline_at - now).total_seconds(),
         stops=tuple(stops),
         consistent=consistent,
+        cost_bounded=tuple(cost_bounded),
     )
 
 
