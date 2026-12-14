@@ -10,6 +10,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
+from intergrax.contracts.execution_identity import mint_task_id
+from intergrax.integrations.contracts.document_store import (
+    ConditionalDocumentStore,
+    DocumentRecord,
+)
+from intergrax.runtime.task.task import Task, TaskContext
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from local_workspace_application.serving.tenant_authority import lkw_request_identity
 from local_workspace_application.workspaces.connected_source_recovery_ownership_index import (
     ConnectedSourceRecoveryOwnershipIndexError,
     index_entry_for_index_receipt,
@@ -22,14 +31,6 @@ from local_workspace_application.workspaces.materialization_visibility import (
 )
 from local_workspace_application.workspaces.models import WorkspaceDocumentReference
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-from intergrax.integrations.contracts.document_store import (
-    ConditionalDocumentStore,
-    DocumentRecord,
-)
-from intergrax.contracts.execution_identity import mint_task_id
-from intergrax.runtime.task.task import Task, TaskContext
 
 
 class TaskExecutorPort(Protocol):
@@ -257,13 +258,9 @@ class WorkspaceDocumentIndexingService:
             raise WorkspaceDocumentIndexingError("index_receipt_identity_conflict")
         if materialization_scope is not None:
             if receipt.materialization_ownership is None:
-                raise WorkspaceDocumentIndexingError(
-                    "index_receipt_migration_required"
-                )
+                raise WorkspaceDocumentIndexingError("index_receipt_migration_required")
             if receipt.materialization_ownership != materialization_ownership:
-                raise WorkspaceDocumentIndexingError(
-                    "index_receipt_ownership_identity_conflict"
-                )
+                raise WorkspaceDocumentIndexingError("index_receipt_ownership_identity_conflict")
         elif receipt.materialization_ownership is not None:
             raise WorkspaceDocumentIndexingError("index_receipt_identity_conflict")
         return record, receipt
@@ -391,12 +388,9 @@ class WorkspaceDocumentIndexingService:
                 "content_hash": content_hash,
                 "operation_id": operation_id,
                 "requested_by": "lkw.managed_workspace.index",
-                **(
-                    {"materialization_scope": materialization_scope}
-                    if materialization_scope is not None
-                    else {}
-                ),
+                **({"materialization_scope": materialization_scope} if materialization_scope is not None else {}),
             },
+            canonical_identity=lkw_request_identity(tenant_id, "lkw.managed_workspace"),
         )
         result = await self._task_executor.execute(task)
         ingest_summary = extract_ingest_summary(result)
@@ -497,15 +491,12 @@ class WorkspaceDocumentIndexingService:
         document_id: str | None = None,
     ) -> WorkspaceDocumentIndexingResult:
         if (
-            materialization_ownership.ownership_mode
-            is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+            materialization_ownership.ownership_mode is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
             or materialization_ownership.tenant_id != tenant_id
             or materialization_ownership.workspace_id != workspace_id
             or materialization_ownership.source_id != source_id
         ):
-            raise WorkspaceDocumentIndexingError(
-                "connected_materialization_ownership_required"
-            )
+            raise WorkspaceDocumentIndexingError("connected_materialization_ownership_required")
         return await self._index_one(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
@@ -535,8 +526,7 @@ class WorkspaceDocumentIndexingService:
     ) -> WorkspaceDocumentIndexingResult:
         materialization_scope = (
             materialization_ownership.identity_scope
-            if materialization_ownership.ownership_mode
-            is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+            if materialization_ownership.ownership_mode is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
             else None
         )
         document_id = document_id or logical_document_id(
@@ -653,10 +643,7 @@ class WorkspaceDocumentIndexingService:
                 document_id=existing.document_id,
             )
             if not vectors_missing:
-                if (
-                    materialization_ownership.ownership_mode
-                    is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
-                ):
+                if materialization_ownership.ownership_mode is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE:
                     self._repository.put_document_ref(
                         existing.model_copy(
                             update={
@@ -691,8 +678,7 @@ class WorkspaceDocumentIndexingService:
             materialization_scope=materialization_scope,
             materialization_ownership=(
                 materialization_ownership
-                if materialization_ownership.ownership_mode
-                is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+                if materialization_ownership.ownership_mode is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
                 else None
             ),
         )

@@ -60,7 +60,7 @@ from local_workspace_application.serving.run_metadata import (
     attach_lkw_evidence_metadata,
 )
 from local_workspace_application.serving.source_projection import safe_source_label
-from local_workspace_application.serving.tenant_authority import resolve_lkw_request_tenant
+from local_workspace_application.serving.tenant_authority import lkw_request_identity, resolve_lkw_request_tenant
 from local_workspace_application.serving.workspace_schemas import (
     CreateWorkspaceRequestV1,
     DocumentInspectLocationResponseV1,
@@ -1747,6 +1747,7 @@ def mount_managed_workspace_routes(
                 "top_k": max(body.limit, 10),
                 "requested_by": "lkw.managed_workspace.search",
             },
+            canonical_identity=lkw_request_identity(tenant_id, "lkw.managed_workspace"),
         )
         try:
             result: TaskResult = await task_executor.execute(task)
