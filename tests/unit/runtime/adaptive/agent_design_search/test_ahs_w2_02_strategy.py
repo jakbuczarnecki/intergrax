@@ -350,3 +350,29 @@ def test_strategies_conform_to_the_protocol_and_are_deterministic() -> None:
     first = _changes(_propose(objective))
     assert first == _changes(_propose(objective))
     assert {d.generated_by for d in _propose(objective)} == {"rule_based_variant"}
+
+
+def test_experience_path_refuses_a_foreign_scope_before_any_memory_read() -> None:
+    from intergrax.runtime.adaptive.agent_design_search.experience_strategy import propose_w2_with_experience
+
+    class _Recaller:
+        calls = 0
+
+        def recall(self, identity: Any, query: Any) -> Any:
+            type(self).calls += 1
+            raise AssertionError("memory must not be read")
+
+    objective = w2_objective(InMemoryProfileVersionStore())
+    foreign = w2_context(objective).model_copy(update={"tenant_id": "tenant-b"})
+    with pytest.raises(ForeignScopeError, match="tenant_id"):
+        propose_w2_with_experience(
+            memory=_Recaller(),
+            identity=None,  # type: ignore[arg-type]
+            objective=objective,
+            search_run_id="run-w2",
+            baseline_merge_strategy=MergeStrategy.LAST_WINS,
+            baseline_max_parallel_nodes=None,
+            reference_time=datetime.now(UTC),
+            context=foreign,
+        )
+    assert _Recaller.calls == 0

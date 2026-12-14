@@ -49,6 +49,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionOutcome,
     AdasRootExecutionRequest,
 )
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasAdmissionContext,
     AgentDesignSearchController,
@@ -1088,6 +1089,7 @@ class _TamperedDraftStrategy(RuleBasedVariantStrategy):
         search_run_id: str,
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
     ) -> AgentCandidateDraft | None:
         draft = super().propose(
             objective=objective,
