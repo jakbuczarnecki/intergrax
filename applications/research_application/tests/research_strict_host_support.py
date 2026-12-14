@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 import uvicorn
 from fastapi import FastAPI
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 
 from research_application.host import main as research_main
 
@@ -40,5 +41,13 @@ def serve_research_reference_production(
     def _serve(app: FastAPI, **_kwargs: object) -> None:
         check(app)  # type: ignore[operator]
 
+    # The strict launcher refuses a NOT_COMPOSED revision trust admission; the deployment supplies it,
+    # so the test supplies an explicit admitting one (same stub the legal and LKW lifecycle tests use).
+    original_create = research_main.create_reference_production_process_composition
+    monkeypatch.setattr(
+        research_main,
+        "create_reference_production_process_composition",
+        lambda *args, **kwargs: with_admitting_trust_admission(original_create(*args, **kwargs)),
+    )
     monkeypatch.setattr(uvicorn, "run", _serve)
     research_main.run_reference_production()

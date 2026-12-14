@@ -4,19 +4,19 @@
 
 from __future__ import annotations
 
-from boundary_demo.boundary_demo_agent import BoundaryDemoAgent
+from pathlib import Path
+
 from intergrax.applications.contracts.environment_profile import (
     AdaptiveProfile,
     ApplicationEnvironmentProfile,
     ContextProfile,
     ExecutionBoundaryExportProfile,
+    PolicyRulesProfile,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.tools.registry.profile import ToolProfile
+from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode
 from intergrax.skills.registry.profile import SkillProfile
-
-
 from intergrax.tools.providers.records.service import (
     RECORDS_COUNT_TOOL_ID,
     RECORDS_DELETE_TOOL_ID,
@@ -25,6 +25,12 @@ from intergrax.tools.providers.records.service import (
     RECORDS_PUT_TOOL_ID,
     RECORDS_QUERY_TOOL_ID,
 )
+from intergrax.tools.registry.profile import ToolProfile
+
+from boundary_demo.boundary_demo_agent import BoundaryDemoAgent
+
+# ENFORCE-mode declarative authorization for the one side effect the demo performs (records.put).
+_POLICY_RULES_PATH = Path(__file__).resolve().parent / "policy" / "rules" / "demo.yaml"
 
 _RECORDS_TOOL_IDS = [
     RECORDS_GET_TOOL_ID,
@@ -51,6 +57,10 @@ def build_attestation_demo_environment() -> ApplicationEnvironmentProfile:
             "skill_profile": SkillProfile(enabled=["data.records_admin"]),
             "context_profile": ContextProfile(enable_rag=False, enable_websearch=False),
             "sandbox": None,
+            "policy_rules": PolicyRulesProfile(
+                rules_path=_POLICY_RULES_PATH,
+                policy_enforcement_mode=PolicyEnforcementMode.ENFORCE,
+            ),
             "adaptive_profile": AdaptiveProfile(enabled=False, mode="observe"),
             "execution_boundary_export_profile": ExecutionBoundaryExportProfile(
                 enabled=True,

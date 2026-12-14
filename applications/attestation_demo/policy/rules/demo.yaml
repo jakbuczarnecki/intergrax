@@ -1,0 +1,6 @@
+# Attestation demo declarative policy: records.put is the one demonstrated side effect
+- rule_id: attestation_demo.records.put.allow
+  handler_id: deny_tool
+  resource_kind: tool
+  resource_id: records.put
+  action: allow
