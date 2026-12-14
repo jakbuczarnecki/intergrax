@@ -23,6 +23,7 @@ from intergrax.runtime.long_running.checkpoint_revision import (
     StaleCheckpointWriteError,
 )
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.paused_row_isolation import read_paused_checkpoints
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.long_running.scheduled_resume import (
@@ -475,7 +476,7 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
         params = paused_states + paused_states
         with self._connection() as conn:
             rows = conn.execute(query, params).fetchall()
-        return [self._row_to_checkpoint(row) for row in rows]
+        return read_paused_checkpoints(rows, self._row_to_checkpoint, logger)
 
     def schedule(self, entry: ScheduledResume) -> ScheduledResume:
         validated = validate_scheduled_resume_for_persistence(entry)
