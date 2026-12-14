@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import tempfile
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -166,12 +167,16 @@ def _host_runtime_for_startup(
     )
 
     cw = build_in_memory_collaborative_work_repositories()
+    scratch = Path(tempfile.mkdtemp(prefix="pis02-"))
     resolved_settings = replace(
         settings,
         include_mcp=False,
         include_scheduler=False,
         include_interaction_routes=False,
         include_task_control=False,
+        # STRICT requires explicit persistence paths; the scratch directory stays outside the repository.
+        runtime_events_db_path=scratch / "events.db",
+        task_memory_db_path=scratch / "task-memory.db",
     )
     host_runtime = compose_governed_contractor_host_runtime(
         resolved_settings,
