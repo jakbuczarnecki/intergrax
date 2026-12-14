@@ -4,18 +4,17 @@
 
 from __future__ import annotations
 
+import contextvars
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from typing import Iterator
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
     RunId,
-    TaskId,
     bind_active_execution_identity,
     mint_attempt_id,
     mint_execution_id,
@@ -35,14 +34,14 @@ from intergrax.runtime.diagnostics.terminal_execution_diagnostic_bridge import (
     invoke_terminal_execution_diagnostics,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.events.runtime_event import RuntimeEventType
-from intergrax.runtime.events.payloads.platform_families import (
-    DiagnosticSubsystemFailurePayloadV1,
-)
 from intergrax.runtime.events.payload_registry import (
     RuntimeEventPayloadError,
     assert_canonical_production_runtime_event_payload,
 )
+from intergrax.runtime.events.payloads.platform_families import (
+    DiagnosticSubsystemFailurePayloadV1,
+)
+from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.execution.boundary import ExecutionIdentityBinding
 
@@ -323,7 +322,9 @@ def test_bridge_rejects_run_id_mismatch_with_execution_identity() -> None:
     failing.trigger_for_terminal_execution.side_effect = RuntimeError("persist failed")
 
     with _terminal_execution_identity_scope() as identity:
-        with pytest.raises(TerminalDiagnosticIdentityMismatchError, match="run_id conflicts with terminal execution identity"):
+        with pytest.raises(
+            TerminalDiagnosticIdentityMismatchError, match="run_id conflicts with terminal execution identity"
+        ):
             invoke_terminal_execution_diagnostics(
                 failing,
                 tenant_id="tenant-a",
@@ -393,13 +394,127 @@ def test_record_rejects_run_id_mismatch_with_active_context() -> None:
     runtime_store = InMemoryRuntimeEventStore()
     event_bus = RuntimeEventBus(persistence=runtime_store)
     task_id = mint_task_id()
-    with _terminal_execution_identity_scope() as identity:
+    with _terminal_execution_identity_scope():
         with pytest.raises(RuntimeError, match="run_id conflicts with active execution identity"):
             record_diagnostic_subsystem_failure(
                 event_bus,
                 tenant_id="tenant-a",
                 task_id=task_id,
                 run_id=mint_run_id(),
+                error_type="RuntimeError",
+                observed_at=_OBSERVED_AT,
+            )
+
+
+def test_second_failure_at_a_later_time_keeps_the_first_record_authoritative() -> None:
+    runtime_store = InMemoryRuntimeEventStore()
+    event_bus = RuntimeEventBus(persistence=runtime_store)
+    task_id = mint_task_id()
+    later = datetime(2026, 8, 29, 9, 0, 1, tzinfo=UTC)
+    with _terminal_execution_identity_scope() as identity:
+        first = record_diagnostic_subsystem_failure(
+            event_bus,
+            tenant_id="tenant-a",
+            task_id=task_id,
+            run_id=identity.run_id,
+            error_type="RuntimeError",
+            observed_at=_OBSERVED_AT,
+        )
+        second = record_diagnostic_subsystem_failure(
+            event_bus,
+            tenant_id="tenant-a",
+            task_id=task_id,
+            run_id=identity.run_id,
+            error_type="RuntimeError",
+            observed_at=later,
+        )
+
+    persisted = runtime_store.list_for_run(identity.run_id, tenant_id="tenant-a")
+    assert len(persisted) == 1
+    assert persisted[0].timestamp == _OBSERVED_AT
+    assert second == first
+
+
+def test_concurrent_failure_records_leave_one_record_and_no_conflict() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    runtime_store = InMemoryRuntimeEventStore()
+    event_bus = RuntimeEventBus(persistence=runtime_store)
+    task_id = mint_task_id()
+    with _terminal_execution_identity_scope() as identity:
+
+        def _record(offset: int) -> None:
+            record_diagnostic_subsystem_failure(
+                event_bus,
+                tenant_id="tenant-a",
+                task_id=task_id,
+                run_id=identity.run_id,
+                error_type="RuntimeError",
+                observed_at=datetime(2026, 8, 29, 9, 0, offset, tzinfo=UTC),
+            )
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            futures = [pool.submit(contextvars.copy_context().run, _record, offset) for offset in range(16)]
+            for future in futures:
+                future.result()
+
+    assert len(runtime_store.list_for_run(identity.run_id, tenant_id="tenant-a")) == 1
+
+
+def test_failure_record_with_a_different_error_type_is_not_swallowed() -> None:
+    from intergrax.contracts.execution_evidence.persistence_boundary_errors import (
+        EvidencePersistenceBoundaryError,
+    )
+
+    runtime_store = InMemoryRuntimeEventStore()
+    event_bus = RuntimeEventBus(persistence=runtime_store)
+    task_id = mint_task_id()
+    with _terminal_execution_identity_scope() as identity:
+        record_diagnostic_subsystem_failure(
+            event_bus,
+            tenant_id="tenant-a",
+            task_id=task_id,
+            run_id=identity.run_id,
+            error_type="RuntimeError",
+            observed_at=_OBSERVED_AT,
+        )
+        with pytest.raises(EvidencePersistenceBoundaryError):
+            record_diagnostic_subsystem_failure(
+                event_bus,
+                tenant_id="tenant-a",
+                task_id=task_id,
+                run_id=identity.run_id,
+                error_type="ValueError",
+                observed_at=_OBSERVED_AT,
+            )
+
+    (only,) = runtime_store.list_for_run(identity.run_id, tenant_id="tenant-a")
+    assert DiagnosticSubsystemFailurePayloadV1.from_envelope(only.payload).error_type == "RuntimeError"
+
+
+def test_failure_record_of_another_tenant_is_not_treated_as_the_same_record() -> None:
+    from intergrax.contracts.execution_evidence.persistence_boundary_errors import (
+        EvidencePersistenceBoundaryError,
+    )
+
+    runtime_store = InMemoryRuntimeEventStore()
+    event_bus = RuntimeEventBus(persistence=runtime_store)
+    task_id = mint_task_id()
+    with _terminal_execution_identity_scope() as identity:
+        record_diagnostic_subsystem_failure(
+            event_bus,
+            tenant_id="tenant-a",
+            task_id=task_id,
+            run_id=identity.run_id,
+            error_type="RuntimeError",
+            observed_at=_OBSERVED_AT,
+        )
+        with pytest.raises(EvidencePersistenceBoundaryError):
+            record_diagnostic_subsystem_failure(
+                event_bus,
+                tenant_id="tenant-b",
+                task_id=task_id,
+                run_id=identity.run_id,
                 error_type="RuntimeError",
                 observed_at=_OBSERVED_AT,
             )

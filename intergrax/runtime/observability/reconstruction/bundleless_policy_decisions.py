@@ -31,6 +31,16 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
         (_Point.ROOT_EXECUTION_ADMISSION.value, "test.runtime_execution.allow"),
         # Plain (non bundle-attested) post-run evaluation.
         (_Point.POST_RUN.value, "post_run.governance_evaluation"),
+        # PRE_MODEL engine rules (RuntimePolicyEngine.evaluate_pre_llm) that evidence callers record
+        # (planner: planning_runner; structured inference: pre_model_policy_evaluation). The engine returns
+        # them without a bundle unless it is bound to an admitted one, which then stamps the exact identity.
+        # Not listed because never recorded: default.pre_model_tenant / default.pre_model_principal (the
+        # governance identity guarantees both non-empty), default.pre_model_agent_step and
+        # runtime.agent_model_denied (AGENT_STEP phase, only PolicyEnforcingLLMRouter, which records none).
+        (_Point.PRE_MODEL.value, "default.pre_llm_allow"),
+        (_Point.PRE_MODEL.value, "default.pre_llm_context"),
+        (_Point.PRE_MODEL.value, "default.pre_model_agent_id"),
+        (_Point.PRE_MODEL.value, "reasoning.planner_model_denied"),
         # Engine default rules, evaluated without a bundle.
         (_Point.PRE_OUTPUT.value, "default.pre_output_empty"),
         (_Point.PRE_OUTPUT.value, "default.pre_output_allow"),
