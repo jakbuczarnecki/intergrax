@@ -84,8 +84,37 @@
   "earlier_dispositions_literally_unchanged": "NOT_MET",
   "verdict_8_ingested": [
     "EQOA-A3-001",
-    "EQOA-A7-033",
-    "EQOA-A7-034"
+    "EQOA-A7-033"
+  ],
+  "verdict_9_ingested": [
+    "EQOA-A1-011",
+    "EQOA-A2-015",
+    "EQOA-A2-029",
+    "EQOA-A2-044",
+    "EQOA-A2-046",
+    "EQOA-A3-017",
+    "EQOA-A4-011",
+    "EQOA-A5-006",
+    "EQOA-A7-008",
+    "EQOA-A7-010",
+    "EQOA-A7-014",
+    "EQOA-A7-015",
+    "EQOA-A7-018",
+    "EQOA-A7-023",
+    "EQOA-A7-034",
+    "EQOA-A8-014"
+  ],
+  "verdict_9_scoped": [
+    "EQOA-A3-017",
+    "EQOA-A4-011",
+    "EQOA-A5-006",
+    "EQOA-A7-008",
+    "EQOA-A7-010",
+    "EQOA-A7-014",
+    "EQOA-A7-015",
+    "EQOA-A7-018",
+    "EQOA-A7-023",
+    "EQOA-A8-014"
   ],
   "verdict_8_confirmed_exact_blockers": [
     "EQOA-A3-001",
@@ -158,8 +187,8 @@
     "ECS-S3-07": 1
   },
   "independent_verdicts": {
-    "CONFIRMED": 139,
-    "CONFIRMED_SCOPED": 35
+    "CONFIRMED": 129,
+    "CONFIRMED_SCOPED": 45
   },
   "w4_routed_without_independent_verdict": 0,
   "w4_routed_without_independent_verdict_by_task": {},
