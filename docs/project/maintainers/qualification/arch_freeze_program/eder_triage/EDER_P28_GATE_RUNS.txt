@@ -1,0 +1,96 @@
+AFS-W2-03-P28 gate runs at head 6b809e96b665755d41cde9b56f6310026505fd34 (main venv, PYTHONPATH=., each file once, no xdist).
+eder_freeze_counters.py --check exits 1 because freeze_ready is false (undisposed rows remain); that is the designed state before the Operator packages are decided, not a defect of this change.
+
+== tests/qualification/pdc_x/d7/test_d7_fencing_two_process.py
+..                                                                       [100%]
+2 passed in 35.48s
+exit=0
+== tests/qualification/pdc_x/d4/test_xd05_drain_background_work.py
+..                                                                       [100%]
+2 passed in 1.58s
+exit=0
+== tests/unit/queueing/test_rw_recovery_no_double_execution.py
+...                                                                      [100%]
+3 passed in 7.96s
+exit=0
+== tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py
+...........................                                              [100%]
+27 passed in 66.31s (0:01:06)
+exit=0
+== tests/qualification/dup_x/test_dup_x_b4_npsc_orchestration_backend_negative_boundary.py
+....                                                                     [100%]
+4 passed in 5.66s
+exit=0
+== tests/unit/applications/test_fc2_memory_org_session_admission.py
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+.......                                                                  [100%]
+7 passed in 0.73s
+exit=0
+== scripts/qualification/ec_register_triage.py --check
+{
+  "rows": 1073,
+  "unique_reg_ids": 1073,
+  "by_lifecycle_state": {
+    "CLOSED": 78,
+    "EXCEPTION_ACCEPTED": 156,
+    "INGESTED": 502,
+    "TRIAGED": 337
+  },
+  "by_triage_blocker": {
+    "AUDIT_NEED_UNDECIDED": 482,
+    "CLOSURE_CONDITION_TEMPLATE": 493,
+    "IMPACT_UNKNOWN": 489,
+    "SEVERITY_UNRATED": 37
+  },
+  "triaged_needing_independent_audit": 146
+}
+exit=0
+== scripts/qualification/eder_freeze_counters.py --check
+{
+  "freeze_disposition": {
+    "ACCEPTED-RESIDUAL": 156,
+    "DEFERRED": 9,
+    "FIXED": 78,
+    "UNDISPOSED": 830
+  },
+  "freeze_ready": false,
+  "partial": "NOT_ESTABLISHED",
+  "partial_inventory": {
+    "assessed": 375,
+    "partial": 56,
+    "unassessed": 698
+  },
+  "rows": 1073,
+  "undisposed_by_disposition": {
+    "ACCEPTED_AS_STATED_RECORD_REQUIRED": 62,
+    "CURRENCY_UNVERIFIED": 157,
+    "DECISION_PENDING": 67,
+    "DOC_PATCH_PENDING": 137,
+    "FIX_PENDING_AFTER_PDC": 24,
+    "REQUALIFY_PENDING": 20,
+    "STALE_SNAPSHOT_REVERIFY": 28,
+    "TRIAGE_PENDING": 303,
+    "VERIFICATION_PENDING": 32
+  }
+}
+exit=1
+== tests/unit/skills/test_skill_execution_pinning_durability_guard.py
+............                                                             [100%]
+12 passed in 2.73s
+exit=0
+== tests/unit/governance/test_check_enterprise_debt_register.py
+............                                                             [100%]
+12 passed in 2.45s
+exit=0
+== tests/unit/governance/test_eder_freeze_counters.py
+...............                                                          [100%]
+15 passed in 0.67s
+exit=0
+== tests/unit/governance/test_pt_r02_eder_workflow.py
+......                                                                   [100%]
+6 passed in 0.53s
+exit=0
+== tests/unit/qualification/test_eder_p27_register_edits.py
+........                                                                 [100%]
+8 passed in 0.90s
+exit=0
