@@ -123,3 +123,72 @@ def test_lab_tool_wiring_with_sandbox_host_and_no_tenant_is_refused() -> None:
 def test_lab_tool_wiring_without_sandbox_host_needs_no_tenant() -> None:
     assert wire_lab_tools() is not None
     assert wire_lab_tools(integration_profile=IntegrationProfile()) is not None
+
+
+class _StopAfterTenantResolution(Exception):
+    """Ends create_lab_application once the factory has reached the hosted sandbox session."""
+
+
+def _lab_factory_with_sandbox_host(monkeypatch: pytest.MonkeyPatch, tmp_path, **settings_fields):
+    """Run create_lab_application up to wire_lab_tools with a sandbox_host profile; return the recorded tenants."""
+    import lab_application.host.factory as lab_factory
+    import lab_application.host.tool_wiring as tool_wiring
+
+    recorded: list[str] = []
+
+    def _record(profile, *, tenant_id: str, task_id: str):
+        recorded.append(tenant_id)
+        raise _StopAfterTenantResolution
+
+    real_wire = tool_wiring.wire_lab_tools
+
+    def _wire_with_sandbox_profile(**kwargs):
+        kwargs["integration_profile"] = _sandbox_profile()
+        return real_wire(**kwargs)
+
+    monkeypatch.setattr(tool_wiring, "resolve_hosted_sandbox_session", _record)
+    monkeypatch.setattr(lab_factory, "wire_lab_tools", _wire_with_sandbox_profile)
+    monkeypatch.setattr(
+        "intergrax.applications._shared.mcp_import_guard.load_mcp_coupling",
+        lambda: None,
+    )
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "intergrax.applications._shared.fastapi_mcp",
+        type("_M", (), {"couple_harness_host_fastapi_with_mcp": staticmethod(lambda *a, **k: None)}),
+    )
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "lab_application.mcp.server",
+        type("_S", (), {"build_lab_mcp_server": staticmethod(lambda **k: None)}),
+    )
+    settings = LabApplicationSettings(include_mcp=True, **settings_fields)
+    return settings, recorded
+
+
+def test_lab_application_with_sandbox_host_and_no_sandbox_tenant_refuses(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    settings, recorded = _lab_factory_with_sandbox_host(monkeypatch, tmp_path)
+    assert settings.sandbox_tenant_id is None
+    with pytest.raises(HostedSandboxTenantRequiredError, match="LAB_SANDBOX_TENANT_ID"):
+        create_lab_application(settings=settings, db_path=tmp_path / "lab.db")
+    assert recorded == []
+
+
+def test_lab_application_hands_the_named_sandbox_tenant_to_the_hosted_session(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    settings, recorded = _lab_factory_with_sandbox_host(monkeypatch, tmp_path, sandbox_tenant_id="acme-sandbox")
+    with pytest.raises(_StopAfterTenantResolution):
+        create_lab_application(settings=settings, db_path=tmp_path / "lab.db")
+    assert recorded == ["acme-sandbox"]
+
+
+def test_lab_settings_read_the_sandbox_tenant_from_the_environment_without_a_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("LAB_SANDBOX_TENANT_ID", raising=False)
+    assert LabApplicationSettings.from_env().sandbox_tenant_id is None
+    monkeypatch.setenv("LAB_SANDBOX_TENANT_ID", " acme-sandbox ")
+    assert LabApplicationSettings.from_env().sandbox_tenant_id == "acme-sandbox"

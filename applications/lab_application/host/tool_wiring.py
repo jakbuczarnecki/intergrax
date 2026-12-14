@@ -109,7 +109,8 @@ def wire_lab_tools(
             or integration_profile.slug_for_category(IntegrationCategory.SANDBOX_HOST) is not None
         ):
             raise HostedSandboxTenantRequiredError(
-                "hosted sandbox session requires a host tenant when sandbox_host is configured"
+                "hosted sandbox session requires a host tenant when sandbox_host is configured; "
+                "set LAB_SANDBOX_TENANT_ID"
             )
         if host_tenant_id:
             hosted_session = resolve_hosted_sandbox_session(
