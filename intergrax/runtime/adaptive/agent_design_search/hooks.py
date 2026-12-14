@@ -316,10 +316,20 @@ class AgentDesignHookDispatcher:
             AgentDesignHookOutcome(AgentDesignHookVerdict.PROCEED, tuple(failures)), gate_passed=gate_passed
         )
 
+    def _for(self, method: str) -> tuple[AgentDesignHook, ...]:
+        """Hooks addressed by an existing point. A hook that only implements the stage or review
+        point is skipped; any other hook missing the method still faults closed."""
+        return tuple(
+            hook
+            for hook in self._hooks
+            if hasattr(hook, method) or not isinstance(hook, (AgentDesignStageHook, AgentDesignReviewHook))
+        )
+
     def search_started(self, context: AgentDesignContext) -> AgentDesignHookOutcome:
         return self._notify(
             AgentDesignHookPoint.SEARCH_STARTED,
             lambda hook: hook.on_search_started(_copy(context)),
+            method="on_search_started",
             on_failure=AgentDesignHookVerdict.STOP,
         )
 
@@ -327,7 +337,7 @@ class AgentDesignHookDispatcher:
         point = AgentDesignHookPoint.CANDIDATE_GENERATED
         original = _copy(draft)
         current = original
-        for hook in self._hooks:
+        for hook in self._for("on_candidate_generated"):
             try:
                 returned = hook.on_candidate_generated(_copy(current))
                 if type(returned) is not type(original):
@@ -350,6 +360,7 @@ class AgentDesignHookDispatcher:
         return self._notify(
             AgentDesignHookPoint.CANDIDATE_SCAFFOLDED,
             lambda hook: hook.on_candidate_scaffolded(_copy(draft)),
+            method="on_candidate_scaffolded",
         )
 
     def static_gate_completed(self, result: StaticGateDecision) -> AgentDesignHookOutcome:
@@ -357,6 +368,7 @@ class AgentDesignHookDispatcher:
         outcome = self._notify(
             AgentDesignHookPoint.STATIC_GATE_COMPLETED,
             lambda hook: hook.on_static_gate_completed(_copy_gate_decision(result)),
+            method="on_static_gate_completed",
         )
         return self._bounded_by_gate(outcome, gate_passed=gate_passed)
 
@@ -364,6 +376,7 @@ class AgentDesignHookDispatcher:
         return self._notify(
             AgentDesignHookPoint.EVALUATION_STARTED,
             lambda hook: hook.on_evaluation_started(candidate_id),
+            method="on_evaluation_started",
         )
 
     def evaluation_completed(self, result: AgentCandidateEvaluationResult) -> AgentDesignHookOutcome:
@@ -371,6 +384,7 @@ class AgentDesignHookDispatcher:
         outcome = self._notify(
             AgentDesignHookPoint.EVALUATION_COMPLETED,
             lambda hook: hook.on_evaluation_completed(_copy(result)),
+            method="on_evaluation_completed",
         )
         return self._bounded_by_gate(outcome, gate_passed=gate_passed)
 
@@ -378,24 +392,27 @@ class AgentDesignHookDispatcher:
         return self._notify(
             AgentDesignHookPoint.CANDIDATE_ARCHIVED,
             lambda hook: hook.on_candidate_archived(_copy(record)),
+            method="on_candidate_archived",
         )
 
     def candidate_ranked(self, record: AgentCandidateRecord) -> AgentDesignHookOutcome:
         return self._notify(
             AgentDesignHookPoint.CANDIDATE_RANKED,
             lambda hook: hook.on_candidate_ranked(_copy(record)),
+            method="on_candidate_ranked",
         )
 
     def promotion_requested(self, request: AgentCandidatePromotionRequest) -> AgentDesignHookOutcome:
         return self._notify(
             AgentDesignHookPoint.PROMOTION_REQUESTED,
             lambda hook: hook.on_promotion_requested(_copy(request)),
+            method="on_promotion_requested",
         )
 
     def should_stop(self, context: AgentDesignContext) -> AgentDesignHookOutcome:
         """OR-combination of all hooks; a fault or a non-bool answer also stops."""
         point = AgentDesignHookPoint.SHOULD_STOP
-        for hook in self._hooks:
+        for hook in self._for("should_stop"):
             try:
                 answer = hook.should_stop(_copy(context))
                 if type(answer) is not bool:
@@ -414,9 +431,10 @@ class AgentDesignHookDispatcher:
         point: AgentDesignHookPoint,
         call: Callable[[AgentDesignHook], object],
         *,
+        method: str,
         on_failure: AgentDesignHookVerdict = AgentDesignHookVerdict.REJECT,
     ) -> AgentDesignHookOutcome:
-        for hook in self._hooks:
+        for hook in self._for(method):
             try:
                 _require_none(call(hook))
             except Exception as error:

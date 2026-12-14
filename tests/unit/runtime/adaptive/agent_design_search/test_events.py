@@ -34,7 +34,7 @@ def _event(**overrides: Any) -> AgentDesignEvent:
     return AgentDesignEvent(**values)
 
 
-def test_event_type_is_the_closed_section_17_set() -> None:
+def test_event_type_is_the_section_17_set_plus_the_section_1_2_stage_events() -> None:
     expected = {
         "search.started search.completed search.stopped",
         "candidate.generated candidate.scaffolded candidate.static_gate.passed candidate.static_gate.failed",

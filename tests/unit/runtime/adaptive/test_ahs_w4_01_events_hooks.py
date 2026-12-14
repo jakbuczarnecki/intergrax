@@ -5,8 +5,11 @@
 from __future__ import annotations
 
 import asyncio
+import types
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest import mock
 
 import pytest
 from intergrax.contracts.execution_identity import (
@@ -16,6 +19,7 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
 )
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.runtime.adaptive.agent_design_search import search_controller as search_controller_module
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasChangeScope,
@@ -30,6 +34,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_contracts import 
 )
 from intergrax.runtime.adaptive.agent_design_search.experience_record import (
     AdasExperienceRecord,
+    ExperienceRecordError,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
 from intergrax.runtime.adaptive.agent_design_search.hooks import (
@@ -111,6 +116,59 @@ def _record(reference: AdasExperienceReference | None = None, **overrides: objec
     }
     values.update(overrides)
     return AdasExperienceRecord(**values)  # type: ignore[arg-type]
+
+
+# --- identity ---------------------------------------------------------------
+
+
+def test_identity_is_deterministic_for_the_same_source() -> None:
+    assert _record().experience_id == _record(_reference()).experience_id
+    assert len(_record().experience_id) == 64
+
+
+def test_identity_differs_across_tenants_and_workspaces() -> None:
+    base = _record().experience_id
+    assert _record(_reference(tenant_id="tenant-b")).experience_id != base
+    assert _record(_reference(workspace_id="ws-2")).experience_id != base
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"candidate_id": "cand-2"},
+        {"search_run_id": "run-2"},
+        {"evidence_bundle_digest": "f" * 64},
+    ],
+)
+def test_identity_is_tied_to_search_candidate_and_evidence(change: dict[str, object]) -> None:
+    assert _record(_reference(**change)).experience_id != _record().experience_id
+
+
+def test_identity_ignores_mutable_retention_metadata() -> None:
+    assert _record(confidence=0.1, retention_days=5).experience_id == _record().experience_id
+
+
+def test_record_never_grants_permission() -> None:
+    assert _record().grants_execution_permission is False
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"confidence": 1.5},
+        {"confidence": 1},
+        {"retention_days": 0},
+        {"strategy_id": "Has Space"},
+        {"provenance_refs": ()},
+        {"provenance_refs": ("free text payload with spaces",)},
+        {"limitation_codes": ("Not A Code",)},
+        {"fresh_until": _OBSERVED},
+        {"fresh_until": datetime(2027, 1, 1)},
+    ],
+)
+def test_record_rejects_invalid_section_7_4_fields(bad: dict[str, object]) -> None:
+    with pytest.raises(ExperienceRecordError):
+        _record(**bad)
 
 
 # --- stage events and fail-closed hooks ----------------------------------------
@@ -385,6 +443,7 @@ _SIXTEEN_STAGES = [
 ]
 _NOT_IN_LAB_SEARCH = {
     "experience_retrieval": "lab_retrieval_not_wired",
+    "experience_publication": "lab_no_memory_write",
     "diagnosis": "lab_diagnosis_not_in_w1",
     "composition": "lab_not_in_w1_search",
     "composite_reevaluation": "lab_not_in_w1_search",
@@ -407,22 +466,42 @@ class _Tap:
         return lambda *args, **kwargs: wrap(attr, *args, **kwargs)
 
 
-def _staged(runner: AdasStageRunner, stage: AdasStage, refs, call, *, passed=lambda r: True, out=lambda r: ()):  # noqa: ANN001, ANN202
+class _LabState:
+    """Stage-event context taken from the search under test, and its candidate once one exists."""
+
+    ctx: AgentDesignContext | None = None
+    candidate_id: str | None = None
+
+
+_PINNED_RUN_UUID = uuid.UUID("0123456789abcdef0123456789abcdef")
+_PINNED_RUN_ID = "run_" + _PINNED_RUN_UUID.hex[:24]
+
+
+def _staged(state, runner, stage, refs, call, *, passed=lambda r: True, out=lambda r: ()):  # noqa: ANN001, ANN202
     box: list[object] = []
 
     def work() -> StageWorkResult:
         box.append(call())
         return StageWorkResult(gate_passed=passed(box[0]), output_refs=tuple(out(box[0])))
 
-    outcome = runner.run_stage(stage, _ctx(), input_refs=refs, work=work)
+    outcome = runner.run_stage(stage, state.ctx, input_refs=refs, candidate_id=state.candidate_id, work=work)
     assert outcome.proceeded, (stage, outcome)
     return box[0]
 
 
-async def _lab_search(runner: AdasStageRunner):  # noqa: ANN202
+async def _lab_search(runner: AdasStageRunner, state: _LabState):  # noqa: ANN202
     versions = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(versions)
     objective = sample_w1_objective(baseline=baseline)
+    state.ctx = AgentDesignContext(
+        tenant_id=objective.tenant_id,
+        workspace_id=objective.workspace_id,
+        objective_id=objective.objective_id,
+        search_run_id=_PINNED_RUN_ID,
+        task_class=objective.task_class,
+        correlation_id="corr-lab",
+        trace_id="trace-lab",
+    )
     archive = InMemoryAgentDesignArchive()
     inner_port = FinalResponseLabRootPort()
 
@@ -436,7 +515,9 @@ async def _lab_search(runner: AdasStageRunner):  # noqa: ANN202
                 box.append(outcome)
                 return StageWorkResult(outcome.succeeded, (outcome.execution_id,))
 
-            result = await runner.arun_stage(stage, _ctx(), input_refs=(request.search_run_id,), work=work)
+            result = await runner.arun_stage(
+                stage, state.ctx, input_refs=(request.search_run_id,), candidate_id=state.candidate_id, work=work
+            )
             assert result.proceeded
             return box[0]
 
@@ -444,19 +525,24 @@ async def _lab_search(runner: AdasStageRunner):  # noqa: ANN202
         def draft_of(r):  # noqa: ANN001, ANN202
             return getattr(r, "draft", r)
 
-        return _staged(
+        proposed = _staged(
+            state,
             runner,
             AdasStage.CANDIDATE_PROPOSAL,
             (objective.objective_id,),
             lambda: call(**kwargs),
             out=lambda r: (draft_of(r).candidate_id,) if draft_of(r) is not None else (),
         )
+        if draft_of(proposed) is not None:
+            state.candidate_id = draft_of(proposed).candidate_id
+        return proposed
 
     strategy = _Tap(RuleBasedVariantStrategy(), {"propose": propose, "propose_explained": propose})
     gate = _Tap(
         AgentStaticGate(versions),
         {
             "validate_baseline_binding": lambda call, base, **kw: _staged(
+                state,
                 runner,
                 AdasStage.BASELINE_RESOLUTION,
                 (base.baseline_version_id,),
@@ -464,6 +550,7 @@ async def _lab_search(runner: AdasStageRunner):  # noqa: ANN202
                 passed=lambda r: r.passed,
             ),
             "validate_candidate": lambda call, draft, **kw: _staged(
+                state,
                 runner,
                 AdasStage.CANDIDATE_VALIDATION,
                 (draft.candidate_id,),
@@ -476,10 +563,10 @@ async def _lab_search(runner: AdasStageRunner):  # noqa: ANN202
         lab_evaluator(),
         {
             "evaluate": lambda call, **kw: _staged(
-                runner, AdasStage.EVALUATION, (kw["candidate_id"],), lambda: call(**kw)
+                state, runner, AdasStage.EVALUATION, (kw["candidate_id"],), lambda: call(**kw)
             ),
             "select": lambda call, **kw: _staged(
-                runner, AdasStage.SELECTION, (kw["objective"].objective_id,), lambda: call(**kw)
+                state, runner, AdasStage.SELECTION, (kw["objective"].objective_id,), lambda: call(**kw)
             ),
         },
     )
@@ -509,12 +596,17 @@ def test_every_stage_of_a_real_lab_search_emits_its_event_with_references_only()
     )
     runner, _ = _runner(sink)
 
-    objective, archive, run = asyncio.run(_lab_search(runner))
+    state = _LabState()
+    fake_uuid = types.SimpleNamespace(uuid4=lambda: _PINNED_RUN_UUID)
+    with mock.patch.object(search_controller_module, "uuid", fake_uuid):
+        objective, archive, run = asyncio.run(_lab_search(runner, state))
+    assert run.search_run_id == _PINNED_RUN_ID
     assert run.selection_outcome is not None
     (candidate_id,) = run.generated_candidate_ids
     scope = {"tenant_id": objective.tenant_id, "workspace_id": objective.workspace_id}
 
     _staged(
+        state,
         runner,
         AdasStage.EVIDENCE_ARCHIVAL,
         (candidate_id,),
@@ -523,6 +615,7 @@ def test_every_stage_of_a_real_lab_search_emits_its_event_with_references_only()
         out=lambda bundle: (bundle.bundle_id,),
     )
     reference = _staged(
+        state,
         runner,
         AdasStage.EXPERIENCE_QUALIFICATION,
         (candidate_id,),
@@ -531,15 +624,17 @@ def test_every_stage_of_a_real_lab_search_emits_its_event_with_references_only()
         ),
         out=lambda ref: (ref.experience_id,),
     )
-    _staged(
-        runner,
+    record = _record(reference, fresh_until=reference.observed_at + timedelta(days=30))
+    assert record.experience_id == reference.experience_id
+    runner.skip_stage(
         AdasStage.EXPERIENCE_PUBLICATION,
-        (reference.experience_id,),
-        lambda: _record(reference, fresh_until=reference.observed_at + timedelta(days=30)),
-        out=lambda record: (record.experience_id,),
+        state.ctx,
+        reason_code="lab_no_memory_write",
+        candidate_id=candidate_id,
+        input_refs=(record.experience_id,),
     )
     for name, reason in _NOT_IN_LAB_SEARCH.items():
-        runner.skip_stage(AdasStage(name), _ctx(), reason_code=reason)
+        runner.skip_stage(AdasStage(name), state.ctx, reason_code=reason, candidate_id=candidate_id)
 
     def kind(event: Any) -> tuple[str, str]:
         parts = event.event_kind.split(".")
@@ -557,14 +652,63 @@ def test_every_stage_of_a_real_lab_search_emits_its_event_with_references_only()
     assert completed == set(_SIXTEEN_STAGES) - set(_NOT_IN_LAB_SEARCH)
     assert stopped == _NOT_IN_LAB_SEARCH
 
+    assert state.ctx is not None and state.ctx.workspace_id == objective.workspace_id == run.workspace_id
     allowed = set(AgentDesignEvent.model_fields)
     for event in bus.history:
         assert set(event.payload) == allowed
-        assert event.payload["baseline_agent_id"] == "agent-base" and event.payload["task_class"] == "support"
-        assert event.tenant_id == "tenant-a"
+        payload = event.payload
+        assert payload["baseline_agent_id"] == "agent-base"
+        assert payload["task_class"] == objective.task_class
+        assert payload["objective_id"] == objective.objective_id
+        assert payload["search_run_id"] == run.search_run_id == _PINNED_RUN_ID
+        assert event.tenant_id == objective.tenant_id
         assert all(isinstance(ref, str) and " " not in ref for ref in event.payload["references"])
     phases = {event.event_kind: event.phase for event in bus.history}
     assert (
         phases["platform.adaptive.agent_design.stage.baseline_execution.started"]
         != phases["platform.adaptive.agent_design.stage.evidence_archival.started"]
     )
+    by_kind = {event.event_kind.split("agent_design.stage.")[1]: event for event in bus.history}
+    assert by_kind["baseline_resolution.started"].payload["candidate_id"] is None
+    for key in (
+        "candidate_validation.started",
+        "evaluation.completed",
+        "selection.completed",
+        "evidence_archival.started",
+    ):
+        assert by_kind[key].payload["candidate_id"] == candidate_id, key
+
+
+def test_stage_only_hook_does_not_break_the_existing_dispatcher_points() -> None:
+    hook = _StageHook()
+    dispatcher = AgentDesignHookDispatcher([hook])
+    context = _ctx()
+    assert dispatcher.search_started(context).verdict is AgentDesignHookVerdict.PROCEED
+    assert dispatcher.should_stop(context).verdict is AgentDesignHookVerdict.PROCEED
+    assert dispatcher.stage_started("diagnosis", context, ()).verdict is AgentDesignHookVerdict.PROCEED
+    assert [seen[0] for seen in hook.seen] == ["diagnosis"]
+
+
+def test_legacy_hook_missing_an_existing_point_still_fails_closed() -> None:
+    class _Half:
+        def should_stop(self, context: AgentDesignContext) -> bool:
+            return False
+
+    outcome = AgentDesignHookDispatcher([_Half()]).search_started(_ctx())
+    assert outcome.verdict is AgentDesignHookVerdict.STOP
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"reference": "not-a-reference"},
+        {"strategy_id": 7},
+        {"deletion_requirement": None},
+        {"fresh_until": "2027-01-01"},
+        {"provenance_refs": ["bundle-1"]},
+        {"retention_days": True},
+    ],
+)
+def test_record_wrong_types_raise_the_domain_error(bad: dict[str, object]) -> None:
+    with pytest.raises(ExperienceRecordError):
+        _record(**bad)
