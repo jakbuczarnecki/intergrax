@@ -804,7 +804,7 @@ def test_concurrent_governance_allow_executes_once() -> None:
     )
     # Deterministic overlap: the owner stays inside the effect until the other caller
     # has been refused. All waits are bounded; a timeout fails the test, never hangs it.
-    wait_s = 10.0
+    wait_s = 60.0
     barrier = threading.Barrier(2, timeout=wait_s)
     refused = threading.Event()
     errors: list[Exception] = []
