@@ -902,6 +902,8 @@ Do not change TOKEN-10D router/timing result semantics in this architecture pass
 
 Implemented in `intergrax/runtime/context_lifecycle` - contracts only; no repository or runtime integration.
 
+**Module ownership (OPD-04).** Basis: Operator decision OPD-04 ("Owner: ARCH-FREEZE", the four WB08 modules) in [`OPERATOR_DECISIONS_2026-12-14.md`](../maintainers/qualification/enterprise_campaign/OPERATOR_DECISIONS_2026-12-14.md). ARCH-FREEZE, as the owner named there, assigned `intergrax/runtime/context_lifecycle/default_ucl_reference_reader.py` to the Unified Context Lifecycle domain; the assignment records ownership only and claims no maturity. Fact read from the code: the file (200 lines) defines `DefaultUclReferenceReader` and `UclReferenceReadCapabilityBinding`, a scoped catalog projection that reads optimization-artifact references without payload hydration. No product code in `intergrax/`, `agents/` or `applications/` imports it; tests under `tests/unit/ucl/` do.
+
 ### 9.0 Core durable concepts
 
 | Concept | Definition |
