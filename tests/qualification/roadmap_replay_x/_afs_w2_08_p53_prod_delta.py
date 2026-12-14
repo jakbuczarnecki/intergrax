@@ -27,6 +27,9 @@ _H_5F88E8110: Final[str] = (
 _H_D1A42578C: Final[str] = (
     "d1a42578cfb13a424b4e73997d29d4af2f475655"  # ECS-S5-42-P25: admit every physical submit, atomic redrive reconcile,
 )
+_H_B534A3AA8: Final[str] = (
+    "b534a3aa8e343f689744ef57068814c38c25a09f"  # AFS-W2-08-P39: gate the architecture tests that no CI job runs (#1785)
+)
 _H_B24AE8240: Final[str] = (
     "b24ae824087336e0aa646430704180892d392bac"  # AFS-W3-22-P13: neutral gap acquisition strategy id; tools stop importi
 )
@@ -71,6 +74,7 @@ AFS_W2_08_P53_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_18A748188,
         _H_5F88E8110,
         _H_D1A42578C,
+        _H_B534A3AA8,
         _H_B24AE8240,
         _H_64FBA7A67,
         _H_56F6F6797,
@@ -253,6 +257,14 @@ AFS_W2_08_P53_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/applications/_shared/queue_worker_wiring.py",
         "ECS-S5-42-P31 #1948: the wiring tracks the clients it opened and closes them when a later wiring step fails",
         "tests/unit/applications/test_ecs_s5_42_p31_queue_worker_wiring_cleanup.py",
+    ),
+    (
+        _H_B534A3AA8,
+        "intergrax/autonomous_work/work_stage_capability_loop.py",
+        "AFS-W2-08-P39 #1785: the capability loop no longer imports the runtime default execution identity authority; "
+        "it takes an ExecutionIdentityAuthorityPort as a constructor argument and mints execution identities through "
+        "it (the contract port lives in intergrax.contracts)",
+        "tests/integration/autonomous_work/test_capability_discovery_closed_loop.py",
     ),
     (
         _H_B24AE8240,
