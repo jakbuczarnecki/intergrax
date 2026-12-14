@@ -8,7 +8,7 @@ The Operator decision of 2026-12-14 on the EDER P28 package is kept verbatim, wi
 
 Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_AFS_W2_03_P30_B.jsonl`). A row with no covering decision, or whose check failed, is not edited and is listed in section 3.
 
-## 2. Edits (219 rows; counts per group, a row may be in two)
+## 2. Edits (216 rows; counts per group, a row may be in two)
 
 ### EXCEPTION_ACCEPTED (Q1, Q2, Q6, card C3): 11
 
@@ -32,7 +32,7 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 - `EDER-F-0075`: known limitation (lost evidence); owner HARNESS; severity MEDIUM and impact NONE unchanged; the closure_condition stays the way out
 - `EDER-F-0097`: known limitation (lost evidence); owner HARNESS; severity MEDIUM and impact BLOCKS unchanged; the closure_condition stays the way out
 
-### SUPERSEDED (card C1): 44
+### SUPERSEDED (card C1): 41
 
 - `EDER-D-0024`: survivor EDER-D-0023
 - `EDER-D-0025`: survivor EDER-D-0023
@@ -41,9 +41,6 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 - `EDER-D-0033`: survivor EDER-D-0031
 - `EDER-D-0034`: survivor EDER-D-0031
 - `EDER-D-0263`: survivor EDER-D-0266
-- `EDER-D-0277`: survivor EDER-D-0273
-- `EDER-D-0284`: survivor EDER-D-0281
-- `EDER-D-0288`: survivor EDER-D-0286
 - `EDER-D-0292`: survivor EDER-D-0268
 - `EDER-D-0295`: survivor EDER-D-0268
 - `EDER-D-0300`: survivor EDER-D-0270
@@ -259,7 +256,10 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 - `EDER-D-0241`: C2: refused by the P31 reader on substance (stays open)
 - `EDER-D-0261`: C2: refused by the P31 reader on substance (stays open)
 - `EDER-D-0267`: C2: refused by the P31 reader on substance (stays open)
+- `EDER-D-0277`: C1: survivor check failed: EDER-D-0273 carries less severity, impact or audit need than the row
 - `EDER-D-0278`: C1: the row carries a HIGH rating (OPD-05) and a survivor would not carry it; not superseded
+- `EDER-D-0284`: C1: survivor check failed: EDER-D-0281 carries less severity, impact or audit need than the row
+- `EDER-D-0288`: C1: survivor check failed: EDER-D-0286 carries less severity, impact or audit need than the row
 - `EDER-D-0289`: C1: the row carries a HIGH rating (OPD-05) and a survivor would not carry it; not superseded
 - `EDER-D-0291`: C2: not confirmed by the P31 reader (stays open)
 - `EDER-D-0297`: C1: refused by the P31 reader (stays open)
@@ -302,4 +302,4 @@ Every edit names the decision that covers it (`covers` in `EDER_REGISTER_EDITS_A
 - A superseded row's debt stays on the survivor; the survivor is added to `linked_reg_ids`.
 - The withdrawal quotes were checked against the cited file at the cited commit by the builder (markdown emphasis ignored).
 - `reviewed_by` on a withdrawal or supersession names the P31 reader session: a read-only agent that did not write the proposal. It is not a human audit.
-- The register state was built on development e9145de37440e7e34468ea1653ad6a9a3584a376.
+- The register state was built on development 06afce84bad7343056079ea5686e5f58264e4617.

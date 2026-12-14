@@ -20,7 +20,7 @@ TRIAGE = QUAL / "arch_freeze_program/eder_triage"
 EDITS = TRIAGE / "EDER_REGISTER_EDITS_AFS_W2_03_P30_B.jsonl"
 REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 OPEN = {"INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "REOPENED"}
-COUNTS = {"C5": 83, "WITHDRAWN": 45, "SUPERSEDED": 44, "HIGH": 25, "EXC": 11, "OPD04": 6, "OPD03": 5}
+COUNTS = {"C5": 83, "WITHDRAWN": 45, "SUPERSEDED": 41, "HIGH": 25, "EXC": 11, "OPD04": 6, "OPD03": 5}
 
 
 def _edits() -> list[dict[str, Any]]:
@@ -51,7 +51,7 @@ def _by_group() -> dict[str, list[dict[str, Any]]]:
 
 def test_counts_per_group_and_every_edit_names_its_covering_decision() -> None:
     edits = _edits()
-    assert len(edits) == len({e["reg_id"] for e in edits}) == 219
+    assert len(edits) == len({e["reg_id"] for e in edits}) == 216
     assert {g: len(v) for g, v in _by_group().items()} == COUNTS
     assert all(e["covers"].startswith("Operator decision of 2026-12-14") for e in edits)
 
@@ -116,6 +116,6 @@ def test_gates_and_tool() -> None:
     assert check_register_dir(REGISTER.parent) == []
     assert gate.main(["--check", str(REGISTER.parent)]) == 0
     changed, problems = _tool().plan(_edits(), _rows())
-    assert changed == {} and len(problems) == 219
+    assert changed == {} and len(problems) == 216
     lists = json.loads((TRIAGE / "EDER_P30_B_LISTS.json").read_text(encoding="utf-8"))
     assert lists["c2_NEWLY_CONFIRMED_SLOT"]["ids"] == []
