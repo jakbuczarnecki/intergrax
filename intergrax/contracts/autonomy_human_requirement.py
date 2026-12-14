@@ -4,7 +4,8 @@
 """Typed "autonomy human-required" input for the canonical MSE HITL gate (AFS-W3-22-P23).
 
 The autonomy middleware states that the effective autonomy level caps a side-effecting tool at
-``ASK`` (or ``MANUAL``): a human must approve before the tool runs. This is an *additional*
+``ASK``: a human must approve before the tool runs. Only ``ASK`` produces it; ``MANUAL`` stays a
+plain refusal and never carries this value. This is an *additional*
 condition on top of fresh policy authorization. It is never an authorization: it cannot turn a
 policy outcome into ``ALLOW`` and it never replaces the governed continuation.
 
@@ -29,8 +30,8 @@ class AutonomyHumanRequirement:
     def __post_init__(self) -> None:
         if not self.tool_id.strip():
             raise ValueError("tool_id required")
-        if self.effective_autonomy is AutonomyLevel.AUTONOMOUS:
-            raise ValueError("AUTONOMOUS autonomy never requires a human decision")
+        if self.effective_autonomy is not AutonomyLevel.ASK:
+            raise ValueError("only ASK autonomy produces a human requirement; MANUAL stays a refusal")
         if not self.reason.strip():
             raise ValueError("reason required")
 
