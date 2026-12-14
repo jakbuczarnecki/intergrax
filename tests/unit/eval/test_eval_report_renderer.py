@@ -60,3 +60,7 @@ def test_render_deterministic_report():
     )
 
     assert report == expected
+
+
+def test_ahs_w1_02_deliberate_red_temporary() -> None:
+    raise AssertionError("AHS-W1-02 temporary negative proof; reverted by the next commit")
