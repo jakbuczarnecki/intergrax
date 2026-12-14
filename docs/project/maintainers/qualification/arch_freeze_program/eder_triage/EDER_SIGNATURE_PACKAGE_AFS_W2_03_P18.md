@@ -1,6 +1,8 @@
 # EDER signature package (AFS-W2-03-P18)
 
 Status (2026-12-14): nine cards ACCEPTED by the Operator's chat decision, four cards PENDING. The register edit for the nine accepted cards (101 rows) is applied in this change. The four pending cards (54 rows) are not accepted and not applied.
+Update (AFS-W2-03-P27, PR #1997): the four pending cards were decided by the Operator in chat on 2026-12-14 (F1 and F1X as named residual risks, RATIFY by name, D-0171 for development only), with D-0740 left out of F1. They take effect only by the Operator's own merge of PR #1997, which also corrects the citation SHA of the 101 rows and records Q1-Q3 (D-0005, F-0067). The edits are in `EDER_REGISTER_EDITS_AFS_W2_03_P27.jsonl`, the tool is `apply_eder_operator_decisions_p27.py`. The lines below describe the state before that PR.
+
 
 Decision, exact words: "Akceptuję rekomendowane karty EDER, kontynuuj autonomicznie scaliłem 1985" (English: "I accept the recommended EDER cards, continue autonomously, I merged 1985"). The recommended cards named to the Operator were A, B, C, D, F2a, F2c, F3, X and D-0750. It is recorded by the orchestrating session; it is a chat decision, not a handwritten signature. Not named, therefore pending: F1, F1X, RATIFY (D-0661..0671, D-0673..0677) and D-0171.
 
