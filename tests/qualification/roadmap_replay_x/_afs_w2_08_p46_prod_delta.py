@@ -513,7 +513,12 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AFS-W2-03-P13 #1809 (EDER-D-0135): the host composes the durable security audit trail the profile declares "
         "through resolve_security_audit_trail_wiring, with the same audit evidence persistence as the governance "
         "boundary (now a local value instead of an inline expression), and exposes it as security_audit_trail "
-        "(None for a lab host or a disabled flag); the persistence selection is unchanged",
+        "(None for a lab host or a disabled flag); the persistence selection is unchanged. Witness node that "
+        "proves the claim: test_strict_product_host_composes_and_exposes_the_durable_security_audit_trail in the "
+        "cited file (added by ECS-S5-42-P23 #1923; it asserts the strict host exposes a non-None enabled trail "
+        "with a replicated report and that a recorded event is readable). The other tests of the file (task "
+        "control wiring) do not reference the trail; the independent verdict V2 (S2-F8-P46-D1) found the file "
+        "unpinned before that node existed",
         "tests/unit/applications/test_harness_task_control_wiring.py",
     ),
     # --- ECS-X-PRODV-R5 (#1811): graph executor posture covers engine, UAEP executor and context manager ---

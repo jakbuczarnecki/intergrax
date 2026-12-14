@@ -23,6 +23,8 @@
     "collaborative_work.sqlite_container",
     "distributed.kv_entry",
     "memory.conversational_turn",
+    "memory.experience_consent",
+    "memory.trusted_experience",
     "memory.user_profile",
     "runtime.decision_checkpoint_durable",
     "runtime.decision_event_append",
@@ -347,6 +349,40 @@
       "storage_kind": "SQLITE_JSON_PAYLOAD",
       "canonical_payload_type": "ConversationalMemoryPersistedPayload",
       "owner_module_path": "intergrax/memory/conversational_memory_persistence.py"
+    },
+    "memory.experience_consent": {
+      "family_id": "memory.experience_consent",
+      "version_disposition": "STORE_CONTAINER_VERSION",
+      "current_version": null,
+      "version_owner_path": "intergrax/memory/stores/sqlite_experience_consent_registry.py",
+      "migration_disposition": "EXPLICIT_LEGACY_READER",
+      "migration_owner_path": "intergrax/memory/stores/sqlite_experience_consent_registry.py",
+      "writer_paths": [
+        "intergrax/memory/stores/sqlite_experience_consent_registry.py"
+      ],
+      "reader_paths": [
+        "intergrax/memory/stores/sqlite_experience_consent_registry.py"
+      ],
+      "storage_kind": "SQLITE_ROW_COLUMNS",
+      "canonical_payload_type": "ExperienceConsentRecord",
+      "owner_module_path": "intergrax/memory/contracts/experience_consent.py"
+    },
+    "memory.trusted_experience": {
+      "family_id": "memory.trusted_experience",
+      "version_disposition": "EXPLICIT_PAYLOAD_VERSION",
+      "current_version": "trusted_experience.v1",
+      "version_owner_path": "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+      "migration_disposition": "EXPLICIT_LEGACY_READER",
+      "migration_owner_path": "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+      "writer_paths": [
+        "intergrax/memory/stores/sqlite_trusted_experience_store.py"
+      ],
+      "reader_paths": [
+        "intergrax/memory/stores/sqlite_trusted_experience_store.py"
+      ],
+      "storage_kind": "SQLITE_JSON_PAYLOAD",
+      "canonical_payload_type": "ExperiencePublicationRequest",
+      "owner_module_path": "intergrax/memory/contracts/trusted_experience.py"
     },
     "memory.user_profile": {
       "family_id": "memory.user_profile",
