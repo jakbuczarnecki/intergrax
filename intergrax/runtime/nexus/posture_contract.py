@@ -24,6 +24,29 @@ class PostureDeclaring(Protocol):
     def production_mode(self) -> object: ...
 
 
+@runtime_checkable
+class PostureGapsReporting(Protocol):
+    """A collaborator that reports the roles that keep it from being production."""
+
+    @property
+    def posture_gaps(self) -> object: ...
+
+
+@runtime_checkable
+class UaepExecutorHolder(Protocol):
+    """An engine that exposes the UAEP executor it executes with."""
+
+    @property
+    def uaep_executor(self) -> object: ...
+
+
+def uaep_executor_of(engine: object) -> object | None:
+    """The UAEP executor of ``engine``, or ``None`` when the engine exposes none."""
+    if isinstance(engine, UaepExecutorHolder):
+        return engine.uaep_executor
+    return None
+
+
 def declared_production_mode(collaborator: object, default: object = None) -> object:
     """The ``production_mode`` the collaborator declares, or ``default`` when it declares none."""
     if isinstance(collaborator, PostureDeclaring):
@@ -41,14 +64,22 @@ def require_production_collaborator(owner: str, role: str, collaborator: object)
     if declared is True:
         return
     shown = "declares no production_mode" if declared is _MISSING else f"has production_mode={declared!r}"
+    gaps = collaborator.posture_gaps if isinstance(collaborator, PostureGapsReporting) else ()
+    named = f" Roles that are not production: {', '.join(gaps)}." if gaps and isinstance(gaps, tuple) else ""
     raise ValueError(
         f"{owner} with production_mode=True refuses {role} {type(collaborator).__name__} that {shown}; "
-        "build it with production_mode=True.",
+        f"build it with production_mode=True.{named}",
     )
 
 
 def effective_posture(router: object, *followers: object) -> bool:
     """Posture of a composite: the router's, and ``True`` only when every follower declares ``True`` as well."""
-    if declared_production_mode(router, False) is not True:
-        return False
-    return all(declared_production_mode(follower, False) is True for follower in followers)
+    return not posture_gaps(router, {str(index): follower for index, follower in enumerate(followers)})
+
+
+def posture_gaps(router: object, roles: dict[str, object]) -> tuple[str, ...]:
+    """Names of the roles that keep a composite from being production: the router first, then each role in
+    ``roles`` whose collaborator does not declare ``production_mode is True``."""
+    gaps = [] if declared_production_mode(router, False) is True else ["router"]
+    gaps.extend(role for role, member in roles.items() if declared_production_mode(member, False) is not True)
+    return tuple(gaps)

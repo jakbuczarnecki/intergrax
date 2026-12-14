@@ -62,7 +62,9 @@ from tests.unit.runtime.background_execution.reentry_admission_doubles import (
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _TENANT = "tenant-d2"
-_NOW = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
+# Product validity filters read the real clock; derive the reference instant from it so
+# "future" entries cannot expire while the suite is still in use.
+_NOW = datetime.now(UTC).replace(microsecond=0)
 
 
 class _FixedEmbedding:

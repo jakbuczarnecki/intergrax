@@ -29,6 +29,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import lab_admission, lab_evaluator
+from tests.unit.runtime.adaptive.agent_design_search.root_port_seam import accept_seam_ports, seam_root_execution_port
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
     AdasLabBudgetLedger,
     AppendRecordingArchive,
@@ -69,6 +70,7 @@ def _controller(**execution: object) -> tuple[AgentDesignSearchController, objec
     objective = sample_w1_objective(baseline=baseline, limits=limits)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=AppendRecordingArchive(),
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
@@ -82,12 +84,33 @@ def _controller(**execution: object) -> tuple[AgentDesignSearchController, objec
     return controller, objective
 
 
+class _AppliedRunner(UnifiedTaskRunner):
+    def __init__(self, host: _Host, configuration: dict) -> None:  # type: ignore[type-arg]
+        super().__init__(host)  # type: ignore[arg-type]
+        self.applied_configuration = dict(configuration)
+
+
+class _Factory:
+    supported_configuration_fields = frozenset({"merge_strategy", "max_parallel_nodes"})
+
+    def __init__(self, host: _Host) -> None:
+        self._host = host
+
+    def __call__(self, _budget: object, configuration: dict) -> _AppliedRunner:  # type: ignore[type-arg]
+        return _AppliedRunner(self._host, configuration)
+
+
+@pytest.fixture(autouse=True)
+def _seam(monkeypatch: pytest.MonkeyPatch) -> None:
+    accept_seam_ports(monkeypatch)
+
+
 def _port(host: _Host, **kwargs: object) -> CanonicalRootExecutionPort:
-    return CanonicalRootExecutionPort(lambda _budget: UnifiedTaskRunner(host), **kwargs)  # type: ignore[arg-type]
+    return seam_root_execution_port(_Factory(host), **kwargs)  # type: ignore[arg-type]
 
 
 @pytest.mark.asyncio
-async def test_search_runs_baseline_and_candidate_through_the_owner_port_by_default() -> None:
+async def test_search_runs_baseline_and_candidate_through_the_seam_port_not_production() -> None:
     host = _Host()
     controller, objective = _controller(
         production_execution=AdasProductionExecution(_port(host), agent_id="agent-1", user_id="user-1"),

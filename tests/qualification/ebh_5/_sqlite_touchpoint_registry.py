@@ -83,6 +83,12 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "Execution metrics SQLite impl (OD-EBH5-04)",
     ),
     SqliteTouchpointRecord(
+        "intergrax/runtime/governance/sqlite_stage_approval_store.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "Governance stage approval reference store (AHS-XP-07) - port backing, not composed in production",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/runtime/events/stores/sqlite_runtime_event_store.py",
         SqliteTouchpointClassification.FIXED_SUBSTRATE,
         "runtime.events.runtime_store",
@@ -203,10 +209,22 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "Memory-owned trusted experience persistence (AHS-XP-03) - reference backing of the Memory port",
     ),
     SqliteTouchpointRecord(
+        "intergrax/memory/stores/sqlite_experience_consent_registry.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "Memory-owned registry of Operator consents for LAB experience publication (AHS-XP-03, W7D-7)",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
         SqliteTouchpointClassification.INTERNAL,
         None,
         "ADAS W4 LAB experience store behind Memory governance - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "Execution-owned aggregate accounting event log (AHS-XP-02) - consumption record, not recovery truth",
     ),
     SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/agent_design_search/sqlite_aggregate_accounting.py",

@@ -4,7 +4,9 @@
 
 Search-wide consumption (arm executions plus proposal, diagnosis and assessment model calls) is
 accounted here, by the execution and cost owner, as append-only canonical records. Totals are
-always re-derivable from those records and the price source. A consumer reads and reserves
+always re-derivable from the canonical execution records (the per-model usage the executions
+produced) and the price source; ``verify`` compares that re-derivation with the aggregate and a
+mismatch is a failure. A consumer reads and reserves
 through this port; it holds no budget of its own (no second budget authority) and widens no
 existing budget authority: limits come from the caller's authorized objective and this port only
 enforces them.
@@ -15,7 +17,7 @@ from __future__ import annotations
 import math
 import threading
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
 from typing import Protocol
@@ -23,6 +25,19 @@ from typing import Protocol
 
 def _known(value: float | None) -> bool:
     return value is not None and math.isfinite(value) and value >= 0
+
+
+def _token_count(value: object) -> int | None:
+    """The token count as an int, or None when it is not a finite, non-negative whole number."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        if not math.isfinite(value) or value != int(value):
+            return None
+        value = int(value)
+    if isinstance(value, int) and value >= 0:
+        return value
+    return None
 
 
 REPORTED_PRICE_REF = "execution-reported"
@@ -92,14 +107,14 @@ class ModelPrice:
 class PriceSource(Protocol):
     """Owner-provided price lookup; ``None`` means the model has no known price."""
 
-    def price_for(self, model_id: str) -> ModelPrice | None: ...
+    def price_for(self, model_id: str, provider: str = "") -> ModelPrice | None: ...
 
 
 @dataclass(frozen=True, slots=True)
 class StaticPriceSource:
     prices: Mapping[str, ModelPrice] = field(default_factory=dict)
 
-    def price_for(self, model_id: str) -> ModelPrice | None:
+    def price_for(self, model_id: str, provider: str = "") -> ModelPrice | None:
         return self.prices.get(model_id)
 
 
@@ -108,10 +123,22 @@ class ModelUsage:
     model_id: str
     input_tokens: int
     output_tokens: int
+    # The provider route the tokens were consumed on; "" when the usage log did not attribute one.
+    provider: str = ""
 
     def __post_init__(self) -> None:
-        if not self.model_id.strip() or self.input_tokens < 0 or self.output_tokens < 0:
-            raise ValueError("model_id and non-negative token counts are required")
+        self.validate()
+
+    def validate(self) -> None:
+        """Refuse an unusable usage; integral finite floats are normalised to int, nothing is truncated."""
+        if not isinstance(self.model_id, str) or not self.model_id.strip():
+            raise AggregateAccountingError("model_id and non-negative integral token counts are required")
+        for name in ("input_tokens", "output_tokens"):
+            value = _token_count(getattr(self, name))
+            if value is None:
+                raise AggregateAccountingError("model_id and non-negative integral token counts are required")
+            if value is not getattr(self, name):
+                object.__setattr__(self, name, value)
 
     @property
     def tokens(self) -> int:
@@ -133,11 +160,14 @@ class ConsumptionRecord:
     record_id: str
     kind: ConsumptionKind
     usages: tuple[ModelUsage, ...]
-    wall_seconds: float
-    parallel_work: int
+    # None: the measurement was not taken (unknown, never zero).
+    wall_seconds: float | None
+    parallel_work: int | None
     tokens: float
     monetary: float | None
     price_refs: tuple[str, ...]
+    # The canonical execution this arm record settles; empty for model calls and caller-supplied usages.
+    execution_id: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,8 +182,9 @@ class AggregateUsage:
 @dataclass(frozen=True, slots=True)
 class AggregateConsumption:
     usage: AggregateUsage
-    wall_seconds: float
-    peak_parallel_work: int
+    # None when any arm or call is unmeasured or unreconciled, or the scope was never opened.
+    wall_seconds: float | None
+    peak_parallel_work: int | None
     model_calls_by_kind: Mapping[ConsumptionKind, int]
 
 
@@ -162,13 +193,74 @@ def price_usages(usages: tuple[ModelUsage, ...], prices: PriceSource) -> tuple[f
     refs: list[str] = []
     parts: list[float] = []
     for usage in usages:
-        price = prices.price_for(usage.model_id)
+        price = prices.price_for(usage.model_id, usage.provider)
         if price is None:
             return None, ()
         refs.append(price.price_ref)
         parts.append(usage.input_tokens / 1000.0 * price.input_per_1k)
         parts.append(usage.output_tokens / 1000.0 * price.output_per_1k)
     return math.fsum(parts), tuple(refs)
+
+
+class ExecutionUsageRecords(Protocol):
+    """The canonical per-model usage an execution produced (owner's execution usage log).
+
+    Returns ``()`` when the execution made no recorded model call and ``None`` when usage exists
+    but cannot be attributed to a model (it is then not priceable).
+    """
+
+    def usages_for_execution(self, execution_id: str) -> tuple[ModelUsage, ...] | None: ...
+
+
+class NoExecutionUsageRecords:
+    """No canonical usage source: every execution reads as having produced no recorded usage."""
+
+    def usages_for_execution(self, execution_id: str) -> tuple[ModelUsage, ...] | None:
+        return ()
+
+
+@dataclass(frozen=True, slots=True)
+class AccountingEvent:
+    """One append-only fact of the owner's log; state is the replay of these events."""
+
+    scope: AccountingScope
+    kind: str
+    key: str
+    payload: Mapping[str, object]
+
+
+class AccountingEventLog(Protocol):
+    @property
+    def is_durable(self) -> bool:
+        """True when appended events survive a restart of the process."""
+        ...
+
+    def append(self, event: AccountingEvent) -> None: ...
+
+    def load(self) -> tuple[AccountingEvent, ...]: ...
+
+
+class InMemoryAccountingEventLog:
+    is_durable = False
+
+    def __init__(self) -> None:
+        self._events: list[AccountingEvent] = []
+
+    def append(self, event: AccountingEvent) -> None:
+        self._events.append(event)
+
+    def load(self) -> tuple[AccountingEvent, ...]:
+        return tuple(self._events)
+
+
+@dataclass(frozen=True, slots=True)
+class AggregateVerification:
+    """Aggregate versus the totals re-derived from canonical execution records."""
+
+    ok: bool
+    aggregate: AggregateUsage
+    derived: AggregateUsage
+    reason: str
 
 
 class AggregateAccountingPort(Protocol):
@@ -184,8 +276,8 @@ class AggregateAccountingPort(Protocol):
         execution_id: str,
         usages: tuple[ModelUsage, ...] | None,
         *,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None,
+        parallel_work: int | None,
     ) -> ConsumptionRecord | None: ...
 
     def reconcile_reported(
@@ -195,8 +287,8 @@ class AggregateAccountingPort(Protocol):
         tokens: float | None,
         monetary: float | None,
         *,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None,
+        parallel_work: int | None,
     ) -> ConsumptionRecord | None: ...
 
     def record_model_call(
@@ -206,10 +298,23 @@ class AggregateAccountingPort(Protocol):
         kind: ConsumptionKind,
         usages: tuple[ModelUsage, ...],
         *,
-        wall_seconds: float = 0.0,
+        wall_seconds: float | None,
     ) -> ConsumptionRecord: ...
 
+    def reconcile_from_execution(
+        self,
+        scope: AccountingScope,
+        reservation_id: str,
+        execution_id: str,
+        reported_tokens: float | None,
+        *,
+        wall_seconds: float | None,
+        parallel_work: int | None,
+    ) -> ConsumptionRecord | None: ...
+
     def read_usage(self, scope: AccountingScope) -> AggregateUsage: ...
+
+    def verify(self, scope: AccountingScope) -> AggregateVerification: ...
 
 
 @dataclass(slots=True)
@@ -227,19 +332,139 @@ class _ScopeBook:
         self.records: list[ConsumptionRecord] = []
 
 
-class ExecutionAggregateAccounting:
-    """Owner implementation: reservations plus an append-only record log per scope."""
+def _validate_usages(usages: tuple[ModelUsage, ...] | None) -> None:
+    """Refuse the whole batch before anything is appended or changed."""
+    for usage in usages or ():
+        if not isinstance(usage, ModelUsage):
+            raise AggregateAccountingError("usages must be model usages")
+        usage.validate()
 
-    def __init__(self, prices: PriceSource) -> None:
+
+def _check_measurement(wall_seconds: float | None, parallel_work: int | None) -> bool:
+    """True when both measurements were taken; ``None`` is not measured. An invalid value is an error."""
+    if wall_seconds is not None and not _known(wall_seconds):
+        raise AggregateAccountingError("wall time and parallel work must be non-negative")
+    if parallel_work is not None and (isinstance(parallel_work, bool) or parallel_work < 1):
+        raise AggregateAccountingError("measured parallel work counts at least the arm itself")
+    return wall_seconds is not None and parallel_work is not None
+
+
+def _limits_payload(limits: AccountingLimits) -> dict[str, object]:
+    return {
+        "max_executions": limits.max_executions,
+        "token_allowance": limits.token_allowance,
+        "monetary_allowance": limits.monetary_allowance,
+        "deadline_at": limits.deadline_at.isoformat(),
+    }
+
+
+def _limits_from_payload(payload: Mapping[str, object]) -> AccountingLimits:
+    return AccountingLimits(
+        max_executions=int(payload["max_executions"]),  # type: ignore[call-overload]
+        token_allowance=float(payload["token_allowance"]),  # type: ignore[arg-type]
+        monetary_allowance=float(payload["monetary_allowance"]),  # type: ignore[arg-type]
+        deadline_at=datetime.fromisoformat(str(payload["deadline_at"])),
+    )
+
+
+def _record_payload(record: ConsumptionRecord) -> dict[str, object]:
+    return {
+        "kind": record.kind.value,
+        "usages": [[u.model_id, u.input_tokens, u.output_tokens, u.provider] for u in record.usages],
+        "wall_seconds": record.wall_seconds,
+        "parallel_work": record.parallel_work,
+        "tokens": record.tokens,
+        "monetary": record.monetary,
+        "price_refs": list(record.price_refs),
+        "execution_id": record.execution_id,
+    }
+
+
+def _record_from_payload(scope: AccountingScope, record_id: str, payload: Mapping[str, object]) -> ConsumptionRecord:
+    monetary = payload["monetary"]
+    # Token counts go to ModelUsage unchanged: it accepts integral values (3 or 3.0) and refuses a
+    # fractional, negative, boolean or non-numeric count, so a corrupt record is never truncated.
+    try:
+        usages = tuple(
+            ModelUsage(str(u[0]), u[1], u[2], str(u[3]) if len(u) > 3 else "")  # type: ignore[arg-type]
+            for u in payload["usages"]  # type: ignore[attr-defined]
+        )
+    except AggregateAccountingError as exc:
+        raise AggregateAccountingError(f"corrupt accounting record {record_id!r}: {exc}") from exc
+    return ConsumptionRecord(
+        scope=scope,
+        record_id=record_id,
+        kind=ConsumptionKind(str(payload["kind"])),
+        usages=usages,
+        wall_seconds=None if payload["wall_seconds"] is None else float(payload["wall_seconds"]),  # type: ignore[arg-type]
+        parallel_work=None if payload["parallel_work"] is None else int(payload["parallel_work"]),  # type: ignore[call-overload]
+        tokens=float(payload["tokens"]),  # type: ignore[arg-type]
+        monetary=None if monetary is None else float(monetary),  # type: ignore[arg-type]
+        price_refs=tuple(str(r) for r in payload["price_refs"]),  # type: ignore[attr-defined]
+        execution_id=str(payload["execution_id"]),
+    )
+
+
+class ExecutionAggregateAccounting:
+    """Owner implementation: reservations plus an append-only record log per scope.
+
+    Every mutation is first appended to the event store and then applied; construction replays the
+    store, so a durable store makes the accounting survive a restart.
+    """
+
+    def __init__(
+        self,
+        prices: PriceSource,
+        *,
+        store: AccountingEventLog | None = None,
+        execution_records: ExecutionUsageRecords | None = None,
+    ) -> None:
         self._prices = prices
+        self._store: AccountingEventLog = store if store is not None else InMemoryAccountingEventLog()
+        self._execution_records: ExecutionUsageRecords = execution_records or NoExecutionUsageRecords()
         self._books: dict[AccountingScope, _ScopeBook] = {}
         self._lock = threading.Lock()
+        for event in self._store.load():
+            self._apply(event)
+
+    @property
+    def is_durable(self) -> bool:
+        """Durability as declared by the event store this owner appends to."""
+        return self._store.is_durable
+
+    # -- event application (shared by live writes and replay) -------------------------------------
+
+    def _emit(self, event: AccountingEvent) -> None:
+        self._store.append(event)
+        self._apply(event)
+
+    def _apply(self, event: AccountingEvent) -> None:
+        scope, payload = event.scope, event.payload
+        if event.kind == "scope_opened":
+            self._books[scope] = _ScopeBook(_limits_from_payload(payload))
+            return
+        book = self._books[scope]
+        if event.kind == "reserved":
+            book.reservations[event.key] = _Reservation(float(payload["tokens"]), float(payload["monetary"]))  # type: ignore[arg-type]
+        elif event.kind == "arm_unknown":
+            book.reservations[event.key].unknown = True
+        elif event.kind == "record":
+            record = _record_from_payload(scope, event.key, payload)
+            if record.kind is ConsumptionKind.ARM_EXECUTION:
+                reservation = book.reservations[event.key]
+                reservation.reconciled = True
+                reservation.unknown = False
+            book.records.append(record)
+        else:
+            raise AggregateAccountingError(f"unknown accounting event: {event.kind}")
+
+    # -- port -------------------------------------------------------------------------------------
 
     def open_scope(self, scope: AccountingScope, limits: AccountingLimits) -> None:
         with self._lock:
             book = self._books.get(scope)
             if book is None:
-                self._books[scope] = _ScopeBook(limits)
+                self._emit(AccountingEvent(scope, "scope_opened", "", _limits_payload(limits)))
             elif book.limits != limits:
                 raise AggregateAccountingError("scope is already bound to different limits")
 
@@ -254,7 +479,7 @@ class ExecutionAggregateAccounting:
             book = self._books.get(scope)
             if book is None:
                 raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
-            if execution_id in book.reservations:
+            if execution_id in book.reservations or any(r.record_id == execution_id for r in book.records):
                 raise AggregateAccountingError("execution is already accounted")
             used = self._usage(book)
             # An arm whose consumption is not reconciled to a known amount blocks admission.
@@ -269,7 +494,49 @@ class ExecutionAggregateAccounting:
                 raise AggregateAccountingRefused(AccountingRefusal.TOKENS_EXHAUSTED)
             if used.monetary >= limits.monetary_allowance or used.monetary + monetary > limits.monetary_allowance:
                 raise AggregateAccountingRefused(AccountingRefusal.COST_EXHAUSTED)
-            book.reservations[execution_id] = _Reservation(float(tokens), float(monetary))
+            self._emit(
+                AccountingEvent(scope, "reserved", execution_id, {"tokens": float(tokens), "monetary": float(monetary)})
+            )
+
+    def _open_reservation(self, scope: AccountingScope, reservation_id: str) -> _Reservation:
+        book = self._books.get(scope)
+        reservation = None if book is None else book.reservations.get(reservation_id)
+        if reservation is None:
+            raise AggregateAccountingError("execution was not reserved in this scope")
+        if reservation.reconciled:
+            raise AggregateAccountingError("execution is already reconciled")
+        return reservation
+
+    def _leave_unknown(self, scope: AccountingScope, reservation_id: str) -> None:
+        self._emit(AccountingEvent(scope, "arm_unknown", reservation_id, {}))
+
+    def _arm_record(
+        self,
+        scope: AccountingScope,
+        reservation_id: str,
+        usages: tuple[ModelUsage, ...],
+        monetary: float,
+        refs: tuple[str, ...],
+        *,
+        tokens: float,
+        wall_seconds: float,
+        parallel_work: int,
+        execution_id: str,
+    ) -> ConsumptionRecord:
+        record = ConsumptionRecord(
+            scope=scope,
+            record_id=reservation_id,
+            kind=ConsumptionKind.ARM_EXECUTION,
+            usages=usages,
+            wall_seconds=wall_seconds,
+            parallel_work=parallel_work,
+            tokens=tokens,
+            monetary=monetary,
+            price_refs=refs,
+            execution_id=execution_id,
+        )
+        self._emit(AccountingEvent(scope, "record", reservation_id, _record_payload(record)))
+        return record
 
     def reconcile(
         self,
@@ -277,41 +544,92 @@ class ExecutionAggregateAccounting:
         execution_id: str,
         usages: tuple[ModelUsage, ...] | None,
         *,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None,
+        parallel_work: int | None,
     ) -> ConsumptionRecord | None:
-        """Turn the reservation into a canonical record; ``None`` usages stay unknown and block."""
-        if not _known(wall_seconds) or parallel_work < 0:
-            raise AggregateAccountingError("wall time and parallel work must be non-negative")
+        """Reconcile an arm from caller-supplied usages; ``None`` usages stay unknown and block.
+
+        A measurement that is ``None`` was not taken: the arm stays unknown (never zero).
+
+        The usages are the caller's own statement, not a canonical execution record: the aggregate
+        cannot re-derive such an arm from execution records. Production uses
+        ``reconcile_from_execution``.
+        """
+        measured = _check_measurement(wall_seconds, parallel_work)
+        _validate_usages(usages)
         with self._lock:
-            book = self._books.get(scope)
-            reservation = None if book is None else book.reservations.get(execution_id)
-            if book is None or reservation is None:
-                raise AggregateAccountingError("execution was not reserved in this scope")
-            if reservation.reconciled:
-                raise AggregateAccountingError("execution is already reconciled")
-            if usages is None:
-                reservation.unknown = True
+            self._open_reservation(scope, execution_id)
+            if usages is None or not measured:
+                self._leave_unknown(scope, execution_id)
                 return None
             monetary, refs = price_usages(usages, self._prices)
             if monetary is None:
-                reservation.unknown = True
+                self._leave_unknown(scope, execution_id)
                 return None
-            record = ConsumptionRecord(
-                scope=scope,
-                record_id=execution_id,
-                kind=ConsumptionKind.ARM_EXECUTION,
-                usages=usages,
+            return self._arm_record(
+                scope,
+                execution_id,
+                usages,
+                monetary,
+                refs,
+                tokens=sum(u.tokens for u in usages),
                 wall_seconds=wall_seconds,
                 parallel_work=parallel_work,
-                tokens=sum(u.tokens for u in usages),
-                monetary=monetary,
-                price_refs=refs,
+                execution_id="",
             )
-            reservation.reconciled = True
-            reservation.unknown = False
-            book.records.append(record)
-            return record
+
+    def reconcile_from_execution(
+        self,
+        scope: AccountingScope,
+        reservation_id: str,
+        execution_id: str,
+        reported_tokens: float | None,
+        *,
+        wall_seconds: float | None,
+        parallel_work: int | None,
+    ) -> ConsumptionRecord | None:
+        """Reconcile an arm from the canonical execution records of ``execution_id``.
+
+        Tokens and cost come from the execution's per-model usage and the price source, never from
+        the totals the execution reported. The reported token total is only a cross-check: when it
+        differs from the canonical usage, or the usage is unattributable or unpriced, the arm stays
+        unknown and blocks further admission. The measured wall time and parallel work are required
+        arguments: ``None`` is a measurement that was not taken, never zero, and leaves the arm
+        unknown (fail closed). A negative or non-finite value is an error.
+        """
+        measured = _check_measurement(wall_seconds, parallel_work)
+        if not execution_id.strip():
+            raise AggregateAccountingError("execution_id is required")
+        usages = self._execution_records.usages_for_execution(execution_id)
+        try:
+            _validate_usages(usages)
+        except AggregateAccountingError:
+            usages = None  # invalid canonical usage cannot be priced: the arm stays unknown, never zero
+        with self._lock:
+            self._open_reservation(scope, reservation_id)
+            if (
+                not measured
+                or usages is None
+                or not _known(reported_tokens)
+                or sum(u.tokens for u in usages) != reported_tokens
+            ):
+                self._leave_unknown(scope, reservation_id)
+                return None
+            monetary, refs = price_usages(usages, self._prices)
+            if monetary is None:
+                self._leave_unknown(scope, reservation_id)
+                return None
+            return self._arm_record(
+                scope,
+                reservation_id,
+                usages,
+                monetary,
+                refs,
+                tokens=sum(u.tokens for u in usages),
+                wall_seconds=wall_seconds,
+                parallel_work=parallel_work,
+                execution_id=execution_id,
+            )
 
     def reconcile_reported(
         self,
@@ -320,40 +638,32 @@ class ExecutionAggregateAccounting:
         tokens: float | None,
         monetary: float | None,
         *,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None,
+        parallel_work: int | None,
     ) -> ConsumptionRecord | None:
-        """Reconcile an arm from the totals the canonical execution reported (no per-model usages).
+        """Reconcile an arm from reported totals (no per-model usages); not re-derivable.
 
-        An unknown total leaves the arm unreconciled, which blocks further admission.
+        An unknown total leaves the arm unreconciled, which blocks further admission. The record is
+        marked as reported: ``verify`` fails for it because the totals are not a canonical record.
         """
-        if not _known(wall_seconds) or parallel_work < 0:
-            raise AggregateAccountingError("wall time and parallel work must be non-negative")
+        measured = _check_measurement(wall_seconds, parallel_work)
         with self._lock:
-            book = self._books.get(scope)
-            reservation = None if book is None else book.reservations.get(execution_id)
-            if book is None or reservation is None:
-                raise AggregateAccountingError("execution was not reserved in this scope")
-            if reservation.reconciled:
-                raise AggregateAccountingError("execution is already reconciled")
-            if not _known(tokens) or not _known(monetary):
-                reservation.unknown = True
+            self._open_reservation(scope, execution_id)
+            if not measured or not _known(tokens) or not _known(monetary):
+                self._leave_unknown(scope, execution_id)
                 return None
-            record = ConsumptionRecord(
-                scope=scope,
-                record_id=execution_id,
-                kind=ConsumptionKind.ARM_EXECUTION,
-                usages=(),
+            assert tokens is not None and monetary is not None
+            return self._arm_record(
+                scope,
+                execution_id,
+                (),
+                monetary,
+                (REPORTED_PRICE_REF,),
+                tokens=tokens,
                 wall_seconds=wall_seconds,
                 parallel_work=parallel_work,
-                tokens=tokens,
-                monetary=monetary,
-                price_refs=(REPORTED_PRICE_REF,),
+                execution_id="",
             )
-            reservation.reconciled = True
-            reservation.unknown = False
-            book.records.append(record)
-            return record
 
     def record_model_call(
         self,
@@ -362,11 +672,20 @@ class ExecutionAggregateAccounting:
         kind: ConsumptionKind,
         usages: tuple[ModelUsage, ...],
         *,
-        wall_seconds: float = 0.0,
+        wall_seconds: float | None,
     ) -> ConsumptionRecord:
-        """A proposal, diagnosis or assessment call enters the aggregate as recorded."""
-        if kind is ConsumptionKind.ARM_EXECUTION or not call_id.strip() or not _known(wall_seconds):
+        """A proposal, diagnosis or assessment call enters the aggregate as recorded.
+
+        ``wall_seconds`` is the measured duration of the call; ``None`` is not measured and is
+        recorded as unknown (never zero). A recorded call counts as one unit of parallel work.
+        """
+        if (
+            kind is ConsumptionKind.ARM_EXECUTION
+            or not call_id.strip()
+            or (wall_seconds is not None and not _known(wall_seconds))
+        ):
             raise AggregateAccountingError("a model call needs an id and a non-arm kind")
+        _validate_usages(usages)
         with self._lock:
             book = self._books.get(scope)
             if book is None:
@@ -385,7 +704,7 @@ class ExecutionAggregateAccounting:
                 monetary=monetary,
                 price_refs=refs,
             )
-            book.records.append(record)
+            self._emit(AccountingEvent(scope, "record", call_id, _record_payload(record)))
             return record
 
     def read_usage(self, scope: AccountingScope) -> AggregateUsage:
@@ -403,20 +722,61 @@ class ExecutionAggregateAccounting:
         with self._lock:
             book = self._books.get(scope)
             if book is None:
-                return AggregateConsumption(AggregateUsage(None, None, None), 0.0, 0, {})
+                return AggregateConsumption(AggregateUsage(None, None, None), None, None, {})
             kinds: dict[ConsumptionKind, int] = {}
             for record in book.records:
                 kinds[record.kind] = kinds.get(record.kind, 0) + 1
+            # An arm that is reserved but not reconciled to a record, or any unmeasured record,
+            # makes the dimension unknown: the total is None, never a partial sum.
+            complete = all(r.reconciled for r in book.reservations.values())
+            walls = [r.wall_seconds for r in book.records]
+            peaks = [r.parallel_work for r in book.records]
+            wall_total = math.fsum(w for w in walls if w is not None) if complete and None not in walls else None
+            peak_total = max((p for p in peaks if p is not None), default=0) if complete and None not in peaks else None
             return AggregateConsumption(
                 usage=self._usage(book),
-                wall_seconds=math.fsum(r.wall_seconds for r in book.records),
-                peak_parallel_work=max((r.parallel_work for r in book.records), default=0),
+                wall_seconds=wall_total,
+                peak_parallel_work=peak_total,
                 model_calls_by_kind=kinds,
             )
 
     def rederive(self, scope: AccountingScope) -> AggregateUsage:
-        """Totals recomputed from the canonical records and the price source alone."""
-        return rederive_usage(self.records(scope), self._prices)
+        """Totals recomputed from the canonical execution records and the price source.
+
+        An arm is re-read from the execution usage records by its execution id, not from the totals
+        stored with the aggregate; a model call is its own canonical record. Anything that cannot
+        be re-derived (reported-only or unattributable arm, unpriced model) makes the total unknown.
+        """
+        records: list[ConsumptionRecord] = []
+        for record in self.records(scope):
+            if record.kind is ConsumptionKind.ARM_EXECUTION and record.execution_id:
+                canonical = self._execution_records.usages_for_execution(record.execution_id)
+                if canonical is None:
+                    record = replace(record, usages=(), price_refs=(REPORTED_PRICE_REF,))
+                else:
+                    record = replace(record, usages=canonical, price_refs=())
+            records.append(record)
+        return rederive_usage(tuple(records), self._prices)
+
+    def verify(self, scope: AccountingScope) -> AggregateVerification:
+        """Compare the aggregate with the re-derivation; unknown or different totals fail."""
+        with self._lock:
+            book = self._books.get(scope)
+            aggregate = AggregateUsage(None, None, None) if book is None else self._usage(book)
+        derived = self.rederive(scope)
+        if None in (aggregate.executions, aggregate.tokens, aggregate.monetary):
+            return AggregateVerification(False, aggregate, derived, "aggregate_unknown")
+        if None in (derived.executions, derived.tokens, derived.monetary):
+            return AggregateVerification(False, aggregate, derived, "rederivation_unknown")
+        assert aggregate.tokens is not None and derived.tokens is not None
+        assert aggregate.monetary is not None and derived.monetary is not None
+        if aggregate.executions != derived.executions:
+            return AggregateVerification(False, aggregate, derived, "executions_mismatch")
+        if not math.isclose(aggregate.tokens, derived.tokens, rel_tol=1e-9, abs_tol=1e-9):
+            return AggregateVerification(False, aggregate, derived, "tokens_mismatch")
+        if not math.isclose(aggregate.monetary, derived.monetary, rel_tol=1e-9, abs_tol=1e-12):
+            return AggregateVerification(False, aggregate, derived, "monetary_mismatch")
+        return AggregateVerification(True, aggregate, derived, "")
 
     @staticmethod
     def _usage(book: _ScopeBook) -> AggregateUsage:
@@ -445,18 +805,17 @@ class ExecutionAggregateAccounting:
 
 
 def rederive_usage(records: tuple[ConsumptionRecord, ...], prices: PriceSource) -> AggregateUsage:
-    """Recompute tokens and cost from records; any model without a price makes cost unknown."""
+    """Recompute tokens and cost from the usages the records carry; an unpriced model makes cost unknown.
+
+    A reported-only record carries no usage: its totals are not canonical, so the result is unknown.
+    """
     tokens = 0.0
     parts: list[float] = []
     unknown = False
+    underivable = False
     for record in records:
-        if not record.usages and record.price_refs == (REPORTED_PRICE_REF,):
-            # An execution-reported record carries the owner's own reported totals.
-            tokens += record.tokens
-            if record.monetary is None:
-                unknown = True
-            else:
-                parts.append(record.monetary)
+        if record.price_refs == (REPORTED_PRICE_REF,):
+            underivable = True
             continue
         tokens += sum(u.tokens for u in record.usages)
         monetary, _ = price_usages(record.usages, prices)
@@ -465,4 +824,6 @@ def rederive_usage(records: tuple[ConsumptionRecord, ...], prices: PriceSource) 
         else:
             parts.append(monetary)
     executions = sum(1 for r in records if r.kind is ConsumptionKind.ARM_EXECUTION)
+    if underivable:
+        return AggregateUsage(executions, None, None)
     return AggregateUsage(executions, tokens, None if unknown else math.fsum(parts))

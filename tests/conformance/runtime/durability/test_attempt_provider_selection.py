@@ -8,16 +8,13 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.host_queue_execution_wiring import (
     apply_queue_worker_environment_profile,
 )
-from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     ReliabilityProfile,
 )
-from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.contracts.attempt_lifecycle import (
     AmbiguousAttemptLifecycleProviderError,
     AttemptLifecycleError,
@@ -43,17 +40,17 @@ from intergrax.runtime.execution.execution_terminal.persistence import (
     InMemoryExecutionTerminalStore,
     KvExecutionTerminalStore,
 )
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.registry.agent_registry import AgentRegistry
-
+from testing_support.builder import FakeLLMAdapter
+from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from tests.unit.runtime.background_execution.reentry_admission_doubles import InMemoryKVStore
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_COMPOSITION_ROOTS = (
-    _REPO_ROOT / "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
-)
+_COMPOSITION_ROOTS = (_REPO_ROOT / "intergrax/runtime/execution/host_orchestration_environment_spec_builder.py",)
 _FORBIDDEN_ATTEMPT_RESOLUTION_NAMES = frozenset(
     {
         "ExecutionTerminalPersistenceProvider",
@@ -177,21 +174,15 @@ def test_same_provider_selected_independently() -> None:
 def test_queue_worker_environment_profile_sets_independent_kv_providers() -> None:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="queue.host.p0c8c")
     env = apply_queue_worker_environment_profile(env)
-    assert (
-        env.reliability_profile.execution_terminal_persistence_provider
-        is ExecutionTerminalPersistenceProvider.KV
-    )
-    assert (
-        env.reliability_profile.attempt_lifecycle_persistence_provider
-        is AttemptLifecyclePersistenceProvider.KV
-    )
+    assert env.reliability_profile.execution_terminal_persistence_provider is ExecutionTerminalPersistenceProvider.KV
+    assert env.reliability_profile.attempt_lifecycle_persistence_provider is AttemptLifecyclePersistenceProvider.KV
     assert (
         env.reliability_profile.execution_terminal_persistence_provider
         is not env.reliability_profile.attempt_lifecycle_persistence_provider
     )
 
 
-def test_production_strict_nexus_with_custom_terminal_and_durable_attempt_kv() -> None:
+def test_production_strict_nexus_with_custom_terminal_and_durable_attempt_kv(tmp_path: Path) -> None:
     base = ApplicationEnvironmentProfile.product_defaults(profile_id="p0c8c.production")
     env = base.model_copy(
         update={
@@ -204,8 +195,8 @@ def test_production_strict_nexus_with_custom_terminal_and_durable_attempt_kv() -
     custom = ExecutionTerminalService(InMemoryExecutionTerminalStore())
     from intergrax.runtime.execution.continuation.persistence import (
         ExecutionContinuationDurableBacking,
-        export_durable_continuation_state,
         execution_continuation_state_store_from_durable_export,
+        export_durable_continuation_state,
     )
 
     continuation_store = execution_continuation_state_store_from_durable_export(
@@ -219,6 +210,10 @@ def test_production_strict_nexus_with_custom_terminal_and_durable_attempt_kv() -
         execution_terminal=custom,
         run_budget=RunBudget(),
         execution_continuation_state_store=continuation_store,
+        llm_adapter=FakeLLMAdapter(),
+        runtime_events_db_path=tmp_path / "events.db",
+        task_memory_db_path=tmp_path / "task_memory.db",
+        human_decision_store=SQLiteHumanDecisionStore(db_path=tmp_path / "human-decisions.sqlite"),
     )
     assert loop.execution_terminal is custom
     assert isinstance(loop._attempt_lifecycle.store, KvAttemptLifecycleStore)  # noqa: SLF001
@@ -284,13 +279,11 @@ def test_composition_roots_do_not_couple_attempt_selection_to_terminal_provider(
     for node in ast.walk(block):
         if isinstance(node, ast.Name) and node.id in _FORBIDDEN_ATTEMPT_RESOLUTION_NAMES:
             pytest.fail(
-                f"{path.relative_to(_REPO_ROOT)} attempt resolution references terminal "
-                f"selector symbol {node.id}",
+                f"{path.relative_to(_REPO_ROOT)} attempt resolution references terminal selector symbol {node.id}",
             )
         if isinstance(node, ast.Attribute) and node.attr in _FORBIDDEN_ATTEMPT_RESOLUTION_NAMES:
             pytest.fail(
-                f"{path.relative_to(_REPO_ROOT)} attempt resolution references terminal "
-                f"selector symbol {node.attr}",
+                f"{path.relative_to(_REPO_ROOT)} attempt resolution references terminal selector symbol {node.attr}",
             )
 
 

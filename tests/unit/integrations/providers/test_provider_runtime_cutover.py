@@ -9,16 +9,16 @@ import asyncio
 import importlib
 import inspect
 import re
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-
-from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationConfigurationError
 from intergrax.integrations.contracts.vector_store import VectorStore
 from intergrax.integrations.providers.layout import SLUG_CATEGORY
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     MetadataFilter,
     VectorStoreHit,
@@ -31,7 +31,17 @@ pytestmark = pytest.mark.unit
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
 # Providers fully cut over to single Integration entrypoint (behavior tests must pass).
-CUTOVER_SLUGS: frozenset[str] = frozenset(SLUG_CATEGORY.keys())
+# Categories added after the client-injected provider wave. Verified in code: their integration
+# classes expose no from_client/from_runtime/from_store entrypoint; the typed guardrail and conversation
+# integrations are built through from_backend (a typed backend, not the wave's injected client) and
+# embedding providers are config-only. They follow their own category contract, so the client-injected
+# wave guards in this file do not apply; test_runtime_owned_categories_expose_no_wave_entrypoints fails
+# if one of them grows a wave entrypoint, so this exclusion cannot mask a provider that fits the wave.
+RUNTIME_OWNED_CATEGORIES: frozenset[str] = frozenset({"embedding_provider", "llm_guardrail", "conversation_channel"})
+
+CUTOVER_SLUGS: frozenset[str] = frozenset(
+    slug for slug, category in SLUG_CATEGORY.items() if category not in RUNTIME_OWNED_CATEGORIES
+)
 
 _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "newrelic": "NewRelic",
@@ -47,6 +57,7 @@ _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "n8n": "N8n",
     "okta": "Okta",
     "auth0": "Auth0",
+    "openai": "OpenAI",
 }
 
 
@@ -64,6 +75,20 @@ def _class_prefix(slug: str, category: str) -> str:
     return f"{_slug_to_pascal(slug)}{_category_to_pascal(category)}"
 
 
+# register.py of managed_retrieval/openai names its function register_openai_managed_retrieval_integration
+# (verified in register.py); every other provider uses register_<slug>_integration.
+_REGISTER_FN_OVERRIDES: dict[str, str] = {"openai": "register_openai_managed_retrieval_integration"}
+
+
+def _register_fn_name(slug: str) -> str:
+    return _REGISTER_FN_OVERRIDES.get(slug, f"register_{slug}_integration")
+
+
+# managed_retrieval/openai has no package __init__.py (namespace package), so package-level lazy exports
+# do not exist for it; guards that read package attributes defer that slug only.
+_NO_PACKAGE_INIT_SLUGS: frozenset[str] = frozenset({"openai"})
+
+
 def _provider_pkg(slug: str, category: str) -> str:
     return f"intergrax.integrations.providers.{category}.{slug}"
 
@@ -74,9 +99,7 @@ def _integration_class_name(slug: str, category: str) -> str:
     return f"{_class_prefix(slug, category)}Integration"
 
 
-VECTOR_STORE_CUTOVER_SLUGS = frozenset(
-    slug for slug in CUTOVER_SLUGS if SLUG_CATEGORY[slug] == "vector_store"
-)
+VECTOR_STORE_CUTOVER_SLUGS = frozenset(slug for slug in CUTOVER_SLUGS if SLUG_CATEGORY[slug] == "vector_store")
 OBSERVABILITY_CUTOVER_SLUGS = frozenset(
     slug for slug in CUTOVER_SLUGS if SLUG_CATEGORY[slug] == "observability_backend"
 )
@@ -97,6 +120,14 @@ NON_VECTOR_LEGACY_SMOKE_SLUGS: frozenset[str] = frozenset(
         "mongodb",
     }
 )
+
+
+def _vector_legacy_kwargs(slug: str) -> dict[str, Any]:
+    kwargs: dict[str, Any] = {"collection_name": "c1", "tenant_id": "t1"}
+    if slug == "vespa":
+        # Vespa requires an explicit endpoint; there is no implicit default (VespaIntegrationConfig).
+        kwargs["base_url"] = "http://vespa.test"
+    return kwargs
 
 
 def _provider_dir(slug: str, category: str) -> Path:
@@ -239,8 +270,7 @@ class _FakeVectorStore(VectorStore):
         self.records = [
             record
             for record in self.records
-            if record.vector_id not in deleted_ids
-            or not scope.matches_document(record.document)
+            if record.vector_id not in deleted_ids or not scope.matches_document(record.document)
         ]
 
     def count(self, *, scope: VectorStoreScope) -> int:
@@ -323,6 +353,11 @@ class _FakeS3NotFound(Exception):
 class _FakeMongoCollection:
     def __init__(self) -> None:
         self.docs: dict[tuple[str, str], dict[str, Any]] = {}
+        self.indexes: list[dict[str, Any]] = []
+
+    def create_index(self, keys: list[tuple[str, int]], *, unique: bool, name: str) -> str:
+        self.indexes.append({"keys": list(keys), "unique": unique, "name": name})
+        return name
 
     def find_one(self, query: dict[str, str]) -> dict[str, Any] | None:
         return self.docs.get((query["partition_key"], query["row_key"]))
@@ -334,13 +369,9 @@ class _FakeMongoCollection:
     def delete_one(self, query: dict[str, str]) -> None:
         self.docs.pop((query["partition_key"], query["row_key"]), None)
 
-    def find(self, query: dict[str, Any]) -> "_FakeMongoCursor":
+    def find(self, query: dict[str, Any]) -> _FakeMongoCursor:
         partition_key = query["partition_key"]
-        rows = [
-            doc
-            for (pk, _rk), doc in self.docs.items()
-            if pk == partition_key
-        ]
+        rows = [doc for (pk, _rk), doc in self.docs.items() if pk == partition_key]
         return _FakeMongoCursor(rows)
 
 
@@ -348,10 +379,10 @@ class _FakeMongoCursor:
     def __init__(self, rows: list[dict[str, Any]]) -> None:
         self._rows = rows
 
-    def sort(self, _field: str, _direction: int) -> "_FakeMongoCursor":
+    def sort(self, _field: str, _direction: int) -> _FakeMongoCursor:
         return self
 
-    def limit(self, _count: int) -> "_FakeMongoCursor":
+    def limit(self, _count: int) -> _FakeMongoCursor:
         return self
 
     def __iter__(self) -> Any:
@@ -481,7 +512,15 @@ def _legacy_smoke_custom_kwargs(slug: str, tmp_path: Path) -> dict[str, Any]:
         kwargs["object_storage"] = MagicMock()
         return kwargs
     if slug == "mongodb":
-        kwargs["document_store"] = MagicMock()
+        # The native adapter owns the Mongo wiring: inject a collection, not a pre-built store.
+        kwargs.update(
+            {
+                "uri": "mongodb://localhost:27017",
+                "database": "intergrax",
+                "collection_name": "intergrax_documents",
+                "collection": _FakeMongoCollection(),
+            }
+        )
         return kwargs
     if slug == "redis":
         return kwargs
@@ -546,8 +585,9 @@ def _assert_non_vector_runtime_operations(slug: str, integration: Any, tmp_path:
     if slug == "mongodb":
         from intergrax.integrations.contracts.document_store import DocumentRecord
 
-        integration.put(DocumentRecord(partition_key="p1", row_key="r1", data={"k": "v"}))
-        stored = integration.get("p1", "r1")
+        store = integration.as_document_store()
+        store.put(DocumentRecord(partition_key="p1", row_key="r1", data={"k": "v"}))
+        stored = store.get("p1", "r1")
         assert stored is not None
         assert stored.data == {"k": "v"}
         return
@@ -565,7 +605,7 @@ def test_non_vector_legacy_smoke_slugs_are_cutover_representatives() -> None:
     assert SLUG_CATEGORY["tavily"] == "search_provider"
 
 
-def test_cutover_registry_includes_explicit_llm_guardrail() -> None:
+def test_cutover_registry_routes_explicit_llm_guardrail_to_runtime_owned_category() -> None:
     for slug in (
         "llm_guard",
         "guardrails_ai",
@@ -577,8 +617,9 @@ def test_cutover_registry_includes_explicit_llm_guardrail() -> None:
         "azure_content_safety",
         "bedrock_guardrails",
     ):
-        assert slug in CUTOVER_SLUGS
+        assert slug not in CUTOVER_SLUGS
         assert SLUG_CATEGORY[slug] == "llm_guardrail"
+        assert SLUG_CATEGORY[slug] in RUNTIME_OWNED_CATEGORIES
 
 
 @pytest.mark.parametrize("slug", sorted(CUTOVER_SLUGS))
@@ -604,7 +645,7 @@ def test_bundle_does_not_shadow_integration_class_name(slug: str) -> None:
     assert imported_from_integration, f"{slug}: bundle must import {integration_name} from integration.py"
 
 
-@pytest.mark.parametrize("slug", sorted(CUTOVER_SLUGS))
+@pytest.mark.parametrize("slug", sorted(CUTOVER_SLUGS - _NO_PACKAGE_INIT_SLUGS))
 def test_no_public_legacy_adapter_export(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
     integration_name = _integration_class_name(slug, category)
@@ -630,8 +671,10 @@ def test_legacy_factory_delegates_to_integration_model(slug: str) -> None:
     opens_path = _provider_dir(slug, category) / "opens.py"
     opens_source = opens_path.read_text(encoding="utf-8") if opens_path.is_file() else ""
     combined = bundle_source + opens_source
-    assert hasattr(integration_cls, "from_runtime") or hasattr(integration_cls, "from_store") or hasattr(
-        integration_cls, "from_client"
+    assert (
+        hasattr(integration_cls, "from_runtime")
+        or hasattr(integration_cls, "from_store")
+        or hasattr(integration_cls, "from_client")
     )
     assert (
         f"{integration_cls.__name__}.from_runtime" in combined
@@ -645,7 +688,7 @@ def test_legacy_factory_delegates_to_integration_model(slug: str) -> None:
         def _factory() -> _FakeVectorStore:
             return fake
 
-        store = legacy_factory(store_factory=_factory, collection_name="c1", tenant_id="t1")
+        store = legacy_factory(store_factory=_factory, **_vector_legacy_kwargs(slug))
         assert isinstance(store, integration_cls)
 
 
@@ -686,7 +729,7 @@ def test_legacy_factory_vector_store_operations(slug: str) -> None:
     def _factory() -> _FakeVectorStore:
         return fake
 
-    store = legacy_factory(store_factory=_factory, collection_name="c1", tenant_id="t1")
+    store = legacy_factory(store_factory=_factory, **_vector_legacy_kwargs(slug))
     assert isinstance(store, VectorStore)
     assert store.add_records(records, scope=scope) == ["doc-1"]
     assert fake.records == records
@@ -704,9 +747,7 @@ def test_legacy_factory_vector_store_operations(slug: str) -> None:
 
 @pytest.mark.parametrize("slug", sorted(PRIMARY_VECTOR_STORE_CUTOVER_SLUGS))
 def test_primary_vector_store_native_method_signatures(slug: str) -> None:
-    module = importlib.import_module(
-        f"intergrax.integrations.providers.vector_store.{slug}.rag_store"
-    )
+    module = importlib.import_module(f"intergrax.integrations.providers.vector_store.{slug}.rag_store")
     provider_cls = getattr(module, _PRIMARY_VECTOR_STORE_CLASS_NAMES[slug])
 
     add_records = inspect.signature(provider_cls.add_records)
@@ -784,7 +825,7 @@ def test_contract_factory_enabled_with_fake_transport(slug: str) -> None:
 def test_register_remains_compatible(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
     register_mod = importlib.import_module(f"{_provider_pkg(slug, category)}.register")
-    register_fn = getattr(register_mod, f"register_{slug}_integration")
+    register_fn = getattr(register_mod, _register_fn_name(slug))
     assert callable(register_fn)
     assert "register_from_manifest" in inspect.getsource(register_mod)
 
@@ -793,7 +834,7 @@ def test_register_remains_compatible(slug: str) -> None:
 def test_integration_module_has_no_vendor_sdk_imports(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
     path = _provider_dir(slug, category) / "integration.py"
-    allowed_roots = frozenset({"__future__", "typing", "pydantic", "intergrax"})
+    allowed_roots = frozenset({"__future__", "typing", "pydantic", "intergrax", "collections", "pathlib", "threading"})
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
         if stripped.startswith("from "):
@@ -845,3 +886,37 @@ def test_qdrant_legacy_factory_delegates_to_integration_class() -> None:
     assert isinstance(store, QdrantVectorStoreIntegration)
     assert isinstance(contract, QdrantVectorStoreIntegration)
     assert store.rag_store is fake
+
+
+RUNTIME_OWNED_SLUGS: tuple[str, ...] = tuple(
+    sorted(slug for slug, category in SLUG_CATEGORY.items() if category in RUNTIME_OWNED_CATEGORIES)
+)
+
+
+@pytest.mark.parametrize("slug", RUNTIME_OWNED_SLUGS)
+def test_runtime_owned_category_contract_factory_is_disabled_by_default(slug: str) -> None:
+    category = SLUG_CATEGORY[slug]
+    integration = _contract_factory(slug, category)(enabled=False)
+    assert type(integration).__module__ == _integration_module(slug, category).__name__
+    assert type(integration).__name__.lower() == _integration_class_name(slug, category).lower()
+    assert integration.enabled is False
+    assert integration.provider_id == slug
+    assert integration.integration_kind == category
+
+
+@pytest.mark.parametrize("slug", sorted(_NO_PACKAGE_INIT_SLUGS))
+def test_package_init_deferral_is_still_accurate(slug: str) -> None:
+    category = SLUG_CATEGORY[slug]
+    assert not (_provider_dir(slug, category) / "__init__.py").exists()
+
+
+@pytest.mark.parametrize("slug", RUNTIME_OWNED_SLUGS)
+def test_runtime_owned_categories_expose_no_wave_entrypoints(slug: str) -> None:
+    category = SLUG_CATEGORY[slug]
+    root = _provider_dir(slug, category)
+    for path in root.rglob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        for entrypoint in ("def from_client(", "def from_runtime(", "def from_store("):
+            assert entrypoint not in source, (
+                f"{slug}: {path.name} defines {entrypoint!r}; remove it from RUNTIME_OWNED_CATEGORIES"
+            )

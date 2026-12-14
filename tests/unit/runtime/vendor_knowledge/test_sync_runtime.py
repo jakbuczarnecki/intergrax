@@ -10,7 +10,6 @@ import base64
 import json
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.document_store import DocumentQueryResult, DocumentRecord
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
@@ -24,6 +23,9 @@ from intergrax.runtime.vendor_knowledge.sync_jobs import (
 from intergrax.runtime.vendor_knowledge.sync_runtime import (
     _NamespacedDocumentStore,
     build_vendor_knowledge_sync_runtime,
+)
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
 )
 from tests.unit.runtime.vendor_knowledge._sync_fakes import (
     IdempotentRecordingSink,
@@ -64,7 +66,7 @@ class _PlainDocumentStore:
 
 
 def _build(**overrides):
-    store = overrides.pop("document_store", InMemoryDocumentStore())
+    store = overrides.pop("document_store", ProcessRestartQualificationDocumentStore())
     binding = overrides.pop("binding", make_binding())
     kwargs = {
         "document_store": store,
@@ -110,7 +112,7 @@ def test_runtime_start_stop_and_main_loop_bind() -> None:
 
 @pytest.mark.unit
 def test_interrupted_sync_task_recovery_and_isolation() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     global_queue = DocumentStoreTaskQueue(store)
     other = global_queue.enqueue(
         TaskRequest(
@@ -186,7 +188,7 @@ def test_interrupted_sync_task_recovery_and_isolation() -> None:
 
 @pytest.mark.unit
 def test_pending_task_isolation_from_global_queue() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     global_queue = DocumentStoreTaskQueue(store)
     other = global_queue.enqueue(
         TaskRequest(
@@ -224,7 +226,7 @@ def test_pending_task_isolation_from_global_queue() -> None:
 
 @pytest.mark.unit
 def test_tenant_runtime_queue_isolation() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     service_a = RecordingBindingService(binding=make_binding(binding_id="binding-a", tenant_id="tenant-a"))
     service_b = RecordingBindingService(binding=make_binding(binding_id="binding-b", tenant_id="tenant-b"))
     facade_a = RecordingFacade(
@@ -276,7 +278,7 @@ def test_tenant_runtime_queue_isolation() -> None:
 
 @pytest.mark.unit
 def test_vendor_queue_rejects_foreign_tenant_and_task_type() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     runtime, _, _ = _build(document_store=store)
     queue = runtime.task_queue
     with pytest.raises(ValueError, match="tenant mismatch"):
@@ -310,7 +312,7 @@ def test_vendor_queue_rejects_foreign_tenant_and_task_type() -> None:
 
 @pytest.mark.unit
 def test_namespaced_document_store_isolation() -> None:
-    underlying = InMemoryDocumentStore()
+    underlying = ProcessRestartQualificationDocumentStore()
     ns_a = _NamespacedDocumentStore(underlying, namespace="vendor_knowledge.sync_queue.v1:tenant-a:")
     ns_b = _NamespacedDocumentStore(underlying, namespace="vendor_knowledge.sync_queue.v1:tenant-b:")
     logical = "intergrax.task_queue.v1:tenant-1"
@@ -366,7 +368,7 @@ def test_two_page_runtime_proof() -> None:
         }
     )
     sink = IdempotentRecordingSink()
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     runtime, _, _ = _build(document_store=store, facade=facade, sink=sink)
     first_handle = runtime.scheduler.enqueue_incremental(
         principal_id="user-1",

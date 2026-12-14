@@ -67,6 +67,7 @@ from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -281,6 +282,8 @@ def test_verification_loop_auto_rollback_and_block_on_failure() -> None:
         pointer_store=pointer_store,
     )
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=profile_store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,
@@ -469,6 +472,8 @@ def test_rollback_drill_completes_under_five_minutes() -> None:
         pointer_store=pointer_store,
     )
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=profile_store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,

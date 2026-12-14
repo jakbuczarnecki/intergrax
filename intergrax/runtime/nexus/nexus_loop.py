@@ -360,6 +360,12 @@ class NexusLoop:
             governance_evidence_recorder=governance_evidence_recorder,
         )
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
+        if sandbox_manager is None and not production_mode:
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager",
+            )
         self._sandbox_manager = sandbox_manager or (
             UnconfiguredSandboxSessionManager() if production_mode else SandboxSessionManager()
         )
@@ -697,6 +703,11 @@ class NexusLoop:
     def graph_executor(self) -> GraphExecutor:
         """Canonical graph scheduler owned by this Nexus host."""
         return self._graph_executor
+
+    @property
+    def final_response_merge_strategy(self) -> MergeStrategy:
+        """Read-only: the merge strategy the final response composer of this host applies."""
+        return self._composer.merge_strategy
 
     def apply_validation_engine(
         self,

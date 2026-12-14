@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.autonomous_work.worker_qualified_capability_resume_coordinator import (
     WorkerQualifiedCapabilityResumeCoordinator,
 )
@@ -78,11 +77,8 @@ from intergrax.runtime.codecraft.ownership import CodeCraftSessionOwnership
 from intergrax.runtime.codecraft.qualified_capability_binding_provider import (
     CodeCraftQualifiedCapabilityBindingProvider,
 )
-from tests.unit.autonomous_work.uca6c_bound_execution_fixtures import (
-    RecordingCodeCraftBoundCapabilityExecution,
-    recording_codecraft_execution_handler,
-)
 from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
@@ -92,14 +88,18 @@ from intergrax.runtime.execution.qualified_capability_execution_dispatch_service
 from intergrax.runtime.execution.qualified_capability_execution_handlers import (
     QualifiedCapabilityExecutionBindingHandlerRegistry,
 )
-from intergrax.runtime.governance.runtime_execution_policy_admission import (
-    AllowingRuntimeExecutionPolicyAdmission,
-)
 from intergrax.runtime.execution.worker_qualified_capability_execution_adapter import (
     WorkerQualifiedCapabilityExecutionEngineAdapter,
 )
+from intergrax.runtime.governance.runtime_execution_policy_admission import (
+    AllowingRuntimeExecutionPolicyAdmission,
+)
 from intergrax.tools.registry.wiring import ToolWiringContext
 from tests.unit.autonomous_work import repository_contracts as contract_suite
+from tests.unit.autonomous_work.uca6c_bound_execution_fixtures import (
+    RecordingCodeCraftBoundCapabilityExecution,
+    recording_codecraft_execution_handler,
+)
 from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import (
     _READ,
     build_worker_execution_admission_for_uca6c,
@@ -286,6 +286,7 @@ def _production_stack(
     dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=handler_registry,
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     execution = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
     coordinator = WorkerQualifiedCapabilityResumeCoordinator(
@@ -389,6 +390,7 @@ def test_production_ee_adapter_dispatches_once_per_request_id() -> None:
     dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     adapter = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
     resume_id = "worker-capability-resume:r:e:e"
@@ -463,10 +465,7 @@ def test_concurrent_same_resume_single_dispatch() -> None:
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         outcomes = list(pool.map(lambda _: _run(), range(2)))
-    assert all(
-        item is WorkerQualifiedCapabilityResumeOutcome.EXECUTION_DISPATCHED
-        for item in outcomes
-    )
+    assert all(item is WorkerQualifiedCapabilityResumeOutcome.EXECUTION_DISPATCHED for item in outcomes)
     assert dispatch.dispatch_side_effects == 1
     assert execution_port.runtime_execution_calls == 1
 
@@ -489,9 +488,7 @@ def test_execution_id_mismatch_fail_closed() -> None:
         binding=QualifiedCapabilityBindingService(
             (CodeCraftQualifiedCapabilityBindingProvider(ctx),),
         ),
-        execution=WorkerQualifiedCapabilityExecutionEngineAdapter(
-            dispatch=_MismatchDispatch()
-        ),
+        execution=WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=_MismatchDispatch()),
         authority_admission=_authority_admission(),
     )
     result = coordinator.resume(_resume_request(_qualification()))

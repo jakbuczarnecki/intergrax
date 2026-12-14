@@ -45,6 +45,7 @@ class AgentRegistry:
         self._agents: dict[str, Tier2Agent] = {}
         self._contracts: dict[str, AgentContract] = {}
         self._resolved_skill_packs: dict[str, ResolvedSkillPack] = {}
+        self._tool_profile_applied: dict[str, bool] = {}
 
     def register(
         self,
@@ -85,6 +86,7 @@ class AgentRegistry:
             meta = meta.model_copy(update={"allowed_tools": clamped})
         self._agents[meta.id] = agent
         self._contracts[meta.id] = meta
+        self._tool_profile_applied[meta.id] = tool_profile is not None
         if resolved_pack is not None:
             self._resolved_skill_packs[meta.id] = resolved_pack
 
@@ -118,6 +120,10 @@ class AgentRegistry:
     def get_resolved_skill_pack(self, agent_id: str) -> ResolvedSkillPack | None:
         """Return the immutable skill composition snapshot bound at registration, if any."""
         return self._resolved_skill_packs.get(agent_id)
+
+    def tool_profile_applied(self, agent_id: str) -> bool:
+        """True only if a ToolProfile clamped this agent's allowed_tools at registration."""
+        return self._tool_profile_applied.get(agent_id, False)
 
     def has(self, agent_id: str) -> bool:
         return agent_id in self._agents

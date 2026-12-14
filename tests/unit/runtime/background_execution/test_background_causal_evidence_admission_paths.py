@@ -14,7 +14,6 @@ from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.background_tasks.registry import TaskRegistry
 from intergrax.background_tasks.state_store import TaskResultStore, TaskStateStore
 from intergrax.background_tasks.worker_runtime import WorkerRuntime
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
@@ -47,6 +46,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 from tests.unit.runtime.background_execution.causal_admission_doubles import (
     failing_causal_persistence,
     make_causal_persistence,
@@ -249,7 +251,7 @@ def test_celery_dispatcher_path_persists_required_causal_evidence() -> None:
 
 
 def test_document_store_worker_path_persists_required_causal_evidence() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     persistence = wire_causal_evidence_persistence(document_store=store)
     registry = TaskExecutionRegistry()
@@ -444,7 +446,7 @@ def _celery_failure_case() -> None:
 
 
 def _document_store_failure_case() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
     handler = mark_background_task_without_external_side_effects(Mock())
@@ -472,8 +474,28 @@ def _document_store_failure_case() -> None:
     assert rows[0].status is TaskStatus.FAILED
 
 
-def test_supported_paths_route_through_single_admission_gate() -> None:
+def _admission_gate_violations(source: str) -> tuple[int, list[int]]:
+    """Return (admission call count, line numbers of execute_logical_task calls outside an admission handler)."""
     import ast
+
+    tree = ast.parse(source)
+    admission_calls = 0
+    guarded: set[int] = set()
+    executes: list[ast.Call] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+            continue
+        if node.func.id == "admit_background_execution_handler":
+            admission_calls += 1
+            for keyword in node.keywords:
+                if keyword.arg == "handler":
+                    guarded.update(id(inner) for inner in ast.walk(keyword.value))
+        elif node.func.id == "execute_logical_task":
+            executes.append(node)
+    return admission_calls, [call.lineno for call in executes if id(call) not in guarded]
+
+
+def test_supported_paths_route_through_single_admission_gate() -> None:
     from pathlib import Path
 
     repo = Path(__file__).resolve().parents[4]
@@ -483,17 +505,22 @@ def test_supported_paths_route_through_single_admission_gate() -> None:
         repo / "intergrax/queueing/worker/dispatcher.py",
         repo / "intergrax/queueing/providers/document_store/colocated_worker.py",
     ]
-    direct_execute = 0
-    admission_calls = 0
     for path in targets:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Call):
-                func = node.func
-                if isinstance(func, ast.Name):
-                    if func.id == "execute_logical_task":
-                        direct_execute += 1
-                    if func.id == "admit_background_execution_handler":
-                        admission_calls += 1
-    assert admission_calls == 4
-    assert direct_execute == 4
+        admission_calls, bare = _admission_gate_violations(path.read_text(encoding="utf-8"))
+        assert admission_calls >= 1, f"{path.name}: no admission call"
+        assert not bare, f"{path.name}: execute_logical_task outside admission handler at lines {bare}"
+
+
+def test_admission_gate_check_reports_bare_execute() -> None:
+    bare_source = "def run():\n    return execute_logical_task(registry=r)\n"
+    assert _admission_gate_violations(bare_source) == (0, [2])
+    guarded_source = (
+        "def run():\n    return admit_background_execution_handler(handler=lambda: execute_logical_task(registry=r))\n"
+    )
+    assert _admission_gate_violations(guarded_source) == (1, [])
+    sibling_source = (
+        "def run():\n"
+        "    admit_background_execution_handler(handler=lambda: None)\n"
+        "    return execute_logical_task(registry=r)\n"
+    )
+    assert _admission_gate_violations(sibling_source) == (1, [3])

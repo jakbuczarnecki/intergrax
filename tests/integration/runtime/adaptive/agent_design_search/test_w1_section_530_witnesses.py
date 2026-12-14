@@ -13,6 +13,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from intergrax.applications._shared.adaptive_runtime_bridge import apply_resolved_profile_versions_to_runtime_config
@@ -77,12 +78,13 @@ async def _run(
     *,
     port: FinalResponseLabRootPort,
     evaluator=None,
-    objective_scope: dict[str, str] | None = None,
+    objective_scope: dict[str, Any] | None = None,
 ):
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
     objective = sample_w1_objective(baseline=baseline, **(objective_scope or {}))
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
@@ -185,6 +187,7 @@ async def test_archived_outputs_alone_reproduce_the_evaluation_that_distinguishe
     assert bundle.baseline_eval_run is not None and bundle.candidate_eval_run is not None
     assert replay.baseline_run.outcomes == bundle.baseline_eval_run.outcomes
     assert replay.candidate_run.outcomes == bundle.candidate_eval_run.outcomes
+    assert replay.candidate_result.utility_score is not None and replay.baseline_result.utility_score is not None
     assert replay.candidate_result.utility_score > replay.baseline_result.utility_score
 
 
@@ -300,7 +303,7 @@ async def test_arm_configuration_composed_by_the_product_profile_resolver_reache
             task_class="merge-lab",
         )
         apply_resolved_profile_versions_to_runtime_config(
-            SimpleNamespace(rag_profile=None, policy_bundle=None),
+            cast(Any, SimpleNamespace(rag_profile=None, policy_bundle=None)),
             env=env,
             resolved=ResolvedProfileVersions(
                 tenant_id="tenant-a", task_class="merge-lab", active={ProfileArtifactType.ORCHESTRATION.value: version}

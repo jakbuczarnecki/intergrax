@@ -13,13 +13,12 @@ from __future__ import annotations
 import base64
 import pickle
 from datetime import UTC, datetime, timedelta
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel
 
 from intergrax.contracts.idempotency_store import (
-    SCHEMA_TOOL_IDEMPOTENCY_LEDGER_V1,
     ClaimOutcome,
     ClaimResult,
     IdempotencyOperationConflictError,
@@ -28,7 +27,6 @@ from intergrax.contracts.idempotency_store import (
     InvocationOperationIdentity,
     InvocationStatus,
     PreEffectSuspendedWorkRecoveryAuthority,
-    assert_operation_identity_compatible,
     assert_tool_idempotency_ledger_schema_version,
     validate_pre_effect_recovery_authority,
 )
@@ -63,7 +61,8 @@ class RedisIdempotencyStore(IdempotencyStore):
             -- ARGV[5] = operation_fingerprint
             --
             -- Returns array: {outcome_code, owner_id, lease_expires_at, fence, result_blob}
-            -- outcome_code: acquired=1, replay=2, blocked=3, uncertain=4, conflict=5
+            -- outcome_code: acquired=1, replay=2, blocked=3, uncertain=4, conflict=5, schema=6,
+            --               legacy-key row present=7
 
             local op_tool = ARGV[4]
             local op_fp = ARGV[5]
@@ -84,6 +83,11 @@ class RedisIdempotencyStore(IdempotencyStore):
 
             local status = redis.call("HGET", KEYS[1], "status")
             if not status then
+                -- KEYS[2] (optional) = legacy ledger key (pre tenant-escape encoding). A row there may belong
+                -- to this tenant or, the old encoding being ambiguous, to another tenant/key pair: fail closed.
+                if KEYS[2] and redis.call("EXISTS", KEYS[2]) == 1 then
+                    return {"7", "", "", "", ""}
+                end
                 redis.call("HSET", KEYS[1],
                     "status", "started",
                     "owner_id", ARGV[1],
@@ -319,9 +323,62 @@ class RedisIdempotencyStore(IdempotencyStore):
             """
         )
 
+        self._reconcile_redrive_script = self._redis.register_script(
+            """
+            -- KEYS[1] = ledger key
+            -- ARGV[1] = operation_tool_id
+            -- ARGV[2] = operation_fingerprint
+            -- ARGV[3] = now (ISO)
+            --
+            -- One atomic read-check-delete. Returns: 1 deleted, 0 nothing to do, 2 identity conflict,
+            -- 3 unsupported schema, 4 STARTED row with a live lease (refused).
+            if redis.call("EXISTS", KEYS[1]) == 0 then
+                return 0
+            end
+            local schema_version = redis.call("HGET", KEYS[1], "schema_version")
+            if not schema_version or schema_version ~= "tool_idempotency_ledger.v1" then
+                return 3
+            end
+            local stored_tool = redis.call("HGET", KEYS[1], "operation_tool_id") or ""
+            local stored_fp = redis.call("HGET", KEYS[1], "operation_fingerprint") or ""
+            if stored_tool == "" or stored_fp == "" or stored_tool ~= ARGV[1] or stored_fp ~= ARGV[2] then
+                return 2
+            end
+            local status = redis.call("HGET", KEYS[1], "status")
+            if status == "uncertain" then
+                redis.call("DEL", KEYS[1])
+                return 1
+            end
+            if status ~= "started" then
+                return 0
+            end
+            local admitted = redis.call("HGET", KEYS[1], "external_effect_may_have_started") or "0"
+            if admitted == "0" then
+                return 0
+            end
+            local lease_expires_at = redis.call("HGET", KEYS[1], "lease_expires_at")
+            if lease_expires_at and lease_expires_at ~= "" and lease_expires_at > ARGV[3] then
+                return 4
+            end
+            redis.call("DEL", KEYS[1])
+            return 1
+            """
+        )
+
+    @staticmethod
+    def _legacy_ledger_key(tenant_id: str, key: str) -> str | None:
+        """Pre-NT-10 key (unescaped tenant), or ``None`` when it equals the current key."""
+        legacy = f"idempotency:{tenant_id}:{key}"
+        return None if legacy == RedisIdempotencyStore._ledger_key(tenant_id, key) else legacy
+
     @staticmethod
     def _ledger_key(tenant_id: str, key: str) -> str:
-        return f"idempotency:{tenant_id}:{key}"
+        # Escape only the tenant part ("%" first, then ":"), so the first ":" after the prefix always ends it
+        # and the mapping stays injective. The key part is verbatim: keys with ":" or "%" (for example
+        # "...:run:...:exec:...") keep their historical Redis key. Only tenant ids containing ":" or "%" get a
+        # new key.
+        tenant_part = tenant_id.replace("%", "%25").replace(":", "%3A")
+        return f"idempotency:{tenant_part}:{key}"
 
     @staticmethod
     def _serialize_result(result: ToolExecutionResult[BaseModel]) -> str:
@@ -345,9 +402,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         if raw is None:
             raw = data.get("schema_version")
         schema_version = self._decode(raw) if raw is not None else None
-        assert_tool_idempotency_ledger_schema_version(
-            schema_version if schema_version else None
-        )
+        assert_tool_idempotency_ledger_schema_version(schema_version if schema_version else None)
 
     def _ledger_schema_version_from_key(self, ledger_key: str) -> str | None:
         raw = self._redis.hget(ledger_key, "schema_version")
@@ -356,9 +411,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         return self._decode(raw)
 
     def _raise_ledger_schema_for_key(self, ledger_key: str) -> None:
-        assert_tool_idempotency_ledger_schema_version(
-            self._ledger_schema_version_from_key(ledger_key)
-        )
+        assert_tool_idempotency_ledger_schema_version(self._ledger_schema_version_from_key(ledger_key))
 
     def _reject_stale_mutation_script_result(
         self,
@@ -395,8 +448,9 @@ class RedisIdempotencyStore(IdempotencyStore):
         lease_expires_at = now + timedelta(seconds=lease_seconds)
         ledger_key = self._ledger_key(tenant_id, key)
         op_tool, op_fp = self._operation_args(operation_identity)
+        legacy_key = self._legacy_ledger_key(tenant_id, key)
         raw = self._claim_script(
-            keys=[ledger_key],
+            keys=[ledger_key] if legacy_key is None else [ledger_key, legacy_key],
             args=[
                 owner_id,
                 lease_expires_at.isoformat(),
@@ -432,6 +486,11 @@ class RedisIdempotencyStore(IdempotencyStore):
             )
         if outcome_code == "6":
             self._raise_ledger_schema_for_key(ledger_key)
+        if outcome_code == "7":
+            raise IdempotencyOperationConflictError(
+                "A ledger row exists under the legacy (unescaped tenant) key for this tenant/key pair; "
+                "it cannot be attributed safely. Migrate or remove it before retrying.",
+            )
         return ClaimResult(outcome=ClaimOutcome.UNCERTAIN)
 
     def complete_with_claim(
@@ -440,13 +499,11 @@ class RedisIdempotencyStore(IdempotencyStore):
         key: str,
         claim: InvocationClaim,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         ledger_key = self._ledger_key(tenant_id, key)
         serialized = self._serialize_result(result)
-        ttl_arg = (
-            str(completed_ttl_seconds) if completed_ttl_seconds is not None else ""
-        )
+        ttl_arg = str(completed_ttl_seconds) if completed_ttl_seconds is not None else ""
         now_arg = datetime.now(UTC).isoformat()
         script_result = self._complete_with_claim_script(
             keys=[ledger_key],
@@ -455,9 +512,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self._reject_stale_mutation_script_result(
             int(script_result),
             ledger_key,
-            stale_message=(
-                f"Stale completion rejected for key={key} fence={claim.fence}."
-            ),
+            stale_message=(f"Stale completion rejected for key={key} fence={claim.fence}."),
         )
 
     def mark_uncertain_with_claim(
@@ -475,9 +530,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self._reject_stale_mutation_script_result(
             int(script_result),
             ledger_key,
-            stale_message=(
-                f"Stale uncertain transition rejected for key={key} fence={claim.fence}."
-            ),
+            stale_message=(f"Stale uncertain transition rejected for key={key} fence={claim.fence}."),
         )
 
     def abandon_pre_effect_with_claim(
@@ -495,9 +548,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self._reject_stale_mutation_script_result(
             int(script_result),
             ledger_key,
-            stale_message=(
-                f"Stale pre-effect abandon rejected for key={key} fence={claim.fence}."
-            ),
+            stale_message=(f"Stale pre-effect abandon rejected for key={key} fence={claim.fence}."),
         )
 
     def external_effect_may_have_started(
@@ -532,9 +583,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self._reject_stale_mutation_script_result(
             int(script_result),
             ledger_key,
-            stale_message=(
-                f"Stale effect admission rejected for key={key} fence={claim.fence}."
-            ),
+            stale_message=(f"Stale effect admission rejected for key={key} fence={claim.fence}."),
         )
 
     def reconcile_abandoned_pre_effect_not_started(
@@ -563,9 +612,7 @@ class RedisIdempotencyStore(IdempotencyStore):
                 "Idempotency key is bound to a different logical operation.",
             )
         if script_result == 4:
-            raise ValueError(
-                "recovery_authority correlation is required for pre-effect recovery."
-            )
+            raise ValueError("recovery_authority correlation is required for pre-effect recovery.")
         return script_result == 1
 
     def reconcile_suspended_pre_effect_for_sanctioned_physical_redrive(
@@ -578,38 +625,29 @@ class RedisIdempotencyStore(IdempotencyStore):
     ) -> bool:
         validate_pre_effect_recovery_authority(recovery_authority)
         ledger_key = self._ledger_key(tenant_id, key)
-        data = self._redis.hgetall(ledger_key)
-        if not data:
-            return False
-        self._require_ledger_schema_hash(data)
-        stored_tool = self._decode(data.get(b"operation_tool_id", b""))
-        stored_fp = self._decode(data.get(b"operation_fingerprint", b""))
-        stored_identity = (
-            InvocationOperationIdentity(
-                tool_id=stored_tool,
-                operation_fingerprint=stored_fp,
-            )
-            if stored_tool and stored_fp
-            else None
+        script_result = int(
+            self._reconcile_redrive_script(
+                keys=[ledger_key],
+                args=[
+                    operation_identity.tool_id,
+                    operation_identity.operation_fingerprint,
+                    datetime.now(UTC).isoformat(),
+                ],
+            ),
         )
-        assert_operation_identity_compatible(stored_identity, operation_identity)
-        status = self._decode(data.get(b"status", b""))
-        may_have_started = bool(int(self._decode(data.get(b"external_effect_may_have_started", b"0")) or "0"))
-        if status == InvocationStatus.UNCERTAIN.value:
-            self._redis.delete(ledger_key)
-            return True
-        if status != InvocationStatus.STARTED.value:
-            return False
-        if not may_have_started:
-            return False
-        self._redis.delete(ledger_key)
-        return True
+        if script_result == 3:
+            self._raise_ledger_schema_for_key(ledger_key)
+        if script_result == 2:
+            raise IdempotencyOperationConflictError(
+                "Idempotency key is bound to a different logical operation.",
+            )
+        return script_result == 1
 
     def record_started(
         self,
         tenant_id: str,
         key: str,
-        lease_seconds: Optional[int] = None,
+        lease_seconds: int | None = None,
     ) -> None:
         lease = lease_seconds if lease_seconds is not None else 300
         owner_id = f"legacy-{uuid4().hex}"
@@ -622,7 +660,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         tenant_id: str,
         key: str,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
@@ -656,7 +694,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[InvocationStatus]:
+    ) -> InvocationStatus | None:
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
         if not data:
@@ -675,7 +713,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[ToolExecutionResult[BaseModel]]:
+    ) -> ToolExecutionResult[BaseModel] | None:
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
         if not data:

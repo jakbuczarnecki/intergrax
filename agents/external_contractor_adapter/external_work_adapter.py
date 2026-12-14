@@ -1136,13 +1136,10 @@ class ExternalWorkAdapter:
                 metadata={"side_effect_action": action},
             )
 
-        decision = authorized_snapshot.decision
-        evidence_decision = canonical_runtime_policy_decision(
+        decision = canonical_runtime_policy_decision(
             authorized_snapshot.enforcement_result,
         )
-        runtime_decision = authorized_snapshot.enforcement_result.composition.runtime_policy
-        if isinstance(runtime_decision, PolicyDecision):
-            decision = runtime_decision
+        evidence_decision = decision
         governance_evidence = mse_governance_evidence_ref_from_persisted_outcome(
             enforcement_request,
             evidence_decision,
@@ -1171,10 +1168,7 @@ class ExternalWorkAdapter:
         correlation: Mapping[str, Any],
         context: Mapping[str, Any],
     ) -> ExternalWorkAdapterResult:
-        decision = authorization.decision
-        runtime_decision = authorization.enforcement_result.composition.runtime_policy
-        if isinstance(runtime_decision, PolicyDecision):
-            decision = runtime_decision
+        decision = canonical_runtime_policy_decision(authorization.enforcement_result)
 
         if authorization.requires_governed_continuation:
             blocker = authorization.governed_continuation_request

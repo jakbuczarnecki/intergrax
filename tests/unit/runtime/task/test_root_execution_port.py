@@ -11,6 +11,7 @@ import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (
+    AdasProductionExecution,
     CanonicalAdasRootExecutionAdapter,
     build_production_experiment_bridge,
 )
@@ -20,13 +21,17 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
 )
 from intergrax.runtime.task.root_execution_port import (
     CONFIGURATION_DIGEST_METADATA_KEY,
+    CONFIGURATION_METADATA_KEY,
     STAGE_ADMISSION,
     STAGE_EXECUTION,
     STAGE_SANDBOX,
     CanonicalRootExecutionPort,
     RootExecutionRequest,
     RootExecutionSandboxError,
+    create_production_root_execution_port,
     effective_configuration_digest,
+    is_production_root_execution_port,
+    register_production_runner_factory,
 )
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import (
@@ -38,6 +43,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 )
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from tests.unit.runtime.adaptive.agent_design_search.root_port_seam import accept_seam_ports, seam_root_execution_port
 
 
 class _HostBelowRunner:
@@ -73,18 +79,44 @@ class _HostBelowRunner:
 
 class _RecordingRunner(UnifiedTaskRunner):
     calls: list[tuple[str, RunBudget]] = []
+    configurations: list[dict[str, Any]] = []
 
-    def __init__(self, host: _HostBelowRunner, budget: RunBudget) -> None:
+    def __init__(
+        self,
+        host: _HostBelowRunner,
+        budget: RunBudget,
+        configuration: dict[str, Any],
+        *,
+        applies: bool = True,
+    ) -> None:
         super().__init__(host)
         self._budget = budget
+        self._configuration = configuration
+        self._applies = applies
+        _RecordingRunner.configurations.append(configuration)
+
+    @property
+    def applied_configuration(self) -> dict[str, Any]:
+        return dict(self._configuration) if self._applies else {}
 
     async def run_task(self, task: Task, **kwargs: Any) -> TaskResult:
         _RecordingRunner.calls.append((task.task_id, self._budget))
         return await super().run_task(task, **kwargs)
 
 
-def _port(host: _HostBelowRunner) -> CanonicalRootExecutionPort:
-    return CanonicalRootExecutionPort(lambda budget: _RecordingRunner(host, budget))
+class _Factory:
+    supported_configuration_fields = frozenset({"merge_strategy", "max_parallel_nodes", "k"})
+
+    def __init__(self, host: _HostBelowRunner, *, applies: bool = True) -> None:
+        self._host = host
+        self._applies = applies
+
+    def __call__(self, budget: RunBudget, configuration: dict[str, Any]) -> _RecordingRunner:
+        return _RecordingRunner(self._host, budget, configuration, applies=self._applies)
+
+
+def _port(host: _HostBelowRunner, *, applies: bool = True) -> CanonicalRootExecutionPort:
+    return seam_root_execution_port(_Factory(host, applies=applies))
 
 
 def _adas_request(strategy: MergeStrategy, label: str, parallel: int | None = None) -> AdasRootExecutionRequest:
@@ -104,6 +136,7 @@ def _adas_request(strategy: MergeStrategy, label: str, parallel: int | None = No
 @pytest.fixture(autouse=True)
 def _reset_calls() -> None:
     _RecordingRunner.calls = []
+    _RecordingRunner.configurations = []
 
 
 @pytest.mark.asyncio
@@ -120,6 +153,83 @@ async def test_baseline_and_candidate_run_through_canonical_runner_and_port() ->
     assert len(host.tasks) == 2
     assert host.tasks[0].options.isolation.sandbox is True
     assert baseline.execution_id != candidate.execution_id
+
+
+@pytest.mark.asyncio
+async def test_different_configurations_reach_the_runner_and_the_applied_difference_is_observable() -> None:
+    host = _HostBelowRunner()
+    bridge = build_production_experiment_bridge(_port(host), agent_id="agent-1", user_id="user-1")
+    baseline = await bridge.run_configuration_arm(_adas_request(MergeStrategy.LAST_WINS, "baseline", parallel=None))
+    candidate = await bridge.run_configuration_arm(_adas_request(MergeStrategy.CONCAT, "candidate", parallel=3))
+    assert baseline.succeeded and candidate.succeeded
+    # The runner factory received each arm's configuration; the host below the runner sees it on the task.
+    assert _RecordingRunner.configurations == [
+        {"merge_strategy": "last_wins"},
+        {"merge_strategy": "concat", "max_parallel_nodes": 3},
+    ]
+    assert [t.metadata[CONFIGURATION_METADATA_KEY] for t in host.tasks] == _RecordingRunner.configurations
+    # What the outcome reports is what the runner attested it applied.
+    assert (baseline.effective_merge_strategy, baseline.effective_max_parallel_nodes) == (MergeStrategy.LAST_WINS, None)
+    assert (candidate.effective_merge_strategy, candidate.effective_max_parallel_nodes) == (MergeStrategy.CONCAT, 3)
+
+
+@pytest.mark.asyncio
+async def test_runner_that_does_not_attest_the_configuration_fails_the_arm() -> None:
+    host = _HostBelowRunner()
+    bridge = build_production_experiment_bridge(_port(host, applies=False), agent_id="a", user_id="u")
+    outcome = await bridge.run_configuration_arm(_adas_request(MergeStrategy.CONCAT, "candidate"))
+    assert not outcome.succeeded and outcome.final_response == ""
+    assert "configuration_not_applied" in (outcome.failure_reason or "")
+
+
+@pytest.mark.asyncio
+async def test_unsupported_configuration_field_is_refused_without_dispatch() -> None:
+    host = _HostBelowRunner()
+    port = _port(host)
+    refused = await port.execute(replace(_root_request(), effective_configuration={"unknown_field": 1}))
+    assert not refused.succeeded and not refused.dispatched
+    assert (refused.failure_stage, refused.failure_reason) == (
+        STAGE_ADMISSION,
+        "configuration_unsupported:unknown_field",
+    )
+    assert host.tasks == [] and _RecordingRunner.configurations == []
+    # A factory declaring no supported fields refuses every configuration field.
+    bare = CanonicalRootExecutionPort(lambda budget, configuration: _RecordingRunner(host, budget, configuration))
+    assert (await bare.execute(_root_request())).failure_reason == "configuration_unsupported:k"
+
+
+@pytest.fixture(autouse=True)
+def _seam(monkeypatch: pytest.MonkeyPatch) -> None:
+    accept_seam_ports(monkeypatch)
+
+
+def test_foreign_factory_registration_is_refused_and_never_yields_a_production_port() -> None:
+    host = _HostBelowRunner()
+    foreign = _Factory(host)
+    with pytest.raises(PermissionError):
+        register_production_runner_factory(foreign)
+    with pytest.raises(TypeError):
+        create_production_root_execution_port(foreign)
+    assert not is_production_root_execution_port(_port(host))  # the test seam is never production
+
+
+def test_production_guard_accepts_only_owner_minted_ports() -> None:
+    host = _HostBelowRunner()
+    unregistered = _Factory(host)
+    with pytest.raises(TypeError):
+        create_production_root_execution_port(unregistered)
+    # An owner-class instance built directly, and a subclass of it, are not production ports.
+    direct = CanonicalRootExecutionPort(unregistered)
+
+    class Subclass(CanonicalRootExecutionPort):
+        pass
+
+    for imposter in (direct, Subclass(unregistered)):
+        with pytest.raises(TypeError):
+            CanonicalAdasRootExecutionAdapter(imposter, agent_id="a", user_id="u")
+        with pytest.raises(TypeError):
+            AdasProductionExecution(imposter, agent_id="a", user_id="u")
+    CanonicalAdasRootExecutionAdapter(_port(host), agent_id="a", user_id="u")
 
 
 def test_adapter_refuses_a_test_owned_port() -> None:
@@ -225,3 +335,29 @@ def _root_request() -> RootExecutionRequest:
         effective_configuration={"k": 1},
         run_budget=RunBudget(max_total_tokens=100),
     )
+
+
+@pytest.mark.asyncio
+async def test_attempt_id_comes_from_the_identity_authority(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.contracts.execution_identity import mint_attempt_id
+    from intergrax.runtime.execution import identity_authority
+
+    sentinel = mint_attempt_id()
+    monkeypatch.setattr(
+        identity_authority.default_execution_identity_authority,
+        "mint_attempt_identity",
+        lambda: sentinel,
+        raising=False,
+    )
+    port = CanonicalRootExecutionPort(lambda _budget, _configuration: None)  # type: ignore[arg-type,return-value]
+    outcome = await port.execute(
+        RootExecutionRequest(
+            tenant_id="",
+            user_id="u",
+            agent_id="a",
+            message="m",
+            effective_configuration={"k": 1},
+            run_budget=RunBudget(max_total_tokens=10),
+        )
+    )
+    assert outcome.identity.attempt_id == sentinel

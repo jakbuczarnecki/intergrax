@@ -111,6 +111,7 @@ async def _search(
     objective = sample_w1_objective(baseline=baseline)
     port = FinalResponseLabRootPort()
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=AgentStaticGate(versions),
         strategy=strategy or RuleBasedVariantStrategy(),

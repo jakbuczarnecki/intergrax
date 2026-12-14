@@ -137,6 +137,7 @@ from intergrax.applications._shared.security_assembly_resolver import (
     assert_product_host_security_configuration,
     assert_security_assembly_valid,
 )
+from intergrax.applications._shared.security_audit_trail_wiring import SecurityAuditTrailWiring
 from intergrax.applications._shared.security_wiring import (
     ApplicationSecurityWiring,
     wire_application_security,
@@ -231,6 +232,7 @@ from intergrax.runtime.execution.root_execution_transport_detachment_supervision
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from intergrax.runtime.governance.governance_evidence_persistence import RuntimeEventGovernanceEvidencePersistence
 from intergrax.runtime.governance.orchestration_governance_evidence_composition import (
     build_orchestration_governance_evidence_recorder,
     require_strict_orchestration_governance_evidence_persistence,
@@ -300,6 +302,8 @@ class HarnessHostRuntime:
     _owned_declarative_tool_invoker: CatalogDeclarativeToolInvoker | None = None
     tool_life_execution_recovery: ApplicationToolLifeExecutionRecoveryWiring | None = None
     tool_life_bootstrap_resolution: ToolLifeHostBootstrapWiringResolution | None = None
+    #: Durable security audit trail of a PRODUCT host with the flag on; ``None`` otherwise (lab).
+    security_audit_trail: SecurityAuditTrailWiring | None = None
 
     @property
     def host_diagnostic_dependencies(self) -> HostDiagnosticReadDependencies | None:
@@ -636,6 +640,7 @@ def build_harness_host_runtime(
         idempotency_store=reliability_wiring.idempotency_store,
         meaningful_side_effect_authorization=resolved_meaningful_side_effect_authorization,
         tool_life_execution_recovery=tool_life_bootstrap.wiring,
+        policy_bundle=env_wiring.composition.policy_bundle,
     )
     try:
         resolved_agent_checkpoint_store = resolve_host_agent_checkpoint_store(
@@ -753,17 +758,31 @@ def build_harness_host_runtime(
             orchestration_host=orchestration_host,
             materialized_dependencies=host_diagnostic_dependencies,
         )
+        # The audit trail reads and writes the evidence plane itself: it needs the EvidencePersistencePort,
+        # not the GR-8 governance projection that the strict composition wraps around it.
+        audit_evidence_persistence = (
+            strict_governance_evidence_persistence.evidence_persistence
+            if isinstance(strict_governance_evidence_persistence, RuntimeEventGovernanceEvidencePersistence)
+            else (
+                observability.runtime_event_store
+                if isinstance(observability.runtime_event_store, EvidencePersistencePort)
+                else None
+            )
+        )
         assert_product_host_security_configuration(
             effective_environment,
-            audit_evidence_persistence=(
-                strict_governance_evidence_persistence
-                or (
-                    observability.runtime_event_store
-                    if isinstance(observability.runtime_event_store, EvidencePersistencePort)
-                    else None
-                )
-            ),
+            audit_evidence_persistence=audit_evidence_persistence,
             plugin_trust_policy=plugin_provenance.trust_policy if plugin_provenance is not None else None,
+        )
+        # AFS-W2-03-P13: compose the durable security audit trail the profile declares (EDER-D-0135).
+        from intergrax.applications._shared.security_audit_trail_wiring import (
+            resolve_security_audit_trail_wiring,
+        )
+
+        security_audit_trail_wiring = resolve_security_audit_trail_wiring(
+            effective_environment,
+            evidence_persistence=audit_evidence_persistence,
+            tenant_id=resolved_tenant_id or None,
         )
         control_plane_governance = build_harness_control_plane_governance(
             effective_environment,
@@ -863,6 +882,7 @@ def build_harness_host_runtime(
             _owned_declarative_tool_invoker=declarative_tool_invoker,
             tool_life_execution_recovery=tool_life_bootstrap.wiring,
             tool_life_bootstrap_resolution=tool_life_bootstrap,
+            security_audit_trail=(security_audit_trail_wiring if security_audit_trail_wiring.enabled else None),
         )
         # A host factory that fails after this point has no lifespan yet; its scope closes the runtime.
         register_startup_failure_release(host_runtime.close)

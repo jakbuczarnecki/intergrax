@@ -6,17 +6,22 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
+import threading
+import time
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.contracts.evaluation_contracts import EvaluatorKind, EvaluatorOutcomeStatus
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.memory.contracts.experience_consent import ExperienceConsentDenied, ExperiencePublicationGrant
+from intergrax.memory.contracts.trusted_experience import ExperienceScope
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
     AdasContinuationGate,
     AdasTrialObservation,
@@ -65,8 +70,8 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasBudgetRefusal,
-    AdasExperimentLimits,
     AdasExperimentScope,
+    experiment_limits_from_aggregate,
     is_known_amount,
 )
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence, SelectionPolicy
@@ -94,11 +99,77 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
     ExplainingAgentDesignStrategy,
 )
 from intergrax.runtime.execution.budget.aggregate_accounting import (
+    ConsumptionKind,
     ExecutionAggregateAccounting,
-    StaticPriceSource,
+    ModelUsage,
+)
+from intergrax.runtime.execution.budget.owner_accounting_factory import (
+    build_owner_accounting_from_environment,
+    ensure_owner_accounting_durable,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# One search runs the baseline and one candidate; each reserves an equal share of the token allowance.
+_ARMS_PER_SEARCH = 2
+
+
+@dataclass(frozen=True, slots=True)
+class ArmMeasurement:
+    """Wall time and parallel work measured around one arm dispatch; ``None`` is not measurable."""
+
+    wall_seconds: float | None
+    parallel_work: int | None
+
+
+def _measured_call_seconds(component: object) -> float | None:
+    """The component's measured wall time of its drained calls; ``None`` when it did not measure."""
+    if not isinstance(component, _ModelCallTiming):
+        return None
+    try:
+        value = component.drain_model_wall_seconds()
+    except Exception:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) or value < 0:
+        return None
+    return float(value)
+
+
+class _ArmMeter:
+    """Measures each arm's wall clock and the peak number of arms in flight while it ran."""
+
+    def __init__(self, clock: Callable[[], float] = time.perf_counter) -> None:
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._peaks: dict[int, int] = {}
+        self._next = 0
+
+    def start(self) -> tuple[int, float | None]:
+        try:
+            started: float | None = float(self._clock())
+        except Exception:
+            started = None
+        with self._lock:
+            token = self._next
+            self._next += 1
+            self._peaks[token] = 0
+            active = len(self._peaks)
+            for key in self._peaks:
+                self._peaks[key] = max(self._peaks[key], active)
+        return token, started
+
+    def finish(self, token: int, started: float | None) -> ArmMeasurement:
+        try:
+            ended: float | None = float(self._clock())
+        except Exception:
+            ended = None
+        with self._lock:
+            peak = self._peaks.pop(token, 0)
+        wall: float | None = None
+        if started is not None and ended is not None and math.isfinite(ended - started) and ended >= started:
+            wall = ended - started
+        return ArmMeasurement(wall, peak if peak >= 1 else None)
+
 
 _RULES_NAMED_IN_DETAIL = frozenset({"scope_mismatch", "baseline_dispatch_mismatch"})
 
@@ -179,6 +250,31 @@ class AdasBudgetAccountingPort(Protocol):
     ) -> None: ...
 
 
+@runtime_checkable
+class _ModelUsageDrain(Protocol):
+    """A strategy or assessor that reports the model calls it made."""
+
+    def drain_model_usages(self) -> object: ...
+
+
+@runtime_checkable
+class _ModelCallTiming(Protocol):
+    """A component that also reports the measured wall time of the calls it made."""
+
+    def drain_model_wall_seconds(self) -> object: ...
+
+
+@runtime_checkable
+class _ModelCallRecorder(Protocol):
+    """An accounting that records model calls."""
+
+    def record_model_call(self, *args: object, **kwargs: object) -> object: ...
+
+
+def _recorder_of(accounting: object) -> Callable[..., object] | None:
+    return accounting.record_model_call if isinstance(accounting, _ModelCallRecorder) else None
+
+
 @dataclass(frozen=True, slots=True)
 class AdasAccountingSettings:
     """Upper bounds reserved for one arm before it is dispatched.
@@ -213,9 +309,21 @@ class AdasExperiencePublisher(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class AdasPublicationSettings:
+    """Publication is on only with a Memory-issued grant of an active, recorded LAB consent."""
+
     publisher: AdasExperiencePublisher
     identity: RequestIdentity
     retention: timedelta
+    grant: ExperiencePublicationGrant
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        raise TypeError("AdasPublicationSettings cannot be subclassed")
+
+    def __post_init__(self) -> None:
+        if type(self.grant) is not ExperiencePublicationGrant:
+            raise TypeError("publication needs a Memory-issued consent grant")
+        if self.grant.scope.tenant_id != self.identity.tenant_id:
+            raise ValueError("publication consent does not match the identity tenant")
 
 
 def _reservation_id(request: AdasRootExecutionRequest) -> str:
@@ -288,6 +396,8 @@ class AgentDesignSearchController:
         economics: AdasEconomicsSettings | None = None,
         accounting: AdasAccountingSettings | None = None,
         publication: AdasPublicationSettings | None = None,
+        owner_accounting: ExecutionAggregateAccounting | None = None,
+        production_mode: bool = True,
     ) -> None:
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
@@ -295,6 +405,9 @@ class AgentDesignSearchController:
         self._static_gate = static_gate
         self._strategy = strategy
         self._bridge = resolve_experiment_bridge(experiment_bridge, production_execution)
+        # Production execution settles and verifies from canonical execution records; the explicit
+        # bridge is a test seam whose arms have no execution usage records to re-derive from.
+        self._canonical_settlement = production_execution is not None
         self._evaluator = evaluator
         self._policy = policy
         self._task_input = task_input
@@ -305,10 +418,21 @@ class AgentDesignSearchController:
         self._trial_history = trial_history
         self._economics = economics
         # The Execution-owned aggregate accounting is the default source (AHS-XP-02); the SQLite
-        # accounting is only an injected cache of owner records.
+        # accounting is only an injected cache of owner records. Without an injected owner, the
+        # owner is composed from the environment (durable store and price table). ``production_mode``
+        # (default True, the safe mode) refuses a missing durable store and a volatile injected owner;
+        # ``production_mode=False`` allows an in-memory store explicitly, with one warning.
         self._accounting = accounting
-        self._owner_default = OwnerAggregateAccountingAdapter(ExecutionAggregateAccounting(StaticPriceSource()))
+        if owner_accounting is not None:
+            ensure_owner_accounting_durable(owner_accounting, production_mode=production_mode)
+            owner = owner_accounting
+        else:
+            owner = build_owner_accounting_from_environment(production_mode=production_mode)
+        self._owner_default = OwnerAggregateAccountingAdapter(owner)
+        if publication is not None and type(publication) is not AdasPublicationSettings:
+            raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
         self._publication = publication
+        self._arm_meter = _ArmMeter()
 
     async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
         arms: list[AdasTaskTrial] = []
@@ -488,6 +612,17 @@ class AgentDesignSearchController:
                 started=started,
                 reason="candidate proposal failed",
                 detail=type(exc).__name__,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
+        call_error = self._account_model_calls(objective, search_run_id, ConsumptionKind.PROPOSAL_CALL, self._strategy)
+        if call_error is not None:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="model call accounting failed",
+                detail=call_error,
                 accounting=accounting,
                 baseline_ref=baseline_exec.execution_id,
             )
@@ -816,6 +951,24 @@ class AgentDesignSearchController:
         except Exception as exc:
             unevaluated_trial_note(evaluation)
             return failed_after_candidate("evaluation failed", exc)
+        call_error = self._account_model_calls(
+            objective,
+            search_run_id,
+            ConsumptionKind.ASSESSMENT_CALL,
+            None if self._selection is None else self._selection.assessor,
+        )
+        verification_error = call_error or self._verify_owner_aggregate(objective)
+        if verification_error is not None:
+            return self._accounting_failed_run(
+                objective,
+                search_run_id,
+                started,
+                accounting,
+                baseline_exec.execution_id,
+                candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+                detail=verification_error + unevaluated_trial_note(evaluation),
+            )
         baseline_eval = evaluation.baseline_result
         candidate_eval = evaluation.candidate_result
         arms[0] = replace(arms[0], verification=_verification(baseline_eval, decision, candidate=False))
@@ -1012,14 +1165,16 @@ class AgentDesignSearchController:
         request: AdasRootExecutionRequest,
     ) -> AdasRootExecutionOutcome:
         """Run one arm and keep its cost trace, also when the dispatch is cancelled."""
+        token, started = self._arm_meter.start()
         try:
             outcome = await self._run_arm(request)
         except BaseException:
             arms.append(self._task_trial(objective, request.search_run_id, request.label, None))
-            self._settle(objective, request, None)
+            self._settle(objective, request, None, self._arm_meter.finish(token, started))
             raise
+        measurement = self._arm_meter.finish(token, started)
         arms.append(self._task_trial(objective, request.search_run_id, request.label, outcome))
-        settle_error = self._settle(objective, request, outcome)
+        settle_error = self._settle(objective, request, outcome, measurement)
         if settle_error is None:
             return outcome
         # An arm the durable accounting did not take cannot support a success.
@@ -1031,7 +1186,7 @@ class AgentDesignSearchController:
         """Injected settings, else the owner port opened with the objective's authorized limits."""
         if self._accounting is not None:
             return self._accounting
-        limits = AdasExperimentLimits.from_aggregate_limits(objective.aggregate_limits)
+        limits = experiment_limits_from_aggregate(objective.aggregate_limits)
         self._owner_default.open_scope(AdasExperimentScope.from_envelope(objective.envelope), limits)
         return AdasAccountingSettings(
             accounting=self._owner_default,
@@ -1045,14 +1200,22 @@ class AgentDesignSearchController:
         objective: AgentDesignObjective,
         request: AdasRootExecutionRequest,
     ) -> AdasRootExecutionRequest:
-        """Charge the upper bound of one arm and cap its run budget to it; raises when refused."""
+        """Charge the upper bound of one arm and cap its run budget to it; raises when refused.
+
+        With the owner default on the production path each arm reserves an equal share of the token allowance (the
+        allowance divided by the arms of a search), so the baseline cannot take the whole allowance
+        and cause the candidate to be refused, and both arms keep the same run budget.
+        """
         settings = self._settings(objective)
+        scope = AdasExperimentScope.from_envelope(objective.envelope)
         admitted: RunBudget = request.admitted_run_budget
         tokens = settings.max_tokens_per_execution
+        if self._accounting is None and self._canonical_settlement:
+            tokens = max(1, tokens // _ARMS_PER_SEARCH)
         if admitted.max_total_tokens is not None:
             tokens = min(tokens, admitted.max_total_tokens)
         settings.accounting.reserve(
-            AdasExperimentScope.from_envelope(objective.envelope),
+            scope,
             _reservation_id(request),
             tokens=tokens,
             monetary=settings.max_monetary_per_execution,
@@ -1065,16 +1228,43 @@ class AgentDesignSearchController:
         objective: AgentDesignObjective,
         request: AdasRootExecutionRequest,
         outcome: AdasRootExecutionOutcome | None,
+        measurement: ArmMeasurement,
     ) -> str | None:
-        """Record what the arm consumed (None is unknown); returns the failure type, if any."""
+        """Record what the arm consumed (None is unknown); returns the failure type, if any.
+
+        On the owner path the measured wall time and parallel work are passed as measured; a
+        missing measurement reaches the owner as ``None`` and leaves the arm unknown.
+        """
         try:
             settings = self._settings(objective)
-            settings.accounting.settle(
-                AdasExperimentScope.from_envelope(objective.envelope),
-                _reservation_id(request),
-                tokens=None if outcome is None else outcome.tokens_consumed,
-                monetary=None if outcome is None else outcome.monetary_consumed,
-            )
+            scope = AdasExperimentScope.from_envelope(objective.envelope)
+            if self._canonical_settlement and self._accounting is None and outcome is not None and outcome.execution_id:
+                # Tokens and cost are re-read from the canonical execution records, not from the report.
+                self._owner_default.settle_from_execution(
+                    scope,
+                    _reservation_id(request),
+                    outcome.execution_id,
+                    reported_tokens=outcome.tokens_consumed,
+                    wall_seconds=measurement.wall_seconds,
+                    parallel_work=measurement.parallel_work,
+                )
+                return None
+            tokens = None if outcome is None else outcome.tokens_consumed
+            monetary = None if outcome is None else outcome.monetary_consumed
+            if isinstance(settings.accounting, OwnerAggregateAccountingAdapter):
+                # The owner carries wall time and parallel work: the measurement goes with the totals
+                # and a missing one leaves the arm unknown (never the 0 and 1 defaults).
+                settings.accounting.settle(
+                    scope,
+                    _reservation_id(request),
+                    tokens=tokens,
+                    monetary=monetary,
+                    wall_seconds=measurement.wall_seconds,
+                    parallel_work=measurement.parallel_work,
+                )
+            else:
+                # An injected store records no wall time or parallelism dimension; none is invented.
+                settings.accounting.settle(scope, _reservation_id(request), tokens=tokens, monetary=monetary)
         except Exception as exc:
             _LOGGER.warning("ADAS budget settlement failed: %s", type(exc).__name__)
             return type(exc).__name__
@@ -1091,12 +1281,17 @@ class AgentDesignSearchController:
         if settings is None or outcome is SearchSelectionOutcome.ABSTAIN:
             return
         try:
+            # Re-checked at every publication: a revoked consent, a foreign workspace or a non-LAB
+            # environment refuses here, and nothing reaches Memory.
+            settings.grant.assert_active(ExperienceScope(objective.tenant_id, objective.workspace_id))
             settings.publisher.publish(
                 settings.identity,
                 objective=objective,
                 candidate_id=candidate_id,
                 retention=settings.retention,
             )
+        except ExperienceConsentDenied:
+            _LOGGER.info("ADAS experience publication refused: no active LAB consent")
         except ExperiencePublicationDenied:
             _LOGGER.info("ADAS experience publication denied by its authority")
         except Exception as exc:
@@ -1137,6 +1332,56 @@ class AgentDesignSearchController:
             settings.sink(search_run_id, report)
         except Exception as exc:
             _LOGGER.warning("ADAS economic report not delivered: %s", type(exc).__name__)
+
+    def _account_model_calls(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        kind: ConsumptionKind,
+        component: object,
+    ) -> str | None:
+        """Record the model calls a strategy or assessor made through the owner; returns a failure type.
+
+        A component that makes model calls reports them through ``drain_model_usages`` and their
+        measured duration through ``drain_model_wall_seconds``. A component that does not report
+        the duration is recorded with an unknown wall time (``None``, never zero); one that does not
+        report usages makes no accounted call (no production component makes model calls today).
+        """
+        if not isinstance(component, _ModelUsageDrain):
+            return None
+        drain = component.drain_model_usages
+        try:
+            usages: tuple[ModelUsage, ...] = tuple(drain())
+            wall_seconds = _measured_call_seconds(component)
+            if not usages:
+                return None
+            record = (
+                self._owner_default.record_model_call
+                if self._accounting is None
+                else _recorder_of(self._accounting.accounting)
+            )
+            if record is None:
+                return None
+            record(
+                AdasExperimentScope.from_envelope(objective.envelope),
+                f"{search_run_id}:{kind.value}",
+                kind,
+                usages,
+                wall_seconds=wall_seconds,
+            )
+        except Exception as exc:
+            _LOGGER.warning("ADAS model call accounting failed: %s", type(exc).__name__)
+            return type(exc).__name__
+        return None
+
+    def _verify_owner_aggregate(self, objective: AgentDesignObjective) -> str | None:
+        """Re-derive the aggregate from canonical execution records; a mismatch is a failure."""
+        if self._accounting is not None or not self._canonical_settlement:
+            return None
+        verification = self._owner_default.verify(AdasExperimentScope.from_envelope(objective.envelope))
+        if verification.ok:
+            return None
+        return f"aggregate accounting re-derivation failed: {verification.reason}"
 
     async def _run_arm(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         """Turn an execution port exception into a failed arm; cancellation still propagates."""

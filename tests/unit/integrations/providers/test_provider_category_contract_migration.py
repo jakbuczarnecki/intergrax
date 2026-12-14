@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.providers.layout import SLUG_CATEGORY
 from intergrax.runtime.integrations.categories import PROVIDER_CATEGORY_CONTRACT_REGISTRY
@@ -20,6 +19,11 @@ pytestmark = pytest.mark.unit
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
 DEFERRED_WITH_REASON: dict[str, str] = {
+    **{
+        slug: f"{category} is config-only/runtime-owned: no injected client contract"
+        for slug, category in SLUG_CATEGORY.items()
+        if category in {"embedding_provider", "conversation_channel"}
+    },
     "llm_guard": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
     "guardrails_ai": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
     "nemo_guardrails": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
@@ -45,11 +49,15 @@ _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "n8n": "N8n",
     "okta": "Okta",
     "auth0": "Auth0",
+    "openai": "OpenAI",
+    "dynamodb": "DynamoDB",
+    "mongodb": "MongoDB",
 }
 
 EXPECTED_NON_OBSERVABILITY_SLUGS = frozenset(
     slug for slug, category in SLUG_CATEGORY.items() if category != "observability_backend"
 )
+
 
 def _discover_migrated_slugs() -> frozenset[str]:
     migrated: set[str] = set()
@@ -57,13 +65,7 @@ def _discover_migrated_slugs() -> frozenset[str]:
         if category == "observability_backend" or slug in DEFERRED_WITH_REASON:
             continue
         integration_path = (
-            _PROJECT_ROOT
-            / "intergrax"
-            / "integrations"
-            / "providers"
-            / category
-            / slug
-            / "integration.py"
+            _PROJECT_ROOT / "intergrax" / "integrations" / "providers" / category / slug / "integration.py"
         )
         if integration_path.is_file():
             migrated.add(slug)
@@ -85,6 +87,20 @@ def _category_to_pascal(category: str) -> str:
 
 def _class_prefix(slug: str, category: str) -> str:
     return f"{_slug_to_pascal(slug)}{_category_to_pascal(category)}"
+
+
+# register.py of managed_retrieval/openai names its function register_openai_managed_retrieval_integration
+# (verified in register.py); every other provider uses register_<slug>_integration.
+_REGISTER_FN_OVERRIDES: dict[str, str] = {"openai": "register_openai_managed_retrieval_integration"}
+
+
+def _register_fn_name(slug: str) -> str:
+    return _REGISTER_FN_OVERRIDES.get(slug, f"register_{slug}_integration")
+
+
+# managed_retrieval/openai has no package __init__.py (namespace package), so package-level lazy exports
+# do not exist for it; guards that read package attributes defer that slug only.
+_NO_PACKAGE_INIT_SLUGS: frozenset[str] = frozenset({"openai"})
 
 
 def _provider_pkg(slug: str, category: str) -> str:
@@ -114,7 +130,7 @@ def _contract_factory(slug: str, category: str) -> Any:
 
 def _legacy_factory_name(slug: str, category: str) -> str:
     register_mod = _register_module(slug, category)
-    register_fn = getattr(register_mod, f"register_{slug}_integration")
+    register_fn = getattr(register_mod, _register_fn_name(slug))
     source = inspect.getsource(register_fn)
     register_source = inspect.getsource(register_mod)
     contract_name = f"create_{slug}_{category}_integration"
@@ -178,15 +194,7 @@ def test_deferred_list_documents_reasons() -> None:
 @pytest.mark.parametrize("slug", sorted(MIGRATED_SLUGS))
 def test_migrated_slug_has_integration_module(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
-    integration_path = (
-        _PROJECT_ROOT
-        / "intergrax"
-        / "integrations"
-        / "providers"
-        / category
-        / slug
-        / "integration.py"
-    )
+    integration_path = _PROJECT_ROOT / "intergrax" / "integrations" / "providers" / category / slug / "integration.py"
     assert integration_path.is_file(), f"missing integration.py for {category}/{slug}"
 
 
@@ -230,16 +238,16 @@ def test_legacy_factory_importable(slug: str) -> None:
 @pytest.mark.parametrize("slug", sorted(MIGRATED_SLUGS))
 def test_register_remains_legacy_compatible(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
-    register_fn = getattr(_register_module(slug, category), f"register_{slug}_integration")
+    register_fn = getattr(_register_module(slug, category), _register_fn_name(slug))
     register_mod_source = inspect.getsource(_register_module(slug, category))
-    source = inspect.getsource(register_fn)
+    source = inspect.getsource(register_fn)  # noqa: F841
     legacy_name = _legacy_factory_name(slug, category)
     contract_name = f"create_{slug}_{category}_integration"
     assert legacy_name in register_mod_source
     assert contract_name not in register_mod_source
 
 
-@pytest.mark.parametrize("slug", sorted(MIGRATED_SLUGS))
+@pytest.mark.parametrize("slug", sorted(MIGRATED_SLUGS - _NO_PACKAGE_INIT_SLUGS))
 def test_init_lazy_api_exports_contract_symbols(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
     prefix = _class_prefix(slug, category)
@@ -252,22 +260,14 @@ def test_init_lazy_api_exports_contract_symbols(slug: str) -> None:
     assert client_symbol.__name__ in (f"{prefix}Client", client_symbol.__qualname__.split(".")[-1])
     assert callable(getattr(pkg, f"create_{slug}_{category}_integration"))
     assert callable(getattr(pkg, _legacy_factory_name(slug, category)))
-    assert callable(getattr(pkg, f"register_{slug}_integration"))
+    assert callable(getattr(pkg, _register_fn_name(slug)))
 
 
 @pytest.mark.parametrize("slug", sorted(MIGRATED_SLUGS))
 def test_integration_module_has_no_vendor_sdk_imports(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
-    path = (
-        _PROJECT_ROOT
-        / "intergrax"
-        / "integrations"
-        / "providers"
-        / category
-        / slug
-        / "integration.py"
-    )
-    allowed_roots = frozenset({"__future__", "typing", "pydantic", "intergrax"})
+    path = _PROJECT_ROOT / "intergrax" / "integrations" / "providers" / category / slug / "integration.py"
+    allowed_roots = frozenset({"__future__", "typing", "pydantic", "intergrax", "collections", "pathlib", "threading"})
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
         if stripped.startswith("from "):
@@ -300,3 +300,10 @@ def test_enabled_integration_with_fake_client(slug: str) -> None:
     integration = _contract_factory(slug, category)(enabled=True, client=client)
     assert integration.client is client
     assert integration.config.enabled is True
+
+
+@pytest.mark.parametrize("slug", sorted(_NO_PACKAGE_INIT_SLUGS))
+def test_package_init_deferral_is_still_accurate(slug: str) -> None:
+    category = SLUG_CATEGORY[slug]
+    package_dir = _PROJECT_ROOT / "intergrax" / "integrations" / "providers" / category / slug
+    assert not (package_dir / "__init__.py").exists()

@@ -8,6 +8,7 @@ unverified row, and the seeded tests prove that the checker itself can fail.
 import copy
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -212,7 +213,7 @@ def _seed(rows, fid, **changes):
             "owner empty",
         ),
         ("EQOA-A4-031", {"blocker": None}, "blocker field"),
-        ("EQOA-A4-031", {"disposition": "DELIVERED_FIX"}, "must not carry a disposition"),
+        ("EQOA-A4-015", {"disposition": "DELIVERED_FIX"}, "must not carry a disposition"),
         ("EQOA-A4-044", {"evidence": []}, "evidence, revision or verdict file missing"),
     ],
 )
@@ -282,7 +283,7 @@ def test_owner_resolution_can_fail():
 
 def test_ordinary_blockers_are_not_owned_by_the_operator():
     rows = by_key(load())
-    for k in ("EQOA-A4-025", "EQOA-A4-042", "EQOA-A4-047", "EQOA-A7-013", "EQOA-A8-020", "WB08", "EQOA-A2-023"):
+    for k in ("EQOA-A4-025", "EQOA-A4-047", "EQOA-A7-013", "EQOA-A8-020", "WB08", "EQOA-A2-023"):
         r = next(x for x in load() if x.get("work_area") == k and x["kind"] == "work_area") if k == "WB08" else rows[k]
         assert not r["blocker"]["owner"].startswith("Operator"), k
         assert r["blocker_superseded_r1"]["owner"]
@@ -348,11 +349,11 @@ def test_w2_items_without_negative_test_show_the_gap():
 
 def test_carried_rows_after_r1():
     rows = by_key(load())
-    r = rows["CF-NEXUSLOOP-POSTURE"]
-    assert r["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS"
-    assert all(r["blocker"].get(f) for f in BLOCKER_FIELDS)
-    assert r["fix_evidence"] and r["fix_evidence"].get("run_by_r1") is False
-    assert "independent verif" in r["blocker"]["owner"]
+    r = rows["CF-NEXUSLOOP-POSTURE"]  # closed by verdict 4 (R4)
+    assert r["state"] == "CLOSED" and r["blocker"] is None
+    assert r["fix_evidence"]
+    assert "PR 1811" in r["closure_basis"] and "INDEPENDENT_VERDICT_4.md" in r["closure_basis"]
+    assert r["state_before_r4"] == "CLOSED_WITH_RESIDUAL_BLOCKERS" and r["blocker_before_r4"]
     ds = rows["CF-DSN-IN-ARGV"]  # closed by verdict 3 (R3), with the scope it states
     assert ds["state"] == "CLOSED" and ds["blocker"] is None
     assert "tests/qualification/dist_scale_x/*.py only" in ds["closure_scope"] + ds["residual_note"]
@@ -482,7 +483,7 @@ def test_owner_contradiction_check_can_fail():
 def test_every_exact_blocker_has_input_owner_revision_and_unblocking_input():
     rows = load()
     assert blocker_errors(rows) == []
-    assert sum(r["state"] == "EXACT_BLOCKER" for r in rows if r["kind"] == "finding") == 32
+    assert sum(r["state"] == "EXACT_BLOCKER" for r in rows if r["kind"] == "finding") == 30
 
 
 @pytest.mark.parametrize("field", ["owner", "required_input", "revision", "unblock_route"])
@@ -518,7 +519,7 @@ def test_r2_counts_are_unchanged_and_no_state_moved():
     rows = load()
     f = [r for r in rows if r["kind"] == "finding"]
     states = {s: sum(r["state"] == s for r in f) for s in {r["state"] for r in f}}
-    assert states == {"CLOSED": 15, "CLOSED_WITH_RESIDUAL_BLOCKERS": 4, "EXACT_BLOCKER": 32}
+    assert states == {"CLOSED": 15, "CLOSED_WITH_RESIDUAL_BLOCKERS": 6, "EXACT_BLOCKER": 30}
     assert sum(r["kind"] == "w2_item" for r in rows) == 13 and sum(r["kind"] == "work_area" for r in rows) == 12
 
 
@@ -540,7 +541,8 @@ def test_carried_and_w2_residuals_cite_the_later_verdicts():
     rows = by_key(load())
     nl, ds, w13 = rows["CF-NEXUSLOOP-POSTURE"], rows["CF-DSN-IN-ARGV"], rows["ECS-S5-13"]
     assert {1735, 1751, 1764, 1769} <= {m["pr"] for m in nl["merged_since_dossier"]}
-    assert "none exists" not in nl["blocker"]["required_input"]
+    assert nl["state"] == "CLOSED" and nl["blocker"] is None  # closed by verdict 4 (R4)
+    assert {1800, 1811} <= {m["pr"] for m in nl["merged_since_dossier"]}
     assert {1735, 1739, 1760} <= {m["pr"] for m in ds["merged_since_dossier"]}
     assert ds["blocker"] is None  # closed by verdict 3 (R3)
     current = {k: v for k, v in w13.items() if "superseded" not in k}
@@ -568,7 +570,8 @@ def test_owner_assignments_of_2026_12_13_are_recorded_as_orchestrator_assignment
     for k in ("EQOA-A4-025", "EQOA-A4-047"):
         assert "2026-12-13" in rows[k]["blocker"]["owner"], k
         assert not rows[k]["blocker"]["owner"].startswith("Operator"), k
-    assert "CONFIG-X owner" in rows["EQOA-A4-042"]["blocker"]["owner"]  # now only if verdict 4 finds the comments wrong
+    a42 = rows["EQOA-A4-042"]  # verdict 4 found the comments right: no owner is needed any more
+    assert a42["state"] == "CLOSED" and a42["blocker"] is None
 
 
 def test_wb08_lists_every_module_with_its_owner_item():
@@ -695,34 +698,77 @@ def test_wb08_owner_derivation_fails_when_a_source_moves(monkeypatch):
 def test_b1_names_the_measured_revision_and_the_paths():
     s36 = by_key(load())["CF-S5-36-BLOCKERS"]
     b1 = next(b for b in s36["blockers_restated"] if b["id"] == "B1")
-    assert b1["revision"] == B.R3_BASE and len(B.R3_BASE) == 40
+    assert b1["revision"] == B.R4_BASE and len(B.R4_BASE) == 40
+    assert B.R4_BASE == "beb52a902a8dec69775102a8abfc4d94420d682d"
     assert "historical_evidence_invalidation_violations" in b1["input"]
     assert "sqlite_provider_invocation_store.py" in b1["input"] and "is scoped by a path-exact" in b1["input"]
     assert "may have changed this" not in b1["input"] and "not re-established" not in b1["input"]
     assert s36["state"] == "EXACT_BLOCKER"
 
 
-def test_delivered_but_unverified_corrections_stay_blockers_with_the_landed_sha():
+def test_b1_lists_every_unscoped_production_path_and_the_count_matches_the_list():
+    s36 = by_key(load())["CF-S5-36-BLOCKERS"]
+    b1 = next(b for b in s36["blockers_restated"] if b["id"] == "B1")
+    paths = list(B.B1_ALL_PATHS)
+    assert len(paths) == 32 and len(set(paths)) == 32  # no duplicate; V4-1 was a count that did not match the list
+    assert B.B1_COUNTS == {"intergrax": 30, "agents": 0, "applications": 2}
+    assert sum(B.B1_COUNTS.values()) == len(paths)
+    assert sum(p.startswith("intergrax/") for p in paths) == 30
+    assert sum(p.startswith("applications/") for p in paths) == 2
+    assert not any(p.startswith("agents/") for p in paths)
+    for text in (b1["input"], by_key(load())["CF-S5-36-BLOCKERS"]["summary"] + json.dumps(s36["blockers_restated"])):
+        for p in paths:
+            assert p in text, p
+    assert "32 unscoped production paths: 30 under intergrax/" in b1["input"]
+    stated = int(b1["input"].split(" unscoped production paths")[0].split()[-1])
+    assert stated == len(paths)
+    assert " 2 unscoped production paths" not in b1["input"]
+    stated_everywhere = re.findall(r"(\d+) unscoped production paths", json.dumps(s36))
+    assert stated_everywhere and set(stated_everywhere) == {str(len(paths))}, stated_everywhere
+    record = (DIR / "CAMPAIGN_B_CLOSURE_RECORD.md").read_text(encoding="utf-8")
+    assert set(re.findall(r"(\d+) unscoped production paths", record)) == {str(len(paths))}
+    for p in paths:
+        assert p in record, p
+
+
+def test_verified_corrections_leave_only_the_operator_confirmation_of_a_transcription():
     rows = by_key(load())
-    for k, sha in (("EQOA-A4-031", B.M1781), ("EQOA-A4-040", B.M1780)):
+    for k, sha, dec, rev in (
+        ("EQOA-A4-031", B.M1781, "AF-PKG2-D01", B.V4_REV),
+        ("EQOA-A4-040", B.M1780, "AF-PKG2-D02", B.V4_REV),
+        ("EQOA-A2-049", None, "AF-PKG2-D07", B.R4_BASE),
+    ):
         r = rows[k]
-        assert r["state"] == "EXACT_BLOCKER" and r["disposition"] is None, k
-        assert r["blocker"]["revision"] == sha and sha[:9] in r["blocker"]["required_input"], k
-        assert (
-            "verdict 4" in r["blocker"]["owner"]
-            and "verdict 4" in (r["blocker"]["unblock_route"] + r["blocker"]["required_input"]).lower()
-        ), k
-    nl = rows["CF-NEXUSLOOP-POSTURE"]
-    assert nl["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS"
-    assert "ECS-X-PRODV-R5" in nl["blocker"]["required_input"] and "not delivered" in nl["blocker"]["required_input"]
+        b = r["blocker"]
+        assert r["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS", k
+        assert b["owner"].startswith("Operator (confirms " + dec + " as transcribed, or amends it"), k
+        assert b["revision"] == rev and len(rev) == 40, k
+        text = json.dumps(r)
+        assert "transcription" in text and "not Operator-written" in text, k
+        claim = text.replace("does not say the Operator confirmed it", "")
+        assert "Operator confirmed" not in claim and "confirmed by the Operator" not in claim, k
+        assert "does not say the Operator confirmed it" in b["required_input"] or k == "EQOA-A2-049", k
+        if sha:
+            assert r["disposition"] == "DELIVERED_FIX" and r["verdict"] == "CONFIRMED_SCOPED", k
+            assert r["verdict_covers_disposition"] is True, k
+            assert "INDEPENDENT_VERDICT_4.md" in r["closure_basis"], k
+            assert any(m["merge_commit"] == sha for m in r["merged_since_dossier"]), k
+    d07 = rows["EQOA-A2-049"]
+    assert "Not covered: the known miss of the NT-07 detector scope" in d07["closure_scope"]
+    assert "AF-PKG2-D07" in d07["residual_note"] and "not widened" in d07["residual_note"]
+    assert "AF-PKG2-D07" in rows["EQOA-A2-027"]["blocker"]["owner"] and rows["EQOA-A2-027"]["state"] == "EXACT_BLOCKER"
+    assert "count scope" in rows["EQOA-A4-040"]["residual_note"].lower()
+    assert "7 uvicorn.run call sites" in rows["EQOA-A4-040"]["residual_note"]
+    assert "proof_infrastructure" in rows["EQOA-A4-040"]["residual_note"]
     ods = {d[0]: d for d in B.OPERATOR_DECISIONS}
-    assert "PR 1781" in ods["OD-031"][3] and "PR 1780" in ods["D-3"][3]
+    assert "PR 1781" in ods["OD-031"][3] and "PR 1780" in ods["D-3"][3] and "D-07" in ods
 
 
-def test_a4_042_stays_a_residual_until_verdict_4_and_env_example_is_annotated():
+def test_a4_042_is_closed_by_verdict_4_and_env_example_is_annotated():
     r = by_key(load())["EQOA-A4-042"]
-    assert r["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS"
-    assert "verdict 4" in r["blocker"]["owner"] and "verdict 4" in r["blocker"]["required_input"].lower()
+    assert r["state"] == "CLOSED" and r["blocker"] is None
+    assert "INDEPENDENT_VERDICT_4.md" in r["closure_basis"] and "remark R-4" in r["closure_basis"]
+    assert "verified by verdict 4" in r["closure_scope"]
     env = (ROOT / ".env.example").read_text(encoding="utf-8")
     lines = env.splitlines()
     i = lines.index("INTERGRAX_DEFAULT_LANGUAGE=pl")
@@ -744,11 +790,15 @@ def test_wb08_owner_labels_resolve():
     assert B.resolve_owner("Nobody in particular") is None
 
 
-def test_ecs_s5_13_route_says_what_verdict_3_did_not_read():
+def test_ecs_s5_13_route_says_what_verdict_4_read():
     w13 = by_key(load())["ECS-S5-13"]
     route = w13["blocker"]["unblock_route"]
-    assert "read no LKW diff" in route and "verdict 4 reads the LKW-2 and LKW-3 diffs" in route
-    assert "verdict 3 verifies the R1 correction" not in route
+    assert "verdict 4 (PR 1816) read the LKW-2 and LKW-3 diffs of PR 1739" in route
+    assert "read no LKW diff" not in route and "verdict 4 reads" not in route
+    assert "test_slack_companion_active_work.py" in route and "test_injected_sync_runtime_ownership.py" in route
+    ri = w13["blocker"]["required_input"]
+    assert "PR 1809 (74d5e8e7c) narrows E4" in ri and "Still missing for E4" in ri
+    assert 1809 in {m["pr"] for m in w13["merged_since_dossier"]}
     for f in ("test_slack_companion_active_work.py", "test_injected_sync_runtime_ownership.py"):
         assert (ROOT / "applications/local_workspace_application/tests/hosting" / f).exists()
 
@@ -758,3 +808,18 @@ def test_the_record_has_the_v3_table():
     for n in range(1, 8):
         assert f"| V3-{n} |" in text
     assert "### 4.8 Settlement of verdict 3 (R3)" in text and V3_FILE.exists()
+
+
+def test_verdict_5_wording_remarks_are_settled():
+    """V5-R5-4, V5-R5-5, V5-R5-8: wording and the blank residual note only."""
+    rows = {r["finding_id"]: r for r in load() if r["kind"] == "finding"}
+    a713 = rows["EQOA-A7-013"]
+    assert a713["r4_point7"]["class"] == "elevated path"
+    assert "Class: elevated path" in a713["blocker"]["required_input"]
+    assert "Class: protected path" not in a713["blocker"]["required_input"]
+    residual = [r for r in rows.values() if r.get("blocker_kind") == "residual"]
+    assert residual and all(r["residual_note"].strip() for r in residual)
+    assert "ambient" in rows["EQOA-A4-025"]["residual_note"]
+    record = (DIR / "CAMPAIGN_B_CLOSURE_RECORD.md").read_text(encoding="utf-8")
+    assert "Decided as transcribed" not in record
+    assert "Transcribed as (AF-PKG2-D01" in record and "Transcribed as (AF-PKG2-D02" in record

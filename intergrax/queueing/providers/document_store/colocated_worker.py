@@ -412,10 +412,33 @@ class DocumentStoreTaskWorker:
             if delay > 0:
                 if stop_event.wait(delay):
                     return
+        consecutive_failures = 0
         while not stop_event.is_set():
-            processed = self._drain_if_open(stop_event)
+            try:
+                processed = self._drain_if_open(stop_event)
+            except Exception:  # noqa: BLE001 - one failed iteration must not end the consumer thread
+                # A claim error or a failed settlement leaves the row RUNNING under its lease (recoverable,
+                # never marked succeeded, never re-run here); the in-flight count was settled by _drain.
+                consecutive_failures += 1
+                logger.exception(
+                    "document_store_task_worker_iteration_failed consecutive_failures=%d",
+                    consecutive_failures,
+                )
+                stop_event.wait(_failure_backoff_seconds(self._poll_interval_seconds, consecutive_failures))
+                continue
+            consecutive_failures = 0
             if processed == 0:
                 stop_event.wait(self._poll_interval_seconds)
+
+
+_MAX_FAILURE_BACKOFF_SECONDS = 30.0
+
+
+def _failure_backoff_seconds(poll_interval_seconds: float, consecutive_failures: int) -> float:
+    """Exponential backoff from the poll interval, capped; interruptible by the caller's stop event."""
+    base = max(poll_interval_seconds, 0.05)
+    exponent = min(max(consecutive_failures - 1, 0), 10)
+    return min(base * (2**exponent), _MAX_FAILURE_BACKOFF_SECONDS)
 
 
 def _is_retryable(policy: RetryPolicy, exc: Exception) -> bool:

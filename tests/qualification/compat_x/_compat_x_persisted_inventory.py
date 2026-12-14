@@ -35,6 +35,10 @@ from intergrax.contracts.idempotency_store import SCHEMA_TOOL_IDEMPOTENCY_LEDGER
 from intergrax.memory.conversational_memory_persistence import (
     SCHEMA_CONVERSATIONAL_MEMORY_V1,
 )
+from intergrax.memory.stores.sqlite_experience_consent_registry import (
+    SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION,
+)
+from intergrax.memory.stores.sqlite_trusted_experience_store import SCHEMA_TRUSTED_EXPERIENCE_V1
 from intergrax.memory.user_profile_serialization import SCHEMA_USER_PROFILE_V1
 from intergrax.runtime.task_memory.models import SCHEMA_TASK_MEMORY_RECORD_V1
 from tests.qualification.compat_x._compat_x_persisted_types import (
@@ -482,6 +486,46 @@ def persisted_schema_families() -> tuple[PersistedSchemaFamily, ...]:
                 "intergrax/memory/stores/sqlite_conversational_memory_store.py",
             ),
             ("FRZ-CMP-03", "FRZ-CMP-06"),
+        ),
+        _family(
+            "memory.trusted_experience",
+            "ExperiencePublicationRequest",
+            "intergrax/memory/contracts/trusted_experience.py",
+            ("intergrax/memory/stores/sqlite_trusted_experience_store.py",),
+            ("intergrax/memory/stores/sqlite_trusted_experience_store.py",),
+            PersistedStorageKind.SQLITE_JSON_PAYLOAD,
+            PersistedVersionDisposition.EXPLICIT_PAYLOAD_VERSION,
+            SCHEMA_TRUSTED_EXPERIENCE_V1,
+            "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+            MigrationDisposition.EXPLICIT_LEGACY_READER,
+            "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+            (
+                "intergrax/memory/contracts/trusted_experience.py",
+                "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+            ),
+            ("FRZ-CMP-03",),
+            "payload_json of trusted_experience carries schema_version; unversioned rows read as v1, unknown refused. "
+            "Tombstone, grant and authorization tables are key rows without a payload.",
+        ),
+        _family(
+            "memory.experience_consent",
+            "ExperienceConsentRecord",
+            "intergrax/memory/contracts/experience_consent.py",
+            ("intergrax/memory/stores/sqlite_experience_consent_registry.py",),
+            ("intergrax/memory/stores/sqlite_experience_consent_registry.py",),
+            PersistedStorageKind.SQLITE_ROW_COLUMNS,
+            PersistedVersionDisposition.STORE_CONTAINER_VERSION,
+            None,
+            "intergrax/memory/stores/sqlite_experience_consent_registry.py",
+            MigrationDisposition.EXPLICIT_LEGACY_READER,
+            "intergrax/memory/stores/sqlite_experience_consent_registry.py",
+            (
+                "intergrax/memory/contracts/experience_consent.py",
+                "intergrax/memory/stores/sqlite_experience_consent_registry.py",
+            ),
+            ("FRZ-CMP-03",),
+            f"Container version {SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION} in PRAGMA user_version; "
+            "a database at 0 is adopted as v1, any other value is refused.",
         ),
         _family(
             "distributed.kv_entry",

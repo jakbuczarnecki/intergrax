@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Proposed** (T-IGX-037-C, SFX-P2-01; **not Accepted** - acceptance is OD-SFX-06, a separate operator review) |
+| **Status** | **Accepted as amended** on 2026-12-13 by the Operator ([OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)); proposed in T-IGX-037-C. Authorizes no implementation before GATE-SFX-ENTRY |
 | **Date** | 2026-11-12 |
 | **Deciders** | Operator (OD-SFX-06). The exception path additionally needs a separate operator OD |
 | **Code reference SHA** | `eadb1c2116fe` |
@@ -84,3 +84,9 @@ A manifest/package field may be proposed only if a later requirement proves that
 - **Not in scope at Proposed:** sidecar code (SFX-P11-03, post-freeze), the read model, and any manifest change.
 - **Revision triggers:** any proposal to resolve, install or authorize from the catalog; any write to `ApplicationPackage` / `ApplicationManifest`; adoption of an SFX-computed package digest.
 - **Verification (when implemented):** schema conformance for `sfx.scenario_catalog_entry.v1`; tests that a manifest/package byte digest is unchanged by catalog operations; a fail-closed test for an empty checksum; a test that retiring an entry leaves a pinned install reproducible.
+
+## Amendment 2026-12-13 (accepted with this ADR)
+
+- **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
+- No other change.
+- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled the open questions listed in that record. Statements above that the ADR is or stays Proposed, or that one of those questions is open, are history. Every other open item of this ADR stays open. The text above is read together with this section.

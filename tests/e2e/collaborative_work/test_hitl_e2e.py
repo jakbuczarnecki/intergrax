@@ -5,14 +5,23 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.governed_continuation_grant import GovernedContinuationApprovalGrant
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.runtime.execution.active_execution_continuation_store import (
+    peek_active_execution_continuation_state_store,
+)
+from intergrax.runtime.execution.continuation.composition import (
+    wire_execution_engine_continuation_dependencies,
+)
 from intergrax.runtime.human.governed_continuation_grant import GovernedContinuationGrantCoordinator
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import HumanPauseCoordinator
+from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
+    InternalOrchestrationContinuation,
+    canonical_resume_after_authorization,
+)
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationResult,
 )
@@ -81,16 +90,32 @@ def _configure_hitl(context: MultiplayerE2EContext) -> None:
 def _approve_paused_task(task: Task, *, run_id: str = _RUN_ID) -> GovernedContinuationApprovalGrant:
     pause = task.runtime.governance.pause_record
     assert pause is not None
-    HumanPauseCoordinator.resolve_human_response(
+    human_request = task.runtime.governance.human_request
+    assert human_request is not None and human_request.governed_continuation is not None
+    governed = human_request.governed_continuation
+    store = peek_active_execution_continuation_state_store()
+    assert store is not None
+    deps = wire_execution_engine_continuation_dependencies(state_store=store)
+    capability = InternalOrchestrationContinuation(
+        port=deps.continuation,
+        lifecycle_driver=deps.lifecycle_driver,
+    )
+    authorized = HumanPauseCoordinator.resolve_human_response_and_apply_canonical(
         task,
         HumanResponseVerdict.APPROVE,
         approver=_APPROVER,
+        continuation=capability.port,
         pause_id=pause.pause_id,
         human_request_id=pause.human_request_id,
         run_id=run_id,
+        attempt_id=str(governed.attempt_id),
+        execution_id=str(governed.execution_id),
     )
     grant = GovernedContinuationGrantCoordinator.create_grant_from_approval(task)
     assert grant is not None
+    # The approved pause episode is closed canonically (RESUMED) before the effect re-runs;
+    # a later REQUIRE_HUMAN then opens a successor episode instead of reusing this one.
+    canonical_resume_after_authorization(task, authorized, capability=capability)
     return grant
 
 

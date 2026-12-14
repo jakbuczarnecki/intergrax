@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Protocol, runtime_checkable
+
 from intergrax.applications.contracts.application_capability_projection import (
     resolve_binding_contract_id,
 )
@@ -62,6 +64,23 @@ def validated_capabilities_for_binding(
     return contract_caps
 
 
+@runtime_checkable
+class _ToolProfileAppliedReader(Protocol):
+    """A registry that reports whether a ToolProfile clamped an agent's tools."""
+
+    def tool_profile_applied(self, agent_id: str) -> bool: ...
+
+
+def _tool_ids_for_binding(agent_id: str, agent_registry: AgentRegistryRead) -> frozenset[str]:
+    """Per-tool grant ids: only profile-clamped declared tools (INV-31: a skill need is no host grant)."""
+    if not isinstance(agent_registry, _ToolProfileAppliedReader):
+        return frozenset()
+    if agent_registry.tool_profile_applied(agent_id) is not True:
+        return frozenset()
+    contract = agent_registry.get_contract(agent_id)
+    return frozenset(t.strip() for t in contract.allowed_tools if t and t.strip())
+
+
 def capability_grants_from_application_manifest(
     manifest: ApplicationManifest,
     *,
@@ -87,6 +106,7 @@ def capability_grants_from_application_manifest(
                 agent_id=agent_id,
                 tenant_id=normalized_tenant,
                 allowed_capabilities=allowed,
+                allowed_tool_ids=_tool_ids_for_binding(agent_id, agent_registry),
             ),
         )
     if not grants:

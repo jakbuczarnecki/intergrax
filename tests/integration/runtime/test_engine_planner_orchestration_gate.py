@@ -7,8 +7,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
-from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     OrchestrationProfile,
@@ -16,6 +14,8 @@ from intergrax.applications.contracts.environment_profile import (
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
 from testing_support.builder import FakeLLMAdapter
+from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
+from testing_support.root_execution import handle_task_in_root_execution
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
 
 pytestmark = [pytest.mark.integration, pytest.mark.gate]
@@ -58,7 +58,8 @@ async def test_engine_planner_builds_multi_step_plan() -> None:
         }
     )
     loop = build_nexus_loop_from_environment(registry, env=env, llm_adapter=llm)
-    result = await loop.handle_task(
+    result = await handle_task_in_root_execution(
+        loop,
         Task(
             tenant_id="org-gate",
             user_id="op-1",

@@ -45,6 +45,9 @@ _ALLOWED_MATERIALIZE_CALLERS: frozenset[str] = frozenset(
         "intergrax/runtime/execution/environment_orchestration_materialization.py",
         "intergrax/runtime/execution/application_host_orchestration_composition.py",
         "intergrax/runtime/execution/worker_host_task_execution_composition.py",
+        # AHS-XP-01: Execution-owned production root execution composition; applies the effective
+        # configuration (merge strategy, parallel-node limit) through the one owner materialization.
+        "intergrax/runtime/execution/root_execution_production_composition.py",
         "intergrax/applications/_shared/harness_host_runtime.py",
     }
 )

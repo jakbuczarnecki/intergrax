@@ -40,11 +40,7 @@ def build_catalog_side_effect_enforcement_request(
     governance_identity = peek_active_execution_governance_identity()
     active_identity = peek_active_execution_identity()
     active_execution_id = peek_active_execution_id()
-    if (
-        governance_identity is None
-        or active_identity is None
-        or active_execution_id is None
-    ):
+    if governance_identity is None or active_identity is None or active_execution_id is None:
         return None
     validate_governance_identity_projection(
         governance_identity,
@@ -74,7 +70,8 @@ def build_catalog_side_effect_enforcement_request(
     return CollaborativeWorkEnforcementRequest(
         tenant_id=governance_identity.tenant_id,
         workspace_id=governance_identity.workspace_id,
-        operation_id=CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID,
+        # The gate requires request.action == profile.operation_id: take it from the built request.
+        operation_id=side_effect.action,
         acting_principal_id=governance_identity.principal_id,
         resource_scope=tool_id,
         membership_resolution_mode=MembershipResolutionMode.CANONICAL_PRINCIPAL,

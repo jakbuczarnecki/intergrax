@@ -21,7 +21,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.credential import (
     CredentialRef,
     CredentialScopeAdmissionDecision,
@@ -47,6 +46,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 from tests.qualification.pdc_x.d6._support import CountingSecretsStore, generated_secret
 
 pytestmark = [pytest.mark.integration]
@@ -136,7 +138,7 @@ class _Harness:
             resolver=SecretsStoreCredentialResolver(self.secrets),
             admission=self.admission,
         )
-        self.store = InMemoryDocumentStore()
+        self.store = ProcessRestartQualificationDocumentStore()
         self.queue = DocumentStoreTaskQueue(self.store)
         registry = TaskExecutionRegistry()
         registry.register(TASK, self._handler)

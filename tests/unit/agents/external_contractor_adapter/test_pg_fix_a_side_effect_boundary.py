@@ -8,9 +8,25 @@ import ast
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
+from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
+from intergrax.contracts.collaborative_work import (
+    CollaborativeWorkEnforcementRequest,
+    CollaborativeWorkEnforcementResult,
+    MembershipResolutionMode,
+    PolicyCompositionResult,
+)
+from intergrax.contracts.external_work import QuoteAcceptanceEvidence
+from intergrax.contracts.money import MoneyAmount
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.runtime.policy.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationResult,
+)
+from tests.unit.runtime.governance.gr3_test_support import (
+    bound_gr3_active_execution,
+    default_gr3_identity_bundle,
+)
 
 from external_contractor_adapter.external_work_adapter import (
     META_IDEMPOTENCY_KEY,
@@ -35,22 +51,6 @@ from external_contractor_adapter.tests.fakes.external_work_authorization_boundar
     allow_external_work_boundary,
     seed_external_work_authorization_boundary,
 )
-from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
-from intergrax.contracts.collaborative_work import (
-    CollaborativeWorkEnforcementRequest,
-    MembershipResolutionMode,
-)
-from intergrax.contracts.execution_identity import validate_task_id
-from tests.unit.runtime.governance.gr3_test_support import (
-    bound_gr3_active_execution,
-    default_gr3_identity_bundle,
-)
-from intergrax.contracts.external_work import QuoteAcceptanceEvidence
-from intergrax.contracts.money import MoneyAmount
-from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
-from intergrax.runtime.policy.meaningful_side_effect_authorization import (
-    MeaningfulSideEffectAuthorizationResult,
-)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -59,7 +59,9 @@ _TENANT = "tenant-a"
 _WORKSPACE = "workspace-a"
 _TASK, _RUN, _ATTEMPT, _EXECUTION = default_gr3_identity_bundle()
 _PRINCIPAL = "principal-pg-a1"
-_ADAPTER_PY = Path(__file__).resolve().parents[4] / "agents" / "external_contractor_adapter" / "external_work_adapter.py"
+_ADAPTER_PY = (
+    Path(__file__).resolve().parents[4] / "agents" / "external_contractor_adapter" / "external_work_adapter.py"
+)
 
 
 @pytest.fixture(autouse=True)
@@ -83,9 +85,7 @@ class _RecordingIntegration(DeterministicExternalWorkFake):
 
     def submit_quote_acceptance(self, correlation, acceptance, *, idempotency_key: str):
         self.call_log.append("integration.accept_quote")
-        return super().submit_quote_acceptance(
-            correlation, acceptance, idempotency_key=idempotency_key
-        )
+        return super().submit_quote_acceptance(correlation, acceptance, idempotency_key=idempotency_key)
 
 
 class _SpyAuthorizationBoundary:
@@ -113,7 +113,7 @@ class _SpyAuthorizationBoundary:
         if self._result is not None:
             return self._result
         decision = PolicyDecision(action=PolicyAction.ALLOW, reason="spy-allow")
-        enforcement = MagicMock(operation_id=request.operation_id, authority_scope="spy")
+        enforcement = _spy_enforcement_result(decision, operation_id=request.operation_id)
         return MeaningfulSideEffectAuthorizationResult(
             permitted=True,
             decision=decision,
@@ -174,9 +174,18 @@ def _acceptance() -> QuoteAcceptanceEvidence:
     )
 
 
+def _spy_enforcement_result(decision: PolicyDecision, *, operation_id: str) -> CollaborativeWorkEnforcementResult:
+    """Real enforcement result whose composition carries the same decision as the spy result."""
+    return CollaborativeWorkEnforcementResult(
+        operation_id=operation_id,
+        authority_scope="spy",
+        composition=PolicyCompositionResult(decision=decision, collaborative_authority=decision),
+    )
+
+
 def _deny_result(*, reason: str = "deny") -> MeaningfulSideEffectAuthorizationResult:
     decision = PolicyDecision(action=PolicyAction.DENY, reason=reason, policy_rule_id="spy.deny")
-    enforcement = MagicMock(operation_id=ACTION_CREATE_EXTERNAL_WORK, authority_scope="spy")
+    enforcement = _spy_enforcement_result(decision, operation_id=ACTION_CREATE_EXTERNAL_WORK)
     return MeaningfulSideEffectAuthorizationResult(
         permitted=False,
         decision=decision,
@@ -228,7 +237,8 @@ def test_a3_missing_boundary_fails_closed() -> None:
 def test_a4_allow_executes_provider_once() -> None:
     call_log: list[str] = []
     runtime = DeterministicMeaningfulSideEffectPolicy(default=PolicyAction.ALLOW)
-    boundary = allow_external_work_boundary(active_task_id=_TASK,
+    boundary = allow_external_work_boundary(
+        active_task_id=_TASK,
         runtime_policy_evaluator=runtime,
         principal_id=_PRINCIPAL,
     )
@@ -262,7 +272,8 @@ def test_a6_require_human_without_grant_blocks_provider() -> None:
         default=PolicyAction.ALLOW,
         by_action={ACTION_ACCEPT_QUOTE: PolicyAction.REQUIRE_HUMAN},
     )
-    boundary = allow_external_work_boundary(active_task_id=_TASK,
+    boundary = allow_external_work_boundary(
+        active_task_id=_TASK,
         runtime_policy_evaluator=runtime,
         principal_id=_PRINCIPAL,
     )
@@ -311,7 +322,8 @@ def test_a8_deny_overrides_grant_blocks_provider() -> None:
 
 def test_a9_tenant_isolation_uses_real_gate() -> None:
     runtime = DeterministicMeaningfulSideEffectPolicy(default=PolicyAction.ALLOW)
-    boundary = seed_external_work_authorization_boundary(active_task_id=_TASK,
+    boundary = seed_external_work_authorization_boundary(
+        active_task_id=_TASK,
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
         principal_id=_PRINCIPAL,
@@ -333,7 +345,8 @@ def test_a9_tenant_isolation_uses_real_gate() -> None:
 
 def test_a10_principal_without_authority_denied() -> None:
     runtime = DeterministicMeaningfulSideEffectPolicy(default=PolicyAction.ALLOW)
-    boundary = seed_external_work_authorization_boundary(active_task_id=_TASK,
+    boundary = seed_external_work_authorization_boundary(
+        active_task_id=_TASK,
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
         principal_id=_PRINCIPAL,
@@ -352,7 +365,8 @@ def test_a10_principal_without_authority_denied() -> None:
 def test_a11_resource_scope_changes_authorization() -> None:
     other_digest = "sha256:" + ("ef" * 32)
     runtime = DeterministicMeaningfulSideEffectPolicy(default=PolicyAction.ALLOW)
-    boundary = seed_external_work_authorization_boundary(active_task_id=_TASK,
+    boundary = seed_external_work_authorization_boundary(
+        active_task_id=_TASK,
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
         principal_id=_PRINCIPAL,
@@ -384,7 +398,8 @@ def test_a12_same_action_different_authority() -> None:
     call_log_allowed: list[str] = []
     call_log_denied: list[str] = []
     runtime = DeterministicMeaningfulSideEffectPolicy(default=PolicyAction.ALLOW)
-    boundary = seed_external_work_authorization_boundary(active_task_id=_TASK,
+    boundary = seed_external_work_authorization_boundary(
+        active_task_id=_TASK,
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
         principal_id=_PRINCIPAL,
@@ -423,9 +438,7 @@ def test_a13_observational_get_quote_skips_authorization() -> None:
     spy = _SpyAuthorizationBoundary()
     fake = DeterministicExternalWorkFake()
     adapter = ExternalWorkAdapter(fake, authorization_boundary=spy)
-    snapshot = fake.create_work(
-        adapter.build_create_request(task_id=_TASK, run_id=_RUN, metadata=_meta())
-    )
+    snapshot = fake.create_work(adapter.build_create_request(task_id=_TASK, run_id=_RUN, metadata=_meta()))
     spy.calls.clear()
     result = adapter.map_existing(snapshot.correlation)
     assert result.used is True
@@ -491,7 +504,8 @@ def test_a16_authorization_before_provider_ordering() -> None:
 
 def test_adapt_from_step_metadata_wires_authorization_boundary() -> None:
     runtime = DeterministicMeaningfulSideEffectPolicy(default=PolicyAction.ALLOW)
-    boundary = allow_external_work_boundary(active_task_id=_TASK,
+    boundary = allow_external_work_boundary(
+        active_task_id=_TASK,
         runtime_policy_evaluator=runtime,
         principal_id=_PRINCIPAL,
     )

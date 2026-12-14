@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _PACKAGE_MODULE = "intergrax.contracts.capability_catalog"
 
@@ -129,9 +129,8 @@ def test_capability_catalog_package_has_no_registry_unification_classes() -> Non
     for path in _iter_package_py_files():
         tree = ast.parse(path.read_text(encoding="utf-8"))
         violations = _collect_forbidden_registry_class_defs(tree)
-        assert not violations, (
-            f"{path.relative_to(_package_root())} defines forbidden registry symbols: "
-            + ", ".join(violations)
+        assert not violations, f"{path.relative_to(_package_root())} defines forbidden registry symbols: " + ", ".join(
+            violations
         )
 
 
@@ -142,10 +141,7 @@ def test_capability_catalog_package_has_no_runtime_mutation_api() -> None:
             tree,
             path_name=path.name,
         )
-        assert not violations, (
-            f"{path.relative_to(_package_root())} exposes forbidden API: "
-            + ", ".join(violations)
-        )
+        assert not violations, f"{path.relative_to(_package_root())} exposes forbidden API: " + ", ".join(violations)
 
 
 def test_capability_catalog_import_smoke_subprocess() -> None:

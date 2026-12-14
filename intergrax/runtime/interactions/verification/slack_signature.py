@@ -9,7 +9,7 @@ import hashlib
 import hmac
 import os
 import time
-from typing import Mapping, Optional
+from collections.abc import Mapping
 
 from intergrax.runtime.interactions.verification.contract import InboundRequestVerifier
 
@@ -30,7 +30,7 @@ class SlackSignatureVerifier(InboundRequestVerifier):
         self,
         *,
         signing_secret: str = "",
-        enabled: Optional[bool] = None,
+        enabled: bool | None = None,
         max_skew_seconds: int = DEFAULT_MAX_SKEW_SECONDS,
     ) -> None:
         self._signing_secret = signing_secret.strip()
@@ -68,7 +68,10 @@ class SlackSignatureVerifier(InboundRequestVerifier):
             hashlib.sha256,
         ).hexdigest()
         expected = f"v0={digest}"
-        if not hmac.compare_digest(expected, signature):
+        if not hmac.compare_digest(
+            expected.encode("utf-8", "surrogatepass"),
+            signature.encode("utf-8", "surrogatepass"),
+        ):
             raise ValueError("invalid Slack signature")
 
 
@@ -84,5 +87,5 @@ def _env_truthy(name: str) -> bool:
     return raw in {"1", "true", "yes", "on"}
 
 
-def resolve_slack_signing_secret(explicit: Optional[str] = None) -> str:
+def resolve_slack_signing_secret(explicit: str | None = None) -> str:
     return (explicit or os.environ.get(ENV_SLACK_SIGNING_SECRET, "")).strip()

@@ -14,7 +14,6 @@ from typing import Any
 
 import intergrax.runtime.vendor_knowledge as vk
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskHandle
 from intergrax.queueing.providers.document_store import (
     DocumentStoreTaskQueue,
@@ -57,6 +56,9 @@ from intergrax.runtime.vendor_knowledge.sync_task import (
     register_vendor_knowledge_sync_handler,
 )
 from pydantic import ValidationError
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 from tests.unit.runtime.vendor_knowledge._sync_fakes import (
     IdempotentRecordingSink,
     RecordingBindingService,
@@ -126,7 +128,7 @@ def test_sync_task_reexports_canonical_identity() -> None:
 
 @pytest.mark.unit
 def test_application_dispatcher_and_handler_use_canonical_contract() -> None:
-    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+    queue = DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore())
     dispatcher = VendorKnowledgeSyncDispatcher(queue)
     job = VendorKnowledgeSyncJob(
         origin_principal_id="user-1",
@@ -190,7 +192,7 @@ def test_application_dispatcher_and_handler_use_canonical_contract() -> None:
 
 @pytest.mark.unit
 def test_application_adapter_schedules_continuation_with_delivery_id() -> None:
-    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+    queue = DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore())
     dispatcher = VendorKnowledgeSyncDispatcher(queue)
     delivery = _sha("page-1")
 
@@ -270,7 +272,7 @@ def test_legacy_run_id_payload_rejected() -> None:
 @pytest.mark.unit
 def test_standalone_runtime_uses_same_job_format() -> None:
     runtime = build_vendor_knowledge_sync_runtime(
-        document_store=InMemoryDocumentStore(),
+        document_store=ProcessRestartQualificationDocumentStore(),
         binding_service=RecordingBindingService(binding=make_binding()),  # type: ignore[arg-type]
         facade=RecordingFacade(
             default_page=make_page(
@@ -299,7 +301,7 @@ def test_standalone_runtime_uses_same_job_format() -> None:
 
 @pytest.mark.unit
 def test_lkw_style_composition_without_vendor_runtime() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
     dispatcher = VendorKnowledgeSyncDispatcher(queue)

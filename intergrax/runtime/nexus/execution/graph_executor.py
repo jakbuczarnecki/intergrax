@@ -201,6 +201,21 @@ class _GraphNodeChildResult:
     handoff_extras: list[HandoffExtra]
 
 
+class _CurrentEngineAgentExecutor:
+    """Agentic router delegate bound to the executor's current engine (one source for posture and execution)."""
+
+    __slots__ = ("_owner",)
+
+    def __init__(self, owner: GraphExecutor) -> None:
+        self._owner = owner
+
+    async def execute[InputT, OutputT, ExecutedT](
+        self,
+        request: ExecutionRequest[InputT, OutputT],
+    ) -> ExecutedT:
+        return await AgentExecutor(self._owner._engine).execute(request)  # noqa: SLF001
+
+
 class _GraphNodeChildDelegate:
     __slots__ = ("_executor",)
 
@@ -290,16 +305,39 @@ class GraphExecutor:
         self._execution_tree_recorder: ExecutionTreeRecorder | None = None
         self._graph_node_child_delegate = _GraphNodeChildDelegate(self)
         self._strategy_router = StrategyExecutionRouter(
-            agent_executor=AgentExecutor(self._engine),
+            agent_executor=_CurrentEngineAgentExecutor(self),
         )
         self._runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None
 
     @property
-    def production_mode(self) -> bool:
-        """Effective posture: the router's, true only if retry engine and handoff coordinator agree."""
-        from intergrax.runtime.nexus.posture_contract import effective_posture
+    def max_parallel_nodes(self) -> int | None:
+        """Read-only: the parallel node limit this scheduler applies (None: engine default)."""
+        return self._max_parallel_nodes
 
-        return effective_posture(self._router, self._retry_engine, self._handoff)
+    @property
+    def production_mode(self) -> bool:
+        """Effective posture: true only when ``posture_gaps`` is empty (every role declares production)."""
+        return not self.posture_gaps
+
+    @property
+    def posture_gaps(self) -> tuple[str, ...]:
+        """Roles that keep this executor from reporting production (empty when it is production).
+
+        Covers everything the executor executes with: router, retry engine, handoff, agent engine, the UAEP executor
+        the engine uses, and the context manager.
+        """
+        from intergrax.runtime.nexus.posture_contract import posture_gaps, uaep_executor_of
+
+        return posture_gaps(
+            self._router,
+            {
+                "retry engine": self._retry_engine,
+                "handoff coordinator": self._handoff,
+                "agent engine": self._engine,
+                "UAEP executor": uaep_executor_of(self._engine),
+                "context manager": self._context_manager,
+            },
+        )
 
     @property
     def execution_identity(self) -> ActiveExecutionIdentity:

@@ -12,9 +12,11 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.websearch.capture.contracts import WebContentCaptureError, WebContentCaptureErrorCode
 from intergrax.websearch.capture.url_policy import WebUrlAccessPolicy
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import mount_managed_workspace_routes
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
@@ -43,7 +45,7 @@ def _headers(tenant_id: str, *, idempotency: str = "url-1") -> dict[str, str]:
 
 @pytest.fixture
 def api_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()
@@ -147,7 +149,7 @@ async def _resolve_private(_host: str) -> tuple[str, ...]:
 
 
 def test_web_url_api_private_dns_blocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()

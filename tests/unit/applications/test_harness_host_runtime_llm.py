@@ -48,6 +48,9 @@ def test_engine_planner_without_provider_raises_at_orchestration_composition(
 ) -> None:
     # The autouse fixture of this package stubs LLM resolution; this test is about the real resolver.
     monkeypatch.undo()
+    # Ambient platform selection must not satisfy the explicit-configuration requirement.
+    monkeypatch.delenv("INTERGRAX_LLM_PROVIDER", raising=False)
+    monkeypatch.delenv("INTERGRAX_LLM_MODEL", raising=False)
     base_env = ApplicationEnvironmentProfile.product_defaults(profile_id="test.engine-no-llm")
     env = base_env.model_copy(
         update={
@@ -55,7 +58,7 @@ def test_engine_planner_without_provider_raises_at_orchestration_composition(
         },
     )
     with pytest.raises(LLMProviderNotConfiguredError, match="not explicitly configured"):
-        build_nexus_loop_from_environment(AgentRegistry(), env=env)
+        build_nexus_loop_from_environment(AgentRegistry(), env=env, tenant_id="tenant-engine-no-llm")
 
 
 def test_build_harness_host_runtime_default_planner_without_engine_kind() -> None:

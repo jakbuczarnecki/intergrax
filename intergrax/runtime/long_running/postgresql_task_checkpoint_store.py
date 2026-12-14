@@ -82,6 +82,11 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
         self._provider = provider
         self._ensure_schema()
 
+    @property
+    def survives_process_restart(self) -> bool:
+        """Declared durability of this checkpoint backend (PostgreSQL server)."""
+        return True
+
     @staticmethod
     def _stream_advisory_key(tenant_id: str, task_id: str) -> int:
         digest = hashlib.sha256(f"{tenant_id}\0{task_id}".encode()).digest()

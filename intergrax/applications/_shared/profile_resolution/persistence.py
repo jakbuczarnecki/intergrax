@@ -21,11 +21,14 @@ from intergrax.applications.contracts.profile_resolution.revision import (
 from intergrax.applications.contracts.profile_resolution.revision_id import (
     EffectiveProfileRevisionId,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.contracts.kv_store import DistributedKVStore, kv_store_survives_process_restart
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
     DocumentRecord,
     DocumentStore,
+)
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
 )
 
 _REVISION_KV_PREFIX = "effective_profile_revision"
@@ -131,7 +134,7 @@ class KvEffectiveProfileRevisionStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return kv_store_survives_process_restart(self._kv_store)
 
     def save(self, revision: EffectiveProfileRevision) -> None:
         encoded = encode_effective_profile_revision(revision)
@@ -176,7 +179,7 @@ class DocumentStoreEffectiveProfileRevisionStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def save(self, revision: EffectiveProfileRevision) -> None:
         partition_key = _revision_document_partition(revision.scope)
@@ -221,7 +224,7 @@ class KvEffectiveProfileExecutionPinningStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return kv_store_survives_process_restart(self._kv_store)
 
     def pin(self, binding: EffectiveProfileExecutionBinding) -> None:
         encoded = encode_effective_profile_execution_binding(binding)
@@ -269,7 +272,7 @@ class DocumentStoreEffectiveProfileExecutionPinningStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def pin(self, binding: EffectiveProfileExecutionBinding) -> None:
         partition_key = _pinning_document_partition(binding.tenant_id)
@@ -343,8 +346,7 @@ def wire_effective_profile_execution_pinning_store(
 ) -> KvEffectiveProfileExecutionPinningStore | DocumentStoreEffectiveProfileExecutionPinningStore:
     if kv_store is not None and document_store is not None:
         raise ValueError(
-            "wire_effective_profile_execution_pinning_store accepts kv_store or "
-            "document_store, not both",
+            "wire_effective_profile_execution_pinning_store accepts kv_store or document_store, not both",
         )
     if kv_store is not None:
         return KvEffectiveProfileExecutionPinningStore(kv_store)

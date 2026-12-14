@@ -210,6 +210,7 @@ def create_local_workspace_backend_app(
             idempotency_store=runtime.reliability.idempotency_store,
             tool_life_execution_recovery=runtime.tool_life_execution_recovery,
             meaningful_side_effect_authorization=side_effect_authorization,
+            policy_bundle=runtime.env_wiring.composition.policy_bundle,
         )
     )
     platform.shutdown_callbacks.append(lkw_declarative_invoker_owner.close)

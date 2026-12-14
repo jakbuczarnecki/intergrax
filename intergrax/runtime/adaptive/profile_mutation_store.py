@@ -4,10 +4,22 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Protocol
 
+from intergrax.runtime.adaptive.activation_consistency import (
+    ActivationOperation,
+    ActivationOperationConflictError,
+    ActivationOperationKind,
+    ActivationOperationState,
+    ActivationReconciliation,
+    begin_resolution,
+    reconcile_operation,
+    require_matching_operation,
+    validate_operation_id,
+)
 from intergrax.runtime.adaptive.contracts import (
     ProfileArtifactType,
     ProfileVersionRecord,
@@ -26,6 +38,8 @@ from intergrax.runtime.adaptive.profile_pointer_store import (
 )
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 
+_LOGGER = logging.getLogger(__name__)
+
 
 def default_adaptive_profile_db_path(repo_root: Path | None = None) -> Path:
     root = repo_root or Path(__file__).resolve().parents[3]
@@ -43,6 +57,7 @@ class AdaptiveProfileMutationStore(Protocol):
         artifact_type: ProfileArtifactType,
         target_version_id: str,
         expected_active_version_id: str | None,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer: ...
 
     def commit_rollback(
@@ -52,7 +67,18 @@ class AdaptiveProfileMutationStore(Protocol):
         task_class: str,
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer: ...
+
+    def begin_activation(self, operation: ActivationOperation) -> ActivationOperation:
+        """Record an activation intent (idempotent per operation identity; refuses a changed replay)."""
+        ...
+
+    def get_activation(self, operation_id: str) -> ActivationOperation | None: ...
+
+    def reconcile_activations(self) -> list[ActivationReconciliation]:
+        """Resolve operations left pending by a crash against the active pointers (restart)."""
+        ...
 
     def commit_workspace_apply(
         self,
@@ -136,8 +162,122 @@ class InMemoryAdaptiveProfileMutationStore:
     ) -> None:
         self._version_store = version_store
         self._pointer_store = pointer_store
+        self._operations: dict[str, ActivationOperation] = {}
+
+    def begin_activation(self, operation: ActivationOperation) -> ActivationOperation:
+        validate_operation_id(operation.operation_id)
+        record = begin_resolution(self._operations.get(operation.operation_id), operation)
+        self._operations[operation.operation_id] = record
+        return record
+
+    def get_activation(self, operation_id: str) -> ActivationOperation | None:
+        return self._operations.get(operation_id)
+
+    def reconcile_activations(self) -> list[ActivationReconciliation]:
+        reports: list[ActivationReconciliation] = []
+        for operation in list(self._operations.values()):
+            if operation.state != ActivationOperationState.PENDING:
+                continue
+            pointer = self._pointer_store.get_pointer(
+                tenant_id=operation.tenant_id,
+                task_class=operation.task_class,
+                artifact_type=operation.artifact_type,
+            )
+            active = self._version_store.get(pointer.active_version_id) if pointer is not None else None
+            report, resolved = reconcile_operation(
+                operation,
+                pointer=pointer,
+                active_status_ok=active is not None and active.status == ProfileVersionStatus.ACTIVE,
+            )
+            self._operations[operation.operation_id] = resolved
+            reports.append(report)
+        return reports
+
+    def _claim_operation(
+        self,
+        operation_id: str | None,
+        kind: ActivationOperationKind,
+        tenant_id: str,
+        task_class: str,
+        artifact_type: ProfileArtifactType,
+        target_version_id: str | None,
+        expected_active_version_id: str | None,
+    ) -> ProfileActivePointer | None:
+        if operation_id is None:
+            return None
+        probe = ActivationOperation(
+            operation_id=operation_id,
+            kind=kind,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            artifact_type=artifact_type,
+            target_version_id=target_version_id,
+            expected_active_version_id=expected_active_version_id,
+        )
+        recorded = self._operations.get(operation_id)
+        if kind == ActivationOperationKind.ROLLBACK and recorded is not None:
+            probe = probe.model_copy(update={"target_version_id": recorded.target_version_id})
+        existing = require_matching_operation(
+            recorded,
+            operation_id=operation_id,
+            fingerprint=probe.fingerprint(),
+        )
+        if existing.state == ActivationOperationState.COMMITTED and existing.result is not None:
+            return existing.result
+        return None
+
+    def _complete_operation(self, operation_id: str | None, result: ProfileActivePointer) -> None:
+        if operation_id is None:
+            return
+        record = self._operations[operation_id]
+        self._operations[operation_id] = record.model_copy(
+            update={"state": ActivationOperationState.COMMITTED, "result": result}
+        )
+
+    def _abort_operation(self, operation_id: str | None, exc: Exception) -> None:
+        if operation_id is None:
+            return
+        record = self._operations[operation_id]
+        self._operations[operation_id] = record.model_copy(
+            update={"state": ActivationOperationState.ABORTED, "detail": f"{type(exc).__name__}: {exc}"}
+        )
 
     def commit_apply(
+        self,
+        *,
+        tenant_id: str,
+        task_class: str,
+        artifact_type: ProfileArtifactType,
+        target_version_id: str,
+        expected_active_version_id: str | None,
+        operation_id: str | None = None,
+    ) -> ProfileActivePointer:
+        replay = self._claim_operation(
+            operation_id,
+            ActivationOperationKind.APPLY,
+            tenant_id,
+            task_class,
+            artifact_type,
+            target_version_id,
+            expected_active_version_id,
+        )
+        if replay is not None:
+            return replay
+        try:
+            result = self._commit_apply_unrecorded(
+                tenant_id=tenant_id,
+                task_class=task_class,
+                artifact_type=artifact_type,
+                target_version_id=target_version_id,
+                expected_active_version_id=expected_active_version_id,
+            )
+        except Exception as exc:
+            self._abort_operation(operation_id, exc)
+            raise
+        self._complete_operation(operation_id, result)
+        return result
+
+    def _commit_apply_unrecorded(
         self,
         *,
         tenant_id: str,
@@ -201,6 +341,43 @@ class InMemoryAdaptiveProfileMutationStore:
         task_class: str,
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
+        operation_id: str | None = None,
+    ) -> ProfileActivePointer:
+        replay = self._claim_operation(
+            operation_id,
+            ActivationOperationKind.ROLLBACK,
+            tenant_id,
+            task_class,
+            artifact_type,
+            None,
+            expected_active_version_id,
+        )
+        if replay is not None:
+            return replay
+        try:
+            result = self._commit_rollback_unrecorded(
+                tenant_id=tenant_id,
+                task_class=task_class,
+                artifact_type=artifact_type,
+                expected_active_version_id=expected_active_version_id,
+                recorded_target_version_id=(
+                    self._operations[operation_id].target_version_id if operation_id is not None else None
+                ),
+            )
+        except Exception as exc:
+            self._abort_operation(operation_id, exc)
+            raise
+        self._complete_operation(operation_id, result)
+        return result
+
+    def _commit_rollback_unrecorded(
+        self,
+        *,
+        tenant_id: str,
+        task_class: str,
+        artifact_type: ProfileArtifactType,
+        expected_active_version_id: str,
+        recorded_target_version_id: str | None = None,
     ) -> ProfileActivePointer:
         pointer = self._pointer_store.get_pointer(
             tenant_id=tenant_id,
@@ -211,6 +388,8 @@ class InMemoryAdaptiveProfileMutationStore:
             raise ValueError("No rollback pointer available for active profile version")
         if pointer.active_version_id != expected_active_version_id:
             raise ProfileActivePointerConflictError("active profile pointer changed before rollback")
+        if recorded_target_version_id is not None and pointer.previous_version_id != recorded_target_version_id:
+            raise ProfileActivePointerConflictError("rollback target changed before rollback")
 
         current = self._version_store.get(pointer.active_version_id)
         previous = self._version_store.get(pointer.previous_version_id)
@@ -341,6 +520,169 @@ class SQLiteAdaptiveProfileMutationStore:
                 );
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS profile_activation_operations (
+                    operation_id TEXT PRIMARY KEY,
+                    state TEXT NOT NULL,
+                    payload_json TEXT NOT NULL
+                );
+                """
+            )
+
+    def _read_operation(self, conn: sqlite3.Connection, operation_id: str) -> ActivationOperation | None:
+        row = conn.execute(
+            "SELECT payload_json FROM profile_activation_operations WHERE operation_id = ?",
+            (operation_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return ActivationOperation.model_validate_json(row["payload_json"])
+
+    def _write_operation(self, conn: sqlite3.Connection, operation: ActivationOperation) -> None:
+        conn.execute(
+            """
+            INSERT INTO profile_activation_operations (operation_id, state, payload_json)
+            VALUES (?, ?, ?)
+            ON CONFLICT(operation_id) DO UPDATE SET state = excluded.state, payload_json = excluded.payload_json
+            """,
+            (operation.operation_id, operation.state.value, operation.model_dump_json()),
+        )
+
+    def begin_activation(self, operation: ActivationOperation) -> ActivationOperation:
+        validate_operation_id(operation.operation_id)
+        conn = self._connection()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            record = begin_resolution(self._read_operation(conn, operation.operation_id), operation)
+            self._write_operation(conn, record)
+            conn.execute("COMMIT")
+            return record
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def get_activation(self, operation_id: str) -> ActivationOperation | None:
+        conn = self._connection()
+        try:
+            return self._read_operation(conn, operation_id)
+        finally:
+            conn.close()
+
+    def reconcile_activations(self) -> list[ActivationReconciliation]:
+        conn = self._connection()
+        reports: list[ActivationReconciliation] = []
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute(
+                "SELECT payload_json FROM profile_activation_operations WHERE state = ? ORDER BY operation_id",
+                (ActivationOperationState.PENDING.value,),
+            ).fetchall()
+            for row in rows:
+                operation = ActivationOperation.model_validate_json(row["payload_json"])
+                pointer = self._read_pointer(
+                    conn,
+                    tenant_id=operation.tenant_id,
+                    task_class=operation.task_class,
+                    artifact_type=operation.artifact_type,
+                )
+                active = self._read_version(conn, pointer.active_version_id) if pointer is not None else None
+                report, resolved = reconcile_operation(
+                    operation,
+                    pointer=pointer,
+                    active_status_ok=active is not None and active.status == ProfileVersionStatus.ACTIVE,
+                    atomic_commit=True,
+                )
+                self._write_operation(conn, resolved)
+                reports.append(report)
+            conn.execute("COMMIT")
+            return reports
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def _claim_operation(
+        self,
+        conn: sqlite3.Connection,
+        operation_id: str | None,
+        kind: ActivationOperationKind,
+        tenant_id: str,
+        task_class: str,
+        artifact_type: ProfileArtifactType,
+        target_version_id: str | None,
+        expected_active_version_id: str | None,
+    ) -> ProfileActivePointer | None:
+        """Inside the commit transaction: fail closed on unknown or changed identity; replay if committed."""
+        if operation_id is None:
+            return None
+        probe = ActivationOperation(
+            operation_id=operation_id,
+            kind=kind,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            artifact_type=artifact_type,
+            target_version_id=target_version_id,
+            expected_active_version_id=expected_active_version_id,
+        )
+        recorded = self._read_operation(conn, operation_id)
+        if kind == ActivationOperationKind.ROLLBACK and recorded is not None:
+            probe = probe.model_copy(update={"target_version_id": recorded.target_version_id})
+        existing = require_matching_operation(
+            recorded,
+            operation_id=operation_id,
+            fingerprint=probe.fingerprint(),
+        )
+        if existing.state == ActivationOperationState.COMMITTED and existing.result is not None:
+            return existing.result
+        return None
+
+    def _complete_operation(
+        self,
+        conn: sqlite3.Connection,
+        operation_id: str | None,
+        result: ProfileActivePointer,
+    ) -> None:
+        if operation_id is None:
+            return
+        record = self._read_operation(conn, operation_id)
+        if record is None:
+            raise ActivationOperationConflictError(f"Unknown activation operation: {operation_id!r}")
+        self._write_operation(
+            conn,
+            record.model_copy(update={"state": ActivationOperationState.COMMITTED, "result": result}),
+        )
+
+    def _abort_operation(self, operation_id: str | None, exc: Exception) -> None:
+        if operation_id is None or isinstance(exc, ActivationOperationConflictError):
+            return
+        conn = self._connection()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            record = self._read_operation(conn, operation_id)
+            if record is not None and record.state == ActivationOperationState.PENDING:
+                self._write_operation(
+                    conn,
+                    record.model_copy(
+                        update={
+                            "state": ActivationOperationState.ABORTED,
+                            "detail": f"{type(exc).__name__}: {exc}",
+                        }
+                    ),
+                )
+            conn.execute("COMMIT")
+        except Exception:
+            # The caller re-raises the original error; the failed abort record is logged, never silent.
+            _LOGGER.exception("Could not record aborted activation operation %r", operation_id)
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+        finally:
+            conn.close()
 
     def _read_pointer(
         self,
@@ -466,10 +808,24 @@ class SQLiteAdaptiveProfileMutationStore:
         artifact_type: ProfileArtifactType,
         target_version_id: str,
         expected_active_version_id: str | None,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer:
         conn = self._connection()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            replay = self._claim_operation(
+                conn,
+                operation_id,
+                ActivationOperationKind.APPLY,
+                tenant_id,
+                task_class,
+                artifact_type,
+                target_version_id,
+                expected_active_version_id,
+            )
+            if replay is not None:
+                conn.execute("COMMIT")
+                return replay
             pointer = self._read_pointer(
                 conn,
                 tenant_id=tenant_id,
@@ -521,10 +877,13 @@ class SQLiteAdaptiveProfileMutationStore:
                 new_active_version_id=active_version_id,
                 expected_active_version_id=expected_active_version_id,
             )
+            self._complete_operation(conn, operation_id, result)
             conn.execute("COMMIT")
             return result
-        except Exception:
-            conn.execute("ROLLBACK")
+        except Exception as exc:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            self._abort_operation(operation_id, exc)
             raise
         finally:
             conn.close()
@@ -536,10 +895,24 @@ class SQLiteAdaptiveProfileMutationStore:
         task_class: str,
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer:
         conn = self._connection()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            replay = self._claim_operation(
+                conn,
+                operation_id,
+                ActivationOperationKind.ROLLBACK,
+                tenant_id,
+                task_class,
+                artifact_type,
+                None,
+                expected_active_version_id,
+            )
+            if replay is not None:
+                conn.execute("COMMIT")
+                return replay
             pointer = self._read_pointer(
                 conn,
                 tenant_id=tenant_id,
@@ -550,6 +923,10 @@ class SQLiteAdaptiveProfileMutationStore:
                 raise ValueError("No rollback pointer available for active profile version")
             if pointer.active_version_id != expected_active_version_id:
                 raise ProfileActivePointerConflictError("active profile pointer changed before rollback")
+            if operation_id is not None:
+                recorded_op = self._read_operation(conn, operation_id)
+                if recorded_op is not None and recorded_op.target_version_id != pointer.previous_version_id:
+                    raise ProfileActivePointerConflictError("rollback target changed before rollback")
 
             current = self._read_version(conn, pointer.active_version_id)
             previous = self._read_version(conn, pointer.previous_version_id)
@@ -587,10 +964,13 @@ class SQLiteAdaptiveProfileMutationStore:
                 new_active_version_id=restored.version_id,
                 expected_active_version_id=expected_active_version_id,
             )
+            self._complete_operation(conn, operation_id, result)
             conn.execute("COMMIT")
             return result
-        except Exception:
-            conn.execute("ROLLBACK")
+        except Exception as exc:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            self._abort_operation(operation_id, exc)
             raise
         finally:
             conn.close()

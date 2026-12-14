@@ -33,6 +33,7 @@ async def test_experiment_session_echo_workflow(tmp_path):
         trace_db=trace_db,
         tenant_id="t1",
         user_id="u1",
+        workspace_id="w1",
     )
     record = session.register(
         RegisterExperimentRequest(
@@ -203,6 +204,7 @@ async def test_wf_session_run_uses_authoritative_persisted_record(
         experiment_store=store,
         trace_db=tmp_path / "trace.db",
         tenant_id="tenant-a",
+        workspace_id="w1",
     )
     loop = session.build_nexus_loop(build_harness_registry())
     outcome = await session.run(

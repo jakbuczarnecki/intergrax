@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import json
+import math
+import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
@@ -24,7 +26,6 @@ from intergrax.integrations.contracts.document_store import (
 )
 from intergrax.runtime.execution.budget.ledger import (
     ExecutionBudgetLedger,
-    ExecutionBudgetLedgerFactory,
     InMemoryExecutionBudgetLedger,
     create_execution_budget_ledger,
 )
@@ -295,15 +296,20 @@ def decode_run_budget_snapshot(raw: bytes) -> RunBudgetLedgerSnapshot:
 
 
 def _require_int(raw: object, *, field: str) -> int:
-    if not isinstance(raw, int):
+    if isinstance(raw, bool) or not isinstance(raw, int):
         raise RunBudgetLedgerSnapshotError(f"{field} must be int")
+    if raw < 0:
+        raise RunBudgetLedgerSnapshotError(f"{field} must not be negative")
     return raw
 
 
 def _require_float(raw: object, *, field: str) -> float:
-    if not isinstance(raw, (int, float)):
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise RunBudgetLedgerSnapshotError(f"{field} must be number")
-    return float(raw)
+    value = float(raw)
+    if not math.isfinite(value) or value < 0:
+        raise RunBudgetLedgerSnapshotError(f"{field} must be finite and not negative")
+    return value
 
 
 def _require_bool(raw: object, *, field: str) -> bool:
@@ -422,8 +428,10 @@ class DurableExecutionBudgetLedger:
 
     __slots__ = (
         "_attempt_id",
+        "_fenced",
         "_inner",
         "_last_known_raw",
+        "_lock",
         "_persistence",
         "_run_id",
         "_tenant_id",
@@ -445,6 +453,11 @@ class DurableExecutionBudgetLedger:
         self._run_id = run_id
         self._attempt_id = attempt_id
         self._last_known_raw = last_known_raw
+        # One lock spans "mutate the ledger" and "persist it": two threads of one run can no
+        # longer persist the same state twice (the second would see a spurious stale write).
+        self._lock = threading.RLock()
+        # Set once a newer attempt of the Run is seen in storage; a fenced ledger never writes.
+        self._fenced = False
 
     def grant_child_budget(
         self,
@@ -453,17 +466,21 @@ class DurableExecutionBudgetLedger:
         parent_execution_id: ExecutionId,
         decision: ChildBudgetAllocationDecision,
     ) -> ExecutionBudgetReservationGrant:
-        grant = self._inner.grant_child_budget(
-            execution_id=execution_id,
-            parent_execution_id=parent_execution_id,
-            decision=decision,
-        )
-        self._persist_current_state()
-        return grant
+        with self._lock:
+            self._require_not_fenced()
+            grant = self._inner.grant_child_budget(
+                execution_id=execution_id,
+                parent_execution_id=parent_execution_id,
+                decision=decision,
+            )
+            self._persist_current_state()
+            return grant
 
     def release_child_budget(self, execution_id: ExecutionId) -> None:
-        self._inner.release_child_budget(execution_id)
-        self._persist_current_state()
+        with self._lock:
+            self._require_not_fenced()
+            self._inner.release_child_budget(execution_id)
+            self._persist_current_state()
 
     def ensure_shared_participant(
         self,
@@ -471,21 +488,31 @@ class DurableExecutionBudgetLedger:
         *,
         parent_execution_id: ExecutionId,
     ) -> None:
-        self._inner.ensure_shared_participant(
-            execution_id,
-            parent_execution_id=parent_execution_id,
-        )
-        self._persist_current_state()
+        with self._lock:
+            self._require_not_fenced()
+            self._inner.ensure_shared_participant(
+                execution_id,
+                parent_execution_id=parent_execution_id,
+            )
+            self._persist_current_state()
 
     def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
-        self._inner.consume_budget(execution_id, amounts)
-        self._persist_current_state()
+        with self._lock:
+            self._require_not_fenced()
+            self._inner.consume_budget(execution_id, amounts)
+            self._persist_current_state()
 
     def snapshot_root_available(self) -> RunBudget:
         return self._inner.snapshot_root_available()
 
     def snapshot_reservation_remaining(self, execution_id: ExecutionId) -> RunBudget:
         return self._inner.snapshot_reservation_remaining(execution_id)
+
+    def _require_not_fenced(self) -> None:
+        if self._fenced:
+            raise StaleRunBudgetSnapshotWriteError(
+                f"run budget ledger for run {self._run_id} was superseded by a newer attempt",
+            )
 
     def _persist_current_state(self) -> None:
         snapshot = self._inner.export_snapshot(self._attempt_id)
@@ -508,11 +535,9 @@ class DurableExecutionBudgetLedger:
             raise RunBudgetPersistenceError("run budget state disappeared during persistence")
         snapshot = _decode_or_fail(raw)
         if snapshot.attempt_id != self._attempt_id:
-            inner = create_execution_budget_ledger(snapshot.root_limits)
-            inner.restore_snapshot(snapshot)
-            inner.prepare_for_attempt_redelivery()
-            self._inner = inner
-            self._last_known_raw = raw
+            # A newer attempt owns the Run. Do not adopt its state or bytes: that would let this
+            # ledger overwrite the live attempt under the old attempt id. Fence it for good.
+            self._fenced = True
             return
         self._inner.restore_snapshot(snapshot)
         self._last_known_raw = raw

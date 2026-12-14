@@ -39,6 +39,9 @@ from intergrax.integrations.contracts.document_store import (
     DocumentDataSort,
     DocumentRecord,
 )
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
 from intergrax.runtime.execution.delegated_execution.correlation_query_cursor import (
     DelegatedCorrelationQueryCursorCodec,
 )
@@ -48,6 +51,7 @@ _QUERY_PARENT_EXECUTION_ID = "query_parent_execution_id"
 _QUERY_PROVIDER_ID = "query_provider_id"
 _QUERY_PERSISTED_AT = "query_persisted_at"
 _QUERY_RUN_ID = "query_run_id"
+_QUERY_TENANT_ID = "query_tenant_id"
 
 
 def correlation_document_query_fields(
@@ -59,6 +63,7 @@ def correlation_document_query_fields(
         _QUERY_PROVIDER_ID: record.binding.provider_id,
         _QUERY_PERSISTED_AT: record.persisted_at.isoformat(),
         _QUERY_RUN_ID: str(record.binding.run_id),
+        _QUERY_TENANT_ID: correlation_record_tenant_id(record),
     }
 
 
@@ -68,6 +73,7 @@ def document_has_complete_query_index(data: Mapping[str, object]) -> bool:
         _QUERY_PROVIDER_ID,
         _QUERY_PERSISTED_AT,
         _QUERY_RUN_ID,
+        _QUERY_TENANT_ID,
     )
     return all(isinstance(data.get(key), str) and data.get(key) for key in required)
 
@@ -166,7 +172,7 @@ class DocumentStoreDelegatedInvocationCorrelationStore(
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         row_key = str(record.binding.execution_id)
@@ -337,6 +343,7 @@ __all__ = [
     "InMemoryDelegatedInvocationCorrelationBackend",
     "InMemoryDelegatedInvocationCorrelationStore",
     "_QUERY_RUN_ID",
+    "_QUERY_TENANT_ID",
     "correlation_document_query_fields",
     "backfill_correlation_document_query_index",
     "document_has_complete_query_index",

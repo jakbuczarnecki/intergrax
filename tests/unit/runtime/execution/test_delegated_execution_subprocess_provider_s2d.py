@@ -45,7 +45,6 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
 )
 from intergrax.contracts.provider_invocation import ProviderInvocationStatus
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.providers.delegated_execution.subprocess.bundle import (
     SUBPROCESS_DELEGATED_EXECUTION_PROVIDER_ID,
     create_subprocess_delegated_execution_provider,
@@ -92,6 +91,9 @@ from intergrax.runtime.execution.delegated_execution.status_service import (
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.utils.attribute_access import optional
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -205,13 +207,13 @@ async def _run_delegated_durable(
     provider: SubprocessDelegatedExecutionProvider,
     *,
     payload: SubprocessEchoPayload,
-    document_store: InMemoryDocumentStore | None = None,
+    document_store: ProcessRestartQualificationDocumentStore | None = None,
 ) -> tuple[
     DelegatedExecutionOutcome[SubprocessEchoResult],
     DocumentStoreDelegatedInvocationCorrelationStore,
     DelegatedExecutionService[SubprocessEchoPayload, SubprocessEchoResult],
 ]:
-    doc = document_store or InMemoryDocumentStore()
+    doc = document_store or ProcessRestartQualificationDocumentStore()
     store = DocumentStoreDelegatedInvocationCorrelationStore(doc)
     service = delegated_execution_service(
         provider,
@@ -1270,3 +1272,20 @@ def _dummy_context() -> object:
         ),
         tenant_id="tenant-delegated",
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "behavior",
+    ["spoof_provider_request_id", "spoof_provider_operation_id", "spoof_execution_id"],
+)
+async def test_ecs_s5_42_p26_f7_completed_worker_with_mismatching_ids_is_unknown(behavior: str) -> None:
+    provider = create_subprocess_delegated_execution_provider(config=_config())
+    try:
+        outcome = await _provider_execute_outcome(provider, value="x", behavior=behavior)
+        assert outcome.category is DelegatedExecutionOutcomeCategory.PLATFORM_FAILURE
+        assert outcome.failure_code == "OUTCOME_CONTRACT_MISMATCH"
+        assert outcome.provider_outcome is not None
+        assert outcome.provider_outcome.status is ProviderInvocationStatus.UNKNOWN
+    finally:
+        provider.close()

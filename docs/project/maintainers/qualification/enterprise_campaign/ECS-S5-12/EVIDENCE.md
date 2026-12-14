@@ -78,3 +78,14 @@ RED (this record, at `0dbba5ac5`): the 8 tests listed above. GREEN (at `aac3246c
 | `uv run pytest tests/unit/rag/embedding/test_fc3_embedding_selector_fail_closed.py -q` | 6 passed (guard still rejects a missing binding) |
 
 Updated acceptance: the product change is located on an identified revision, tests exercising it pass (98 earlier plus the 8 wiring tests, now green), the routed findings are none, and D-1 and D-2 are closed with fix commit `e0707da88`. F-5 strict-root residue stays tracked, open (unchanged).
+
+## 2026-12-13 - red controls for ECS-S5-05 and ECS-S5-11, A5-002 extras (V5-R5-6; producer evidence)
+
+This section is producer evidence (ECS-S5-42-P5). It is not an independent verdict, changes no disposition or qualification status and grants no `PASS`. Base: `origin/development` @ `088ea0d7a7c6892a67a06d781c5af62dfb494bd6`; each mutation was made on a committed tree, a single line, and restored with `git checkout` (the tree was clean afterwards).
+
+| Item | Test file | Guard broken (one line, temporary) | Green before | Red | Restored |
+| --- | --- | --- | --- | --- | --- |
+| ECS-S5-05 | `tests/unit/skills/test_skill_execution_pinning_durability_guard.py` | `intergrax/skills/execution_pinning_durability.py`: `if not production_mode:` replaced by `if True:` (the strict-mode durability check never runs) | exit 0, 12 passed | exit 1, 9 failed, 3 passed (`DID NOT RAISE SkillResolutionError`) | exit 0, 12 passed |
+| ECS-S5-11 | `tests/unit/applications/test_a4007_caller_import_refusal.py` | `intergrax/applications/_shared/import_allowlist.py`: `if not allowlist.permits(path):` replaced by `if False:` (the allowlist never refuses) | exit 0, 13 passed | exit 1 (run with `-x`: first failure `test_nt_a7c_01_...refuses_unregistered_import_path`, `['zz_synth_t2.agent'] == []`) | exit 0, 13 passed |
+
+Extras run for A5-002 (`tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py -q --tb=line -rs`): not repeated with the extras. Here: exit 0, 25 passed, 13 skipped (`google.genai` absent 7, `langchain_core` absent 6), the same as DW3. The 38-passed run with `llm-gemini` and `llm-langchain-ollama` still rests on `ECS-S5-20/V_AUD_INDEPENDENT_VERIFICATION.md` alone. Missing: an environment with the lock-resolved extras `llm-gemini` and `llm-langchain-ollama`; installing them is a new install, which this package may not do. Open for the owner of that environment: the same file once, with those extras.

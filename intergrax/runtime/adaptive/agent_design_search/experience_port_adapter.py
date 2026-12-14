@@ -48,11 +48,24 @@ _OUTCOME = {
 _CANDIDATE = "candidate="
 _BOUND = 200
 
+# The sealed ADAS evidence bundle carries no confidence value, so the adapter cannot read one from it.
+# Confidence of a published LAB experience is therefore a configurable default, validated to 0..1 and
+# applied uniformly; it is never a hidden literal and a caller may set it per composition.
+DEFAULT_LAB_EXPERIENCE_CONFIDENCE = 0.8
+
 
 class PortExperienceMemory:
     """Default ADAS experience memory: publish and recall only through the Memory port."""
 
-    def __init__(self, *, port: TrustedExperiencePort, archive: AgentDesignArchive, confidence: float = 0.8) -> None:
+    def __init__(
+        self,
+        *,
+        port: TrustedExperiencePort,
+        archive: AgentDesignArchive,
+        confidence: float = DEFAULT_LAB_EXPERIENCE_CONFIDENCE,
+    ) -> None:
+        if not 0.0 <= confidence <= 1.0:
+            raise ValueError("confidence must be within 0..1")
         self._port = port
         self._archive = archive
         self._confidence = confidence
@@ -101,6 +114,7 @@ class PortExperienceMemory:
             confidence=self._confidence,
             limitations=("LAB evidence only",),
             retention=retention,
+            lab_only=True,  # published under a LAB consent: Memory returns it in the LAB environment only
         )
         try:
             self._port.publish(request)
@@ -153,7 +167,10 @@ class PortExperienceMemory:
 
 
 def build_default_experience_memory(
-    *, port: TrustedExperiencePort, archive: AgentDesignArchive
+    *,
+    port: TrustedExperiencePort,
+    archive: AgentDesignArchive,
+    confidence: float = DEFAULT_LAB_EXPERIENCE_CONFIDENCE,
 ) -> PortExperienceMemory:
     """The production composition entry: Memory port, never the LAB procedural store."""
-    return PortExperienceMemory(port=port, archive=archive)
+    return PortExperienceMemory(port=port, archive=archive, confidence=confidence)

@@ -28,6 +28,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
     AggregateAccountingError,
     AggregateAccountingPort,
     AggregateAccountingRefused,
+    AggregateVerification,
     ConsumptionKind,
     ModelUsage,
 )
@@ -93,13 +94,15 @@ class OwnerAggregateAccountingAdapter:
         tokens: float | None,
         monetary: float | None,
         usages: tuple[ModelUsage, ...] | None = None,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None = None,
+        parallel_work: int | None = None,
     ) -> None:
         """Reconcile through the owner, from per-model usages when given.
 
         Without ``usages`` the reported totals are reconciled as the execution owner's own;
-        an unknown total leaves the arm unknown and blocks further admission.
+        an unknown total leaves the arm unknown and blocks further admission. ``wall_seconds`` and
+        ``parallel_work`` default to ``None`` (not measured, never 0 or 1): the arm stays unknown. The
+        defaults only keep the method assignable to the consumer's budget port.
         """
         try:
             if usages is None:
@@ -122,6 +125,39 @@ class OwnerAggregateAccountingAdapter:
         except AggregateAccountingError as exc:
             raise AdasAccountingError(str(exc)) from exc
 
+    def settle_from_execution(
+        self,
+        scope: AdasExperimentScope,
+        reservation_id: str,
+        execution_id: str,
+        *,
+        reported_tokens: float | None,
+        wall_seconds: float | None,
+        parallel_work: int | None,
+    ) -> None:
+        """Reconcile an arm from the canonical execution records of ``execution_id``.
+
+        The tokens and cost the owner records are re-read from the execution's usage records and
+        the price source; the totals the arm reported are only a cross-check. ``wall_seconds`` and
+        ``parallel_work`` are the consumer's measurements; ``None`` means not measurable and the
+        owner leaves the arm unknown.
+        """
+        try:
+            self._owner.reconcile_from_execution(
+                _owner_scope(scope),
+                reservation_id,
+                execution_id,
+                reported_tokens,
+                wall_seconds=wall_seconds,
+                parallel_work=parallel_work,
+            )
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
+    def verify(self, scope: AdasExperimentScope) -> AggregateVerification:
+        """Aggregate versus totals re-derived from canonical execution records."""
+        return self._owner.verify(_owner_scope(scope))
+
     def record_model_call(
         self,
         scope: AdasExperimentScope,
@@ -129,9 +165,12 @@ class OwnerAggregateAccountingAdapter:
         kind: ConsumptionKind,
         usages: tuple[ModelUsage, ...],
         *,
-        wall_seconds: float = 0.0,
+        wall_seconds: float | None,
     ) -> None:
-        """Proposal, diagnosis and assessment calls enter the owner's aggregate."""
+        """Proposal, diagnosis and assessment calls enter the owner's aggregate.
+
+        ``wall_seconds`` is the measured duration of the calls; ``None`` is recorded as unknown.
+        """
         try:
             self._owner.record_model_call(_owner_scope(scope), call_id, kind, usages, wall_seconds=wall_seconds)
         except AggregateAccountingError as exc:

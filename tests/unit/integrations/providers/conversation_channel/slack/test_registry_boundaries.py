@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.integrations.registry_v2 import build_contract_registry, build_integration_registration
 
 pytestmark = pytest.mark.unit
@@ -43,12 +42,7 @@ def _canonical_catalog_bootstrap() -> None:
 
 
 _SLACK_PROVIDER_ROOT = (
-    Path(__file__).resolve().parents[6]
-    / "intergrax"
-    / "integrations"
-    / "providers"
-    / "conversation_channel"
-    / "slack"
+    Path(__file__).resolve().parents[6] / "intergrax" / "integrations" / "providers" / "conversation_channel" / "slack"
 )
 
 _FORBIDDEN_IMPORT_MARKERS = (

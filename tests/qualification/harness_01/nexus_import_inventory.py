@@ -429,6 +429,7 @@ _PATHS: tuple[str, ...] = (
     "intergrax/runtime/execution/orchestration_topology_slot_mse_enforcement.py",
     "intergrax/runtime/execution/orchestration_topology_submission.py",
     "intergrax/runtime/execution/reasoning_tool_planning_composition.py",
+    "intergrax/runtime/execution/root_execution_production_composition.py",
     "intergrax/runtime/execution/run_artifact_bundle_composition.py",
     "intergrax/runtime/execution/run_trace_store_factories.py",
     "intergrax/runtime/execution/runtime.py",

@@ -84,7 +84,7 @@ def is_harness_api_key_valid(
     provided = _extract_provided_key(x_api_key=x_api_key, authorization=authorization)
     if not provided:
         return False
-    return hmac.compare_digest(provided, expected)
+    return hmac.compare_digest(provided.encode("utf-8", "surrogatepass"), expected.encode("utf-8", "surrogatepass"))
 
 
 def _harness_api_key_authenticates(

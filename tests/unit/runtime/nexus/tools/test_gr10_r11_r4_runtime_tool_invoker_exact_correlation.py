@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.execution_continuation import (
     ExecutionContinuationIdentity,
     ExecutionContinuationLifecycleState,
@@ -28,19 +27,19 @@ from intergrax.runtime.nexus.tools.tool_invocation_meaningful_side_effect import
 from intergrax.runtime.task.task import Task
 from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
+from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
+    _RecordingGuard,
+)
 from tests.unit.runtime.nexus.tools.test_gr10_r11_r2_runtime_tool_invoker_post_hitl import (
     _BUNDLE_D,
     _BUNDLE_ID,
     _BUNDLE_V,
     _POLICY_RULE,
+    _allow_all_governance,
     _AllowMseBoundary,
     _CountingExecutor,
-    _allow_all_governance,
     _invoke,
     _side_effect_contract,
-)
-from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
-    _RecordingGuard,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -64,7 +63,7 @@ def _tool_correlation(
         attempt_id=attempt_id,
         execution_id=execution_id,
         side_effect_scope_id=side_effect_scope_id,
-        operation_id=ORCHESTRATION_TOOL_MSE_OPERATION_ID,
+        operation_id=f"{ORCHESTRATION_TOOL_MSE_OPERATION_ID}:{resource_scope}",
         resource_scope=resource_scope,
         policy_bundle_id=_BUNDLE_ID,
         policy_bundle_version=_BUNDLE_V,
@@ -123,7 +122,7 @@ def test_invoker_exact_tool_proposal_resume_with_grant() -> None:
             "run_id": validate_run_id(run_id),
             "attempt_id": attempt_id,
             "execution_id": execution_id,
-            "operation_id": ORCHESTRATION_TOOL_MSE_OPERATION_ID,
+            "operation_id": f"{ORCHESTRATION_TOOL_MSE_OPERATION_ID}:probe.side_effect",
             "resource_scope": "probe.side_effect",
             "policy_rule_id": _POLICY_RULE,
             "policy_bundle_id": _BUNDLE_ID,

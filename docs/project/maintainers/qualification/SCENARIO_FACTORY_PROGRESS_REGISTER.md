@@ -14,7 +14,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | `SSOT` | ACTIVE (from merge) |
 | `ROADMAP_PUBLICATION` | PUBLISHED (from merge); publication is not delivered runtime |
 | `PRODUCT_IMPLEMENTATION` | NOT STARTED |
-| `EXECUTION_MANDATE` | NOT PUBLISHED |
+| `EXECUTION_MANDATE` | NOT IN FORCE. A [conditional record](scenario_factory_x/SFX_CONDITIONAL_EXECUTION_MANDATE.md) is prepared; it is not a permission. Only the Operator's start order, after both gates, authorizes work |
 | `SCENARIO-FACTORY-X` | NOT CLOSED |
 | `SFX_PRE_FREEZE_DOCS_CLOSED` (documentation status) | Reached (PR #507, `7d1d89415eb234531b6f6592160c1bcbd236b859`) |
 | `SFX_PRE_IMPLEMENTATION_READY` | Not granted; `PRE_IMPLEMENTATION_READY_SHA` unset |
@@ -24,11 +24,12 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | GATE-SEF-CONSUME | Not met (ADR-SEF-001 Proposed) |
 | GATE-SFX-FULL | Not met |
 | SFX product code | None: `agents/scenario_factory/` and `applications/scenario_studio_application/` do not exist |
-| ADR-SFX-001..006 | All Proposed |
+| ADR-SFX-001..006 | Accepted as amended on 2026-12-13 ([OD-SFX-06](scenario_factory_x/operator_decisions/OD-SFX-06.md)) |
+| OD-SFX-05, 09, 14 | Decided on 2026-12-13 ([decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), section 2.3) |
 
 **Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) OPEN. The recorded GEN digest shows integrity only, not restricted access.
 
-**Pending adoption (not a gate, not a unit blocker):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work has recorded owner acceptance (T-IGX-079-F R8); the adoption (II-W0-06 / IX-R02, including II-FIND-11/12) is not executed and the gate is not reached ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10).
+**Adopted dependency (gate not reached):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work is an external gate of the 37 units that carry GATE-SFX-ENTRY since the adoption of 2026-12-13 (`OD-II-W0-06-ADOPTION-01`; T-IGX-079-F R8; II-W0-06 / IX-R02). II-FIND-11 was reconciled in its own batch (AM-12, PR #1887, merge `55eff1a9`); the independent G6 audit of II-W0-06 was accepted as CONDITIONAL PASS under OD-II-W0-06-G6-CLOSURE-01 ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10 `CLOSED_ON_ADOPTION`).
 
 ## 2. Reporting waves
 
@@ -37,15 +38,15 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | Wave | Historical units | Documentation | Runtime / product | Open |
 |---|---|---|---|---|
 | W0 | P0-01..03 | Published (PR #482, `0140bc6b5`) | none | Five known `roadmap_replay_x` group C failures recorded by the dossier |
-| W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs Proposed | none | ADR acceptance (OD-SFX-06) |
+| W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs, Accepted as amended on 2026-12-13 | none | none |
 | W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0 (PF-3); human usability round 0 `NOT_RUN` (SFX-U38); GEN restricted custody (PF-4) |
 | R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
 | W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY (P4-B01..02 superseded by D1) |
 | W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: GATE-SFX-ENTRY; additionally GATE-SEF-CONSUME for SFX-U13 and U22, OD-SEF-R2 for SFX-U22 |
-| W5 | P9, P10, R2-W5-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY; OD-SFX-05 for SFX-U17; OD-SEF-R2 for SFX-U23 |
+| W5 | P9, P10, R2-W5-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY; OD-SEF-R2 for SFX-U23 |
 | W6 | P11, R2-W6-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY and unit inputs |
 | W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08; GEN custody (PF-4) |
-| W8 | P13, R2-W8-01..05 | planned | not started | BLOCKED: unit inputs of SFX-U36 and U37; C-ECAP-01; OD-SFX-11 |
+| W8 | P13, R2-W8-01..05 | planned | not started | BLOCKED: unit inputs of SFX-U36 and U37; OD-SFX-11 |
 
 ## 3. Milestones
 
@@ -70,8 +71,8 @@ All 38 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a do
 | `G6_GOVERNANCE_VERDICT` | `NONCOMPLIANT` |
 | F-R1-01, F-ATTR-01 | Open, LOW |
 | T-IGX-070-A, T-IGX-070-C ticket lifecycle | `plan_pending` in the ticket files |
-| II-FIND-11 (T-IGX-070-C digest mismatch `5b15f41e…` vs `7c039ad2…`) | Reconciliation contract accepted (R10); not executed; signed OD-SFX-R2 preserved |
-| II-FIND-12 ("sole mandatory predecessor" of SCENARIO-GATE in the [wave 6 packet](scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md)) | Wording "required, not only" accepted (R11); edit open |
+| II-FIND-11 (T-IGX-070-C digest mismatch `5b15f41e…` vs `7c039ad2…`) | Reconciliation contract accepted (R10); executed 2026-12-13 as AM-12 (PR #1887, merge `55eff1a9`); signed OD-SFX-R2 preserved |
+| II-FIND-12 ("sole mandatory predecessor" of SCENARIO-GATE in the [wave 6 packet](scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md)) | Wording "required, not only" accepted (R11); applied as AM-09 on 2026-12-13 (`OD-II-W0-06-ADOPTION-01`) |
 
 ## 5. Maintenance rule
 

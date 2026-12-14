@@ -581,7 +581,7 @@ jobs:
           && uv run --frozen python scripts/maintenance/check_production_chat_agent_imports.py
           && uv run --frozen python scripts/maintenance/check_integration_vendor_imports.py
           && uv run --frozen python scripts/maintenance/check_harness_no_getattr.py
-          && uv run --frozen python scripts/ci/check_ci_gate_test_purity.py
+          && INTERGRAX_CI_TEST_MARKER=ci_smoke uv run --frozen python scripts/ci/check_ci_gate_test_purity.py
           && uv run --frozen python scripts/gates/check_application_production_gates.py
           && uv run --frozen python scripts/maintenance/check_legacy_modules_removed.py
           && uv run --frozen python scripts/maintenance/check_agent_skill_resolution.py

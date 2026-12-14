@@ -6,14 +6,32 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any
 
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
-    DocumentQueryResult,
+    DocumentDataEquality,
+    DocumentDataSort,
+    DocumentQueryCursorCodec,
+    DocumentQueryPageV1,
     DocumentRecord,
     DocumentStore,
+)
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
+from intergrax.integrations.contracts.document_store_query_cursor_provider import (
+    DocumentStoreQueryCursorProvider,
+)
+from intergrax.integrations.contracts.partition_atomic_document_store import (
+    PartitionAtomicBatch,
+    PartitionAtomicBatchResult,
+    PartitionAtomicDocumentStore,
+    PartitionOnCreatedOp,
+    PartitionPutIfAbsentOnCreated,
+    PartitionReplaceIfMatchOnCreated,
 )
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
 from intergrax.queueing.providers.document_store import (
@@ -21,6 +39,12 @@ from intergrax.queueing.providers.document_store import (
     DocumentStoreTaskWorker,
 )
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.runtime.background_execution.admission_wiring import (
+    wire_background_execution_admission_dependencies,
+)
+from intergrax.runtime.observability.document_store_causal_evidence_persistence import (
+    wire_causal_evidence_persistence,
+)
 from intergrax.runtime.vendor_knowledge.bindings import KnowledgeSourceBindingService
 from intergrax.runtime.vendor_knowledge.contracts import VendorKnowledgeFacade
 from intergrax.runtime.vendor_knowledge.sync_contracts import (
@@ -49,25 +73,35 @@ from intergrax.runtime.vendor_knowledge.sync_publication_fence import (
 from intergrax.runtime.vendor_knowledge.sync_worker import (
     register_vendor_knowledge_sync_worker_handler,
 )
-from intergrax.runtime.background_execution.admission_wiring import (
-    wire_background_execution_admission_dependencies,
-)
-from intergrax.runtime.observability.document_store_causal_evidence_persistence import (
-    wire_causal_evidence_persistence,
-)
 
 _QUEUE_NAMESPACE_TEMPLATE = "vendor_knowledge.sync_queue.v1:{tenant_id}:"
 
 
 class _NamespacedDocumentStore:
-    """Map logical DocumentStore partitions onto a deterministic physical prefix."""
+    """Map logical DocumentStore partitions onto a deterministic physical prefix.
+
+    Implements the full ``ConditionalDocumentStore`` contract over the wrapped store.
+    Capabilities that the wrapped store only optionally provides (query cursor codec,
+    process-restart durability, partition atomic batches) are derived from it, never
+    asserted by the wrapper.
+    """
 
     def __init__(self, document_store: DocumentStore, *, namespace: str) -> None:
-        self._store = document_store
+        if not isinstance(document_store, ConditionalDocumentStore):
+            raise TypeError("namespaced document store requires ConditionalDocumentStore")
+        self._store: ConditionalDocumentStore = document_store
         self._namespace = namespace
 
     def _physical(self, logical_partition: str) -> str:
         return f"{self._namespace}{logical_partition}"
+
+    def _to_physical(self, document: DocumentRecord) -> DocumentRecord:
+        return DocumentRecord(
+            partition_key=self._physical(document.partition_key),
+            row_key=document.row_key,
+            data=document.data,
+            ttl_seconds=document.ttl_seconds,
+        )
 
     def _to_logical(self, document: DocumentRecord) -> DocumentRecord:
         partition = document.partition_key
@@ -82,21 +116,14 @@ class _NamespacedDocumentStore:
             ttl_seconds=document.ttl_seconds,
         )
 
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         record = self._store.get(self._physical(partition_key), row_key)
         if record is None:
             return None
         return self._to_logical(record)
 
     def put(self, document: DocumentRecord) -> None:
-        self._store.put(
-            DocumentRecord(
-                partition_key=self._physical(document.partition_key),
-                row_key=document.row_key,
-                data=document.data,
-                ttl_seconds=document.ttl_seconds,
-            )
-        )
+        self._store.put(self._to_physical(document))
 
     def delete(self, partition_key: str, row_key: str) -> None:
         self._store.delete(self._physical(partition_key), row_key)
@@ -106,15 +133,85 @@ class _NamespacedDocumentStore:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
-    ) -> DocumentQueryResult:
-        result = self._store.query(
+        row_key_prefix: str | None = None,
+        cursor: str | None = None,
+        row_key_upper_bound: str | None = None,
+        data_equalities: Sequence[DocumentDataEquality] = (),
+        sort: Sequence[DocumentDataSort] = (),
+    ) -> DocumentQueryPageV1:
+        page = self._store.query(
             self._physical(partition_key),
             limit=limit,
             row_key_prefix=row_key_prefix,
+            cursor=cursor,
+            row_key_upper_bound=row_key_upper_bound,
+            data_equalities=data_equalities,
+            sort=sort,
         )
-        documents = tuple(self._to_logical(doc) for doc in result.documents)
-        return DocumentQueryResult(documents=documents, total=result.total)
+        return DocumentQueryPageV1(
+            documents=tuple(self._to_logical(doc) for doc in page.documents),
+            next_cursor=page.next_cursor,
+        )
+
+    def put_if_absent(self, document: DocumentRecord) -> bool:
+        return self._store.put_if_absent(self._to_physical(document))
+
+    def replace_if_match(
+        self,
+        *,
+        expected: DocumentRecord,
+        replacement: DocumentRecord,
+    ) -> bool:
+        return self._store.replace_if_match(
+            expected=self._to_physical(expected),
+            replacement=self._to_physical(replacement),
+        )
+
+    def delete_if_match(self, *, expected: DocumentRecord) -> bool:
+        return self._store.delete_if_match(expected=self._to_physical(expected))
+
+    @property
+    def query_cursor_codec(self) -> DocumentQueryCursorCodec:
+        if not isinstance(self._store, DocumentStoreQueryCursorProvider):
+            raise AttributeError("query_cursor_codec")
+        return self._store.query_cursor_codec
+
+    @property
+    def survives_process_restart(self) -> bool:
+        return document_store_survives_process_restart(self._store)
+
+    def __getattr__(self, name: str) -> Any:
+        # Reached only when normal lookup fails: expose the optional partition
+        # atomic batch capability exclusively when the wrapped store has it.
+        if name == "execute_partition_atomic_batch" and isinstance(
+            self.__dict__.get("_store"), PartitionAtomicDocumentStore
+        ):
+            return self._execute_partition_atomic_batch
+        raise AttributeError(name)
+
+    def _execute_partition_atomic_batch(self, batch: PartitionAtomicBatch) -> PartitionAtomicBatchResult:
+        ops: list[PartitionOnCreatedOp] = []
+        for op in batch.on_created_ops:
+            if isinstance(op, PartitionPutIfAbsentOnCreated):
+                ops.append(PartitionPutIfAbsentOnCreated(self._to_physical(op.document)))
+            elif isinstance(op, PartitionReplaceIfMatchOnCreated):
+                ops.append(
+                    PartitionReplaceIfMatchOnCreated(
+                        expected=self._to_physical(op.expected),
+                        replacement=self._to_physical(op.replacement),
+                    )
+                )
+            else:
+                raise TypeError("partition_atomic_batch_on_created_op_invalid")
+        store = self._store
+        assert isinstance(store, PartitionAtomicDocumentStore)
+        return store.execute_partition_atomic_batch(
+            PartitionAtomicBatch(
+                partition_key=self._physical(batch.partition_key),
+                primary_put_if_absent=self._to_physical(batch.primary_put_if_absent),
+                on_created_ops=tuple(ops),
+            )
+        )
 
     def close(self) -> None:
         return None
@@ -153,9 +250,7 @@ class VendorKnowledgeSyncRuntime:
     checkpoint_repository: DocumentStoreKnowledgeSyncCheckpointRepository
     item_state_repository: DocumentStoreKnowledgeRemoteItemStateRepository
     reconciliation_run_repository: DocumentStoreKnowledgeReconciliationRunRepository
-    candidate_inventory_repository: (
-        DocumentStoreKnowledgeReconciliationCandidateInventoryRepository
-    )
+    candidate_inventory_repository: DocumentStoreKnowledgeReconciliationCandidateInventoryRepository
     publication_fence_repository: DocumentStoreKnowledgeSyncPublicationFenceRepository
     _main_loop: asyncio.AbstractEventLoop | None = field(default=None, repr=False)
     _started: bool = field(default=False, repr=False)
@@ -192,14 +287,10 @@ def build_vendor_knowledge_sync_runtime(
 ) -> VendorKnowledgeSyncRuntime:
     """Wire DocumentStore repositories, coordinator, queue, worker and recovery."""
     if not isinstance(document_store, ConditionalDocumentStore):
-        raise TypeError(
-            "vendor knowledge sync repositories require ConditionalDocumentStore"
-        )
+        raise TypeError("vendor knowledge sync repositories require ConditionalDocumentStore")
 
     lease_repository = DocumentStoreKnowledgeSourceLeaseRepository(document_store)
-    publication_fence_repository = DocumentStoreKnowledgeSyncPublicationFenceRepository(
-        document_store
-    )
+    publication_fence_repository = DocumentStoreKnowledgeSyncPublicationFenceRepository(document_store)
     resolved_fence_port = publication_fence_port
     if resolved_fence_port is None and require_fenced_publication:
         resolved_fence_port = publication_fence_repository
@@ -215,12 +306,8 @@ def build_vendor_knowledge_sync_runtime(
         document_store,
         publication_fence_port=resolved_fence_port,
     )
-    candidate_inventory_repository = (
-        DocumentStoreKnowledgeReconciliationCandidateInventoryRepository(document_store)
-    )
-    sink_receipt_inspector = (
-        sink if isinstance(sink, KnowledgeSyncSinkReceiptInspector) else None
-    )
+    candidate_inventory_repository = DocumentStoreKnowledgeReconciliationCandidateInventoryRepository(document_store)
+    sink_receipt_inspector = sink if isinstance(sink, KnowledgeSyncSinkReceiptInspector) else None
 
     coordinator = VendorKnowledgeSyncCoordinator(
         tenant_id=tenant_id,

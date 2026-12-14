@@ -63,3 +63,27 @@ No automatic deletion: the retention period is not decided. Legal returns no ret
 queue worker is strict and both `LEGAL_ARTIFACT_RETENTION_TENANT_IDS` and
 `LEGAL_ARTIFACT_STORE_SQLITE_PATH` are set (empty by default); a sweep schedule refuses an empty
 tenant list. The gate test pins both defaults.
+
+## Responsibility statement: strict-production hosts without an artifact store (AFS-W3-23-P6)
+
+Status: IN FORCE (AFS-W3-23-P7, 2026-12-14). It narrows decision AF-PKG2-D03 option (c); register row AF-PKG2-D03-A1 was merged by the Operator (PR #1822, `07c77b747494e1197adb96b7c47a215122f6c56b`). Node ledger row W-10 is DONE-FORMAL, scoped to the five shipped strict-production hosts named in it; nothing outside them is claimed. Re-checked at `a9df86103`: the gate passes.
+
+- Owner: the owner of the three hosts below (their host composition roots). Orchestrator-proposed under the Operator delegation of 2026-12-13.
+- Scope: `research_application`, `governed_contractor_application`, `dispute_sim_application` (strict-production hosts, `host/main.py` exports `StrictProductionAsgiPlaceholder`).
+- Fail-closed gate: `test_no_strict_production_host_composes_an_artifact_store_without_retention` in `tests/unit/architecture/test_afs_w3_23_serving_classification.py` finds, by AST and with no host list, every strict-production host that calls an artifact-store opener (`open_artifact_store_at`, `open_sqlite_artifact_store`, `SQLiteArtifactStore`, `InMemoryArtifactStore`) and fails it unless it composes retention (`compose_worker_artifact_services`, `require_worker_retention_composition` or `artifact_sweep_tenant_ids`). Seeded cases prove it can fail; Legal and Local Workspace are the passing case.
+
+Fact it rests on (checked from code at `4d1394f1a`, not from documents):
+
+1. No opener call exists in the three hosts outside tests: `open_artifact_store_at`, `open_sqlite_artifact_store`, `SQLiteArtifactStore` and `InMemoryArtifactStore` are not called under `applications/{research,governed_contractor,dispute_sim}_application`. The only callers are `legal_application/host/retention_wiring.py:67` and `local_workspace_application/host/artifact_retention.py:120`.
+2. `RuntimeContext.artifact_store` is `None` by default (`intergrax/runtime/execution/agent_runtime_context.py:157`); `RuntimeContext.build` has no such parameter (`:300-312`) and no non-test code assigns the field. Consequently `create_artifact` raises (`:261-262`, the only `put` is `:280`) and the tool-output spill returns the text unchanged (`intergrax/runtime/nexus/tools/plan_context_invocation.py:66-67`). Nothing writes a runtime artifact in these hosts.
+3. Shared wiring: `resolve_memory_platform_wiring` calls `create_sqlite_runtime_persistence` when the integration profile enables SQLite (`intergrax/applications/_shared/memory_wiring.py:312-322`), and that bundle opens an `artifacts.sqlite3` store (`intergrax/runtime/persistence/sqlite_composition.py:127`). The bundle field is opened but never read: no non-test code reads `bundle.artifact_store`, and `MemoryPlatformWiring` copies only the session and profile stores (`memory_wiring.py:318-331`). This is an empty store file with no writer, not a runtime artifact write; it is the one place a future reader would wire in, so it is named here.
+4. No sweep consumer: the sweep runs only in the durable queue worker (`intergrax/applications/_shared/queue_worker_wiring.py:133-149, 254`). Research and the governed contractor never call `wire_optional_queue_execution`; Dispute Sim calls it once without `document_store`, `artifact_store` or `artifact_sweep_tenant_ids` (`dispute_sim_application/host/factory.py:127`), so a strict worker is refused.
+5. Governed contractor, not in scope of retention: `InMemoryPolicyBundleArtifactStore` (`governed_contractor_application/host/stores.py:186`, built at `host/governed_external_work_host_stores.py:57`; SQLite twin `host/sqlite_governed_external_work_host_store_bundle.py:545`) implements `PolicyBundleArtifactStore` (`stores.py:92`), a protocol of immutable policy bundles keyed by `(bundle_id, version)`. It is not `intergrax.runtime.nexus.artifacts` `ArtifactStore`, has no `ArtifactRetentionClass`, and is not reachable by the sweep. The in-memory form is non-durable (`is_durable` is `False`), so it holds nothing past the process. `SQLiteReplayArtifactStore` (`host/strict_post_run_governance_composition.py:126`) is the replay metadata port (`intergrax/runtime/replay/sqlite_replay_store.py:103`); the host only reads it (`replay_engine.py:39`) and nothing in non-test code calls its `save`. Both are separate stores with their own lifecycle and are out of scope of artifact retention.
+
+Not claimed:
+
+- Not claimed that retention is composed in these hosts, that any retention period is decided (D-04 stays open), or that policy bundles or replay artifacts have a retention rule.
+- Not claimed for hosts outside the strict-production set (lab, demo, scaffold), which the classification table already places elsewhere.
+- The statement itself is not an Operator decision; it rests on the Operator-merged register row AF-PKG2-D03-A1.
+
+Ends when a scope host composes an artifact store or a durable queue worker. The gate fails at the first (store without retention); a queue worker is the trigger for the second and must be added to the gate with the wiring. Then retention is composed in that host (Legal model) and the host leaves this statement.

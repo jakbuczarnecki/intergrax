@@ -18,6 +18,10 @@ from intergrax.contracts.semver import SemVer
 from intergrax.runtime.security.security_audit_trail import SecurityAuditSink
 from intergrax.skills.catalog import SkillPackageResolution
 from intergrax.skills.dynamic_acquisition import SkillHostBindingMaterializer, SkillHostBindingPort
+from intergrax.skills.handoff_operation_store import (
+    InMemorySkillHandoffOperationStore,
+    SkillHandoffOperationStore,
+)
 from intergrax.skills.identity import SkillPackageIdentity
 from intergrax.skills.registry.profile import SkillProfile, is_skill_enabled
 from intergrax.skills.registry.provenance import SkillRuntimeBindingMetadata
@@ -113,8 +117,18 @@ class SkillHostLifecycleService(SkillHostBindingPort):
     registry: SkillRegistry = field(default_factory=SkillRegistry)
     skill_profile: SkillProfile = field(default_factory=SkillProfile)
     lifecycle_evidence: SkillLifecycleEvidenceSink | None = None
+    handoff_operation_store: SkillHandoffOperationStore = field(default_factory=InMemorySkillHandoffOperationStore)
     _handoff_operation_ids: set[str] = field(default_factory=set)
     _bind_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def _handoff_seen(self, operation_id: str) -> bool:
+        return operation_id in self._handoff_operation_ids or self.handoff_operation_store.contains(
+            self.host_profile_id, operation_id
+        )
+
+    def _handoff_record(self, operation_id: str) -> None:
+        self.handoff_operation_store.record(self.host_profile_id, operation_id)
+        self._handoff_operation_ids.add(operation_id)
 
     def _revert_registry_mutations_since(self, prior_skill_ids: frozenset[str]) -> None:
         for skill_id in set(self.registry.skill_ids()) - prior_skill_ids:
@@ -249,7 +263,7 @@ class SkillHostLifecycleService(SkillHostBindingPort):
         package_identity = SkillPackageIdentity.from_candidate(candidate)
 
         with self._bind_lock:
-            if operation_id in self._handoff_operation_ids:
+            if self._handoff_seen(operation_id):
                 current = self.registry.binding_metadata(skill_id)
                 if current is not None and _binding_matches_identity(current, package_identity):
                     return SkillLifecycleTransition(
@@ -326,7 +340,7 @@ class SkillHostLifecycleService(SkillHostBindingPort):
                 )
                 self._record_evidence(transition)
                 staged.commit()
-            self._handoff_operation_ids.add(operation_id)
+            self._handoff_record(operation_id)
             return transition
 
     def bind(
@@ -352,7 +366,7 @@ class SkillHostLifecycleService(SkillHostBindingPort):
         skill_id = package_identity.logical_skill_id
 
         with self._bind_lock:
-            if operation_id in self._handoff_operation_ids:
+            if self._handoff_seen(operation_id):
                 existing = self.registry.binding_metadata(skill_id)
                 if existing is None or not self.registry.has(skill_id):
                     return DomainLifecycleHandoffAck(
@@ -405,7 +419,7 @@ class SkillHostLifecycleService(SkillHostBindingPort):
                     reason_detail="materialized binding identity mismatch",
                 )
 
-            self._handoff_operation_ids.add(operation_id)
+            self._handoff_record(operation_id)
             return DomainLifecycleHandoffAck(
                 disposition=DomainLifecycleHandoffDisposition.ACCEPTED,
                 domain_reference=_domain_reference(package_identity),

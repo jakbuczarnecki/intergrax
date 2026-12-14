@@ -59,8 +59,7 @@ def wire_background_execution_admission_dependencies(
     """Platform composition boundary for background worker re-entry authorities."""
     if kv_store is not None and document_store is not None:
         raise ValueError(
-            "wire_background_execution_admission_dependencies accepts kv_store or "
-            "document_store, not both",
+            "wire_background_execution_admission_dependencies accepts kv_store or document_store, not both",
         )
     if kv_store is None and document_store is None:
         raise ValueError(

@@ -5,10 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_browser_automation,
     assert_document_parser,
@@ -43,10 +42,9 @@ from intergrax.integrations._shared.p8.factories import (
     create_wikipedia_wiki_knowledge,
 )
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
+from intergrax.integrations.registry import presets
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import catalog_snapshot, clear_catalog
-from intergrax.integrations.registry import presets
-from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -70,6 +68,12 @@ M7_P7_SLUGS = (
     "airbyte",
     "apify",
 )
+
+# Qualification statements decided in d2172ada2 ("align stable vector backend lifecycle"):
+# lancedb stays BETA because its native ownership ABI is incomplete.
+M7_P7_EXPECTED_STATUS = {
+    slug: (IntegrationStatus.BETA if slug == "lancedb" else IntegrationStatus.STABLE) for slug in M7_P7_SLUGS
+}
 
 
 @pytest.fixture(autouse=True)
@@ -98,7 +102,17 @@ class _FakeParserClient:
 
 
 class _FakeBrowserClient:
-    def fetch_page(self, url: str, *, wait_until: str = "load") -> dict[str, Any]:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str, float | None]] = []
+
+    def fetch_page(
+        self,
+        url: str,
+        *,
+        wait_until: str = "load",
+        navigation_timeout_s: float | None = None,
+    ) -> dict[str, Any]:
+        self.calls.append((url, wait_until, navigation_timeout_s))
         return {"url": url, "title": "t", "text": "body", "html": "<p>body</p>"}
 
     def close(self) -> None:
@@ -109,7 +123,14 @@ class _FakeBrowserClient:
 
 
 class _FakeStorageClient:
-    def put_object(self, *, Key: str, Body: bytes, ContentType: str = "application/octet-stream", Metadata: Optional[dict[str, str]] = None) -> None:
+    def put_object(
+        self,
+        *,
+        Key: str,
+        Body: bytes,
+        ContentType: str = "application/octet-stream",
+        Metadata: dict[str, str] | None = None,
+    ) -> None:  # noqa: E501
         _ = Metadata
 
     def get_object(self, *, Key: str) -> dict[str, Any]:
@@ -172,16 +193,16 @@ class _FakeIdentityClient:
 
 
 class _FakeKvClient:
-    def get(self, key: str) -> Optional[str]:
+    def get(self, key: str) -> str | None:
         return "value" if key.endswith("hit") else None
 
-    def set(self, key: str, value: bytes, *, ttl_seconds: Optional[int] = None) -> None:
+    def set(self, key: str, value: bytes, *, ttl_seconds: int | None = None) -> None:
         return None
 
     def delete(self, key: str) -> None:
         return None
 
-    def setnx(self, key: str, value: bytes, *, ttl_seconds: Optional[int] = None) -> bool:
+    def setnx(self, key: str, value: bytes, *, ttl_seconds: int | None = None) -> bool:
         return True
 
     def health(self) -> bool:
@@ -196,7 +217,7 @@ class _FakeQueueClient:
     def get_message_status(self, message_id: str) -> str:
         return "succeeded"
 
-    def get_message_result(self, message_id: str) -> Optional[dict[str, Any]]:
+    def get_message_result(self, message_id: str) -> dict[str, Any] | None:
         return {"task_id": message_id}
 
     def health(self) -> bool:
@@ -215,11 +236,11 @@ class _FakeSqlClient:
 
 
 @pytest.mark.parametrize("slug", M7_P7_SLUGS)
-def test_m7_p7_slug_registered_stable(slug: str) -> None:
+def test_m7_p7_slug_registered_with_qualified_status(slug: str) -> None:
     register_default_integrations(preset="full")
     snapshot = catalog_snapshot()
     assert slug in snapshot
-    assert snapshot[slug].status is IntegrationStatus.STABLE
+    assert snapshot[slug].status is M7_P7_EXPECTED_STATUS[slug]
 
 
 def test_search_providers_conformance() -> None:
@@ -241,7 +262,7 @@ def test_llamaparse_document_parser_conformance() -> None:
 
 
 def test_lancedb_vector_store_conformance() -> None:
-    store = assert_vector_store(create_lancedb_vector_store())
+    store = assert_vector_store(create_lancedb_vector_store(tenant_id="tenant-a"))
     assert store.health() is True or hasattr(store, "health")
 
 
@@ -254,9 +275,13 @@ def test_telegram_dual_category_factory() -> None:
 
 def test_browser_providers_conformance() -> None:
     for factory in (create_browserbase_browser_automation, create_apify_browser_automation):
-        browser = assert_browser_automation(factory(client=_FakeBrowserClient()))
+        client = _FakeBrowserClient()
+        browser = assert_browser_automation(factory(client=client))
         page = browser.fetch_page("https://example.com")
         assert page.url == "https://example.com"
+        assert client.calls[-1] == ("https://example.com", "load", None)
+        browser.fetch_page("https://example.com", wait_until="networkidle", navigation_timeout_s=7.5)
+        assert client.calls[-1] == ("https://example.com", "networkidle", 7.5)
         browser.close()
 
 
@@ -314,7 +339,9 @@ def test_bigquery_and_motherduck_relational_store() -> None:
     assert rows
     from intergrax.integrations._shared.p2.clients import SqlRelationalStore
 
-    md = create_motherduck_relational_store(relational_store=SqlRelationalStore(_FakeSqlClient(), factory_name="motherduck"))
+    md = create_motherduck_relational_store(
+        relational_store=SqlRelationalStore(_FakeSqlClient(), factory_name="motherduck")
+    )  # noqa: E501
     assert_relational_store(md)
 
 

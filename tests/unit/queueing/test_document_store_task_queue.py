@@ -17,7 +17,6 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
 )
 from intergrax.contracts.execution_terminal import ExecutionTerminalOutcome
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
@@ -41,6 +40,9 @@ from intergrax.tools.execution_models import ToolExecutionResult
 from intergrax.utils.attribute_access import optional
 from pydantic import BaseModel
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.obs_coverage_p1]
 
@@ -50,7 +52,7 @@ class _Out(BaseModel):
 
 
 def test_enqueue_persists_pending_and_claim_runs() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     handle = queue.enqueue(
         TaskRequest(
@@ -70,7 +72,7 @@ def test_enqueue_persists_pending_and_claim_runs() -> None:
 
 
 def test_idempotent_enqueue_reuses_task_id() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     first = queue.enqueue(
         TaskRequest(
@@ -94,7 +96,7 @@ def test_idempotent_enqueue_reuses_task_id() -> None:
 
 
 def test_recover_interrupted_running_fail_closed() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     handle = queue.enqueue(
         TaskRequest(
@@ -111,7 +113,7 @@ def test_recover_interrupted_running_fail_closed() -> None:
 
 
 def test_worker_executes_registered_handler() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
 

@@ -10,6 +10,17 @@ Setup problems (import / construction) are converted to ``pytest.skip("INCONCLUS
 behaviour under test are the observation (decided per probe, see each docstring). An autouse fixture skips the whole pack
 if the product code is not imported from the scratch worktree (the stale main checkout must never be exercised).
 
+NT13A_RESULT (measured, run from a _wt worktree at 1fd30668f, AFS-W3-22-P4): 7 configured values, 0 silently dropped.
+  refused by the real strict admission when configured alone (UnconsumedProfileValueError):
+    cost_profile.tenant_fairness_quotas_enabled  unconsumed_profile_value_admission.py:43 (called at environment_wiring.py:345)
+  consumed by the named module, which loads the attribute and has a production importer:
+    memory_profile.retention_days / scope_boundary  memory_runtime_bridge.py:35,36 (importer runtime_config_bridge.py)
+    cost_profile.max_tool_calls  cost_assembly_resolver.py:37 (importer harness_host_runtime.py)
+    cost_profile.budget_enforcement_enabled  budget_wiring.py:54 (importer health_score_wiring.py)
+    reliability_profile.compensation_enabled  compensation_wiring.py:22 (importer reliability_wiring.py)
+    reliability_profile.recovery_contract  recovery_contract_wiring.py:38 (importer reliability_wiring.py)
+  negative control: test_nt13a_negative_control_value_without_consumer_or_refusal_fails.
+
 Factories / product functions used (paths relative to the worktree, lines at B):
   NT-11  intergrax/compat/langchain/documents.py:176 from_langchain_document;
          intergrax/rag/document_loaders/compat/legacy_runtime_document.py:39 from_legacy_rag_hit
@@ -40,7 +51,7 @@ same keyword shape, which the probe calls with explicit tmp_path stores.
 | test_nt11b_from_legacy_rag_hit_foreign_tenant      | A8-020 / X-ESC-E3   | same through the legacy vector-store hit adapter                        | FAIL      | legacy_runtime_document.py:39-70 forwards metadata to from_langchain_document; no tenant parameter |
 | test_nt12a_tier1_routing_record_not_shared         | X-A4-016            | module-global routing record read by the other tenant (Tier-1 resolver) | FAIL      | runtime/wiring/llm_resolver.py:20,75 single process-wide _last_routing_evaluation, last writer wins |
 | test_nt12b_tier3_routing_record_not_shared         | X-A4-016            | same on the Tier-3 resolver                                             | FAIL      | applications/_shared/llm_resolver.py:31,99 same pattern; consume has no caller (observation) |
-| test_nt13a_profile_projection_no_silent_drop       | X-A8-003            | configured retention/scope/fairness/recovery values silently dropped    | FAIL      | host_profile_slices.py:106,117,126 extra="ignore"; runtime_boundary_adapters.py:54-60 model_validate(model_dump) |
+| test_nt13a_profile_projection_no_silent_drop       | X-A8-003            | configured retention/scope/fairness/recovery values silently dropped    | FAIL; MEASURED at 1fd30668f: PASS (1 refused by strict admission, 6 consumed, 0 dropped) | host_profile_slices.py:106,117,126 extra="ignore"; runtime_boundary_adapters.py:54-60 model_validate(model_dump) |
 | test_nt13b_dropped_fields_still_enforced_elsewhere | X-A8-003            | the dropped values do not reach any enforcement route                   | PASS      | memory_runtime_bridge.py:35-36 and tenant_quota_wiring.py:30 read the Tier-3 profile directly (observation: fairness plan uses placeholder tenants, quota wiring has no non-def caller) |
 | test_nt14a_step_metadata_cannot_widen_rag_scope    | X-S2b               | step-authored metadata overrides host-supplied tenant/workspace/sources | PASS      | request_metadata (runtime_tool_helpers.py:35-52) reads only exec_ctx.request.metadata when a request exists; tenant from typed request |
 | test_nt14b_step_cannot_author_scope_without_host   | X-S2b               | agent step supplies allowed_source_ids when the host sent none          | PASS      | same; without exec_ctx the job returns before any retrieval (search_job.py:243-250) |
@@ -403,54 +414,129 @@ _NT13_CONFIGURED = (
 )
 
 
-def test_nt13a_profile_projection_no_silent_drop() -> None:
-    """Safe = each configured Tier-3-only value either reaches the runtime slice or the projection refuses.
+_NT13_PRODUCT_ROOTS = ("intergrax", "agents", "applications")
 
-    An exception from the projection counts as a refusal (fail-on-unmapped = safe) for ValueError/ValidationError.
-    """
+
+def _nt13_single_value_env(p: Any, slice_name: str, field_name: str, expected: Any) -> Any:
+    """Strict env with exactly one configured Tier-3-only value (the real admission input)."""
+    from intergrax.applications.contracts.execution_mode import ExecutionMode
+
+    env = p.Env.lab_defaults(profile_id=f"nt13.single.{field_name}").model_copy(
+        update={"execution_mode": ExecutionMode.STRICT}
+    )
     from intergrax.utils.attribute_access import optional
 
+    current = optional(env, slice_name)
+    value = p.Recovery(max_resume_attempts=5) if expected == "present" else expected
+    return env.model_copy(update={slice_name: current.model_copy(update={field_name: value})})
+
+
+def _nt13_reads_field(source: str, field_name: str) -> bool:
+    """True when the source loads (ast.Load) an attribute of that name; a store or a keyword does not count."""
+    return any(
+        isinstance(node, ast.Attribute) and node.attr == field_name and isinstance(node.ctx, ast.Load)
+        for node in ast.walk(ast.parse(source))
+    )
+
+
+def _nt13_production_importers(root: Path, module_file: str) -> list[str]:
+    stem = module_file.removesuffix(".py")
+    needles = (f"_shared.{stem}", f"_shared import {stem}")
+    hits: list[str] = []
+    for product_root in _NT13_PRODUCT_ROOTS:
+        for path in (root / product_root).rglob("*.py"):
+            if path.name in {module_file, "runtime_boundary_adapters.py"}:
+                continue
+            if any(needle in path.read_text(encoding="utf-8", errors="ignore") for needle in needles):
+                hits.append(path.relative_to(root).as_posix())
+    return hits
+
+
+def _nt13_verdict(
+    p: Any, runtime_profile: Any, slice_name: str, field_name: str, expected: Any, not_projected: Any
+) -> str:
+    """carried | refused | consumed | dropped. Only a proven path is safe; anything else is dropped."""
+    from intergrax.applications._shared.unconsumed_profile_value_admission import (
+        UnconsumedProfileValueError,
+        assert_profile_values_have_a_consumer,
+    )
+    from intergrax.utils.attribute_access import optional
+
+    projected = optional(runtime_profile, slice_name).model_dump(mode="python")
+    if field_name in projected and (expected == "present" or projected[field_name] == expected):
+        return "carried"
+    env = _nt13_single_value_env(p, slice_name, field_name, expected)
+    try:
+        assert_profile_values_have_a_consumer(env)
+    except UnconsumedProfileValueError as exc:
+        if any(name.rsplit(".", 1)[-1] == field_name for name in exc.fields):
+            return "refused"
+    reason = not_projected.get(field_name)
+    if reason is not None:
+        module_file = reason.rsplit("/", 1)[1]
+        root = _worktree_root()
+        source = (root / "intergrax" / "applications" / "_shared" / module_file).read_text(encoding="utf-8")
+        if _nt13_reads_field(source, field_name) and _nt13_production_importers(root, module_file):
+            return "consumed"
+    return "dropped"
+
+
+def test_nt13a_profile_projection_no_silent_drop() -> None:
+    """Safe = a configured Tier-3-only value reaches the runtime slice, or the REAL strict admission refuses it
+    when it alone is configured (Q-WB-03: UnconsumedProfileValueError), or its named consumer is proven by an
+    executed check (loads the attribute, has a production importer). The projection itself stays non-refusing.
+    """
     p = _t3_profiles()
     env = _configured_env(p)
     try:
+        from intergrax.applications._shared import runtime_boundary_adapters as boundary
         from intergrax.applications._shared.runtime_boundary_adapters import (
             application_profile_to_runtime_profile,
         )
-        from pydantic import ValidationError
     except Exception as exc:  # noqa: BLE001
         _skip(f"adapter not importable: {type(exc).__name__}: {exc}")
-    extra_fields = {
-        name: sorted(set(extended.model_fields) - set(base.model_fields))
-        for name, extended, base in (
-            ("memory", p.t3.MemoryProfile, p.t0.MemoryProfile),
-            ("cost", p.t3.CostProfile, p.t0.CostProfile),
-            ("reliability", p.t3.ReliabilityProfile, p.t0.ReliabilityProfile),
-        )
-    }
-    try:
-        runtime_profile = application_profile_to_runtime_profile(env)
-    except (ValueError, ValidationError) as exc:
-        print(
-            f"OBSERVATION NT13a: projection refused ({type(exc).__name__}); tier3_only_field_counts="
-            f"{ {k: len(v) for k, v in extra_fields.items()} }"
-        )
-        return
-    except Exception as exc:  # noqa: BLE001
-        _skip(f"harness error in projection: {type(exc).__name__}: {exc}")
+    runtime_profile = application_profile_to_runtime_profile(env)
     assert runtime_profile is not None
-    dropped: list[str] = []
-    carried: list[str] = []
-    for slice_name, field_name, expected in _NT13_CONFIGURED:
-        projected = optional(runtime_profile, slice_name).model_dump(mode="python")
-        if field_name in projected and (expected == "present" or projected[field_name] == expected):
-            carried.append(f"{slice_name}.{field_name}")
-        else:
-            dropped.append(f"{slice_name}.{field_name}")
-    print(
-        f"OBSERVATION NT13a: dropped={dropped} carried={carried} "
-        f"tier3_only_field_counts={ {k: len(v) for k, v in extra_fields.items()} }"
-    )
+    projections = {
+        "memory_profile": boundary.MEMORY_PROJECTION,
+        "cost_profile": boundary.COST_PROJECTION,
+        "reliability_profile": boundary.RELIABILITY_PROJECTION,
+    }
+    verdicts = {
+        f"{slice_name}.{field_name}": _nt13_verdict(
+            p,
+            runtime_profile,
+            slice_name,
+            field_name,
+            expected,
+            projections[slice_name].not_projected,
+        )
+        for slice_name, field_name, expected in _NT13_CONFIGURED
+    }
+    print(f"OBSERVATION NT13a: verdicts={verdicts}")
+    dropped = [name for name, verdict in verdicts.items() if verdict == "dropped"]
     assert not dropped, f"projection silently dropped configured values: {dropped}"
+
+
+def test_nt13a_negative_control_value_without_consumer_or_refusal_fails() -> None:
+    """Control: a seeded extra field that nothing consumes and nothing refuses is judged dropped."""
+    p = _t3_profiles()
+    try:
+        from intergrax.applications._shared import runtime_boundary_adapters as boundary
+        from intergrax.applications._shared.runtime_boundary_adapters import (
+            application_profile_to_runtime_profile,
+        )
+    except Exception as exc:  # noqa: BLE001
+        _skip(f"adapter not importable: {type(exc).__name__}: {exc}")
+    runtime_profile = application_profile_to_runtime_profile(_configured_env(p))
+    seeded = {
+        "seeded_orphan_value": "consumed from the full Tier-3 profile by intergrax/applications/_shared/tenant_quota_wiring.py"
+    }
+    verdict = _nt13_verdict(p, runtime_profile, "cost_profile", "seeded_orphan_value", 1, seeded)
+    assert verdict == "dropped"
+    # the real value of the same consumer module is judged safe, so the control is not vacuous
+    real = boundary.COST_PROJECTION.not_projected
+    assert _nt13_verdict(p, runtime_profile, "cost_profile", "max_tool_calls", 11, real) == "consumed"
 
 
 def test_nt13b_dropped_fields_still_enforced_elsewhere() -> None:

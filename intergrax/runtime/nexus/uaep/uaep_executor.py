@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import replace
 from typing import Any
@@ -150,6 +151,8 @@ from intergrax.tools.registry.sandbox_isolation_wiring import (
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
 
+_LOGGER = logging.getLogger(__name__)
+
 
 class UAEPBlockedError(RuntimeError):
     """Raised when middleware/hooks block UAEP execution."""
@@ -206,6 +209,10 @@ class UAEPExecutor:
         self._governance_service = governance_service
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
         # Strict posture never defaults the manager (no isolation backend): an unset one is a refusing stand-in.
+        if sandbox_manager is None and not production_mode:
+            _LOGGER.warning(
+                "laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager",
+            )
         self._sandbox_manager: SandboxSessionManager = sandbox_manager or (
             UnconfiguredSandboxSessionManager() if production_mode else SandboxSessionManager()
         )
@@ -418,6 +425,10 @@ class UAEPExecutor:
                     raise UAEPBlockedError(STRUCTURED_MODEL_INPUT_REQUIRED_REASON) from exc
                 if assembled_prompt and assembled_prompt != (request.message or ""):
                     request = replace(request, message=assembled_prompt)
+            else:
+                _LOGGER.warning(
+                    "laboratory posture: canonical context assembly skipped (context_engine or llm_adapter unset)",
+                )
             from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 
             exec_ctx.metadata["runtime_state"] = RuntimeState(
@@ -759,6 +770,7 @@ class UAEPExecutor:
                     break
 
             answer = self._build_answer(exec_ctx, last_output, run_id)
+            await runtime_state.finalize_llm_tracker(request=request, runtime_answer=answer)
             if last_output is not None and isinstance(last_output.data, dict):
                 # Promote typed domain summaries into TaskResult.structured_data via route.extra.
                 for key in ("search_summary", "ingest_summary", "domain_summary"):

@@ -30,6 +30,9 @@ from intergrax.contracts.capability_qualification.qualification_subject import (
 from intergrax.contracts.marketplace.handoff_traceability import (
     CapabilityHandoffConsumerTarget,
 )
+from intergrax.contracts.tools.marketplace_gap_acquisition_strategy import (
+    MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID as _MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID,
+)
 from intergrax.contracts.tools.marketplace_qualified_capability import (
     MarketplaceQualifiedToolStageIntegrityError,
     MarketplaceQualifiedToolStageRepository,
@@ -44,10 +47,7 @@ from intergrax.contracts.tools.marketplace_qualified_tool_stage_context import (
     MarketplaceQualifiedToolStageContextResolverUnavailableError,
 )
 
-MARKETPLACE_TOOL_CAPABILITY_QUALIFICATION_PROVIDER_ID: Final = (
-    "marketplace.tool.qualification.v1"
-)
-_MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID: Final = "marketplace.gap_acquisition.v1"
+MARKETPLACE_TOOL_CAPABILITY_QUALIFICATION_PROVIDER_ID: Final = "marketplace.tool.qualification.v1"
 
 
 class MarketplaceToolCapabilityQualificationProvider:
@@ -256,9 +256,7 @@ def _terminal(
         subject_integrity_fingerprint=subject.subject_integrity_fingerprint,
         tenant_id=subject.tenant_id,
         scope_fingerprint=subject.scope_fingerprint,
-        acquisition_request_id=(
-            lineage.acquisition_request_id if lineage is not None else None
-        ),
+        acquisition_request_id=(lineage.acquisition_request_id if lineage is not None else None),
         gap_id=lineage.gap_id if lineage is not None else None,
         strategy_id=lineage.strategy_id if lineage is not None else None,
         provider_id=MARKETPLACE_TOOL_CAPABILITY_QUALIFICATION_PROVIDER_ID,

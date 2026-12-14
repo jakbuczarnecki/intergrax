@@ -21,7 +21,7 @@ from intergrax.runtime.background_execution.reentry_admission import (
 )
 from intergrax.runtime.background_execution.transport_ref import BackgroundTransportExecutionRef
 from tests.unit.runtime.background_execution.reentry_admission_doubles import (
-    InMemoryKVStore,
+    durable_default_kv_store,
     make_inmemory_admission_dependencies,
     make_kv_admission_dependencies,
 )
@@ -75,7 +75,7 @@ def test_retry_transition_reentry_uses_active_a2_not_bootstrap_a1() -> None:
         expected_attempt_id=bootstrap_a1,
         reason=AttemptTransitionReason.RETRY,
     )
-    fresh_deps = make_kv_admission_dependencies(kv_store=InMemoryKVStore())
+    fresh_deps = make_kv_admission_dependencies(kv_store=durable_default_kv_store())
     # Share durable state across fresh service instances (process restart simulation).
     shared_kv = deps.identity_persistence._kv_store  # type: ignore[attr-defined]
     fresh_deps = make_kv_admission_dependencies(kv_store=shared_kv)
@@ -126,7 +126,7 @@ def test_redelivery_after_a2_does_not_mint_a3() -> None:
     ],
 )
 def test_durable_terminal_redelivery_survives_process_restart(outcome: ExecutionTerminalOutcome) -> None:
-    kv = InMemoryKVStore()
+    kv = durable_default_kv_store()
     deps_a = make_kv_admission_dependencies(kv)
     transport = _transport(task_id=f"durable-restart-{outcome.value}")
     first = admit_background_execution_reentry(
@@ -230,7 +230,7 @@ def test_terminal_run_mismatch_fails_closed() -> None:
 
 
 def test_tenant_isolation_for_same_transport_id() -> None:
-    kv = InMemoryKVStore()
+    kv = durable_default_kv_store()
     deps_a = make_kv_admission_dependencies(kv)
     deps_b = make_kv_admission_dependencies(kv)
     transport_a = _transport(tenant_id="tenant-a", task_id="shared-transport")
@@ -296,7 +296,7 @@ def test_broker_worker_admission_before_started_and_terminal_skip() -> None:
         def start(self) -> None:
             raise NotImplementedError
 
-    kv = InMemoryKVStore()
+    kv = durable_default_kv_store()
     deps = make_kv_admission_dependencies(kv)
     registry = TaskExecutionRegistry()
     handler_called: list[bool] = []

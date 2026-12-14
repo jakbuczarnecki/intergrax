@@ -390,3 +390,93 @@ def test_read_only_rag_retrieve_does_not_require_side_effect_authorization() -> 
 def test_lkw_meaningful_side_effect_inventory_is_least_privilege_for_c1() -> None:
     authorized = local_workspace_meaningful_side_effect_tool_ids()
     assert authorized == (RAG_INGEST_TOOL_ID,)
+
+
+# --- ECS-S5-39-MRP-F1: strict composition refuses an unmatched side-effecting tool ---------------
+
+_UNMATCHED_DESTRUCTIVE_TOOL_ID = "lkw.probe.delete_file"
+
+
+class _PassingInnerGuard:
+    """Isolates the check under test: the canonical inner guard is not what this test exercises."""
+
+    def assert_meaningful_side_effect_bound(self, request: object) -> None:
+        return None
+
+
+class _RecordingSideEffectPort:
+    """Stands in for the side-effect authorization port; records whether it was reached."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def authorize(self, *args: object, **kwargs: object) -> object:
+        self.calls += 1
+        raise AssertionError("the side-effect port must not be reached before the capability grant check")
+
+
+def test_strict_composition_refuses_unmatched_destructive_tool_before_its_handler_runs() -> None:
+    from intergrax.runtime.agent_governance.errors import ToolGovernanceDeniedError
+    from intergrax.runtime.execution.application_declarative_tool_composition import (
+        build_production_runtime_tool_invoker,
+    )
+    from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
+        materialize_tool_dependency_attempt_boundary,
+    )
+    from intergrax.runtime.wiring.agent_runtime_governance_factory import (
+        build_agent_runtime_governance_boundary,
+    )
+    from testing_support.dependency_concurrency_admission_config import (
+        tool_dependency_concurrency_admission_configuration,
+    )
+
+    handler = _OkHandler()
+    execute_count = _bind_execution_counter(handler)
+    registry = ToolRegistry()
+    _register_tool(registry, tool_id=_UNMATCHED_DESTRUCTIVE_TOOL_ID, side_effects=True, handler=handler)
+    port = _RecordingSideEffectPort()
+    boundary = materialize_tool_dependency_attempt_boundary(
+        tool_dependency_concurrency_admission_configuration(_UNMATCHED_DESTRUCTIVE_TOOL_ID),
+        production_mode=True,
+    )
+    try:
+        invoker = build_production_runtime_tool_invoker(
+            registry=registry,
+            executor=handler,
+            scope_policy=_AllowAllScopePolicy(),
+            pre_effect_coordinator=IdempotencyPreEffectCoordinator(
+                idempotency_store=InMemoryIdempotencyStore(),
+            ),
+            idempotency_store=InMemoryIdempotencyStore(),
+            agent_runtime_governance=build_agent_runtime_governance_boundary(capability_grants=()),
+            inner_execution_guard=_PassingInnerGuard(),  # type: ignore[arg-type]
+            meaningful_side_effect_authorization=port,  # type: ignore[arg-type]
+            dependency_attempt_boundary=boundary,
+            production_mode=True,
+        )
+        state = _state_with_lkw_policy()
+        state.context.config.production_mode = True
+        # The LKW bundle has ENFORCE rules and only an allow rule for rag.ingest_document: no rule matches.
+        enforcer = resolve_declarative_policy_enforcer(state)
+        assert enforcer is not None
+        assert not enforcer.evaluate_tool_invocation(
+            context=PolicyEvaluationContext(tool_id=_UNMATCHED_DESTRUCTIVE_TOOL_ID),
+        ).matched_rule_ids
+        request = ToolExecutionRequest(
+            run_id=_RUN_ID,
+            step_id="step1",
+            tool_id=_UNMATCHED_DESTRUCTIVE_TOOL_ID,
+            input=_ValueInput(value=1),
+            idempotency_key="lkw-unmatched-destructive",
+        )
+        with _lkw_runtime_governance_identity_scope(_RUN_ID):
+            with pytest.raises(ToolGovernanceDeniedError) as refused:
+                invoker.invoke(state=state, agent_id=_AGENT_ID, request=request)
+    finally:
+        if boundary is not None:
+            boundary.begin_shutdown()
+            boundary.drain_and_close()
+    # The refusing check is the capability grant (agent runtime governance), not the declarative gate.
+    assert refused.value.reason == "capability_not_granted"
+    assert execute_count[0] == 0
+    assert port.calls == 0

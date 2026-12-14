@@ -43,7 +43,8 @@ from intergrax.skills.host_lifecycle import (
     SecurityAuditSkillLifecycleEvidence,
     SkillLifecycleOutcome,
 )
-from intergrax.skills.registry.catalog import SkillBundleEntry, clear_skill_catalog, register_skill_bundle
+from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
+from intergrax.skills.registry.catalog import SkillBundleEntry, register_skill_bundle
 from intergrax.skills.registry.factory import build_registry_from_profile, enabled_skill_ids_for_profile
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.skills.registry.runtime import SkillRegistry
@@ -206,7 +207,7 @@ def test_d5_empty_tenant_with_pinning_store_fails_closed() -> None:
 
 
 def test_d2_enabled_does_not_hide_enabled_bundles() -> None:
-    clear_skill_catalog()
+    reset_default_skills_for_tests()
 
     def _register(registry: SkillRegistry) -> None:
         registry.register(_manifest("bundle.skill"))
@@ -222,7 +223,7 @@ def test_d2_enabled_does_not_hide_enabled_bundles() -> None:
         assert enabled_skill_ids_for_profile(profile) == ["bundle.skill", "other.skill"]
         assert build_registry_from_profile(profile).skill_ids() == ["bundle.skill", "other.skill"]
     finally:
-        clear_skill_catalog()
+        reset_default_skills_for_tests()
 
 
 # --- D3: pinned prompt instructions reach the composed prompt

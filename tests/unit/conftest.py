@@ -42,7 +42,16 @@ CI_SMOKE_FILES: frozenset[str] = frozenset(
         "tests/unit/core/plugins/test_catalog_bootstrap.py",
         "tests/unit/knowledge/contracts/test_document_conformance.py",
         "tests/unit/scripts/proof/test_all_initialized_scenario_architecture.py",
-        "tests/unit/runtime/architecture/test_diag_foundation_5_destructive_proof.py",
+    }
+)
+
+# Modules inside the smoke directories that spawn subprocesses (cold-import proofs); they stay in
+# the full gate run but are not part of the fast PR smoke selection (purity audit: subprocess_script).
+CI_SMOKE_EXCLUDED_FILES: frozenset[str] = frozenset(
+    {
+        "tests/unit/contracts/capability_catalog/test_capability_catalog_architecture_gates.py",
+        "tests/unit/contracts/test_contracts_import_boundary.py",
+        "tests/unit/contracts/test_runtime_event_contract_boundary.py",
     }
 )
 
@@ -53,6 +62,8 @@ def _rel_test_path(nodeid: str) -> str:
 
 def _in_ci_smoke_scope(nodeid: str) -> bool:
     rel = _rel_test_path(nodeid)
+    if rel in CI_SMOKE_EXCLUDED_FILES:
+        return False
     if rel in CI_SMOKE_FILES:
         return True
     return any(rel.startswith(prefix) for prefix in CI_SMOKE_DIR_PREFIXES)
