@@ -11,6 +11,7 @@ import threading
 from typing import Any
 
 import pytest
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.providers.relational_store.postgresql.adapter import (
     _PostgreSQLRelationalStore,
 )
@@ -88,3 +89,49 @@ def test_cancel_with_no_fetch_in_progress_flags_nothing() -> None:
     assert conn.cancel_calls == 1
     token = store._begin_bounded_fetch()
     assert store._end_bounded_fetch(token) is False
+
+
+class _RecordingConnection(_BlockingCancelConnection):
+    def __init__(self) -> None:
+        super().__init__()
+        self.statements: list[str] = []
+        self.closed = threading.Event()
+
+    def execute(self, sql: str, params: Any = ()) -> None:
+        self.statements.append(sql)
+
+    def commit(self) -> None:
+        self.statements.append("COMMIT")
+
+    def close(self) -> None:
+        self.closed.set()
+
+
+def test_timed_out_cancel_discards_the_connection_so_no_later_statement_can_hit_the_late_cancel() -> None:
+    """ECS-S5-42-P28 F9: the driver cancel may finish late; no later statement may run on that connection."""
+    conn = _RecordingConnection()
+    store = _store(conn)
+    store._cancel_timeout_seconds = 0.2
+    try:
+        with pytest.raises(TimeoutError):
+            store.cancel_backend()
+        with pytest.raises(IntegrationConfigurationError):
+            store.execute("SELECT 1")
+        with pytest.raises(IntegrationConfigurationError):
+            store.fetch_all("SELECT 2")
+        with pytest.raises(IntegrationConfigurationError):
+            store.fetch_query_bounded("SELECT 3", max_rows=1, max_result_bytes=10)
+        assert conn.statements == []
+        assert conn.closed.wait(3), "the discarded connection is closed best effort"
+    finally:
+        conn.unblock.set()
+
+
+def test_successful_cancel_keeps_the_connection() -> None:
+    conn = _RecordingConnection()
+    conn.unblock.set()
+    store = _store(conn)
+    store.cancel_backend()
+    store.execute("SELECT 1")
+    assert conn.statements == ["SELECT 1", "COMMIT"]
+    assert not conn.closed.is_set()

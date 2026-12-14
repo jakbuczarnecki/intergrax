@@ -66,7 +66,7 @@ tenant list. The gate test pins both defaults.
 
 ## Responsibility statement: strict-production hosts without an artifact store (AFS-W3-23-P6)
 
-Status: PROPOSED. It narrows decision AF-PKG2-D03 option (c) and is in force only when the Operator merges register row AF-PKG2-D03-A1 (a separate PR). W-10 stays OPEN until then.
+Status: IN FORCE (AFS-W3-23-P7, 2026-12-14). It narrows decision AF-PKG2-D03 option (c); register row AF-PKG2-D03-A1 was merged by the Operator (PR #1822, `07c77b747494e1197adb96b7c47a215122f6c56b`). Node ledger row W-10 is DONE-FORMAL, scoped to the five shipped strict-production hosts named in it; nothing outside them is claimed. Re-checked at `a9df86103`: the gate passes.
 
 - Owner: the owner of the three hosts below (their host composition roots). Orchestrator-proposed under the Operator delegation of 2026-12-13.
 - Scope: `research_application`, `governed_contractor_application`, `dispute_sim_application` (strict-production hosts, `host/main.py` exports `StrictProductionAsgiPlaceholder`).
@@ -84,6 +84,6 @@ Not claimed:
 
 - Not claimed that retention is composed in these hosts, that any retention period is decided (D-04 stays open), or that policy bundles or replay artifacts have a retention rule.
 - Not claimed for hosts outside the strict-production set (lab, demo, scaffold), which the classification table already places elsewhere.
-- The statement is not an Operator decision; it is not in force until the register row merges.
+- The statement itself is not an Operator decision; it rests on the Operator-merged register row AF-PKG2-D03-A1.
 
 Ends when a scope host composes an artifact store or a durable queue worker. The gate fails at the first (store without retention); a queue worker is the trigger for the second and must be added to the gate with the wiring. Then retention is composed in that host (Legal model) and the host leaves this statement.

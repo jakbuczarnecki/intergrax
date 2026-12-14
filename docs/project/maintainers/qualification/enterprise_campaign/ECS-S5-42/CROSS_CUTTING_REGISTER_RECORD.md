@@ -1,10 +1,12 @@
-# ECS-S5-42-D: cross-cutting register, producer record
+# ECS-S5-42-D3: cross-cutting register, producer record (update of D and D2)
 
-Item: ECS-S5-42-D (producer). Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`, ECS-S5-42, section 1.8, contracts C-DSP and C-AUD.
+Item: ECS-S5-42-D3 (producer; D and D2 earlier). Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`, ECS-S5-42, section 1.8, contracts C-DSP and C-AUD.
 
 **This record does not claim the ECS-S5-42 criterion.** Independent verification is a separate later item. ECS-S5-32 and ECS-S5-34 are still open.
 
-Input revision: `development` @ `2ca908197dbbd97b7891e7ed5413f693a2dfedf0` (PR 1888, P8). This is the update item ECS-S5-42-D2 over the first register (PR 1852, 203 rows). PRs used as evidence: 1860 and 1861 (P1), 1864 (P3), 1865 (P2), 1867 (P5), 1870 (P6), 1871 (P4). PR 1881 (P7) is in; it does not settle the cost row. PR 1888 (P8) is merged (head ca3783d8a, merge commit 2ca908197) and settles V5-R5-1-TRACE and V5-R5-1-ADR3. ECS-S2-03, ECS-S5-30 and ECS-S5-31 are done (accepted roadmap items); no row waits on them any more, see section 3.
+Input revision: `development` @ `5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a` (PR 1924, ECS-S2-01-RP6). This is the update item ECS-S5-42-D3 over the D2 register (232 rows at `2ca908197`, PR 1888), which updated the first register (PR 1852, 203 rows). D3 adds PRs 1892, 1896, 1900, 1902, 1903, 1905, 1906, 1908, 1913, 1914, 1917, 1920-1923, 1926, 1927, 1929 (P9 to P26), the independent verdicts V2 (`INDEPENDENT_VERDICT_ROWS.md`, PR 1919) and V3 (`INDEPENDENT_VERDICT_ROWS_2.md`, committed verbatim, sha256 `1bc05341f0352ec43a2e009a2b6b38ecf83210c45fc5f4a20b5961dbcf7ff3f8`) and `ECS-S2-01/REPIN_6.md`. Earlier text below that cites `2ca908197` describes the D2 state.
+
+Correction of a citation: the V2 record `INDEPENDENT_VERDICT_ROWS.md` names its specification as `docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`. That path does not exist; the specification is `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`. The V2 record is left as written; this is the correction. PRs used as evidence: 1860 and 1861 (P1), 1864 (P3), 1865 (P2), 1867 (P5), 1870 (P6), 1871 (P4). PR 1881 (P7) is in; it does not settle the cost row. PR 1888 (P8) is merged (head ca3783d8a, merge commit 2ca908197) and settles V5-R5-1-TRACE and V5-R5-1-ADR3. ECS-S2-03, ECS-S5-30 and ECS-S5-31 are done (accepted roadmap items); no row waits on them any more, see section 3.
 
 Files: `CURATED_ROWS.json` (hand-curated rows, the `read_no_row` map and the not-read map), `build_cross_cutting_register.py` (builder, `--check`), `CROSS_CUTTING_REGISTER.json` and `CROSS_CUTTING_REGISTER.md` (generated; do not edit).
 
@@ -30,41 +32,44 @@ Every row carries the source path, the line and a quote that must still occur on
 
 ## 3. Result at the input revision
 
-| Status | Before (203 rows) | Now (232 rows) |
+| Status | D2 (232 rows, `2ca908197`) | Now (271 rows, `5af3f6a09`) |
 | --- | --- | --- |
-| FIXED | 2 | 22 |
-| DISPOSITIONED | 60 | 73 |
-| EXACT_BLOCKED | 56 | 91 |
-| OPEN_EC | 85 (23 now, 62 wait) | 46 (12 now, 34 wait) |
+| FIXED | 22 | 48 |
+| DISPOSITIONED | 73 | 85 |
+| EXACT_BLOCKED | 91 | 104 |
+| OPEN_EC | 46 (12 now, 34 wait) | 34 (17 now, 17 wait) |
 
-Severity (as written; unchanged rule): BLOCKER 2, HIGH 8, MEDIUM 11, MEDIUM-LOW 1, LOW 28, INFO 9, UNRATED 173 (before: 2, 8, 11, 1, 21, 8, 152). The status-by-severity table is in `CROSS_CUTTING_REGISTER.md`. New residual rows keep the severity of their source row or UNRATED. FIXED and DISPOSITIONED here mean settled by a merged PR or an owner record, not independently verified.
+FIXED and DISPOSITIONED mean settled by a merged PR or an owner record, not independently verified. Each claim below was checked against code and tests at `5af3f6a09`, not against PR titles.
 
-Settled on merged evidence: TLX-R1, S2-F8 (non-ASCII part), RP5-5b-1..4, 6, 7 (compare_digest part), DSX-N3, N4, E2, DSN-ARGV, V5-R5-4, 5, 8, TLXV3-F3, KRT-CHUNKER, KRT-NEXUS-ECHO (identity part), V5-R5-1-TRACE and V5-R5-1-ADR3 (PR 1888). Dispositioned: V5-R5-6, TLX-C-F2, SKX-R6, A5-007-F4/F5, C-VERIF-WORDING, TLXV3-F4, KR-05, 07, 10, 15, 20. What each PR leaves open is a row: S2-F8-P46, RP5-5b-7-CLS, DSX-N3-RES, DSX-N4-RES, DSX-E2-RES, V5-R5-6-EXTRAS, C-VERIF-READING, KRT-NEXUS-ECHO-COST. KRT-D6-REPAIR was not reproduced by PR 1871 and is not settled.
+**Status changes of existing rows (46 OPEN_EC at D2):**
 
-V3 review rows: TLXV3-F1 (LOW, not fixed: the same Operator decision D-4 as MRP-DEFAULT-ALLOW; recommended option in neutral words: a bundle without the side-effect port does not authorize a side-effecting tool that no rule names), TLXV3-F2, F3, F4, R2 and the seven "not verified" items TLXV3-NV-1..7.
+- OPEN_EC to FIXED (commit, test): V4-R1 (P10, PR 1902, `_CurrentEngineAgentExecutor`), TLXV3-NV-2 (P16, PR 1906), TLXV3-NV-3 (P10), S2-F5 and S2-F6 (P11, PR 1900), KRT-NEXUS-ECHO-COST (P9 PR 1892 with P12 PR 1896).
+- OPEN_EC to DISPOSITIONED: SKX-D7 (P10: store port with in-memory default; limit stated, no durable backend), V5-R5-2 (V2 read), DSX-F9 (P23, V2; residue is new row DSX-F9-3), S2-F2 (REPIN_6 section 6; residue in S2-F3-RP7 and S2-F1), S2-F3 (green at the RP6 base; remainder is the new open row S2-F3-RP7), S2-F4 (REPIN_6 section 9 names the owner and process: ECS-S2-01-RP7), S2-F8-P46 (P11, P15, P23; V2 mutated only 7 of 59 rows), TLXV3-NV-4 (V2, with D1 fixed by P21 and D2, D4 open), TLXV3-NV-5 (V2 then V3 read 39 files), MRP-RECON (P14, P17, P18; the proof run was not rerun), EDER-N-REG (the test passes at `5af3f6a09`; the closing commit was not identified).
+- OPEN_EC to EXACT_BLOCKED: V4-R8 (Operator, D-2), V5-R5-1 (AHS and the verifier of verdict 5), CUR-B4 (external Protocol 03 reviewer or Operator, D-2), TLX-C-F5 (Operator, real PostgreSQL), SKX-D8 and SKX-D9 (Operator, D-2), S2-F1 (Operator, classifier source `COMPAT_EXACT_DELTA.json`: RP6 re-pinned but the 20-against-12 delta stays red), RP5-5b-5 (Operator, D-4), A5-007-F3 (the orchestrator: the routing B3, B4, B5, B6 is not written), MRP-OPPROFILE (Operator, D-4, live wait lkw-indexing-operation-profile), A2-001 (Operator, CUR-B1 and CUR-B2), KRT-D6-REPAIR (the 92-file list of verdict 5 was never recorded, so the order dependence is not reproducible; D-2).
+- Stays OPEN_EC, text updated for RP6 merged and RP7 named: A5-007-F1, A5-007-F2, A5-007-B1, A5-007-B2, A5-007, and the b_overrides of B:EQOA-A2-030 and B:CF-S5-36-BLOCKERS. Unchanged: CUR-B3, CUR-B5, A5-007-B3, B4, B5, TLXV3-NV-7, B:EQOA-A2-027, B:EQOA-A2-023, B:EQOA-A3-019 (all wait on ECS-S6-01, ECS-S5-44 or a verifier).
+- PDC-XD12-REGRESSION stays OPEN_EC (now): P13 (PR 1905) mapped 19 modules, but the test is red again at `5af3f6a09` for 5 modules touched later (marketplace `uca_acquisition_strategy`, `admission_wiring`, `governance_evidence_persistence`, `meaningful_side_effect_authorization`, `mse_hitl_effect_gate`). Smallest fix: map them in `changed_since_impact_map.v1.json`.
 
-KRT-NEXUS-ECHO-COST (UNRATED in the register): usage is not measured on the ACP cognitive path, and aggregate_execution_metrics sums `cost or 0.0`, so an unknown cost is aggregated as zero. Product defect, owner EC, an agent can do it. Proposed severity MEDIUM (not stated by any source): spend is understated, no wrong effect is executed. Not accepted as a limitation. PR 1881 makes the answer paths report None and does not settle it.
+**New rows:** from V2: V2-QW-1, V2-IF-1, V2-AA-1, V2-AA-2, TLXV3-NV-4-D1, DSX-F9-1, DSX-F9-2, S2-F8-P46-D1 (FIXED, P20 to P23); DSX-F9-3, TLXV3-NV-4-D2, TLXV3-NV-4-D4, V2-QW-2, V2-AA-RES, V2-APPROVER-EQ (OPEN_EC). From V3: V3-F1 to F4 (FIXED by P24, P25, P26), V3-F5 (DISPOSITIONED, legacy guard on claim), V3-F6 to V3-F13 (FIXED by P24, P25, P26), V3-F5-RES, V3-F6-RES, V3-F9-RES, V3-RES-LEDGER, V3-RES-IDEMP-INMEM, V3-INFO (OPEN_EC), V3-LIVE-STORES (EXACT_BLOCKED, Operator, no live Redis, Cassandra or PostgreSQL), S2-F3-RP7 (OPEN_EC waits ECS-S2-01-RP7), R-POLICY-BUNDLE, R-STEP-USAGE, R-FINALIZE-TRACKER, R-BOOTSTRAP-LATCH (OPEN_EC, section 7).
 
-OPEN_EC rows an agent can do now (12; files and test are in the register): V4-R1, SKX-D7, S2-F5, S2-F6, S2-F8-P46, MRP-RECON, DSX-F9, TLXV3-NV-2, TLXV3-NV-3, KRT-NEXUS-ECHO-COST, KRT-D6-REPAIR, PDC-XD12-REGRESSION.
+**Claims of the order that turned out wrong or only partly true:** (1) F12 and F13 of V3 are not residuals: PR 1926 (P24) fixed both (RLock across mutate and persist, `_fenced` superseded ledger) with `test_concurrent_consumption_in_one_run_is_one_locked_step` and `test_superseded_ledger_refuses_every_later_write`; they are FIXED. (2) RP6 did not settle S2-F1: the exact shim delta stays red by design (Operator decision). (3) KRT-D6-REPAIR cannot be settled: the 92-file list was never recorded. (4) PDC-XD12-REGRESSION is not closed by P13: five new modules are unmapped at the head. (5) EDER-N-REG no longer fails at the head, so it is not a debt-register triage any more.
+
+Settled on merged evidence (kept from D2): TLX-R1, S2-F8 (non-ASCII part), RP5-5b-1..4, 6, 7 (compare_digest part), DSX-N3, N4, E2, DSN-ARGV, V5-R5-4, 5, 8, TLXV3-F3, KRT-CHUNKER, KRT-NEXUS-ECHO (identity part), V5-R5-1-TRACE and V5-R5-1-ADR3 (PR 1888).
+
+V3 review rows (D2): TLXV3-F1 (LOW, not fixed: the same Operator decision D-4 as MRP-DEFAULT-ALLOW; recommended option in neutral words: a bundle without the side-effect port does not authorize a side-effecting tool that no rule names), TLXV3-F2, F3, F4, R2 and the seven "not verified" items TLXV3-NV-1..7.
 
 New row V5-R5-1-CONFIG (EXACT_BLOCKED, owner AHS): the config_x ambient env gate is red on `intergrax/runtime/execution/budget/owner_accounting_factory.py::build_owner_accounting_from_environment`, an unclassified injectable environment read added by `67b261562` (PR 1842, AHS-XP-02). Unblocking input: AHS classifies the read in the gate or removes it.
 
-The 34 rows that wait depend on ECS-S2-01-RP6 (final re-pin before ECS-S6-01), ECS-S5-43, ECS-S5-44, ECS-S6-01, an independent verifier, or an Operator decision named on the row. ECS-S2-03, ECS-S5-30 and ECS-S5-31 are done; the builder now rejects an OPEN_EC row whose settle text waits on them (`DONE_ITEMS`). Their records were re-read against each dependent row. None of them settles a row on its own; what each covers and what is left:
+Rows that wait (17) depend on ECS-S2-01-RP7 (closing re-pin, named only in `REPIN_6.md`), ECS-S5-44, ECS-S6-01, an independent verifier, or an ARCH-FREEZE owner task. ECS-S2-03, ECS-S5-30 and ECS-S5-31 are done; the builder rejects an OPEN_EC row whose settle text waits on them (`DONE_ITEMS`). ECS-S2-01-F2 (running) classifies the AHS-XP-03 memory stores (REPIN_6 section 7) and ECS-S2-01-RP7 covers the later heads; both are cited as owners of what they cover and neither is claimed as done.
 
-- ECS-S2-03 (`EVIDENCE.md`) re-pinned the base to `4cc2afcb9` and inventoried the 960-path window; it states "Per-path owners and witnesses for them were not feasible" and "No independent replay was run for any commit after `4dc76c0ea`". S2-F3 and S2-F4 stay open: left is the replay ledger rows for paths changed since the pin and a named owner and process for changes between merges, by ECS-S2-01-RP6. S2-F1 (compat members) and S2-F2 (the 24-file COMPAT-X set in parts) also belong to ECS-S2-01-RP6.
-- ECS-S5-30 (`SURFACE_CLASSIFICATION_RECORD.md`) classified all 962 window paths (17 surfaces FULL_REQUAL_REQUIRED, 0 UNKNOWN) and states "B2: CLASSIFIED, replay and evidence OPEN" and that no blocker is closed. A5-007-F1, F2, B1 and B2 stay open (RP6, then ECS-S6-01 and the ARCH-FREEZE owner tasks). A5-007-B6 is "NOT_REPAIRABLE_IN_THIS_SCOPE" there with an external owner (AFS-W6-04 gate owner; PT-PB is an Operator decision), so it is now EXACT_BLOCKED.
-- ECS-S5-31 (`REQUALIFICATION_BINDINGS.md`) "is not a requalification, changes no qualification status and reruns no PT-Q gate"; no replay ran. B:EQOA-A2-030 part c and B:CF-S5-36-BLOCKERS stay open with live targets (RP6, ECS-S6-01, the AFS-W6-04 owner; B4 to ECS-S5-44 or a separate verifier). For these two derived rows the settle text comes from the new `b_overrides` map in `CURATED_ROWS.json`.
-- A5-007-F3 and A5-007: routing named: B3 ECS-S6-01, B4 ECS-S5-44 or a separate verifier, B5 the roadmap owner, B6 the gate owner.
-
-Operator decisions named on rows: D-2 (accepted limitations: DSX-N4-RES, TLX-R2, SKX-O1, SKX-PROMPT, V4-R2), D-4 (MRP-DEFAULT-ALLOW with TLXV3-F1, V4-R3, C-VERIF-READING, C-CONFIG-X, C-GOV-X, C-CTRL-X), D-5 (C-COMPAT-X, C-EBH-567, C-REPLAY-X, KR-08). Environment freeze or extras: DSX-F7, DSX-N3-RES, DSX-E2-RES, TLXV3-NV-1, V5-R5-6-EXTRAS, SKX-QDRANT, PDC-D3-F02-EXTRAS, KR-06, KR-12. Other owners: AHS (V5-R5-1-STATE, V5-R5-1-CONFIG), ARCH-FREEZE (A3-012-L1, A3-012-L2, KR-08, KR-09, TLXV3-F2 with AFS-W2-09; D-2 applies to TLXV3-F2 only if the Operator accepts the limit instead of a migration), the AFS-W6-04 gate owner (A5-007-B6).
+Operator decisions named on rows: D-2 (accepted limitations: DSX-N4-RES, TLX-R2, SKX-O1, SKX-PROMPT, V4-R2, V4-R8, SKX-D8, SKX-D9, CUR-B4, KRT-D6-REPAIR, V5-R5-1), D-4 (MRP-DEFAULT-ALLOW with TLXV3-F1, V4-R3, C-VERIF-READING, C-CONFIG-X, C-GOV-X, C-CTRL-X, RP5-5b-5, MRP-OPPROFILE), D-5 (C-COMPAT-X, C-EBH-567, C-REPLAY-X, KR-08). Environment freeze or extras: DSX-F7, DSX-N3-RES, DSX-E2-RES, TLXV3-NV-1, V5-R5-6-EXTRAS, SKX-QDRANT, PDC-D3-F02-EXTRAS, KR-06, KR-12, TLX-C-F5, V3-LIVE-STORES. Other owners: AHS (V5-R5-1-STATE, V5-R5-1-CONFIG), ARCH-FREEZE (A3-012-L1, A3-012-L2, KR-08, KR-09, TLXV3-F2 with AFS-W2-09), the AFS-W6-04 gate owner (A5-007-B6), the orchestrator (A5-007-F3).
 
 ## 4. Acceptance clauses (producer view, nothing claimed)
 
 | Clause | State | Reason |
 | --- | --- | --- |
-| Every cross-cutting finding dispositioned or exact-blocked on an external owner | NOT MET | 46 rows are OPEN_EC. |
-| 0 EC-owned unresolved BLOCKER | MET by the register content | No OPEN_EC row has severity BLOCKER. This holds only for severities as written; unrated rows could hide one, which the independent verification must test. |
-| Independent verification recorded | OPEN | A separate later item; this is the producer part. |
+| Every cross-cutting finding dispositioned or exact-blocked on an external owner | NOT MET | 34 rows are OPEN_EC: 17 an agent can do now (smallest fix, files and test on each row) and 17 that wait on ECS-S2-01-RP7, ECS-S5-44, ECS-S6-01 or a verifier. |
+| 0 EC-owned unresolved BLOCKER | MET by the register content | No OPEN_EC row has severity BLOCKER. Holds only for severities as written; 177 rows are UNRATED, which the independent verification must test. |
+| Independent verification recorded | OPEN | A separate later item; this record is the producer part and does not claim it. |
 
 ## 5. Not read, limits
 
@@ -77,3 +82,9 @@ Operator decisions named on rows: D-2 (accepted limitations: DSX-N4-RES, TLX-R2,
 ## 6. Runs
 
 Recorded in the pull request description (commands and exit codes). New test invariants: every population file in exactly one home, a statement for each read file, a reason for each unread file, every exact blocker with four parts and an external owner, and F-1 tied to MRP-DEFAULT-ALLOW. One red mutation each was run and restored.
+
+## 7. Residuals named by the order of ECS-S5-42-D3
+
+Verified by reading the code at `5af3f6a09` (no run): the out-of-order `release_child_budget` (no descendant check, `ledger.py`), the per-instance lock, the legacy Redis key guard on claim only, the in-memory idempotency reconcile without a lease check, the PostgreSQL cancel that raises after 5 s while the driver cancel may finish late, legacy correlation rows decoded without `query_tenant_id`, repeated worker failure only logged and no lease renewal, replay `int(u[1])` truncation, approver equality by exact string, `evaluate_meaningful_side_effect` stamping no bundle, `step_usage.py` under-count and per-execution-id delta, `finalize_llm_tracker` with no caller, and the `_BOOTSTRAPPED` early return. Each is an OPEN_EC row with an owner (ECS-S5-42, next package), files and a test. Rows R-POLICY-BUNDLE, R-STEP-USAGE, R-FINALIZE-TRACKER and R-BOOTSTRAP-LATCH have no source record other than the order, so their severity is UNRATED and they cite this section.
+
+Not verified: TLXV3-NV-4-D4 (declarative invoker blocking the loop, shared `binding.user_id`), the backfill half of V3-F6-RES, the 14 V3 INFO notes (row V3-INFO), the cited `bootstrap` smallest fix, and whether the 17 now-rows are free of other callers. Not run: the LKW proof run, the COMPAT-X and replay sets at the head, any live Redis, Cassandra or PostgreSQL test, the full test suites. The tests named as evidence of FIXED rows were not re-run by this item except as listed in the pull request. P41 and `experience_strategy` rows of S2-F8-P46 are labelled no behaviour to witness and were not challenged.

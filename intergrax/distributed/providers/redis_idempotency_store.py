@@ -42,6 +42,22 @@ class RedisIdempotencyStore(IdempotencyStore):
     Ledger semantics: NONE -> STARTED (claim/lease/fence) -> COMPLETED.
     Expired claims without completion become UNCERTAIN.
     Shared authoritative state for multi-host workers when Redis is the backend.
+
+    Legacy-key guard (tenant ids containing ``:`` or ``%``): before NT-10 the key used the unescaped
+    tenant, which is ambiguous between tenant/key pairs. A row under that legacy key is never attributed.
+    ``claim`` checks it atomically inside its script (no row is created while a legacy row exists). The
+    readers (``get_status``, ``get_completed_result``, ``external_effect_may_have_started``) apply the same
+    rule: when the current-key row is absent and a legacy row exists they raise
+    ``IdempotencyOperationConflictError`` instead of answering "none", so another tenant's result is never
+    returned and an absent answer is never given while a legacy row is unresolved.
+
+    Limits: the reader check is two commands (read, then EXISTS), not one script; it is a fail-closed
+    guard, not a transaction. It covers rolling deploys only in one direction: a not-yet-upgraded host
+    still writes legacy keys, which upgraded hosts then see as ambiguous (fail closed, operator migrates
+    or removes the row); an old host does not see rows written under the escaped key. The two-key
+    claim script needs both keys in one hash slot, so it is NOT Redis Cluster safe for tenants whose
+    escaped and legacy keys differ; use a single node/primary or hash tags. Not exercised against a live
+    Redis.
     """
 
     @property
@@ -371,6 +387,17 @@ class RedisIdempotencyStore(IdempotencyStore):
         legacy = f"idempotency:{tenant_id}:{key}"
         return None if legacy == RedisIdempotencyStore._ledger_key(tenant_id, key) else legacy
 
+    def _reject_if_legacy_row(self, tenant_id: str, key: str) -> None:
+        """Fail closed when the current-key row is absent but an ambiguous legacy-key row exists."""
+        legacy_key = self._legacy_ledger_key(tenant_id, key)
+        if legacy_key is None:
+            return
+        if self._redis.exists(legacy_key):
+            raise IdempotencyOperationConflictError(
+                "A ledger row exists under the legacy (unescaped tenant) key for this tenant/key pair; "
+                "it cannot be attributed safely. Migrate or remove it before retrying.",
+            )
+
     @staticmethod
     def _ledger_key(tenant_id: str, key: str) -> str:
         # Escape only the tenant part ("%" first, then ":"), so the first ":" after the prefix always ends it
@@ -559,6 +586,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
         if not data:
+            self._reject_if_legacy_row(tenant_id, key)
             return False
         self._require_ledger_schema_hash(data)
         raw = data.get(b"external_effect_may_have_started")
@@ -698,6 +726,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
         if not data:
+            self._reject_if_legacy_row(tenant_id, key)
             return None
         self._require_ledger_schema_hash(data)
         status = data.get(b"status")
@@ -717,6 +746,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
         if not data:
+            self._reject_if_legacy_row(tenant_id, key)
             return None
         self._require_ledger_schema_hash(data)
         status = data.get(b"status")

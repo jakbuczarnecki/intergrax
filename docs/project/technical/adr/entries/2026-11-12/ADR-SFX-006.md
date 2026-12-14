@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Proposed** (T-IGX-037-C, SFX-P2-01; **not Accepted** - acceptance is OD-SFX-06, a separate operator review) |
+| **Status** | **Accepted as amended** on 2026-12-13 by the Operator ([OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)); proposed in T-IGX-037-C. Authorizes no implementation before GATE-SFX-ENTRY |
 | **Date** | 2026-11-12 |
 | **Deciders** | Operator (OD-SFX-06). Per-scenario admission ownership is the open decision **OD-SFX-13**. The SEF-X track decides C-SEF-01..04 |
 | **Code reference SHA** | `eadb1c2116fe` |
@@ -206,9 +206,10 @@ Mechanisms that gate production on real execution paths today, re-verified at `e
 - **Revision triggers:** any SFX write of an admission record; any L3 path in SFX; any SEF contract change to CON-N-01..05 or CON-E-01/02/04/05; an OD-SFX-13 decision.
 - **Verification (when implemented):** the level × door permission matrix; a no-self-escalation conformance test; path-escape tests; HO-1..HO-7 checks on recorded SEF bundles; a test that the FSM has no transition past `ADMISSION_DOSSIER_READY`.
 
-## Amendment 2026-12-13 (part of this proposal, not accepted)
+## Amendment 2026-12-13 (accepted with this ADR)
 
 - **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
 - **Dossier export ([R2 proposal](../../../../maintainers/qualification/scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).** Export also requires a `ScenarioEvaluationVerdict` PASS of the exported candidate on the business oracles. Where candidates were compared, the exported candidate is the champion.
 - **Alignment with the roadmap.** HO-2 (human submit only) is binding until OD-SEF-R2 and the SEF acceptance (roadmap section 2); changing it then needs an amendment of this ADR. The GATE-SEF-CONSUME list in Decision item 3 follows the roadmap, which also requires dispositions of C-SEF-02 and C-SEF-03.
-- The status stays **Proposed** until OD-SFX-06. The text above is kept as history and is read together with this section.
+- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled the open questions listed in that record. Statements above that the ADR is or stays Proposed, or that one of those questions is open, are history. Every other open item of this ADR stays open. The text above is read together with this section.
+- **Related decisions, same date.** [OD-SFX-17](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-17.md) (approval doors) and [OD-SFX-18](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-18.md) (self-approval, dossier export) are decided. OD-SFX-13 and C-SEF-01..04 stay open.

@@ -50,10 +50,15 @@ Alternative: **REJECT** if the authority requires the historical CP01/CP04 and e
 
 ## 5. Decision
 
-(Empty. To be completed by the AHE-0004 acceptance authority per C-DEC: deciding authority, options considered, chosen option ACCEPTED or REJECTED, consequence, binding SHA, date.)
+Decision recorded on 2026-12-14 (Operator statement, English rendering: "Accept recommendations"), accepting the recommendation of section 3.
 
-- Deciding authority:
-- Chosen option:
-- Binding SHA:
-- Date:
+- Deciding authority: the Operator, also acting as Architect and domain owner (the AHE-0004 acceptance authority per C-DEC).
+- Options considered: ACCEPT (recommended, section 3) and REJECT (section 3, alternative).
+- Chosen option: **ACCEPTED** (AHE-0004, R01-R04 behavior only, with the caveat of section 3).
+- Binding SHA: `3de73c05c219321a922bbe2c814de91a2d12aa23` (the exact SHA judged in section 1 against the R01-R04 witnesses).
+- Date: 2026-12-14
+- Consequence: section 4, ACCEPTED branch. AHS-W1-06 may now carry this record forward, and then AHS-W2-01 may proceed.
 - Notes:
+  - The historical PARTIAL and FAIL positions (section 2, historical state) are unchanged and stay as recorded.
+  - No qualification PASS is claimed. W1-CERT stays with AHS-W1-02, AHS-W1-03 and AHS-W1-05.
+  - The acceptance does not accept W1 (AHE-W1-01..05), does not settle F-AHE-05, F-AHE-08, AUD-11 or AUD-12, and does not qualify the already integrated W2-B01 code (caveat of section 3).

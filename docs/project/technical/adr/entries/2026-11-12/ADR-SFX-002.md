@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Proposed** (T-IGX-037-C, wave W1; acceptance is OD-SFX-06, a separate operator review) |
+| **Status** | **Accepted as amended** on 2026-12-13 by the Operator ([OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)); proposed in T-IGX-037-C. Authorizes no implementation before GATE-SFX-ENTRY |
 | **Date** | 2026-11-12 |
 | **Deciders** | Operator (OD-SFX-06 acceptance; open questions OQ-002-1..OQ-002-6 below) |
 | **Reference SHA** | `eadb1c2116fe` (`origin/development`); every `path:line` citation below is at this SHA |
@@ -203,8 +203,8 @@ The SFX states are those of master plan R1 §7.9. The transitions are encoded in
 - **Verification when implemented:** PC-1..PC-6 tests (`SFX_CANONICALIZATION.md`), lifecycle CAS-conflict tests, gated-transition negative tests, and `check_harness_adr.py` after the index update.
 - **Revision triggers:** a change to the CW artifact contracts, acceptance of SEF CON-N/CON-E contracts with different fields, or a PDC-X change to queue states.
 
-## Amendment 2026-12-13 (part of this proposal, not accepted)
+## Amendment 2026-12-13 (accepted with this ADR)
 
 - **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
 - **R2 artifact kinds ([R2 proposal](../../../../maintainers/qualification/scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).** Six artifact kinds are added: `sfx.mission_record.v1`, `sfx.autonomy_envelope.v1`, `sfx.candidate_iteration.v1` and `sfx.scenario_evaluation_verdict.v1` from the proposal, and `sfx.source_intake_manifest.v1` and `sfx.candidate_comparison.v1`, which the [R2 contract catalog](../../../../maintainers/qualification/scenario_factory_x/r2/SFX_R2_CONTRACT_CATALOG.md) also places in Collaborative Work. They use the Collaborative Work persistence mapping of this ADR only; they add no second store and no second state engine.
-- The status stays **Proposed** until OD-SFX-06. The text above is kept as history and is read together with this section.
+- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled the open questions listed in that record. Statements above that the ADR is or stays Proposed, or that one of those questions is open, are history. Every other open item of this ADR stays open. The text above is read together with this section.

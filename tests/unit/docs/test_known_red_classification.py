@@ -115,7 +115,9 @@ def test_red_class_agrees_with_disposition() -> None:
 
 
 def test_no_row_is_out_without_an_operator_decision() -> None:
-    assert [row["id"] for row in _load()["rows"] if row["red_class"] == "OUT"] == []
+    out_rows = [row for row in _load()["rows"] if row["red_class"] == "OUT"]
+    assert [row["id"] for row in out_rows] == ["KR-12"]
+    assert all(str(row.get("operator_decision", "")).strip() for row in out_rows)
 
 
 def test_gate_fails_on_a_seeded_unclassified_row() -> None:
@@ -133,8 +135,11 @@ def test_gate_fails_on_a_seeded_unmapped_fix_row() -> None:
 
 def test_gate_fails_on_a_seeded_unowned_pending_env_row() -> None:
     rows = copy.deepcopy(_load()["rows"])
-    pending = next(row for row in rows if row["red_class"] == "PENDING-ENV")
-    pending.pop("afs_task")
+    pending = rows[0]
+    pending.update(
+        {"red_class": "PENDING-ENV", "disposition": "ENV", "env_proof": "PENDING", "pending_reason": "seeded"}
+    )
+    pending.pop("afs_task", None)
     assert any("not mapped to a W3 task" in error for error in classification_errors(rows))
 
 
