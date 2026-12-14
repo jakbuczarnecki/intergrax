@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING
 
 from intergrax.contracts.host_orchestration_wiring_capabilities import (
     HostOrchestrationMiddlewareHookResult,
@@ -14,7 +14,6 @@ from intergrax.contracts.host_orchestration_wiring_capabilities import (
 from intergrax.contracts.middleware_hook_point import HookPoint
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
 from intergrax.runtime.hooks.hook_registry import HookRegistry
-from intergrax.runtime.middleware.base import RuntimeMiddleware
 from intergrax.runtime.middleware.hook_runtime_guard import invoke_guarded_hook
 
 if TYPE_CHECKING:
@@ -41,8 +40,8 @@ class MiddlewarePipeline:
 
     def __init__(
         self,
-        hook_registry: Optional[HookRegistry] = None,
-        middleware: Optional[List[HostOrchestrationRuntimeMiddlewareRegistration]] = None,
+        hook_registry: HookRegistry | None = None,
+        middleware: list[HostOrchestrationRuntimeMiddlewareRegistration] | None = None,
         *,
         hook_timeout_seconds: float | None = None,
         event_bus: RuntimeEventBus | None = None,
