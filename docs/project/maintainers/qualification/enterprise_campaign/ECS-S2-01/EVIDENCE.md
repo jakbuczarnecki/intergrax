@@ -78,11 +78,13 @@ the unseeded tree.
 | Each negative control fails the gate | Met |
 | COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head. Re-run at `a93c9bf74`: the negative-control and repin-delta files pass |
 
-## AFS-W3-22-P19: re-pin of eleven shim members (Operator accepted 2026-12-14)
+## AFS-W3-22-P19: re-pin of twelve shim members (Operator accepted 2026-12-14)
 
-Status: **ACCEPTED by the Operator on 2026-12-14**, exactly these eleven paths (the table below, by name), on condition of an
-independent TRANSLATION_ONLY confirmation of `stage_lifecycle.py` and keeping all negative controls. The confirmation was given
-(see Independent review).
+Status: **ACCEPTED by the Operator on 2026-12-14**: the eleven paths of the table below, by name, on condition of an independent
+TRANSLATION_ONLY confirmation of `stage_lifecycle.py` and keeping all negative controls (the confirmation was given, see
+Independent review); and, by a further decision the same day, a twelfth member, `search_evaluator.py` (PR 1967), listed below the
+table. The decision therefore names twelve members. It also moves the ECS-S2-01 acceptance total to 24 added / 2 removed (12 + 12),
+which is recorded in the Enterprise Campaign delivery specification by PR 1985 (an Operator-tier file, so not in this PR).
 
 Measured at `ce4c11303` with `production_shim_set_delta()` against `accepted_shim_delta_for_current_reconciliation()`:
 52 added / 3 removed measured, 41 / 3 accepted. The eleven extra members are all heuristic hits: class
@@ -108,7 +110,7 @@ an import of one, or a comment. All eleven are ordinary new code.
 
 Records: the accepted fixture `accepted_shim_delta_replay_x_05549f9.json` (`added_paths` and
 `pending_repin_additions`), `COMPAT_EXACT_DELTA.json` `later_membership` entry `AFS-W3-22-P19`, and the id-exact
-`repin_pdc_x_p7_delta.json` (`shim_heuristic_hits`, `repinned.shim_delta_added_paths`); the p7 test count 16 becomes 27.
+`repin_pdc_x_p7_delta.json` (`shim_heuristic_hits`, `repinned.shim_delta_added_paths`); the p7 test count 16 becomes 28.
 
 ### Independent review (read-only reviewer who did not write the change)
 
@@ -120,8 +122,13 @@ Records: the accepted fixture `accepted_shim_delta_replay_x_05549f9.json` (`adde
 - The reviewer ran no test.
 - The gate's parallel-authority check does not inspect these paths, so its 0 is no evidence for them.
 
-### Twelfth member, not covered
+### Twelfth member: `search_evaluator.py`
 
-`development` at `9fb93a636` has a twelfth member, `intergrax/runtime/adaptive/agent_design_search/search_evaluator.py` (PR 1967).
-The Operator decision does NOT cover it and it is NOT added here. The exact-delta gate therefore stays red until it is decided. No
-comparison is widened or relaxed, and the inventory counters are unchanged (they are re-measured once, at the stabilization point).
+`intergrax/runtime/adaptive/agent_design_search/search_evaluator.py` (PR 1967, `9fb93a636`, evidence `source.contains:adapter`) is the
+twelfth member. It was measured on `development` at `9fb93a636` and approved by the Operator on 2026-12-14 together with the
+criterion change. Read-only review: the label TRANSLATION_ONLY comes only from the keyword fallback (its one trigger is the import on
+line 42); by meaning it is new native evaluation code. No alias, deprecation, old-format read, dual path or fallback was found. It
+overlaps `AgentCandidateEvaluator` and is not wired into a product caller. The same limit applies: the gate's parallel-authority
+check does not inspect it.
+
+No further unlisted member is known; the inventory counters are unchanged (they are re-measured once, at the stabilization point).
