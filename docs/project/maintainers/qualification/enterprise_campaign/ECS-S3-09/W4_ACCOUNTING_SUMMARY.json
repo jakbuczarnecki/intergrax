@@ -36,16 +36,18 @@
     "DEFECT_RECORD_D_S3_07_B": 2,
     "DELIVERED_EARLIER": 70,
     "DELIVERED_FIX": 4,
-    "EXACT_BLOCKER": 20,
+    "EXACT_BLOCKER": 17,
     "JUSTIFIED_NO_ACTION": 5,
     "LISTED_FOR_OWNING_S5_TASK": 12,
+    "OPERATOR_ACCEPTED_LIMITATION": 1,
     "REQUALIFICATION_RUN_PASS": 2,
-    "SETTLING_OWNER_DECISION": 45
+    "SETTLING_OWNER_DECISION": 47
   },
   "earlier_dispositions": 34,
   "earlier_dispositions_by_current_disposition": {
     "DELIVERED_EARLIER": 29,
-    "EXACT_BLOCKER": 5
+    "EXACT_BLOCKER": 4,
+    "OPERATOR_ACCEPTED_LIMITATION": 1
   },
   "obligation_patches": 77,
   "obligation_patch_files_with_later_delta": 1,
@@ -74,8 +76,8 @@
     "EQOA-A7-005",
     "EQOA-A7-029"
   ],
-  "w4_with_spec_1_8_disposition": 147,
-  "w4_exact_blockers": 27,
+  "w4_with_spec_1_8_disposition": 150,
+  "w4_exact_blockers": 24,
   "earlier_dispositions_unchanged": 29,
   "earlier_dispositions_untouched": 27,
   "w4_acceptance_all_rows_with_disposition": "NOT_MET",
@@ -101,13 +103,14 @@
     "EQOA-A8-008"
   ],
   "blocker_check_by_input_class": {
-    "EXTERNAL_INPUT": 7,
-    "OWNER_DECISION": 6,
-    "RESERVED_DECISION": 23
+    "EXTERNAL_INPUT": 6,
+    "OWNER_DECISION": 11,
+    "OWNER_DOCUMENT_CHANGE": 2,
+    "RESERVED_DECISION": 16
   },
   "blocker_check_by_consumer": {
     "ECS-S3-14": 3,
-    "ECS-S7-07": 33
+    "ECS-S7-07": 32
   },
   "closure_corrections": 14,
   "closure_corrections_pending_reverification": [],
@@ -116,11 +119,12 @@
     "CORRECTED_NOW": 2,
     "DELIVERED_EARLIER": 2,
     "DELIVERED_FIX": 3,
-    "EXACT_BLOCKER": 5,
+    "EXACT_BLOCKER": 4,
+    "OPERATOR_ACCEPTED_LIMITATION": 1,
     "REQUALIFICATION_RUN_PASS": 1
   },
   "s5_listed_for_owning_task": 12,
-  "route_blocker_checks": 9,
+  "route_blocker_checks": 11,
   "rows_exact_blocker_listed_separately": [
     "EQOA-A1-011",
     "EQOA-A2-015",
@@ -132,10 +136,8 @@
     "EQOA-A3-001",
     "EQOA-A3-002",
     "EQOA-A3-014",
-    "EQOA-A3-017",
     "EQOA-A3-030",
     "EQOA-A4-011",
-    "EQOA-A5-006",
     "EQOA-A6-001",
     "EQOA-A7-008",
     "EQOA-A7-010",
@@ -147,12 +149,11 @@
     "EQOA-A7-023",
     "EQOA-A7-027",
     "EQOA-A7-034",
-    "EQOA-A7-035",
-    "EQOA-A8-014"
+    "EQOA-A7-035"
   ],
-  "blockers_total": 36,
+  "blockers_total": 35,
   "blockers_by_task": {
-    "ECS-S3-05": 12,
+    "ECS-S3-05": 11,
     "ECS-S3-06": 23,
     "ECS-S3-07": 1
   },
@@ -164,8 +165,26 @@
   "w4_routed_without_independent_verdict_by_task": {},
   "decided_consequences_without_named_ecs_task": [],
   "consequence_routes_by_state": {
-    "EXACT_BLOCKER": 9,
+    "EXACT_BLOCKER": 11,
     "EXECUTED": 29,
     "ROUTED": 2
+  },
+  "operator_decisions_applied": {
+    "EQOA-A1-011": "OPD-03: LIMITATION_ACCEPTED_CONDITION_OPEN",
+    "EQOA-A2-015": "OPD-06: AUDIT_DELIVERED_FACT_OPEN",
+    "EQOA-A2-029": "OPD-06: AUDIT_DELIVERED_FACT_OPEN",
+    "EQOA-A2-044": "OPD-03: LIMITATION_ACCEPTED_CONDITION_OPEN",
+    "EQOA-A2-046": "OPD-03: LIMITATION_ACCEPTED_CONDITION_OPEN",
+    "EQOA-A3-017": "OPD-03: ACCEPTED_LIMITATION",
+    "EQOA-A4-011": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A5-006": "OPD-11: DECISION_SETTLED_DOCUMENT_CHANGE_OPEN",
+    "EQOA-A7-008": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-010": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-014": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-015": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-018": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-023": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-034": "OPD-05: SEVERITY_CONFIRMED_ASSESSMENT_ORDERED",
+    "EQOA-A8-014": "OPD-11: DECISION_SETTLED_DOCUMENT_CHANGE_OPEN"
   }
 }

@@ -62,6 +62,17 @@ S3_09_CLOSURES = f"{CAMPAIGN}/ECS-S3-09/W4_CLOSURE_CORRECTIONS.jsonl"
 # One check per exact blocker of a W4-routed row: revision, reserved decision or external input, owner, unblocker.
 S3_09_BLOCKER_CHECK = f"{CAMPAIGN}/ECS-S3-09/W4_BLOCKER_CHECK.jsonl"
 S3_09_ROUTE_BLOCKER_CHECK = f"{CAMPAIGN}/ECS-S3-09/W4_ROUTE_BLOCKER_CHECK.jsonl"
+# Operator decisions accepted on 2026-12-14 (OPD record): the only authority for the rows applied in S3_09_OPD.
+OPD_SOURCE = f"{CAMPAIGN}/OPERATOR_DECISIONS_2026-12-14.md"
+S3_09_OPD = f"{CAMPAIGN}/ECS-S3-09/W4_OPERATOR_DECISION_APPLICATION.jsonl"
+OPD_ALLOWED_EFFECTS = (
+    "ACCEPTED_LIMITATION",
+    "LIMITATION_ACCEPTED_CONDITION_OPEN",
+    "OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "SEVERITY_CONFIRMED_ASSESSMENT_ORDERED",
+    "AUDIT_DELIVERED_FACT_OPEN",
+    "DECISION_SETTLED_DOCUMENT_CHANGE_OPEN",
+)
 CHECK_FIELDS = (
     "revision_checked",
     "input_class",
@@ -359,6 +370,7 @@ def build_rows():
     closures = {r["finding_id"]: r for r in jsonl(S3_09_CLOSURES)}
     checks = {r["finding_id"]: r for r in jsonl(S3_09_BLOCKER_CHECK)}
     route_checks = {r["finding_id"]: r for r in jsonl(S3_09_ROUTE_BLOCKER_CHECK)}
+    opd = opd_records()
     audited = {}
     for path in (S3_07_AUD, S3_08_AUD, S3_09_AUD):
         audited.update({f: {"verdict": v, "source": path} for f, v in verdicts(path).items()})
@@ -463,7 +475,13 @@ def build_rows():
             row["verdict_condition"] = {"source": S3_09_V7, "text": v7_cells[finding][2]}
         if finding in v8:
             apply_v8(row, v8[finding], v8_cells[finding])
+        if finding in opd:
+            apply_opd(row, opd[finding], checks, route_checks)
         rows.append(row)
+    if not set(opd) <= {r["finding_id"] for r in rows}:
+        raise ValueError(
+            f"OPD application names rows outside the accounting: {sorted(set(opd) - {r['finding_id'] for r in rows})}"
+        )
     blocked_ids = {
         r["finding_id"] for r in rows if r["disposition"] in NOT_A_DISPOSITION and r["owning_task"] in W4_TASKS
     }
@@ -483,6 +501,76 @@ def build_rows():
         # One accountable owner and one text shape for every blocker; the owner of the text is the owner of the check.
         row["blocker"] = {"text": blocker_text(check), "owner": check["owner"]}
     return rows
+
+
+def opd_records():
+    """Finding -> application record of an Operator decision; each must quote the decision row that names the finding."""
+    text = read(OPD_SOURCE)
+    found = {}
+    for record in jsonl(S3_09_OPD):
+        finding = record["finding_id"]
+        if finding in found:
+            raise ValueError(f"{finding}: applied twice")
+        decision_row = next((ln for ln in text.split("\n") if ln.startswith(f"| {record['opd_id']} |")), None)
+        if decision_row is None or record["decision_quote"] not in decision_row:
+            raise ValueError(f"{finding}: the quoted decision is not in {record['opd_id']}")
+        if finding.removeprefix("EQOA-") not in decision_row:
+            raise ValueError(f"{finding}: {record['opd_id']} does not name this finding")
+        if record["effect"] not in OPD_ALLOWED_EFFECTS:
+            raise ValueError(f"{finding}: unknown effect {record['effect']!r}")
+        if not record.get("not_settled") and record["effect"] != "ACCEPTED_LIMITATION":
+            raise ValueError(f"{finding}: a record that settles only part of a row must say what is not settled")
+        found[finding] = record
+    return found
+
+
+def apply_opd(row, record, checks, route_checks):
+    """Apply one Operator decision, only as far as its text goes; the earlier state stays visible under `superseded`."""
+    finding = row["finding_id"]
+    previous_check = checks.get(finding) or route_checks.get(finding)
+    application = {
+        "opd_id": record["opd_id"],
+        "source": OPD_SOURCE,
+        "record": S3_09_OPD,
+        "decision_quote": record["decision_quote"],
+        "effect": record["effect"],
+        "not_settled": record.get("not_settled", []),
+        "superseded": {
+            "disposition": row["disposition"],
+            "disposition_source": row["disposition_source"],
+            "blocker": row["blocker"],
+            "blocker_check": previous_check,
+            "consequence_route": row["consequence_route"],
+        },
+    }
+    for key in ("closing_criterion", "limitation"):
+        if key in record:
+            application[key] = record[key]
+    if row["independent_verdict"]:
+        application["independent_verdict_covers"] = (
+            "the row as it was before this application; the changed wording or disposition is not independently verified"
+        )
+    row["opd_application"] = application
+    if "new_disposition" in record:
+        row["disposition"] = record["new_disposition"]
+        row["disposition_source"] = OPD_SOURCE
+        row["blocker"] = None
+        checks.pop(finding, None)
+    if "consequence_execution" in record:
+        row["consequence_execution"] = record["consequence_execution"]
+    route = record.get("consequence_route")
+    if route:
+        missing = [p for p in route["evidence"] if not (ROOT / p).exists()]
+        if missing:
+            raise ValueError(f"{finding}: route evidence missing {missing}")
+        row["consequence_route"] = {k: route[k] for k in ("state", "task", "note", "evidence")}
+        row["blocker"] = None
+        checks.pop(finding, None)
+        route_checks[finding] = {"finding_id": finding, **record["blocker_check"]}
+    elif record.get("blocker_check"):
+        if previous_check is None:
+            raise ValueError(f"{finding}: no blocker check to narrow")
+        checks[finding] = {**previous_check, **record["blocker_check"]}
 
 
 def apply_v8(row, verdict, cells):
@@ -647,6 +735,11 @@ def summarize(rows):
         ),
         "decided_consequences_without_named_ecs_task": unrouted,
         "consequence_routes_by_state": count(r["consequence_route"]["state"] for r in rows if r["consequence_route"]),
+        "operator_decisions_applied": {
+            r["finding_id"]: f"{r['opd_application']['opd_id']}: {r['opd_application']['effect']}"
+            for r in rows
+            if r.get("opd_application")
+        },
     }
 
 
@@ -659,7 +752,15 @@ def worklist_line(row):
             f"Appendix A.5 lists it under {row['owning_task']}; the matrix impact is {row['arch_freeze_impact']}",
             f"`{SPEC}`, `{MATRIX}`",
         )
-    correction = row["closure_correction"]
+    correction = row.get("closure_correction")
+    if correction is None:
+        application = row["opd_application"]
+        return (
+            finding,
+            row["disposition"],
+            f"{application['opd_id']} applied ({application['effect']}); the changed wording is not independently verified",
+            f"`{OPD_SOURCE}`, `{S3_09_OPD}`",
+        )
     return (
         finding,
         row["disposition"],
@@ -719,6 +820,25 @@ def render(rows, summary):
             if unclosed
             else []
         ),
+        "## Operator decisions applied (2026-12-14)",
+        "",
+        f"`{OPD_SOURCE}` is the only authority; each row below is changed only as far as the quoted decision text goes (`{S3_09_OPD}`). The earlier state stays on the row under `opd_application.superseded`; the changed wording is not independently verified. An owner assignment or an accepted limitation without a named owner and reopening condition is not a disposition.",
+        "",
+        *table(
+            ("Finding", "Decision", "Effect", "Disposition now", "Not settled by the decision text"),
+            [
+                (
+                    r["finding_id"],
+                    r["opd_application"]["opd_id"],
+                    r["opd_application"]["effect"],
+                    r["disposition"],
+                    " ".join(r["opd_application"]["not_settled"]) or "-",
+                )
+                for r in rows
+                if r.get("opd_application")
+            ],
+        ),
+        "",
         "## BLOCKS impacts (none removed)",
         "",
         f"Impact per finding is copied from the master finding matrix. BLOCKS_ARCH_FREEZE in this scope: {len(summary['blocks_findings'])}; the same set carries BLOCKS in the Campaign A findings (tested).",

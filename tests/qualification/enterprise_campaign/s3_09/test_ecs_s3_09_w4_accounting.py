@@ -117,7 +117,7 @@ def blocker_rows():
 
 def test_every_blocker_names_revision_evidence_one_owner_and_a_real_consumer():
     rows = blocker_rows()
-    assert len(rows) == 36
+    assert len(rows) == 35
     for row in rows:
         finding, check, blocker = row["finding_id"], row["blocker_check"], row["blocker"]
         assert check["revision_checked"] in blocker["text"], finding
@@ -306,8 +306,8 @@ def test_a_confirmed_blocker_stays_an_exact_blocker_and_is_not_a_disposition():
         assert row["verdict_qualifier"]["counts_as_disposition"] is False
     summary = json.loads((EVIDENCE / "W4_ACCOUNTING_SUMMARY.json").read_text(encoding="utf-8"))
     assert (summary["w4_with_spec_1_8_disposition"], summary["w4_exact_blockers"], summary["w4_routed"]) == (
-        147,
-        27,
+        150,
+        24,
         174,
     )
     assert summary["w4_acceptance_all_rows_with_disposition"] == "NOT_MET"
@@ -410,3 +410,83 @@ def test_an_accepted_blocker_cannot_be_ingested_onto_a_disposition_row():
     cells = build.per_row_cells(build.S3_09_V8, build.V8_SECTION)["EQOA-A7-034"]
     with pytest.raises(ValueError):
         build.apply_v8(row, {"verdict": "CONFIRMED", "source": build.S3_09_V8}, cells)
+
+
+# --- Operator decisions of 2026-12-14 (OPD-03, -04, -05, -06, -11) ---
+
+OPD_ROWS = {
+    "OPD-03": ("EQOA-A1-011", "EQOA-A2-044", "EQOA-A2-046", "EQOA-A3-017"),
+    "OPD-04": ("EQOA-A4-011", "EQOA-A7-008", "EQOA-A7-010", "EQOA-A7-014", "EQOA-A7-015", "EQOA-A7-018", "EQOA-A7-023"),
+    "OPD-05": ("EQOA-A7-034",),
+    "OPD-06": ("EQOA-A2-015", "EQOA-A2-029"),
+    "OPD-11": ("EQOA-A5-006", "EQOA-A8-014"),
+}
+
+
+def test_an_operator_decision_is_applied_to_the_rows_it_names_and_to_no_other():
+    applied = {f: r["opd_application"]["opd_id"] for f, r in rows_by_id().items() if r.get("opd_application")}
+    assert applied == {f: opd for opd, findings in OPD_ROWS.items() for f in findings}
+    # Not covered by the order (OPERATOR_DECISIONS section 3): untouched.
+    for finding in (
+        "EQOA-A2-033",
+        "EQOA-A2-036",
+        "EQOA-A3-001",
+        "EQOA-A7-017",
+        "EQOA-A7-020",
+        "EQOA-A7-027",
+        "EQOA-A6-001",
+    ):
+        assert "opd_application" not in rows_by_id()[finding], finding
+
+
+def test_an_accepted_limitation_names_its_owner_and_reopening_condition_and_the_others_stay_blocked():
+    rows = rows_by_id()
+    row = rows["EQOA-A3-017"]
+    assert row["disposition"] == "OPERATOR_ACCEPTED_LIMITATION" and row["blocker"] is None
+    limitation = row["opd_application"]["limitation"]
+    assert limitation["owner"] and limitation["reopening_condition"]
+    for finding in ("EQOA-A1-011", "EQOA-A2-044", "EQOA-A2-046"):
+        assert rows[finding]["disposition"] == "EXACT_BLOCKER", finding
+        assert "named owner" in rows[finding]["blocker"]["text"], finding
+
+
+def test_an_owner_assignment_by_opd_04_is_not_a_disposition_and_carries_a_closing_criterion():
+    for finding in OPD_ROWS["OPD-04"]:
+        row = rows_by_id()[finding]
+        assert row["disposition"] == "EXACT_BLOCKER", finding
+        assert row["blocker"]["owner"] == "ARCH-FREEZE", finding
+        assert row["opd_application"]["closing_criterion"] in row["blocker"]["text"], finding
+
+
+def test_the_audited_rows_stay_blocked_and_the_confirmed_severity_is_not_written():
+    rows = rows_by_id()
+    for finding in ("EQOA-A2-015", "EQOA-A2-029", "EQOA-A7-034"):
+        assert rows[finding]["disposition"] == "BLOCKED", finding
+    assert "CONFIRMED as HIGH" in rows["EQOA-A7-034"]["blocker"]["text"]
+    assert rows["EQOA-A7-034"]["blocker"]["owner"] == "ARCH-FREEZE"
+    assert (
+        "F7" in rows["EQOA-A2-015"]["blocker"]["text"] and "NOT ESTABLISHED" in rows["EQOA-A2-029"]["blocker"]["text"]
+    )
+
+
+def test_a_decision_that_settles_only_the_choice_leaves_the_document_change_as_a_blocker():
+    for finding in OPD_ROWS["OPD-11"]:
+        row = rows_by_id()[finding]
+        assert row["disposition"] == "SETTLING_OWNER_DECISION", finding
+        assert row["consequence_route"]["state"] == "EXACT_BLOCKER" and row["blocker"], finding
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"decision_quote": "Accept everything."},
+        {"opd_id": "OPD-05"},
+        {"effect": "CLOSED"},
+        {"finding_id": "EQOA-A2-033"},
+    ],
+)
+def test_an_application_that_the_decision_text_does_not_support_is_rejected(change, monkeypatch):
+    record = {**build.jsonl(build.S3_09_OPD)[0], **change}
+    monkeypatch.setattr(build, "jsonl", lambda path: [record])
+    with pytest.raises(ValueError):
+        build.opd_records()
