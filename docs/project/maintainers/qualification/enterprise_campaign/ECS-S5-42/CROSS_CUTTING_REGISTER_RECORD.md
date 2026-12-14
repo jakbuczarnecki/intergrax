@@ -267,8 +267,8 @@ Limits: nothing here is independently verified; PR texts and the producer's read
 Input revision moved from 0f87e79c0 to 18e9b8539 (PR 1996, D6).
 
 New rows:
-- R-LLM-ATTEMPT-INTERRUPT-RECORDS-FAILED (UNRATED): open, EC can work on it now. Same pattern as the tool path, found in the LLM attempt (llm_external_operation_attempt.py lines 240 to 242, callers base_llm_adapter.py lines 391 to 393 and 400 to 402, provider_stream_admission.py lines 83 to 84 and 100 to 105). Not fixed by P39.
-- R-REDRIVE-LIVE-FIRST-THREAD-SECOND-CALL (UNRATED): dispositioned (accepted_limitation). A redrive with a live first thread makes a second call with the same key and fingerprint; the Class B contract declares provider-side idempotency, not verified against a real provider.
+- R-LLM-ATTEMPT-INTERRUPT-RECORDS-FAILED (UNRATED): open, EC can work on it now (owner: item ECS-S5-42-P42). Same pattern as the tool path, found in the LLM attempt (llm_external_operation_attempt.py lines 240 to 242, callers base_llm_adapter.py lines 391 to 393 and 400 to 402, provider_stream_admission.py lines 83 to 84 and 100 to 105). Not fixed by P39.
+- R-REDRIVE-LIVE-FIRST-THREAD-SECOND-CALL (UNRATED): dispositioned (no_action; technical reading, not an Operator decision). A redrive with a live first thread makes a second call with the same key and fingerprint; the Class B contract declares provider-side idempotency, not verified against a real provider.
 - R-BOUNDARY-PERMIT-LEAK-ON-INTERRUPT (UNRATED): dispositioned (delivered_fix). With a dependency boundary an interrupted wait raised an invariant RuntimeError and left the permit held; fixed by detaching first.
 
 Changed rows:
