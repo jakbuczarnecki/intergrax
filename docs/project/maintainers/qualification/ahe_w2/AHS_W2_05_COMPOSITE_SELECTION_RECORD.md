@@ -10,9 +10,9 @@ This record claims no qualification PASS. It states what was reused, which gaps 
 
 ## Gaps closed (`w2_search.py`, minimal)
 
-- The composite verdict now records the rule ids of its own static gate (`composite_surface_admitted`, `composite_values_allowed`); before, the result carried no gate evidence for the composite.
-- A winner must carry a measured `utility_delta`; a missing gain is never read as zero in the ranking (`utility_delta is None` was previously coerced by `or 0.0`).
-- `_select` abstains when no candidate was measured instead of reaching `all([])` and reporting `RETAIN_BASELINE` with no evidence. This branch is defensive: the objective validation (`max_root_executions >= 2`) makes it unreachable through the public path, so it has no witness of its own.
+- A composite that is evaluated but not selected now ends with `stop_reason` `composite_rejected:evaluation`; only an accepted composite ends with `composite_verified`. Nothing reads the string besides tests; it is persisted as text in the result.
+- `gate_rule_ids` of a verdict means the rules the candidate violated (empty on a pass) for singles and composites alike. A composite violating its gate is refused at compose time (`CompositionRejected`) and never becomes a verdict, so a verdict of a composite always has `()`; the rules it satisfied are persisted with its lineage (`W2CompositeCandidate.static_gate_rule_ids`). A violation cannot be produced through a search: the combined values are each admitted singly; the conflict classes are witnessed in W2-04.
+- Defensive, unreachable through the public path (no witness of their own): a winner must carry a measured `utility_delta` (the evaluator never returns `SELECT_CANDIDATE` without one), and `_select` abstains when no candidate was measured (`max_root_executions >= 2` always leaves one measured arm).
 
 ## Contract
 
@@ -28,7 +28,7 @@ Tests: `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w2_05_selection
 
 | Clause | Test | Fails when |
 | --- | --- | --- |
-| positive witness propose, probe, compose, select, restart on SQLite | `test_positive_witness_propose_probe_compose_select_restart` | composite gate evidence is missing from the result (checked: fails on the base code) |
+| positive witness propose, probe, compose, select, restart on SQLite | `test_positive_witness_propose_probe_compose_select_restart` | the tie rule is reversed so the composite wins a tie (checked by mutation); the composite is not its own execution, evaluation or lineage |
 | composite regresses though parents succeeded: rejected | `test_composite_that_regresses_is_rejected_although_its_parents_succeeded`, `test_composite_that_only_matches_the_baseline_is_not_selected` | the composite outcome is inferred from its parents (checked by mutation: both fail) |
 | insufficient evidence yields `RETAIN_BASELINE` or `ABSTAIN` | `test_no_measured_gain_retains_the_baseline`, `test_missing_mandatory_evidence_abstains` | missing evidence is reported as retained baseline (checked by mutation); the composite is composed without an improving parent (checked by mutation) |
 | exhausted budget: no composite selected | `test_exhausted_budget_selects_no_composite` (canonical pool holds three arms, the fourth is refused) | the refusal no longer stops the composite |
@@ -36,7 +36,7 @@ Tests: `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w2_05_selection
 
 ## Limits of the witnesses
 
-- With the lab dataset a passing parent already scores every scenario, so a composite can at best tie its parents; the tie rule (single wins) is asserted, a composite strictly better than its parents is not witnessed.
-- The lifecycle and exhausted-budget tests guard behaviour that the code already had by construction; the base code passes them. Only the gate-evidence assertion fails on the base code.
-- A regressing composite is rejected as `ABSTAIN` when the lab baseline itself does not pass, since `AgentCandidateEvaluator.select` abstains without a passing baseline; that rule belongs to the evaluator (AHS-W3) and is not changed here.
+- Under the current evaluator a composite can never be strictly selected over its parents: `passed` requires quality 1.0, utility uses `cost_normalized=0.0`, and composition requires passing parents, so a composite can at best tie and the tie goes to the single candidate. Letting a composite win needs a cost or latency term, which is AHS-W3/AHS-W5 work. Residual for AHS-W2-06 and for the W2-CERT positive witness (AHS-W2-09): the witness here proves composite, probe, own evaluation and restart, not a composite strictly better than its parents. The tie rule is asserted and fails when reversed.
+- A regressing composite ends as `ABSTAIN`, never `RETAIN_BASELINE`: its evaluation is complete and failed (`missing:` reasons), and the evaluator returns `RETAIN_BASELINE` only against a passing baseline, which the lab baseline is not. The test pins `passed is False`, `evidence_complete is True` and the `missing:` reasons. Under a passing baseline `RETAIN_BASELINE` would be the outcome; that rule belongs to the evaluator (AHS-W3).
+- The lifecycle and exhausted-budget tests guard behaviour that the code already had by construction; the base code passes them.
 - Search-wide budget enforcement beyond the W2-03 refusal path is AHS-W5-01.

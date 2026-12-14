@@ -73,8 +73,9 @@ def test_positive_witness_propose_probe_compose_select_restart(tmp_path: Path) -
     singles = _singles(result)
     assert (result.status, result.stop_reason) == ("completed", "composite_verified")
     assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
-    # The composite passed its own static gate and ran as a fourth root execution of its own.
-    assert composite.gate_rule_ids == ("composite_surface_admitted", "composite_values_allowed")
+    # Its own static gate violated nothing (a violating composite is refused at compose time and never
+    # run); the rules it satisfied are persisted with its lineage.
+    assert composite.gate_rule_ids == ()
     assert composite.execution_id is not None
     assert composite.execution_id not in {item.execution_id for item in singles}
     assert result.resource_accounting.root_executions_consumed == 4
@@ -86,12 +87,16 @@ def test_positive_witness_propose_probe_compose_select_restart(tmp_path: Path) -
     # Selection took the best measured gain; on a tie the single change wins over the composite.
     selected = next(item for item in result.candidates if item.candidate_id == result.selected_candidate_id)
     assert selected.utility_delta == max(item.utility_delta or 0.0 for item in result.candidates)
+    assert composite.utility_delta == selected.utility_delta
+    assert result.selected_candidate_id != composite.candidate_id
+    assert not selected.composite
 
     restarted = SQLiteW2Store(tmp_path / "w2.db")
     assert restarted.get_search_result(result.search_run_id, **_SCOPE) == result
     lineage = restarted.get_composite(composite.candidate_id, **_SCOPE)
     assert lineage is not None
     assert set(lineage.parent_candidate_ids) == {item.candidate_id for item in singles}
+    assert lineage.static_gate_rule_ids == ("composite_surface_admitted", "composite_values_allowed")
 
 
 def test_composite_that_regresses_is_rejected_although_its_parents_succeeded(tmp_path: Path) -> None:
@@ -102,7 +107,13 @@ def test_composite_that_regresses_is_rejected_although_its_parents_succeeded(tmp
     assert all(item.outcome is SearchSelectionOutcome.SELECT_CANDIDATE for item in singles)
     # Judged on its own run: the parents' success is not inherited.
     assert composite.evaluation is not None and composite.execution_id is not None
-    assert composite.outcome in (SearchSelectionOutcome.RETAIN_BASELINE, SearchSelectionOutcome.ABSTAIN)
+    # Complete evidence of a failed run: the composite lacks the baseline markers it should answer with.
+    assert composite.evaluation.passed is False
+    assert composite.evaluation.evidence_complete is True
+    assert any(reason.startswith("missing:") for reason in composite.evaluation.failure_reasons)
+    # The lab baseline does not pass either, so the evaluator abstains; RETAIN_BASELINE needs a passing baseline.
+    assert composite.outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.stop_reason == "composite_rejected:evaluation"
     assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
     assert result.selected_candidate_id in {item.candidate_id for item in singles}
     # The rejected composite is kept in the result with its evidence.

@@ -423,13 +423,14 @@ class W2DesignSearchController:
             candidate_id=composite.composite_id,
             configuration_digest=composite.candidate_configuration_digest,
             composite=True,
-            gate_rule_ids=composite.static_gate_rule_ids,
         )
         request = self._request(search, composite.composite_id, composite.merge_strategy, composite.max_parallel_nodes)
         (outcome,) = await search.runner.run((request,))
         if not outcome.succeeded:
             raise AdasTrialStopped("candidate_execution_failed", outcome.failure_reason or "unknown")
-        self._evaluate(search, composite.composite_id, composite.candidate_configuration_digest, outcome)
+        selection = self._evaluate(search, composite.composite_id, composite.candidate_configuration_digest, outcome)
+        if selection.outcome is not SearchSelectionOutcome.SELECT_CANDIDATE:
+            return "composite_rejected:evaluation"
         return "composite_verified"
 
     def _select(self, search: _Search, note: str) -> W2SearchResult:
