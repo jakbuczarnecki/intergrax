@@ -9,9 +9,11 @@ from intergrax.applications._shared.integration_tool_wiring import wire_integrat
 from intergrax.applications._shared.modality_wiring import wire_modality_extras
 from intergrax.applications._shared.sandbox_host_wiring import resolve_hosted_sandbox_session
 from intergrax.applications._shared.tool_wiring import ApplicationToolWiring, build_application_tool_wiring
+from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.model_inference.registry import VisionProfile
 from intergrax.runtime.modality.modality_profile import ModalityProfile, lab_default_modality_profile
+from intergrax.runtime.sandbox.hosted_session import HostedSandboxTenantRequiredError
 from intergrax.speech_adapters.registry.profile import SpeechProfile
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.wiring import ToolWiringContext
@@ -61,6 +63,7 @@ def wire_lab_tools(
     modality_profile: ModalityProfile | None = None,
     vision_profile: VisionProfile | None = None,
     speech_profile: SpeechProfile | None = None,
+    tenant_id: str | None = None,
 ) -> ApplicationToolWiring:
     """
     Laboratory tool wiring — context retrieval tools enabled by default.
@@ -100,11 +103,20 @@ def wire_lab_tools(
 
     hosted_session = None
     if sandbox_session is None and integration_profile is not None:
-        hosted_session = resolve_hosted_sandbox_session(
-            integration_profile,
-            tenant_id="lab",
-            task_id="mcp-tools",
-        )
+        host_tenant_id = (tenant_id or "").strip()
+        if not host_tenant_id and (
+            integration_profile.instance_for_category(IntegrationCategory.SANDBOX_HOST) is not None
+            or integration_profile.slug_for_category(IntegrationCategory.SANDBOX_HOST) is not None
+        ):
+            raise HostedSandboxTenantRequiredError(
+                "hosted sandbox session requires a host tenant when sandbox_host is configured"
+            )
+        if host_tenant_id:
+            hosted_session = resolve_hosted_sandbox_session(
+                integration_profile,
+                tenant_id=host_tenant_id,
+                task_id="mcp-tools",
+            )
 
     wiring = build_application_tool_wiring(
         profile,
