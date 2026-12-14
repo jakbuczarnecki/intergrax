@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from unittest.mock import AsyncMock
 
 import pytest
@@ -13,7 +14,13 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     GuardrailProfile,
 )
+from intergrax.integrations.contracts.base import IntegrationEntry
 from intergrax.integrations.providers.llm_guardrail.register_all import register_llm_guardrail_integrations
+from intergrax.integrations.registry.catalog import (
+    catalog_snapshot,
+    register_integration,
+    unregister_integration,
+)
 from intergrax.integrations.registry.presets import harness_guardrail_stack
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
@@ -22,6 +29,22 @@ from intergrax.runtime.task.task import Task, TaskContext, TaskState
 from testing_support.nexus_lab_task_execution import prepare_lab_graph_task, run_lab_nexus_task
 
 from echo.echo_agent import EchoAgent
+
+
+@pytest.fixture(scope="module")
+def _catalog_before_module() -> dict[str, IntegrationEntry]:
+    return catalog_snapshot()
+
+
+@pytest.fixture(autouse=True)
+def _restore_integration_catalog(_catalog_before_module: dict[str, IntegrationEntry]) -> Iterator[None]:
+    """Both tests register guardrail slugs with ``override=True``; give the process catalog back unchanged."""
+    before = catalog_snapshot()
+    yield
+    for slug in set(catalog_snapshot()) - set(before):
+        unregister_integration(slug)
+    for entry in before.values():
+        register_integration(entry, override=True)
 
 
 @pytest.fixture(autouse=True)
@@ -104,3 +127,10 @@ async def test_nexus_loop_guardrail_allows_benign_prompt() -> None:
     assert "hello harness" in (result.answer or "")
     blocked = [event for event in loop.event_bus.history if event.event_type == RuntimeEventType.GUARDRAIL_BLOCKED]
     assert blocked == []
+
+
+def test_guardrail_wiring_tests_leave_integration_catalog_unchanged(
+    _catalog_before_module: dict[str, IntegrationEntry],
+) -> None:
+    """Runs after the two tests above (file order): a later full bootstrap in this process must still work."""
+    assert catalog_snapshot() == _catalog_before_module
