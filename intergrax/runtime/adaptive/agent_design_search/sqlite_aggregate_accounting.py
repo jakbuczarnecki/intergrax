@@ -26,6 +26,12 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     is_known_amount,
 )
 
+# Store container version kept in ``PRAGMA user_version`` (as in the experience consent registry). The tables carry
+# no payload column to version, so the database file is versioned. A database created before the version existed
+# reports 0 and has this table shape (the candidate-limit columns are added by ``_migrate``): it is adopted as
+# version 1. Any other value is refused.
+SCHEMA_ADAS_AGGREGATE_ACCOUNTING_STORE_VERSION = 1
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS adas_budget_scopes (
     tenant_id TEXT NOT NULL,
@@ -85,10 +91,19 @@ class SQLiteAdasAggregateAccounting:
 
     def _connect(self) -> sqlite3.Connection:
         if self._connection is None:
-            self._connection = sqlite3.connect(self._db_path, isolation_level=None)
-            self._connection.row_factory = sqlite3.Row
-            self._connection.executescript(_SCHEMA)
-            self._migrate(self._connection)
+            connection = sqlite3.connect(self._db_path, isolation_level=None)
+            version = connection.execute("PRAGMA user_version").fetchone()[0]
+            if version not in (0, SCHEMA_ADAS_AGGREGATE_ACCOUNTING_STORE_VERSION):
+                connection.close()
+                raise AdasAccountingError(
+                    f"unsupported aggregate accounting store version {version!r}; "
+                    f"expected {SCHEMA_ADAS_AGGREGATE_ACCOUNTING_STORE_VERSION!r}"
+                )
+            connection.row_factory = sqlite3.Row
+            connection.executescript(_SCHEMA)
+            self._migrate(connection)
+            connection.execute(f"PRAGMA user_version = {SCHEMA_ADAS_AGGREGATE_ACCOUNTING_STORE_VERSION}")
+            self._connection = connection
         return self._connection
 
     @staticmethod

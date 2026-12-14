@@ -117,7 +117,7 @@ def blocker_rows():
 
 def test_every_blocker_names_revision_evidence_one_owner_and_a_real_consumer():
     rows = blocker_rows()
-    assert len(rows) == 35
+    assert len(rows) == 34
     for row in rows:
         finding, check, blocker = row["finding_id"], row["blocker_check"], row["blocker"]
         assert check["revision_checked"] in blocker["text"], finding
@@ -469,11 +469,17 @@ def test_the_audited_rows_stay_blocked_and_the_confirmed_severity_is_not_written
     )
 
 
-def test_a_decision_that_settles_only_the_choice_leaves_the_document_change_as_a_blocker():
+def test_opd_11_keeps_a_blocker_only_for_the_stages_whose_gate_files_are_not_complete():
+    rows = rows_by_id()
     for finding in OPD_ROWS["OPD-11"]:
-        row = rows_by_id()[finding]
-        assert row["disposition"] == "SETTLING_OWNER_DECISION", finding
-        assert row["consequence_route"]["state"] == "EXACT_BLOCKER" and row["blocker"], finding
+        assert rows[finding]["disposition"] == "SETTLING_OWNER_DECISION", finding
+    a5 = rows["EQOA-A5-006"]
+    assert a5["consequence_route"]["state"] == "EXACT_BLOCKER" and a5["blocker"]
+    # Narrowed to the 10 stages without a complete list; the 13 established stages are not named in the blocker.
+    assert "ADR3-IMP-03-R1" in a5["blocker"]["text"] and "EBH-4" not in a5["blocker"]["text"]
+    # A8-014 is complete: the document change is made, so the row carries no blocker.
+    a8 = rows["EQOA-A8-014"]
+    assert a8["consequence_route"]["state"] == "EXECUTED" and a8["blocker"] is None
 
 
 @pytest.mark.parametrize(

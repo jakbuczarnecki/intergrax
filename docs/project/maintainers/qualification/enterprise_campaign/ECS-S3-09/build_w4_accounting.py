@@ -566,7 +566,8 @@ def apply_opd(row, record, checks, route_checks):
         row["consequence_route"] = {k: route[k] for k in ("state", "task", "note", "evidence")}
         row["blocker"] = None
         checks.pop(finding, None)
-        route_checks[finding] = {"finding_id": finding, **record["blocker_check"]}
+        if route["state"] == "EXACT_BLOCKER":
+            route_checks[finding] = {"finding_id": finding, **record["blocker_check"]}
     elif record.get("blocker_check"):
         if previous_check is None:
             raise ValueError(f"{finding}: no blocker check to narrow")
