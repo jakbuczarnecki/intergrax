@@ -253,6 +253,50 @@ class RedisIdempotencyStore(IdempotencyStore):
             """
         )
 
+        self._renew_lease_with_claim_script = self._redis.register_script(
+            """
+            -- KEYS[1] = ledger key
+            -- ARGV[1] = owner_id
+            -- ARGV[2] = fence
+            -- ARGV[3] = now (ISO)
+            -- ARGV[4] = proposed lease_expires_at (ISO)
+            --
+            -- One atomic read-check-write; only the lease end can change, and never to an earlier one.
+            -- Returns {code, lease_expires_at}: code 1 renewed, 0 missing, 2 stale/expired/settled,
+            -- 3 unsupported schema.
+
+            if redis.call("EXISTS", KEYS[1]) == 0 then
+                return {0, ""}
+            end
+
+            local schema_version = redis.call("HGET", KEYS[1], "schema_version")
+            if not schema_version or schema_version ~= "tool_idempotency_ledger.v1" then
+                return {3, ""}
+            end
+
+            local status = redis.call("HGET", KEYS[1], "status")
+            if status ~= "started" then
+                return {2, ""}
+            end
+
+            local owner_id = redis.call("HGET", KEYS[1], "owner_id")
+            local fence = redis.call("HGET", KEYS[1], "fence")
+            local lease_expires_at = redis.call("HGET", KEYS[1], "lease_expires_at")
+            if owner_id ~= ARGV[1] or fence ~= ARGV[2] then
+                return {2, ""}
+            end
+            if not lease_expires_at or lease_expires_at <= ARGV[3] then
+                return {2, ""}
+            end
+
+            if ARGV[4] > lease_expires_at then
+                redis.call("HSET", KEYS[1], "lease_expires_at", ARGV[4])
+                lease_expires_at = ARGV[4]
+            end
+            return {1, lease_expires_at}
+            """
+        )
+
         self._record_started_script = self._redis.register_script(
             """
             if redis.call("EXISTS", KEYS[1]) == 1 then
@@ -594,6 +638,33 @@ class RedisIdempotencyStore(IdempotencyStore):
             ledger_key,
             stale_message=(f"Stale uncertain transition rejected for key={key} fence={claim.fence}."),
         )
+
+    def renew_lease_with_claim(
+        self,
+        tenant_id: str,
+        key: str,
+        claim: InvocationClaim,
+        lease_seconds: int,
+    ) -> InvocationClaim:
+        if lease_seconds <= 0:
+            raise ValueError("lease_seconds must be positive")
+        ledger_key = self._ledger_key(tenant_id, key)
+        now = datetime.now(UTC)
+        raw = self._renew_lease_with_claim_script(
+            keys=[ledger_key],
+            args=[
+                claim.owner_id,
+                str(claim.fence),
+                now.isoformat(),
+                (now + timedelta(seconds=lease_seconds)).isoformat(),
+            ],
+        )
+        self._reject_stale_mutation_script_result(
+            int(self._decode(raw[0])),
+            ledger_key,
+            stale_message=(f"Stale lease renewal rejected for key={key} fence={claim.fence}."),
+        )
+        return claim.model_copy(update={"lease_expires_at": datetime.fromisoformat(self._decode(raw[1]))})
 
     def abandon_pre_effect_with_claim(
         self,

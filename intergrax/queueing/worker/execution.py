@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import math
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -17,6 +19,7 @@ from intergrax.contracts.idempotency_store import (
     InvocationUncertaintyError,
 )
 from intergrax.contracts.lease_claim import StaleClaimError
+from intergrax.queueing.worker.ledger_claim_heartbeat import LedgerClaimHeartbeat
 from intergrax.queueing.worker.registry import (
     BackgroundTaskHandler,
     TaskExecutionRegistry,
@@ -112,6 +115,7 @@ def execute_logical_task(
     lease_seconds: int | None = None,
     completed_ttl_seconds: int | None = None,
     existing_claim: InvocationClaim | None = None,
+    lease_renewal_interval_seconds: float | None = None,
 ) -> ToolExecutionResult[BaseModel]:
     """
     Pure execution core for logical task dispatch.
@@ -125,6 +129,11 @@ def execute_logical_task(
     - a handler that declares external side effects always runs under the ledger, keyed by
       its task and run when the request has no key; without a ledger it is refused
     - ``RetryableHandlerError`` releases the claim unless an external effect was admitted
+    - while the handler runs, a heartbeat renews the ledger claim (``renew_lease_with_claim``) every third
+      of its lease and ends before settlement on every exit path, so a handler that outlives the lease
+      still settles its entry; a dead worker stops renewing and its claim expires into UNCERTAIN. This
+      covers the claim this call took and a row's ``existing_claim`` alike: the row heartbeat of the
+      colocated worker renews only the task ROW, never the ledger entry, so nothing renews it twice
 
     Does not depend on Celery.
     """
@@ -219,6 +228,12 @@ def execute_logical_task(
         if claim is None:
             raise RuntimeError("Ledger inconsistency: ACQUIRED without claim.")
 
+    heartbeat = _start_claim_heartbeat(
+        idempotency_store,
+        claim,
+        lease_seconds=lease_seconds,
+        interval_seconds=lease_renewal_interval_seconds,
+    )
     try:
         result: ToolExecutionResult[BaseModel] = _invoke_logical_task_handler(
             handler,
@@ -229,6 +244,7 @@ def execute_logical_task(
             execution_identity=execution_identity,
         )
     except RetryableHandlerError:
+        claim = heartbeat.stop()
         try:
             idempotency_store.abandon_pre_effect_with_claim(
                 tenant_id=resolved_tenant_id,
@@ -238,6 +254,9 @@ def execute_logical_task(
         except StaleClaimError:
             pass  # expired or effect admitted: the ledger keeps the entry for reconciliation
         raise
+    finally:
+        # The beat ends before any settlement, also when the handler raised (stop is idempotent).
+        claim = heartbeat.stop()
 
     idempotency_store.complete_with_claim(
         tenant_id=resolved_tenant_id,
@@ -248,3 +267,27 @@ def execute_logical_task(
     )
 
     return result
+
+
+def _start_claim_heartbeat(
+    idempotency_store: IdempotencyStore,
+    claim: InvocationClaim,
+    *,
+    lease_seconds: int | None,
+    interval_seconds: float | None,
+) -> LedgerClaimHeartbeat:
+    """Start the ledger-claim heartbeat: renew for the claim's lease length, one beat per third of it."""
+    if lease_seconds is not None:
+        lease = lease_seconds
+    else:
+        remaining = (claim.lease_expires_at.astimezone(UTC) - datetime.now(UTC)).total_seconds()
+        # A claim handed in by a queue row carries the lease its taker chose; keep that length.
+        lease = max(1, math.ceil(remaining)) if remaining > 0 else _DEFAULT_LEASE_SECONDS
+    heartbeat = LedgerClaimHeartbeat(
+        idempotency_store,
+        claim,
+        lease_seconds=lease,
+        interval_seconds=interval_seconds if interval_seconds is not None else lease / 3,
+    )
+    heartbeat.start()
+    return heartbeat
