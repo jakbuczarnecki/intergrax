@@ -300,6 +300,21 @@ class _Rig:
         self._invokers: list[RuntimeToolInvoker] = []
         self._boundaries: list[DependencyAttemptExecutionBoundary] = []
 
+    def boundary(self) -> DependencyAttemptExecutionBoundary:
+        identity = DependencyConcurrencyIdentity(kind=DependencyConcurrencyKind.TOOL, value=_TOOL_ID)
+        dep = DependencyAttemptExecutionBoundary(
+            LocalDependencyConcurrencyAdmission(
+                {
+                    identity: DependencyConcurrencyPolicy(
+                        max_concurrent_calls=4,
+                        overload_mode=DependencyConcurrencyOverloadMode.REJECT,
+                    )
+                }
+            )
+        )
+        self._boundaries.append(dep)
+        return dep
+
     def invoker(
         self,
         tool: _BlockingTool,
@@ -307,20 +322,7 @@ class _Rig:
         contract: ToolContract | None = None,
         boundary: bool = False,
     ) -> RuntimeToolInvoker:
-        dep: DependencyAttemptExecutionBoundary | None = None
-        if boundary:
-            identity = DependencyConcurrencyIdentity(kind=DependencyConcurrencyKind.TOOL, value=_TOOL_ID)
-            dep = DependencyAttemptExecutionBoundary(
-                LocalDependencyConcurrencyAdmission(
-                    {
-                        identity: DependencyConcurrencyPolicy(
-                            max_concurrent_calls=4,
-                            overload_mode=DependencyConcurrencyOverloadMode.REJECT,
-                        )
-                    }
-                )
-            )
-            self._boundaries.append(dep)
+        dep = self.boundary() if boundary else None
         invoker = RuntimeToolInvoker(
             registry=FakeRegistry(contract or _contract()),
             executor=tool,
@@ -549,13 +551,14 @@ def admitted(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def _redrive_invoker(rig: _Rig, tool: _BlockingTool) -> RuntimeToolInvoker:
+def _redrive_invoker(rig: _Rig, tool: _BlockingTool, *, boundary: bool = False) -> RuntimeToolInvoker:
     invoker = RuntimeToolInvoker(
         registry=FakeRegistry(_contract()),
         executor=tool,
         pre_effect_coordinator=_RedriveCoordinator(idempotency_store=rig.store, lease_seconds=_LEASE),
         external_operation_store=InMemoryExternalOperationStateStore(),
         external_operation_owner=ProcessLocalExternalOperationOwner.mint(),
+        dependency_attempt_boundary=rig.boundary() if boundary else None,
     )
     rig._invokers.append(invoker)  # noqa: SLF001
     return invoker
@@ -579,15 +582,16 @@ def _assert_second_redrive_and_invoke_execute_nothing(rig: _Rig) -> None:
     _assert_second_call_executes_nothing(rig)
 
 
+@pytest.mark.parametrize("boundary", [False, True], ids=["no_boundary", "dependency_boundary"])
 def test_redrive_tool_outliving_the_call_leaves_an_uncertain_claim_that_nothing_can_re_execute(
-    rig: _Rig, store: IdempotencyStore, clock: _Clock, admitted: None
+    rig: _Rig, store: IdempotencyStore, clock: _Clock, admitted: None, boundary: bool
 ) -> None:
     del admitted
     tool = _BlockingTool(rig.release)
 
     # Unlike ``invoke`` the redrive path does not translate the timeout into a result: it propagates.
     with pytest.raises(FuturesTimeoutError):
-        _call_redrive(_redrive_invoker(rig, tool))
+        _call_redrive(_redrive_invoker(rig, tool, boundary=boundary))
 
     assert tool.entered.is_set() and tool.in_flight == 1 and tool.completed == 0
     assert _status(store) is InvocationStatus.UNCERTAIN
