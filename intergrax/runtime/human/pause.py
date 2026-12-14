@@ -11,18 +11,17 @@ records human evidence — it does **not** own lifecycle truth.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
 from intergrax.contracts.agent_decision import HumanRequest
+from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.execution_continuation import (
     ExecutionContinuationLifecycleState,
     ExecutionContinuationLookup,
     ExecutionContinuationPort,
-    ExecutionContinuationResolutionCommand,
     ExecutionHumanVerdict,
     PendingExecutionContinuation,
     execution_continuation_resolution_command_for_pending_human_verdict,
@@ -42,13 +41,11 @@ from intergrax.contracts.execution_identity import (
     validate_attempt_id,
     validate_execution_id,
 )
-from intergrax.contracts.agent_execution_result import AgentExecutionResult
-from intergrax.contracts.declarative_hitl import DeclarativeHitlPendingApproval
 from intergrax.contracts.execution_interrupt import ExecutionInterrupt
-from intergrax.runtime.human.response_parser import parse_human_response
-from intergrax.runtime.human.request_contract import HumanTimeoutCoordinator
 from intergrax.contracts.human_approver import HumanApproverEvidence
 from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.request_contract import HumanTimeoutCoordinator
+from intergrax.runtime.human.response_parser import parse_human_response
 from intergrax.runtime.interrupts.handler import GovernanceResolution
 from intergrax.runtime.task.execution_continuation_projection import (
     apply_canonical_projection_fields,
@@ -103,7 +100,7 @@ class PauseRecord(BaseModel):
     task_id: str
     human_request_id: str
     reason: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     schema_version: str = "pause_record.v1"
 
 
@@ -300,11 +297,7 @@ class HumanPauseCoordinator:
             if gov.human_request.request_id != active_request_id:
                 raise HumanApprovalResolutionError("human_request identity mismatch")
 
-        governed = (
-            gov.human_request.governed_continuation
-            if gov.human_request is not None
-            else None
-        )
+        governed = gov.human_request.governed_continuation if gov.human_request is not None else None
         resolved_attempt: str | None = None
         resolved_execution: str | None = None
         if governed is not None:
@@ -323,10 +316,7 @@ class HumanPauseCoordinator:
                     active_execution = peek_active_execution_id()
                     if active_execution is None:
                         raise HumanApprovalResolutionError("active ExecutionId required")
-                    if (
-                        str(active_attempt) != resolved_attempt
-                        or str(active_execution) != resolved_execution
-                    ):
+                    if str(active_attempt) != resolved_attempt or str(active_execution) != resolved_execution:
                         raise HumanApprovalResolutionError(
                             "execution identity does not match active execution",
                         )
@@ -389,7 +379,7 @@ class HumanPauseCoordinator:
             human_request_id=human_request_id,
             verdict=verdict,
             approver=approver,
-            resolved_at=datetime.now(timezone.utc).isoformat(),
+            resolved_at=datetime.now(UTC).isoformat(),
             run_id=run_id,
             attempt_id=attempt_id,
             execution_id=execution_id,
@@ -460,9 +450,7 @@ class HumanPauseCoordinator:
             raise HumanApprovalResolutionError("human_request required for canonical resolution")
         governed = human_request.governed_continuation
         continuation_id = (
-            governed.continuation_request_id
-            if governed is not None
-            else f"gcr_hr_{human_request.request_id}"
+            governed.continuation_request_id if governed is not None else f"gcr_hr_{human_request.request_id}"
         )
         pending = continuation.get_pending(
             ExecutionContinuationLookup(continuation_id=continuation_id),
@@ -487,9 +475,7 @@ class HumanPauseCoordinator:
                 require_unresolved_hitl=True,
             )
         )
-        governed = (
-            gov.human_request.governed_continuation if gov.human_request is not None else None
-        )
+        governed = gov.human_request.governed_continuation if gov.human_request is not None else None
         if governed is None:
             governed = pending.governed_correlation
         if governed is None:
@@ -501,7 +487,6 @@ class HumanPauseCoordinator:
             pause_id=active_pause_id,
             human_request_id=active_request_id,
         )
-        correlation = pending.governed_correlation or governed
         if verdict is HumanResponseVerdict.APPROVE:
             execution_verdict = ExecutionHumanVerdict.APPROVE
         elif verdict is HumanResponseVerdict.REJECT:
@@ -519,7 +504,7 @@ class HumanPauseCoordinator:
             verdict=execution_verdict,
             approver=approver,
             human_request_id=pending.human_request_id,
-            resolved_at=datetime.now(timezone.utc).isoformat(),
+            resolved_at=datetime.now(UTC).isoformat(),
         )
         updated = continuation.apply_resolution(command)
         accepted_resolution = HumanPauseCoordinator._build_human_approval_resolution(
@@ -548,7 +533,7 @@ class HumanPauseCoordinator:
         return updated
 
     @staticmethod
-    def verdict_from_task(task: Task) -> Optional[HumanResponseVerdict]:
+    def verdict_from_task(task: Task) -> HumanResponseVerdict | None:
         raw = task.options.human.verdict
         if not raw:
             return None
@@ -587,11 +572,11 @@ class HumanPauseCoordinator:
         return task
 
     @staticmethod
-    def human_request_from_task(task: Task) -> Optional[HumanRequest]:
+    def human_request_from_task(task: Task) -> HumanRequest | None:
         return task.runtime.governance.human_request
 
     @staticmethod
-    def interrupt_from_task(task: Task) -> Optional[ExecutionInterrupt]:
+    def interrupt_from_task(task: Task) -> ExecutionInterrupt | None:
         return task.runtime.governance.execution_interrupt
 
     @staticmethod

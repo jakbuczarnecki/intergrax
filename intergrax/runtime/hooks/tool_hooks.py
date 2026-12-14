@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Awaitable, Callable, TYPE_CHECKING, Optional
+from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING
 
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.middleware_hook_semantics import (
@@ -14,8 +15,8 @@ from intergrax.contracts.middleware_hook_semantics import (
 )
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
-from intergrax.runtime.hooks.middleware_context_builders import normalize_tool_arguments
 from intergrax.runtime.hooks.hook_point import HookPoint
+from intergrax.runtime.hooks.middleware_context_builders import normalize_tool_arguments
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 
 if TYPE_CHECKING:
@@ -25,10 +26,10 @@ ToolInvokeFn = Callable[[], Awaitable[ToolResponse]]
 
 
 def tool_hook_context(
-    state: "RuntimeState",
+    state: RuntimeState,
     request: ToolRequest,
     *,
-    step_id: Optional[str] = None,
+    step_id: str | None = None,
 ) -> HookContext:
     runtime_state = {
         "tool_id": request.tool_name,
@@ -69,7 +70,7 @@ def denied_tool_response(request: ToolRequest, *, reason: str) -> ToolResponse:
 
 
 async def run_tool_call_hooks(
-    middleware: Optional[MiddlewarePipeline],
+    middleware: MiddlewarePipeline | None,
     ctx: HookContext,
     request: ToolRequest,
     *,

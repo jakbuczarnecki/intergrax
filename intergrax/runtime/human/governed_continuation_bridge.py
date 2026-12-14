@@ -24,8 +24,6 @@ from intergrax.contracts.governed_continuation import (
     compose_continuation_interrupt,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
-from intergrax.runtime.human.models import HumanResponseVerdict
-from intergrax.runtime.interrupts.handler import GovernanceResolution
 from intergrax.runtime.execution.active_execution_continuation_store import (
     peek_active_execution_continuation_state_store,
 )
@@ -38,6 +36,8 @@ from intergrax.runtime.execution.human_continuation_composition import (
     establish_canonical_hitl_pause,
     require_internal_hitl_continuation,
 )
+from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.interrupts.handler import GovernanceResolution
 from intergrax.runtime.task.task import Task
 
 __all__ = [

@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional
 from uuid import uuid4
 
 from intergrax.contracts.agent_execution_result import (
@@ -22,6 +21,15 @@ from intergrax.contracts.execution_identity import (
     validate_task_id,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.runtime.execution.active_execution_resume import (
+    peek_active_execution_resume_plan,
+)
+from intergrax.runtime.execution.checkpoint_execution_graph_bridge import (
+    ExecutionGraph,
+    ExecutionNode,
+    ExecutionNodeStatus,
+    NexusPlan,
+)
 from intergrax.runtime.long_running.execution_tree_checkpoint import (
     ExecutionCheckpointStatus,
     ExecutionPriorOutput,
@@ -36,18 +44,9 @@ from intergrax.runtime.long_running.runtime_checkpoint import (
     PendingDecision,
     RuntimeCheckpoint,
 )
-from intergrax.utils.time_provider import SystemTimeProvider
-from intergrax.runtime.execution.checkpoint_execution_graph_bridge import (
-    ExecutionGraph,
-    ExecutionNode,
-    ExecutionNodeStatus,
-)
-from intergrax.runtime.execution.checkpoint_execution_graph_bridge import NexusPlan
-from intergrax.runtime.execution.active_execution_resume import (
-    peek_active_execution_resume_plan,
-)
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_contract import HumanApprovalResolution
+from intergrax.utils.time_provider import SystemTimeProvider
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,14 +64,10 @@ def build_task_checkpoint(
     task: Task,
     *,
     progress_message: str = "",
-    resume_token: Optional[str] = None,
-    runtime: Optional[RuntimeCheckpoint] = None,
+    resume_token: str | None = None,
+    runtime: RuntimeCheckpoint | None = None,
 ) -> TaskCheckpoint:
-    token = (
-        resume_token
-        or task.runtime.orchestration.resume_token
-        or f"rt_{uuid4().hex[:20]}"
-    )
+    token = resume_token or task.runtime.orchestration.resume_token or f"rt_{uuid4().hex[:20]}"
     return TaskCheckpoint(
         task_id=task.task_id,
         tenant_id=task.tenant_id,
@@ -91,16 +86,16 @@ def build_runtime_checkpoint(
     *,
     run_id: RunId,
     attempt_id: AttemptId,
-    plan: Optional[NexusPlan] = None,
-    graph: Optional[ExecutionGraph] = None,
-    last_execution: Optional[AgentExecutionResult] = None,
-    execution_tree: Optional[ExecutionTreeSnapshot] = None,
+    plan: NexusPlan | None = None,
+    graph: ExecutionGraph | None = None,
+    last_execution: AgentExecutionResult | None = None,
+    execution_tree: ExecutionTreeSnapshot | None = None,
 ) -> RuntimeCheckpoint:
     task_id = validate_task_id(task.task_id)
     from_task = resolve_task_runtime_checkpoint(task)
 
-    node_states: Dict[str, str] = {}
-    prior_outputs: Dict[str, Dict[str, str]] = {}
+    node_states: dict[str, str] = {}
+    prior_outputs: dict[str, dict[str, str]] = {}
     if graph is not None:
         for node in graph.nodes:
             node_states[node.node_id] = node.status.value
@@ -112,15 +107,12 @@ def build_runtime_checkpoint(
                 }
 
     plan_id = (plan.plan_id if plan else None) or task.runtime.orchestration.plan_id
-    graph_id = (
-        graph.graph_id if graph else None
-    ) or task.runtime.orchestration.graph_id
+    graph_id = (graph.graph_id if graph else None) or task.runtime.orchestration.graph_id
     graph_node_id = None
     if last_execution is not None and graph is not None:
         for node in graph.nodes:
             if node.execution_result is last_execution or (
-                node.agent_id == last_execution.agent_id
-                and node.status == ExecutionNodeStatus.PENDING
+                node.agent_id == last_execution.agent_id and node.status == ExecutionNodeStatus.PENDING
             ):
                 graph_node_id = node.node_id
                 break
@@ -204,7 +196,7 @@ def _execution_result_from_tree_prior(
 
 
 def _execution_result_from_legacy_prior(
-    prior: Dict[str, str],
+    prior: dict[str, str],
     *,
     run_id: RunId,
     node: ExecutionNode,
@@ -238,8 +230,7 @@ def resolve_graph_node_recovery_state(
         if tree_entry.status is ExecutionCheckpointStatus.COMPLETED:
             if tree_entry.prior_output is None:
                 raise ValueError(
-                    "execution tree COMPLETED entry missing canonical prior_output "
-                    f"for graph node {node.node_id!r}"
+                    f"execution tree COMPLETED entry missing canonical prior_output for graph node {node.node_id!r}"
                 )
             if tree_entry.prior_output.status == AgentExecutionStatus.NEEDS_INPUT.value:
                 return _GraphNodeRecoveryState(
@@ -303,7 +294,7 @@ def resolve_graph_node_recovery_state(
 def apply_runtime_checkpoint_to_graph(
     graph: ExecutionGraph,
     runtime: RuntimeCheckpoint,
-    prior_outputs: Dict[str, AgentExecutionResult],
+    prior_outputs: dict[str, AgentExecutionResult],
     *,
     run_id: RunId,
 ) -> None:
@@ -342,8 +333,8 @@ def apply_runtime_checkpoint_to_graph(
 def should_skip_graph_node(
     node: ExecutionNode,
     *,
-    checkpoint: Optional[RuntimeCheckpoint],
-    prior_outputs: Dict[str, AgentExecutionResult],
+    checkpoint: RuntimeCheckpoint | None,
+    prior_outputs: dict[str, AgentExecutionResult],
 ) -> bool:
     resume_binding = peek_active_execution_resume_plan()
     if resume_binding is not None:
@@ -381,9 +372,9 @@ def _status_from_summary(raw: str | None) -> AgentExecutionStatus:
 
 def _collect_pending_decisions(
     task: Task,
-    last_execution: Optional[AgentExecutionResult],
-) -> List[PendingDecision]:
-    pending: List[PendingDecision] = []
+    last_execution: AgentExecutionResult | None,
+) -> list[PendingDecision]:
+    pending: list[PendingDecision] = []
     if last_execution is not None and last_execution.human_request is not None:
         pending.append(
             PendingDecision(
@@ -408,7 +399,7 @@ def should_skip_uaep_step(
     *,
     step_index: int,
     step_id: str,
-    checkpoint: Optional[RuntimeCheckpoint],
+    checkpoint: RuntimeCheckpoint | None,
     approval: HumanApprovalResolution | None,
 ) -> bool:
     if checkpoint is None or approval is None:
@@ -426,7 +417,7 @@ def should_resume_uaep_step(
     *,
     step_index: int,
     step_id: str,
-    checkpoint: Optional[RuntimeCheckpoint],
+    checkpoint: RuntimeCheckpoint | None,
     approval: HumanApprovalResolution | None,
 ) -> bool:
     if checkpoint is None or approval is None:
@@ -449,9 +440,7 @@ def build_task_checkpoint_resume_plan(
 ) -> ExecutionTreeResumePlan:
     runtime = checkpoint.runtime
     if runtime is None:
-        raise ValueError(
-            f"checkpoint {checkpoint.checkpoint_id!r} missing canonical execution identity"
-        )
+        raise ValueError(f"checkpoint {checkpoint.checkpoint_id!r} missing canonical execution identity")
     return build_execution_tree_resume_plan(
         runtime.execution_tree,
         task_id=validate_task_id(task.task_id),
@@ -471,9 +460,7 @@ def _prepare_task_for_checkpoint_resume(
 ) -> tuple[RuntimeCheckpoint, ExecutionTreeResumePlan]:
     runtime = checkpoint.runtime
     if runtime is None:
-        raise ValueError(
-            f"checkpoint {checkpoint.checkpoint_id!r} missing canonical execution identity"
-        )
+        raise ValueError(f"checkpoint {checkpoint.checkpoint_id!r} missing canonical execution identity")
     plan = resume_plan or build_task_checkpoint_resume_plan(
         task,
         checkpoint,
@@ -529,9 +516,7 @@ def reconcile_runtime_checkpoint_governance_pause_entries(task: Task) -> None:
             and entry.prior_output.status == AgentExecutionStatus.NEEDS_INPUT.value
         ):
             updated_entries.append(
-                entry.model_copy(
-                    update={"status": ExecutionCheckpointStatus.INTERRUPTED}
-                ),
+                entry.model_copy(update={"status": ExecutionCheckpointStatus.INTERRUPTED}),
             )
             changed = True
         else:
@@ -610,9 +595,7 @@ def sync_execution_tree_to_task(
         )
         apply_runtime_checkpoint_to_task(task, runtime)
         return
-    task.runtime.orchestration.runtime_checkpoint = existing.model_copy(
-        update={"execution_tree": recorder.snapshot}
-    )
+    task.runtime.orchestration.runtime_checkpoint = existing.model_copy(update={"execution_tree": recorder.snapshot})
 
 
 def record_graph_node_completion(
