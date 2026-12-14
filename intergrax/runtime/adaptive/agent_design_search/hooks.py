@@ -13,7 +13,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
@@ -83,6 +83,31 @@ class AgentDesignHook(Protocol):
     def should_stop(self, context: AgentDesignContext) -> bool: ...
 
 
+class HumanReviewDecision(StrEnum):
+    APPROVE = "approve"
+    REJECT = "reject"
+    DEFER = "defer"
+
+
+@runtime_checkable
+class AgentDesignStageHook(Protocol):
+    """Optional stage point (section 1.2). Raise ``AgentDesignHookRejection`` to refuse the stage.
+
+    ``references`` are ids and digests only.
+    """
+
+    def on_stage(self, stage: str, context: AgentDesignContext, references: tuple[str, ...]) -> None: ...
+
+
+@runtime_checkable
+class AgentDesignReviewHook(Protocol):
+    """Operator override or human review. It can approve, reject or defer; it can never grant."""
+
+    def review_stage(
+        self, stage: str, context: AgentDesignContext, references: tuple[str, ...]
+    ) -> HumanReviewDecision: ...
+
+
 class AgentDesignHookRejection(Exception):  # noqa: N818 - a deliberate decision, not a fault
     """Raised by a hook to reject a candidate (or stop at a search-level point).
 
@@ -107,6 +132,8 @@ class AgentDesignHookPoint(StrEnum):
     CANDIDATE_RANKED = "on_candidate_ranked"
     PROMOTION_REQUESTED = "on_promotion_requested"
     SHOULD_STOP = "should_stop"
+    STAGE = "on_stage"
+    REVIEW = "review_stage"
 
 
 class AgentDesignHookVerdict(StrEnum):
@@ -123,6 +150,7 @@ class AgentDesignHookFailure:
     hook_point: AgentDesignHookPoint
     error_type: str
     message: str
+    reason_code: str = "hook_fault"
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,10 +187,13 @@ def _copy_gate_decision(result: StaticGateDecision) -> StaticGateDecision:
 
 
 def _failure(hook: AgentDesignHook, point: AgentDesignHookPoint, error: Exception) -> AgentDesignHookFailure:
+    reason_code = "hook_fault"
     if isinstance(error, AgentDesignHookRejection):
         message = f"hook rejected: {error.reason_code}"
+        reason_code = error.reason_code
     elif isinstance(error, _HookContractViolation):
         message = str(error)
+        reason_code = "hook_contract_violation"
     else:
         message = "hook raised an exception"
     return AgentDesignHookFailure(
@@ -170,6 +201,7 @@ def _failure(hook: AgentDesignHook, point: AgentDesignHookPoint, error: Exceptio
         hook_point=point,
         error_type=type(error).__name__,
         message=message,
+        reason_code=reason_code,
     )
 
 
@@ -182,8 +214,107 @@ def _require_none(returned: object) -> None:
 class AgentDesignHookDispatcher:
     """Calls hooks in registration order and stops at the first rejection or fault."""
 
-    def __init__(self, hooks: Sequence[AgentDesignHook] = ()) -> None:
+    def __init__(
+        self,
+        hooks: Sequence[AgentDesignHook] = (),
+        *,
+        advisory_hooks: Sequence[object] = (),
+        mandatory_stages: frozenset[str] = frozenset(),
+        review_stages: frozenset[str] = frozenset(),
+    ) -> None:
+        """``hooks`` are mandatory: a fault, rejection or bad answer fails closed. ``advisory_hooks``
+        implementing the stage point are recorded but never stop a stage. A stage in
+        ``mandatory_stages`` needs a mandatory stage hook; one in ``review_stages`` needs a reviewer.
+        """
         self._hooks: tuple[AgentDesignHook, ...] = tuple(hooks)
+        self._advisory: tuple[object, ...] = tuple(advisory_hooks)
+        self._mandatory_stages = mandatory_stages
+        self._review_stages = review_stages
+
+    def stage_started(
+        self, stage: str, context: AgentDesignContext, references: tuple[str, ...] = ()
+    ) -> AgentDesignHookOutcome:
+        """Stage point. The first mandatory failure stops the stage; advisory faults are recorded."""
+        point = AgentDesignHookPoint.STAGE
+        mandatory = [hook for hook in self._hooks if isinstance(hook, AgentDesignStageHook)]
+        failures: list[AgentDesignHookFailure] = []
+        if stage in self._mandatory_stages and not mandatory:
+            failures.append(
+                AgentDesignHookFailure(
+                    hook="none",
+                    hook_point=point,
+                    error_type="MissingMandatoryHook",
+                    message="no mandatory stage hook is registered",
+                    reason_code="mandatory_hook_missing",
+                )
+            )
+            return AgentDesignHookOutcome(verdict=AgentDesignHookVerdict.STOP, failures=tuple(failures))
+        for hook in mandatory:
+            try:
+                _require_none(hook.on_stage(stage, _copy(context), references))
+            except Exception as error:
+                failures.append(_failure(hook, point, error))
+                return AgentDesignHookOutcome(verdict=AgentDesignHookVerdict.STOP, failures=tuple(failures))
+        for advisory in self._advisory:
+            if not isinstance(advisory, AgentDesignStageHook):
+                continue
+            try:
+                _require_none(advisory.on_stage(stage, _copy(context), references))
+            except Exception as error:
+                failures.append(_failure(advisory, point, error))  # type: ignore[arg-type]
+        return AgentDesignHookOutcome(verdict=AgentDesignHookVerdict.PROCEED, failures=tuple(failures))
+
+    def review_stage(
+        self,
+        stage: str,
+        context: AgentDesignContext,
+        references: tuple[str, ...] = (),
+        *,
+        gate_passed: bool,
+    ) -> AgentDesignHookOutcome:
+        """Human review. Only an approval of a passed gate proceeds; approval never lifts a failed gate."""
+        point = AgentDesignHookPoint.REVIEW
+        reviewers = [hook for hook in self._hooks if isinstance(hook, AgentDesignReviewHook)]
+        if not reviewers:
+            if stage in self._review_stages:
+                failure = AgentDesignHookFailure(
+                    "none", point, "MissingReviewHook", "no review hook is registered", "review_hook_missing"
+                )
+                return AgentDesignHookOutcome(AgentDesignHookVerdict.STOP, (failure,))
+            return self._bounded_by_gate(
+                AgentDesignHookOutcome(AgentDesignHookVerdict.PROCEED), gate_passed=gate_passed
+            )
+        failures: list[AgentDesignHookFailure] = []
+        for hook in reviewers:
+            try:
+                decision = HumanReviewDecision(hook.review_stage(stage, _copy(context), references))
+            except Exception as error:
+                failures.append(_failure(hook, point, error))
+                return AgentDesignHookOutcome(AgentDesignHookVerdict.STOP, tuple(failures))
+            if decision is HumanReviewDecision.APPROVE:
+                if not gate_passed:
+                    failures.append(
+                        AgentDesignHookFailure(
+                            type(hook).__name__,
+                            point,
+                            "OverrideIgnored",
+                            "approval cannot bypass a failed gate",
+                            "override_cannot_bypass_gate",
+                        )
+                    )
+                continue
+            verdict = (
+                AgentDesignHookVerdict.REJECT if decision is HumanReviewDecision.REJECT else AgentDesignHookVerdict.STOP
+            )
+            failures.append(
+                AgentDesignHookFailure(
+                    type(hook).__name__, point, "ReviewDecision", f"review {decision.value}", f"review_{decision.value}"
+                )
+            )
+            return AgentDesignHookOutcome(verdict, tuple(failures))
+        return self._bounded_by_gate(
+            AgentDesignHookOutcome(AgentDesignHookVerdict.PROCEED, tuple(failures)), gate_passed=gate_passed
+        )
 
     def search_started(self, context: AgentDesignContext) -> AgentDesignHookOutcome:
         return self._notify(

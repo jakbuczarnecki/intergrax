@@ -54,9 +54,11 @@ class AdasExperienceRecord:
     deletion_requirement: str
 
     def __post_init__(self) -> None:
-        if not _CODE.fullmatch(self.strategy_id):
+        if not isinstance(self.reference, AdasExperienceReference):
+            raise ExperienceRecordError("reference must be an AdasExperienceReference")
+        if not isinstance(self.strategy_id, str) or not _CODE.fullmatch(self.strategy_id):
             raise ExperienceRecordError("strategy_id must be a short code")
-        if not _CODE.fullmatch(self.deletion_requirement):
+        if not isinstance(self.deletion_requirement, str) or not _CODE.fullmatch(self.deletion_requirement):
             raise ExperienceRecordError("deletion_requirement must be a short code")
         _codes("applicable_conditions", self.applicable_conditions)
         _codes("failure_mode_codes", self.failure_mode_codes)
@@ -65,6 +67,8 @@ class AdasExperienceRecord:
             raise ExperienceRecordError("provenance_refs must be a non-empty tuple")
         if any(not isinstance(ref, str) or not _REF.fullmatch(ref) for ref in self.provenance_refs):
             raise ExperienceRecordError("provenance_refs must be references, not payloads")
+        if not isinstance(self.fresh_until, datetime):
+            raise ExperienceRecordError("fresh_until must be a datetime")
         if type(self.confidence) is not float or not 0.0 <= self.confidence <= 1.0:
             raise ExperienceRecordError("confidence must be a float in [0, 1]")
         if type(self.retention_days) is not int or self.retention_days < 1:

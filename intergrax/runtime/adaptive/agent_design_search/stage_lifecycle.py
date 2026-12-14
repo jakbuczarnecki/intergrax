@@ -1,24 +1,23 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Stage lifecycle events and fail-closed hook dispatch (AHS-W4-01).
+"""Stage lifecycle adapter over the existing ADAS events and hooks (AHS-W4-01).
 
-One event per stage transition of the canonical adaptive lifecycle (delivery specification
-section 1.2), published on the existing :class:`RuntimeEventBus`. Events carry identity, scope,
-baseline agent, task class and references; there is no payload field. Mandatory hooks run before
-the stage work; a fault, a bad answer or a missing mandatory hook stops the stage and the work
-never starts. A human-review hook can only tighten: it never turns a failed gate into a pass.
+This module adds no event model and no hook dispatcher. It maps each stage of the canonical
+adaptive lifecycle (delivery specification section 1.2) to the ``agent_design.stage.*`` members
+of :class:`AgentDesignEventType`, emits :class:`AgentDesignEvent` on the existing
+:class:`RuntimeEventBus`, and drives the existing :class:`AgentDesignHookDispatcher` (mandatory
+stage hooks fail closed; the review hook cannot lift a failed gate). Events carry references,
+never payloads.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Protocol
-
-from pydantic import BaseModel, ConfigDict, field_validator
 
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -30,16 +29,19 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.runtime_event import RuntimeEvent
 from intergrax.contracts.runtime_event_type import RuntimeEventType
+from intergrax.runtime.adaptive.agent_design_search.events import AgentDesignEvent, AgentDesignEventType
 from intergrax.runtime.adaptive.agent_design_search.hooks import (
-    AgentDesignHookRejection,
+    AgentDesignContext,
+    AgentDesignHookDispatcher,
+    AgentDesignHookFailure,
     AgentDesignHookVerdict,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 
-_REF_ID = re.compile(r"[A-Za-z0-9_.:\-/]{1,200}")
 _REASON = re.compile(r"[a-z0-9_.\-]{1,64}")
-_MAX_REFS = 64
-EVENT_KIND_PREFIX = "platform.adaptive.agent_design.stage"
+_REFERENCE = re.compile(r"[A-Za-z0-9_.:\-/]{1,200}")
+SAFE_INVALID_REASON = "invalid_reason_code"
+EVENT_KIND_PREFIX = "platform.adaptive."
 
 
 class AdasStage(StrEnum):
@@ -63,96 +65,49 @@ class AdasStage(StrEnum):
     VERIFICATION_AND_ROLLBACK = "verification_and_rollback"
 
 
-class AdasStageStatus(StrEnum):
-    STARTED = "started"
-    COMPLETED = "completed"
-    STOPPED = "stopped"
+STAGE_PHASE: dict[AdasStage, ExecutionPhase] = {
+    AdasStage.BASELINE_RESOLUTION: ExecutionPhase.AGENT_SELECTION,
+    AdasStage.EXPERIENCE_RETRIEVAL: ExecutionPhase.CONTEXT_BUILDING,
+    AdasStage.BASELINE_EXECUTION: ExecutionPhase.STEP_EXECUTION,
+    AdasStage.DIAGNOSIS: ExecutionPhase.CLASSIFICATION,
+    AdasStage.CANDIDATE_PROPOSAL: ExecutionPhase.PLANNING,
+    AdasStage.CANDIDATE_VALIDATION: ExecutionPhase.VALIDATION,
+    AdasStage.EXPERIMENTAL_EXECUTION: ExecutionPhase.STEP_EXECUTION,
+    AdasStage.EVALUATION: ExecutionPhase.VALIDATION,
+    AdasStage.COMPOSITION: ExecutionPhase.PLANNING,
+    AdasStage.COMPOSITE_REEVALUATION: ExecutionPhase.VALIDATION,
+    AdasStage.SELECTION: ExecutionPhase.AGENT_SELECTION,
+    AdasStage.EVIDENCE_ARCHIVAL: ExecutionPhase.TRACE_PERSISTENCE,
+    AdasStage.EXPERIENCE_QUALIFICATION: ExecutionPhase.VALIDATION,
+    AdasStage.EXPERIENCE_PUBLICATION: ExecutionPhase.FINALIZATION,
+    AdasStage.PROMOTION: ExecutionPhase.HUMAN_APPROVAL,
+    AdasStage.VERIFICATION_AND_ROLLBACK: ExecutionPhase.COMPLETION,
+}
+
+
+def stage_event_type(stage: AdasStage, status: str) -> AgentDesignEventType:
+    """The catalogue member ``agent_design.stage.<stage>.<status>`` (started, completed, stopped)."""
+    return AgentDesignEventType(f"agent_design.stage.{stage.value}.{status}")
+
+
+def _phase_for(event_type: AgentDesignEventType) -> ExecutionPhase:
+    parts = event_type.value.split(".")
+    if len(parts) == 4 and parts[1] == "stage":
+        return STAGE_PHASE[AdasStage(parts[2])]
+    return ExecutionPhase.FINALIZATION
 
 
 class AdasStageEventError(RuntimeError):
-    """A stage event could not be emitted; the stage fails closed."""
-
-
-def _check_ids(values: Sequence[str]) -> None:
-    for value in values:
-        if not _REF_ID.fullmatch(value):
-            raise ValueError("references must be short identifiers, not payloads")
-
-
-class AdasStageScope(BaseModel):
-    """Identity and scope of a search, repeated on every stage event."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    tenant_id: str
-    workspace_id: str
-    objective_id: str
-    search_run_id: str
-    baseline_agent_id: str
-    task_class: str
-    correlation_id: str
-    trace_id: str
-    actor: str
-    candidate_id: str | None = None
-
-    @field_validator("*")
-    @classmethod
-    def _identifiers(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        normalized = value.strip()
-        if not normalized:
-            raise ValueError("identifier must not be blank")
-        return normalized
-
-
-class AdasStageEvent(BaseModel):
-    """One stage event: identity, scope, baseline agent, task class and references only."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    stage: AdasStage
-    status: AdasStageStatus
-    event_id: str
-    timestamp: datetime
-    scope: AdasStageScope
-    references: tuple[str, ...] = ()
-    reason_code: str | None = None
-
-    @field_validator("references")
-    @classmethod
-    def _references(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        if len(value) > _MAX_REFS:
-            raise ValueError("too many references")
-        _check_ids(value)
-        return value
-
-    @field_validator("reason_code")
-    @classmethod
-    def _reason_code(cls, value: str | None) -> str | None:
-        if value is not None and not _REASON.fullmatch(value):
-            raise ValueError("reason_code must match [a-z0-9_.-]{1,64}")
-        return value
-
-    @field_validator("timestamp")
-    @classmethod
-    def _timestamp(cls, value: datetime) -> datetime:
-        if value.utcoffset() is None:
-            raise ValueError("timestamp must be timezone-aware")
-        return value.astimezone(UTC)
-
-    @property
-    def event_kind(self) -> str:
-        return f"{EVENT_KIND_PREFIX}.{self.stage.value}.{self.status.value}"
+    """A stage event could not be emitted or carried an invalid code; the stage fails closed."""
 
 
 class AdasStageEventSink(Protocol):
-    def emit(self, event: AdasStageEvent) -> None: ...
+    def emit(self, event: AgentDesignEvent) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
 class RuntimeBusStageEventSink:
-    """Publishes stage events on the existing runtime event bus (no new event system)."""
+    """Publishes ADAS events on the existing runtime event bus (no new event system)."""
 
     bus: RuntimeEventBus
     task_id: TaskId
@@ -160,67 +115,23 @@ class RuntimeBusStageEventSink:
     attempt_id: AttemptId
     execution_id: ExecutionId
 
-    def emit(self, event: AdasStageEvent) -> None:
-        phase = ExecutionPhase.FINALIZATION
+    def emit(self, event: AgentDesignEvent) -> None:
         runtime_event = RuntimeEvent(
             event_id=event.event_id,
-            tenant_id=event.scope.tenant_id,
+            tenant_id=event.tenant_id,
             task_id=self.task_id,
             run_id=self.run_id,
             attempt_id=self.attempt_id,
             execution_id=self.execution_id,
-            agent_id=event.scope.baseline_agent_id,
+            agent_id=event.baseline_agent_id,
             event_type=RuntimeEventType.DOMAIN_SIGNAL,
-            event_kind=event.event_kind,
-            phase=phase,
+            event_kind=EVENT_KIND_PREFIX + event.event_type.value,
+            phase=_phase_for(event.event_type),
             payload=event.model_dump(mode="json"),
             timestamp=event.timestamp,
-            correlation_id=event.scope.correlation_id,
+            correlation_id=event.correlation_id,
         )
-        self.bus.record(runtime_event, tenant_id=event.scope.tenant_id)
-
-
-class HumanReviewDecision(StrEnum):
-    APPROVE = "approve"
-    REJECT = "reject"
-    DEFER = "defer"
-
-
-class HookInput(BaseModel):
-    """What a stage hook sees: scope, stage and references, never payloads."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    stage: AdasStage
-    scope: AdasStageScope
-    references: tuple[str, ...] = ()
-
-
-class StageHookResult(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    verdict: AgentDesignHookVerdict
-    reason_code: str | None = None
-
-
-StageHook = Callable[[HookInput], StageHookResult | None]
-StageReviewHook = Callable[[HookInput], HumanReviewDecision]
-
-
-@dataclass(frozen=True, slots=True)
-class StageHookRegistration:
-    name: str
-    stages: frozenset[AdasStage]
-    hook: StageHook
-    mandatory: bool = True
-
-
-@dataclass(frozen=True, slots=True)
-class StageHookFailure:
-    hook: str
-    stage: AdasStage
-    mandatory: bool
-    reason_code: str
+        self.bus.record(runtime_event, tenant_id=event.tenant_id)
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,7 +149,7 @@ class StageOutcome:
     reason_code: str | None
     work_ran: bool
     override_ignored: bool = False
-    failures: tuple[StageHookFailure, ...] = ()
+    failures: tuple[AgentDesignHookFailure, ...] = ()
 
     @property
     def proceeded(self) -> bool:
@@ -246,168 +157,157 @@ class StageOutcome:
 
 
 class AdasStageRunner:
-    """Runs one stage: start event, mandatory hooks, work, review, completion event."""
+    """Per stage: started event, mandatory stage hooks, work, review, completed or stopped event."""
 
     def __init__(
         self,
         sink: AdasStageEventSink,
+        dispatcher: AgentDesignHookDispatcher,
         *,
-        hooks: Sequence[StageHookRegistration] = (),
-        mandatory_stages: frozenset[AdasStage] = frozenset(),
-        review: StageReviewHook | None = None,
-        review_stages: frozenset[AdasStage] = frozenset(),
+        baseline_agent_id: str,
+        actor: str,
     ) -> None:
         self._sink = sink
-        self._hooks = tuple(hooks)
-        self._mandatory_stages = mandatory_stages
-        self._review = review
-        self._review_stages = review_stages
+        self._dispatcher = dispatcher
+        self._baseline_agent_id = baseline_agent_id
+        self._actor = actor
 
     def run_stage(
         self,
         stage: AdasStage,
-        scope: AdasStageScope,
+        context: AgentDesignContext,
         *,
         input_refs: Sequence[str] = (),
+        candidate_id: str | None = None,
         work: Callable[[], StageWorkResult],
     ) -> StageOutcome:
         refs = tuple(input_refs)
-        self._emit(stage, AdasStageStatus.STARTED, scope, refs, None)
-        hook_input = HookInput(stage=stage, scope=scope, references=refs)
-
-        failures: list[StageHookFailure] = []
-        verdict, reason = self._dispatch_hooks(stage, hook_input, failures)
-        if verdict is not AgentDesignHookVerdict.PROCEED:
-            return self._stop(stage, scope, refs, verdict, reason, False, failures)
-
+        early = self._begin(stage, context, candidate_id, refs)
+        if early is not None:
+            return early
         try:
-            result = work()
-            if not isinstance(result, StageWorkResult):
-                raise TypeError("stage work must return StageWorkResult")
-            outputs = tuple(result.output_refs)
-            _check_ids(outputs)
+            result: object = work()
         except Exception:
-            return self._stop(stage, scope, refs, AgentDesignHookVerdict.STOP, "stage_work_failed", True, failures)
-        all_refs = refs + outputs
+            result = None
+        return self._finish(stage, context, candidate_id, refs, result)
 
-        if not result.gate_passed:
-            ignored = False
-            if stage in self._review_stages and self._review is not None:
-                ignored = self._review_answer(hook_input, failures, stage) is HumanReviewDecision.APPROVE
-            return self._stop(
-                stage,
-                scope,
-                all_refs,
-                AgentDesignHookVerdict.REJECT,
-                "override_cannot_bypass_gate" if ignored else "gate_failed",
-                True,
-                failures,
-                override_ignored=ignored,
-            )
+    async def arun_stage(
+        self,
+        stage: AdasStage,
+        context: AgentDesignContext,
+        *,
+        input_refs: Sequence[str] = (),
+        candidate_id: str | None = None,
+        work: Callable[[], Awaitable[StageWorkResult]],
+    ) -> StageOutcome:
+        refs = tuple(input_refs)
+        early = self._begin(stage, context, candidate_id, refs)
+        if early is not None:
+            return early
+        try:
+            result: object = await work()
+        except Exception:
+            result = None
+        return self._finish(stage, context, candidate_id, refs, result)
 
-        if stage in self._review_stages:
-            if self._review is None:
-                return self._stop(
-                    stage, scope, all_refs, AgentDesignHookVerdict.STOP, "review_hook_missing", True, failures
-                )
-            decision = self._review_answer(hook_input, failures, stage)
-            if decision is not HumanReviewDecision.APPROVE:
-                verdict = (
-                    AgentDesignHookVerdict.REJECT
-                    if decision is HumanReviewDecision.REJECT
-                    else AgentDesignHookVerdict.STOP
-                )
-                return self._stop(stage, scope, all_refs, verdict, f"review_{decision.value}", True, failures)
-
-        self._emit(stage, AdasStageStatus.COMPLETED, scope, all_refs, None)
-        return StageOutcome(
-            stage=stage,
-            verdict=AgentDesignHookVerdict.PROCEED,
-            reason_code=None,
-            work_ran=True,
-            failures=tuple(failures),
+    def _begin(
+        self, stage: AdasStage, context: AgentDesignContext, candidate_id: str | None, refs: tuple[str, ...]
+    ) -> StageOutcome | None:
+        self._emit(stage, "started", context, candidate_id, refs, None)
+        started = self._dispatcher.stage_started(stage.value, context, refs)
+        if started.verdict is AgentDesignHookVerdict.PROCEED:
+            return None
+        return self._stop(
+            stage, context, candidate_id, refs, started.verdict, _code(started.failures), False, started.failures
         )
 
-    def _dispatch_hooks(
-        self, stage: AdasStage, hook_input: HookInput, failures: list[StageHookFailure]
-    ) -> tuple[AgentDesignHookVerdict, str | None]:
-        applicable = [reg for reg in self._hooks if stage in reg.stages]
-        if stage in self._mandatory_stages and not any(reg.mandatory for reg in applicable):
-            failures.append(StageHookFailure("none", stage, True, "mandatory_hook_missing"))
-            return AgentDesignHookVerdict.STOP, "mandatory_hook_missing"
-        for reg in applicable:
-            try:
-                answer = reg.hook(hook_input.model_copy())
-                if answer is not None and not isinstance(answer, StageHookResult):
-                    raise TypeError("hook returned an unsupported answer")
-            except AgentDesignHookRejection as rejection:
-                failures.append(StageHookFailure(reg.name, stage, reg.mandatory, rejection.reason_code))
-                if reg.mandatory:
-                    return AgentDesignHookVerdict.REJECT, rejection.reason_code
-                continue
-            except Exception:
-                failures.append(StageHookFailure(reg.name, stage, reg.mandatory, "hook_fault"))
-                if reg.mandatory:
-                    return AgentDesignHookVerdict.STOP, "hook_fault"
-                continue
-            if answer is not None and answer.verdict is not AgentDesignHookVerdict.PROCEED:
-                reason_code = answer.reason_code or "hook_" + answer.verdict.value
-                failures.append(StageHookFailure(reg.name, stage, reg.mandatory, reason_code))
-                if reg.mandatory:
-                    return answer.verdict, reason_code
-        return AgentDesignHookVerdict.PROCEED, None
+    def _finish(
+        self,
+        stage: AdasStage,
+        context: AgentDesignContext,
+        candidate_id: str | None,
+        refs: tuple[str, ...],
+        result: object,
+    ) -> StageOutcome:
+        if not isinstance(result, StageWorkResult) or any(
+            not isinstance(item, str) or not _REFERENCE.fullmatch(item) for item in result.output_refs
+        ):
+            return self._stop(
+                stage, context, candidate_id, refs, AgentDesignHookVerdict.STOP, "stage_work_failed", True, ()
+            )
+        all_refs = refs + tuple(result.output_refs)
+        review = self._dispatcher.review_stage(stage.value, context, all_refs, gate_passed=result.gate_passed)
+        ignored = any(item.reason_code == "override_cannot_bypass_gate" for item in review.failures)
+        if review.verdict is not AgentDesignHookVerdict.PROCEED:
+            reason = _code(review.failures) if review.failures else "gate_failed"
+            return self._stop(
+                stage, context, candidate_id, all_refs, review.verdict, reason, True, review.failures, ignored
+            )
+        self._emit(stage, "completed", context, candidate_id, all_refs, None)
+        return StageOutcome(stage, AgentDesignHookVerdict.PROCEED, None, True, failures=review.failures)
 
-    def _review_answer(
-        self, hook_input: HookInput, failures: list[StageHookFailure], stage: AdasStage
-    ) -> HumanReviewDecision:
-        assert self._review is not None
-        try:
-            decision = self._review(hook_input.model_copy())
-            return HumanReviewDecision(decision)
-        except Exception:
-            failures.append(StageHookFailure("human_review", stage, True, "review_fault"))
-            return HumanReviewDecision.DEFER
+    def skip_stage(
+        self,
+        stage: AdasStage,
+        context: AgentDesignContext,
+        *,
+        reason_code: str,
+        candidate_id: str | None = None,
+        input_refs: Sequence[str] = (),
+    ) -> StageOutcome:
+        """Record a stage the search does not perform: started, then stopped with a bounded reason."""
+        refs = tuple(input_refs)
+        self._emit(stage, "started", context, candidate_id, refs, None)
+        return self._stop(stage, context, candidate_id, refs, AgentDesignHookVerdict.STOP, reason_code, False, ())
 
     def _stop(
         self,
         stage: AdasStage,
-        scope: AdasStageScope,
+        context: AgentDesignContext,
+        candidate_id: str | None,
         refs: tuple[str, ...],
         verdict: AgentDesignHookVerdict,
-        reason: str | None,
+        reason: str,
         work_ran: bool,
-        failures: list[StageHookFailure],
-        *,
+        failures: tuple[AgentDesignHookFailure, ...],
         override_ignored: bool = False,
     ) -> StageOutcome:
-        self._emit(stage, AdasStageStatus.STOPPED, scope, refs, reason)
-        return StageOutcome(
-            stage=stage,
-            verdict=verdict,
-            reason_code=reason,
-            work_ran=work_ran,
-            override_ignored=override_ignored,
-            failures=tuple(failures),
-        )
+        valid = bool(_REASON.fullmatch(reason))
+        self._emit(stage, "stopped", context, candidate_id, refs, reason if valid else SAFE_INVALID_REASON)
+        if not valid:
+            raise AdasStageEventError("invalid reason code; stopped event emitted with a safe code")
+        return StageOutcome(stage, verdict, reason, work_ran, override_ignored, failures)
 
     def _emit(
         self,
         stage: AdasStage,
-        status: AdasStageStatus,
-        scope: AdasStageScope,
+        status: str,
+        context: AgentDesignContext,
+        candidate_id: str | None,
         refs: tuple[str, ...],
         reason: str | None,
     ) -> None:
-        event = AdasStageEvent(
-            stage=stage,
-            status=status,
-            event_id=mint_event_id(),
-            timestamp=datetime.now(UTC),
-            scope=scope,
-            references=refs,
-            reason_code=reason,
-        )
         try:
+            event = AgentDesignEvent(
+                event_type=stage_event_type(stage, status),
+                event_id=mint_event_id(),
+                timestamp=datetime.now(UTC),
+                tenant_id=context.tenant_id,
+                objective_id=context.objective_id,
+                search_run_id=context.search_run_id,
+                candidate_id=candidate_id,
+                baseline_agent_id=self._baseline_agent_id,
+                task_class=context.task_class,
+                correlation_id=context.correlation_id,
+                trace_id=context.trace_id,
+                actor=self._actor,
+                references=refs,
+                reason_code=reason,
+            )
             self._sink.emit(event)
         except Exception as error:
-            raise AdasStageEventError(f"stage event not emitted: {stage.value}.{status.value}") from error
+            raise AdasStageEventError(f"stage event not emitted: {stage.value}.{status}") from error
+
+
+def _code(failures: tuple[AgentDesignHookFailure, ...]) -> str:
+    return failures[-1].reason_code if failures else "stage_stopped"

@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from intergrax.contracts.execution_identity import mint_event_id
 from intergrax.runtime.adaptive.agent_design_search import AgentDesignEvent, AgentDesignEventType
 from pydantic import ValidationError
 
@@ -17,7 +18,7 @@ pytestmark = pytest.mark.unit
 def _event(**overrides: Any) -> AgentDesignEvent:
     values: dict[str, Any] = {
         "event_type": AgentDesignEventType.CANDIDATE_GENERATED,
-        "event_id": "evt-1",
+        "event_id": mint_event_id(),
         "timestamp": datetime(2026, 1, 1, tzinfo=UTC),
         "tenant_id": "tenant-a",
         "objective_id": "obj-1",
@@ -44,6 +45,15 @@ def test_event_type_is_the_closed_section_17_set() -> None:
         "rollback.requested rollback.completed",
     }
     names = {f"agent_design.{name}" for line in expected for name in line.split()}
+    stages = (
+        "baseline_resolution experience_retrieval baseline_execution diagnosis candidate_proposal"
+        " candidate_validation experimental_execution evaluation composition composite_reevaluation"
+        " selection evidence_archival experience_qualification experience_publication promotion"
+        " verification_and_rollback"
+    ).split()
+    names |= {
+        f"agent_design.stage.{stage}.{status}" for stage in stages for status in ("started", "completed", "stopped")
+    }
 
     assert {member.value for member in AgentDesignEventType} == names
 
@@ -98,8 +108,23 @@ def test_invalid_event_is_refused(overrides: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("event_type", list(AgentDesignEventType))
 def test_candidate_id_is_optional_only_for_search_events(event_type: AgentDesignEventType) -> None:
-    if event_type.value.startswith("agent_design.search."):
+    if event_type.value.startswith(("agent_design.search.", "agent_design.stage.")):
         assert _event(event_type=event_type, candidate_id=None).candidate_id is None
         return
     with pytest.raises(ValidationError):
         _event(event_type=event_type, candidate_id=None)
+
+
+def test_event_id_must_be_a_canonical_event_id() -> None:
+    with pytest.raises(ValidationError):
+        _event(event_id="evt-1")
+
+
+def test_event_references_and_reason_code_are_bounded() -> None:
+    assert _event(references=("bundle_1", "sha256:abc")).references == ("bundle_1", "sha256:abc")
+    with pytest.raises(ValidationError):
+        _event(references=("free text payload",))
+    with pytest.raises(ValidationError):
+        _event(reason_code="Free Text Reason")
+    with pytest.raises(ValidationError):
+        _event(payload={"x": 1})
