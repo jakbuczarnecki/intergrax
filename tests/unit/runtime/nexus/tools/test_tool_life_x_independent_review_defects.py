@@ -208,6 +208,9 @@ class _RecordingCoordinator:
         self.post_claim_exceptions: list[bool] = []
         self.committed = 0
 
+    def start_claim_renewal(self, *, claim_context: Any) -> Any:
+        return type("Renewal", (), {"stop": lambda self: claim_context})()
+
     def before_external_effect_sanctioned_physical_redrive(self, **kwargs: Any) -> Any:
         return type(
             "Coordination",
