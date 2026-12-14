@@ -270,7 +270,17 @@ Approval of this document does not authorize any measurement run, model call or 
 
 ## Approval and freeze
 
-**Status: PENDING FINAL ARCHITECT ACCEPTANCE.** No final approval is recorded. Nothing below is a decision.
+**Status: PROTOCOL VERSION 1 APPROVED BY THE OPERATOR (2026-12-14); NOT FROZEN.**
+
+Approval record. On 2026-12-14 the Operator (also acting as Architect), answering the approval request above, decided in English rendering "Accept recommendations". This approves protocol version 1 as written, including the section 5.5 hard caps of 2 700 root executions, 63 M tokens, 311 USD and 24 h, and including every value marked **PROPOSED** (the pin policies of 6.1 to 6.3, temperature 0 and 4096 output tokens, search seeds 101, 102, 103, the role requirements of section 7). The approval record is made in this section only; the body above is unchanged by it.
+
+Not done by this approval, and why (sections 6.2 and 9):
+
+- No freeze digest is computed or recorded. Section 6.2 requires every pin to be filled first (no `UNSET` or `PENDING` in the body), and the digest is recorded in a later commit whose parent holds the filled body. The table below keeps its `PLACEHOLDER` values.
+- The independent evaluator and the holdout custodian are not named. They stay open for W7-PIN and must be named, as two different principals meeting the separation requirements of section 7, before freezing and before any measurement run.
+- The model id and revision, the price table pin (AHS-XP-02), the dataset digests, the run-order and bootstrap seeds and the W7-PIN code SHA stay open (approval request items 8 and 9).
+- No measurement run, model call or spend is authorized beyond the approved cap, and the cap authorizes nothing until the pins are filled and the digest is recorded. This approval is not a measurement result and supports no claim of section 8.
+- Any change to the body is a new protocol version with a new approval (section 9).
 
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
@@ -287,8 +297,8 @@ The machine `Protocol` in `scripts/qualification/ahe_w7/protocol.py` has its own
 | Tooling `Protocol.digest` | `PLACEHOLDER: not computed` |
 | Code SHA under measurement (W7-PIN) | `PLACEHOLDER` |
 | Price table `price_ref` and digest | `PLACEHOLDER` |
-| Approving authority | `PLACEHOLDER: Architect` |
-| Date and reference of approval | `PLACEHOLDER` |
+| Approving authority | Operator, also acting as Architect (version 1 and caps approved 2026-12-14; freeze still pending) |
+| Date and reference of approval | 2026-12-14, Operator statement "Accept recommendations" (version 1 and caps only; the freeze is recorded with the digest) |
 | Binding commit of this document | `PLACEHOLDER` |
 
 After approval, nothing in this section is edited except to fill the table above; any other change is a new version (section 9).

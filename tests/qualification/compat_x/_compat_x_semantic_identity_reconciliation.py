@@ -69,6 +69,8 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "20d1d3815909e8fdf940003f31c231f9c7b2f31f"
 # -1 (net +12: 1 version constant, 4 migration mechanisms, 3 compat.shim heuristic hits, 5 wire ids), +8 semantic
 # surfaces, +4 exclusions, fingerprint moved; 22 pinned exclusion ids moved by line and were re-keyed on the
 # unchanged source text. Every new candidate is attributed one by one in repin_pdc_x_p7_delta.json (REPIN_6.md).
+# AFS-W2-08 P52: 8 wire exclusion ids of the p7 fixture re-keyed at 112af35b6 (same call, line moved);
+# raw, surface and exclusion counts and the fingerprint are unchanged.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7608
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "53c78bf2868c2e951efd4dcf907005e11f6454f7610e7573fe2ab15605bb915c"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7609

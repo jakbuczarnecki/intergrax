@@ -3181,11 +3181,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1248:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1249:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2375:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2390:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3397,27 +3397,27 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_dump:60:1",
+      "id": "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_dump:63:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_dump:85:3",
+      "id": "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_dump:88:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_validate:104:4",
+      "id": "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_validate:107:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_validate:77:2",
+      "id": "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_validate:80:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_persistence.py::module_level.model_dump_json:79:2",
+      "id": "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_persistence.py::module_level.model_dump_json:82:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_persistence.py::module_level.model_validate:90:1",
+      "id": "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_persistence.py::module_level.model_validate:93:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {

@@ -32,6 +32,13 @@ def _query_canceled_error() -> BaseException:
     return errors.QueryCanceled("bounded fetch canceled by cancel_backend()")
 
 
+def _close_quietly(connection: Any) -> None:
+    try:
+        connection.close()
+    except BaseException:
+        pass
+
+
 class _FetchCancelToken:
     """Cancel flag of one bounded fetch; set only under the store's cancel lock."""
 
@@ -173,8 +180,10 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
         The cancel is sent while the cancel lock is held, so no bounded fetch can end
         (and move on to COMMIT or the next statement) between the flag and the cancel.
         The wait is bounded: when the driver does not return within the timeout,
-        ``TimeoutError`` is raised and the lock is released. The flagged fetches still
-        end with ``QueryCanceled`` and roll back, so none of them commits.
+        ``TimeoutError`` is raised, the lock is released and the connection is discarded:
+        the late driver cancel could otherwise land on a later statement of the same
+        connection. The store is then closed (``_require_connection`` raises); the
+        flagged fetches still end with ``QueryCanceled`` and never commit.
         """
         conn = self._require_connection()
         failure: list[BaseException] = []
@@ -192,7 +201,20 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
             sender.start()
             sender.join(self._cancel_timeout_seconds)
             if sender.is_alive():
-                raise TimeoutError("PostgreSQL cancel_backend() did not complete in time")
+                # The driver cancel may still finish late and would then hit whatever statement runs on
+                # this connection next. Discard the connection now (under the cancel lock), so no later
+                # statement can be issued on it; closing it is best effort and never blocks the caller.
+                self._connection = None
+                threading.Thread(
+                    target=_close_quietly,
+                    args=(conn,),
+                    name="igx-pg-discard",
+                    daemon=True,
+                ).start()
+                raise TimeoutError(
+                    "PostgreSQL cancel_backend() did not complete in time; the connection was discarded "
+                    "and the store must be re-created"
+                )
         if failure:
             raise failure[0]
 
