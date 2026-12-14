@@ -248,7 +248,6 @@ class RuntimeToolInvoker:
         self._agent_runtime_governance = agent_runtime_governance
         self._inner_execution_guard = inner_execution_guard
         self._meaningful_side_effect_authorization = meaningful_side_effect_authorization
-        # Receipts of a single-use autonomy grant consumed for one in-flight invocation (AFS-W3-22-P23).
         self._dependency_attempt_boundary = dependency_attempt_boundary
         self._external_operation_store = external_operation_store
         if external_operation_store is not None and external_operation_owner is None:

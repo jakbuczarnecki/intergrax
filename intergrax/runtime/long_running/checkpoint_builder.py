@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import uuid4
 
-from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey, AcpStructuredDataKey
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -202,6 +202,17 @@ def apply_runtime_checkpoint_to_task(task: Task, runtime: RuntimeCheckpoint) -> 
     task.sync_metadata()
 
 
+def _trace_summary_for_checkpoint(execution: AgentExecutionResult) -> dict[str, int | str | None] | None:
+    """Scalar trace counters of a finished node, kept so a resumed run reports its pre-pause agents."""
+    raw = execution.structured_data.get(AcpStructuredDataKey.TRACE_SUMMARY)
+    if not isinstance(raw, dict):
+        return None
+    scalars = {
+        k: v for k, v in raw.items() if isinstance(k, str) and isinstance(v, (int, str)) and not isinstance(v, bool)
+    }
+    return scalars or None
+
+
 def _execution_result_from_tree_prior(
     prior: ExecutionPriorOutput,
     *,
@@ -213,6 +224,9 @@ def _execution_result_from_tree_prior(
         run_id=run_id,
         status=_status_from_summary(prior.status),
         summary=prior.summary,
+        structured_data=(
+            {AcpStructuredDataKey.TRACE_SUMMARY: dict(prior.trace_summary)} if prior.trace_summary else {}
+        ),
     )
 
 
@@ -631,6 +645,7 @@ def record_graph_node_completion(
         summary=execution.summary,
         status=execution.status.value,
         graph_node_id=node.node_id,
+        trace_summary=_trace_summary_for_checkpoint(execution),
     )
     if execution.status is AgentExecutionStatus.FAILED:
         recorder.record_failed(execution_id, prior_output=prior_output)

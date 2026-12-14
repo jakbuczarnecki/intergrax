@@ -101,3 +101,31 @@ def test_snapshot_leaves_process_local_metadata_out_and_stays_serializable() -> 
     json.dumps(checkpoint.task_snapshot)
     # The live task is untouched: the host keeps its wiring for the current execution.
     assert set(process_local) <= set(task.metadata)
+
+
+def test_prior_output_trace_summary_survives_the_checkpoint_roundtrip() -> None:
+    """A finished node keeps its trace counters across pause and resume (run summary of the resumed run)."""
+    from intergrax.contracts.acp_metadata_keys import AcpStructuredDataKey
+    from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+    from intergrax.runtime.execution.checkpoint_execution_graph_bridge import ExecutionNode
+    from intergrax.runtime.long_running.checkpoint_builder import (
+        _execution_result_from_tree_prior,
+        _trace_summary_for_checkpoint,
+    )
+    from intergrax.runtime.long_running.execution_tree_checkpoint import ExecutionPriorOutput
+
+    run_id = canonical_run_id_for_tests("p23-trace")
+    execution = AgentExecutionResult(
+        agent_id="a1",
+        run_id=run_id,
+        status=AgentExecutionStatus.COMPLETED,
+        summary="done",
+        structured_data={
+            AcpStructuredDataKey.TRACE_SUMMARY: {"total_steps": 3, "total_tool_calls": 2, "nested": {"x": 1}}
+        },
+    )
+    summary = _trace_summary_for_checkpoint(execution)
+    assert summary == {"total_steps": 3, "total_tool_calls": 2}
+    prior = ExecutionPriorOutput(agent_id="a1", summary="done", status="completed", trace_summary=summary)
+    restored = _execution_result_from_tree_prior(prior, run_id=run_id, node=ExecutionNode(node_id="n1", agent_id="a1"))
+    assert restored.structured_data[AcpStructuredDataKey.TRACE_SUMMARY] == summary

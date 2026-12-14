@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, status
 from intergrax.applications._shared.task_intake import apply_long_running_enabled
@@ -11,7 +12,7 @@ from intergrax.fastapi_core.context import get_request_context
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
-from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 
 from local_workspace_application.host.source_scope_authority import (
     SOURCE_SCOPE_NOT_GRANTED,
@@ -31,6 +32,26 @@ class LocalWorkspaceRunService:
     task_executor: LocalWorkspaceTaskExecutor
     default_agent_id: str
     runtime_event_persistence: RuntimeEventPersistence | None = None
+
+    def build_response_metadata(
+        self,
+        result: TaskResult,
+        *,
+        capability: str,
+        tenant_id: str,
+    ) -> dict[str, Any]:
+        """Response metadata of a finished run (evidence, event summary, artifact bundle, proof summary)."""
+        metadata = dict(result.metadata)
+        ensure_run_artifact_bundle_metadata(metadata, task_result=result)
+        attach_lkw_evidence_metadata(metadata, task_result=result, capability=capability)
+        attach_runtime_event_summary_metadata(
+            metadata,
+            task_result=result,
+            runtime_event_persistence=self.runtime_event_persistence,
+            tenant_id=tenant_id,
+        )
+        attach_lkw_proof_summary_metadata(metadata, capability=capability)
+        return metadata
 
     async def run_task(
         self,
@@ -70,22 +91,10 @@ class LocalWorkspaceRunService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=SOURCE_SCOPE_NOT_GRANTED,
             ) from exc
-        metadata = dict(result.metadata)
-        ensure_run_artifact_bundle_metadata(metadata, task_result=result)
-        attach_lkw_evidence_metadata(
-            metadata,
-            task_result=result,
+        metadata = self.build_response_metadata(
+            result,
             capability=body.capability or "local.workspace.search",
-        )
-        attach_runtime_event_summary_metadata(
-            metadata,
-            task_result=result,
-            runtime_event_persistence=self.runtime_event_persistence,
             tenant_id=task.tenant_id,
-        )
-        attach_lkw_proof_summary_metadata(
-            metadata,
-            capability=body.capability or "local.workspace.search",
         )
         return LocalWorkspaceRunResponseV1(
             task_id=result.task_id,
