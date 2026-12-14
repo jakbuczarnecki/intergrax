@@ -14,6 +14,7 @@ class SideEffectAuthorizationFailureReason(StrEnum):
 
     NOT_CONFIGURED = "not_configured"
     NON_ENFORCING_MODE = "non_enforcing_mode"
+    NO_APPLICABLE_RULE = "no_applicable_rule"
 
 
 @dataclass
