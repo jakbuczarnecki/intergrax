@@ -4,7 +4,7 @@ Status: PREPARED, not started. Every result cell below is empty or "not measured
 
 Supersedes (they stay as history, pinned at `d043a21c6`, Polish, DRAFT): [W7_PT_Q13_PREP_DOSSIER](W7_PT_Q13_PREP_DOSSIER.md), [W7_ENTRY_PREP_DOSSIER](W7_ENTRY_PREP_DOSSIER.md), [W7_PT_VBN_PREP_DOSSIER](W7_PT_VBN_PREP_DOSSIER.md), [W7_DS_ADM_PREP_DOSSIER](W7_DS_ADM_PREP_DOSSIER.md). Decisions are prepared by another item (AFS-PREP-D, `LATER_GATE_DECISION_PACKET.md`); this file only names them.
 
-Row source of truth: row text in [ARCH_FREEZE_REQUIREMENT_TRACE](../../ARCH_FREEZE_REQUIREMENT_TRACE.md); row to task map in spec Appendix A; per-row negative tests in [rw_plan.v1.json](../rw_plan.v1.json) `code_fix_inventory` (39 rows, 71 node entries, 62 unique nodes); snapshot in [FRZ acceptance matrix](../../ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md) (point in time at `a0624e28`, stale).
+Row source of truth: row text in [ARCH_FREEZE_REQUIREMENT_TRACE](../../ARCH_FREEZE_REQUIREMENT_TRACE.md); row to task map in spec Appendix A; per-row negative tests in [rw_plan.v1.json] (reference only; the specification is the sole scope and wins on any difference)(../rw_plan.v1.json) `code_fix_inventory` (39 rows, 71 node entries, 62 unique nodes); snapshot in [FRZ acceptance matrix](../../ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md) (point in time at `a0624e28`, stale).
 
 ## 1. Row count check (spec Appendix A, recounted today)
 
@@ -46,7 +46,7 @@ W7-01 LOCK, then W7-02 (Q13), then W7-03, then W7-04; the family packages in sec
 
 | Task | Item | Command / check | Prerequisites | Result |
 |---|---|---|---|---|
-| W7-01 | LOCK (FRZ-FRZ-11 mechanics, ladder rows G2/R/FCS/M3) | `uv run python -m scripts.governance.verify_rw_plan_phase_check3 --pre-g2` (today: PLAN_STRUCTURE PASS, CODE_FIX_OWNERSHIP 39/39, NAMED_NEGATIVE_TESTS 39/39, RED_FIRST COMPLETE, RW_PLAN_AUDIT NOT_PERFORMED) | W5 complete, W6 complete, held-path freeze `held_path_freeze.v1.json` is INACTIVE (`g2_sha` null) until G2 | not measured |
+| W7-01 | LOCK (FRZ-FRZ-11 mechanics, ladder rows G2/R/FCS/M3) | `uv run python -m scripts.governance.verify_rw_plan_phase_check3 --pre-g2` (old-plan verifier, reference only; today: PLAN_STRUCTURE PASS, CODE_FIX_OWNERSHIP 39/39, NAMED_NEGATIVE_TESTS 39/39, RED_FIRST COMPLETE, RW_PLAN_AUDIT NOT_PERFORMED) | W5 complete, W6 complete, held-path freeze `held_path_freeze.v1.json` is INACTIVE (`g2_sha` null) until G2 | not measured |
 | W7-02 | Q13 certifying run at M3 (TEST_EXECUTION, AUDIT_EXECUTION) | `uv run python scripts/enterprise_audit/run_enterprise_audit.py run --mode FREEZE --output-dir .tmp/proof/arch-freeze-q13/ --evidence-bundle`; certifying runs need a clean detached checkout at M3 (`runner.py` rejects a dirty tree; MEP-AF2 L455); no `--non-certifying`, no `--check-id` subset | M3 pinned; `uv run` extras `dev-ci`, `dev-unit-cert`, `mcp`, `vector-qdrant` installed (see section 6); accepted baseline for the current check manifest | not measured |
 | W7-03 | ECAP 2.C verdict | `uv run python scripts/qualification/ecap_section_2c_gate.py --mode FREEZE --expected-sha <M3> --report <f> --classification <f> --as-of <date> --output <f>`; exit 0 PASS, 1 FAIL, 2 contract error | W7-02, W3G-06, W5-09 | not measured |
 | W7-04 | VBN verdict (PT-VBN, sections 2.1-2.7 and SQLite annex) | per [ARCH_FREEZE_VBN_FREEZE_SHA_DOSSIER](../../ARCH_FREEZE_VBN_FREEZE_SHA_DOSSIER.md) | W5-10 final dossier, W7-02 | not measured |
@@ -74,28 +74,30 @@ Coordination rule: all packages write to the same checklist and matrix. Keep eac
 
 ## 5. Evidence per family today (verified; nodes are in `rw_plan.v1.json`)
 
+Ownership and acceptance come from the specification only. Node ids, red-first statuses (RED_FIRST_OUT, RED_AT_PREFIX) and `verify_rw_plan_phase_check3` results below are taken from the older `rw_plan.v1.json`: reference, not scope; a difference to the specification is resolved in favour of the specification.
+
 "Nodes" counts the `negative_tests` entries of that family in `code_fix_inventory` (id `NT-<FAM>-nn-k`); each file and function exists today (static check, all 71 entries). `--collect-only` on the 62 unique nodes: 71 tests collected; 2 files fail in the base environment (`fastmcp` missing), collect with `--extra mcp`. No test was run. "Accepted evidence" = matrix `ACCEPTED_EVIDENCE_SHA`; all 40 cited SHAs exist in the repository.
 
 | Family | Code-fix rows | Nodes | Matrix accepted evidence | Stale or missing |
 |---|---|---|---|---|
 | BND | 04, 05, 06 | 5 | BND-01..05 cited; BND-06 none | BND-06 no SHA; snapshot predates W3-01/W3G-09 |
-| CTR | 01, 02, 06 | 4 | not verified | snapshot only; W3-10/W3-20 not seen merged by subject |
+| CTR | 01, 02, 06 | 4 | not verified | snapshot only; W3-10 legacy work merged (#1497 red-at-prefix record); W3-20 record `AFS_W3_20_REGRESSION_GATES_RECORD.md` |
 | DEBT | 02, 03, 04 | 5 | none | all 6 rows without SHA; depends on EDER (section 8) |
 | DOC | none | 0 | none | all 6 rows without SHA; D03 closed with 3 lost digests ([AFS_W2_02 record](../../AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md)) |
 | OBS | none | 0 | none | all 7 rows without SHA; no negative node |
-| OWN | 02, 03, 05 | 4 | OWN-04, -05 none | W3-02 not seen merged |
-| PLG | 01, 02 (OUT), 05, 06, 07 (OUT) | 10 | PLG-03..08 none | PLG-02 and -07 pass at the prefix (RED_FIRST_OUT) |
+| OWN | 02, 03, 05 | 4 | OWN-04, -05 none | W3-02 legacy work merged (#1497, `AFS_W3_01_02_10_RED_AT_PREFIX_RECORD.md`) |
+| PLG | 01, 02 (OUT), 05, 06, 07 (OUT) | 10 | PLG-03..08 none | PLG-02 is X-3 in the spec; PLG-07 passes at the prefix per the old red-first record |
 | PRD | 03, 05, 08 (OUT) | 6 | 10 of 12 none | PRD-08 prefix evidence is historical non-evidence (exit 2 collection error vs exit 0 text) |
 | REG | 09 | 2 | REG-04, -07, -10 none | check ENT-A-REG-03 needs `qdrant-client` |
 | REL | 07 (OUT), 09, 10 | 5 | 9 of 11 none | REL-07 passes at the prefix |
 | RPL | 04 (OUT) | 2 | RPL-04 none | RPL-04 passes at the prefix; needs W7-04 |
 | SEC | 04, 06 | 4 | 7 of 10 none | W3-07/W3-13 status to verify |
-| TYP | 01, 03, 05 | 5 | TYP-01, -03, -05 none | W3-16/W3-17 not seen merged |
+| TYP | 01, 03, 05 | 5 | TYP-01, -03, -05 none | W3-16 (T-IGX-051-G) and W3-17 (T-IGX-078-C, #892) legacy tickets merged; spec acceptance records not found |
 | TEN | 01, 02, 07, 10 | 10 | PASS family | EC17: ENT-A-TEN-01 and -02, TEN-IDENTITY failed on `test_tenant_x_final_current_head.py:16` and `test_tenant_x_r1_current_head.py:23` (2026-12-08) |
 | CMP | none | 0 | PASS family | check manifest digest changed since accepted baseline |
 | CFG | 02, 06, 08 | 6 | 7 of 8 none | historical rows without SHA |
 | EXE | 02 | 2 | 4 of 7 none | historical rows without SHA |
-| FRZ | 10 (LATER_WAVE) | 1 | all 13 none | FRZ-10 red node needs `_self_test_cases` in `verify_arch_freeze_plan_traceability`; no ticket owns it (rw_plan `held_paths`) |
+| FRZ | 10 | 1 | all 13 none | FRZ-FRZ-10 is owned by W3G-01, -02, -05 (technical part, legacy tickets merged), W5-07, W5-08, W7-01, W7-05, W8-01, -03, -04, -05 (spec Appendix A, L1573). NT-FRZ-10-1 (matrix L983-994) is covered by `tests/unit/governance/test_pfp_post_freeze_policy_gate.py::test_nt_frz_10_1_held_change_without_exception_is_denied` over `scripts/governance/verify_held_path_freeze.py`. The record `held_path_freeze.v1.json` is INACTIVE (`g2_sha` null), so the policy is not yet active: W5-07 activation and W7-01 G2 recording are the open steps |
 | GOV, TRC, CTL, HRN, STA, REC, EVOL, AUD | none | 0 | STA 6, REC 8, HRN 7 none; EVOL and AUD all none | re-qualification evidence comes only from the Q13 run (W7-02) |
 
 Row-level node ids: filter `code_fix_inventory` by `frz_id`. Not repeated here.
@@ -139,7 +141,7 @@ Ladder today ([ARCH_FREEZE_SHA_LADDER](../../ARCH_FREEZE_SHA_LADDER.md)): G2, R,
 
 ## 9. Start conditions and blockers (verify before W7-01)
 
-- Merged-task check by PR subject (last 6000 commits): AFS-W3-03, -07, -13, -14, -19, -20, -24, W3G-04, -06, -07, -09 appear; no subject found for W3-02, W3-10, W3-15, W3-17, W3G-01, -02, -05, W4*, W5-02..11, W6*, W4E-03. Label: not seen by subject search, verify by task record.
+- Merged-task check against git history by legacy ticket id and against records (not by PR subject): present: W3-01, -02, -10 (#1497 record), W3-03, -04 to -09, -11, -12, -13, -14, -15 (T-IGX-051-H, #897), -16 (T-IGX-051-G), -17 (T-IGX-078-C, #892), -18..-24; W3G-01 (T-IGX-052-I guard), W3G-02 (`.github/workflows/held-path-freeze.yml`), W3G-05 (T-IGX-052-B, `.github/workflows/arch-freeze-manifest-drift.yml`), W3G-04, -06, -07, -09. Whether each meets its spec acceptance (V-GATE record) is not verified here. No merge evidence found for W4*, W5-02..11, W6*, W4E-03.
 - G2, R, FCS and M3 are NOT SET, so W7 cannot start; W4 to W6 are open.
 - Open decisions (prepared elsewhere): OD-ARCH-FREEZE-01, OD-AF-15, OD-AF-16b OPEN in the [decision register](../../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md); EDER-D-0170/0172/0173 in `EDER_DECISION_MAP.json`.
 - Spec inconsistency to fix before W7-05 starts: W7-05 scope text names CMP and TEN (owned by W7-07 and W7-06 in Appendix A) and names only FRZ-11, while Appendix A maps all 13 FRZ-FRZ rows to W7-05 (rows 03..08 and 12 are in no scope text; W8-03 covers 01, 02, 09, 10, 13). Section 4 follows Appendix A.
