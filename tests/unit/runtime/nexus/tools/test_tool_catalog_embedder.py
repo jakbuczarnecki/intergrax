@@ -4,14 +4,11 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+import hashlib
+from collections.abc import Sequence
 
 import numpy as np
 import pytest
-from langchain_core.documents import Document
-from numpy.typing import NDArray
-from pydantic import BaseModel
-
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.rag.embedding.contracts.embedding_result import EmbeddingResult
 from intergrax.runtime.nexus.config_types import ToolSelectionMode
@@ -22,10 +19,19 @@ from intergrax.runtime.nexus.tools.tool_selection import (
 )
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry import ToolRegistry
+from langchain_core.documents import Document
+from numpy.typing import NDArray
+from pydantic import BaseModel
 
 pytestmark = pytest.mark.unit
 
 _DIM = 32
+
+
+def _stable_bucket(token: str) -> int:
+    """Process-stable bucket: the built-in str hash is randomized per process."""
+    digest = hashlib.sha256(token.encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big") % _DIM
 
 
 class _In(BaseModel):
@@ -53,7 +59,7 @@ class BagOfWordsEmbeddingManager(BaseEmbeddingManager):
 def _bag_vector(text: str) -> NDArray[np.float32]:
     vec = np.zeros(_DIM, dtype=np.float32)
     for token in text.lower().split():
-        vec[hash(token) % _DIM] += 1.0
+        vec[_stable_bucket(token)] += 1.0
     norm = float(np.linalg.norm(vec))
     if norm > 0.0:
         vec /= norm
