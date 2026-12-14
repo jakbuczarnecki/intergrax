@@ -53,7 +53,8 @@ CLAUDE_SURFACE_PINS = {
     # record, ae12548e -> 639f6cc1.
     # Agent-env rebuild C review fix 2 (intentional): start --resume clears the record stop, 639f6cc1 -> 7a8c15a0.
     # Agent-env rebuild C review fix 3 (intentional): truthful start --resume failure, 7a8c15a0 -> b0ff4ee5.
-    "scripts/hooks/igx_stop_guard.py": "b0ff4ee5dc82dcbecec2ecdd602394ca14e0516f",
+    # Cursor parity (intentional): goal mode also judges Cursor-native payloads; Claude path unchanged.
+    "scripts/hooks/igx_stop_guard.py": "b2b2a940d1fa39a60f5a92699d253e70970e1f8b",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -106,7 +107,7 @@ CLAUDE_SURFACE_PINS = {
     # Mandate retirement (intentional): one global execution policy, 56729395 -> 0a0d5899.
     # Delivery specifications (intentional): campaign plans start with the Specification line, 32446185 -> 448de9bd.
     # Agent-env rebuild C (intentional): run-plan is the Operator goal command.
-    "agent-env/skills/igx-run-plan": "3a31507c2dc088563a7d40f46b5078730d999ed3",
+    "agent-env/skills/igx-run-plan": "6c2abcc59b6947f5f17a31e94b1134d8113da73a",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
