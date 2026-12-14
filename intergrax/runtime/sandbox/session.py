@@ -23,14 +23,8 @@ from intergrax.runtime.sandbox.models import (
     SandboxSessionManifest,
 )
 from intergrax.runtime.sandbox.sandbox_runtime import DEFAULT_SANDBOX_OPERATIONS
+from intergrax.utils.contained_path import is_contained, resolve_contained
 from intergrax.utils.time_provider import SystemTimeProvider
-
-
-def _safe_relative_path(relative_path: str) -> Path:
-    path = Path(relative_path)
-    if path.is_absolute() or ".." in path.parts:
-        raise ValueError(f"unsafe relative path: {relative_path}")
-    return path
 
 
 class SandboxSession:
@@ -206,19 +200,19 @@ class SandboxSession:
         if operation == "write_file":
             rel = str(payload.get("path", ""))
             content = str(payload.get("content", ""))
-            target = self.root / _safe_relative_path(rel)
+            target = resolve_contained(self.root, rel)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
             return {"path": rel, "size_bytes": len(content.encode("utf-8"))}
         if operation == "read_file":
             rel = str(payload.get("path", ""))
-            target = self.root / _safe_relative_path(rel)
+            target = resolve_contained(self.root, rel)
             return {"path": rel, "content": target.read_text(encoding="utf-8")}
         if operation == "list_files":
             files: list[str] = []
             if self.root.exists():
                 for path in sorted(self.root.rglob("*")):
-                    if path.is_file():
+                    if path.is_file() and is_contained(self.root, path):
                         files.append(path.relative_to(self.root).as_posix())
             return {"files": files}
         if operation == "run_python":
@@ -253,7 +247,7 @@ class SandboxSession:
         interpreter = str(payload.get("interpreter", sys.executable))
         args = [str(item) for item in payload.get("args", []) if str(item)]
         timeout_s = max(1, min(int(payload.get("timeout_s", 60)), 300))
-        script_path = self.root / _safe_relative_path(rel)
+        script_path = resolve_contained(self.root, rel)
         if not script_path.is_file():
             raise FileNotFoundError(f"script not found: {rel}")
         completed = subprocess.run(
