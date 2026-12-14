@@ -49,4 +49,5 @@ Live model assessment has no spend authorization. No live assessor exists in the
 - `prior_reports` is validated for comparability but the earlier scores are not themselves used in ranking; cross-run score pooling is not built, and no production path supplies `prior_reports`.
 - The LAB assessor is a keyword-coverage proxy for tests and lab runs, not evidence of open-ended quality; its confidence is fixed at 0.5.
 - An assessor that makes model calls but does not implement `drain_model_usages` is not accounted (existing XP-02 behaviour; no production assessor makes model calls). Consumption that is reported but unpriced or untimed stays unknown (tested for cost). Without an owner recorder the per-run charge covers tokens only; its monetary part is unknown.
+- A search whose proposal strategy makes model calls through non-recording accounting always refuses admission as `REJECTED_UNKNOWN_ACCOUNTING`: the per-run charge leaves the monetary part unknown. This fails closed, by design.
 - Qualification status stays `IMPLEMENTED_PENDING_QUALIFICATION`; independent review is outside this record.

@@ -134,12 +134,17 @@ def blind_pair(
 ) -> tuple[BlindedSubmission, BlindedSubmission] | None:
     """Blind two arms for one comparison, or ``None`` when either lacks an output.
 
-    Both outputs are redacted with the union of both arms' identity tokens, so one arm is never
-    the only one carrying redaction marks. Labels are scoped to ``comparison_id``, which must be
+    Both outputs are redacted with the union of both arms' identity tokens, so the same set of
+    identifiers is removed from each. A marker still appears only in an output that contained an
+    identifier; that residual signal is not equalised. Labels are scoped to ``comparison_id``, which must be
     unique per comparison; the same arm then has a different label in every comparison.
     """
-    if not comparison_id:
-        raise EvalContractError("comparison_id is required")
+    if not comparison_id.strip():
+        raise EvalContractError("comparison_id must not be blank")
+    if left.arm_id == right.arm_id:
+        raise EvalContractError("a comparison needs two different arms")
+    if left.run.tenant_id != tenant_id or right.run.tenant_id != tenant_id:
+        raise EvalContractError("a comparison needs one tenant")
     union = {*identity_tokens(left), *identity_tokens(right)}
     first = blind_submission(
         salt=salt, tenant_id=tenant_id, dataset=dataset, arm=left, extra_tokens=union, scope=comparison_id
