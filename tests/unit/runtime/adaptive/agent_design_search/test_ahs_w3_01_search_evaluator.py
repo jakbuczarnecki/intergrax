@@ -515,3 +515,15 @@ def test_an_arm_bound_to_another_partition_is_refused() -> None:
         _evaluator().evaluate_outcomes(
             tenant_id=TENANT, partition=PARTITION, baseline=_arm_outcome("base", "answer"), candidate=bound
         )
+
+
+def test_a_policy_ranking_reliability_decides_on_the_observed_errors() -> None:
+    ranked = _policy(3, SelectionCriterion.RELIABILITY, SelectionCriterion.QUALITY)
+    accepted = _compare(_arm("base", "weak answer"), _arm("cand", "answer"), ranked)
+    assert accepted.verdict is EvaluationVerdict.CANDIDATE_ACCEPTED
+    assert not any("unmeasured:reliability" in reason for reason in accepted.reasons)
+    # A candidate whose execution errored is less reliable than the baseline and is not selected.
+    flaky = _compare(_arm("base"), _arm("cand", errored=frozenset({"negative"})), ranked)
+    assert flaky.verdict is not EvaluationVerdict.CANDIDATE_ACCEPTED
+    limited = _policy(3, limits=(CriterionLimit(criterion=SelectionCriterion.RELIABILITY, bound=0.9),))
+    assert _compare(_arm("base", "weak answer"), _arm("cand"), limited).verdict is EvaluationVerdict.CANDIDATE_ACCEPTED

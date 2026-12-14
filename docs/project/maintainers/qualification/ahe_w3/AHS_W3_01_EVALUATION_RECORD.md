@@ -23,7 +23,7 @@ Gaps found and closed by `agent_design_search/search_evaluator.py` (a thin layer
 |---|---|
 | No `SearchEvaluator` / `DatasetSelector` | Added. Runs go through `execute_eval_run`, scoring through `score_arm`, the decision through `select_among_candidates`. |
 | Criteria were bare floats | `CriterionEstimate`: value, interval (95 percent Wilson for rates and bounded scores, normal approximation for cost and latency); scenarios are the sample unit for every criterion, including deterministic and safety with several evaluators, sample size, basis. Scenarios are the sample unit for quality and business scores. The cost value is the total and its interval is the mean interval scaled to the total (no stretching). |
-| Reliability missing | `SelectionCriterion.RELIABILITY` (additive in `multi_criteria.py`): share of executions without error. `score_arm(errors_observed=...)` defaults to False, so a source that does not populate execution errors (the controller path through `AgentCandidateEvaluator`) reports it unknown, never a default 1.0; `SearchEvaluator` populates errors and passes True. |
+| Reliability missing | `SelectionCriterion.RELIABILITY` (additive in `multi_criteria.py`): share of executions without error. `score_arm` and `select_among_candidates` take `errors_observed` (default False), so a source that does not populate execution errors (the controller path through `AgentCandidateEvaluator`) reports it unknown, never a default 1.0; `SearchEvaluator` populates errors and passes True to both, so a policy that ranks or limits reliability decides on the observed errors (`test_a_policy_ranking_reliability_decides_on_the_observed_errors`). |
 | Human intervention had no canonical producer | Always reported `UNKNOWN`, with no execution references. A policy that ranks or limits it abstains. Residual below. |
 | Partition identity | `DatasetSelector` pre-mints partitions keyed by digest and resolves only by `(dataset_id, digest)`. A hand-built or foreign `PartitionSelection`, or one with a wrong `sample_size`, is refused (`owns`). Both arms must carry the partition digest, and a minted arm is bound to the digest of the partition it ran on (`ArmOutcome.partition_digest`; scoring on another partition is refused). |
 | Samples were synthesized | `execute_arm` runs one canonical root execution per scenario input (the port does not fan out scenarios; XP-01). `evaluate_outcomes` abstains on missing scenario executions or execution ids and refuses a reused execution. One run is never counted as N samples. |
@@ -37,7 +37,7 @@ Gaps found and closed by `agent_design_search/search_evaluator.py` (a thin layer
 
 ## Acceptance clause to test
 
-Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py` (22 tests); integration file `tests/integration/runtime/adaptive/agent_design_search/test_ahs_w3_01_production_evaluation.py` (4 tests). 26 tests in total.
+Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py` (23 tests); integration file `tests/integration/runtime/adaptive/agent_design_search/test_ahs_w3_01_production_evaluation.py` (4 tests). 27 tests in total.
 
 | Clause | Test |
 |---|---|
@@ -55,7 +55,7 @@ Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search
 ## Decisions and limits
 
 - A candidate with incomplete evidence and no mandatory failure is `ABSTAINED`; a mandatory failure rejects regardless of gaps.
-- Production cost is reported unknown. `TaskExecutionMetrics.cost` defaults to 0.0 and the port (`root_execution_port.py`) drops the `unmeasured_executions` count, so a port cost cannot be shown measured. Changing the port is not additive-safe (it is pinned by replay fixtures), so the evaluator keeps cost unknown for production-minted arms; lab outcomes pass their reported cost through. The integration test discriminates the two. Residual: expose the unmeasured count in `RootExecutionOutcome` (Execution owner).
+- Production cost is reported unknown. `TaskExecutionMetrics.cost` defaults to 0.0 and the port (`root_execution_port.py`) drops the `unmeasured_executions` count, so a port cost cannot be shown measured. Changing the port is not additive-safe (it is pinned by replay fixtures), so the evaluator keeps cost unknown for production-minted arms; lab outcomes pass their reported cost through. The integration test discriminates the two. Tokens are treated the same way: the port's token count comes from the same defaulted metrics (0 when unmeasured), so production tokens are unknown at the evaluator and lab tokens pass through (integration test). Residual: expose the unmeasured count and a measured flag for cost and tokens in `RootExecutionOutcome` (Execution owner).
 - Residual (W2-06): the controller path `AgentCandidateEvaluator._run` and `SearchEvaluator._executed` both turn an execution outcome into `EvalSubjectOutput` with different sources (per-scenario port measurements versus per-scenario root executions). They are not factored into one helper here; do it when the controllers move to `SearchEvaluator`.
 - Residual: human intervention has no canonical producer (`AHE_EXECUTION_REGISTER.md`), so it is `UNKNOWN` until one exists.
 - Residual: the production guard is an owner-side registry plus a frame check, not a security boundary.
@@ -68,4 +68,4 @@ Unit file `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search
 uv run pytest tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_01_search_evaluator.py tests/integration/runtime/adaptive/agent_design_search/test_ahs_w3_01_production_evaluation.py tests/unit/runtime/adaptive/agent_design_search/test_adas_w3_selection.py tests/unit/runtime/adaptive/agent_design_search/test_candidate_evaluator.py tests/unit/runtime/adaptive/agent_design_search/test_w1_aud08_type_witness.py
 ```
 
-Result: 59 passed. Ruff clean; pyright 0 errors on the changed product and unit files (the integration file only has the shared `echo.echo_agent` import).
+Result: 60 passed. Ruff clean; pyright 0 errors on the changed product and unit files (the integration file only has the shared `echo.echo_agent` import).

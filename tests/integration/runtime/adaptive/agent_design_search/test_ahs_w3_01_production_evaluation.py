@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 from intergrax.contracts.evaluation_contracts import (
     EvalContractError,
@@ -178,11 +180,35 @@ async def test_each_scenario_is_executed_and_scored_as_production_evidence() -> 
         tenant_id="tenant-a", partition=PARTITION, baseline=baseline, candidate=hand_built
     )
     assert lab.evidence_class is EvidenceClass.LAB and not lab.production_evidence
+    # The lab path carries a reported cost and tokens through; the production path above left both unknown.
+    costed = ArmOutcome(
+        arm_id="candidate",
+        executions=tuple(
+            ScenarioExecution(
+                scenario_id=item.scenario_id,
+                outcome=dataclasses.replace(item.outcome, monetary_consumed=2.5, tokens_consumed=7.0),
+            )
+            for item in candidate.executions
+        ),
+        configuration_digest="cfg-concat",
+    )
+    lab_costed = _evaluator(None, lab=True).evaluate_outcomes(
+        tenant_id="tenant-a", partition=PARTITION, baseline=baseline, candidate=costed
+    )
+    assert lab_costed.candidate is not None
+    assert lab_costed.candidate.estimate(SelectionCriterion.COST).value == 7.5
+    assert [t.tokens for t in _telemetry(_evaluator(None, lab=True), costed)] == [7, 7, 7]
+    # The production path leaves tokens unknown too: they come from the same defaulted metrics as cost.
+    assert [t.tokens for t in _telemetry(evaluator, candidate)] == [None, None, None]
     # A hand-built eval run is never accepted by a production evaluator.
     assert result.candidate is not None
     foreign = ExecutedArm(arm_id="x", execution_ids=("e",), run=_lab_run(evaluator, baseline))
     with pytest.raises(TypeError, match="this evaluator executed"):
         evaluator.evaluate_runs(tenant_id="tenant-a", partition=PARTITION, baseline=foreign, candidate=foreign)
+
+
+def _telemetry(evaluator: SearchEvaluator, arm: ArmOutcome):
+    return evaluator._executed("tenant-a", PARTITION, arm).run.telemetry  # noqa: SLF001
 
 
 def _lab_run(evaluator: SearchEvaluator, arm: ArmOutcome):

@@ -442,7 +442,12 @@ class SearchEvaluator:
                 cost=None if self._bridge is not None else outcome.monetary_consumed,
                 # Per-scenario latency is not part of the execution outcome: unknown.
                 latency_ms=None,
-                tokens=None if outcome.tokens_consumed is None else int(outcome.tokens_consumed),
+                # Production tokens come from the same defaulted metrics as cost (0 when unmeasured): unknown.
+                tokens=(
+                    None
+                    if self._bridge is not None or outcome.tokens_consumed is None
+                    else int(outcome.tokens_consumed)
+                ),
                 error=None if outcome.succeeded else (outcome.failure_reason or "execution_failed"),
             )
 
@@ -514,6 +519,7 @@ class SearchEvaluator:
             baseline=ArmEvidence(arm_id=baseline.arm_id, run=baseline.run),
             candidates=(ArmEvidence(arm_id=candidate.arm_id, run=candidate.run),),
             blinding_salt=self._salt,
+            errors_observed=True,
         )
         if decision.kind is SelectionDecisionKind.SELECT_CANDIDATE:
             return done(EvaluationVerdict.CANDIDATE_ACCEPTED, [decision.reason], decision)
