@@ -64,6 +64,8 @@ class AgentDesignSearchPolicy:
     _tokens_unknown: bool = False
     _monetary_unknown: bool = False
     _ledger_error: str | None = None
+    _model_calls_charged: bool = False
+    _model_call_monetary_unknown: bool = False
 
     def request_cancel(self) -> None:
         self.cancelled = True
@@ -125,7 +127,8 @@ class AgentDesignSearchPolicy:
                 tenant_id=scope.tenant_id,
                 workspace_id=scope.workspace_id,
             )
-        if self._reconciliation_pending or not self._accounting_complete:
+        # An unpriced model call leaves money unknown: with a monetary allowance, nothing is admitted.
+        if self._reconciliation_pending or not self._accounting_complete or self._model_call_monetary_unknown:
             return SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING, _stop(
                 kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
                 detail="previous execution accounting incomplete",
@@ -234,9 +237,29 @@ class AgentDesignSearchPolicy:
         self._root_executions += 1
         self._reconciliation_pending = False
         self._accounting_complete = True
+        return self.evidence()
+
+    @property
+    def model_calls_charged(self) -> bool:
+        return self._model_calls_charged
+
+    def charge_model_call(self, *, tokens: float, monetary: float | None) -> None:
+        """Charge a proposal or assessment model call to the per-run accounting.
+
+        Used when no owner accounting records it. ``monetary=None`` is an unpriced call: the run's
+        monetary consumption then stays unknown, never zero.
+        """
+        self._tokens = (self._tokens or 0.0) + tokens
+        if monetary is None:
+            self._model_call_monetary_unknown = True
+        else:
+            self._monetary = (self._monetary or 0.0) + monetary
+        self._model_calls_charged = True
+
+    def evidence(self) -> ResourceAccountingEvidence:
         return ResourceAccountingEvidence(
             tokens_consumed=self._tokens,
-            monetary_consumed=self._monetary,
+            monetary_consumed=None if self._model_call_monetary_unknown else self._monetary,
             root_executions_consumed=self._root_executions,
         )
 

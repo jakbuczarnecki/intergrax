@@ -36,6 +36,7 @@ from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
     RubricReport,
     RubricReportStatus,
     assess_with_rubric,
+    ensure_comparable,
 )
 
 
@@ -146,11 +147,17 @@ def select_among_candidates(
     blinding_salt: bytes,
     assessor: RubricAssessorPort | None = None,
     rubric: Rubric | None = None,
+    prior_reports: tuple[RubricReport, ...] = (),
     errors_observed: bool = False,
 ) -> SelectionDecision:
     """Gate every arm, rank the acceptable ones and decide, with explicit abstention."""
     if (assessor is None) != (rubric is None):
         raise EvalContractError("rubric assessment needs both an assessor and a rubric")
+    # Earlier assessments join this selection only under the very same rubric version.
+    ensure_comparable(
+        tuple(item.identity for item in prior_reports)
+        + (() if rubric is None else ((rubric.objective_id, rubric.rubric_id, rubric.revision, rubric.digest),))
+    )
     arms = (baseline, *candidates)
     if len({arm.arm_id for arm in arms}) != len(arms):
         raise EvalContractError("arm ids must be unique")

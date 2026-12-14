@@ -52,7 +52,12 @@ DATASET = EvalDataset(
     version="1",
     scenarios=(EvalScenario(scenario_id="s1", input_payload={"task_input": "q"}),),
 )
-RUBRIC = Rubric(rubric_id="r", revision="1", criteria=(RubricCriterion(criterion_id="clarity", description="clear"),))
+RUBRIC = Rubric(
+    rubric_id="r",
+    revision="1",
+    objective_id="obj-1",
+    criteria=(RubricCriterion(criterion_id="clarity", description="clear"),),
+)
 ALLOWED_KEYS = {"tenant_id", "label", "items", "scenario_id", "input_payload", "expected", "output_text", "task_input"}
 
 
@@ -128,7 +133,7 @@ class _SingleOnly:
 
     def assess(self, rubric: Rubric, submission: BlindedSubmission) -> RubricScores | None:
         self.calls += 1
-        return RubricScores(scores={"clarity": 0.5})
+        return RubricScores(scores={"clarity": 0.5}, confidence=0.5)
 
 
 def _pair() -> tuple[BlindedSubmission, BlindedSubmission]:
@@ -361,7 +366,7 @@ def test_labels_are_scoped_to_one_comparison() -> None:
         blind_pair(salt=SALT, tenant_id=TENANT, dataset=DATASET, left=one, right=two, comparison_id="")
 
 
-@pytest.mark.parametrize("bad", ["first", 1, RubricScores(scores={"clarity": 0.5})])
+@pytest.mark.parametrize("bad", ["first", 1, RubricScores(scores={"clarity": 0.5}, confidence=0.5)])
 def test_a_non_pairwise_answer_is_an_abstention(bad: object) -> None:
     left, right = _pair()
 
