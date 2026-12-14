@@ -8,6 +8,7 @@ from intergrax.contracts.execution_identity import peek_active_execution_id, req
 from intergrax.runtime.execution.active_execution_budget import require_active_execution_budget
 from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT
 from intergrax.runtime.execution.budget.models import BudgetUsageTotals
+from intergrax.runtime.execution.budget.step_usage import record_llm_call_for_step, record_llm_token_usage_for_step
 from intergrax.runtime.execution.budget.wall_time_checkpoint import wall_time_delta_since_checkpoint
 
 
@@ -29,6 +30,7 @@ def _consume_governed(amounts: BudgetUsageTotals) -> None:
 def consume_llm_call() -> None:
     """Charge one real provider/model invocation."""
     _consume_governed(BudgetUsageTotals(llm_calls=1))
+    record_llm_call_for_step()
 
 
 def consume_llm_token_usage(
@@ -45,6 +47,7 @@ def consume_llm_token_usage(
             total_tokens=total_tokens,
         )
     )
+    record_llm_token_usage_for_step(input_tokens=input_tokens, output_tokens=output_tokens, total_tokens=total_tokens)
 
 
 def consume_tool_call() -> None:

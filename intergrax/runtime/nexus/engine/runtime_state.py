@@ -381,11 +381,14 @@ class RuntimeState(RuntimeStateContract):
 
         # Attach report to the answer for API consumers.
         runtime_answer.llm_usage_report = report
-        runtime_answer.stats.total_tokens = total.total_tokens
-        runtime_answer.stats.input_tokens = total.input_tokens
-        runtime_answer.stats.output_tokens = total.output_tokens
-        runtime_answer.stats.duration_ms = total.duration_ms
-        runtime_answer.stats.extra["cost"] = tokens_to_cost_units(total.total_tokens)
+        if total.calls > 0:
+            # Run totals are measured only when a registered adapter made a call; otherwise the
+            # stats already on the answer (measured or unknown) are kept, never overwritten by 0.
+            runtime_answer.stats.total_tokens = total.total_tokens
+            runtime_answer.stats.input_tokens = total.input_tokens
+            runtime_answer.stats.output_tokens = total.output_tokens
+            runtime_answer.stats.duration_ms = total.duration_ms
+            runtime_answer.stats.extra["cost"] = tokens_to_cost_units(total.total_tokens)
 
         # Optional: store run record for analytics/monitoring
         if self.context.config.enable_llm_usage_collection and runtime_answer.llm_usage_report is not None:
