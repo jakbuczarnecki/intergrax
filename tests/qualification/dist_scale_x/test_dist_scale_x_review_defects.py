@@ -1131,8 +1131,38 @@ def test_p5_j_reuse_rejects_a_sha_that_is_not_an_ancestor_of_head(j_repo: Path) 
     # the side commit is a real commit that holds the cited function, but HEAD does not descend from it
     assert _git(j_repo, "cat-file", "-t", side) == "commit"
     assert reuse_evidence_violations(side, anchor, j_repo) == (f"{side} is not an ancestor of HEAD",)
-    # control: the same anchor at an ancestor of HEAD is accepted
-    assert reuse_evidence_violations(base, anchor, j_repo) == ()
+    # control: the same anchor at an ancestor of HEAD whose file is unchanged since is accepted
+    assert reuse_evidence_violations(base, anchor, j_repo) != ()  # HEAD file differs from base: stale, not accepted
+    head = _git(j_repo, "rev-parse", "HEAD")
+    assert reuse_evidence_violations(head, anchor, j_repo) == ()
+
+
+def test_p5_j_reuse_rejects_a_test_file_changed_after_the_cited_sha(j_repo: Path) -> None:
+    from tests.qualification.dist_scale_x.p5_j_evidence_contract import STALE_PREFIX, reuse_evidence_violations
+
+    anchor = f"{_J_ANCHOR_MODULE}::test_cited"
+    cited = _commit_anchor_file(j_repo, "def test_cited():\n    pass\n", "cited")
+    # unchanged since the cited SHA (a later commit that does not touch the file): accepted
+    (j_repo / "other.txt").write_text("x", encoding="utf-8")
+    _git(j_repo, "add", "other.txt")
+    _git(j_repo, "commit", "-m", "unrelated")
+    assert reuse_evidence_violations(cited, anchor, j_repo) == ()
+    # the cited function still exists, but the file changed afterwards: refused, naming file and SHA
+    _commit_anchor_file(j_repo, "def test_cited():\n    assert True\n", "edit")
+    violations = reuse_evidence_violations(cited, anchor, j_repo)
+    assert len(violations) == 1
+    assert violations[0].startswith(STALE_PREFIX)
+    assert _J_ANCHOR_PATH in violations[0]
+    assert cited in violations[0]
+
+
+def test_p5_j_reuse_rejects_an_unknown_sha_and_a_missing_file(j_repo: Path) -> None:
+    from tests.qualification.dist_scale_x.p5_j_evidence_contract import reuse_evidence_violations
+
+    anchor = f"{_J_ANCHOR_MODULE}::test_cited"
+    cited = _commit_anchor_file(j_repo, "def test_cited():\n    pass\n", "cited")
+    assert reuse_evidence_violations("1" * 40, anchor, j_repo) != ()
+    assert reuse_evidence_violations(cited, "no_such_module::test_cited", j_repo) != ()
 
 
 @pytest.mark.parametrize(
@@ -1193,7 +1223,10 @@ def test_p5_j_current_entries_resolve_in_this_clone_or_are_not_run() -> None:
     for sha, anchor in contract.J_REUSE_EVIDENCE.values():
         if not contract.history_available(sha):
             continue
-        assert contract.reuse_evidence_violations(sha, anchor) == ()
+        violations = contract.reuse_evidence_violations(sha, anchor)
+        if violations and all(v.startswith(contract.STALE_PREFIX) for v in violations):
+            continue  # stale evidence is NOT RUN in test_p5_j_reuse_contract_registered, never a pass
+        assert violations == ()
         checked += 1
     if checked == 0:
-        pytest.skip("NOT RUN, not a pass: no cited commit is in the local Git history")
+        pytest.skip("NOT RUN, not a pass: no cited commit is in the local Git history or every entry is stale")
