@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "eb6cc42ef97953ab57c356db8e6dbd34581ef6a6",
+  "measured_at_sha": "66f8bfc484e4bf03d9fc65fecaad59bd34d1ba7e",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -2870,7 +2870,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:327:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:339:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3258,23 +3258,23 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1144:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1174:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:727:6",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:730:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:973:4",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:543:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1006:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1036:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_validate:541:3",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_validate:543:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3486,7 +3486,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:324:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:336:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
@@ -3976,7 +3976,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1003:4",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:541:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {

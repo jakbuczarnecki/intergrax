@@ -196,29 +196,35 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
         ECS_S2_01_RP6_PROD_DELTA_BATCHES,
         ECS_S2_01_RP6_QUALIFICATION_HEAD,
     )
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import (
+        ECS_S2_01_RP7_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP7_QUALIFICATION_HEAD,
+    )
     from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
 
     repo_root = Path(__file__).resolve().parents[3]
     rp6_paths = {path for path, _, _ in ECS_S2_01_RP6_PROD_DELTA_BATCHES}
     assert len(ECS_S2_01_RP6_PROD_DELTA_BATCHES) == len(rp6_paths) == 145
+    rp7_paths = {path for path, _, _ in ECS_S2_01_RP7_PROD_DELTA_BATCHES}
     # The P53 rows re-pin paths changed after the RP6 base; they are dropped too (the pending set is then the
     # RP6 paths, the P53 paths and the paths pending for an unrunnable replay).
     p53_keys = {(head, path) for head, path, _, _ in AFS_W2_08_P53_PROD_DELTA_ROWS}
     p53_paths = {path for _, path in p53_keys}
+    # The RP7 rows re-pin paths changed after the P53 rows; they are dropped as well.
     rows = tuple(
         r
         for r in REPLAY_X_L2_SCOPED_PROD_DELTA
-        if r.qualification_head_sha != ECS_S2_01_RP6_QUALIFICATION_HEAD
+        if r.qualification_head_sha not in {ECS_S2_01_RP6_QUALIFICATION_HEAD, ECS_S2_01_RP7_QUALIFICATION_HEAD}
         and (r.qualification_head_sha, r.path) not in p53_keys
     )
     latest = fresh.latest_change_commits(repo_root)
     stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
-    # the P53 and pending paths stay red as well (their RP6 rows are older than the later change)
-    expected = rp6_paths | p53_paths | _PENDING_PATHS
+    # the P53, RP7 and pending paths stay red as well (their RP6 rows are older than the later change)
+    expected = rp6_paths | p53_paths | rp7_paths | _PENDING_PATHS
     assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (57, 152)
+    assert (len(stale), len(unrowed)) == (59, 154)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
@@ -237,6 +243,54 @@ def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
             qualification_head_sha=older if r.path == victim else r.qualification_head_sha,
         )
         if r.qualification_head_sha == ECS_S2_01_RP6_QUALIFICATION_HEAD
+        else r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+    )
+    latest = fresh.latest_change_commits(repo_root)
+    found = fresh.row_head_freshness_violations(repo_root, rows, latest)
+    assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)
+
+
+def test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository (RP7): dropping the RP7 rows brings back exactly the 12 paths they
+    cover (10 stale row heads, 2 unrowed paths) on top of the pending path, and nothing else."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import (
+        ECS_S2_01_RP7_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP7_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp7_paths = {path for path, _, _ in ECS_S2_01_RP7_PROD_DELTA_BATCHES}
+    assert len(ECS_S2_01_RP7_PROD_DELTA_BATCHES) == len(rp7_paths) == 12
+    rows = tuple(
+        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP7_QUALIFICATION_HEAD
+    )
+    latest = fresh.latest_change_commits(repo_root)
+    stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    expected = rp7_paths | _PENDING_PATHS
+    assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
+    assert not stale & unrowed
+    assert (len(stale), len(unrowed)) == (11, 2)
+
+
+def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
+    """Seeded negative: an RP7 row whose head predates the latest change of its path is reported as stale."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import ECS_S2_01_RP7_QUALIFICATION_HEAD
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
+    victim = "intergrax/runtime/nexus/uaep/uaep_executor.py"
+    rows = tuple(
+        ProdDeltaDisposition(
+            path=r.path,
+            disposition=r.disposition,
+            regression_evidence=r.regression_evidence,
+            qualification_head_sha=older if r.path == victim else r.qualification_head_sha,
+        )
+        if r.qualification_head_sha == ECS_S2_01_RP7_QUALIFICATION_HEAD
         else r
         for r in REPLAY_X_L2_SCOPED_PROD_DELTA
     )
