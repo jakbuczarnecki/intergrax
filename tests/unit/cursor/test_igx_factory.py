@@ -124,7 +124,7 @@ def test_start_refuses_cycle(repo: Path, capsys) -> None:
     assert maybe_state(repo) is None
 
 
-def test_start_refuses_missing_approval_and_reports_all(repo: Path, capsys) -> None:
+def test_start_needs_no_ticket_or_approval_line(repo: Path, capsys) -> None:
     (repo / "governance/tickets/T-IGX-901-A.md").write_text("# no approval\n", encoding="utf-8")
     p = write_plan(
         repo,
@@ -134,8 +134,7 @@ def test_start_refuses_missing_approval_and_reports_all(repo: Path, capsys) -> N
         ),
     )
     code, out = jrun(capsys, "start", str(p))
-    assert code == 1 and len(out["errors"]) == 2
-    assert "Approved" in out["errors"][0]
+    assert code == 0, out
 
 
 def test_start_refuses_parallel_overlap_but_allows_chain(repo: Path, capsys) -> None:

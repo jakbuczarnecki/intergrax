@@ -11,7 +11,7 @@ description: Optional Cursor software factory (igx_factory.py) — use only when
 ## Preconditions
 
 - The plan is in factory format (`docs/project/technical/devos/templates/FACTORY_PLAN_TEMPLATE.md`): one `- [ ] <ID> <title>` per step with `deps`, `agent`, `ticket`, `write`, `tests` lines.
-- Every step ticket exists and has an `Approved:` line. `start` refuses otherwise (preflight).
+- No ticket or `Approved:` line is required: the Operator's order authorizes the plan; `ticket` is optional context. Deprecated: multi-step orders run as a goal (`/igx-run-plan`).
 - Run from the repo checkout; never ask the Operator for a go-ahead.
 
 ## Commands (always `python scripts/cursor/igx_factory.py ...`)

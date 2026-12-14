@@ -4,6 +4,9 @@
 Runs an approved multi-step plan through worker branches that are merged
 locally into a per-plan integration branch. No push, PR or remote merge.
 See agent-env/plans/cursor-software-factory.md (F1, F2).
+
+Deprecated: multi-step orders run as a goal (`/igx-run-plan`, `/igx-autonomy`). No ticket or `Approved:` line is
+required or checked; the Operator's order authorizes the plan.
 """
 
 from __future__ import annotations
@@ -222,13 +225,6 @@ def preflight(steps: list[dict[str, Any]], root: Path) -> list[str]:
             errors.append(f"{s['id']}: missing write set")
         if not s["tests"]:
             errors.append(f"{s['id']}: missing tests")
-        ticket = root / s["ticket"] if s["ticket"] else None
-        if ticket is None:
-            errors.append(f"{s['id']}: missing ticket")
-        elif not ticket.is_file():
-            errors.append(f"{s['id']}: ticket file not found: {s['ticket']}")
-        elif not any(ln.startswith("Approved:") for ln in ticket.read_text(encoding="utf-8").splitlines()):
-            errors.append(f"{s['id']}: ticket {s['ticket']} has no 'Approved:' line")
     if errors:
         return errors
     cyc = find_cycle(deps)
@@ -303,7 +299,7 @@ def build_brief(state: dict[str, Any], sid: str, findings: str | None = None) ->
         f"WORKTREE (absolute): {s['worktree']}",
         "Work only there. First command: cd into that directory. Never touch the main checkout or other worktrees.",
         f"BRANCH: {s['worker_branch']} (already checked out in the worktree)",
-        f"TICKET: {s['ticket']} (already approved)",
+        f"TICKET: {s['ticket'] or 'none (the Operator order authorizes the plan)'}",
         "WRITE SET (edit only files matching these globs; anything else is a scope change -> BLOCKED):",
         *[f"  - {g}" for g in s["write"]],
         "TESTS (run once, after the work, exactly this command; it serialises pytest across workers):",
