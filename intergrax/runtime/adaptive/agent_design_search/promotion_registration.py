@@ -9,6 +9,7 @@ activation. The canonical agent registry is not written here.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -85,6 +86,28 @@ class InMemoryAgentRegistrationStore:
         return list(self._entries.get(scope, ()))
 
 
+SCHEMA_ADAS_ACTIVE_REGISTRATION_V1 = "adas_active_registration.v1"
+
+
+def _encode(entry: AgentActiveRegistration) -> str:
+    """Stored form: the record body plus the ``schema_version`` key."""
+    return json.dumps({"schema_version": SCHEMA_ADAS_ACTIVE_REGISTRATION_V1, **json.loads(entry.model_dump_json())})
+
+
+def _decode(payload: str) -> AgentActiveRegistration:
+    """A row without the ``schema_version`` key was written before versioning and is read as it is."""
+    data = json.loads(payload)
+    if isinstance(data, dict) and "schema_version" in data:
+        version = data.pop("schema_version")
+        if version != SCHEMA_ADAS_ACTIVE_REGISTRATION_V1:
+            raise PromotionConflictError(
+                f"unsupported active registration schema version {version!r}; "
+                f"expected {SCHEMA_ADAS_ACTIVE_REGISTRATION_V1!r}"
+            )
+        payload = json.dumps(data)
+    return AgentActiveRegistration.model_validate_json(payload)
+
+
 class SQLiteAgentRegistrationStore:
     def __init__(self, db_path: Path) -> None:
         self._db_path = db_path
@@ -113,7 +136,7 @@ class SQLiteAgentRegistrationStore:
             "AND workspace_id = ? AND application_id = ? AND objective_id = ? ORDER BY entry",
             scope,
         ).fetchall()
-        return [AgentActiveRegistration.model_validate_json(row[0]) for row in rows]
+        return [_decode(row[0]) for row in rows]
 
     def record(self, entry: AgentActiveRegistration) -> None:
         scope = _scope(entry)
@@ -125,7 +148,7 @@ class SQLiteAgentRegistrationStore:
                     "INSERT INTO adas_active_registrations "
                     "(tenant_id, workspace_id, application_id, objective_id, payload_json) "
                     "VALUES (?, ?, ?, ?, ?)",
-                    (*scope, appended.model_dump_json()),
+                    (*scope, _encode(appended)),
                 )
 
     def history(self, scope: Scope) -> list[AgentActiveRegistration]:
