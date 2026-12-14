@@ -40,6 +40,7 @@ from intergrax.runtime.observability.reconstruction import (
 )
 from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementDecision
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
+from pydantic import ValidationError
 
 pytestmark = pytest.mark.unit
 
@@ -161,29 +162,113 @@ def test_unlisted_decision_without_bundle_still_fails() -> None:
         env.reconstruct()
 
 
-def test_engine_default_pre_llm_allow_reconstructs_as_not_bundle_attested() -> None:
-    """The planner's default allow is an engine default rule: no bundle takes part, none is fabricated."""
-    env = _Env()
-    env.record(
-        GovernedExecutionEvaluationPoint.PRE_MODEL,
-        PolicyDecision(
-            action=PolicyAction.ALLOW, reason="pre_llm_default_allow", policy_rule_id="default.pre_llm_allow"
+def _pre_llm_cases() -> list[tuple[str, dict]]:
+    """Every PRE_MODEL rule the engine can return AND an evidence caller can record.
+
+    Recorders at PRE_MODEL: the planner (planning_runner, phase NEXUS_PLANNING, any outcome) and structured
+    inference (pre_model_policy_evaluation, no phase, no agent id). Tenant and principal are non-empty by
+    the governance identity, so their deny rules are never recorded; the AGENT_STEP rules are returned only to
+    PolicyEnforcingLLMRouter, which records no evidence.
+    """
+    from intergrax.contracts.runtime_policy_context import PreModelPhase, PreModelPolicyContext
+
+    return [
+        ("default.pre_llm_allow", {}),
+        (
+            "reasoning.planner_model_denied",
+            {
+                "context": PreModelPolicyContext(
+                    phase=PreModelPhase.NEXUS_PLANNING, planner_model_id="m", denied_planner_model_ids=("m",)
+                )
+            },
         ),
-        "planner_pre_model",
-    )
+        ("default.pre_llm_context", {"message_count": 0}),
+        ("default.pre_model_agent_id", {"agent_id": "  "}),
+    ]
+
+
+def _engine_decision(rule_id: str, kwargs: dict, *, bundle=None) -> PolicyDecision:  # noqa: ANN001
+    from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
+
+    engine = RuntimePolicyEngine(admitted_policy_bundle=bundle)
+    args = {"tenant_id": _TENANT, "principal_id": "principal", "message_count": 1, **kwargs}
+    decision = engine.evaluate_pre_llm(**args)
+    assert decision.policy_rule_id == rule_id
+    return decision
+
+
+@pytest.mark.parametrize(("rule_id", "kwargs"), _pre_llm_cases(), ids=[c[0] for c in _pre_llm_cases()])
+def test_recordable_pre_model_engine_decisions_reconstruct_as_not_bundle_attested(rule_id: str, kwargs: dict) -> None:
+    """A run refused or allowed at PRE_MODEL on a host without a bundle still reconstructs."""
+    env = _Env()
+    env.record(GovernedExecutionEvaluationPoint.PRE_MODEL, _engine_decision(rule_id, kwargs), "pre_model")
     (item,) = env.reconstruct().policy_decision_provenance
+    assert item.policy_rule_id == rule_id
     assert item.policy_bundle_attested is False
     assert (item.policy_bundle_id, item.policy_bundle_version, item.policy_bundle_digest) == ("", "", "")
 
 
-def test_pre_model_registry_entry_is_exactly_the_default_allow() -> None:
+@pytest.mark.parametrize(("rule_id", "kwargs"), _pre_llm_cases(), ids=[c[0] for c in _pre_llm_cases()])
+def test_bound_engine_keeps_the_exact_stamped_identity_on_pre_model(rule_id: str, kwargs: dict) -> None:
+    from intergrax.contracts.runtime_policy_bundle import build_immutable_runtime_policy_bundle
+
+    bundle = build_immutable_runtime_policy_bundle(
+        bundle_id="bundle-pre-model",
+        version="2",
+        rules=(),
+        issued_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    env = _Env()
+    env.record(GovernedExecutionEvaluationPoint.PRE_MODEL, _engine_decision(rule_id, kwargs, bundle=bundle), "bound")
+    (item,) = env.reconstruct().policy_decision_provenance
+    assert item.policy_bundle_attested is True
+    assert (item.policy_bundle_id, item.policy_bundle_version, item.policy_bundle_digest) == (
+        "bundle-pre-model",
+        "2",
+        bundle.canonical_digest,
+    )
+
+
+@pytest.mark.parametrize(("rule_id", "kwargs"), _pre_llm_cases(), ids=[c[0] for c in _pre_llm_cases()])
+def test_partial_bundle_on_a_registered_pre_model_rule_is_refused_at_the_writer(rule_id: str, kwargs: dict) -> None:
+    env = _Env()
+    decision = _engine_decision(rule_id, kwargs).model_copy(update={"policy_bundle_id": "only-id"})
+    with pytest.raises(ValidationError, match="policy_bundle"):
+        env.record(GovernedExecutionEvaluationPoint.PRE_MODEL, decision, "partial")
+    assert env.reconstruct().policy_decision_provenance == ()
+
+
+@pytest.mark.parametrize(
+    "rule_id",
+    [
+        "default.pre_model_tenant",
+        "default.pre_model_principal",
+        "default.pre_model_agent_step",
+        "runtime.agent_model_denied",
+        "some.other.pre_model_rule",
+    ],
+)
+def test_unlisted_pre_model_rules_stay_fail_closed(rule_id: str) -> None:
     from intergrax.runtime.observability.reconstruction.bundleless_policy_decisions import (
         is_known_bundleless_decision,
     )
 
-    assert is_known_bundleless_decision(evaluation_point="pre_model", policy_rule_id="default.pre_llm_allow")
-    for rule in ("default.pre_llm_context", "reasoning.planner_model_denied", "runtime.agent_model_denied"):
-        assert not is_known_bundleless_decision(evaluation_point="pre_model", policy_rule_id=rule)
+    assert not is_known_bundleless_decision(evaluation_point="pre_model", policy_rule_id=rule_id)
+    env = _Env()
+    env.record(
+        GovernedExecutionEvaluationPoint.PRE_MODEL,
+        PolicyDecision(action=PolicyAction.DENY, reason="x", policy_rule_id=rule_id),
+        "unlisted",
+    )
+    with pytest.raises(ExecutionReconstructionIntegrityError, match="policy_bundle_id"):
+        env.reconstruct()
+
+
+def test_pre_model_has_no_wildcard_registry_entry() -> None:
+    from intergrax.runtime.observability.reconstruction import bundleless_policy_decisions as mod
+
+    assert ("pre_model", None) not in mod._BUNDLELESS
+    assert {r for p, r in mod._BUNDLELESS if p == "pre_model"} == {c[0] for c in _pre_llm_cases()}
 
 
 def test_listed_point_with_unlisted_rule_still_fails() -> None:
