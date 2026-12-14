@@ -85,6 +85,7 @@
       "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
       "intergrax/runtime/events/tool_event_summary.py",
       "intergrax/runtime/events/transport_read.py",
+      "intergrax/runtime/execution/budget/call_bound.py",
       "intergrax/runtime/execution/budget/execution_usage_records.py",
       "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
       "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
@@ -4303,6 +4304,14 @@
       "class": "TRANSLATION_ONLY",
       "evidence_line": 30,
       "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/execution/budget/call_bound.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 45,
+      "evidence_text": "# instructions an adapter may add itself.",
       "classification": "heuristic hit, not a compatibility shim"
     },
     {

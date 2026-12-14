@@ -337,3 +337,34 @@ The shim gate (`shim_delta_accepted_r5_gate_violations`) at S reports one violat
 - `exclusion.wire.intergrax.runtime.long_running.checkpoint_builder.py::module_level.model_validate:175:6`
 - `exclusion.wire.intergrax.runtime.long_running.checkpoint_builder.py::module_level.model_validate:316:7`
 - `exclusion.wire.intergrax.tools.execution_models.py::module_level.model_dump_json:72:1`
+
+## 6. Update after the S correction (provisional state)
+
+S moves: three Enterprise Campaign product changes land first. Everything measured above against `008513a0e` is
+provisional: the Replay-X rows for later product commits, the COMPAT-X counters (7612/5510/2102/2005 and the remainder
+fingerprint), the 16 stale exclusion ids (Appendix A) and the EE-final pin `02cebbaf7` are NOT moved on this branch.
+
+Done independent of S: Replay-X rows for 90 product paths up to `008513a0e` (section 1); the thirteenth COMPAT-X member
+`call_bound.py` (Operator decision 2026-12-14, independent TRANSLATION_ONLY confirmation at `85521d1e9`) in the shim
+fixture, `COMPAT_EXACT_DELTA.json` `later_membership`, the repin delta fixture (29 heuristic hits) and
+`ECS-S2-01/EVIDENCE.md` with its limits; the ECS-S2-01 24/2 `counts` block and all negative controls are unchanged.
+
+Open decision (product file, outside this item): the 14 `defect.persisted_without_version` candidates of
+`search_controller.py` come from the method name `_persist_report` (PR 1991). Option R renames it (one line, 6 defects
+again, counters of scenario R in section 3); option G raises the guard from 6 to 20 (weakens a control, not recommended).
+
+Repeatable final re-pin at S (run in the worktree, `PYTHONPATH=.`, interpreter `.venv/Scripts/python.exe`):
+
+1. `git fetch origin development`, then bring origin/development into the branch.
+2. Replay-X: the freshness gate at the new tip (`gate27`) lists new stale or unrowed paths; add rows to the row DSL,
+   regenerate `tests/qualification/roadmap_replay_x/_afs_w3_22_p27_prod_delta.py` (`p27gen`), then `ruff format` and
+   `ruff check`.
+3. COMPAT-X: fresh-process closed-world dump at S (`c27dump`), diff against the 66f8bfc48 dump (`c27diff`, `c27fx2`,
+   `c27grp`), then edit: `_compat_x_semantic_identity_reconciliation.py` (line 39 and lines 81-86),
+   `repin_pdc_x_p7_delta.json`, `accepted_shim_delta_replay_x_05549f9.json`, `test_compat_x_pdc_x_p7_repin_delta.py`
+   (`_KNOWN_GROUPS`, shim guard), `COMPAT_EXACT_DELTA.json` and `EVIDENCE.md` (member list only, never the counts block).
+4. EE-final: `git log --format=%h 1b130296b..<S> -- intergrax/runtime/execution` must equal the drift review row count;
+   add rows 182+ per commit (section 2), a re-check and an evidence section, the certification row, and the pin
+   `REVALIDATION_COMMIT` in `tests/unit/runtime/architecture/_ee_final_enterprise_facts.py` and `_ee_b2_final_facts.py`;
+   then the six evidence files.
+5. Targeted tests, `igx_gov prepush`, push; open the PR only after S is final.
