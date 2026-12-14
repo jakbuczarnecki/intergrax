@@ -556,3 +556,31 @@ def test_lkw_evidence_live_smoke_pipeline(
     _assert_companion_metadata_unchanged(metadata)
 
     assert fixture_doc.read_bytes() == original_bytes
+
+
+def test_lkw_evidence_live_smoke_synthesize_refused_at_default_autonomy(
+    lkw_smoke_client: TestClient,
+    lkw_smoke_workspace: tuple[Path, str],
+) -> None:
+    """The shipped default (ASK) refuses the shadow write: no approval path completes it, no artifact is written."""
+    fixture_doc, fixture_path = lkw_smoke_workspace
+    body = _post_run(
+        lkw_smoke_client,
+        {
+            "message": "synthesize draft",
+            "capability": "local.workspace.synthesize",
+            "metadata": {
+                "shadow_workspace": True,
+                "output_name": "synthesis-draft.md",
+                "search_summary": {"query": _QUERY, "num_results": 1, "evidence_count": 1},
+                "evidence": [{"text": _FIXTURE_TEXT, "source_path": fixture_path, "chunk_id": "chunk-smoke-1"}],
+            },
+        },
+    )
+    evidence = _metadata(body)[_EVIDENCE_KEY]
+    synth_diag = evidence["diagnostics"].get("lkw.synthesize_summary.v1")
+    assert isinstance(synth_diag, dict), evidence["diagnostics"]
+    assert synth_diag.get("raw_tool_reason") == "ask_requires_human_approval", synth_diag
+    assert synth_diag.get("reason") == "write_failed", synth_diag
+    assert not synth_diag.get("artifact_path") and not synth_diag.get("artifact_ref"), synth_diag
+    assert not list(fixture_doc.parent.parent.rglob("synthesis-draft.md"))
