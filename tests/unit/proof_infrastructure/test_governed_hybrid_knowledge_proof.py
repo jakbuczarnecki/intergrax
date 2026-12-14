@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.project_status.integration import ProjectStatusIntegration
 from intergrax.integrations.providers.project_status.knowledge_read import (
@@ -16,10 +15,6 @@ from intergrax.integrations.providers.project_status.knowledge_read import (
 )
 from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
     TenantConnectionRehydrationStatus,
-)
-from local_workspace_application.workspaces.hybrid_ask_models import EvidenceTypeV1
-from local_workspace_application.workspaces.knowledge_configuration_models import (
-    LiveAccessBindingStatusV1,
 )
 from proof_infrastructure.governed_hybrid_knowledge_proof.fixtures import (
     DEPLOYMENT_POLICY_CONTENT,
@@ -32,16 +27,16 @@ from proof_infrastructure.governed_hybrid_knowledge_proof.harness import build_h
 from proof_infrastructure.governed_hybrid_knowledge_proof.models import SemanticDecisionV1
 from proof_infrastructure.governed_hybrid_knowledge_proof.runner import run_flagship_proof
 
+from local_workspace_application.workspaces.hybrid_ask_models import EvidenceTypeV1
+from local_workspace_application.workspaces.knowledge_configuration_models import (
+    LiveAccessBindingStatusV1,
+)
+
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_HARNESS_PATH = (
-    _REPO_ROOT / "proof_infrastructure/governed_hybrid_knowledge_proof/harness.py"
-)
-_INDEXED_BOOTSTRAP_PATH = (
-    _REPO_ROOT
-    / "proof_infrastructure/governed_hybrid_knowledge_proof/indexed_bootstrap.py"
-)
+_HARNESS_PATH = _REPO_ROOT / "proof_infrastructure/governed_hybrid_knowledge_proof/harness.py"
+_INDEXED_BOOTSTRAP_PATH = _REPO_ROOT / "proof_infrastructure/governed_hybrid_knowledge_proof/indexed_bootstrap.py"
 
 
 def _harness_source() -> str:
@@ -76,14 +71,6 @@ def test_flagship_harness_has_no_demo_plumbing() -> None:
 async def test_indexed_workspace_user_scope_contract() -> None:
     import shutil
 
-    from local_workspace_application.workspaces.hybrid_ask_execution import (
-        WorkspaceIndexedEvidenceRetrieverV1,
-    )
-    from local_workspace_application.workspaces.hybrid_ask_policy import (
-        AudienceContextV1,
-        IndexedRetrievalDirectiveV1,
-        KnowledgeQueryAudienceV1,
-    )
     from proof_infrastructure.governed_hybrid_knowledge_proof.fixtures import (
         DEPLOYMENT_POLICY_CONTENT,
         DEPLOYMENT_POLICY_FILENAME,
@@ -97,6 +84,15 @@ async def test_indexed_workspace_user_scope_contract() -> None:
     )
     from proof_infrastructure.governed_hybrid_knowledge_proof.indexed_bootstrap import (
         bootstrap_indexed_proof_stack,
+    )
+
+    from local_workspace_application.workspaces.hybrid_ask_execution import (
+        WorkspaceIndexedEvidenceRetrieverV1,
+    )
+    from local_workspace_application.workspaces.hybrid_ask_policy import (
+        AudienceContextV1,
+        IndexedRetrievalDirectiveV1,
+        KnowledgeQueryAudienceV1,
     )
 
     stack = await bootstrap_indexed_proof_stack(
@@ -125,9 +121,7 @@ async def test_indexed_workspace_user_scope_contract() -> None:
             ),
         )
         assert len(evidence) >= 1
-        assert any(
-            item.document_id == stack.indexed_document_id for item in evidence
-        )
+        assert any(item.document_id == stack.indexed_document_id for item in evidence)
 
         with pytest.raises(ValueError, match="indexed_configuration_revision_unavailable"):
             await retriever.retrieve(
@@ -188,17 +182,9 @@ async def test_flagship_harness_real_indexed_and_connection_boundaries(
     command = harness.build_command(run_id="boundary-indexed-run")
     run = await harness.service.ask(command)
     assert harness.indexed_stack.search_executions >= 1
-    indexed_evidence = next(
-        item
-        for item in run.persisted_evidence
-        if item.evidence_type is EvidenceTypeV1.INDEXED
-    )
+    indexed_evidence = next(item for item in run.persisted_evidence if item.evidence_type is EvidenceTypeV1.INDEXED)
     assert indexed_evidence.document_id == harness.indexed_stack.indexed_document_id
-    indexed_citation = next(
-        citation
-        for citation in run.citations
-        if citation.evidence_type is EvidenceTypeV1.INDEXED
-    )
+    indexed_citation = next(citation for citation in run.citations if citation.evidence_type is EvidenceTypeV1.INDEXED)
     assert DEPLOYMENT_POLICY_CONTENT.splitlines()[0] in indexed_citation.excerpt
 
 
@@ -224,9 +210,7 @@ async def test_flagship_revoke_uses_canonical_disable_mutation(project_status_se
     )
     assert configuration_after is not None
     binding = next(
-        item
-        for item in configuration_after.live_access_bindings
-        if item.live_access_binding_id == PROOF_BINDING_ID
+        item for item in configuration_after.live_access_bindings if item.live_access_binding_id == PROOF_BINDING_ID
     )
     assert binding.status is LiveAccessBindingStatusV1.DISABLED
 
