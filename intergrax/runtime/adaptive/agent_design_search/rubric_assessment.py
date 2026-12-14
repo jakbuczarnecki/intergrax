@@ -90,7 +90,7 @@ class RubricReport(BaseModel):
         return next((item.score for item in self.scores if item.label == label), None)
 
 
-def score_submission(port: RubricAssessorPort, rubric: Rubric, submission: BlindedSubmission) -> RubricLabelScore:
+def _score_one(port: RubricAssessorPort, rubric: Rubric, submission: BlindedSubmission) -> RubricLabelScore:
     def abstain(reason: str) -> RubricLabelScore:
         return RubricLabelScore(label=submission.label, score=None, abstention_reason=reason)
 
@@ -116,8 +116,8 @@ def assess_with_rubric(
 ) -> RubricReport:
     """Score every submission twice, in label order and reversed."""
     ordered = sorted(submissions, key=lambda item: item.label)
-    forward = {item.label: score_submission(port, rubric, item) for item in ordered}
-    backward = {item.label: score_submission(port, rubric, item) for item in reversed(ordered)}
+    forward = {item.label: _score_one(port, rubric, item) for item in ordered}
+    backward = {item.label: _score_one(port, rubric, item) for item in reversed(ordered)}
 
     def moved(label: str) -> bool:
         first, second = forward[label].score, backward[label].score

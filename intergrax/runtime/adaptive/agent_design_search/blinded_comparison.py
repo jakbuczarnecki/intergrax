@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -21,8 +22,10 @@ from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvi
 
 MIN_BLINDING_SALT_BYTES = 16
 _REDACTED = "[redacted]"
-# Shorter tokens would mangle ordinary text.
-_MIN_REDACTED_TOKEN = 8
+# One or two characters (for example revision "1") cannot be told from ordinary content.
+_MIN_REDACTED_TOKEN = 3
+# From this length a token is replaced anywhere; shorter ones only as whole words.
+_SUBSTRING_TOKEN = 8
 
 
 class BlindedItem(BaseModel):
@@ -51,10 +54,23 @@ def blinded_label(*, salt: bytes, tenant_id: str, arm_id: str) -> str:
 
 
 def _identity_tokens(arm: ArmEvidence) -> list[str]:
-    profile = arm.run.profile
-    tokens = {arm.arm_id, profile.ref_id, profile.ref_id.partition(":")[2], profile.revision}
-    tokens.add(profile.revision.partition(":")[2])
+    run = arm.run
+    tokens = {arm.arm_id}
+    for ref in (run.profile, run.agent, run.model, run.prompt):
+        # The reference as a whole, and its parts, so a route id inside a longer ref is caught too.
+        tokens.update({ref.ref_id, ref.revision})
+        tokens.update(part for source in (ref.ref_id, ref.revision) for part in source.split(":"))
     return sorted((t for t in tokens if len(t) >= _MIN_REDACTED_TOKEN), key=len, reverse=True)
+
+
+def _redact(text: str, tokens: list[str]) -> str:
+    for token in tokens:
+        if len(token) >= _SUBSTRING_TOKEN:
+            text = text.replace(token, _REDACTED)
+        else:
+            # Short identifiers match as whole words only, so ordinary words are not mangled.
+            text = re.sub(rf"(?<![A-Za-z0-9]){re.escape(token)}(?![A-Za-z0-9])", _REDACTED, text, flags=re.IGNORECASE)
+    return text
 
 
 def blind_submission(
@@ -78,8 +94,7 @@ def blind_submission(
             return None
         if recorded.get(scenario.scenario_id) != text_digest(output):
             raise EvalContractError("arm output does not match the evaluated output digest")
-        for token in tokens:
-            output = output.replace(token, _REDACTED)
+        output = _redact(output, tokens)
         items.append(
             BlindedItem(
                 scenario_id=scenario.scenario_id,

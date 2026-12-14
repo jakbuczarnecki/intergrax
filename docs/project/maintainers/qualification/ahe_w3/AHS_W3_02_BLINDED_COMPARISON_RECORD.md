@@ -2,19 +2,17 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-W3-02; contracts C-PROD, AHE-I6; evidence V-PROD).
 Requirements: RM section 9 W3 and section 7.3, TR section 7.4.
-Status: `IMPLEMENTED_PENDING_QUALIFICATION`. Independent acceptance is not recorded here (H7).
+Status: `IMPLEMENTED_PENDING_QUALIFICATION`. Independent acceptance is not recorded here (H7). The first independent review returned FAIL; this revision answers it.
 
 ## Reuse decision
 
 | Capability | Owner |
 |---|---|
-| Blinding of arm identity, configuration and order (keyed label, token redaction, digest check) | existing `agent_design_search/blinded_comparison.py`, qualified and left unchanged |
-| Judge path | existing `RubricAssessorPort` (`rubric_assessment.py`); no second judge or port |
-| Pairwise comparison, position swap, agreement, uncertainty, abstention | new `agent_design_search/pairwise_comparison.py::compare_blinded_pair` |
+| Blinding of arm identity, configuration and order (keyed label, token redaction, digest check) | existing `agent_design_search/blinded_comparison.py`, extended (redaction) |
+| Judge path | existing `RubricAssessorPort` (`rubric_assessment.py`, not edited). `PairwiseAssessorPort` in `pairwise_comparison.py` extends it with an optional `assess_pair(rubric, first, second)`; no second judge |
+| Pairwise comparison, slot swap, agreement, uncertainty, abstention, accounting hook | new `agent_design_search/pairwise_comparison.py::compare_blinded_pair` |
 
-The only edit to existing code is the rename of `_score_one` to the public `score_submission` in `rubric_assessment.py`, so the new module reuses the exact outage handling (exception, no answer, invalid scores) of the rubric path.
-
-Gap found: `blinded_comparison.py` only blinded single submissions. Nothing compared two arms, swapped positions or reported agreement. `assess_with_rubric` swaps order but discards the report on disagreement and gives no pairwise verdict.
+`rubric_assessment.py` is deliberately untouched so that AHS-W3-03 (rubric accounting, same file) and this PR rebase without conflict. The optional method lives in a sub-protocol rather than on `RubricAssessorPort` itself, so existing single-submission assessors stay valid. The accounting hook is a plain callable receiving a `JudgeCallRecord`; it is independent of the XP-02 aggregate port (`owner_accounting_adapter.py`), which the caller can bridge to. Wiring to XP-02 is not done here.
 
 ## Criteria and evidence
 
@@ -22,21 +20,25 @@ Tests: `tests/unit/runtime/adaptive/agent_design_search/test_ahs_w3_02_pairwise_
 
 | Criterion | Evidence |
 |---|---|
-| Comparator input has no arm identity or configuration field | `test_comparator_input_has_no_arm_identity_or_configuration` records every submission the judge actually received and walks its dump: keys are a fixed set, no arm id, execution ref, revision, agent or model string appears, and the label is an opaque `option-` token. Mutation: removing the token redaction in `blind_submission` makes it fail (arm id inside output text). |
-| Position swap executed; disagreement is uncertainty | `test_position_swap_runs_both_orders_and_agreeing_orders_win` checks the judge call sequence covers both orders. `test_order_disagreement_is_reported_as_uncertainty_not_a_win` uses a position-biased judge: outcome `UNCERTAIN`, no winner, agreement 0.5, uncertainty 0.5. Mutation: judging one order only makes both fail. |
-| Judge outage is abstention, never a default win | `test_judge_outage_is_abstention_never_a_default_win`: exception in either order, no answer, no answer in the swapped order only, and invalid scores each give `ABSTAINED`, no winner, no agreement and no uncertainty. Mutation: treating a failed order as a tie or as the other label fails it. |
-| Verdicts carry uncertainty and agreement | Fields `agreement` and `uncertainty` on `PairwiseVerdict`, asserted in the win, tie and uncertain tests; `None` only when nothing was measured. |
-| Order independence | `test_verdict_does_not_depend_on_argument_order`. |
-| Protocol fidelity | the fake judges satisfy `RubricAssessorPort` (`test_judge_fake_satisfies_the_assessor_protocol`); the AUD-08 pyright witness stays green. |
+| Comparator input has no arm identity or configuration field | `test_comparator_input_has_no_arm_identity_or_configuration` walks both submissions of every `assess_pair` call actually made: fixed key set, no arm id, execution ref, revision, agent, model, prompt or route identifier, opaque `option-` labels. `test_model_prompt_agent_and_route_identifiers_are_redacted_from_output` and `test_a_short_identifier_is_redacted_as_a_whole_word_only` cover redaction of those references in output text. |
+| Position swap executed | `test_position_swap_judges_both_slot_orders`: the judge is called with (A, B) then (B, A). The judge is stateless, so only the slot content can change its answer. |
+| Disagreement is uncertainty | `test_a_stateless_slot_biased_judge_disagrees_and_is_uncertain`: a judge preferring slot A gives `UNCERTAIN`, no winner, agreement 0.5, uncertainty 0.5. The unbiased stateless judge agrees (win, agreement 1.0). |
+| No swap claimed without capability | `test_an_assessor_without_pairwise_method_is_not_reported_as_swapped`: outcome `POSITION_SWAP_UNSUPPORTED`, no orders, no figures, no judge call. |
+| Outage is abstention, never a default win | `test_judge_outage_is_abstention_and_stops_further_calls`: exception or no answer in the first or the second order gives `ABSTAINED`, no winner, no agreement or uncertainty, and no call after the failing one. |
+| Verdicts carry uncertainty and agreement | fields on `PairwiseVerdict` (`advisory` is `Literal[True]`); `None` only when nothing was measured. |
+| Accounting | `test_each_call_reports_consumption_and_unknown_stays_none`: one record per call; tokens reported by the judge pass through; unreported cost, and the consumption of a failed call, stay `None`, never 0. |
 
-Tests run: the new file, `test_adas_w3_selection.py` (existing blinding and rubric tests) and `test_w1_aud08_type_witness.py`. Results are in the PR description. No live model call is used; the judge is deterministic.
+Mutations checked by hand (each fails the tests): removing identity redaction; judging only one slot order; treating an outage as a non-abstention; calling the judge again after an outage.
+
+Tests run: the new file, `test_adas_w3_selection.py` (existing blinding and rubric tests) and `test_w1_aud08_type_witness.py`. No live model call is used; judges are deterministic fakes matching the protocol signatures.
 
 ## Residuals
 
-- The assessor port scores one submission per call, so the "pairwise" judgement is the comparison of two independently scored submissions in both call orders. A judge that sees both outputs in one prompt would need a new port and is not added here (no second judge). Position bias inside such a prompt is therefore not measurable by this module.
-- Blinding removes known identity tokens only. Output that describes its origin in other words is not detected (stated in `blinded_comparison.py`).
-- Two orders give agreement values 0.5 or 1.0 only; uncertainty is order sensitivity, not a statistical confidence interval.
-- Advisory only: a verdict is not wired into selection here (W3-04 owns selection robustness).
+- Redaction threshold: tokens shorter than 3 characters (for example revision `1`) are not redacted because they cannot be told from content; tokens of 3 to 7 characters match as whole words, case-insensitive; 8 and longer match anywhere. A generic ref such as `model` would also mask that ordinary word in output. A real judge adapter implementing `assess_pair` is not part of this item; only the port and fakes exist.
+- Output that describes its origin in other words is not detected.
+- Two orders give agreement 0.5 or 1.0 only; uncertainty is order sensitivity, not a statistical interval. More repetitions are not implemented.
+- The accounting hook is not yet connected to the XP-02 aggregate accounting or to the per-run budget; that belongs with AHS-W3-03 wiring or a follow-up.
+- Advisory only: a verdict is not wired into selection (AHS-W3-04 owns it).
 
 ## OQ-19: custody of the blinding map (proposal, not decided)
 
