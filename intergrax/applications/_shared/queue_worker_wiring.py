@@ -36,6 +36,7 @@ from intergrax.integrations.contracts.document_store_process_durability import (
 from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.execution.agent_runtime_context import ArtifactStore
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
 )
@@ -136,8 +137,14 @@ def wire_optional_queue_execution(
     artifact_sweep_interval_seconds: float | None = None,
     worker_idempotency_store_opener: Callable[[], IdempotencyStore] | None = None,
     skill_pinning_store: SkillExecutionPinningStore | None = None,
+    worker_checkpoint_store_opener: Callable[[], TaskCheckpointPersistence] | None = None,
 ) -> QueueWorkerWiring:
-    """``artifact_sweep_tenant_ids`` adds the periodic retention sweep to the Celery beat schedule."""
+    """``artifact_sweep_tenant_ids`` adds the periodic retention sweep to the Celery beat schedule.
+
+    ``worker_checkpoint_store_opener`` opens the worker's own client of the host checkpoint
+    configuration (like ``worker_idempotency_store_opener``); the wiring closes what it opened.
+    Without it the default SQLite task checkpoint store is opened.
+    """
     backend = queue_backend or resolve_production_queue_backend()
     if artifact_sweep_tenant_ids and not (
         production_mode
@@ -233,7 +240,11 @@ def wire_optional_queue_execution(
                     kv_store=kv_store,
                     document_store=document_store,
                 ).pinning_store
-            worker_checkpoint_store = open_default_task_checkpoint_persistence()
+            worker_checkpoint_store = (
+                worker_checkpoint_store_opener()
+                if worker_checkpoint_store_opener is not None
+                else open_default_task_checkpoint_persistence()
+            )
             opened_clients.append(worker_checkpoint_store)
             worker_app = create_nexus_celery_worker_app(
                 app_name=celery_config.app_name,
