@@ -308,6 +308,11 @@ class W2DesignSearchController:
             configuration_delta=draft.configuration_delta,
             created_by=objective.created_by,
             created_at=draft.created_at,
+            agent_contract_snapshot=(
+                {}
+                if draft.declared_surface is None
+                else {"declared_surface": draft.declared_surface.model_dump(mode="json")}
+            ),
             static_gate_result=None if gate is None else gate.as_record_payload(),
             evaluation_result=(None if selection is None else selection.candidate_result.model_dump(mode="json")),
             rejection_reason=None if gate is None or gate.passed else gate.reason,

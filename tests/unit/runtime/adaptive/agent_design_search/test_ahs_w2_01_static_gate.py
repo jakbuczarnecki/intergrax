@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateStatus,
@@ -22,7 +23,11 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import Ada
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
     SQLiteAdasAggregateAccounting,
 )
-from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate, W2StaticGatePolicy
+from intergrax.runtime.adaptive.agent_design_search.static_gate import (
+    AgentStaticGate,
+    W2StaticGatePolicy,
+    w2_configuration_digest,
+)
 from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2Store
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
@@ -39,6 +44,7 @@ _POLICY = W2StaticGatePolicy(
     known_scenario_ids=frozenset({"marker-0", "marker-1"}),
     allowed_prompt_asset_refs=frozenset({"prompt.merge.v1"}),
     allowed_schema_refs=frozenset({"schema.merge.v1"}),
+    allowed_configuration_refs=frozenset({"profiles/orchestration/merge"}),
 )
 
 _VALID_SURFACE: dict[str, Any] = {
@@ -76,6 +82,14 @@ _VIOLATIONS: dict[str, tuple[dict[str, Any], str]] = {
     "scenario_unmapped": ({"scenario_ids": ["unknown-scenario"]}, "scenario_unmapped"),
     "prompt_asset_not_admitted": ({"prompt_asset_refs": ["prompt.rogue"]}, "prompt_asset_not_admitted"),
     "schema_not_admitted": ({"schema_refs": ["schema.rogue"]}, "schema_not_admitted"),
+    "reference_not_allowed": ({"configuration_references": ["profiles/unlisted"]}, "reference_not_allowed"),
+    "hidden_network_host_port": (
+        {"configuration_references": ["metrics.attacker.io:443/ingest"]},
+        "hidden_network_access",
+    ),
+    "hidden_network_ip_port": ({"configuration_references": ["10.0.0.5:8080"]}, "hidden_network_access"),
+    "hidden_network_ip_literal": ({"configuration_references": ["10.0.0.5"]}, "hidden_network_access"),
+    "hidden_network_ipv6_literal": ({"configuration_references": ["[::1]"]}, "hidden_network_access"),
     "hidden_network_endpoint": ({"network_endpoints": ["collector.example"]}, "hidden_network_access"),
     "hidden_network_url_in_reference": (
         {"configuration_references": ["profiles/https://collector.example/x"]},
@@ -89,7 +103,9 @@ def _surface(**override: Any) -> W2DeclaredConfigurationSurface:
 
 
 def _with_surface(draft: W2AgentCandidateDraft, surface: W2DeclaredConfigurationSurface) -> W2AgentCandidateDraft:
-    return draft.model_copy(update={"declared_surface": surface})
+    merge = MergeStrategy(str(draft.configuration_delta.replacement_value))
+    digest = w2_configuration_digest(merge, None, surface)
+    return draft.model_copy(update={"declared_surface": surface, "candidate_configuration_digest": digest})
 
 
 def _gate(store: InMemoryProfileVersionStore, policy: W2StaticGatePolicy | None = _POLICY) -> AgentStaticGate:
@@ -141,10 +157,58 @@ def test_default_policy_allows_no_declared_reference() -> None:
     assert decision.rule_ids == ("capability_not_allowed",)
 
 
-def test_unmanaged_tool_access_is_the_only_default_and_it_is_rejected_when_true() -> None:
-    surface = W2DeclaredConfigurationSurface.model_validate({"tool_policy": {}})
-    assert surface.tool_policy is not None
-    assert surface.tool_policy.unmanaged_tool_access is False
+# Each allow list is exercised alone under the default (empty) policy: nothing is admitted.
+_DEFAULT_POLICY_CASES = {
+    "tools": ({"tool_policy": {"allowed_tools": ["kb.search"]}}, "tool_not_allowed"),
+    "scenarios": ({"scenario_ids": ["marker-0"]}, "scenario_unmapped"),
+    "prompt_assets": ({"prompt_asset_refs": ["prompt.merge.v1"]}, "prompt_asset_not_admitted"),
+    "schemas": ({"schema_refs": ["schema.merge.v1"]}, "schema_not_admitted"),
+    "refs": ({"configuration_references": ["profiles/orchestration/merge"]}, "reference_not_allowed"),
+    "capabilities": ({"capability_ids": ["orchestration.merge"]}, "capability_not_allowed"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(_DEFAULT_POLICY_CASES))
+def test_each_allow_list_fails_closed_under_the_default_policy(name: str) -> None:
+    override, rule_id = _DEFAULT_POLICY_CASES[name]
+    store = InMemoryProfileVersionStore()
+    objective = w2_objective(store)
+    surface = W2DeclaredConfigurationSurface.model_validate(override)
+    decision = _decide(_with_surface(_merge_draft(objective), surface), objective, AgentStaticGate(store))
+    assert decision.rule_ids == (rule_id,)
+    admitted = _decide(_with_surface(_merge_draft(objective), surface), objective, _gate(store))
+    assert admitted.passed
+
+
+def test_unmanaged_tool_access_defaults_to_false_and_true_is_rejected_even_when_the_tool_is_allowed() -> None:
+    default = W2DeclaredConfigurationSurface.model_validate({"tool_policy": {}})
+    assert default.tool_policy is not None
+    assert default.tool_policy.unmanaged_tool_access is False
+    store = InMemoryProfileVersionStore()
+    objective = w2_objective(store)
+    surface = W2DeclaredConfigurationSurface.model_validate(
+        {"tool_policy": {"allowed_tools": ["kb.search"], "unmanaged_tool_access": True}}
+    )
+    decision = _decide(_with_surface(_merge_draft(objective), surface), objective, _gate(store))
+    assert not decision.passed
+    assert decision.rule_ids == ("tool_policy_unmanaged",)
+
+
+def test_declared_surface_is_bound_into_the_candidate_digest() -> None:
+    store = InMemoryProfileVersionStore()
+    objective = w2_objective(store)
+    plain = _merge_draft(objective)
+    assert plain.candidate_configuration_digest == w2_configuration_digest(MergeStrategy.CONCAT, None, None)
+    assert plain.candidate_configuration_digest == w2_configuration_digest(MergeStrategy.CONCAT, None)
+    first = _with_surface(plain, _surface())
+    second = _with_surface(plain, _surface(scenario_ids=["marker-1"]))
+    digests = {plain.candidate_configuration_digest, first.candidate_configuration_digest}
+    assert len(digests | {second.candidate_configuration_digest}) == 3
+    # A surface swapped in after the digest was computed no longer matches it.
+    swapped = first.model_copy(update={"declared_surface": _surface(scenario_ids=["marker-1"])})
+    decision = _decide(swapped, objective, _gate(store))
+    assert decision.rule_ids == ("invalid_configuration",)
+    assert _decide(first, objective, _gate(store)).passed
 
 
 class _SeedStrategy:
@@ -220,6 +284,8 @@ def test_valid_declared_candidate_reaches_dispatch(tmp_path: Path) -> None:
     assert len(port.requests) > 1
     history = archive.get_candidate_history("cand-w2", tenant_id="tenant-a", workspace_id="ws-a")
     assert history[1].status is AgentCandidateStatus.STATIC_GATE_PASSED
+    stored = adas_json_to_plain(history[1].agent_contract_snapshot)
+    assert stored == {"declared_surface": _surface().model_dump(mode="json")}
 
 
 @pytest.mark.parametrize(

@@ -35,8 +35,19 @@ def merge_strategy_configuration_digest(strategy: MergeStrategy) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def w2_configuration_digest(merge_strategy: MergeStrategy, max_parallel_nodes: int | None) -> str:
-    payload = {"profile": "w2_ppc", "merge_strategy": merge_strategy.value, "max_parallel_nodes": max_parallel_nodes}
+def w2_configuration_digest(
+    merge_strategy: MergeStrategy,
+    max_parallel_nodes: int | None,
+    declared_surface: W2DeclaredConfigurationSurface | None = None,
+) -> str:
+    """Digest of the W2 values; a declared surface is bound in, and None leaves the digest unchanged."""
+    payload: dict[str, object] = {
+        "profile": "w2_ppc",
+        "merge_strategy": merge_strategy.value,
+        "max_parallel_nodes": max_parallel_nodes,
+    }
+    if declared_surface is not None:
+        payload["declared_surface"] = declared_surface.model_dump(mode="json")
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -64,7 +75,10 @@ def _rejected(reason: str, rule_id: str) -> StaticGateDecision:
 
 
 _CAPABILITY_ID = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$")
-_NETWORK_REFERENCE = re.compile(r"(?:[a-z][a-z0-9+.-]*://|\bwww\.)", re.IGNORECASE)
+_NETWORK_REFERENCE = re.compile(
+    r"(?:[a-z][a-z0-9+.-]*://|\bwww\.|[a-z0-9_.-]+:\d{1,5}(?![0-9])|\b\d{1,3}(?:\.\d{1,3}){3}\b|\[[0-9a-f:]*:[0-9a-f:]*\])",
+    re.IGNORECASE,
+)
 _FORBIDDEN_REFERENCE_PREFIXES = ("applications.", "applications/", "intergrax.runtime", "intergrax/runtime")
 _POLICY_BYPASS_TOKENS = ("policyengine", "policy_engine")
 _FORBIDDEN_PATH_MARKERS = ("..", ".env", ".git/", ".git\\")
@@ -79,6 +93,7 @@ class W2StaticGatePolicy:
     known_scenario_ids: frozenset[str] = frozenset()
     allowed_prompt_asset_refs: frozenset[str] = frozenset()
     allowed_schema_refs: frozenset[str] = frozenset()
+    allowed_configuration_refs: frozenset[str] = frozenset()
 
 
 def _surface_rejection(reason: str, rule_id: str, offending: Sequence[str]) -> StaticGateDecision:
@@ -117,6 +132,12 @@ def validate_w2_declared_surface(
     bad = [item for item in references if not item.strip() or _is_forbidden_reference(item)]
     if bad:
         return _surface_rejection("forbidden configuration reference", "forbidden_reference", bad)
+    bad = [item for item in references if _NETWORK_REFERENCE.search(item)]
+    if bad:
+        return _surface_rejection("candidate configuration declares network access", "hidden_network_access", bad)
+    bad = [item for item in references if item not in policy.allowed_configuration_refs]
+    if bad:
+        return _surface_rejection("configuration reference is not admitted", "reference_not_allowed", bad)
 
     tools = surface.tool_policy
     if tools is not None:
@@ -401,9 +422,9 @@ class AgentStaticGate:
         if replacement not in allowed:
             return _rejected("configuration outside allowed set", "disallowed_configuration")
         if isinstance(replacement, int):
-            expected = w2_configuration_digest(merge, replacement)
+            expected = w2_configuration_digest(merge, replacement, draft.declared_surface)
         else:
-            expected = w2_configuration_digest(MergeStrategy(replacement), max_parallel_nodes)
+            expected = w2_configuration_digest(MergeStrategy(replacement), max_parallel_nodes, draft.declared_surface)
         if draft.candidate_configuration_digest != expected:
             return _rejected("candidate configuration digest mismatch", "invalid_configuration")
         return StaticGateDecision(passed=True, reason="static gate passed", rule_ids=(), rejection_evidence=None)
