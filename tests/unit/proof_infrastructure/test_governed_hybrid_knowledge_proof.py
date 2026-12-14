@@ -13,6 +13,7 @@ from intergrax.integrations.providers.project_status.integration import ProjectS
 from intergrax.integrations.providers.project_status.knowledge_read import (
     PROJECT_STATUS_PROVIDER_ID,
 )
+from intergrax.memory.contracts.memory_control import MemoryControlAccessDenied
 from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
     TenantConnectionRehydrationStatus,
 )
@@ -123,7 +124,9 @@ async def test_indexed_workspace_user_scope_contract() -> None:
         assert len(evidence) >= 1
         assert any(item.document_id == stack.indexed_document_id for item in evidence)
 
-        with pytest.raises(ValueError, match="indexed_configuration_revision_unavailable"):
+        # Strict composition binds the memory plane to the host tenant, so a foreign tenant is
+        # refused there, before the configuration check the laboratory posture used to reach.
+        with pytest.raises(MemoryControlAccessDenied, match="differs from the tenant"):
             await retriever.retrieve(
                 tenant_id="wrong-tenant",
                 workspace_id=PROOF_WORKSPACE_ID,
