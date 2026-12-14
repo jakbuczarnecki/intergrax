@@ -30,11 +30,11 @@ _H_D1A42578C: Final[str] = (
 _H_B534A3AA8: Final[str] = (
     "b534a3aa8e343f689744ef57068814c38c25a09f"  # AFS-W2-08-P39: gate the architecture tests that no CI job runs (#1785)
 )
+_H_448058CB2: Final[str] = (
+    "448058cb28dd35c6cfa3d6b6e6bbf1a70b22b507"  # ECS-S5-42-P32: Redis str-keyed reads, active-claim parity, cluster-saf
+)
 _H_B24AE8240: Final[str] = (
     "b24ae824087336e0aa646430704180892d392bac"  # AFS-W3-22-P13: neutral gap acquisition strategy id; tools stop importi
-)
-_H_64FBA7A67: Final[str] = (
-    "64fba7a672a80d677917f24753c1d67408da7c14"  # ECS-S5-42-P28: in-memory redrive lease parity, Redis reader legacy gua
 )
 _H_56F6F6797: Final[str] = (
     "56f6f67977bf3787e06c9ffbea0f9b2e31332e2c"  # ECS-S5-42-P20: consumer survives a failed iteration; adapter releases
@@ -66,6 +66,9 @@ _H_9C207B42B: Final[str] = (
 _H_1898E587E: Final[str] = (
     "1898e587e2f0f3782ffd5b6d8d715b5947f5cbc3"  # ECS-S5-42-P27: ledger release order, replay and snapshot validation, p
 )
+_H_64FBA7A67: Final[str] = (
+    "64fba7a672a80d677917f24753c1d67408da7c14"  # ECS-S5-42-P28: in-memory redrive lease parity, Redis reader legacy gua
+)
 
 AFS_W2_08_P53_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
@@ -75,8 +78,8 @@ AFS_W2_08_P53_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_5F88E8110,
         _H_D1A42578C,
         _H_B534A3AA8,
+        _H_448058CB2,
         _H_B24AE8240,
-        _H_64FBA7A67,
         _H_56F6F6797,
         _H_19BEBB820,
         _H_C627DC172,
@@ -87,6 +90,7 @@ AFS_W2_08_P53_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_0D9B8DD7C,
         _H_9C207B42B,
         _H_1898E587E,
+        _H_64FBA7A67,
     }
 )
 
@@ -267,6 +271,13 @@ AFS_W2_08_P53_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "tests/integration/autonomous_work/test_capability_discovery_closed_loop.py",
     ),
     (
+        _H_448058CB2,
+        "intergrax/contracts/delegated_execution_provider.py",
+        "ECS-S5-42-P32 #1955: docstring only; the request digest deliberately excludes tenant_id (it is persisted in "
+        "every invocation binding and re-verified on load); the digest value is unchanged",
+        "tests/unit/runtime/execution/test_delegated_execution_provider.py",
+    ),
+    (
         _H_B24AE8240,
         "intergrax/contracts/tools/marketplace_gap_acquisition_strategy.py",
         "AFS-W3-22-P13 #1925: new neutral identity of the marketplace gap acquisition strategy, one definition shared "
@@ -274,13 +285,12 @@ AFS_W2_08_P53_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "tests/unit/tools/test_marketplace_qualified_capability_binding_provider.py",
     ),
     (
-        _H_64FBA7A67,
+        _H_448058CB2,
         "intergrax/distributed/providers/redis_idempotency_store.py",
-        "ECS-S5-42-P25 #1927 and ECS-S5-42-P28 #1943: claim reconciles a redrive in one atomic script with a "
-        "legacy-key guard, and the readers raise IdempotencyOperationConflictError when the current key is absent and "
-        "a legacy row exists (fail-closed, two commands, not a transaction; not Redis Cluster safe for the two-key "
-        "script)",
-        "tests/unit/runtime/tools/test_ecs_s5_42_p28_inmemory_parity_and_redis_readers.py",
+        "ECS-S5-42-P32 #1955: hash fields are read by bytes or str keys (decode_responses clients); a cluster client "
+        "or a CROSSSLOT rejection makes a two-key legacy claim raise RedisClusterLegacyGuardError before any row is "
+        "written; operation identity is checked before ownership",
+        "tests/unit/runtime/tools/test_ecs_s5_42_p32_redis_str_keys_active_claim_parity_cluster.py",
     ),
     (
         _H_5F88E8110,
@@ -654,18 +664,18 @@ AFS_W2_08_P53_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "tests/unit/runtime/test_ecs_s5_42_p31_sqlite_stores.py",
     ),
     (
-        _H_64FBA7A67,
+        _H_448058CB2,
         "intergrax/runtime/tools/in_memory_idempotency_store.py",
-        "ECS-S5-42-P28 #1943: the in-memory store matches the durable stores on redrive lease handling; typing is "
-        "modernised",
-        "tests/unit/runtime/tools/test_ecs_s5_42_p28_inmemory_parity_and_redis_readers.py",
+        "ECS-S5-42-P32 #1955: operation identity is checked before ownership in the active-claim path",
+        "tests/unit/runtime/tools/test_ecs_s5_42_p32_redis_str_keys_active_claim_parity_cluster.py; "
+        "tests/unit/runtime/tools/test_pcm_side_effect_coordination.py",
     ),
     (
-        _H_D1A42578C,
+        _H_448058CB2,
         "intergrax/runtime/tools/sqlite_idempotency_store.py",
-        "ECS-S5-42-P25 #1927: the SQLite tool idempotency ledger migrates its schema under the locked schema "
-        "migration helper; the rest is import order and typing",
-        "tests/unit/runtime/tools/test_ecs_s5_42_p25_redrive_and_legacy_key.py",
+        "ECS-S5-42-P32 #1955: operation identity is checked before ownership in the active-claim path",
+        "tests/unit/runtime/tools/test_ecs_s5_42_p32_redis_str_keys_active_claim_parity_cluster.py; "
+        "tests/unit/runtime/tools/test_pcm_side_effect_coordination.py",
     ),
     (
         _H_5227DD463,

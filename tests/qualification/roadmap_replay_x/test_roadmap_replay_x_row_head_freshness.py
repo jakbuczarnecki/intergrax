@@ -218,7 +218,7 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     expected = rp6_paths | p53_paths | _PENDING_PATHS
     assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (47, 126)
+    assert (len(stale), len(unrowed)) == (57, 152)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
@@ -228,7 +228,7 @@ def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
 
     repo_root = Path(__file__).resolve().parents[3]
     older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
-    victim = "intergrax/runtime/execution/budget/step_usage.py"
+    victim = "applications/local_workspace_application/tests/serving/test_knowledge_query_policy_http.py"
     rows = tuple(
         ProdDeltaDisposition(
             path=r.path,
