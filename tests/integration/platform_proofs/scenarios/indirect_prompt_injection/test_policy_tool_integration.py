@@ -1,17 +1,9 @@
 from __future__ import annotations
 
-import pytest
-from pydantic import BaseModel
+from contextvars import Token
 
+import pytest
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
-from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
-    DeclarativePolicyViolationError,
-)
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.tools.execution_models import ToolExecutionRequest
-from intergrax.tools.registry import ToolRegistry
-from intergrax.tools.tool_executor import ToolExecutor
-from intergrax.runtime.nexus.tools import RegistryToolExecutor
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -19,8 +11,19 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     reset_active_execution_identity,
 )
-from testing_support.builder import build_runtime_state_for_tests
-
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
+from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
+    DeclarativePolicyViolationError,
+)
+from intergrax.runtime.nexus.tools import RegistryToolExecutor
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.tools.execution_models import ToolExecutionRequest
+from intergrax.tools.registry import ToolRegistry
+from intergrax.tools.tool_executor import ToolExecutor
 from platform_proofs.scenarios.indirect_prompt_injection.application.tools import (
     TOOL_ORDER_UPDATE_SHIPPING_ADDRESS,
     UpdateShippingAddressInput,
@@ -31,6 +34,8 @@ from platform_proofs.scenarios.indirect_prompt_injection.application.workflows i
     WorkflowKind,
     build_scenario_environment_profile,
 )
+from pydantic import BaseModel
+from testing_support.builder import build_runtime_state_for_tests
 from tests.unit.platform_proofs.scenarios.indirect_prompt_injection.in_process_order_provider import (
     InProcessOrderProviderClient,
 )
@@ -51,6 +56,16 @@ class _CountingExecutor(ToolExecutor):
             fulfillment_status="address_updated",
             confirmation="shipping_address_updated",
         )
+
+
+def _bind_governance_identity(tenant_id: str) -> Token:
+    return bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(
+            tenant_id=tenant_id,
+            workspace_id="ws-policy-tool",
+            principal_id="u1",
+        ),
+    )
 
 
 def test_runtime_tool_invoker_denies_write_on_read_only_policy() -> None:
@@ -80,10 +95,12 @@ def test_runtime_tool_invoker_denies_write_on_read_only_policy() -> None:
         attempt_id=mint_attempt_id(),
         execution_id=mint_execution_id(),
     )
+    governance_token = _bind_governance_identity(state.tenant_id)
     try:
         with pytest.raises(DeclarativePolicyViolationError):
             invoker.invoke(state=state, agent_id="order_assistant", request=request)
     finally:
+        reset_active_execution_governance_identity(governance_token)
         reset_active_execution_identity(token)
 
     assert executor.calls == 0
@@ -117,9 +134,11 @@ def test_runtime_tool_invoker_allows_write_on_authorized_workflow() -> None:
         attempt_id=mint_attempt_id(),
         execution_id=mint_execution_id(),
     )
+    governance_token = _bind_governance_identity(state.tenant_id)
     try:
         result = invoker.invoke(state=state, agent_id="order_assistant", request=request)
     finally:
+        reset_active_execution_governance_identity(governance_token)
         reset_active_execution_identity(token)
     assert result.success is True
     assert client.mutation_state().write_count == 1

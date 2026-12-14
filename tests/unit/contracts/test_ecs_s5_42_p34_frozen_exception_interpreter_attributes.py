@@ -50,6 +50,7 @@ pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _PRODUCT_ROOTS = ("intergrax", "agents", "applications")
+_PROOF_ROOTS = ("platform_proofs",)
 
 
 class _Opaque:
@@ -231,9 +232,9 @@ def _base_name(node: ast.expr) -> str:
     return node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", ast.unparse(node))
 
 
-def _product_classes() -> dict[str, list[tuple[str, ast.ClassDef]]]:
+def _product_classes(roots: tuple[str, ...] = _PRODUCT_ROOTS) -> dict[str, list[tuple[str, ast.ClassDef]]]:
     classes: dict[str, list[tuple[str, ast.ClassDef]]] = {}
-    for root in _PRODUCT_ROOTS:
+    for root in roots:
         for path in sorted((_REPO_ROOT / root).rglob("*.py")):
             try:
                 tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
@@ -259,8 +260,8 @@ def _is_exception_name(name: str, classes: dict[str, list[tuple[str, ast.ClassDe
     )
 
 
-def _frozen_dataclass_exceptions() -> dict[str, str]:
-    classes = _product_classes()
+def _frozen_dataclass_exceptions(roots: tuple[str, ...] = _PRODUCT_ROOTS) -> dict[str, str]:
+    classes = _product_classes(roots)
     found: dict[str, str] = {}
     for name, entries in classes.items():
         for rel, node in entries:
@@ -275,6 +276,19 @@ def test_every_frozen_dataclass_exception_in_the_product_tree_carries_interprete
     missing = sorted(key for key, decorators in found.items() if "interpreter_settable" not in decorators.split(","))
     assert not missing, (
         "frozen dataclass exceptions without @interpreter_settable (contextlib would raise "
+        f"FrozenInstanceError instead of the exception): {missing}"
+    )
+
+
+def test_every_frozen_dataclass_exception_in_platform_proofs_carries_interpreter_settable() -> None:
+    found = _frozen_dataclass_exceptions(_PRODUCT_ROOTS + _PROOF_ROOTS)
+    proof_found = {key: value for key, value in found.items() if key.startswith("platform_proofs/")}
+    assert proof_found, "the scan must reach platform_proofs and find its frozen dataclass exceptions"
+    missing = sorted(
+        key for key, decorators in proof_found.items() if "interpreter_settable" not in decorators.split(",")
+    )
+    assert not missing, (
+        "frozen dataclass exceptions in platform_proofs without @interpreter_settable (contextlib would raise "
         f"FrozenInstanceError instead of the exception): {missing}"
     )
 
