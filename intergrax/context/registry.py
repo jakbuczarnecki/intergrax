@@ -6,17 +6,16 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Callable, Iterator
 
-from intergrax.context.contracts import ContextProviderDescriptor
-from intergrax.context.errors import ContextProviderRegistrationError
-from intergrax.context.provider_descriptor import resolve_provider_descriptor
 from intergrax.context.budget.compaction import ContextCompactionStrategy, NoOpContextCompactionStrategy
 from intergrax.context.budget.default_model_budget_policy import DefaultContextModelBudgetPolicy
 from intergrax.context.budget.degradation import ContextDegradationPolicy, DefaultContextDegradationPolicy
 from intergrax.context.budget.model_budget_policy import ContextModelBudgetPolicy
 from intergrax.context.budget.token_counter import CharEstimateContextTokenCounter, ContextTokenCounter
+from intergrax.context.contracts import ContextProviderDescriptor
+from intergrax.context.errors import ContextProviderRegistrationError
 from intergrax.context.protocols import (
     ContextBudgetAllocator,
     ContextConflictResolver,
@@ -27,6 +26,7 @@ from intergrax.context.protocols import (
     ContextSourceProvider,
     ContextValidator,
 )
+from intergrax.context.provider_descriptor import resolve_provider_descriptor
 
 
 class UnknownContextPluginError(KeyError):
@@ -58,6 +58,7 @@ class ContextPluginRegistry:
     _compaction_strategy: ContextCompactionStrategy | None = None
     _model_budget_policy: ContextModelBudgetPolicy | None = None
     _degradation_policy: ContextDegradationPolicy | None = None
+    _engine_refs: set[str] = field(default_factory=set, repr=False)
     _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
     def add_provider(
@@ -97,6 +98,21 @@ class ContextPluginRegistry:
                 descriptor=descriptor,
                 provider=provider,
             )
+
+    def permit_engine_ref(self, engine_ref: str) -> None:
+        """Permit one exact ``package.module.Class`` reference for ``load_context_engine``.
+
+        Called only from trusted host code (a registered context plugin); never from profile data.
+        """
+        parts = engine_ref.split(".")
+        if len(parts) < 2 or not all(part.isidentifier() for part in parts):
+            raise ValueError(f"Invalid engine_ref: {engine_ref!r}")
+        with self._lock:
+            self._engine_refs.add(engine_ref)
+
+    def is_engine_ref_permitted(self, engine_ref: str) -> bool:
+        with self._lock:
+            return engine_ref in self._engine_refs
 
     def remove_provider(self, provider_id: str) -> None:
         normalized = provider_id.strip().lower()
