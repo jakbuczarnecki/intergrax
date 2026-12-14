@@ -262,7 +262,11 @@ def test_lkw_environment_profile_registers_pipeline_graph_spec() -> None:
     env = build_local_workspace_environment_profile()
     spec = env.graph_spec
     assert spec is not None
-    assert spec.trigger_capabilities == ["local.workspace.pipeline"]
+    # PR 1999 added the direct synthesize trigger on purpose: it carries the autonomy ASK for the side-effecting
+    # write through the canonical HITL gate (README "Approving the shadow write").
+    assert spec.trigger_capabilities == ["local.workspace.pipeline", "local.workspace.synthesize"]
+    # The direct trigger is a one-node subset: only the synthesizer runs, no index or search step.
+    assert spec.capability_nodes == {"local.workspace.synthesize": ["local_synthesizer"]}
     assert {node.agent_id for node in spec.nodes} == {
         "local_indexer",
         "local_search",
