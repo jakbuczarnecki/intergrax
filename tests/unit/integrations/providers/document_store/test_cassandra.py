@@ -172,7 +172,8 @@ class _FakeSession:
             remaining = list(bounds)
             ge = remaining.pop(0) if "row_key >=" in query else None
             gt = remaining.pop(0) if "row_key >" in query.replace("row_key >=", "") else None
-            lt = remaining.pop(0) if "row_key <" in query else None
+            lt = remaining.pop(0) if "row_key <" in query and "row_key <=" not in query else None
+            le = remaining.pop(0) if "row_key <=" in query else None
             assert not remaining, query
             rows = []
             for (pk, rk), payload in sorted(self.storage.items()):
@@ -181,6 +182,8 @@ class _FakeSession:
                 if ge is not None and rk < str(ge):
                     continue
                 if gt is not None and rk <= str(gt):
+                    continue
+                if le is not None and rk > str(le):
                     continue
                 if lt is not None and rk >= str(lt):
                     continue
@@ -366,15 +369,27 @@ def test_query_honours_row_key_upper_bound_and_cursor() -> None:
     assert [d.row_key for d in first.documents] == ["a", "b"]
     assert first.next_cursor is not None
     second = store.query("t1", limit=2, row_key_upper_bound="d", cursor=first.next_cursor)
-    assert [d.row_key for d in second.documents] == ["c"]
+    assert [d.row_key for d in second.documents] == ["c", "d"]
     assert second.next_cursor is None
-    assert any("row_key <" in q for q, _ in session.executions)
+    assert any("row_key <=" in q for q, _ in session.executions)
 
 
 def test_query_upper_bound_with_prefix_uses_tighter_bound() -> None:
     store, _ = _store_with_rows(["2026-05-01", "2026-05-02", "2026-05-03", "2026-06-01"])
     page = store.query("t1", row_key_prefix="2026-05", row_key_upper_bound="2026-05-03", limit=10)
-    assert [d.row_key for d in page.documents] == ["2026-05-01", "2026-05-02"]
+    assert [d.row_key for d in page.documents] == ["2026-05-01", "2026-05-02", "2026-05-03"]
+
+
+def test_query_upper_bound_is_inclusive_like_in_memory_store() -> None:
+    store, _ = _store_with_rows(["a", "b", "c"])
+    page = store.query("t1", row_key_upper_bound="b", limit=10)
+    assert [d.row_key for d in page.documents] == ["a", "b"]
+
+
+def test_query_prefix_end_stays_exclusive_when_bound_is_looser() -> None:
+    store, _ = _store_with_rows(["2026-05-01", "2026-06-01"])
+    page = store.query("t1", row_key_prefix="2026-05", row_key_upper_bound="2026-12", limit=10)
+    assert [d.row_key for d in page.documents] == ["2026-05-01"]
 
 
 def test_query_cursor_from_other_bound_is_rejected() -> None:

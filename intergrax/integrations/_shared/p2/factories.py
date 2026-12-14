@@ -168,14 +168,22 @@ class _DynamoDBTableFacade:
     ) -> list[dict[str, Any]]:
         from boto3.dynamodb.conditions import Key
 
-        kwargs: dict[str, Any] = {"Limit": limit}
+        kwargs: dict[str, Any] = {"Limit": limit, "ConsistentRead": True}
         if row_key_prefix:
             partition_condition = Key(self._partition_attr).eq(partition_key)
             kwargs["KeyConditionExpression"] = partition_condition & Key(self._sort_attr).begins_with(row_key_prefix)
         else:
             kwargs["KeyConditionExpression"] = Key(self._partition_attr).eq(partition_key)
-        response = self._table.query(**kwargs)
-        return [dict(item) for item in response.get("Items", [])]
+        items: list[dict[str, Any]] = []
+        while len(items) < limit:
+            kwargs["Limit"] = limit - len(items)
+            response = self._table.query(**kwargs)
+            items.extend(dict(item) for item in response.get("Items", []))
+            last_key = response.get("LastEvaluatedKey")
+            if not last_key:
+                break
+            kwargs["ExclusiveStartKey"] = last_key
+        return items[:limit]
 
 
 # --- message_bus ---

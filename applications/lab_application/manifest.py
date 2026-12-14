@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+
 from echo.echo_agent import EchoAgent
 from lab.mock_agents import (
     ComposerMockAgent,
@@ -13,11 +14,12 @@ from lab.mock_agents import (
     ResearchMockAgent,
     ValidatorMockAgent,
 )
+from lab_application.host.settings import LabApplicationSettings
+from problem_radar.capabilities import CAPABILITIES as PROBLEM_RADAR_CAPABILITIES
 from problem_radar.problem_radar_agent import ProblemRadarAgent
 from research.research_agent import ResearchAgent
 from research.summary_agent import SummaryAgent
 from signoff_probe.signoff_probe_agent import SignoffProbeAgent
-from lab_application.host.settings import LabApplicationSettings
 
 
 def build_lab_manifest(settings: LabApplicationSettings) -> ApplicationManifest:
@@ -90,7 +92,7 @@ def build_lab_manifest(settings: LabApplicationSettings) -> ApplicationManifest:
             AgentBinding.mount(
                 ProblemRadarAgent,
                 contract_id="problem_radar",
-                capabilities=["problem_radar.scan"],
+                capabilities=list(PROBLEM_RADAR_CAPABILITIES),
                 requires_uaep=True,
             )
         )

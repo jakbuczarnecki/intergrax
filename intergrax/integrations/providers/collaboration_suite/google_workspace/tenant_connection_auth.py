@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import urllib.parse
 import urllib.request
 from collections.abc import Mapping
@@ -31,6 +32,7 @@ from intergrax.runtime.vendor_knowledge.tenant_connection_auth import (
 
 _GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 _GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+_GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 _GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 _DEFAULT_SCOPES = (
     "openid",
@@ -41,6 +43,8 @@ _DEFAULT_SCOPES = (
     "https://www.googleapis.com/auth/documents.readonly",
     "https://www.googleapis.com/auth/spreadsheets.readonly",
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +69,20 @@ def _http_post_json(url: str, payload: Mapping[str, str], timeout: float = 30.0)
     if not isinstance(parsed, dict):
         raise ValueError("provider response is invalid")
     return parsed
+
+
+def _http_post_revoke(token: str, timeout: float = 30.0) -> None:
+    """POST the form-encoded token to Google's revocation endpoint; the reply body is ignored."""
+    body = urllib.parse.urlencode({"token": token}).encode("utf-8")
+    request = urllib.request.Request(
+        _GOOGLE_REVOKE_URL,
+        data=body,
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    assert_outbound_egress_permitted(request.full_url)
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        response.read()
 
 
 def _http_get_json(url: str, access_token: str, timeout: float = 30.0) -> dict[str, object]:
@@ -226,20 +244,15 @@ class GoogleWorkspaceTenantConnectionAuthProvider:
         token = parsed.get("refresh_token") or parsed.get("access_token")
         if not isinstance(token, str) or not token.strip():
             return
-        config = self._oauth_config
-        if config is None:
-            return
         try:
-            _http_post_json(
-                _GOOGLE_TOKEN_URL,
-                {
-                    "token": token.strip(),
-                    "client_id": config.client_id,
-                    "client_secret": config.client_secret,
-                },
+            _http_post_revoke(token.strip())
+        except Exception as exc:
+            # The provider contract returns None, so a failed remote revocation
+            # cannot be reported to the caller; log it without any token.
+            _LOGGER.warning(
+                "google_workspace remote token revocation failed: %s",
+                type(exc).__name__,
             )
-        except Exception:
-            return
 
 
 __all__ = [
