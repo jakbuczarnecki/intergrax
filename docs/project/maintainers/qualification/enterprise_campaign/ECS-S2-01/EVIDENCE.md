@@ -77,3 +77,58 @@ the unseeded tree.
 | Classifier source byte-identical to the baseline | Met under the amended clause (four sources identical; `_compat_x_closed_world.py` differs only by `b7b6dce70`) |
 | Each negative control fails the gate | Met |
 | COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head. Re-run at `a93c9bf74`: the negative-control and repin-delta files pass |
+
+## AFS-W3-22-P19: re-pin of twelve shim members (Operator accepted 2026-12-14)
+
+Status: **ACCEPTED by the Operator on 2026-12-14**: the eleven paths of the table below, by name, on condition of an independent
+TRANSLATION_ONLY confirmation of `stage_lifecycle.py` and keeping all negative controls (the confirmation was given, see
+Independent review); and, by a further decision the same day, a twelfth member, `search_evaluator.py` (PR 1967), listed below the
+table. The decision therefore names twelve members. It also moves the ECS-S2-01 acceptance total to 24 added / 2 removed (12 + 12),
+which is recorded in the Enterprise Campaign delivery specification by PR 1985 (an Operator-tier file, so not in this PR).
+
+Measured at `ce4c11303` with `production_shim_set_delta()` against `accepted_shim_delta_for_current_reconciliation()`:
+52 added / 3 removed measured, 41 / 3 accepted. The eleven extra members are all heuristic hits: class
+`TRANSLATION_ONLY`, "heuristic hit, not a compatibility shim". No removed path differs. The classifier is unchanged.
+
+| Module (under `intergrax/runtime/`) | Evidence kind | Introduced by |
+|---|---|---|
+| `adaptive/agent_design_search/canonical_execution_adapter.py` | `path.marker:_adapter` | `78197ad3d` |
+| `adaptive/agent_design_search/experience_port_adapter.py` | `path.marker:_adapter` | `40b235740` |
+| `adaptive/agent_design_search/experience_strategy.py` | `source.contains:adapter` | `b4dc2315e` |
+| `adaptive/agent_design_search/lab_experience_composition.py` | `source.contains:adapter` | `577e62b78` |
+| `adaptive/agent_design_search/owner_accounting_adapter.py` | `path.marker:_adapter` | `b2d31edc1` |
+| `adaptive/agent_design_search/search_controller.py` | `source.contains:adapter` | `4cb2ce92d` |
+| `adaptive/agent_design_search/stage_lifecycle.py` | `source.contains:adapter` | `accbaae90` |
+| `adaptive/agent_design_search/w2_search.py` | `source.contains:adapter` | `e58a6b920` |
+| `execution/budget/execution_usage_records.py` | `source.contains:adapter` | `67b261562` |
+| `observability/reconstruction/bundleless_policy_decisions.py` | `source.contains:adapter` | `564af5d48` |
+| `task/root_execution_port.py` | `source.contains:adapter` | `78197ad3d` |
+
+Read of the modules: none re-exports or forwards an old name, none defines an alias, `__getattr__` or a deprecation
+warning, and none carries a second authority; the word "adapter" names a port adapter (ADAS over Execution ports),
+an import of one, or a comment. All eleven are ordinary new code.
+
+Records: the accepted fixture `accepted_shim_delta_replay_x_05549f9.json` (`added_paths` and
+`pending_repin_additions`), `COMPAT_EXACT_DELTA.json` `later_membership` entry `AFS-W3-22-P19`, and the id-exact
+`repin_pdc_x_p7_delta.json` (`shim_heuristic_hits`, `repinned.shim_delta_added_paths`); the p7 test count 16 becomes 28.
+
+### Independent review (read-only reviewer who did not write the change)
+
+- Result: TRANSLATION_ONLY confirmed for all eleven, including `stage_lifecycle.py`.
+- Limit: the label comes from the keyword fallback ("adapter" in the text, `_compat_x_classifiers.py:77-78`), not from a semantic
+  analysis. Three modules are real translators (`canonical_execution_adapter`, `experience_port_adapter`, `owner_accounting_adapter`);
+  the other eight are new native code whose only available compat class is TRANSLATION_ONLY.
+- No alias, re-export, deprecation, old-schema read, dual path or fallback was found in any of the eleven.
+- The reviewer ran no test.
+- The gate's parallel-authority check does not inspect these paths, so its 0 is no evidence for them.
+
+### Twelfth member: `search_evaluator.py`
+
+`intergrax/runtime/adaptive/agent_design_search/search_evaluator.py` (PR 1967, `9fb93a636`, evidence `source.contains:adapter`) is the
+twelfth member. It was measured on `development` at `9fb93a636` and approved by the Operator on 2026-12-14 together with the
+criterion change. Read-only review: the label TRANSLATION_ONLY comes only from the keyword fallback (its one trigger is the import on
+line 42); by meaning it is new native evaluation code. No alias, deprecation, old-format read, dual path or fallback was found. It
+overlaps `AgentCandidateEvaluator` and is not wired into a product caller. The same limit applies: the gate's parallel-authority
+check does not inspect it.
+
+No further unlisted member is known; the inventory counters are unchanged (they are re-measured once, at the stabilization point).

@@ -27,6 +27,7 @@ from intergrax.queueing.providers.document_store.document_store_task_queue impor
     TaskDeliveryMismatchError,
     TaskRowClaimContext,
 )
+from intergrax.queueing.providers.document_store.lease_heartbeat import _LeaseHeartbeat
 from intergrax.queueing.providers.document_store.task_row_lease import invocation_claim_from_row
 from intergrax.queueing.worker.execution import (
     IdempotencyLockConflictError,
@@ -223,7 +224,16 @@ def _execute_document_store_wake(
     attempt_lifecycle: AttemptLifecycleService,
     execution_terminal: ExecutionTerminalService,
     max_retries: int | None,
+    lease_heartbeat_interval_seconds: float | None = None,
 ) -> bytes:
+    """Run one durable wake: claim the task row, run the handler, settle the row (fenced).
+
+    While the handler runs, a ``_LeaseHeartbeat`` renews the row claim every third of the lease
+    (``lease_heartbeat_interval_seconds`` overrides the interval for tests). The beat ends on every exit
+    path before settlement and settlement presents the ownership returned by ``stop()`` (the lease end is
+    part of the claim match). A lost claim stays fenced (``StaleClaimError``), a dead worker stops
+    renewing so its row is reclaimable at lease end.
+    """
     handle = TaskHandle(
         task_id=document_task_id,
         provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
@@ -337,6 +347,17 @@ def _execute_document_store_wake(
     row = document_store_task_queue._load(handle)
     row_claim = invocation_claim_from_row(row, tenant_id=tenant_id) if row is not None else None
 
+    beat_interval = lease_heartbeat_interval_seconds
+    if beat_interval is None:
+        beat_interval = lease_seconds / 3
+    heartbeat = _LeaseHeartbeat(
+        document_store_task_queue,
+        handle,
+        presented,
+        lease_seconds=lease_seconds,
+        interval_seconds=beat_interval,
+    )
+    heartbeat.start()
     try:
         result = admit_background_execution_handler(
             transport_ref=transport_ref,
@@ -354,9 +375,11 @@ def _execute_document_store_wake(
                 completed_ttl_seconds=completed_ttl_seconds,
                 execution_identity=execution_identity,
                 existing_claim=row_claim,
+                lease_renewal_interval_seconds=lease_heartbeat_interval_seconds,
             ),
         )
     except Exception as exc:
+        presented = heartbeat.stop()
         try:
             document_store_task_queue.mark_failed(
                 handle,
@@ -366,6 +389,10 @@ def _execute_document_store_wake(
         except Exception as unrecorded:
             raise _DurableWakeEndNotRecordedError(str(unrecorded)) from unrecorded
         raise
+    except BaseException:
+        heartbeat.stop()
+        raise
+    presented = heartbeat.stop()
 
     encoded_success: bytes | None = None
     try:
