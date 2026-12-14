@@ -6,12 +6,18 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.runtime.codecraft.trace import (
+    CODECRAFT_STEP_DISPOSED,
+    CODECRAFT_STEP_EXEC,
+    CODECRAFT_STEP_SESSION_OPENED,
+    CODECRAFT_STEP_STATIC_GATE,
+    CodeCraftTraceEmitter,
+)
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent
+from intergrax.runtime.sandbox.session import SandboxSession
 from intergrax.tools.core.contracts import ToolIsolationRequirement
 from intergrax.tools.providers.codecraft.bundle import register_codecraft_tools
-from intergrax.runtime.sandbox.session import SandboxSession
 from intergrax.tools.providers.codecraft.contracts import CodeCraftRunToolInput
 from intergrax.tools.providers.codecraft.service import codecraft_run
 from intergrax.tools.registry.bootstrap import register_default_tools, reset_default_tools_bootstrap
@@ -21,13 +27,6 @@ from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
 from testing_support.codecraft_execution_environment import codecraft_sandbox_execution_profile
-from intergrax.runtime.codecraft.trace import (
-    CODECRAFT_STEP_DISPOSED,
-    CODECRAFT_STEP_EXEC,
-    CODECRAFT_STEP_SESSION_OPENED,
-    CODECRAFT_STEP_STATIC_GATE,
-    CodeCraftTraceEmitter,
-)
 
 pytestmark = pytest.mark.unit
 
@@ -38,9 +37,7 @@ def sandbox_session(tmp_path: Path) -> SandboxSession:
         tmp_path,
         tenant_id="tenant-1",
         task_id="task-1",
-        allowed_operations=frozenset(
-            {"echo", "write_file", "read_file", "list_files", "run_python", "run_script"}
-        ),
+        allowed_operations=frozenset({"echo", "write_file", "read_file", "list_files", "run_python", "run_script"}),
     )
 
 
@@ -62,9 +59,9 @@ def test_codecraft_run_denied_without_profile() -> None:
     assert out.result.error == "codecraft_profile_missing"
 
 
-def test_codecraft_run_denied_when_mode_disabled() -> None:
+def test_codecraft_run_denied_when_mode_disabled(sandbox_session: SandboxSession) -> None:
     profile = CodeCraftProfile(mode="disabled")
-    ctx = ToolWiringContext(extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
     out = codecraft_run(ctx, CodeCraftRunToolInput(code="print(1)"))
     assert out.result.success is False
     assert out.result.error == "codecraft_mode_disabled"
@@ -158,13 +155,42 @@ def test_codecraft_dry_run_skips_exec(sandbox_session: SandboxSession) -> None:
     assert out.result.stdout == ""
 
 
-def test_codecraft_assist_only_returns_code() -> None:
+def test_codecraft_assist_only_returns_code(sandbox_session: SandboxSession) -> None:
     profile = CodeCraftProfile(mode="assist_only")
-    ctx = ToolWiringContext(extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
     code = "print('helper')\n"
     out = codecraft_run(ctx, CodeCraftRunToolInput(code=code))
     assert out.result.success is True
     assert out.result.structured_output.get("code") == code
+
+
+@pytest.mark.parametrize("mode", ["disabled", "dry_run", "assist_only"])
+def test_codecraft_early_modes_refuse_caller_tenant_mismatch(mode: str, sandbox_session: SandboxSession) -> None:
+    profile = CodeCraftProfile(mode=mode)  # type: ignore[arg-type]
+    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    out = codecraft_run(ctx, CodeCraftRunToolInput(code="print(1)\n", tenant_id="other-tenant"))
+    assert out.result.success is False
+    assert out.result.error == "codecraft_tenant_mismatch"
+    assert out.trace_event_count == 0
+
+
+@pytest.mark.parametrize("mode", ["disabled", "dry_run", "assist_only"])
+def test_codecraft_early_modes_without_trusted_tenant_return_typed_result(mode: str) -> None:
+    profile = CodeCraftProfile(mode=mode)  # type: ignore[arg-type]
+    ctx = ToolWiringContext(extras={"codecraft_profile": profile})
+    out = codecraft_run(ctx, CodeCraftRunToolInput(code="print(1)\n"))
+    assert out.result.success is False
+    expected = "codecraft_mode_disabled" if mode == "disabled" else "codecraft_execution_scope_unavailable"
+    assert out.result.error == expected
+    assert out.trace_event_count == 0
+
+
+def test_codecraft_early_mode_trace_uses_trusted_tenant(sandbox_session: SandboxSession) -> None:
+    profile = CodeCraftProfile(mode="dry_run")
+    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    out = codecraft_run(ctx, CodeCraftRunToolInput(code="print(1)\n", tenant_id="tenant-1"))
+    assert out.result.success is True
+    assert out.trace_event_count > 0
 
 
 def test_codecraft_tool_registered_in_catalog() -> None:

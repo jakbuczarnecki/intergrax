@@ -15,6 +15,7 @@ from intergrax.runtime.codecraft.ephemeral_registry import get_ephemeral_registr
 from intergrax.runtime.codecraft.orchestrator import CodeCraftOrchestrator, resolve_codecraft_profile
 from intergrax.runtime.codecraft.ownership import (
     CodeCraftOwnershipError,
+    CodeCraftSessionOwnership,
     resolve_codecraft_exec_authorization,
     resolve_codecraft_ownership,
 )
@@ -182,6 +183,26 @@ def _write_craft_file(sandbox, code: str) -> None:
     )
 
 
+def _ownership_refusal(
+    mode: str,
+    craft_id: str,
+    exc: CodeCraftOwnershipError,
+    emitter: CodeCraftTraceEmitter,
+) -> CodeCraftRunToolOutput:
+    gate = StaticGateResult(passed=False, rule_ids=[exc.code], message=exc.code)
+    return CodeCraftRunToolOutput(
+        result=CraftResult(
+            craft_id=craft_id,
+            success=False,
+            mode=mode,  # type: ignore[arg-type]
+            static_gate=gate,
+            error=exc.code,
+            verdict="abort",
+        ),
+        trace_event_count=len(emitter.events),
+    )
+
+
 def codecraft_run(ctx: ToolWiringContext, params: CodeCraftRunToolInput) -> CodeCraftRunToolOutput:
     profile = resolve_codecraft_profile(ctx)
     craft_id = params.craft_id or f"craft_{uuid4().hex[:12]}"
@@ -201,31 +222,47 @@ def codecraft_run(ctx: ToolWiringContext, params: CodeCraftRunToolInput) -> Code
             ),
         )
 
+    # The trace tenant is the trusted (sandbox-bound) one, never the caller-supplied tool input.
+    ownership: CodeCraftSessionOwnership | None = None
+    ownership_error: CodeCraftOwnershipError | None = None
+    try:
+        ownership = resolve_codecraft_ownership(
+            ctx,
+            caller_tenant_id=params.tenant_id,
+            caller_task_id=params.task_id,
+            caller_run_id=params.run_id,
+        )
+    except CodeCraftOwnershipError as exc:
+        ownership_error = exc
+
     if profile.mode == "disabled":
         gate = StaticGateResult(passed=False, rule_ids=["mode_disabled"], message="codecraft mode disabled")
-        emitter.session_opened(
-            craft_id=craft_id,
-            mode=profile.mode,
-            tenant_id=params.tenant_id,
-            task_id=params.task_id,
-            agent_id=params.agent_id,
-        )
-        emitter.static_gate(
-            craft_id=craft_id,
-            mode=profile.mode,
-            passed=False,
-            rule_ids=("mode_disabled",),
-            tenant_id=params.tenant_id,
-            task_id=params.task_id,
-            agent_id=params.agent_id,
-        )
-        emitter.disposed(
-            craft_id=craft_id,
-            mode=profile.mode,
-            tenant_id=params.tenant_id,
-            task_id=params.task_id,
-            agent_id=params.agent_id,
-        )
+        if ownership_error is not None and ownership_error.code.endswith("_mismatch"):
+            return _ownership_refusal(profile.mode, craft_id, ownership_error, emitter)
+        if ownership is not None:
+            emitter.session_opened(
+                craft_id=craft_id,
+                mode=profile.mode,
+                tenant_id=ownership.tenant_id,
+                task_id=ownership.task_id,
+                agent_id=params.agent_id,
+            )
+            emitter.static_gate(
+                craft_id=craft_id,
+                mode=profile.mode,
+                passed=False,
+                rule_ids=("mode_disabled",),
+                tenant_id=ownership.tenant_id,
+                task_id=ownership.task_id,
+                agent_id=params.agent_id,
+            )
+            emitter.disposed(
+                craft_id=craft_id,
+                mode=profile.mode,
+                tenant_id=ownership.tenant_id,
+                task_id=ownership.task_id,
+                agent_id=params.agent_id,
+            )
         return CodeCraftRunToolOutput(
             result=CraftResult(
                 craft_id=craft_id,
@@ -241,11 +278,14 @@ def codecraft_run(ctx: ToolWiringContext, params: CodeCraftRunToolInput) -> Code
     gate = StaticCodeGate(profile).scan(params.code, language=params.language)
 
     if profile.mode in ("dry_run", "assist_only"):
+        if ownership is None:
+            assert ownership_error is not None
+            return _ownership_refusal(profile.mode, craft_id, ownership_error, emitter)
         emitter.session_opened(
             craft_id=craft_id,
             mode=profile.mode,
-            tenant_id=params.tenant_id,
-            task_id=params.task_id,
+            tenant_id=ownership.tenant_id,
+            task_id=ownership.task_id,
             agent_id=params.agent_id,
         )
         emitter.static_gate(
@@ -253,16 +293,16 @@ def codecraft_run(ctx: ToolWiringContext, params: CodeCraftRunToolInput) -> Code
             mode=profile.mode,
             passed=gate.passed,
             rule_ids=tuple(gate.rule_ids),
-            tenant_id=params.tenant_id,
-            task_id=params.task_id,
+            tenant_id=ownership.tenant_id,
+            task_id=ownership.task_id,
             agent_id=params.agent_id,
         )
         if not gate.passed:
             emitter.disposed(
                 craft_id=craft_id,
                 mode=profile.mode,
-                tenant_id=params.tenant_id,
-                task_id=params.task_id,
+                tenant_id=ownership.tenant_id,
+                task_id=ownership.task_id,
                 agent_id=params.agent_id,
             )
             return CodeCraftRunToolOutput(
@@ -282,8 +322,8 @@ def codecraft_run(ctx: ToolWiringContext, params: CodeCraftRunToolInput) -> Code
         emitter.disposed(
             craft_id=craft_id,
             mode=profile.mode,
-            tenant_id=params.tenant_id,
-            task_id=params.task_id,
+            tenant_id=ownership.tenant_id,
+            task_id=ownership.task_id,
             agent_id=params.agent_id,
         )
         return CodeCraftRunToolOutput(
@@ -298,26 +338,9 @@ def codecraft_run(ctx: ToolWiringContext, params: CodeCraftRunToolInput) -> Code
             trace_event_count=len(emitter.events),
         )
 
-    try:
-        ownership = resolve_codecraft_ownership(
-            ctx,
-            caller_tenant_id=params.tenant_id,
-            caller_task_id=params.task_id,
-            caller_run_id=params.run_id,
-        )
-    except CodeCraftOwnershipError as exc:
-        gate = StaticGateResult(passed=False, rule_ids=[exc.code], message=exc.code)
-        return CodeCraftRunToolOutput(
-            result=CraftResult(
-                craft_id=craft_id,
-                success=False,
-                mode=profile.mode,
-                static_gate=gate,
-                error=exc.code,
-                verdict="abort",
-            ),
-            trace_event_count=len(emitter.events),
-        )
+    if ownership is None:
+        assert ownership_error is not None
+        return _ownership_refusal(profile.mode, craft_id, ownership_error, emitter)
 
     trace_tenant_id = ownership.tenant_id
     trace_task_id = ownership.task_id
