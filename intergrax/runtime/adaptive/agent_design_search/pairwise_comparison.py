@@ -15,6 +15,7 @@ Consumption of every call goes to an optional hook; unknown consumption stays ``
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from enum import StrEnum
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -70,17 +71,21 @@ JudgeAccountingHook = Callable[[JudgeCallRecord], None]
 class ComparisonIdRegistry:
     """Remembers the comparison ids already judged, so an id (and its labels) is never reused.
 
-    One registry covers one comparator or session scope; inject a shared one to widen it.
+    One registry covers one comparator or session scope; inject a shared one to widen it. The
+    claim is atomic. The comparator claims an id only after blinding succeeded, so the
+    ``missing_output`` abstention (no judge call) leaves the id free for a retry.
     """
 
     def __init__(self) -> None:
         self._seen: set[tuple[str, str]] = set()
+        self._lock = threading.Lock()
 
     def claim(self, tenant_id: str, comparison_id: str) -> None:
         key = (tenant_id, comparison_id)
-        if key in self._seen:
-            raise EvalContractError("comparison_id was already used")
-        self._seen.add(key)
+        with self._lock:
+            if key in self._seen:
+                raise EvalContractError("comparison_id was already used")
+            self._seen.add(key)
 
 
 class PairwiseOutcome(StrEnum):

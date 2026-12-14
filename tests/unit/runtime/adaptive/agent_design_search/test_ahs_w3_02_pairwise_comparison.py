@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import threading
+import time
 from collections.abc import Callable
 from itertools import count
 from typing import Any
@@ -489,3 +491,42 @@ def test_the_verdict_binds_assessor_and_rubric_revision() -> None:
         verdict = _compare(port=port, left=left, right=right)
         assert verdict.assessor == port.assessor
         assert (verdict.rubric_id, verdict.rubric_revision) == (RUBRIC.rubric_id, RUBRIC.revision)
+
+
+class _SlowSet(set[tuple[str, str]]):
+    def __contains__(self, item: object) -> bool:
+        found = super().__contains__(item)
+        time.sleep(0.02)
+        return found
+
+
+def test_concurrent_claims_of_one_id_succeed_exactly_once() -> None:
+    registry = ComparisonIdRegistry()
+    registry._seen = _SlowSet()  # noqa: SLF001 - widen the check-then-add window
+    barrier = threading.Barrier(8)
+    outcomes: list[bool] = []
+
+    def attempt() -> None:
+        barrier.wait()
+        try:
+            registry.claim(TENANT, "shared-id")
+            outcomes.append(True)
+        except EvalContractError:
+            outcomes.append(False)
+
+    threads = [threading.Thread(target=attempt) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert outcomes.count(True) == 1
+    assert outcomes.count(False) == 7
+
+
+def test_the_missing_output_path_does_not_claim_the_id() -> None:
+    left, right = _pair()
+    registry = ComparisonIdRegistry()
+    gap = right.model_copy(update={"outputs": {}})
+    _compare(port=_Judge(_clear_wins), left=left, right=gap, comparison_id="retry", registry=registry)
+    again = _compare(port=_Judge(_clear_wins), left=left, right=right, comparison_id="retry", registry=registry)
+    assert again.outcome is PairwiseOutcome.WIN
