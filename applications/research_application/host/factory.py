@@ -128,6 +128,7 @@ def create_research_backend_app(
             ),
             manifest=manifest,
         )
+    checkpoint_store = open_default_task_checkpoint_persistence()
     runtime = build_harness_host_runtime(
         manifest.model_copy(update={"environment": env}),
         env,
@@ -154,11 +155,11 @@ def create_research_backend_app(
         memory_admission_evidence=(
             process_composition.memory_admission_evidence if process_composition is not None else None
         ),
+        checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution
     platform = bootstrap_harness_host_platform(runtime)
 
-    checkpoint_store = open_default_task_checkpoint_persistence()
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,

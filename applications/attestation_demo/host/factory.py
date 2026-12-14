@@ -23,6 +23,7 @@ from intergrax.applications._shared.task_control_wiring import (
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
 )
+from intergrax.contracts.execution_terminal import ExecutionTerminalPersistenceProvider
 from intergrax.debug.app import create_debug_app
 from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.store import open_default_task_checkpoint_persistence
@@ -54,7 +55,24 @@ def create_attestation_demo_application(
     resolved_document_store = integrations.document_store
     manifest = build_attestation_demo_manifest()
     env = manifest.resolved_environment()
+    # The host also composes a task checkpoint store; terminal authority stays on the document store.
+    env = env.model_copy(
+        update={
+            "governance": env.governance.model_copy(
+                update={
+                    "reliability": env.reliability_profile.model_copy(
+                        update={
+                            "execution_terminal_persistence_provider": (
+                                ExecutionTerminalPersistenceProvider.DOCUMENT_STORE
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+    )
     resolved_buffer = boundary_event_buffer or build_boundary_event_buffer(env) or BoundaryEventBuffer()
+    checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     runtime = build_harness_host_runtime(
         manifest.model_copy(update={"environment": env}),
         env,
@@ -76,11 +94,11 @@ def create_attestation_demo_application(
         ),
         document_store=resolved_document_store,
         boundary_event_buffer=resolved_buffer,
+        checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution
     resolved_registry = runtime.registry
     platform = bootstrap_harness_host_platform(runtime)
-    checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,
