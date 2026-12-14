@@ -27,6 +27,7 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
 )
 from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
 from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
 from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
@@ -72,6 +73,7 @@ def create_dispute_sim_backend_app(
     document_store: object | None = None,
     key_value_cache: object | None = None,
     host_runtime: DisputeSimHostRuntimeComposition | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> FastAPI:
     settings = settings or DisputeSimBackendSettings.from_env()
     resolved_host_runtime = host_runtime or DisputeSimHostRuntimeComposition()
@@ -106,6 +108,7 @@ def create_dispute_sim_backend_app(
         ),
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
+        agent_contract_authority=agent_contract_authority,
         checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution

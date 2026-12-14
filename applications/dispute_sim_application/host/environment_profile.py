@@ -6,7 +6,9 @@ from __future__ import annotations
 
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.providers.notification_channel.log.manifest import MANIFEST as LOG
 from intergrax.integrations.registry.catalog_manifests import OTEL
+
 from dispute_sim_application.host.settings import DisputeSimBackendSettings
 
 
@@ -24,7 +26,8 @@ def build_dispute_sim_environment_profile(
     profile.integration_profile = profile.integration_profile.model_copy(
         update={
             "observability_backend": otel_backend,
-            "options": {**profile.integration_profile.options, OTEL.slug: {}},
+            "notification_channel": IntegrationBinding.from_manifest(LOG),
+            "options": {**profile.integration_profile.options, OTEL.slug: {}, LOG.slug: {}},
         },
     )
     return profile.with_reference_host_platform_defaults(multi_agent_critic=True)
