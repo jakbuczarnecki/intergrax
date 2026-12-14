@@ -357,6 +357,31 @@ def test_spend_that_cannot_be_recorded_makes_the_answer_an_abstention() -> None:
     assert len(port.calls) == 1
 
 
+def test_usage_without_a_sink_makes_the_answer_an_abstention() -> None:
+    left, right = _pair()
+
+    class _NoSink:
+        def __init__(self) -> None:
+            self.assessor = EvalRevisionRef(ref_id="judge", revision="1")
+            self.calls = 0
+
+        def assess(self, rubric: Rubric, submission: BlindedSubmission) -> RubricScores | None:
+            return None
+
+        def assess_pair(
+            self, rubric: Rubric, first: BlindedSubmission, second: BlindedSubmission
+        ) -> PairwiseAnswer | None:
+            self.calls += 1
+            return PairwiseAnswer(preference=PairwisePreference.FIRST, usage=_USAGE)
+
+    port = _NoSink()
+    verdict = _compare(port=port, left=left, right=right)
+    assert verdict.outcome is PairwiseOutcome.ABSTAINED
+    assert verdict.winner_label is None
+    assert verdict.abstention_reason == "usage_unrecordable"
+    assert port.calls == 1
+
+
 def test_a_comparison_needs_two_different_arms_of_one_tenant() -> None:
     left, right = _pair()
     with pytest.raises(EvalContractError):

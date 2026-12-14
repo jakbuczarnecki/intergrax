@@ -181,11 +181,14 @@ def _judge_order(
         reason = f"assessor_failed:{type(exc).__name__}"
     if answer is None and reason is None:
         reason = "assessor_abstained"
-    if answer is not None and answer.usage is not None and isinstance(port, PairwiseUsageSink):
-        try:
-            port.record_model_usage(answer.usage)
-        except Exception as exc:  # noqa: BLE001 - spend that cannot be recorded makes the answer unusable
-            answer, reason = None, f"usage_recording_failed:{type(exc).__name__}"
+    if answer is not None and answer.usage is not None:
+        if not isinstance(port, PairwiseUsageSink):
+            answer, reason = None, "usage_unrecordable"
+        else:
+            try:
+                port.record_model_usage(answer.usage)
+            except Exception as exc:  # noqa: BLE001 - spend that cannot be recorded makes the answer unusable
+                answer, reason = None, f"usage_recording_failed:{type(exc).__name__}"
     if answer is None:
         return PairwiseOrderResult(first_label=first.label, second_label=second.label, abstention_reason=reason)
     if answer.preference is PairwisePreference.TIE:
