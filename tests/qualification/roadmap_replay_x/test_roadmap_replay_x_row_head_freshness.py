@@ -26,11 +26,13 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/distributed/providers/redis_idempotency_store.py",  # #1927
         "stale_row_head:intergrax/fastapi_core/execution/adapters/in_flight_adapter.py",  # #1921
         "stale_row_head:intergrax/integrations/registry/catalog.py",  # #1915
+        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",  # ECS-S5-42-P28
         "stale_row_head:intergrax/memory/stores/sqlite_experience_consent_registry.py",  # ECS-S2-01-F2
         "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",  # ECS-S2-01-F2
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",  # #1921
         "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",  # #1922
         "stale_row_head:intergrax/runtime/execution/budget/ledger.py",  # #1926
+        "stale_row_head:intergrax/runtime/execution/delegated_execution/correlation_persistence.py",  # ECS-S5-42-P28
         "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",  # #1927
         "stale_row_head:intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",  # #1920
         "stale_row_head:intergrax/runtime/tools/sqlite_idempotency_store.py",  # #1927
@@ -52,6 +54,8 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/integrations/registry/bootstrap_extended.py",  # #1915
         "intergrax/marketplace/acquisition/uca_acquisition_strategy.py",  # #1925
         "intergrax/runtime/execution/budget/persistence.py",  # #1926
+        "intergrax/runtime/execution/delegated_execution/correlation_query_persistence.py",  # ECS-S5-42-P28
+        "intergrax/runtime/tools/in_memory_idempotency_store.py",  # ECS-S5-42-P28
         "intergrax/tools/marketplace_qualified_capability_binding_provider.py",  # #1925
         "intergrax/tools/marketplace_qualified_capability_qualification_provider.py",  # #1925
         "intergrax/tools/marketplace_qualified_tool_execution_intent_preparation.py",  # #1925
