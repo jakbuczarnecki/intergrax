@@ -794,8 +794,6 @@ def _governance_idempotent_invoker(
 
 
 def test_concurrent_governance_allow_executes_once() -> None:
-    executor = CountingExecutor()
-    invoker, _ = _governance_idempotent_invoker(executor)
     state = _state_with_enforce_allow()
     request = ToolExecutionRequest(
         run_id="run1",
@@ -804,9 +802,22 @@ def test_concurrent_governance_allow_executes_once() -> None:
         input=ValueInput(value=3),
         idempotency_key="concurrency-key",
     )
-    barrier = threading.Barrier(2)
+    # Deterministic overlap: the owner stays inside the effect until the other caller
+    # has been refused. All waits are bounded; a timeout fails the test, never hangs it.
+    wait_s = 10.0
+    barrier = threading.Barrier(2, timeout=wait_s)
+    refused = threading.Event()
     errors: list[Exception] = []
     results: list[ToolExecutionResult[ValueOutput]] = []
+
+    class _HoldingExecutor(CountingExecutor):
+        def execute(self, request: ToolExecutionRequest[ValueInput]) -> ValueOutput:
+            if not refused.wait(timeout=wait_s):
+                raise AssertionError("second caller was not refused while owner held the effect")
+            return super().execute(request)
+
+    executor = _HoldingExecutor()
+    invoker, _ = _governance_idempotent_invoker(executor)
 
     def worker() -> None:
         try:
@@ -817,13 +828,18 @@ def test_concurrent_governance_allow_executes_once() -> None:
                 )
         except Exception as exc:
             errors.append(exc)
+            if isinstance(exc, (ActiveInvocationClaimError, InvocationUncertaintyError)):
+                refused.set()
 
     t1 = threading.Thread(target=worker)
     t2 = threading.Thread(target=worker)
     t1.start()
     t2.start()
-    t1.join()
-    t2.join()
+    t1.join(timeout=wait_s * 2)
+    t2.join(timeout=wait_s * 2)
+    refused.set()  # release any straggler so a failure cannot leave threads blocked
+    assert not t1.is_alive()
+    assert not t2.is_alive()
 
     assert executor.calls == 1
     assert len(results) == 1
