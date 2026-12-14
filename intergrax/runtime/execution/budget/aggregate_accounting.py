@@ -382,13 +382,20 @@ def _record_payload(record: ConsumptionRecord) -> dict[str, object]:
 
 def _record_from_payload(scope: AccountingScope, record_id: str, payload: Mapping[str, object]) -> ConsumptionRecord:
     monetary = payload["monetary"]
+    # Token counts go to ModelUsage unchanged: it accepts integral values (3 or 3.0) and refuses a
+    # fractional, negative, boolean or non-numeric count, so a corrupt record is never truncated.
+    try:
+        usages = tuple(
+            ModelUsage(str(u[0]), u[1], u[2], str(u[3]) if len(u) > 3 else "")  # type: ignore[arg-type]
+            for u in payload["usages"]  # type: ignore[attr-defined]
+        )
+    except AggregateAccountingError as exc:
+        raise AggregateAccountingError(f"corrupt accounting record {record_id!r}: {exc}") from exc
     return ConsumptionRecord(
         scope=scope,
         record_id=record_id,
         kind=ConsumptionKind(str(payload["kind"])),
-        usages=tuple(
-            ModelUsage(str(u[0]), int(u[1]), int(u[2]), str(u[3]) if len(u) > 3 else "") for u in payload["usages"]
-        ),  # type: ignore[attr-defined]
+        usages=usages,
         wall_seconds=None if payload["wall_seconds"] is None else float(payload["wall_seconds"]),  # type: ignore[arg-type]
         parallel_work=None if payload["parallel_work"] is None else int(payload["parallel_work"]),  # type: ignore[call-overload]
         tokens=float(payload["tokens"]),  # type: ignore[arg-type]
