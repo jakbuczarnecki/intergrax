@@ -1063,3 +1063,84 @@ def test_ask_v2_runtime_authority_wired_from_resolved_host_deps(
     )
     live_executor = app.state.lkw_ask_service_v2._orchestrator._live_executor
     assert isinstance(live_executor._runtime_authority, WorkspaceLiveAccessRuntimeAuthority)
+
+
+def _mount_with_resolved_host_deps(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+    **mount_kwargs: object,
+) -> FastAPI:
+    signing_key = "test-signing-key-" + ("a" * 48)
+    store = ProcessRestartQualificationDocumentStore()
+    repo = ManagedWorkspaceRepository(store)
+    data_home = tmp_path / "data"
+    data_home.mkdir()
+    monkeypatch.setenv("DATA_HOME", str(data_home))
+    monkeypatch.setenv("LOCAL_WORKSPACE_CONNECTED_SOURCE_OPAQUE_REF_SIGNING_KEY", signing_key)
+    settings = replace(
+        LocalWorkspaceBackendSettings.from_env(),
+        data_home=str(data_home),
+        connected_source_opaque_ref_signing_key=signing_key,
+        slack_tenant_id=_TENANT,
+        connected_source_slack_connection_ref="connection-1",
+    )
+    executor = _FakeExecutor()
+    sync = ManagedWorkspaceSyncService(repo, executor)  # type: ignore[arg-type]
+    runtime = build_managed_workspace_sync_runtime(document_store=store, sync_service=sync, repository=repo)
+    app = FastAPI()
+    mount_managed_workspace_routes(
+        app,
+        task_executor=executor,  # type: ignore[arg-type]
+        settings=settings,
+        repository=repo,
+        sync_runtime=runtime,
+        legacy_local_integration=SimpleNamespace(
+            provider_id="neutral_provider",
+            integration_kind=IntegrationCategory.WIKI_KNOWLEDGE.value,
+        ),
+        **mount_kwargs,  # type: ignore[arg-type]
+    )
+    return app
+
+
+def test_live_access_binding_routes_absent_without_lookup_port_and_no_error(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Shipped hosts pass no lookup port: the host connection port and live catalog alone must not refuse."""
+    from local_workspace_application.workspaces.knowledge_live_access_service import (
+        WorkspaceLiveAccessRuntimeAuthority,
+    )
+
+    app = _mount_with_resolved_host_deps(tmp_path, monkeypatch)
+
+    assert app.state.lkw_tenant_connection_port is not None
+    assert app.state.lkw_tenant_live_capability_catalog is not None
+    assert not hasattr(app.state, "lkw_live_access_lifecycle_service")
+    live_executor = app.state.lkw_ask_service_v2._orchestrator._live_executor
+    assert isinstance(live_executor._runtime_authority, WorkspaceLiveAccessRuntimeAuthority)
+    paths = {getattr(route, "path", "") for route in app.routes}
+    assert not any("live-access" in path for path in paths)
+
+
+def test_live_access_lookup_port_without_connection_port_or_catalog_refuses(
+    api_bundle,
+    tmp_path,
+) -> None:
+    """A lookup port with no connection port and live catalog behind it is an incomplete wiring."""
+
+    class _Lookup:
+        async def get_remote_resource(self, *, tenant_id: str, connection_ref: str, remote_resource_id: str) -> None:
+            del tenant_id, connection_ref, remote_resource_id
+            return None
+
+    _, repo, _, _, _ = api_bundle
+    executor = _FakeExecutor()
+    with pytest.raises(RuntimeError, match="live_access_wiring_incomplete"):
+        mount_managed_workspace_routes(
+            FastAPI(),
+            task_executor=executor,  # type: ignore[arg-type]
+            settings=replace(LocalWorkspaceBackendSettings.from_env(), data_home=str(tmp_path)),
+            repository=repo,
+            live_access_remote_resource_lookup_port=_Lookup(),
+        )
