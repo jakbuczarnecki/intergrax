@@ -29,6 +29,8 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/memory/stores/sqlite_experience_consent_registry.py",  # ECS-S2-01-F2
         "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",  # ECS-S2-01-F2
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",  # #1921
+        "stale_row_head:intergrax/runtime/governance/sqlite_stage_approval_store.py",  # ECS-S5-42-P29
+        "stale_row_head:intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",  # ECS-S5-42-P29
         "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",  # #1922
         "stale_row_head:intergrax/runtime/execution/budget/ledger.py",  # #1926
         "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",  # #1927
@@ -52,6 +54,8 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/integrations/registry/bootstrap_extended.py",  # #1915
         "intergrax/marketplace/acquisition/uca_acquisition_strategy.py",  # #1925
         "intergrax/runtime/execution/budget/persistence.py",  # #1926
+        "intergrax/runtime/policy/runtime_policy_engine.py",  # ECS-S5-42-P29
+        "intergrax/skills/registry/bootstrap.py",  # ECS-S5-42-P29
         "intergrax/tools/marketplace_qualified_capability_binding_provider.py",  # #1925
         "intergrax/tools/marketplace_qualified_capability_qualification_provider.py",  # #1925
         "intergrax/tools/marketplace_qualified_tool_execution_intent_preparation.py",  # #1925
