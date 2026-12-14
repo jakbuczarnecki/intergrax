@@ -69,7 +69,9 @@ def _repositories() -> CollaborativeWorkRepositories:
     )
 
 
-def _gate(repositories: CollaborativeWorkRepositories) -> CollaborativeWorkEnforcementGate:
+def _gate(
+    repositories: CollaborativeWorkRepositories, runtime_policy_evaluator: object | None = None
+) -> CollaborativeWorkEnforcementGate:
     return CollaborativeWorkEnforcementGate(
         profile_repository=repositories.operation_profile,
         authority_resolver=CollaborativeWorkAuthorityResolver(
@@ -79,7 +81,9 @@ def _gate(repositories: CollaborativeWorkRepositories) -> CollaborativeWorkEnfor
             clock=lambda: _NOW,
         ),
         policy_evaluator=CollaborativePolicyEvaluator(repositories.policy),
-        runtime_policy_evaluator=build_lkw_runtime_policy_evaluator(),
+        runtime_policy_evaluator=(  # type: ignore[arg-type]
+            runtime_policy_evaluator if runtime_policy_evaluator is not None else build_lkw_runtime_policy_evaluator()
+        ),
     )
 
 
@@ -253,3 +257,18 @@ def test_an_existing_row_with_other_content_is_refused_not_adopted() -> None:
     )
     with pytest.raises(LkwIndexingGovernanceConflictError):
         provision_lkw_indexing_governance(repositories, tenant_id=_TENANT, workspace_id=_WORKSPACE)
+
+
+def test_background_worker_runtime_has_no_permission_source_and_ingest_stays_refused() -> None:
+    """The worker keeps only ``.runtime`` (own_indexing_governance off) and passes no evaluator.
+
+    The strict wiring then builds a default ``RuntimePolicyEngine`` (no rule), which denies a
+    meaningful side effect by default: even with the profile provisioned by the API host in the shared
+    store, the worker process refuses ``rag.ingest_document`` exactly as before this change.
+    """
+    from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
+
+    repositories = _repositories()
+    provision_lkw_indexing_governance(repositories, tenant_id=_TENANT, workspace_id=_WORKSPACE)
+    worker_gate = _gate(repositories, RuntimePolicyEngine())
+    assert _decide(worker_gate, LKW_INDEXING_OPERATION_ID, tool_id="rag.ingest_document") is PolicyAction.DENY

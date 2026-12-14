@@ -212,6 +212,7 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requ
     )
     env = build_local_workspace_environment_profile(settings)
     host_composition = build_local_workspace_harness_host_runtime(
+        own_indexing_governance=True,
         settings=settings,
         registry_projection=build_lkw_test_registry_projection(settings),
         environment=env,

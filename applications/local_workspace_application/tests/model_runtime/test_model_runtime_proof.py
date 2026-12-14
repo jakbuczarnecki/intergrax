@@ -417,7 +417,14 @@ def test_orchestration_with_fake_providers(
 def test_strict_ingest_without_provisioned_governance_is_refused(
     monkeypatch: pytest.MonkeyPatch, tmp_path, otlp_loopback_endpoint: str
 ) -> None:
-    """Same composition as the orchestration node but nothing provisioned: ingest stays refused."""
+    """Same composition as the orchestration node but nothing provisioned: ingest stays refused.
+
+    The product provisions the indexing profile when a workspace is created; this test removes exactly
+    that step (a deployment whose workspaces predate it), so the refusal of unprovisioned ingest stays pinned.
+    """
+    from local_workspace_application.host import host_runtime_composition
+
+    monkeypatch.setattr(host_runtime_composition, "provision_lkw_indexing_governance", lambda *a, **k: None)
     _use_proof_strict_composition(monkeypatch)
     # An embedding provider is available, so a refusal below cannot be a missing provider.
     use_offline_embedding(monkeypatch)

@@ -373,13 +373,15 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopbac
 
     settings = LocalWorkspaceBackendSettings.from_env()
     env = build_local_workspace_environment_profile(settings)
-    harness_runtime = build_local_workspace_harness_host_runtime(
+    host = build_local_workspace_harness_host_runtime(
+        own_indexing_governance=True,
         settings=settings,
         environment=env,
         tenant_binding=LocalWorkspaceHostTenantBinding(tenant_id=LKW_TEST_HOST_TENANT_ID),
         document_store=store,
         registry_projection=build_lkw_test_registry_projection(settings),
-    ).runtime
+    )
+    harness_runtime = host.runtime
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
@@ -424,6 +426,7 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopbac
         web_url_access_policy=policy,
         web_content_capture=capture,
         vectorstore_manager=harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager,
+        on_workspace_created=host.provision_workspace_governance,
     )
     vectorstore_manager = harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager
 
