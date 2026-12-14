@@ -4327,7 +4327,7 @@
       "commit": "ecb59ffad2cba8f7924f26df56ef4cbc7f03103d",
       "group": "curated",
       "id": "R-TOOL-THREAD-AFTER-RETURN",
-      "note": "PR 1995 (P38) adds test_ecs_s5_42_p38_tool_outlives_invoker.py (18 tests at the merge; in-memory and SQLite ledger, injected clock, the tool blocked on an event): a timed out tool without and with a dependency boundary, a NOT_RETRY_SAFE tool (ABANDONED), a timeout after retried failures, a shutdown while the thread runs, and a CancelledError or KeyboardInterrupt in the wait. Each shows that a second call executes nothing (InvocationUncertaintyError, tool calls stay 1), that the late completion of the thread changes no ledger row and that no beat thread remains. D6 (this PR, not a merged commit; the commit above is PR 1995) adds 8 tests to the same file for invoke_sanctioned_physical_redrive, the path the P38 tests did not reach: a timeout propagates FuturesTimeoutError (no result translation, no retry loop on this path), settles the row UNCERTAIN through on_post_claim_exception(effect_may_have_started=boundary.may_have_started) (invoker.py lines 2330 to 2337; the flag is set once the attempt is submitted, lines 2079 to 2080 and 2146 to 2147) and the late completion writes nothing, without and with a dependency boundary; an interrupted wait (except BaseException, lines 2338 to 2340) stops the beat and settles nothing, so the row stays STARTED with the effect admission durable, a live lease refuses a second call as uncertain, an expired lease turns the row UNCERTAIN on the next claim, and neither a second redrive nor an ordinary invoke runs the tool. Answer to the order's question: through these two paths the same operation cannot run a second time and the late completion writes nothing to the ledger; no defect was found. Mutation checks (D6, committed first, mutated, run, restored by git, never committed): invoker.py line 2335 boundary.may_have_started -> False fails the 4 redrive timeout tests (status COMPLETED, expected UNCERTAIN); making the BaseException branch settle UNCERTAIN fails the 4 interrupted-wait tests (status UNCERTAIN, expected STARTED). Limits: the redrive tests replace assert_sanctioned_physical_redrive_dispatch_admitted and the suspended-work reconcile of the coordinator, as the P37 redrive tests do. With the real reconcile and a valid recovery authority, both stores delete an UNCERTAIN row (in_memory_idempotency_store.py line 360, sqlite_idempotency_store.py line 658), so the operation can run again by design; that is gated by the durable operation (sanctioned_physical_redrive_dispatch_admission.py requires physical NOT_STARTED and a consumed redrive admission; a timeout leaves the operation UNKNOWN, invoker.py line 2094). D6 did not run that combination, in particular not an authorised redrive while the first tool thread is still alive; the R4 F8 test covers a redrive after an owner loss. Without a pre-effect claim there is no ledger row, by design. Not independently verified.",
+      "note": "PR 1995 (P38) adds test_ecs_s5_42_p38_tool_outlives_invoker.py (18 tests at the merge; in-memory and SQLite ledger, injected clock, the tool blocked on an event) for the ordinary invoke path: a timed out tool without and with a dependency boundary, a NOT_RETRY_SAFE tool (ABANDONED), a timeout after retried failures, a shutdown while the thread runs, and a CancelledError or KeyboardInterrupt in the wait. Each shows that a second call executes nothing (InvocationUncertaintyError, tool calls stay 1), that the late completion of the thread changes no ledger row and that no beat thread remains. This is what the FIXED status rests on. D6 (this PR; the commit above is PR 1995) adds, for invoke_sanctioned_physical_redrive, which the P38 tests did not reach: (1) 8 tests in the P38 file at the LEDGER layer only, with the dispatch admission and the suspended-work reconcile replaced (as the P37 redrive tests do): a timeout propagates FuturesTimeoutError and settles the row UNCERTAIN (invoker.py lines 2330 to 2337), an interrupted wait stops the beat and settles nothing (lines 2338 to 2340) so the row stays STARTED, and a claim on either row is refused. They do not show that a second redrive cannot run, because the real reconcile deletes an UNCERTAIN row (in_memory_idempotency_store.py lines 360 to 362, sqlite_idempotency_store.py lines 658 to 688; an expired STARTED row with the effect admitted too). (2) test_ecs_s5_42_d6_real_redrive_admission.py (10 tests, in-memory and SQLite ledger over a SQLite durable operation store) with the REAL assert_sanctioned_physical_redrive_dispatch_admitted, the REAL coordinator and the REAL reconcile, the durable record built by the F8 helper _bind_class_b_and_transfer (NOT_STARTED, redrive admission consumed) and the real qualification Class B tool in the registry; only the tool body is a blocked thread. Timeout with the thread alive: the durable record is UNKNOWN with intent TERMINATING (invoker.py line 2094) and the ledger row UNCERTAIN; interrupted wait (CancelledError, KeyboardInterrupt): the durable record is FAILED with intent ACTIVE and the ledger row STARTED (see R-REDRIVE-INTERRUPT-RECORDS-FAILED). In both cases a second redrive of the same durable operation is refused by the admission on the durable record (sanctioned_physical_redrive_dispatch_admission.py lines 84 to 87, physical NOT_STARTED required) before the ledger is touched, with live and with expired lease, the tool is called once, and the late completion of the thread changes neither the ledger rows nor the durable record nor makes it redrivable. A bare timeout of the original invoke gives no redrive authority (the record is UNKNOWN without worker binding or certified loss evidence; external_operation_state_store.py lines 643 to 654 refuse the transfer). Mutation checks (committed first, mutated, run, restored by git, never committed), all on the real-gates file: disabling the physical NOT_STARTED check fails 6 of its 8 tests then (the timeout is then refused by the intent check, the interrupted wait by the ledger, both with another exception than the expected one); disabling the NOT_STARTED and the intent checks fails the same 6 (the timeout is then refused by assert_may_begin_physical_attempt, external_operation_ownership.py lines 101 to 106). On the ledger-layer tests: invoker.py line 2335 boundary.may_have_started -> False fails the 4 timeout tests; settling UNCERTAIN in the BaseException branch fails the 4 interrupted-wait tests. Limits: no test runs a redrive with the authority transferred while the first tool thread is still alive. Case (c), traced: the transfer needs physical UNKNOWN, consumed certified owner-loss evidence, a prior worker binding, an authoritative revocation of the bound epoch and a higher epoch (external_operation_state_store.py lines 639 to 658); the proof is a revocation of the worker execution epoch (worker_execution_certified_owner_loss.py lines 187 to 194; the worker repository result is not used, line 78 to 79), which fences the durable commits of the old owner (external_operation_ownership.py line 137) but no code looks at a still running tool thread or stops the provider call. What remains against a second provider effect is the physical idempotency key of the Class B contract (assert_supplied_contract_matches_bound_identity, redrive_external_operation_authority.py line 199), which is provider-side and not tested here. Without a pre-effect claim there is no ledger row, by design. Not independently verified.",
       "pr": 1995,
       "refs": [],
       "severity": "UNRATED",
@@ -4455,21 +4455,41 @@
       "unblock": "The Operator provides a Kafka broker and the extra, or a CI run of this file is cited; the file is then run once and the exit code recorded."
     },
     {
-      "basis": "No consumer reads the flag of an UNCERTAIN row, so no behaviour differs today. The only production reader is IdempotencyPreEffectCoordinator._to_coordination_result (idempotency_pre_effect_coordinator.py line 340), reached only for ClaimOutcome.BLOCKED_ACTIVE, which both stores return for a STARTED row; claim() returns ClaimOutcome.UNCERTAIN for an UNCERTAIN row before any flag is read (in_memory_idempotency_store.py line 117, sqlite_idempotency_store.py line 248). The store-internal readers apply to STARTED rows (abandon, admit, reconcile of an expired STARTED row) or ignore the flag for UNCERTAIN: reconcile_suspended_pre_effect_for_sanctioned_physical_redrive deletes an UNCERTAIN row in both stores whatever the flag is (in-memory line 360, SQLite line 658). The divergence is the in-memory constructor at lines 240 to 245 (flag defaults to False) against the SQLite UPDATE of status only (line 409 onward). The P38 test file records the difference in a comment and asserts only the status for UNCERTAIN rows.",
+      "basis": "No consumer reads the flag of an UNCERTAIN row, so no behaviour differs today. The only production reader is IdempotencyPreEffectCoordinator._to_coordination_result (idempotency_pre_effect_coordinator.py line 340), reached only for ClaimOutcome.BLOCKED_ACTIVE, which the stores return for a STARTED row; claim() returns ClaimOutcome.UNCERTAIN for an UNCERTAIN row before any flag is read (in_memory_idempotency_store.py line 117, sqlite_idempotency_store.py line 248, redis_idempotency_store.py lines 154 to 156). The store-internal readers apply to STARTED rows or ignore the flag for UNCERTAIN: reconcile_suspended_pre_effect_for_sanctioned_physical_redrive deletes an UNCERTAIN row whatever the flag is in all three stores (in-memory line 360, SQLite line 658, Redis lines 430 to 432), and deletes a STARTED row only when the flag is set and the lease has expired (Redis lines 436 to 445). The divergence is the in-memory constructor at lines 240 to 245 (flag defaults to False); SQLite updates the status only (line 409 onward) and the Redis script sets the status only (redis_idempotency_store.py line 251, the transition script at lines 219 to 253), so both keep the flag. The P38 test file records the difference in a comment and asserts only the status for UNCERTAIN rows.",
       "group": "curated",
       "id": "R-UNCERTAIN-FLAG-PARITY",
       "kind": "no_action",
-      "note": "Consumers searched by D6 with git grep over intergrax, agents, applications and scripts at 0f87e79c0; tests were not treated as consumers. The Redis store (redis_idempotency_store.py) was not read for its UNCERTAIN transition and nothing is claimed for it. If a future reader of the flag for an UNCERTAIN row is added, the two stores must first be made equal; that would be a product change, not made here. Not independently verified.",
+      "note": "Consumers searched by D6 with git grep over intergrax, agents, applications and scripts at 0f87e79c0; tests were not treated as consumers. The Redis store was read (reading only, no live Redis; test_redis_idempotency_store.py needs one and was not run), so the statement about Redis is a reading of its Lua scripts. If a future reader of the flag for an UNCERTAIN row is added, the in-memory store must first be made equal to the other two; that would be a product change, not made here. Not independently verified.",
       "refs": [],
       "severity": "UNRATED",
       "source": {
-        "line": 226,
+        "line": 227,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-UNCERTAIN-FLAG-PARITY (UNRATED"
       },
       "status": "DISPOSITIONED",
       "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_p38_tool_outlives_invoker.py",
-      "title": "The in-memory idempotency ledger drops external_effect_may_have_started when a row turns UNCERTAIN (mark_uncertain_with_claim builds a new entry), the SQLite ledger keeps it"
+      "title": "The in-memory idempotency ledger drops external_effect_may_have_started when a row turns UNCERTAIN (mark_uncertain_with_claim builds a new entry); the SQLite and Redis ledgers keep it"
+    },
+    {
+      "files": [
+        "intergrax/runtime/nexus/tools/invoker.py",
+        "intergrax/runtime/tools/http_side_effect_physical_outcome.py"
+      ],
+      "group": "curated",
+      "id": "R-REDRIVE-INTERRUPT-RECORDS-FAILED",
+      "refs": [],
+      "settle": "Owner ECS-S5-42 (EC-owned; no other owner is documented). Observed by D6 with the real redrive gates (test_ecs_s5_42_d6_real_redrive_admission.py, interrupted wait, in-memory and SQLite ledger): after the interrupt the durable record is physical FAILED with intent ACTIVE, the ledger row STARTED with the effect admission durable and the tool thread still running. Cause read in the code: _execute_once catches the BaseException of future.result (invoker.py lines 2096 to 2103) and calls _record_physical_failure_terminal (lines 1976 to 1993); _record_uncertain_physical_terminal (lines 1960 to 1974) answers UNKNOWN only when http_side_effect_outcome_uncertain_after_submit(exc) holds, and that function is true only for a RuntimeError whose message starts with http_transport_error: (http_side_effect_physical_outcome.py lines 9 to 14), so every other exception, including a cancellation, ends in mark_failed (line 1993). FAILED is a terminal state that says the attempt failed, not that its effect may still happen. Consequences read, not shown to cause a second effect: assert_may_begin_physical_attempt lets a later attempt with sequence above 1 start on a FAILED record (external_operation_ownership.py lines 112 to 116); certified owner loss staging needs RUNNING or UNKNOWN (worker_execution_certified_owner_loss.py lines 171 to 174) and the redrive transfer needs UNKNOWN (external_operation_state_store.py line 639), so such an operation can never be reconciled or redriven through the sanctioned path. What D6 shows is that a second sanctioned redrive is refused (physical NOT_STARTED required, sanctioned_physical_redrive_dispatch_admission.py lines 84 to 87) and the ledger row blocks a second claim; with the admission check disabled, the expired STARTED row with the effect admitted would be deleted by the real reconcile (in-memory lines 365 to 372, SQLite lines 658 to 688), so the durable record is the layer that matters. Fix to decide and make (a product change, not made by D6): record UNKNOWN when the effect may have started and the wait ends in any exception that does not prove the effect did not run, or document why FAILED is intended and pin it; then pin the choice with a test.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 226,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REDRIVE-INTERRUPT-RECORDS-FAILED (UNRATED"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_d6_real_redrive_admission.py",
+      "title": "An interrupted wait (CancelledError, KeyboardInterrupt) while the tool thread of a side-effect call is alive records the durable external operation as FAILED, while a timeout of the same wait records UNKNOWN",
+      "work": "now"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -6292,7 +6312,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "20 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "21 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -6305,16 +6325,18 @@
       "LOW": 51,
       "MEDIUM": 22,
       "MEDIUM-LOW": 1,
-      "UNRATED": 198
+      "UNRATED": 199
     },
     "by_status": {
       "DISPOSITIONED": 90,
       "EXACT_BLOCKED": 105,
       "FIXED": 84,
-      "OPEN_EC": 20
+      "OPEN_EC": 21
     },
     "ec_owned_unresolved_blocker": [],
-    "open_ec_now": [],
+    "open_ec_now": [
+      "R-REDRIVE-INTERRUPT-RECORDS-FAILED"
+    ],
     "open_ec_waits": [
       "A5-007",
       "A5-007-B1",
@@ -6364,10 +6386,10 @@
       "OPEN_EC": {
         "HIGH": 1,
         "MEDIUM": 3,
-        "UNRATED": 16
+        "UNRATED": 17
       }
     },
-    "total": 299
+    "total": 300
   },
   "version": 1
 }
