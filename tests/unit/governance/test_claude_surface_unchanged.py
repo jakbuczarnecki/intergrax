@@ -53,6 +53,7 @@ CLAUDE_SURFACE_PINS = {
     # record, ae12548e -> 639f6cc1.
     # Agent-env rebuild C review fix 2 (intentional): start --resume clears the record stop, 639f6cc1 -> 7a8c15a0.
     # Agent-env rebuild C review fix 3 (intentional): truthful start --resume failure, 7a8c15a0 -> b0ff4ee5.
+    # Cursor parity (intentional): goal mode also judges Cursor-native payloads; Claude path unchanged.
     "scripts/hooks/igx_stop_guard.py": "b0ff4ee5dc82dcbecec2ecdd602394ca14e0516f",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
@@ -106,7 +107,7 @@ CLAUDE_SURFACE_PINS = {
     # Mandate retirement (intentional): one global execution policy, 56729395 -> 0a0d5899.
     # Delivery specifications (intentional): campaign plans start with the Specification line, 32446185 -> 448de9bd.
     # Agent-env rebuild C (intentional): run-plan is the Operator goal command.
-    "agent-env/skills/igx-run-plan": "3a31507c2dc088563a7d40f46b5078730d999ed3",
+    "agent-env/skills/igx-run-plan": "6c2abcc59b6947f5f17a31e94b1134d8113da73a",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
@@ -267,7 +268,7 @@ def test_generated_claude_targets_equal_committed_files() -> None:
 def test_cursor_stop_hook_is_not_the_claude_guard() -> None:
     hooks = json.loads((ROOT / ".cursor" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
     (stop,) = hooks.get("stop", [])
-    assert stop["command"] == "scripts/hooks/igx_sdd_cursor_stop.cmd"
+    assert stop["command"] == "scripts/hooks/igx_cursor_stop_dispatch.cmd"
     assert "igx_stop_guard.py" not in stop["command"]
     assert "beforeShellExecution" in hooks
 
@@ -311,9 +312,9 @@ def test_at_a02_commit_right_names_implementer_session() -> None:
 
 def test_at_a18a_run_plan_cursor_stop_hook_matches_cursor_hooks() -> None:
     skill = _read("agent-env/skills/igx-run-plan/SKILL.md")
-    assert "igx_sdd_cursor_stop.cmd" in skill and "loop_limit: 5" in skill
+    assert "igx_cursor_stop_dispatch.cmd" in skill and "loop_limit: null" in skill
     stop = json.loads(_read(".cursor/hooks.json"))["hooks"]["stop"]
-    assert {"command": "scripts/hooks/igx_sdd_cursor_stop.cmd", "loop_limit": 5} in stop
+    assert stop == [{"command": "scripts/hooks/igx_cursor_stop_dispatch.cmd", "loop_limit": None}]
 
 
 def test_at_a18a_policy_hierarchy_has_source_classes() -> None:

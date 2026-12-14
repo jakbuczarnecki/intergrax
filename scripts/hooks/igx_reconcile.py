@@ -1979,6 +1979,62 @@ def _start_root(event: dict) -> Path | None:
     return found or (Path(env) if env else None)
 
 
+def _workspace_path(raw: str) -> str:
+    from urllib.parse import unquote, urlsplit  # noqa: PLC0415
+
+    text = raw.strip()
+    if text.startswith("file://"):
+        text = unquote(urlsplit(text).path)
+    if sys.platform == "win32" and len(text) >= 3 and text[0] == "/" and text[2] == ":":
+        text = text[1:]
+    return text
+
+
+def is_cursor_payload(event: dict) -> bool:
+    """A Cursor-native hook payload: a ``conversation_id`` and no Claude Code ``session_id``."""
+    return bool(str(event.get("conversation_id") or "").strip()) and not str(event.get("session_id") or "").strip()
+
+
+def cursor_event(event: dict) -> dict:
+    """Claude Code shaped view of a Cursor payload: the conversation is the session (it owns the goal lease), the
+    first workspace root is the cwd, ``loop_count > 0`` is ``stop_hook_active``, a sub-agent's ``subagent_id`` is its
+    ``agent_id`` and its ``summary`` its last message. Other payloads are returned unchanged."""
+    if not is_cursor_payload(event):
+        return event
+    out = dict(event)
+    parent = str(event.get("parent_conversation_id") or "").strip()
+    out["session_id"] = parent or str(event["conversation_id"]).strip()
+    if not out.get("cwd"):
+        for root in event.get("workspace_roots") or []:
+            if isinstance(root, str) and root.strip() and Path(_workspace_path(root)).is_dir():
+                out["cwd"] = _workspace_path(root)
+                break
+    if event.get("hook_event_name") == "stop":
+        count = event.get("loop_count")
+        out["stop_hook_active"] = isinstance(count, int) and count > 0
+    if event.get("subagent_id") and not out.get("agent_id"):
+        out["agent_id"] = str(event["subagent_id"])
+        out.setdefault("agent_type", str(event.get("subagent_type") or ""))
+        out.setdefault("last_assistant_message", str(event.get("summary") or ""))
+    return out
+
+
+def cursor_conversation_file(root: Path) -> Path:
+    return root / ".tmp" / "session" / "cursor" / "conversation.json"
+
+
+def note_cursor_conversation(payload: dict) -> None:
+    """Remember the latest Cursor conversation of this workspace so ``igx_goal open --session`` can bind to it."""
+    event = cursor_event(payload)
+    root = _start_root(event)
+    conv = str(payload.get("conversation_id") or "").strip()
+    if root is None or not conv or event.get("parent_conversation_id"):
+        return
+    path = cursor_conversation_file(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"conversation_id": conv, "time": time.time()}), encoding="utf-8")
+
+
 def live_stop(event: dict) -> dict | None:  # noqa: C901
     """Stop decision in mode ``on``: ``None`` allows; a ``{"decision": "block", ...}`` dict refuses this stop.
 
@@ -1988,6 +2044,10 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
     ``stop_hook_active`` is no exemption, ``REFUSAL_LIMIT`` per unchanged key bounds every refusal. Ownership is
     alias-aware (desktop and CLI ids of one session). The record grants nothing: it can only refuse.
     """
+    native = is_cursor_payload(event)
+    event = cursor_event(event)
+    if native and str(event.get("status") or "").strip().lower() != "completed":
+        event = {**event, "status": "aborted"}  # a Cursor stop that is not ``completed`` is never refused
     root = _start_root(event)
     if root is None:
         return None
@@ -2329,18 +2389,34 @@ def main(argv: list[str]) -> int:
     """Hook entry: ``session-start`` (SessionStart) and ``subagent-stop`` (SubagentStop); both fail open."""
     if os.environ.get("IGX_HOOKS", "").strip().lower() == "off":  # the sweep and the epoch reset run in every goal mode
         return 0
+    if argv[1:2] == ["cursor-conversation"]:  # the conversation id `igx_goal open --session` binds a Cursor goal to
+        root = _start_root({"cwd": os.getcwd()})
+        try:
+            note = json.loads(cursor_conversation_file(root).read_text(encoding="utf-8")) if root else {}
+        except (OSError, ValueError):
+            note = {}
+        sys.stdout.write(str(note.get("conversation_id") or "") if isinstance(note, dict) else "")
+        return 0
     try:
         raw = sys.stdin.read() or "{}"
         payload = json.loads(raw)
         payload = payload if isinstance(payload, dict) else {}
+        native = is_cursor_payload(payload)
+        if native:
+            with contextlib.suppress(Exception):  # the conversation note is an extra
+                note_cursor_conversation(payload)
+            payload = cursor_event(payload)
         if argv[1:2] == ["session-start"]:
             out = session_start(payload)
             if out:
-                sys.stdout.write(json.dumps(out))
+                text = out["hookSpecificOutput"]["additionalContext"]
+                sys.stdout.write(json.dumps({"additional_context": text} if native else out))
         elif argv[1:2] == ["subagent-stop"]:
             with contextlib.suppress(Exception):  # settling is an extra: the worktree sweep must still run
                 settle_agent(payload)
             sweep(payload)
+        elif argv[1:2] == ["cursor-prompt"] and native:
+            sys.stdout.write(json.dumps({"continue": True}))
     except Exception:  # noqa: BLE001, S110 - a hook must never fail the session
         pass
     return 0
