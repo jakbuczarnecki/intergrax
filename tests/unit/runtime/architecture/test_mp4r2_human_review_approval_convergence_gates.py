@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _LEGACY_APPROVAL_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "approval.py"
@@ -257,8 +257,8 @@ def test_mp4r2_human_review_outcome_is_not_execution_authorization_type() -> Non
 @pytest.mark.asyncio
 async def test_mp4r2_governance_require_human_leaves_authorization_none() -> None:
     from intergrax.contracts.decision_lifecycle import DecisionLifecycleStage
-    from intergrax.contracts.decision_revision import decision_revision_policy
     from intergrax.contracts.decision_record import validate_decision_artifact_kind
+    from intergrax.contracts.decision_revision import decision_revision_policy
     from intergrax.runtime.decision_flow import (
         CanonicalDecisionFlowGate,
         DecisionFlowGateCapabilities,
@@ -274,10 +274,10 @@ async def test_mp4r2_governance_require_human_leaves_authorization_none() -> Non
         CanonicalDecisionLifecycleHost,
     )
     from tests.unit.runtime.test_decision_flow import (
+        PassedStage,
         Payload,
         RecordingHumanReviewPort,
         RequireHumanGovernanceEvaluator,
-        PassedStage,
         _governance_spec,
         _identity_seed,
         _pipeline,

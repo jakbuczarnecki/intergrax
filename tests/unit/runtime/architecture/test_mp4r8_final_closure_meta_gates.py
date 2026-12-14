@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _INTERGRAX_ROOT = _REPO_ROOT / "intergrax"
@@ -35,11 +35,7 @@ _MINT_AUTH_ALLOWED_CALLERS = frozenset(
 
 
 def _production_py_files(root: Path) -> list[Path]:
-    return sorted(
-        path
-        for path in root.rglob("*.py")
-        if path.is_file() and "__pycache__" not in path.parts
-    )
+    return sorted(path for path in root.rglob("*.py") if path.is_file() and "__pycache__" not in path.parts)
 
 
 def _collect_imports(path: Path) -> list[tuple[int, str]]:
@@ -115,13 +111,9 @@ def test_mp4r8_task_control_hitl_resume_does_not_synthesize_local_dev_approver()
         if isinstance(child, ast.Call):
             func = child.func
             if isinstance(func, ast.Name) and func.id == "local_development_approver_evidence":
-                pytest.fail(
-                    "_materialize_hitl_resume_input must not call local_development_approver_evidence"
-                )
+                pytest.fail("_materialize_hitl_resume_input must not call local_development_approver_evidence")
             if isinstance(func, ast.Attribute) and func.attr == "local_development_approver_evidence":
-                pytest.fail(
-                    "_materialize_hitl_resume_input must not call local_development_approver_evidence"
-                )
+                pytest.fail("_materialize_hitl_resume_input must not call local_development_approver_evidence")
 
 
 def test_mp4r8_collaborative_work_does_not_mint_governance_or_execution_authorization() -> None:

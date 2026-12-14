@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.agent_certification import AgentCertificationEvaluation
 from intergrax.runtime.architecture.agent_promotion import (
     PromotionEvidenceBundle,
     PromotionStage,
     evaluate_agent_promotion,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_promotion_fails_without_required_evidence() -> None:

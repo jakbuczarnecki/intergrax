@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.prompt_registry_governance import (
     PromptRegistryEntry,
     PromptRiskTier,
     evaluate_prompt_registry,
     validate_prompt_registry_entry,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_prompt_registry_requires_change_ticket_for_high_risk() -> None:

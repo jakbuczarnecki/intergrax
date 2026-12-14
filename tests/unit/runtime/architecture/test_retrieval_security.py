@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.retrieval_security import (
     RetrievalDocumentSignal,
     RetrievalTrustLevel,
     evaluate_retrieval_poisoning,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_retrieval_security_quarantines_low_trust_documents() -> None:

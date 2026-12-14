@@ -7,16 +7,14 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 REPO = Path(__file__).resolve().parents[4]
 
 SUSPENDED_CONTRACTS = REPO / "intergrax" / "contracts" / "execution" / "suspended_operation"
 SUSPENDED_RUNTIME = REPO / "intergrax" / "runtime" / "execution" / "suspended_operation"
 L3_HOST = REPO / "intergrax" / "runtime" / "nexus" / "tools" / "continuation_aware_catalog_tool_host.py"
-UCA_COMPOSITION = (
-    REPO / "intergrax" / "applications" / "_shared" / "uca6c_codecraft_qualified_execution_composition.py"
-)
+UCA_COMPOSITION = REPO / "intergrax" / "applications" / "_shared" / "uca6c_codecraft_qualified_execution_composition.py"
 
 
 def _collect_annotation_tokens(tree: ast.AST) -> set[str]:
@@ -43,7 +41,7 @@ def test_execution_suspended_contracts_do_not_import_nexus() -> None:
 
 
 def test_suspended_payload_contracts_avoid_semantic_any() -> None:
-    banned = {"Any"}
+    banned = {"Any"}  # noqa: F841
     for file in SUSPENDED_CONTRACTS.glob("*.py"):
         tree = ast.parse(file.read_text(encoding="utf-8"))
         tokens = _collect_annotation_tokens(tree)

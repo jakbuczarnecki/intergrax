@@ -18,7 +18,7 @@ from intergrax.runtime.architecture.golden_dataset_admission import (
     load_golden_dataset,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[4]
 _REPORT_SCRIPT = _REPO / "scripts" / "release" / "phase_v_governance_report.py"

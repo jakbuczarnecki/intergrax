@@ -9,25 +9,13 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_CAUSAL_PERSISTENCE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "observability" / "causal_evidence_persistence.py"
-)
-_MEMORY_PERSISTENCE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "observability"
-    / "memory_causal_evidence_persistence.py"
-)
+_CAUSAL_PERSISTENCE = _REPO_ROOT / "intergrax" / "runtime" / "observability" / "causal_evidence_persistence.py"
+_MEMORY_PERSISTENCE = _REPO_ROOT / "intergrax" / "runtime" / "observability" / "memory_causal_evidence_persistence.py"
 _DOCUMENT_PERSISTENCE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "observability"
-    / "document_store_causal_evidence_persistence.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "observability" / "document_store_causal_evidence_persistence.py"
 )
 
 
@@ -39,8 +27,7 @@ def _import_names(path: Path) -> set[str]:
             for alias in node.names:
                 names.add(alias.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom) and node.module:
-            names.add(node.module.split(".")[0]
-            )
+            names.add(node.module.split(".")[0])
     return names
 
 

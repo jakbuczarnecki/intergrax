@@ -9,12 +9,10 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_GRAPH_EXECUTOR_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
-)
+_GRAPH_EXECUTOR_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
 _NEXUS_LOOP_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "nexus_loop.py"
 
 

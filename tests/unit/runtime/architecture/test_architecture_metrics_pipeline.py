@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.architecture_metrics import compute_architecture_metrics
 from intergrax.runtime.architecture.architecture_metrics_pipeline import (
     ArchitectureMetricsSnapshot,
@@ -13,6 +14,8 @@ from intergrax.runtime.architecture.capability_graph import (
     CapabilityNode,
     CapabilityNodeType,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def _graph_without_governance() -> CapabilityGraph:

@@ -7,14 +7,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from testing_support.unified_execution_validation import (
     validate_covered_root_e2e_proof_kind,
     validate_real_workload_root_e2e_gate,
     validate_ue_11b_proof_surface,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 

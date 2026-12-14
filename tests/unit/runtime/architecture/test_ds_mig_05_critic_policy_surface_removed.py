@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _INTERGRAX_ROOT = _REPO_ROOT / "intergrax"
@@ -22,9 +22,7 @@ _FORBIDDEN_TOKENS = (
     "critic.allow",
 )
 
-_LEGACY_MIGRATION_ALLOWLIST = (
-    "intergrax/applications/contracts/environment_profile/decision_profile_legacy.py",
-)
+_LEGACY_MIGRATION_ALLOWLIST = ("intergrax/applications/contracts/environment_profile/decision_profile_legacy.py",)
 
 _SKIP_PATH_MARKERS = (
     "/docker/runtime-context/",

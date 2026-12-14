@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _FORBIDDEN_SYMBOLS = frozenset(
     {

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _OWNERSHIP_PATHS = (
@@ -20,12 +20,7 @@ _OWNERSHIP_PATHS = (
 )
 _COMPOSITION_WIRING_PATHS = (
     _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "context" / "context_engine.py",
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "nexus"
-    / "context"
-    / "ucl_artifact_ownership_composition.py",
+    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "context" / "ucl_artifact_ownership_composition.py",
 )
 _GRAPH_ASSEMBLY_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "context" / "graph_assembly.py"
 _FORBIDDEN_IMPORT_PREFIXES = (
@@ -90,8 +85,7 @@ def test_b3a_c1_composition_wiring_has_no_forbidden_imports() -> None:
     for path in _COMPOSITION_WIRING_PATHS:
         for lineno, module in _collect_imports(path):
             if any(
-                module == prefix or module.startswith(f"{prefix}.")
-                for prefix in _COMPOSITION_FORBIDDEN_IMPORT_PREFIXES
+                module == prefix or module.startswith(f"{prefix}.") for prefix in _COMPOSITION_FORBIDDEN_IMPORT_PREFIXES
             ):
                 violations.append(f"{path.name}:{lineno} imports {module}")
     assert not violations, "\n".join(violations)

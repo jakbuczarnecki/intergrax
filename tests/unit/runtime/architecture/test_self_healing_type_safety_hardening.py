@@ -7,6 +7,10 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.gate
+
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
 _SPI_PROTOCOL_METHODS: tuple[tuple[str, str], ...] = (
@@ -30,9 +34,7 @@ def _protocol_method_ends_with_ellipsis(source_path: Path, method_name: str) -> 
                 if not item.body:
                     return False
                 last = item.body[-1]
-                return isinstance(last, ast.Expr) and isinstance(last.value, ast.Constant) and (
-                    last.value.value is ...
-                )
+                return isinstance(last, ast.Expr) and isinstance(last.value, ast.Constant) and (last.value.value is ...)
     raise AssertionError(f"Protocol method {method_name!r} not found in {source_path}")
 
 

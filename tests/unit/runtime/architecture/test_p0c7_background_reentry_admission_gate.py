@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
@@ -46,8 +46,7 @@ def test_production_workers_do_not_call_bootstrap_background_execution_directly(
     for path in _PRODUCTION_WORKER_PATHS:
         violations.extend(_collect_bootstrap_calls(path))
     assert violations == [], (
-        "production background workers must delegate to admit_background_execution_reentry: "
-        + ", ".join(violations)
+        "production background workers must delegate to admit_background_execution_reentry: " + ", ".join(violations)
     )
 
 

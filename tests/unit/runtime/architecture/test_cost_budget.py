@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.cost_budget import (
     BudgetEnvelope,
     BudgetScope,
     evaluate_budget_envelopes,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_budget_envelope_detects_exceeded_scope() -> None:

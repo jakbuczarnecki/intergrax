@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 ARCH_GOVERNED = _REPO_ROOT / "docs" / "project" / "architecture" / "GOVERNED_EXECUTION.md"
@@ -92,7 +92,7 @@ def test_gov_final_3_mermaid_blocks_balanced() -> None:
     arch = _read(ARCH_GOVERNED)
     visual = _section_after(arch, "Visual Architecture Layer (GOV-FINAL-3)")
     opens = len(_MERMAID_FENCE.findall(visual))
-    closes = visual.count("```\n") + (1 if visual.rstrip().endswith("```") else 0)
+    closes = visual.count("```\n") + (1 if visual.rstrip().endswith("```") else 0)  # noqa: F841
     assert opens >= 10
     assert visual.count("```mermaid") == opens
     fence_triples = visual.count("```")
