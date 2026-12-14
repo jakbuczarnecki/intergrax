@@ -423,6 +423,7 @@ class W2DesignSearchController:
             candidate_id=composite.composite_id,
             configuration_digest=composite.candidate_configuration_digest,
             composite=True,
+            gate_rule_ids=composite.static_gate_rule_ids,
         )
         request = self._request(search, composite.composite_id, composite.merge_strategy, composite.max_parallel_nodes)
         (outcome,) = await search.runner.run((request,))
@@ -437,13 +438,21 @@ class W2DesignSearchController:
         if self._clock() >= search.objective.aggregate_limits.deadline_at:
             return self._result(search, "failed", "admission_rejected_deadline", detail="expired before selection")
         evaluated = [item for item in search.verdicts.values() if item.evaluation is not None]
-        winners = [item for item in evaluated if item.outcome is SearchSelectionOutcome.SELECT_CANDIDATE]
+        if not evaluated:
+            # No candidate was measured: nothing supports keeping the baseline either.
+            return self._result(search, "completed", note)
+        # A selected candidate always carries a measured gain; a missing one is never read as zero.
+        winners = [
+            item
+            for item in evaluated
+            if item.outcome is SearchSelectionOutcome.SELECT_CANDIDATE and item.utility_delta is not None
+        ]
         if winners:
             # Highest gain; on a tie the single change wins over the composite.
             best = min(
                 winners,
                 key=lambda item: (
-                    -(item.utility_delta or 0.0),
+                    -(item.utility_delta if item.utility_delta is not None else 0.0),
                     item.composite,
                     item.configuration_digest,
                 ),
