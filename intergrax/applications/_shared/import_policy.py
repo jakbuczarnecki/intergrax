@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from intergrax.applications._shared.import_allowlist import ImportPrefixAllowlist
 from intergrax.applications._shared.product_manifest_registry import iter_product_manifests
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
+from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
 
@@ -94,9 +95,19 @@ def import_policy_for_environment(env: ApplicationEnvironmentProfile) -> ImportP
     return UNRESTRICTED
 
 
-def import_policy_for_manifest(manifest: ApplicationManifest) -> ImportPolicy:
-    """:func:`import_policy_for_environment` over ``manifest.resolved_environment()``."""
-    return import_policy_for_environment(manifest.resolved_environment())
+def import_policy_for_manifest(
+    manifest: ApplicationManifest,
+    environment: ApplicationEnvironmentProfile | None = None,
+) -> ImportPolicy:
+    """Guarded when the manifest profile is ``PRODUCT`` or the environment fails closed.
+
+    ``environment`` defaults to ``manifest.resolved_environment()``. The stricter of the two
+    signals wins, so a ``LAB`` environment cannot lower a ``PRODUCT`` manifest.
+    """
+    env = environment if environment is not None else manifest.resolved_environment()
+    if manifest.profile is ApplicationProfile.PRODUCT:
+        return guarded_import_policy()
+    return import_policy_for_environment(env)
 
 
 __all__ = [
