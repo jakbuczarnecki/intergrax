@@ -651,6 +651,7 @@ def strict_diag_final_product_host(
             tenant_id=tenant_id,
             otlp_endpoint=otlp_endpoint,
             observability_export=observability_export,
+            runtime_events_db=runtime_events_db,
         ) as composition:
             yield composition
 
@@ -681,6 +682,7 @@ def _strict_diag_final_session(
     tenant_id: str,
     otlp_endpoint: str | None = None,
     observability_export: ObservabilityExportOperatorConfig | None = None,
+    runtime_events_db: Path | None = None,
 ) -> Iterator[DiagFinalHostComposition]:
     install_strict_serving_test_environment(monkeypatch, tmp_path, otlp_endpoint=otlp_endpoint)
     session = _open_with_activation(
@@ -694,6 +696,10 @@ def _strict_diag_final_session(
             execution_tenant_id=tenant_id,
             runtime_policy_bundle=_test_policy_bundle(),
         )
+        if runtime_events_db is not None:
+            # STRICT settings carry an explicit event store path (it wins over the environment), so a
+            # restarted session reopens the earlier store only through the settings.
+            settings = replace(settings, runtime_events_db_path=runtime_events_db)
         app = create_governed_contractor_strict_production_asgi_app(
             session,
             settings=settings,
