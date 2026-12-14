@@ -3849,6 +3849,11 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK"
     ],
+    "intergrax/marketplace/acquisition/uca_acquisition_strategy.py": [
+      "ENT-A-PLG-01",
+      "ENT-A-PLG-02",
+      "ENT-A-PLG-03"
+    ],
     "intergrax/memory": [
       "ENT-A-STA-01",
       "ENT-A-STA-02",
@@ -5553,6 +5558,11 @@
       "ENT-A-SEC-01",
       "ENT-A-SEC-02",
       "TEN-EVIDENCE"
+    ],
+    "intergrax/runtime/background_execution/admission_wiring.py": [
+      "ENT-A-REC-03",
+      "ENT-A-STA-01",
+      "TEN-AUTHORITY"
     ],
     "intergrax/runtime/cancellation/coordinator.py": [
       "ENT-A-AUD-01",
@@ -7524,6 +7534,11 @@
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
     ],
+    "intergrax/runtime/governance/governance_evidence_persistence.py": [
+      "ENT-A-REC-03",
+      "ENT-A-STA-01",
+      "ENT-A-STA-02"
+    ],
     "intergrax/runtime/governance/governance_policy_decision_evidence_recording.py": [
       "ENT-A-AUD-01",
       "ENT-A-BND-01",
@@ -9084,6 +9099,16 @@
       "TEN-STATE",
       "VBN-SQLITE-EFFECTIVE"
     ],
+    "intergrax/runtime/policy/meaningful_side_effect_authorization.py": [
+      "ENT-A-GOV-01",
+      "ENT-A-GOV-02",
+      "ENT-A-GOV-03"
+    ],
+    "intergrax/runtime/policy/mse_hitl_effect_gate.py": [
+      "ENT-A-GOV-01",
+      "ENT-A-GOV-02",
+      "ENT-A-GOV-03"
+    ],
     "intergrax/runtime/policy/pre_context_policy_audit.py": [
       "ENT-A-GOV-01",
       "ENT-A-GOV-02",
@@ -9858,6 +9883,10 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/runtime/tools/in_memory_idempotency_store.py": [
+      "ENT-A-STA-01",
+      "ENT-A-STA-02"
     ],
     "intergrax/runtime/tools/sqlite_idempotency_store.py": [
       "ENT-A-AUD-01",

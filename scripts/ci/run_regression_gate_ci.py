@@ -226,12 +226,18 @@ def _gate_governance_tier_job() -> Job:
         "check_plugin_catalog.py",
         "check_legacy_tool_plan_booleans.py",
     ]
-    command: list[str] = []
-    for index, script in enumerate(scripts):
-        if index:
-            command.append("&&")
-        parts = script.split()
-        command.extend(["uv", "run", "python", f"scripts/{_SCRIPT_PATHS[parts[0]]}", *parts[1:]])
+    purity = scripts.index("check_ci_gate_test_purity.py")
+
+    def _chain(names: list[str]) -> list[str]:
+        command: list[str] = []
+        for index, script in enumerate(names):
+            if index:
+                command.append("&&")
+            parts = script.split()
+            command.extend(["uv", "run", "python", f"scripts/{_SCRIPT_PATHS[parts[0]]}", *parts[1:]])
+        return command
+
+    broad_env = {"INTERGRAX_CI_TEST_MARKER": "gate and not no_ci"}
     return Job(
         "gate-governance-tier",
         (
@@ -239,11 +245,14 @@ def _gate_governance_tier_job() -> Job:
                 "Install dependencies (CI minimal)",
                 ["uv", "sync", "--extra", "dev-ci", "--extra", "vector-qdrant", "--frozen"],
             ),
+            Step("Tier boundary and registry audits", _chain(scripts[:purity]), env=broad_env),
+            # The purity audit guards the fast PR gate, which is ci_smoke (a456acf7a), not the broad marker.
             Step(
-                "Tier boundary and registry audits",
-                command,
-                env={"INTERGRAX_CI_TEST_MARKER": "gate and not no_ci"},
+                "CI gate purity audit (ci_smoke scope)",
+                _chain(scripts[purity : purity + 1]),
+                env={"INTERGRAX_CI_TEST_MARKER": "ci_smoke"},
             ),
+            Step("Registry and docs audits", _chain(scripts[purity + 1 :]), env=broad_env),
         ),
     )
 
