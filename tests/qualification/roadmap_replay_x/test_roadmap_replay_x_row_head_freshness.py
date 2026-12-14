@@ -191,6 +191,7 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     Every RP6 path was stale (an older row exists with a head before the latest change) or unrowed (no row) at the
     RP6 base; none of them is covered by an older row any more, so the gate reports each of them and nothing else.
     """
+    from tests.qualification.roadmap_replay_x._afs_w2_08_p53_prod_delta import AFS_W2_08_P53_PROD_DELTA_ROWS
     from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import (
         ECS_S2_01_RP6_PROD_DELTA_BATCHES,
         ECS_S2_01_RP6_QUALIFICATION_HEAD,
@@ -200,16 +201,24 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     repo_root = Path(__file__).resolve().parents[3]
     rp6_paths = {path for path, _, _ in ECS_S2_01_RP6_PROD_DELTA_BATCHES}
     assert len(ECS_S2_01_RP6_PROD_DELTA_BATCHES) == len(rp6_paths) == 145
+    # The P53 rows re-pin paths changed after the RP6 base; they are dropped too (the pending set is then the
+    # RP6 paths, the P53 paths and the paths pending for an unrunnable replay).
+    p53_keys = {(head, path) for head, path, _, _ in AFS_W2_08_P53_PROD_DELTA_ROWS}
+    p53_paths = {path for _, path in p53_keys}
     rows = tuple(
-        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP6_QUALIFICATION_HEAD
+        r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+        if r.qualification_head_sha != ECS_S2_01_RP6_QUALIFICATION_HEAD
+        and (r.qualification_head_sha, r.path) not in p53_keys
     )
     latest = fresh.latest_change_commits(repo_root)
     stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
-    # the RP7 pending paths stay red as well (their RP6 rows are older than the later change)
-    assert stale | unrowed == rp6_paths | _PENDING_PATHS, sorted((stale | unrowed) ^ (rp6_paths | _PENDING_PATHS))
+    # the P53 and pending paths stay red as well (their RP6 rows are older than the later change)
+    expected = rp6_paths | p53_paths | _PENDING_PATHS
+    assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (46, 122)
+    assert (len(stale), len(unrowed)) == (47, 126)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
