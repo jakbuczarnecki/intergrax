@@ -107,17 +107,41 @@ class MiddlewarePipeline:
 
     async def run_before(self, point: HookPoint, ctx: HookContext) -> HookResult:
         ctx = ctx.model_copy(update={"hook_point": point})
+        # A block that carries an autonomy human requirement is "soft": the later middleware and
+        # hooks still run. Once a soft block exists the outcome is always BLOCK: a later plain
+        # BLOCK wins, a later MODIFY / ESCALATE becomes a plain BLOCK (never lets the tool run),
+        # and only when everything else allows is the soft block returned with its requirement.
+        soft_block: HookResult | None = None
         for mw in self._middleware:
             result = await self._run_middleware_before(mw, point, ctx)
             if result.action.value != "allow":
-                return result
-        return await invoke_guarded_hook(
+                if result.autonomy_human_required is not None:
+                    soft_block = soft_block or result
+                    continue
+                return self._merge_after_soft_block(soft_block, result)
+        registry_result = await invoke_guarded_hook(
             hook_name="hook_registry",
             point=point,
             ctx=ctx,
             coro_factory=lambda: self._hooks.run(point, ctx),
             timeout_seconds=self._hook_timeout_seconds,
             event_bus=self._event_bus,
+        )
+        if soft_block is not None and registry_result.action.value == "allow":
+            return soft_block
+        if registry_result.autonomy_human_required is not None and soft_block is not None:
+            return soft_block
+        return self._merge_after_soft_block(soft_block, registry_result)
+
+    @staticmethod
+    def _merge_after_soft_block(soft_block: HookResult | None, result: HookResult) -> HookResult:
+        if soft_block is None or result.action.value == "allow":
+            return result
+        if result.action is HookAction.BLOCK:
+            return result
+        return HookResult(
+            action=HookAction.BLOCK,
+            reason=result.reason or soft_block.reason or "tool_call_blocked_by_hook",
         )
 
     async def run_after(self, point: HookPoint, ctx: HookContext) -> HookResult:

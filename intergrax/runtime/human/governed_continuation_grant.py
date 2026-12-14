@@ -12,6 +12,7 @@ from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectReque
 from intergrax.contracts.orchestration_graph_slot_mse_operation import legacy_bare_operation_ids
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.resume_rotation import resume_root_rotated
 from intergrax.runtime.task.task import Task
 
 __all__ = [
@@ -279,7 +280,16 @@ class GovernedContinuationGrantCoordinator:
         if resolution.attempt_id != continuation.attempt_id:
             raise GovernedContinuationGrantError("continuation attempt_id mismatch")
         if resolution.execution_id != continuation.execution_id:
-            raise GovernedContinuationGrantError("continuation execution_id mismatch")
+            # A real resume rotates the root execution id (pause.py ``resume_root_rotated``): the
+            # approval is applied in the resumed execution, the grant keeps the paused execution id.
+            rotated = resume_root_rotated(
+                resolved_execution=str(resolution.execution_id),
+                governed_run_id=str(continuation.run_id),
+                governed_task_id=str(continuation.task_id),
+                task_id=task.task_id,
+            )
+            if not rotated:
+                raise GovernedContinuationGrantError("continuation execution_id mismatch")
 
     @staticmethod
     def create_grant_from_approval(task: Task) -> GovernedContinuationApprovalGrant | None:

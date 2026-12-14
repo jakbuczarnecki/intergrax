@@ -14,6 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.middleware_hook_action import HookAction
 from intergrax.contracts.middleware_hook_point import HookPoint
@@ -47,3 +48,9 @@ class HookResult(BaseModel):
     action: HookAction = HookAction.ALLOW
     modified_payload: dict[str, Any] | None = None
     reason: str | None = None
+    # Set only by the autonomy middleware, always together with ``BLOCK``: the block stays the
+    # fail-closed default and only a consumer that composes the canonical MSE HITL pause may
+    # turn it into a governed pause (AFS-W3-22-P23).
+    autonomy_human_required: AutonomyHumanRequirement | None = None
+
+    model_config = {"arbitrary_types_allowed": True}

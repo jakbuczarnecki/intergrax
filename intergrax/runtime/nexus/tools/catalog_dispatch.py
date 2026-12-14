@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ValidationError
 
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
 from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
@@ -240,6 +241,7 @@ def invoke_catalog_tool_request(
     request: ToolRequest,
     trace_step: str = "CatalogGateway",
     invocation_context: ToolInvocationContext | None = None,
+    autonomy_human_required: AutonomyHumanRequirement | None = None,
 ) -> ToolResponse:
     """§42.12 direct catalog ``ToolRequest`` → configured ``ToolInvokerProtocol``."""
     from intergrax.runtime.nexus.budget.budget_ticks import (
@@ -286,6 +288,7 @@ def invoke_catalog_tool_request(
         input=validated,
         idempotency_key=request.idempotency_key or f"{state.run_id}:{request.request_id}",
         invocation_context=invocation_context,
+        autonomy_human_required=autonomy_human_required,
     )
     assignment_state = DeclarativeHitlScopeAssignmentState() if state.declarative_hitl_grant is not None else None
     unique_candidate = None

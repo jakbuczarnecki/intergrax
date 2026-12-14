@@ -10,6 +10,7 @@ from concurrent.futures import Future as ConcurrentFuture
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 from concurrent.futures import wait as wait_for_futures
+from contextvars import ContextVar
 from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, cast, runtime_checkable
 
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
         PreEffectClaimContext,
     )
 
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyAdmissionRequest,
     DependencyConcurrencyAdmissionTimeoutError,
@@ -193,6 +195,11 @@ class RuntimeToolInvokerShutdownTimeoutError(RuntimeError):
 
 class _RuntimeToolInvokerNotAcceptingAttemptsError(RuntimeError):
     """The invoker stopped admission (closing, closed or swapped); nothing was submitted."""
+
+
+_autonomy_grant_receipts_var: ContextVar[set[tuple[str, str, str, str]] | None] = ContextVar(
+    "intergrax_autonomy_grant_receipts", default=None
+)
 
 
 class RuntimeToolInvoker:
@@ -371,6 +378,21 @@ class RuntimeToolInvoker:
         return self._registry
 
     def invoke(
+        self,
+        *,
+        state: RuntimeState,
+        agent_id: str,
+        request: ToolExecutionRequest[BaseModel],
+    ) -> ToolExecutionResult[BaseModel]:
+        # The grant receipt belongs to this call only: a fresh set in this call's context, never state on
+        # the (thread-shared) invoker, so a concurrent call can neither reuse nor drop it.
+        receipts_token = _autonomy_grant_receipts_var.set(set())
+        try:
+            return self._invoke_prepared(state=state, agent_id=agent_id, request=request)
+        finally:
+            _autonomy_grant_receipts_var.reset(receipts_token)
+
+    def _invoke_prepared(
         self,
         *,
         state: RuntimeState,
@@ -882,11 +904,18 @@ class RuntimeToolInvoker:
         request: ToolExecutionRequest[BaseModel],
     ) -> None:
         """Canonical MSE boundary before idempotency claim / ToolExecutor (GR-10-R9)."""
+        autonomy_required = request.autonomy_human_required
         if not contract.side_effects:
+            if autonomy_required is not None:
+                # Autonomy asked for a human decision but the canonical gate does not cover this
+                # tool: refuse as before, never run it (AFS-W3-22-P23).
+                raise self._autonomy_refusal(state, agent_id, contract, autonomy_required)
             return
 
         boundary = self._meaningful_side_effect_authorization
         if boundary is None:
+            if autonomy_required is not None:
+                raise self._autonomy_refusal(state, agent_id, contract, autonomy_required)
             if state.context.config.production_mode:
                 raise MeaningfulSideEffectAuthorizationRequiredError(
                     run_id=state.run_id,
@@ -917,6 +946,7 @@ class RuntimeToolInvoker:
             agent_id=agent_id,
             contract=contract,
             request=request,
+            bind_argument_digest=autonomy_required is not None,
         )
         from intergrax.contracts.meaningful_side_effect_authorization import (
             MeaningfulSideEffectAuthorizationResult,
@@ -944,6 +974,7 @@ class RuntimeToolInvoker:
                 tool_id=contract.tool_id,
                 reason=SideEffectAuthorizationFailureReason.NOT_CONFIGURED,
             ) from None
+        from intergrax.contracts.runtime_policy import PolicyAction
         from intergrax.runtime.governance.active_governed_execution_task import (
             peek_governed_execution_task,
         )
@@ -954,14 +985,38 @@ class RuntimeToolInvoker:
         )
 
         capability = contract.category.strip() or contract.tool_id
+        receipt_key = None
+        if autonomy_required is not None and enforcement_request.meaningful_side_effect_request is not None:
+            receipt_key = (
+                request.run_id,
+                request.step_id,
+                request.tool_id,
+                str(enforcement_request.meaningful_side_effect_request.side_effect_scope_digest),
+            )
+        receipts = _autonomy_grant_receipts_var.get()
+        if (
+            receipt_key is not None
+            and receipts is not None
+            and receipt_key in receipts
+            and authorization.decision.action is PolicyAction.ALLOW
+            and authorization.permitted
+        ):
+            # Same invocation, fresh policy still ALLOW, same argument digest: the single-use grant
+            # was already consumed for exactly this call (preparation check, then physical attempt).
+            return
         gate = evaluate_mse_hitl_effect_gate(
             authorization,
             enforcement_request=enforcement_request,
             task=peek_governed_execution_task(),
             continuation_port=resolve_continuation_port_for_mse_hitl_gate(),
+            autonomy_human_required=autonomy_required,
+            source_agent_id=agent_id,
+            source_step_id=str(request.step_id),
         )
         decision = gate.authorization.decision
         if gate.disposition is MseHitlEffectGateDisposition.PROCEED:
+            if receipt_key is not None and receipts is not None:
+                receipts.add(receipt_key)
             return
         if gate.disposition is MseHitlEffectGateDisposition.REQUIRE_HITL:
             state.trace_event(
@@ -1006,6 +1061,47 @@ class RuntimeToolInvoker:
             reason=decision.reason,
             policy_results=(),
         )
+
+    @staticmethod
+    def _autonomy_refusal(
+        state: RuntimeState,
+        agent_id: str,
+        contract: ToolContract,
+        requirement: AutonomyHumanRequirement,
+    ) -> Exception:
+        from intergrax.runtime.agent_governance.errors import ToolGovernanceDeniedError
+
+        return ToolGovernanceDeniedError(
+            run_id=state.run_id,
+            agent_id=agent_id,
+            tool_id=contract.tool_id,
+            capability=contract.category.strip() or contract.tool_id,
+            reason=requirement.reason,
+            policy_results=(),
+        )
+
+    def can_honor_autonomy_human_required(self, *, tool_id: str) -> bool:
+        """True only when the canonical MSE HITL pause can carry an autonomy ASK for ``tool_id``.
+
+        Needs the side-effect authorization boundary, a side-effecting contract, a composed
+        continuation port and an active governed task. Anything less keeps today's refusal.
+        """
+        if self._meaningful_side_effect_authorization is None:
+            return False
+        try:
+            contract = self._registry.get(tool_id).contract
+        except KeyError:
+            return False
+        if not contract.side_effects:
+            return False
+        from intergrax.runtime.governance.active_governed_execution_task import (
+            peek_governed_execution_task,
+        )
+        from intergrax.runtime.policy.mse_hitl_effect_gate import (
+            resolve_continuation_port_for_mse_hitl_gate,
+        )
+
+        return peek_governed_execution_task() is not None and resolve_continuation_port_for_mse_hitl_gate() is not None
 
     @staticmethod
     def _require_agent_governance_approval_consumption_pair(

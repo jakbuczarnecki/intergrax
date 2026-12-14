@@ -8,8 +8,6 @@ Nexus is a private internal orchestration subsystem of the Execution Engine — 
 
 from __future__ import annotations
 
-from uuid import uuid4
-
 from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
@@ -99,9 +97,13 @@ def compose_continuation_human_request(
     *,
     request_id: str | None = None,
 ) -> HumanRequest:
-    """Canonical HumanRequest with typed continuation correlation."""
+    """Canonical HumanRequest with typed continuation correlation.
+
+    The default request id derives from the continuation request id, so the pause record and the
+    governance the pause returns (each composed from the same continuation) name one human request.
+    """
     return HumanRequest(
-        request_id=request_id or f"hr_{uuid4().hex[:12]}",
+        request_id=request_id or f"hr_{request.continuation_request_id.removeprefix('gcr_')}",
         prompt=request.prompt,
         options=[
             HumanResponseVerdict.APPROVE.value,

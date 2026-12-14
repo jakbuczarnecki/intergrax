@@ -46,6 +46,7 @@ from intergrax.contracts.human_approver import HumanApproverEvidence
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.request_contract import HumanTimeoutCoordinator
 from intergrax.runtime.human.response_parser import parse_human_response
+from intergrax.runtime.human.resume_rotation import resume_root_rotated as _resume_root_rotated
 from intergrax.runtime.interrupts.handler import GovernanceResolution
 from intergrax.runtime.task.execution_continuation_projection import (
     apply_canonical_projection_fields,
@@ -328,14 +329,11 @@ class HumanPauseCoordinator:
             if str(governed.attempt_id) != resolved_attempt:
                 raise HumanApprovalResolutionError("governed continuation attempt_id mismatch")
             if str(governed.execution_id) != resolved_execution:
-                active_identity = peek_active_execution_identity()
-                active_execution = peek_active_execution_id()
-                resume_root_rotated = (
-                    active_identity is not None
-                    and active_execution is not None
-                    and str(active_execution) == resolved_execution
-                    and str(governed.run_id) == str(active_identity[0])
-                    and str(governed.task_id) == task.task_id
+                resume_root_rotated = _resume_root_rotated(
+                    resolved_execution=resolved_execution,
+                    governed_run_id=str(governed.run_id),
+                    governed_task_id=str(governed.task_id),
+                    task_id=task.task_id,
                 )
                 if not resume_root_rotated:
                     raise HumanApprovalResolutionError(

@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
@@ -20,6 +22,15 @@ from intergrax.tools.invocation_wiring import ToolInvocationContext
 class _TenantScopedState(Protocol):
     @property
     def tenant_id(self) -> str: ...
+
+
+@runtime_checkable
+class _TaskScopedState(Protocol):
+    @property
+    def task_id(self) -> object: ...
+
+
+_ORDINAL_METADATA_KEY = "tool_call_ordinals"
 
 
 class BoundToolGateway:
@@ -67,4 +78,24 @@ class BoundToolGateway:
             trace_step=self._trace_step,
             middleware=self._middleware,
         )
-        return await gateway.invoke(request, invocation_context=invocation_context)
+        return await gateway.invoke(
+            request,
+            invocation_context=invocation_context,
+            deterministic_request_id=self._deterministic_request_id(state, request),
+        )
+
+    def _deterministic_request_id(self, state: object, request: ToolRequest) -> str:
+        """Stable id: task, step, tool, argument digest and the ordinal of identical calls.
+
+        The ordinal counts identical (step, tool, arguments) calls in this execution context, so
+        two legitimate identical calls stay distinct; a resumed step re-executes with a fresh
+        context and derives the same ids again.
+        """
+        arguments = json.dumps(request.input, sort_keys=True, separators=(",", ":"), default=str)
+        key = "|".join((str(request.step_id), request.tool_name, arguments))
+        counters = self._exec_ctx.metadata.setdefault(_ORDINAL_METADATA_KEY, {})
+        ordinal = counters.get(key, 0)
+        counters[key] = ordinal + 1
+        task_id = str(state.task_id) if isinstance(state, _TaskScopedState) else ""
+        digest = hashlib.sha256(f"{task_id}|{key}|{ordinal}".encode()).hexdigest()
+        return f"tool_{digest[:12]}"

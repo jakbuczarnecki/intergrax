@@ -39,6 +39,7 @@ class ExecutionPriorOutput(BaseModel):
     summary: str
     status: str
     graph_node_id: str | None = None
+    trace_summary: dict[str, int | str | None] | None = None
 
 
 class ExecutionCheckpointEntry(BaseModel):

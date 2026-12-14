@@ -997,6 +997,8 @@ class GraphExecutor:
                     graph_node_id=node.node_id,
                     resumed_from_execution_id=historical_entry.execution_id,
                 )
+                # Make the recorded resumption link visible to the effect gate before the node runs.
+                sync_execution_tree_to_task(task, self._execution_tree_recorder)
 
         if node.delegation is not None:
             effective_authority = peek_active_effective_delegation()

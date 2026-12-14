@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, TypeVar
 
 from pydantic import BaseModel
 
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.tool_execution_outcome import (
     ToolEffectCertainty,
     ToolExecutionError,
@@ -42,6 +43,9 @@ class ToolExecutionRequest[InModelT: BaseModel]:
     declarative_hitl_invocation_scope_id: str | None = None
     invocation_context: ToolInvocationContext | None = None
     effective_wiring: ToolWiringContext | None = None
+    # Set only by the autonomy middleware path (AFS-W3-22-P23): the effective autonomy asks for a
+    # human decision. Consumed by the canonical MSE HITL gate; never an authorization.
+    autonomy_human_required: AutonomyHumanRequirement | None = None
 
 
 @dataclass(frozen=True, slots=True)
