@@ -338,3 +338,13 @@ def test_verifying_row_needs_exact_sha_evidence_on_existing_paths() -> None:
     assert side_exit_violations(good, {}) == []
     missing = dict(good, current_head_evidence=["no/such/file.md@abc1234:5"])
     assert side_exit_violations(missing, {}) == ["EVIDENCE_PATH_MISSING:no/such/file.md"]
+
+
+def test_advanced_rows_carry_no_stale_triage_blockers() -> None:
+    """A PLANNED or VERIFYING row went through triage: its stored blockers equal the gate result, which is empty."""
+    text = (gate.DEFAULT_DIR / "register.jsonl").read_text(encoding="utf-8")
+    rows = [json.loads(line) for line in text.split("\n") if line.strip()]
+    templates = gate.template_texts(rows)
+    for row in rows:
+        if row["lifecycle_state"] in ("PLANNED", "VERIFYING"):
+            assert row["triage_blockers"] == gate.triage_blockers(row, templates) == [], row["reg_id"]
