@@ -447,11 +447,11 @@ Checked against the four AFS-W2-08 acceptance criteria in `ARCH_FREEZE_DELIVERY_
 - **PT-B02:** only S03 ran at S (run 49551268355, 127 passed). The rows S01 and S02 were not repeated at S.
 - So the B01 and B02 runs at S are the directory runs only; the remaining manifest rows rest on earlier SHAs (sections 1, 3a to 3f).
 
-**Conclusion: NOT met: criterion 4. PT-B01 (rows R00 to R07, R09 to R14, R17, R20 to R25) and PT-B02 (S01, S02) are not recorded at S, and R04 and R17 have no green run recorded. Criteria 1 to 3 are met as stated above. AFS-W2-08 acceptance is not met and AFS-G2-01 stays blocked.**
+**Conclusion: NOT met: criterion 4. PT-B01 (rows R00 to R07, R09 to R14, R17, R20 to R25) and PT-B02 (S01, S02) are not recorded at S, and R04 and R17 have no green run recorded. Criteria 1 to 3 are met as stated above. AFS-W2-08 acceptance is not met and AFS-G2-01 stays blocked.** (History as checked on 2026-12-15. Section 3j records the rows at `01dbb1a3e`; section 3k holds the current evaluation of criterion 4.)
 
 ## 3j. Completion at G2 candidate 01dbb1a3e
 
-Recorded 2026-12-15. Candidate SHA `01dbb1a3ee2b84b9983156ad61d0847c0a9f1c8a` (`development` head, includes PR #2101). Criterion 4 of AFS-W2-08 ("PT-V04, PT-B01, PT-B02 complete before AFS-G2-01") is read as: each run is run to the end and recorded with SHA and exit codes (spec line 283), and every failure is classified or assigned. It is not read as a green condition. Local rows ran sequentially, without `-n`, in a worktree at the candidate SHA, with one env made by `uv run --extra mcp --extra llm-langchain-ollama --extra vector-qdrant` (extras that rows R04, R06, R10 and R24 need); each command is the manifest command with the leading `python` run through `uv run` and that env. The overlay probes for R04, R24 and R25 were copied from `scripts/qualification/campaign_b_w2_alpha` to `.tmp/campaign-b-overlay`. Logs are under `.tmp/proof/g2/` (not committed); the digest column is the first 16 hex digits of each log's SHA-256.
+Recorded 2026-12-15. Candidate SHA `01dbb1a3ee2b84b9983156ad61d0847c0a9f1c8a` (`development` head, includes PR #2101). This section records the runs at the candidate; it does not evaluate criterion 4. Criterion 4 of AFS-W2-08 ("PT-V04, PT-B01, PT-B02 complete before AFS-G2-01") is read with the runner's own definition: PT-V04 is complete only when `run_pt_v04_s1_baseline.py` reports `complete: true` (every component passed, tree and head unchanged), and PT-B01 and PT-B02 are complete only when every manifest row exits 0. Section 3k evaluates criterion 4. Local rows ran sequentially, without `-n`, in a worktree at the candidate SHA, with one env made by `uv run --extra mcp --extra llm-langchain-ollama --extra vector-qdrant` (extras that rows R04, R06, R10 and R24 need); each command is the manifest command with the leading `python` run through `uv run` and that env. The overlay probes for R04, R24 and R25 were copied from `scripts/qualification/campaign_b_w2_alpha` to `.tmp/campaign-b-overlay`. Logs are under `.tmp/proof/g2/` (not committed); the digest column is the first 16 hex digits of each log's SHA-256.
 
 ### CI runs at the candidate
 
@@ -504,14 +504,50 @@ R17 and the PT-V04 component `F10_check` are the same command (`render_ebh7_f10_
 - **Classification:** register row KR-09 (`known_red_register.v1.json`, "EBH-7 identity gate and F10 classifier"), `afs_task` AFS-W3-22, `owner_node` PT-Q11, whose row records the F10 `--check` printing `STALE` (exit 1) at `4cc2afcb9` and `e568efca3`. The row is marked FIXED (green in GHA run 49549403947 with `IN SYNC`) and `measured_red_count` 0. The same symptom reproduces at the candidate, so the row's FIXED state is contradicted at this SHA. The root cause was not investigated.
 - No other failure occurred in the local rows. The CI failure above is DF-006 and belongs to `ci full`, not to criterion 4.
 
-### Re-evaluated criterion 4
+### Status at the candidate (superseded by section 3k)
 
-- **PT-V04:** run to the end at the candidate and recorded (exit 1 for `F10_check`, `complete: false`).
+- **PT-V04:** not complete at the candidate (`complete: false`, `F10_check` exit 1).
 - **PT-B01:** `pt_b01` run 49584855820 (R08, R15, R16) and local rows R00, R01a, R01b, R02, R03, R04, R05, R06, R07, R09, R10, R11, R12, R13, R14 and R17 are recorded with exit codes; R17 is the only red.
 - **PT-B02:** `pt_b02` run 49584862054 (S03) and local rows R20 to R25, S01 and S02 are recorded; all exit 0.
-- Every failure (R17 and the PT-V04 F10 component) is covered by KR-09 and assigned to AFS-W3-22.
+- Both failures (R17 and the PT-V04 F10 component) are the same command, and AFS-W3-22 owns them (KR-09).
 
-**Conclusion: AFS-W2-08 criterion 4 met at `01dbb1a3e` by the reading above (every run complete and recorded, every failure classified or assigned). Criteria 1 to 3 are as in section 3i. PT-V04 and PT-B01 R17 are red, not green; nothing here claims a PASS for them.** Candidate deferred findings: DF-006 (`ci full` flaky node, above) and KR-09 FIXED contradicted by F10 `STALE` at `01dbb1a3e` (evidence: R17 log, KR-09 row; severity: medium; recommendation: AFS-W3-22 re-pin and re-render the F10 matrix, then re-measure).
+**Conclusion: criterion 4 was NOT met at `01dbb1a3e`.** R17 and PT-V04 are red there. The repair is in section 3k. The deferred findings register records the flaky `ci full` node as DF-006 and the KR-09 FIXED contradiction as DF-007.
+
+## 3k. Re-measurement at `69278d769` after the EBH-7 re-pin (criterion 4)
+
+Recorded 2026-12-15. SHA `69278d769b7dfd62fef11b5f2d2539150fec06cc` (`development`, merge of PR #2107), tree `48c429dd6c4a8c68ea4a185477cedf71a5a8e3f4`.
+
+**Cause of F10 `STALE` and the fix.** PR #2101 changed `tests/qualification/ebh_5/test_ebh_5_proof_integrity_gates.py`, which landed after the EBH-7 pin S `c8a23ad9e`. The EBH-7 executable-tree identity check (`verify_ebh7_p03_immutable_evidence.py`) therefore failed, and the F10 renderer printed `STALE`. PR #2107 (AFS-W3-22-P3, item AFS-W2-08-P62) re-pinned the EBH-7 replay record to S `40188ce35`, as #2096 and #2088 did. The identity allowlist was not widened, and the replay status stays PENDING.
+
+The diff from `01dbb1a3e` to `69278d769` touches only:
+- the EBH-7 F10, audit, ladder and replay records, plus `tests/qualification/ebh_7/_constants.py` (PR #2107);
+- `arch_freeze_b1_mandatory_dispositions.json` (PR #2104, three re-keyed entries);
+- `ARCH_FREEZE_DEFERRED_FINDINGS.md`.
+
+R03, R17 and PT-V04 read these files and were re-run at `69278d769`. The other rows were not re-run; their results stand as recorded at `01dbb1a3e` in section 3j.
+
+| Row | Command | Exit | Result | Evidence (SHA-256, first 16 hex) |
+| --- | --- | ---: | --- | --- |
+| R17 | `uv run python scripts/qualification/render_ebh7_f10_normative_matrix.py --check` | 0 | `IN SYNC` | log `ee37b121f9696abd` |
+| PT-V04 | `uv run python scripts/qualification/run_pt_v04_s1_baseline.py` | 0 | `complete: true`, `tracked_tree_unchanged: true`, `head_unchanged: true`, `execution_sha` = `69278d769` | runner JSON `99283aa048bb5337`, log `d7e28a5ef52fb2b2` |
+| R03 | `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --report-only --output-dir .tmp/session/w2-recovery-03/b1/closed-world` | 0 | `ok: true`, `strict_pass: true` | log `706287ae196d282d` |
+
+At the re-pin commit `c57528eb6`, before the merge, the following were also green: `verify_ebh7_p03_immutable_evidence.py` modes identity, manifest-pins and working-tree (PASS), and targeted `tests/qualification/ebh_7` (77 passed, 1 skipped; the skipped test needs gitignored local staging). Logs stay local under `.tmp/`, as in sections 3h and 3j. The digests above bind them, and each run can be repeated from its command at the SHA.
+
+### Criterion 4 evaluation
+
+- **PT-V04:** complete. `complete: true` at `69278d769`.
+- **PT-B01:** complete. Every row exits 0: `pt_b01` run 49584855820 (R08, R15, R16, success); local rows R00 to R07 and R09 to R14 at `01dbb1a3e` (section 3j); R03 again and R17 at `69278d769` (above).
+- **PT-B02:** complete. Every row exits 0: `pt_b02` run 49584862054 (S03, success); local rows R20 to R25, S01 and S02 at `01dbb1a3e` (section 3j).
+- **Failures:** none open in criterion 4. KR-09's symptom at `01dbb1a3e` is repaired by PR #2107.
+
+**Conclusion: AFS-W2-08 criteria 1 to 4 are met.**
+- Criterion 1: section 3i, plus sections 3j and 3k.
+- Criterion 2: section 3i; the R17 and PT-V04 failures are fixed by PR #2107.
+- Criterion 3: section 3h, checkpoint verification green at S `540e7c50e`.
+- Criterion 4: this section.
+
+Nothing in this section claims any status for PT-V03, PT-V05 or G2. Their records stay as in sections 3h and 3i.
 
 ## 4. Gate
 
