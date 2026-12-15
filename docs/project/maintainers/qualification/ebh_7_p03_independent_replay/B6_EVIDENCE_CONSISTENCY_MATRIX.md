@@ -9,7 +9,8 @@
 | --- | --- |
 | EBH7_CLOSURE_IMPLEMENTATION_SHA (pre-B6 terminal closure) | `d4937889fc0b07515649dbdddf602df2a4415489` |
 | EBH7_B6_CORRECTIVE_IMPLEMENTATION_SHA | `8afff322cb2525f0106c2bbccf2d44f682d3e0df` |
-| TEST_EXECUTION_SHA (= replay tree; AFS-W3-22-P3 re-pin) | `6751dafefa564812cd8720680385490ee3d5c224` |
+| TEST_EXECUTION_SHA (= replay tree; AFS-W3-22-P3 re-pin) | `c8a23ad9edbd186088d5b327c199b8bb560aec48` |
+| Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49533191999`) | `6751dafefa564812cd8720680385490ee3d5c224` |
 | Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49525869595`) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` |
 | Previous TEST_EXECUTION_SHA (P7 re-pin, historical, run `43738431866`) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` |
 | Previous TEST_EXECUTION_SHA (historical, run `41238620036`) | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` |
@@ -31,7 +32,9 @@
 
 ## L3 replay (MANIFEST `pytest_profile.last_replay`)
 
-**Re-pin replay: PENDING.** TEST_EXECUTION_SHA was re-pinned to `6751dafefa564812cd8720680385490ee3d5c224` (AFS-W3-22-P3). The replay has not been dispatched; no result is claimed and none of the counts below belong to it.
+**Re-pin replay: PENDING.** TEST_EXECUTION_SHA was re-pinned to `c8a23ad9edbd186088d5b327c199b8bb560aec48` (AFS-W3-22-P3). The replay has not been dispatched; no result is claimed and none of the counts below belong to it.
+
+**Re-pin replay at `6751dafef` (historical): FAILED.** run `49533191999` FAILED: failed at B5-F02 executable tree identity; pytest not executed; #2086 changed tests/unit/qualification/test_eder_p27_register_edits.py between S and the replay head. Not a B6 PASS.
 
 **Re-pin replay at `2c8ca9263` (historical): FAILED.** run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef). Not a B6 PASS.
 
