@@ -1,6 +1,6 @@
 # R01–R19 — historical independent artifacts (P1 aide)
 
-**Not** per-R acceptance @ joint pin `2dc892d22b01effc730df01e396c1ee16da97021`. Artifacts below bind to **older SHAs** unless a new scoped V-AUD says otherwise. Producer joint exit codes: [R01_R19_PRODUCER_BINDING.md](R01_R19_PRODUCER_BINDING.md).
+**Not** per-R acceptance @ joint pin `20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e`. Artifacts below bind to **older SHAs** unless a new scoped V-AUD says otherwise. Producer joint exit codes: [R01_R19_PRODUCER_BINDING.md](R01_R19_PRODUCER_BINDING.md).
 
 | R | ECS tasks | Primary independent artifact (if any) |
 |---|---|---|

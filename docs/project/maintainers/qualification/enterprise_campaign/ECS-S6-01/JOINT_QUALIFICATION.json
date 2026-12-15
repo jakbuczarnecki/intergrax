@@ -11,79 +11,79 @@
     "checkpoint": "ecs_s6_01_joint_qualification",
     "operator_heavy_tests": true
   },
-  "qualification_revision": "2dc892d22b01effc730df01e396c1ee16da97021",
+  "qualification_revision": "20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e",
   "requirements": [
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s1_01/test_ecs_s1_01_registry_projection_absence_gate.py -q",
       "ecs_tasks": [
         "ECS-S1-01"
       ],
-      "elapsed_s": 13.156,
+      "elapsed_s": 66.43,
       "exit_code": 0,
       "id": "R01",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "........                                                                 [100%]\n8 passed in 11.58s\n"
+      "stdout_tail": "........                                                                 [100%]\n8 passed in 63.56s (0:01:03)\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s1_02/test_ecs_s1_02_real_collector_lifecycle.py -q",
       "ecs_tasks": [
         "ECS-S1-02"
       ],
-      "elapsed_s": 2.775,
+      "elapsed_s": 5.943,
       "exit_code": 0,
       "id": "R02",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "....                                                                     [100%]\n4 passed in 1.15s\n"
+      "stdout_tail": "....                                                                     [100%]\n4 passed in 1.73s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s1_03/test_ecs_s1_03_otlp_nonblocking_admission.py tests/qualification/enterprise_campaign/s1_03/test_ecs_s1_03_admission_vs_execution_outcome.py -q",
       "ecs_tasks": [
         "ECS-S1-03"
       ],
-      "elapsed_s": 31.913,
+      "elapsed_s": 48.214,
       "exit_code": 0,
       "id": "R03",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "......                                                                   [100%]\n============================== warnings summary ===============================\ntests\\qualification\\enterprise_campaign\\s1_03\\test_ecs_s1_03_otlp_nonblocking_admission.py:25\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\tests\\qualification\\enterprise_campaign\\s1_03\\test_ecs_s1_03_otlp_nonblocking_admission.py:25: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n6 passed, 1 warning in 28.17s\n"
+      "stdout_tail": "......                                                                   [100%]\n============================== warnings summary ===============================\ntests\\qualification\\enterprise_campaign\\s1_03\\test_ecs_s1_03_otlp_nonblocking_admission.py:25\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\tests\\qualification\\enterprise_campaign\\s1_03\\test_ecs_s1_03_otlp_nonblocking_admission.py:25: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n6 passed, 1 warning in 43.73s\n"
     },
     {
       "command": "uv run pytest tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py -q",
       "ecs_tasks": [
         "ECS-S1-04"
       ],
-      "elapsed_s": 26.865,
+      "elapsed_s": 27.243,
       "exit_code": 0,
       "id": "R04",
       "independent_confirmation": "PENDING",
       "stderr_tail": "laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager\n",
-      "stdout_tail": "......                                                                   [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n6 passed, 1 warning in 11.37s\n"
+      "stdout_tail": "......                                                                   [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n6 passed, 1 warning in 11.90s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s1_05/test_ecs_s1_05_strict_composition_authority.py -q",
       "ecs_tasks": [
         "ECS-S1-05"
       ],
-      "elapsed_s": 36.101,
+      "elapsed_s": 23.351,
       "exit_code": 0,
       "id": "R05",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "...........                                                              [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n11 passed, 1 warning in 30.93s\n"
+      "stdout_tail": "...........                                                              [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n11 passed, 1 warning in 19.28s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s1_06/test_ecs_s1_06_policy_bundle_identity_provenance.py -q",
       "ecs_tasks": [
         "ECS-S1-06"
       ],
-      "elapsed_s": 25.0,
+      "elapsed_s": 27.443,
       "exit_code": 0,
       "id": "R06",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": ".........                                                                [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n9 passed, 1 warning in 21.15s\n"
+      "stdout_tail": ".........                                                                [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n9 passed, 1 warning in 22.92s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s1_07/test_ecs_s1_07_durable_authority_same_instance.py tests/qualification/enterprise_campaign/s1_08/test_ecs_s1_08_durable_replay_stores.py -q",
@@ -91,24 +91,24 @@
         "ECS-S1-07",
         "ECS-S1-08"
       ],
-      "elapsed_s": 18.469,
+      "elapsed_s": 23.174,
       "exit_code": 0,
       "id": "R07",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": ".........................                                                [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n25 passed, 1 warning in 14.70s\n"
+      "stdout_tail": ".........................                                                [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n25 passed, 1 warning in 19.19s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s1_13/test_ecs_s1_13_authenticated_strict_gca_execution.py -q",
       "ecs_tasks": [
         "ECS-S1-13"
       ],
-      "elapsed_s": 29.933,
+      "elapsed_s": 31.977,
       "exit_code": 0,
       "id": "R08",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "....                                                                     [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4 passed, 1 warning in 25.98s\n"
+      "stdout_tail": "....                                                                     [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4 passed, 1 warning in 27.59s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s1_12/test_ecs_s1_12_gca_host_governance_composition.py tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_nexus_loop.py tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_r3_ac3_provenance_and_capabilities.py -q",
@@ -117,67 +117,67 @@
         "ECS-S1-10",
         "ECS-S1-12"
       ],
-      "elapsed_s": 34.26,
+      "elapsed_s": 32.782,
       "exit_code": 0,
       "id": "R09",
       "independent_confirmation": "PENDING",
       "stderr_tail": "laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager\n",
-      "stdout_tail": "...........................                                              [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n27 passed, 1 warning in 19.66s\n"
+      "stdout_tail": "...........................                                              [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n27 passed, 1 warning in 19.06s\n"
     },
     {
       "command": "uv run pytest tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py -q",
       "ecs_tasks": [
         "ECS-S2-01"
       ],
-      "elapsed_s": 27.274,
+      "elapsed_s": 24.281,
       "exit_code": 0,
       "id": "R10",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "............                                                             [100%]\n12 passed in 24.38s\n"
+      "stdout_tail": "............                                                             [100%]\n12 passed in 21.53s\n"
     },
     {
       "command": "uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py::test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset -q",
       "ecs_tasks": [
         "ECS-S2-03"
       ],
-      "elapsed_s": 2.776,
+      "elapsed_s": 2.696,
       "exit_code": 0,
       "id": "R11",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.35s\n"
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.36s\n"
     },
     {
       "command": "uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py::test_ec04_r11_lkw_exact_red_to_pass_transition -q",
       "ecs_tasks": [
         "ECS-S2-02"
       ],
-      "elapsed_s": 2.479,
+      "elapsed_s": 2.524,
       "exit_code": 0,
       "id": "R12",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.30s\n"
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.33s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_w4_accounting.py -q",
       "ecs_tasks": [
         "ECS-S3-09"
       ],
-      "elapsed_s": 14.76,
+      "elapsed_s": 16.24,
       "exit_code": 0,
       "id": "R13",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "....................................................                     [100%]\n52 passed in 12.45s\n"
+      "stdout_tail": "....................................................                     [100%]\n52 passed in 13.96s\n"
     },
     {
       "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S3-15/derive_disposition.py --check",
       "ecs_tasks": [
         "ECS-S3-15"
       ],
-      "elapsed_s": 1.274,
+      "elapsed_s": 1.44,
       "exit_code": 0,
       "id": "R14",
       "independent_confirmation": "PENDING",
@@ -189,60 +189,60 @@
       "ecs_tasks": [
         "ECS-S5-43"
       ],
-      "elapsed_s": 2.833,
+      "elapsed_s": 3.211,
       "exit_code": 0,
       "id": "R15",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "..                                                                       [100%]\n2 passed in 0.31s\n"
+      "stdout_tail": "..                                                                       [100%]\n2 passed in 0.35s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_32_campaign_c_dossier.py -q",
       "ecs_tasks": [
         "ECS-S5-32"
       ],
-      "elapsed_s": 3.357,
+      "elapsed_s": 3.573,
       "exit_code": 0,
       "id": "R16",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": ".................                                                        [100%]\n17 passed in 0.80s\n"
+      "stdout_tail": ".................                                                        [100%]\n17 passed in 0.83s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s5_27/test_ecs_s5_27_campaign_b_closure.py -q",
       "ecs_tasks": [
         "ECS-S5-27"
       ],
-      "elapsed_s": 7.964,
+      "elapsed_s": 7.921,
       "exit_code": 0,
       "id": "R17",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "........................................................................ [ 93%]\n.....                                                                    [100%]\n77 passed in 5.24s\n"
+      "stdout_tail": "........................................................................ [ 93%]\n.....                                                                    [100%]\n77 passed in 5.44s\n"
     },
     {
       "command": "uv run pytest tests/qualification/enterprise_campaign/s5_44/test_ecs_s5_44_completeness_gate.py -q",
       "ecs_tasks": [
         "ECS-S5-44"
       ],
-      "elapsed_s": 2.727,
+      "elapsed_s": 2.66,
       "exit_code": 0,
       "id": "R18",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": "..                                                                       [100%]\n2 passed in 0.51s\n"
+      "stdout_tail": "..                                                                       [100%]\n2 passed in 0.30s\n"
     },
     {
       "command": "uv run pytest -q tests/qualification/prod_q/test_prod_q_ec05_strict_identity_agreement.py tests/qualification/enterprise_campaign/s1_05/test_ecs_s1_05_strict_composition_authority.py tests/qualification/enterprise_campaign/s1_06/test_ecs_s1_06_policy_bundle_identity_provenance.py",
       "ecs_tasks": [
         "ECS-S1-16"
       ],
-      "elapsed_s": 31.249,
+      "elapsed_s": 30.048,
       "exit_code": 0,
       "id": "R19",
       "independent_confirmation": "PENDING",
       "stderr_tail": "",
-      "stdout_tail": ".....................                                                    [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 1 warning in 27.02s\n"
+      "stdout_tail": ".....................                                                    [100%]\n============================== warnings summary ===============================\nintergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162\n  D:\\Projekty\\_wt\\intergrax\\ecs-s6-01-evidence-hygiene\\intergrax\\applications\\_shared\\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 1 warning in 25.93s\n"
     },
     {
       "command": "consolidated record",
