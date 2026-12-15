@@ -2,14 +2,14 @@
 
 - Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` (ECS-S5-43)
 - Rules: `ECS-S5-01/classify_evidence_reuse.py` (ECS-S5-01 equality dimensions)
-- Joint qualification comparison revision: `dd327ccdbd5c1d4e3b2f1e3219a5b0464bbffb77` (inventory pin `a3ca484201a870039925a07d756c21c3fc34400a`)
+- Joint qualification comparison revision: `731a6f9dc966cfae1e86d32707fc64122de22a54` (inventory pin `a3ca484201a870039925a07d756c21c3fc34400a`)
 
 ## Commands
 
 ```
 uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-01/classify_evidence_reuse.py \
   --revision a3ca484201a870039925a07d756c21c3fc34400a \
-  --comparison-revision dd327ccdbd5c1d4e3b2f1e3219a5b0464bbffb77 \
+  --comparison-revision 731a6f9dc966cfae1e86d32707fc64122de22a54 \
   --record-schema ecs_s5_43_final_classification.v1 \
   --record-title "ECS-S5-43 Evidence reuse classification (final)" \
   --s0-dir docs/project/maintainers/qualification/enterprise_campaign/ECS-S0-01 \
