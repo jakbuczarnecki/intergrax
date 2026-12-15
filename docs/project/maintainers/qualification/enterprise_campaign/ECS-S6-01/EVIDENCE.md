@@ -6,7 +6,7 @@
 
 ## Producer run
 
-Joint revision `0ccb6ac969cd0a915e1f39a88f803702dbb210ca`: R01–R19 exit 0, R20 exit 0, Operator-mode re-run (IGX_OPERATOR_HEAVY_TESTS=1) at `development` HEAD. See JOINT_QUALIFICATION_RECORD.md for per-gate timings.
+Joint revision `0ccb6ac969cd0a915e1f39a88f803702dbb210ca`: R01–R19 exit 0, R20 exit 0, Operator-mode re-run (IGX_OPERATOR_HEAVY_TESTS=1) at `development` HEAD. See JOINT_QUALIFICATION_RECORD.md for per-gate timings. Per-R producer index: [R01_R19_PRODUCER_BINDING.md](R01_R19_PRODUCER_BINDING.md). Re-V-AUD handoff: [V_AUD_REPIN_HANDOFF.md](V_AUD_REPIN_HANDOFF.md).
 
 ## Blockers
 
