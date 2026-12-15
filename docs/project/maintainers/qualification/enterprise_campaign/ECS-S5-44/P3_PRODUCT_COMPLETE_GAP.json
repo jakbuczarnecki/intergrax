@@ -1,0 +1,180 @@
+{
+  "closure_criterion_promoted_count": 0,
+  "closure_criterion_total": 25,
+  "comparison_revision": "6751dafefa564812cd8720680385490ee3d5c224",
+  "ec_owned_non_terminal_count": 158,
+  "ec_owned_non_terminal_sample": [
+    {
+      "id": "EQO-C-01",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-C-02",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-C-03",
+      "kind": "WBS_TASK",
+      "status": "EXECUTED_PENDING_AUDIT"
+    },
+    {
+      "id": "EQO-C-04",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-C-05",
+      "kind": "WBS_TASK",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "EQO-C-CLS",
+      "kind": "WBS_TASK",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "EQO-CL-01",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-E-01",
+      "kind": "WBS_TASK",
+      "status": "EXECUTED_PENDING_AUDIT"
+    },
+    {
+      "id": "EQO-E-02",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-E-03",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-E-04",
+      "kind": "WBS_TASK",
+      "status": "EXECUTED_PENDING_AUDIT"
+    },
+    {
+      "id": "EQO-E-05",
+      "kind": "WBS_TASK",
+      "status": "EXECUTED_PENDING_AUDIT"
+    },
+    {
+      "id": "EQO-E-CLS",
+      "kind": "WBS_TASK",
+      "status": "EXECUTED_PENDING_AUDIT"
+    },
+    {
+      "id": "EQO-RV-01",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-W0-01",
+      "kind": "WBS_TASK",
+      "status": "EXECUTED_PENDING_AUDIT"
+    },
+    {
+      "id": "EQO-W0-02",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-W0-03",
+      "kind": "WBS_TASK",
+      "status": "EXECUTED_PENDING_AUDIT"
+    },
+    {
+      "id": "EQO-W0-04",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-W0-05",
+      "kind": "WBS_TASK",
+      "status": "EXECUTED_PENDING_AUDIT"
+    },
+    {
+      "id": "EQO-W2-01",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-W2-02",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-W2-03",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-W2-04",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-W2-05",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "EQO-W2-06",
+      "kind": "WBS_TASK",
+      "status": "PARTIAL"
+    }
+  ],
+  "ec_owned_non_terminal_statuses": [
+    "BLOCKED",
+    "EXECUTED_PENDING_AUDIT",
+    "PARTIAL"
+  ],
+  "p3_milestone_posture": "NOT_MET",
+  "schema": "ecs_s5_44_p3_product_complete_gap.v1",
+  "scoped_counts": {
+    "CAMPAIGN_A_FINDING": 240,
+    "EDER_ROW": 1073,
+    "WBS_TASK": 151
+  },
+  "status_histogram": {
+    "CAMPAIGN_A_FINDING": {
+      "BLOCKED": 7,
+      "CLOSED_WITH_EVIDENCE": 3,
+      "CORRECTED_NOW": 15,
+      "DEFECT_RECORD_D_S3_07_A": 1,
+      "DEFECT_RECORD_D_S3_07_B": 2,
+      "DELIVERED_EARLIER": 70,
+      "DELIVERED_FIX": 4,
+      "EXACT_BLOCKER": 17,
+      "JUSTIFIED_NO_ACTION": 5,
+      "LISTED_FOR_OWNING_S5_TASK": 12,
+      "MERGED": 1,
+      "OPERATOR_ACCEPTED_LIMITATION": 1,
+      "PARTIALLY_VERIFIED": 1,
+      "PLANNED": 52,
+      "REQUALIFICATION_RUN_PASS": 2,
+      "SETTLING_OWNER_DECISION": 47
+    },
+    "EDER_ROW": {
+      "CLOSED": 78,
+      "EXCEPTION_ACCEPTED": 244,
+      "INGESTED": 32,
+      "PLANNED": 211,
+      "SUPERSEDED": 60,
+      "TRIAGED": 226,
+      "VERIFYING": 107,
+      "WITHDRAWN": 115
+    },
+    "WBS_TASK": {
+      "BLOCKED": 38,
+      "EXECUTED_PENDING_AUDIT": 27,
+      "PARTIAL": 86
+    }
+  }
+}

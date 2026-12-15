@@ -10,4 +10,4 @@ Qualification revision `6751dafefa564812cd8720680385490ee3d5c224` (full Operator
 
 ## Blockers
 
-EC PRODUCT COMPLETE (P1 per-R reuse, P3 campaign ledger); external ARCH-FREEZE FCS/M3/EVOL-X/TRACE-X; GATE-V2 clause 4 re-pin (ARCH-FREEZE).
+EC PRODUCT COMPLETE (P1 per-R reuse, P3 campaign ledger); external ARCH-FREEZE FCS/M3/EVOL-X/TRACE-X; GATE-V2 clause 4 re-pin (ARCH-FREEZE). P1 producer aide: [P1_REBIND_HANDOFF.md](P1_REBIND_HANDOFF.md).
