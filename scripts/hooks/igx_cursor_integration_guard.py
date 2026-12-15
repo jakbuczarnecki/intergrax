@@ -75,6 +75,15 @@ _EXPLICIT_READ = re.compile(r"""(?:\s-X\s*|\s--method(?:\s+|=))["']?(?i:GET|HEAD
 _DIRECT_PUSH_PREFIX = re.compile(rf"""(?i:git(?:\.exe|\.cmd)?)["']?(?:\s+-C\s+({_VALUE}))?\s+["']?push["']?\s*$""")
 
 
+_GH_PR_CREATE = re.compile(_GH + _sub("pr") + _OPTS + _sub("create|new") + rf"({_SEG})")
+_PROTECTED_PR_BASE = re.compile(r"""(?:^|\s)(?:--base(?:\s+|=)|-B\s*=?\s*)["']?(?i:main|master)["']?(?=\s|$)""")
+
+
+def _gh_pr_create_protected_base(cmd: str) -> bool:
+    """``gh pr create`` targeting main or master (development and feature bases stay allowed)."""
+    return any(_PROTECTED_PR_BASE.search(m.group(1)) for m in _GH_PR_CREATE.finditer(cmd))
+
+
 def _gh_api_implicit_post(cmd: str) -> bool:
     for match in _GH_API_TAIL.finditer(cmd):
         tail = match.group(1)
@@ -210,7 +219,11 @@ def decide(value: object) -> dict[str, str]:
     wt_block = worktree_add_denial(cmd, cwd)
     if wt_block:
         return {"permission": "deny", "user_message": wt_block}
-    if any(pattern.search(cmd) for pattern in BANNED) or _gh_api_implicit_post(cmd):
+    if (
+        any(pattern.search(cmd) for pattern in BANNED)
+        or _gh_api_implicit_post(cmd)
+        or _gh_pr_create_protected_base(cmd)
+    ):
         return {
             "permission": "deny",
             "user_message": "Command blocked by Cursor shell guard (destructive git or direct gh mutation).",

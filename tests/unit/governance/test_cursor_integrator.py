@@ -459,7 +459,6 @@ def test_publish_blocks_remote_divergence(mod, monkeypatch, tmp_path: Path) -> N
 @pytest.mark.parametrize(
     "shell",
     [
-        "git.exe push origin mybranch",
         "git push origin HEAD",
         "gh pr merge 17 --admin",
         "gh.exe pr create --base main",
@@ -470,6 +469,14 @@ def test_publish_blocks_remote_divergence(mod, monkeypatch, tmp_path: Path) -> N
 def test_cursor_shell_hook_denies_direct_mutations(shell: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("IGX_CURSOR_PUSH_PRECHECK_SKIP", "1")
     assert load(GUARD).decide({"command": shell})["permission"] == "deny"
+
+
+def test_cursor_shell_hook_allows_own_branch_push_and_pr_create(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("IGX_CURSOR_PUSH_PRECHECK_SKIP", "1")
+    guard = load(GUARD)
+    assert guard.decide({"command": "git.exe push origin mybranch"})["permission"] == "allow"
+    assert guard.decide({"command": "gh pr create --base development"})["permission"] == "allow"
+    assert guard.decide({"command": "gh pr create --title t"})["permission"] == "allow"
 
 
 def test_cursor_shell_hook_allows_origin_development_push(monkeypatch: pytest.MonkeyPatch) -> None:

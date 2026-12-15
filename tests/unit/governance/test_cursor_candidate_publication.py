@@ -306,8 +306,10 @@ def test_direct_mutations_still_denied():
     assert spec and spec.loader
     guard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(guard)
-    assert guard.decide({"command": "git push origin ec-v3/w01-vision-fix"})["permission"] == "deny"
-    assert guard.decide({"command": "gh pr create --draft --base arch-freeze/rw-train"})["permission"] == "deny"
+    assert guard.decide({"command": "git push origin ec-v3/w01-vision-fix"})["permission"] == "allow"
+    assert guard.decide({"command": "gh pr create --draft --base arch-freeze/rw-train"})["permission"] == "allow"
+    assert guard.decide({"command": "gh pr create --draft --base main"})["permission"] == "deny"
+    assert guard.decide({"command": "git push --force origin ec-v3/w01-vision-fix"})["permission"] == "deny"
     assert guard.decide({"command": "gh pr merge 17 --admin"})["permission"] == "deny"
     assert (
         guard.decide({"command": "python scripts/cursor/igx_publish_candidate.py --wave EC-V3-W01"})["permission"]
