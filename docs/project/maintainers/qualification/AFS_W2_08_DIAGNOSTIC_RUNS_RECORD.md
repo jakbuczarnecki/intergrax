@@ -449,6 +449,70 @@ Checked against the four AFS-W2-08 acceptance criteria in `ARCH_FREEZE_DELIVERY_
 
 **Conclusion: NOT met: criterion 4. PT-B01 (rows R00 to R07, R09 to R14, R17, R20 to R25) and PT-B02 (S01, S02) are not recorded at S, and R04 and R17 have no green run recorded. Criteria 1 to 3 are met as stated above. AFS-W2-08 acceptance is not met and AFS-G2-01 stays blocked.**
 
+## 3j. Completion at G2 candidate 01dbb1a3e
+
+Recorded 2026-12-15. Candidate SHA `01dbb1a3ee2b84b9983156ad61d0847c0a9f1c8a` (`development` head, includes PR #2101). Criterion 4 of AFS-W2-08 ("PT-V04, PT-B01, PT-B02 complete before AFS-G2-01") is read as: each run is run to the end and recorded with SHA and exit codes (spec line 283), and every failure is classified or assigned. It is not read as a green condition. Local rows ran sequentially, without `-n`, in a worktree at the candidate SHA, with one env made by `uv run --extra mcp --extra llm-langchain-ollama --extra vector-qdrant` (extras that rows R04, R06, R10 and R24 need); each command is the manifest command with the leading `python` run through `uv run` and that env. The overlay probes for R04, R24 and R25 were copied from `scripts/qualification/campaign_b_w2_alpha` to `.tmp/campaign-b-overlay`. Logs are under `.tmp/proof/g2/` (not committed); the digest column is the first 16 hex digits of each log's SHA-256.
+
+### CI runs at the candidate
+
+| Run | Id | Conclusion |
+| --- | --- | --- |
+| `ci pt_b01 @ 01dbb1a3e` (R08, R15, R16) | 49584855820 | success |
+| `ci pt_b02 @ 01dbb1a3e` (S03) | 49584862054 | success |
+| `ci full @ 01dbb1a3e`, attempt 1 | 49584713137 | failure: job `gate-tests-shard (runtime)`, 1 failed, 8041 passed, 3 skipped; node `tests/unit/runtime/resilience/test_dependency_attempt_execution_boundary.py::test_ba_f12_exactly_one_release_when_cleanup_claims_before_sync_grant` (`assert 0 == 1`) |
+| `ci full @ 01dbb1a3e`, attempt 2 (failed job re-run) | 49584713137 | success (headSha = candidate) |
+| `push` Regression gate at the candidate | 49579662740 | success |
+
+The same node passed in `ci full` 49551325724 at `540e7c50e`. `ci full` is a G2-01 condition, not a criterion 4 condition; it informs G2 only. Attempt 1 is red and attempt 2 is green on the same SHA; the node is listed as candidate deferred finding DF-006 (flaky concurrency test).
+
+### Local rows (all rows not covered by `pt_b01` / `pt_b02`) and PT-V04
+
+| Row | Manifest command | Exit | Result | Log digest |
+| --- | --- | ---: | --- | --- |
+| R00 | `python scripts/governance/verify_arch_freeze_plan_traceability.py` | 0 | FRZ=225 families=26 PASS=116 (plain 108) OPEN=109 WBS=54 (historical 54 + extension 0) fin | `d4690964bdab9dcd` |
+| R01a | `python scripts/governance/verify_rw_plan_phase_check3.py` | 0 |  | `2b7a63bfbf1aaf4c` |
+| R01b | `python scripts/maintenance/check_agent_registry_bypass.py` | 0 | check_agent_registry_bypass: OK | `3f038c452ed8949b` |
+| R02 | `python -m pytest tests/unit/governance/test_arch_freeze_plan_traceability.py -q --tb=line` | 0 | 242 passed in 17.58s | `684775862a9ba0de` |
+| R03 | `python scripts/governance/arch_freeze_b1_closed_world_inventory.py --report-only --output-dir .tmp/session/w2-recovery-01/b1/closed-world` | 0 |  | `04b03677a7f39550` |
+| R04 | `python -m pytest .tmp/campaign-b-overlay/probes/pp_ten.py -q --tb=line` | 0 | 14 passed, 1 warning in 30.66s | `d409c08e9d9adaeb` |
+| R05 | `python scripts/governance/lint_iiac_closure_regex.py` | 0 |  | `54e76ff0edb60a78` |
+| R06 | `python -m pytest tests/unit/applications/test_mcp_identity_mode_fail_closed.py tests/unit/applications/test_mcp_rc_audit_corrections.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l3_invoke_security.py -q --tb=line` | 0 | 92 passed, 28 warnings in 38.50s | `06b2d202b4300446` |
+| R07 | `python -m pytest tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q10_semantic_owner_discovery_exact_parity tests/qualification/trace_x/test_trace_x_p5_r2_closed_world_gates.py::test_txp5cw_q03_configured_execution_paths_closed_world_parity tests/qualification/trace_x/test_trace_x_p5_r2_closed_world_gates.py::test_txp5cw_q13_semantic_owner_duplicate_matrix -q --tb=line` | 0 | 4 passed in 20.09s | `c4e2535896acb4df` |
+| R09 | `python -m pytest tests/qualification/tenant_x/test_tenant_x_p0_fast.py -q --tb=line` | 0 | 64 passed in 0.61s | `4f46c3502f824a18` |
+| R10 | `python -m pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/runtime/nexus/tools/test_tool_life_x_c0_no_boundary_submit_failure_terminal.py tests/unit/runtime/nexus/tools/test_tool_life_x_p6_terminal_classification_symmetry.py -q --tb=line` | 0 | 58 passed, 8 warnings in 28.34s | `ac0d8430e3162d95` |
+| R11 | `python -m pytest tests/qualification/trace_x/test_trace_x_p0_baseline.py -q --tb=line` | 0 | 48 passed in 16.98s | `280608d489a489be` |
+| R12 | `python -m pytest tests/integration/decision_system/test_concurrent_finalization.py -q --tb=line` | 0 | 1 passed in 2.09s | `edfbe512ab594379` |
+| R13 | `python -m pytest tests/qualification/ent_audit_x/unit/test_od_ent_02_verifiers.py tests/qualification/ent_audit_x/unit/test_changed_since_impact_map.py tests/unit/governance/test_iiac_negative_guards.py::test_n09_implementer_must_not_publish_unbound_pass_records -q --tb=line` | 0 | 39 passed in 8.96s | `8b4f6d72bbb24749` |
+| R14 | `python -m pytest tests/qualification/state_x/test_state_x_p0_baseline.py -q --tb=line` | 0 | 37 passed in 1.18s | `fa0a837f1e2ccaef` |
+| R17 | `python scripts/qualification/render_ebh7_f10_normative_matrix.py --check` | 1 | STALE | `69869d5af939fc2b` |
+| R20 | `python scripts/governance/verify_rw_plan_phase_check3.py` | 0 |  | `2b7a63bfbf1aaf4c` |
+| R21 | `python scripts/governance/verify_arch_freeze_plan_traceability.py` | 0 | FRZ=225 families=26 PASS=116 (plain 108) OPEN=109 WBS=54 (historical 54 + extension 0) fin | `9c974b844cda6cc7` |
+| R22 | `python -m pytest tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py -q --tb=line` | 0 | 8 passed in 4.27s | `38cec00570d17d35` |
+| R23 | `python scripts/docs/check_docs_domain_pairs.py` | 0 | check_docs_domain_pairs: OK (23 domain pairs; 10 additional domain pairs; 8 feature pairs) | `c4a9673aefb02111` |
+| R24 | `python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 0 | 8 passed, 2 skipped in 15.95s | `4ab208e83a4d2e9e` |
+| R25 | `python -I .tmp/campaign-b-overlay/scripts/r25_impact12.py .tmp/campaign-b-overlay/r25-out` | 0 | R25c_SUMMARY exit0=12 nonzero=0 [] | `25c96721c0462b92` |
+| S01 | `python -m pytest tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py::test_whole_surface_forbids_contract_to_implementation_edges -q --tb=line` | 0 | 1 passed in 3.66s | `d0c08932d9df9cb3` |
+| S02 | `python -m pytest tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py -q --tb=line` | 0 | 9 passed in 0.90s | `b8d15e9d934da2dc` |
+| PT-V04 | `python scripts/qualification/run_pt_v04_s1_baseline.py` | 1 | complete: false (F10_check exit 1 STALE; pytest 190 passed; traceability exit 0) | `d5043b2b88f1160c` |
+
+All 24 rows and PT-V04 ran to the end; 23 of the 25 exit 0 (R17 and PT-V04 exit 1). R24 had 2 skips (`google.genai` absent, extra `llm-gemini` not installed).
+
+### Failures and classification
+
+R17 and the PT-V04 component `F10_check` are the same command (`render_ebh7_f10_normative_matrix.py --check`): exit 1, output exactly `STALE` (stdout SHA-256 `69869d5af939fc2bbd7bbfeeff469ecfaf3f82b8179e8f8eea0bfecd9b6fc434`, stderr empty). The command prints no artifact name or pin, so the output does not say what is stale or against what. PT-V04 runner JSON `PT_V04_S1_BASELINE.json` (SHA-256 `5707cb5bbd9c63a1ce2e33566dac4564f1385759d2e420958879451b7332e06e`, `execution_sha` = candidate): `complete: false`; the pytest component passed (190 passed, exit 0) and traceability exited 0.
+
+- **Classification:** register row KR-09 (`known_red_register.v1.json`, "EBH-7 identity gate and F10 classifier"), `afs_task` AFS-W3-22, `owner_node` PT-Q11, whose row records the F10 `--check` printing `STALE` (exit 1) at `4cc2afcb9` and `e568efca3`. The row is marked FIXED (green in GHA run 49549403947 with `IN SYNC`) and `measured_red_count` 0. The same symptom reproduces at the candidate, so the row's FIXED state is contradicted at this SHA. The root cause was not investigated.
+- No other failure occurred in the local rows. The CI failure above is DF-006 and belongs to `ci full`, not to criterion 4.
+
+### Re-evaluated criterion 4
+
+- **PT-V04:** run to the end at the candidate and recorded (exit 1 for `F10_check`, `complete: false`).
+- **PT-B01:** `pt_b01` run 49584855820 (R08, R15, R16) and local rows R00, R01a, R01b, R02, R03, R04, R05, R06, R07, R09, R10, R11, R12, R13, R14 and R17 are recorded with exit codes; R17 is the only red.
+- **PT-B02:** `pt_b02` run 49584862054 (S03) and local rows R20 to R25, S01 and S02 are recorded; all exit 0.
+- Every failure (R17 and the PT-V04 F10 component) is covered by KR-09 and assigned to AFS-W3-22.
+
+**Conclusion: AFS-W2-08 criterion 4 met at `01dbb1a3e` by the reading above (every run complete and recorded, every failure classified or assigned). Criteria 1 to 3 are as in section 3i. PT-V04 and PT-B01 R17 are red, not green; nothing here claims a PASS for them.** Candidate deferred findings: DF-006 (`ci full` flaky node, above) and KR-09 FIXED contradicted by F10 `STALE` at `01dbb1a3e` (evidence: R17 log, KR-09 row; severity: medium; recommendation: AFS-W3-22 re-pin and re-render the F10 matrix, then re-measure).
+
 ## 4. Gate
 
 AFS-G2-01 remains blocked until PT-B01/B02 complete via AFS-W2-08 (and PT-V04, per the specification's pre-G2 condition). The earlier settled diagnostic record (`CAMPAIGN_B_DIAGNOSTIC_ACCEPTANCE_RECORD.md`, baseline `7960ae7f6`) does not substitute for these runs.
