@@ -22,8 +22,8 @@ uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-
 ## Results
 
 - Items: 122; unclassified: 0
-- INVALIDATED: 88 (each carries `exact_blocker` naming ECS-S6-01 rerun/rebind)
-- REVALIDATION_REQUIRED: 34
+- INVALIDATED: 101 (each carries `exact_blocker` naming ECS-S6-01 rerun/rebind)
+- REVALIDATION_REQUIRED: 21
 - REUSED: 0
 - `check_final_classification.py`: exit 0
 - `tests/qualification/enterprise_campaign/s5_43/test_ecs_s5_43_final_classification_gate.py`: pass (recorded table plus seeded negative)

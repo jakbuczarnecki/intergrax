@@ -9,12 +9,16 @@ Comparison revision: `2dc892d22b01effc730df01e396c1ee16da97021`. Does **not** cl
 - REVALIDATION_REQUIRED: 34 (no comparable revision and/or non-ancestor evidence pin)
 - REUSED: 0
 
+## Classifier note (ECS-S5-01)
+
+EC ledger rows inherit SHA citations from citing **receipts** (enrich_ec_row_provenance); this reduces UNKNOWN-only rows without claiming REUSED.
+
 ## By kind
 
 | Disposition | EC_ROW | RECEIPT | RUN_DIR | COORDINATION | TICKET |
 |---|---:|---:|---:|---:|---:|
-| INVALIDATED | 6 | 21 | 36 | 14 | 11 |
-| REVALIDATION_REQUIRED | 20 | 0 | 8 | 0 | 6 |
+| INVALIDATED | 19 | 21 | 36 | 14 | 11 |
+| REVALIDATION_REQUIRED | 7 | 0 | 8 | 0 | 6 |
 
 ## Closing actions (spec §4.1 P1)
 
