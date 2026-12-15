@@ -66,6 +66,10 @@ class DisputeSimBackendSettings(ApplicationSettingsEnvHost, IntergraxApplication
     interaction_execute_default: bool = True
     # STRICT persistence path named by the deployment; the ambient process environment never supplies it.
     runtime_events_db_path: str | None = None
+    # Deployment-named STRICT inputs; empty means not declared and a strict host refuses to start without them.
+    host_tenant_id: str = ""
+    observability_otlp_endpoint: str = ""
+    observability_otlp_timeout_seconds: float = 30.0
 
     # ------------------------------------------------------------------
     # Application-specific settings
@@ -136,6 +140,9 @@ class DisputeSimBackendSettings(ApplicationSettingsEnvHost, IntergraxApplication
 
         return {
             "runtime_events_db_path": env.optional_str("RUNTIME_EVENTS_DB_PATH"),
+            "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
+            "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
+            "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
             "default_agent_id": agent_id,
             "identity_source": identity_source,
             "cors_allow_origins": cors,

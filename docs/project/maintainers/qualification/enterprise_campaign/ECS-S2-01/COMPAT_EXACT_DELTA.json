@@ -221,21 +221,21 @@
       "cause": "Eleven agent-design-search and execution-port modules added by AHS/AHE work, plus search_evaluator.py (AHS-W3-01); heuristic hits, class TRANSLATION_ONLY, not compatibility shims. Operator decision 2026-12-14: these twelve members are accepted (the eleven above and search_evaluator.py, PR 1967)."
     },
     {
-      "repin": "AFS-W3-22-P70",
-      "repin_commit": "a6582417c (#2033)",
-      "decision": "PENDING OPERATOR DECISION: thirteenth heuristic shim member after P19; see ECS-S2-01/EVIDENCE.md",
-      "measured_at_sha": "b671199b0",
+      "repin": "AFS-W3-22-P27",
+      "repin_commit": "PR for AFS-W3-22-P27 (merge commit is set by the merge)",
+      "decision": "Operator decision 2026-12-14: 'COMPAT-X: zatwierdzam call_bound.py po niezależnym potwierdzeniu klasyfikacji TRANSLATION_ONLY.' (English: COMPAT-X: I approve call_bound.py after the independent confirmation of the TRANSLATION_ONLY classification.) The independent read-only reviewer confirmed the classification at 85521d1e9. The decision names one member, the thirteenth; the twelve of AFS-W3-22-P19 are unchanged; see EVIDENCE.md",
+      "measured_at_sha": "008513a0e",
       "added": [
         {
           "path": "intergrax/runtime/execution/budget/call_bound.py",
           "evidence_kinds": [
             "source.contains:adapter"
           ],
-          "introduced_by": "a6582417c"
+          "introduced_by": "4e82be044"
         }
       ],
       "removed": [],
-      "cause": "AHS-W5-01 per-call token bound; heuristic hit, TRANSLATION_ONLY, not a compatibility shim."
+      "cause": "Per-call token bound of AHS-W5-01 (PR 1966); heuristic hit, class TRANSLATION_ONLY, not a compatibility shim. The only trigger is the word adapter in a comment on line 45."
     }
   ],
   "classifier_source": {

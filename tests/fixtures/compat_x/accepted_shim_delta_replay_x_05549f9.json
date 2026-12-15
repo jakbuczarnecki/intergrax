@@ -98,5 +98,16 @@
     ],
     "classification": "heuristic hit, not a compatibility shim: path.marker:_adapter or source.contains:adapter, class TRANSLATION_ONLY",
     "evidence": "tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (shim_heuristic_hits)"
+  },
+  "repin_additions_p27": {
+    "ticket": "AFS-W3-22-P27",
+    "status": "ACCEPTED by the Operator on 2026-12-14 (thirteenth member: call_bound.py), after the independent TRANSLATION_ONLY confirmation",
+    "note": "Operator decision 2026-12-14: \"COMPAT-X: zatwierdzam call_bound.py po niezależnym potwierdzeniu klasyfikacji TRANSLATION_ONLY.\" (English: COMPAT-X: I approve call_bound.py after the independent confirmation of the TRANSLATION_ONLY classification.) The independent read-only reviewer confirmed the classification at 85521d1e9. Heuristic hit, not a compatibility shim; see ECS-S2-01/EVIDENCE.md for the limits.",
+    "measured_at_sha": "008513a0e (path last changed by 4e82be044, PR 1966)",
+    "paths": [
+      "intergrax/runtime/execution/budget/call_bound.py"
+    ],
+    "classification": "heuristic hit, not a compatibility shim: source.contains:adapter, class TRANSLATION_ONLY",
+    "evidence": "tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (shim_heuristic_hits)"
   }
 }

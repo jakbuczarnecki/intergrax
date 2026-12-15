@@ -18,6 +18,7 @@ alwaysApply: true
 
 - Default when the contract does not name an explicitly authorized integration route.
 - Use the actual authorized checkout and honor a binding plan's isolated worktree and Operator publication requirement. Implement the write set, run the mandatory targeted tests and `uv run python -m scripts.governance.igx_gov prepush`, commit on your own branch, then, only when executor publication is authorized, publish by core Delivery: `git push -u origin <own-branch>` (explicit refspec, never force), `gh pr create`, merge by `igx_gov merge`. A push to `development` is never an executor action. A File Exchange report-only REPORT.md takes the same own-branch route.
+- Cursor shell guard: `git push -u origin <own-branch>` (never development, main, force, delete or `--no-verify`) and `gh pr create` pass; `gh pr merge`, `gh api` mutations and `igx_gov authorize` stay denied. Same publication rights as Claude Code (Operator decision P0 (a), 2026-12-14).
 - Verify the remote SHA of the pushed branch. No publisher preflight, integrator, or extra methodological acceptance is required unless separate governance already binds this batch to integration publication.
 
 ## AUTHORIZED_INTEGRATION

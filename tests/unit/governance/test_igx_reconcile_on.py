@@ -1008,3 +1008,83 @@ def test_a_set_aside_step_with_an_input_is_not_requeued(
     assert "one" not in out.get("reason", "")  # the set-aside step is not judged ready
     kept = next(i for i in _rec(root, "gp")["items"] if i.get("plan_key") == "one")
     assert kept["state"] == "ready" and "held" not in kept
+
+
+# --- Cursor-native payloads (conversation_id, loop_count, workspace_roots): goal mode parity ---
+
+
+def _cursor_stop(root: Path, conv: str = "c1", **extra: object) -> dict:
+    return {"hook_event_name": "stop", "conversation_id": conv, "generation_id": "g", "status": "completed",
+            "loop_count": 0, "workspace_roots": [str(root)], **extra}  # fmt: skip
+
+
+def _cursor_goal(root: Path, conv: str = "c1") -> None:
+    _open_goal("cg", conv)
+    _cli("item", "cg", "--id", "a", "--title", "do a", "--state", "ready", "--session", conv, "--epoch", "1")
+
+
+def test_cursor_stop_continues_the_owning_conversation_and_waits_and_closes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    _cursor_goal(root)
+    out = rc.live_stop(_cursor_stop(root))
+    assert out and out["decision"] == "block" and "a" in out["reason"]  # continue: ready item
+    fence = ("--session", "c1", "--epoch", "1")
+    _cli("item", "cg", "--id", "a", "--state", "waiting", "--wait", f"checks {CI_SHA}", *fence)
+    _cli("wait", "cg", "--kind", "checks", "--arg", CI_SHA, "--item", "a", *fence)
+    waiting = rc.live_stop(_cursor_stop(root, loop_count=1))
+    assert waiting is None or "igx_goal wake" in waiting["reason"]  # wait: no spin on a live wait
+    _cli("item", "cg", "--id", "a", "--state", "done", "--session", "c1", "--epoch", "1")
+    assert rc.live_stop(_cursor_stop(root, loop_count=2)) is None  # close: nothing left
+
+
+def test_cursor_stop_never_continues_a_foreign_conversation_or_a_non_completed_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    _cursor_goal(root)
+    assert rc.live_stop(_cursor_stop(root, conv="other")) is None  # foreign conversation
+    for status in ("aborted", "error"):
+        assert rc.live_stop(_cursor_stop(root, status=status)) is None
+    assert rc.live_stop(_cursor_stop(root, status="")) is None  # anything but completed allows
+    assert (rc.live_stop(_cursor_stop(root)) or {}).get("decision") == "block"  # the owner is still continued
+
+
+def test_cursor_stop_goal_with_operator_wait_only_is_not_a_silent_loop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    _cursor_goal(root)
+    _cli("item", "cg", "--id", "a", "--state", "waiting", "--wait", "operator x", "--session", "c1", "--epoch", "1")
+    _cli("wait", "cg", "--kind", "operator", "--arg", "x", "--item", "a", "--session", "c1", "--epoch", "1")
+    out = rc.live_stop(_cursor_stop(root))
+    assert out and "igx_goal wake" in out["reason"]  # an Operator wait asks once for a wake-up, as in Claude Code
+    assert rc.live_stop(_cursor_stop(root, loop_count=1)) is None  # then the turn may end
+
+
+def test_cursor_event_maps_session_cwd_loop_and_subagent_fields(tmp_path: Path) -> None:
+    ev = rc.cursor_event({"conversation_id": "c1", "workspace_roots": [str(tmp_path)], "hook_event_name": "stop",
+                          "loop_count": 2})  # fmt: skip
+    assert ev["session_id"] == "c1" and ev["cwd"] == str(tmp_path) and ev["stop_hook_active"] is True
+    child = {"conversation_id": "child", "parent_conversation_id": "c1", "subagent_id": "s9",
+             "subagent_type": "igx-implementer", "summary": "DONE: x", "hook_event_name": "subagentStop"}  # fmt: skip
+    sub = rc.cursor_event(child)
+    assert sub["session_id"] == "c1" and sub["agent_id"] == "s9" and sub["last_assistant_message"] == "DONE: x"
+    claude = {"session_id": "s1", "cwd": "x"}
+    assert rc.cursor_event(claude) is claude
+
+
+def test_cursor_session_start_output_and_conversation_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    _cursor_goal(root)
+    payload = {"hook_event_name": "sessionStart", "conversation_id": "c1", "workspace_roots": [str(root)]}
+    capsys.readouterr()
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert rc.main(["igx_reconcile.py", "session-start"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert "cg" in out["additional_context"] and "hookSpecificOutput" not in out
+    note = json.loads(rc.cursor_conversation_file(root).read_text(encoding="utf-8"))
+    assert note["conversation_id"] == "c1"

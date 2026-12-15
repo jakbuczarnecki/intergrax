@@ -30,7 +30,8 @@ FILLED = {
     "needs_independent_audit": {"no", "yes"},
     "frz_arch_freeze_impact": {"NONE", "CONDITIONS", "BLOCKS"},
 }
-STILL_OPEN = {"EDER-D-0083": "TRIAGED", "EDER-D-0082": "INGESTED", "EDER-F-0204": "TRIAGED", "EDER-F-0136": "TRIAGED"}
+# EDER-F-0204 is excepted by the Operator-tier PR (P30 B), so it is not listed here
+STILL_OPEN = {"EDER-D-0083": "TRIAGED", "EDER-D-0082": "INGESTED", "EDER-F-0136": "TRIAGED"}
 
 
 def _tool(name: str) -> Any:
@@ -65,8 +66,9 @@ def test_register_carries_the_edits_and_states_did_not_move_to_operator_tier() -
     rows = _rows()
     for e in _edits():
         assert all(rows[e["reg_id"]][k] == v for k, v in e["set"].items()), e["reg_id"]
-    assert not {r["lifecycle_state"] for r in rows.values()} - {"INGESTED", "TRIAGED", "CLOSED", "EXCEPTION_ACCEPTED"}
-    assert sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED") == 156
+    assert all("lifecycle_state" not in e["set"] for e in _edits())  # the gate derives states; no edit sets one
+    # later Operator-tier PRs (P30 B) add EXCEPTION_ACCEPTED, SUPERSEDED and WITHDRAWN rows; the 156 of P18/P27 stay
+    assert sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED") >= 156
     assert sum(1 for r in rows.values() if r["lifecycle_state"] == "CLOSED") == 78
     for rid, state in STILL_OPEN.items():
         assert rows[rid]["lifecycle_state"] == state, rid
@@ -106,7 +108,7 @@ def test_d0083_has_evidence_and_is_not_closed_and_the_record_quotes_the_decision
 
 MUST_NOT_BE_NO = (
     "0202 0203 0224 0257 0259 0262 0267 0277 0284 0288 0390 0400 0403 0417 0435 0455 0456 "
-    "0457 0458 0514 0517 0524 0528 0532 0533 0548 0551"
+    "0457 0458 0514 0517 0524 0528 0532 0533 0548 0549 0551"
 ).split()
 
 

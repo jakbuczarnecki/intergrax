@@ -29,4 +29,4 @@ A readable plan under `agent-env/plans/` is optional and is never the state. `ig
 
 ## Cursor
 
-Cursor registers only `scripts/hooks/igx_sdd_cursor_stop.cmd` on `stop` in `.cursor/hooks.json` with `loop_limit: 5`; it follows up only enrolled IGX-SDD contracts and does not read goal records. Goal continuation there is procedural; core Autonomy still applies (no go-ahead questions).
+Cursor registers `scripts/hooks/igx_cursor_stop_dispatch.cmd` as its only `stop` hook (`loop_limit: null`), plus `sessionStart`, `subagentStop` and `beforeSubmitPrompt` entries of `scripts/hooks/igx_reconcile.py` (`.cursor/hooks.json`). The goal lease owner is the Cursor `conversation_id` (`python scripts/hooks/igx_reconcile.py cursor-conversation` prints the latest one of the workspace); a refusal reaches the model as `followup_message`; a status other than `completed` and a foreign conversation are never continued. SDD enrollments keep their own continuation. No plan-mode accept hook exists: the Cursor `/igx-run-plan` alias is the start. Core Autonomy applies (no go-ahead questions).

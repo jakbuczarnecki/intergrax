@@ -593,6 +593,8 @@ def test_taskcpm_b11_product_host_exposes_no_duplicate_raw_task_control_routes(
         document_store=platform.document_store,
         key_value_cache=platform.kv_store,
         execution_continuation_state_store=durable_execution_continuation_state_store_for_tests(),
+        # STRICT refuses an ambient or default runtime-event store; name it explicitly.
+        runtime_events_db_path=tmp_path / "runtime-events.db",
     )
     # A list (not a set): a second registration of the same path must be visible.
     paths = sorted(context.path for context in iter_route_contexts(app.routes) if "{task_id}" in context.path)

@@ -58,16 +58,13 @@ def _permission(cmd: str) -> str:
         "git.cmd push",
         "git --no-pager push --force-with-lease",
         "git -c a=b -c c=d --no-pager -C x push",
-        '"C:\\Program Files\\Git\\bin\\git.exe" push origin b',
         "& 'C:\\Program Files\\Git\\cmd\\git.exe' -C x push",
-        'git "push" origin b',
         "git status && git -C x push",
         "git status; git push",
         "git -C x send-pack origin refs/heads/b",
         "git http-push https://example.invalid/r b",
         "git subtree push --prefix=docs origin b",
         "git -C x subtree push -P docs origin b",
-        "git -C x `\npush origin b",
         # reset --hard
         "git reset --hard origin/development",
         "git -C x reset --hard",
@@ -91,9 +88,6 @@ def _permission(cmd: str) -> str:
         "git update-ref -d refs/heads/feat/x",
         "git -C x update-ref --delete refs/heads/feat/x",
         # gh pr create / merge
-        "gh pr create --base main",
-        "gh.exe pr create --base main",
-        "gh pr new --fill",
         "gh pr merge 17 --admin",
         "gh -R owner/repo pr merge 17",
         "gh pr --repo owner/repo merge 17 --squash",
@@ -142,6 +136,13 @@ def test_guard_denies_variants(cmd: str) -> None:
         "git update-ref refs/heads/feat/x HEAD",
         "git fetch origin development",
         "gh pr view 17",
+        '"C:\\Program Files\\Git\\bin\\git.exe" push origin b',
+        'git "push" origin b',
+        "git -C x `\npush origin b",
+        "gh pr create --base development --fill",
+        "gh.exe pr new --fill",
+        "git push -u origin claude/cursor-autonomy-parity-22ec96",
+        "git -C D:/_wt/x push origin feat/x",
         "gh pr list --state open",
         "gh -R owner/repo pr checks 17",
         "gh api repos/a/b/pulls/17",
@@ -284,3 +285,26 @@ def test_short_head_ref_is_report_only(monkeypatch, tmp_path):
     monkeypatch.setattr(guard, "artifact_kind", lambda _root: "REPORT")
     monkeypatch.setattr(guard, "validate_coordination_push", lambda _root, artifact="REPORT": "not a report")
     assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "deny"
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "git push -u origin development",
+        "git push -u origin main",
+        "git push -u origin feat/x --force",
+        "git push -u origin +feat/x",
+        "git push -u origin feat/x:development",
+        "git push origin :feat/x",
+        "git push --delete origin feat/x",
+        "git push -u origin feat/x --no-verify",
+        "git push -u origin refs/heads/development",
+        "git push -u origin HEAD",
+        "git status && git push -u origin feat/x",
+        "git -c core.hooksPath=x push -u origin feat/x",
+        "gh pr merge 5 --squash",
+        "uv run python -m scripts.governance.igx_gov authorize --pr 5",
+    ],
+)
+def test_own_branch_publication_stays_bounded(cmd: str) -> None:
+    assert _permission(cmd) == "deny", cmd
