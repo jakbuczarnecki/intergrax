@@ -291,3 +291,11 @@ Per `OD-PDC-IIAC-SCOPE` the repair is a ticket of the owning domain by a differe
 - Token estimators were exercised with the fake adapter and character counters; real tokenizer behaviour (tiktoken, provider-specific) was not measured.
 - F-D2-12 and F-D2-13 are code-read findings without an exploit run (no observer or sweep is composed). F-D2-03 attributes at least three of the 12 unreconciled tenant carriers to D2; the full set was not isolated.
 - IIAC manifest verdict enum has no PARTIAL; `CONDITIONAL` is used as the closest value (as in the P7-00 manifest). `certifier_session_id` and `evidence_publication_sha`/`certification_publication_sha` are placeholders until a certifier publishes. The `Ref:` trailer regex for `T-IGX-036-N` applies (ticket exists); this report adds no product path.
+
+## Post-audit register updates (2026-12-15)
+
+The findings below are marked updated: the gap register records the passing test result for the row named. The findings themselves are unchanged and no row status changes.
+
+| Row | Findings updated | Test result recorded in `PDC_GAP_REGISTER.md` |
+| --- | --- | --- |
+| PDC-D2-R014 | F-D2-05, F-D2-15 | `tests/qualification/pdc_x/d2/test_d2_context_fidelity.py` 14 passed @ `3427b4280` |

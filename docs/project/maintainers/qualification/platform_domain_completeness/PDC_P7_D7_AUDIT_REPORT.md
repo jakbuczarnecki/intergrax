@@ -350,3 +350,11 @@ Repair scope for the owning domain (ticket of D7, different session): F-D7-01, 0
 ## 8. Independence and provenance
 
 IA-D7 is a clean session that did not implement B-D7 or any PDC-X batch, did not sign or certify D7 items and did not fix anything it audited. Product/test/script/governance paths are unchanged in this branch (docs only). Commit authorship cannot establish session independence (all PDC-X commits share one git author); independence rests on session separation as stated by the orchestrator. Evidence index: `iiac_evidence/PDC-X/D7/` (`audit_scope.json`, `iiac_audit_d7_findings.json`, `iiac_audit_session_manifest.PDC-X.d7.json`, `test_matrix.txt`, `EVIDENCE_MANIFEST.txt`, `logs/`, `adversarial_scripts/`).
+
+## Post-audit register updates (2026-12-15)
+
+The findings below are marked updated: the gap register records the passing test result for the row named. The findings themselves are unchanged and no row status changes.
+
+| Row | Findings updated | Test result recorded in `PDC_GAP_REGISTER.md` |
+| --- | --- | --- |
+| PDC-D7-R006 | F-D7-02, F-D7-04, F-D7-05, F-D7-11, F-D7-13 | `tests/qualification/pdc_x/d7/test_d7_recurrence.py` 32 passed @ `3427b4280` |

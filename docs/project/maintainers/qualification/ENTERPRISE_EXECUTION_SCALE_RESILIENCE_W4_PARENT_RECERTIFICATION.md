@@ -1,5 +1,7 @@
 # Enterprise Execution Scale & Resilience — W4 Parent Recertification (current-HEAD)
 
+> **Status owner note:** the stage status is owned by the `HARNESS-W4` row of the [completion roadmap](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md). The `READY FOR AUDIT` lines below are the historical state at submission. This note repeats no independence claim and changes no status.
+
 **Task:** HARNESS-W4-PARENT-RECERT + **HARNESS-W4-FINAL-CONSOLIDATION**  
 **Stage:** HARNESS-W4 — Scale / Resilience / Cancellation recertification  
 **Document status:** **READY FOR AUDIT**  

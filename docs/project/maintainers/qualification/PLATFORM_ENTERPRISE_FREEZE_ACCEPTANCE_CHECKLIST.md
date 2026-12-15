@@ -290,7 +290,7 @@ Recorded execution of the decisions in [`OPERATOR_DECISIONS_EQOA_REMEDIATION.md`
 | FRZ-DOC-02 | Documentation / canon | no conflicting semantic authority | EBH-6, ARCH-FREEZE | OPEN | — |
 | FRZ-DOC-03 | Documentation / canon | ownership docs current | EBH-6, ARCH-FREEZE | OPEN | — |
 | FRZ-DOC-04 | Documentation / canon | dependency/layer model current | EBH-6, ARCH-FREEZE | OPEN | — |
-| FRZ-DOC-05 | Documentation / canon | public contracts manifest current | EBH-6, ARCH-FREEZE | OPEN | — |
+| FRZ-DOC-05 | Documentation / canon | public contracts manifest current | EBH-6, ARCH-FREEZE | OPEN | Public contract Protocols `Tier2Agent` and `RoutableTier2Agent` are documented at [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md) L213-218 (evidence pointer only; status unchanged) |
 | FRZ-DOC-06 | Documentation / canon | composition manifest current | EBH-6, ARCH-FREEZE | OPEN | — |
 | FRZ-DEBT-01 | Architecture debt | unresolved architecture blocker = 0 | ARCH-FREEZE | OPEN | — |
 | FRZ-DEBT-02 | Architecture debt | unresolved transitional authority = 0 | ARCH-FREEZE | OPEN | — |

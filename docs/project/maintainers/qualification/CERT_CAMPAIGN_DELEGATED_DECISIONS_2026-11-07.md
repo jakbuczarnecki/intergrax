@@ -28,8 +28,8 @@
 
 | Signing session | Decisions | Outcomes | Bound to | Source dossier file (sha256) |
 |---|---|---|---|---|
-| SIGN-3_CTENT | OD-CTENT01-PLAN-2026-11-07, OD-CTENT02-PLAN-2026-11-07 | SIGNED_WITH_CONDITIONS (both) | plan-approval lines of tickets `T-IGX-022-A`, `T-IGX-022-B` | `.tmp/session/cert-campaign/SIGNING/SIGN-3_CTENT/SIGNED_DECISIONS.md` (`6ce86682eaad9dd1c1a304da4ec419d633a5f5696ce7c0f9e1712e1853b19650`) |
-| SIGN-4_TLX | OD-TLX-A, OD-TLX-B (SIGNED); OD-TLX-C, OD-TLX-D (SIGNED_WITH_CONDITIONS); OD-TLXCORR-A-PLAN, OD-TLXCORR-B-PLAN (SIGNED); OD-TLXCORR-C-PLAN (REFUSED, no signature written) | as listed | plan-approval lines of tickets `T-IGX-023-A`, `T-IGX-023-B` | `.tmp/session/cert-campaign/SIGNING/SIGN-4_TLX/SIGNED_DECISIONS.md` (`672518014018fb4ab88eaf22d4c87b47abbf7478423418ca26448bc4cd38c32c`) |
+| SIGN-3_CTENT | OD-CTENT01-PLAN-2026-11-07, OD-CTENT02-PLAN-2026-11-07 | SIGNED_WITH_CONDITIONS (both) | plan-approval lines of tickets `T-IGX-022-A`, `T-IGX-022-B` | `iiac_evidence/CERT-CAMPAIGN-2026-11-07/signing/SIGN-3_CTENT/SIGNED_DECISIONS.md` (`6ce86682eaad9dd1c1a304da4ec419d633a5f5696ce7c0f9e1712e1853b19650`) |
+| SIGN-4_TLX | OD-TLX-A, OD-TLX-B (SIGNED); OD-TLX-C, OD-TLX-D (SIGNED_WITH_CONDITIONS); OD-TLXCORR-A-PLAN, OD-TLXCORR-B-PLAN (SIGNED); OD-TLXCORR-C-PLAN (REFUSED, no signature written) | as listed | plan-approval lines of tickets `T-IGX-023-A`, `T-IGX-023-B` | `iiac_evidence/CERT-CAMPAIGN-2026-11-07/signing/SIGN-4_TLX/SIGNED_DECISIONS.md` (`672518014018fb4ab88eaf22d4c87b47abbf7478423418ca26448bc4cd38c32c`) |
 
 The authoritative approval lines for these live in their tickets under `governance/tickets/`; this document does not restate them.
 

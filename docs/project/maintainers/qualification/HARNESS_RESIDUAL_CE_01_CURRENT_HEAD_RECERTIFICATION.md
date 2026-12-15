@@ -13,7 +13,7 @@
 | ---------- | ----- |
 | HARNESS-W7 / HOST-01 | CLOSED @ `5d5442dae7769671a7532a973428c8203b492ec6` |
 | HARNESS-W8 / BG-01 | CLOSED @ `3a9b58e6fa1e14ddc9786bd9a447a1d76552d196` |
-| SCHED-01 | **CLOSED** (independently accepted @ `433ff5fb97262c4bad84ea2a4173dc3711d7aa08`) |
+| SCHED-01 | **READY FOR AUDIT** (scoped evidence only) @ `433ff5fb97262c4bad84ea2a4173dc3711d7aa08` |
 | **CE-01** | **CLOSED** @ `a8d47a6396c3e5e73a979be74429ed59a93e1551` (independently accepted) |
 | CE-02 | NOT ENTERED |
 | HARNESS-FINAL | **CURRENT** / MANDATORY (not entered — implementation/audit deferred) |
