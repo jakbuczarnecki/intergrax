@@ -2,7 +2,7 @@
 
 Producer index for Part IV §4.1 **P1** (separate per-R acceptance with evidence). This file does **not** claim independent acceptance or **EC PRODUCT COMPLETE**.
 
-- Joint qualification revision: `a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd` ([JOINT_QUALIFICATION.json](JOINT_QUALIFICATION.json), #2077)
+- Joint qualification revision: `6751dafefa564812cd8720680385490ee3d5c224` ([JOINT_QUALIFICATION.json](JOINT_QUALIFICATION.json), post-#2084 producer re-run)
 - Independent ECS-S6-01 task acceptance: [INDEPENDENT_STATEMENT.md](INDEPENDENT_STATEMENT.md) @ `8d35a86…` (#2072); scoped re-V-AUD required to bind this repin
 - Reuse posture @ comparison pin: [ECS-S5-43/CLASSIFICATION_RECORD.md](../ECS-S5-43/CLASSIFICATION_RECORD.md) (**0 REUSED**; P1 milestone still **NOT_MET**)
 

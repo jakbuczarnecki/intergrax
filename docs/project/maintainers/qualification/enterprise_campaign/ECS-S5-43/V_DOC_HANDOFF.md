@@ -4,7 +4,7 @@ Commission a **separate** reviewer (not the implementer). Do not weaken ECS-S5-0
 
 ## Subject
 
-Final reuse classification @ comparison revision `a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd` ([CLASSIFICATION_RECORD.md](CLASSIFICATION_RECORD.md), [classification.json](classification.json)).
+Final reuse classification @ comparison revision `6751dafefa564812cd8720680385490ee3d5c224` ([CLASSIFICATION_RECORD.md](CLASSIFICATION_RECORD.md), [classification.json](classification.json)).
 
 ## Producer acceptance checklist (spec ECS-S5-43)
 
