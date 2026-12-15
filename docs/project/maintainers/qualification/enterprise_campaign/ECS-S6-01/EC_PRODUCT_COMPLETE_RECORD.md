@@ -1,7 +1,7 @@
 # Enterprise Campaign — EC PRODUCT COMPLETE assessment (ECS-S6-01)
 
 - Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` Part IV §4.1
-- Joint qualification revision: `91e9555caa32b107016852cf826765c3e984e2ec`
+- Joint qualification revision: `34914f1e341c07474b5fbf00ecfb9f82fcfd3415`
 - Independent statement: [INDEPENDENT_STATEMENT.md](INDEPENDENT_STATEMENT.md) (V-AUD/C-AUD)
 - Producer joint record: [JOINT_QUALIFICATION.json](JOINT_QUALIFICATION.json) (`all_gates_green`: true)
 - This document is an honest milestone assessment only. It does **not** claim **EC CLOSED**.
@@ -10,7 +10,7 @@
 
 **EC PRODUCT COMPLETE: NOT MET**
 
-ECS-S6-01 **task** joint qualification (R20, 20/20 at one revision) is independently **ACCEPTED** in INDEPENDENT_STATEMENT.md. Milestone **EC PRODUCT COMPLETE** (§4.1 all of P1–P4) is **not** satisfied at `91e9555caa32b107016852cf826765c3e984e2ec`.
+ECS-S6-01 **task** joint qualification (R20, 20/20 at one revision) is independently **ACCEPTED** in INDEPENDENT_STATEMENT.md. Milestone **EC PRODUCT COMPLETE** (§4.1 all of P1–P4) is **not** satisfied at `34914f1e341c07474b5fbf00ecfb9f82fcfd3415`.
 
 ## §4.1 condition assessment
 
@@ -39,7 +39,7 @@ ECS-S6-01 **task** joint qualification (R20, 20/20 at one revision) is independe
 
 Per specification section 1.7 / 2.0: stage S7 (**EC CLOSED**) requires ECS-S6-01 accepted plus ARCH-FREEZE **FCS** and **M3** recorded.
 
-At `91e9555caa32b107016852cf826765c3e984e2ec`:
+At `34914f1e341c07474b5fbf00ecfb9f82fcfd3415`:
 
 | State | Applies |
 |---|---|
@@ -55,7 +55,7 @@ Named posture for operators and roadmap §12: **closure blocked** on ARCH-FREEZE
 Producer Operator-mode joint qualification was re-run green at `8d35a86…` after integration delta #2068 (see `.tmp/proof/ecs-s6-post-2068/producer.log` and prior integr-verify `.tmp/proof/ecs-s6-integr-rerun/`). That run satisfies ECS-S6-01 **Results** (joint record) but does not by itself satisfy §4.1 P1 or P3.
 ## Producer repin (2026-12-15)
 
-Producer joint qualification and S5-43/S5-44 comparison refreshed @ `91e9555caa32b107016852cf826765c3e984e2ec`. INDEPENDENT_STATEMENT.md remains bound to `8d35a86…` until a new scoped V-AUD; milestone verdicts unchanged (P1, P3 NOT_MET).
+Producer joint qualification and S5-43/S5-44 comparison refreshed @ `34914f1e341c07474b5fbf00ecfb9f82fcfd3415`. INDEPENDENT_STATEMENT.md remains bound to `8d35a86…` until a new scoped V-AUD; milestone verdicts unchanged (P1, P3 NOT_MET).
 
 ## Producer repin (2026-12-15, post-EBH)
 
