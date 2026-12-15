@@ -235,11 +235,12 @@
         "scripts/governance/iiac_activation_gate.py"
       ],
       "negative_test_id": "NT-KR-08-01",
-      "red_class": "EXPECTED-RED-UNTIL",
-      "class_basis": "expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; red until the RB-2 rebind of AFS-W4-02; classified by AFS-W3-22",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (RED run 43858457516 and GREEN run 49611142758 with their SHAs in evidence_delta)",
       "afs_task": "AFS-W3-22",
-      "until_task": "AFS-W4-02",
-      "evidence_delta": "AFS-W3-22 at c44eadcab: the 15 registered nodes are green (test_evol_x_real_repo_fresh_clone.py 15 passed with --basetemp=D:/t; test_iiac_activation_gate.py and test_iiac_negative_guards.py passed). The red appears only on a PR that changes a product path (ACT-N11), so a green run on development is not proof of a fix; the row stays FIX-OPEN until the rebind (RB-2 / OD-AF-12, Operator decision) lands or a rebind commit with RED and GREEN evidence is cited."
+      "evidence_delta": "FIXED by a94771444 (2026-12-02, T-IGX-100-A, `IIAC_ACT_N11_SCOPE_CORRECTION.md`): ACT-N11 is narrowed to material governance paths; a product-path change now sets the product qualification state (ACT-C01 NOT_CERTIFIED until product qualification) instead of invalidating the policy. RED: W0 probe PR #609, run 43858457516 (product-path change, 15 nodes red). GREEN: probe PR #2109 (closed unmerged; same kind of change, one line in `intergrax/runtime/__init__.py` on 45e2b73cb), run 49611142758, job `governance-fast` 152780479765: 4902 passed, 2 skipped, all 15 nodes passed. The RB-2 rebind of AFS-W4-02 stays mandatory (IIAC IN_FORCE at the FCS SHA); this row no longer depends on it.",
+      "status": "FIXED",
+      "measured_red_count": 0
     },
     {
       "id": "KR-09",
@@ -1211,10 +1212,9 @@
     "classified_at_sha": "51f853905",
     "unclassified": 0,
     "counts": {
-      "PROVEN-ENV": 8,
-      "FIXED": 36,
+      "FIXED": 37,
       "OUT": 1,
-      "EXPECTED-RED-UNTIL": 1
+      "PROVEN-ENV": 8
     }
   }
 }
