@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 from scripts.qualification import ec_register_triage as gate
@@ -40,11 +41,36 @@ _EXIT_FIELDS = ("closure_evidence", "closed_at_sha", "closed_by", "reviewed_by")
 _EXCEPTION_FIELDS = ("acceptance_record", "accepting_authority", "exception_scope_ref", "review_by_or_reopen")
 
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_FULL_SHA = re.compile(r"[0-9a-f]{40}")
+_PATH_REF = re.compile(r"([^\s@]+)@[0-9a-f]{7,40}(?::|$)")
+
+
+def verifying_violations(row: dict[str, object]) -> list[str]:
+    """README section 5: VERIFYING means evidence submitted at an exact SHA; cited paths must exist."""
+    out: list[str] = []
+    if not _FULL_SHA.fullmatch(str(row.get("current_head_sha") or "")):
+        out.append("VERIFYING_NOT_AT_EXACT_SHA")
+    evidence = row.get("current_head_evidence") or []
+    if not evidence:
+        out.append("MISSING:current_head_evidence")
+    for ref in evidence:
+        match = _PATH_REF.match(str(ref))
+        if match and not (_REPO_ROOT / match.group(1)).exists():
+            out.append(f"EVIDENCE_PATH_MISSING:{match.group(1)}")
+    return out
+
+
 def side_exit_violations(row: dict[str, object], by_id: dict[str, dict[str, object]]) -> list[str]:
     """Violations of the lifecycle contract (README section 5, register_schema.json) for a non-open state."""
     state = row.get("lifecycle_state")
     if state not in _ALLOWED_STATES:
         return [f"UNKNOWN_STATE:{state}"]
+    if state == "PLANNED":
+        # README section 5: a ticket, decision request or plan reference recorded in canonical_refs.
+        return [] if row.get("canonical_refs") else ["MISSING:canonical_refs"]
+    if state == "VERIFYING":
+        return verifying_violations(row)
     if state not in _SIDE_EXITS:
         return []
     out = [f"MISSING:{f}" for f in _EXIT_FIELDS if not row.get(f)]
@@ -292,3 +318,23 @@ def test_superseded_cycle_fails() -> None:
 
 def test_closed_rows_are_not_a_side_exit_and_keep_their_own_checks() -> None:
     assert side_exit_violations(_row(lifecycle_state="CLOSED"), {}) == []
+
+
+def test_planned_row_needs_a_plan_reference() -> None:
+    assert side_exit_violations(_row(lifecycle_state="PLANNED"), {}) == ["MISSING:canonical_refs"]
+    assert side_exit_violations(_row(lifecycle_state="PLANNED", canonical_refs=["AFS-W4-02"]), {}) == []
+
+
+def test_verifying_row_needs_exact_sha_evidence_on_existing_paths() -> None:
+    assert side_exit_violations(_row(lifecycle_state="VERIFYING"), {}) == [
+        "VERIFYING_NOT_AT_EXACT_SHA",
+        "MISSING:current_head_evidence",
+    ]
+    good = _row(
+        lifecycle_state="VERIFYING",
+        current_head_sha="a" * 40,
+        current_head_evidence=["docs/project/maintainers/qualification/enterprise_debt_register/README.md@abc1234:5"],
+    )
+    assert side_exit_violations(good, {}) == []
+    missing = dict(good, current_head_evidence=["no/such/file.md@abc1234:5"])
+    assert side_exit_violations(missing, {}) == ["EVIDENCE_PATH_MISSING:no/such/file.md"]
