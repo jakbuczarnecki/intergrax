@@ -41,7 +41,7 @@ Each row: requirement → owner → gap → risk → task → test level → FRZ
 
 | REQ-ID | Owner | Gap | Risk | TASK | TEST | FRZ/ECAP |
 | --- | --- | --- | --- | --- | --- | --- |
-| REQ-MCP-C-01 | COMPAT exporter | Schema export exists; no surface version/fingerprint | High | MCP-P4-03 | L1 | FRZ-CMP-* incremental |
+| REQ-MCP-C-01 | COMPAT exporter | Schema export exists; no surface version/fingerprint (delivered MCP-P4-03: compute_mcp_exposure_schema_fingerprint, intergrax/contracts/mcp_server_definition.py L179) | High | MCP-P4-03 | L1 | FRZ-CMP-* incremental |
 | REQ-MCP-SEC-01 | Harness auth | Dev bypass documented; prod fail-closed qualified P5 | High — **P5 qual @ c59892829** | maintain | L2/L3 neg | FRZ-SEC/TEN incremental |
 | REQ-MCP-SEC-02 | Principal resolver | Client `tenant_id` is assertion only | — | maintain | L2 | TEN incremental |
 | REQ-MCP-X-01 | Host execution | `run_agent` path exists | — | requal if signature changes | regresja | EXE |

@@ -276,3 +276,11 @@ EBH-7 identity gate, the five `roadmap_replay_x` tests, `dist_scale_x` and Docke
 ## 9. Evidence index
 
 `docs/project/maintainers/qualification/iiac_evidence/PDC-X/D3/`: `iiac_audit_session_manifest.PDC-X.d3.json`, `audit_scope.json`, `iiac_audit_d3_findings.json`, `test_matrix.txt`, `EVIDENCE_MANIFEST.txt`, `adversarial_scripts/`, `logs/` (pytest logs, `probes/`, `mutation/`).
+
+## Post-audit register updates (2026-12-15)
+
+The findings below are marked updated: the gap register records the passing test result for the row named. The findings themselves are unchanged and no row status changes.
+
+| Row | Findings updated | Test result recorded in `PDC_GAP_REGISTER.md` |
+| --- | --- | --- |
+| PDC-D3-R009 | F-D3-02 | `tests/qualification/pdc_x/d3/test_d3_r009_refusal.py` 77 passed; 2 skipped (optional extra `llm-anthropic`, the source gate covers the Claude adapter) @ `3427b4280` |
