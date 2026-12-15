@@ -6,7 +6,7 @@
 
 ## Producer run
 
-Qualification revision `20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e` (producer re-run after P1/P3 handoffs + gap gate). Proof: `.tmp/proof/ecs-s6-repin-handoffs/run.log`. See [JOINT_QUALIFICATION_RECORD.md](JOINT_QUALIFICATION_RECORD.md) for per-gate timings. Per-R producer index: [R01_R19_PRODUCER_BINDING.md](R01_R19_PRODUCER_BINDING.md). Re-V-AUD handoff: [V_AUD_REPIN_HANDOFF.md](V_AUD_REPIN_HANDOFF.md).
+Qualification revision `20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e` (S5-01 receipt provenance + S5-43 regen). Proof: `.tmp/proof/ecs-s5-01-provenance/run.log`. See [JOINT_QUALIFICATION_RECORD.md](JOINT_QUALIFICATION_RECORD.md) for per-gate timings. Per-R producer index: [R01_R19_PRODUCER_BINDING.md](R01_R19_PRODUCER_BINDING.md). Re-V-AUD handoff: [V_AUD_REPIN_HANDOFF.md](V_AUD_REPIN_HANDOFF.md).
 
 ## Blockers
 
