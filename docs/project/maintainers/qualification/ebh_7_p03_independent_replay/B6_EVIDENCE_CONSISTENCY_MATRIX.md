@@ -9,7 +9,8 @@
 | --- | --- |
 | EBH7_CLOSURE_IMPLEMENTATION_SHA (pre-B6 terminal closure) | `d4937889fc0b07515649dbdddf602df2a4415489` |
 | EBH7_B6_CORRECTIVE_IMPLEMENTATION_SHA | `8afff322cb2525f0106c2bbccf2d44f682d3e0df` |
-| TEST_EXECUTION_SHA (= replay tree; PDC-X P7 final re-pin, T-IGX-041-J) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` |
+| TEST_EXECUTION_SHA (= replay tree; AFS-W3-22-P3 re-pin) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` |
+| Previous TEST_EXECUTION_SHA (P7 re-pin, historical, run `43738431866`) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` |
 | Previous TEST_EXECUTION_SHA (historical, run `41238620036`) | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` |
 | EBH7_B6_F10_TEST_EXECUTION_SHA (historical, run `41231430749`) | `496016c0cf6cc5cf1f9a29d885677605dd0415d3` |
 | EBH7_B5_TEST_EXECUTION_SHA (historical) | `4eb7eb1a89f82215d5356aa7d000198e432777b0` |
@@ -29,7 +30,9 @@
 
 ## L3 replay (MANIFEST `pytest_profile.last_replay`)
 
-**Re-pin replay: FAILED.** TEST_EXECUTION_SHA was re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e` (PDC-X P7, T-IGX-041-J). The one L3 replay at this pin, GitHub Actions run `43738431866`, ended `2 failed / 720 passed / 9 skipped`, with the strict JUnit summary FAIL (duplicate testcase). It is not a B6 PASS and not evidence of a green L3; the two failures are test defects fixed by T-IGX-041-Q (PR #593) and there is no re-run and no new pin (Operator condition). The independent acceptance (scoped) stays bound to `INDEPENDENT_ACCEPTANCE_BASELINE_SHA` `dc18e36d9…`; the re-pinned tree is not independently accepted.
+**Re-pin replay: PENDING.** TEST_EXECUTION_SHA was re-pinned to `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` (AFS-W3-22-P3). The replay has not been dispatched; no result is claimed and none of the counts below belong to it.
+
+**P7 re-pin replay at `d39a520dd` (historical): FAILED.** TEST_EXECUTION_SHA was re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e` (PDC-X P7, T-IGX-041-J). The one L3 replay at this pin, GitHub Actions run `43738431866`, ended `2 failed / 720 passed / 9 skipped`, with the strict JUnit summary FAIL (duplicate testcase). It is not a B6 PASS and not evidence of a green L3; the two failures are test defects fixed by T-IGX-041-Q (PR #593) and there is no re-run and no new pin (Operator condition). The independent acceptance (scoped) stays bound to `INDEPENDENT_ACCEPTANCE_BASELINE_SHA` `dc18e36d9…`; the re-pinned tree is not independently accepted.
 
 Previous authoritative replay (historical, kept in `MANIFEST.json` → `pytest_profile.historical_replays`): final reconciliation GitHub Actions run `41238620036` @ `73965c2ea…` (TEST `dc18e36d9…`; JUnit 634 tests; recorded in `EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md`). Older historical (superseded): B6-F10 run `41231430749` @ `e6ff57b13…` (TEST `496016c0c…`, JUnit 590 tests: 581 passed / 9 skipped). Skipped tests: nine individual dispositions in [`EBH_7_SKIP_DISPOSITION_REGISTER.md`](EBH_7_SKIP_DISPOSITION_REGISTER.md). The historical B5 run (`4eb7eb1a…`, 195 passed) shadowed the `ebh_7` directory (F10-P03-PROFILE-SHADOW).
 
