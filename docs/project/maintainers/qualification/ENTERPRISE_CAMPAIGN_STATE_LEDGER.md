@@ -32,3 +32,14 @@ Static inspection of `development` at `8cde539138a572f1f40769ab906e75b509fa9bc9`
 | EC-24 | Baseline checks | Not established at the current revision. |
 | EC-25 | Cross-cutting findings | Open, including BLOCKER-severity findings. |
 | EC-26 | Post-freeze qualification and closure | Not started; ladder values not set. |
+
+## Addendum (2026-12-15, joint pin `8d35a86a6e0638d6c043137ba5c66acac83d42ca`)
+
+Supplements the table above; it does not rewrite the 2026-12-07 snapshot rows. Evidence: `enterprise_campaign/ECS-S6-01/INDEPENDENT_STATEMENT.md`, `EC_PRODUCT_COMPLETE_RECORD.md`, `ECS-S5-43/CLASSIFICATION_RECORD.md`, `ECS-S5-44/COMPLETENESS_SUMMARY.json`.
+
+| ID | Addendum state |
+|---|---|
+| EC-15 | Final reuse classification published (ECS-S5-43 @ joint pin): 122 items, 0 unclassified; **0 REUSED**; 88 INVALIDATED (exact blockers); 34 REVALIDATION_REQUIRED. Does not establish EC-15 "proven" reuse. |
+| EC-18 | Completeness matrix refreshed @ joint pin (ECS-S5-44); structural checker OK; milestone **EC PRODUCT COMPLETE** still **NOT MET** on P3 (non-terminal dispositions). |
+| EC-23 | **ECS-S6-01 task ACCEPTED** (independent V-AUD #2072): producer joint R01–R20 green @ `8d35a86…`. **Milestone EC PRODUCT COMPLETE: NOT MET** (P1, P3). Not EC CLOSED. |
+| EC-26 | Unchanged: ARCH-FREEZE **FCS** and **M3** NOT SET; S7 entry blocked per spec §1.7. |
