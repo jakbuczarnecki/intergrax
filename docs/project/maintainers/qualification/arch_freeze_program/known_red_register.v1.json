@@ -252,16 +252,18 @@
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Re-measured at 4cc2afcb9: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1; PT-B01 R17), and 2 pytest nodes in tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py fail (2 failed, 3 passed): test_b6_f10_normative_certification_computed (executed tree differs from TEST_EXECUTION_SHA) and test_b6_f10_matrix_markdown_matches_generated (matrix markdown stale). Evidence-pin staleness; owner PT-Q11. Not closed by AFS-W3-22: it needs the EBH-7 replay and re-pin of TEST_EXECUTION_SHA (AFS-W6-11 scope); 4249 of 6369 paths changed since d39a520dd are outside the identity allowlist.",
+      "note": "Re-measured at 4cc2afcb9: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1; PT-B01 R17), and 2 pytest nodes in tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py fail (2 failed, 3 passed): test_b6_f10_normative_certification_computed (executed tree differs from TEST_EXECUTION_SHA) and test_b6_f10_matrix_markdown_matches_generated (matrix markdown stale). Evidence-pin staleness; owner PT-Q11. Closed. The re-pin of TEST_EXECUTION_SHA to S c8a23ad9e (AFS-W3-22-P3) and its L3 replay (run 49549403947, pin commit 540e7c50e) made the identity gate and the F10 matrix current.",
       "nodes_kind": "none",
       "file_scope": [
         "scripts/qualification/render_ebh7_f10_normative_matrix.py"
       ],
       "negative_test_id": "NT-KR-09-01",
-      "red_class": "FIX-OPEN",
-      "class_basis": "re-measured at 4c9470ddc: `render_ebh7_f10_normative_matrix.py --check` still prints STALE; mapped to the W3 fix task",
+      "red_class": "FIXED",
+      "class_basis": "green in GHA run 49549403947 (ebh7_p3_l3 replay at S c8a23ad9edbd186088d5b327c199b8bb560aec48, pin commit 540e7c50e5583e517553d113e751054807c972ce): 756 passed, 9 skipped, 0 failed, including the two registered nodes; render_ebh7_f10_normative_matrix.py --check prints IN SYNC",
       "afs_task": "AFS-W3-22",
-      "evidence_delta": "Run at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 (untracked logs .tmp/session/af-w2-05/ebh7.out, f10.out): the two registered nodes failed, the F10 --check printed STALE (exit 1); disposition FIX unchanged. Re-measured at e568efca3 (AFS-W3-22): the F10 --check prints STALE (exit 1) and the same 2 nodes fail (executed tree differs from TEST_EXECUTION_SHA; matrix markdown stale), 3 passed. Closing needs the EBH-7 replay and re-pin, a requalification that this item does not perform."
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "evidence_delta": "Run at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 (untracked logs .tmp/session/af-w2-05/ebh7.out, f10.out): the two registered nodes failed, the F10 --check printed STALE (exit 1); disposition FIX unchanged. Re-measured at e568efca3 (AFS-W3-22): the F10 --check prints STALE (exit 1) and the same 2 nodes fail (executed tree differs from TEST_EXECUTION_SHA; matrix markdown stale), 3 passed. Closing needs the EBH-7 replay and re-pin, a requalification that this item does not perform. Closed by AFS-W3-22-P5: EBH-7 L3 replay, GitHub Actions run 49549403947 (workflow_dispatch profile ebh7_p3_l3, TEST = EVIDENCE c8a23ad9edbd186088d5b327c199b8bb560aec48, replay head and workflow SHA 540e7c50e5583e517553d113e751054807c972ce, job ebh7-p03-l3-qualification succeeded): pytest 756 passed, 9 skipped, 0 failed (JUnit 765 tests), F10 attestation PASS nodes=71 problems=0, skip disposition PASS 9/9. The two registered nodes passed in that run. Recorded in MANIFEST.json pytest_profile.last_replay."
     },
     {
       "id": "KR-10",

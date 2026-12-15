@@ -1,6 +1,6 @@
 {
   "TEST_EXECUTION_SHA": "c8a23ad9edbd186088d5b327c199b8bb560aec48",
-  "TEST_EXECUTION_NOTE": "AFS-W3-22-P3 EBH-7 requalification re-pin: TEST_EXECUTION_SHA and EVIDENCE_PUBLICATION_SHA = c8a23ad9edbd186088d5b327c199b8bb560aec48, the development commit after the last product, test and classifier change; replay PENDING, no result claimed. Previous pin 6751dafefa564812cd8720680385490ee3d5c224 (replay run 49533191999 FAILED_NOT_B6_PASS, moved to historical_replays). Note of the previous pin: AFS-W3-22-P3 EBH-7 requalification re-pin: TEST_EXECUTION_SHA and EVIDENCE_PUBLICATION_SHA = 6751dafefa564812cd8720680385490ee3d5c224, the development commit after the last product, test and classifier change; replay PENDING, no result claimed. Previous pin 2c8ca926322d26e90dcb1ee182f535d3bb7e800b (replay run 49525869595 FAILED_NOT_B6_PASS, moved to historical_replays). Note of the previous pin: AFS-W3-22-P3 EBH-7 requalification re-pin: TEST_EXECUTION_SHA and EVIDENCE_PUBLICATION_SHA = 2c8ca926322d26e90dcb1ee182f535d3bb7e800b, the development commit after the last product, test and classifier change; replay PENDING, no result claimed. Previous pin d39a520dda965981a38f8e1a90ec5135ea5d508e (replay run 43738431866 FAILED_NOT_B6_PASS, moved to historical_replays). Note of the previous pin: PDC-X P7 final re-pin (T-IGX-041-J): development tip taken after the last P7 repair merge (all domain repair tickets T-IGX-041-A..I, the F10 classifier entries and the COMPAT-X counter re-pin merged before the pin). Replay run 43738431866 FAILED (2 failed / 720 passed / 9 skipped (pytest summary, 149 s); strict JUnit summary FAIL) - not a B6 PASS; the two failing tests are test defects fixed by T-IGX-041-Q (PR 593); no re-run and no new pin by Operator condition. Previous pin 146e7acf1 (PDC-X P6 re-pin, T-IGX-036-W; its replay, run 43576897070, ended 6 failed / 619 passed / 9 skipped) and dc18e36d9 (EBH-7 final B6 evidence reconciliation, GHA run 41238620036) moved to historical_replays; B6-F10 certification TEST 496016c0c (GHA run 41231430749) and B5 test execution 4eb7eb1a preserved in SHA ladder",
+  "TEST_EXECUTION_NOTE": "AFS-W3-22-P3 EBH-7 requalification re-pin: TEST_EXECUTION_SHA and EVIDENCE_PUBLICATION_SHA = c8a23ad9edbd186088d5b327c199b8bb560aec48, the development commit after the last product, test and classifier change; replay run 49549403947 PASS (recorded by AFS-W3-22-P5). Previous pin 6751dafefa564812cd8720680385490ee3d5c224 (replay run 49533191999 FAILED_NOT_B6_PASS, moved to historical_replays). Note of the previous pin: AFS-W3-22-P3 EBH-7 requalification re-pin: TEST_EXECUTION_SHA and EVIDENCE_PUBLICATION_SHA = 6751dafefa564812cd8720680385490ee3d5c224, the development commit after the last product, test and classifier change; replay PENDING, no result claimed. Previous pin 2c8ca926322d26e90dcb1ee182f535d3bb7e800b (replay run 49525869595 FAILED_NOT_B6_PASS, moved to historical_replays). Note of the previous pin: AFS-W3-22-P3 EBH-7 requalification re-pin: TEST_EXECUTION_SHA and EVIDENCE_PUBLICATION_SHA = 2c8ca926322d26e90dcb1ee182f535d3bb7e800b, the development commit after the last product, test and classifier change; replay PENDING, no result claimed. Previous pin d39a520dda965981a38f8e1a90ec5135ea5d508e (replay run 43738431866 FAILED_NOT_B6_PASS, moved to historical_replays). Note of the previous pin: PDC-X P7 final re-pin (T-IGX-041-J): development tip taken after the last P7 repair merge (all domain repair tickets T-IGX-041-A..I, the F10 classifier entries and the COMPAT-X counter re-pin merged before the pin). Replay run 43738431866 FAILED (2 failed / 720 passed / 9 skipped (pytest summary, 149 s); strict JUnit summary FAIL) - not a B6 PASS; the two failing tests are test defects fixed by T-IGX-041-Q (PR 593); no re-run and no new pin by Operator condition. Previous pin 146e7acf1 (PDC-X P6 re-pin, T-IGX-036-W; its replay, run 43576897070, ended 6 failed / 619 passed / 9 skipped) and dc18e36d9 (EBH-7 final B6 evidence reconciliation, GHA run 41238620036) moved to historical_replays; B6-F10 certification TEST 496016c0c (GHA run 41231430749) and B5 test execution 4eb7eb1a preserved in SHA ladder",
   "EBH7_B6_F10_TEST_EXECUTION_SHA": "496016c0cf6cc5cf1f9a29d885677605dd0415d3",
   "EBH7_B6_F10_EVIDENCE_PUBLICATION_SHA": "06d46537f5f252dbb395e865a33ce6f2475bf7b1",
   "EBH7_B6_FINAL_RECONCILIATION_IMPLEMENTATION_SHA": "dc18e36d971c93c8f631fbc86f73149d1b81b4d7",
@@ -20,10 +20,24 @@
     "replay_record": "L3_REPLAY_RECORD.md",
     "last_replay": {
       "role": "AFS_W3_22_P3_REPIN_REPLAY",
-      "status": "PENDING",
-      "note": "Re-pinned to c8a23ad9edbd186088d5b327c199b8bb560aec48. The replay (workflow_dispatch profile ebh7_p3_l3, explicit TEST and EVIDENCE inputs) has not been dispatched; no result is claimed.",
+      "status": "PASS",
+      "note": "Run 49549403947 (workflow_dispatch profile ebh7_p3_l3, explicit TEST and EVIDENCE inputs c8a23ad9edbd186088d5b327c199b8bb560aec48) succeeded at replay head 540e7c50e5583e517553d113e751054807c972ce (AFS-W3-22-P3 pin commit, #2096). Recorded by AFS-W3-22-P5.",
       "test_execution_sha": "c8a23ad9edbd186088d5b327c199b8bb560aec48",
-      "evidence_publication_sha": "c8a23ad9edbd186088d5b327c199b8bb560aec48"
+      "evidence_publication_sha": "c8a23ad9edbd186088d5b327c199b8bb560aec48",
+      "github_run_id": "49549403947",
+      "replay_checkout_sha": "540e7c50e5583e517553d113e751054807c972ce",
+      "workflow_sha": "540e7c50e5583e517553d113e751054807c972ce",
+      "junit_tests": 765,
+      "passed": 756,
+      "skipped": 9,
+      "failed": 0,
+      "errors": 0,
+      "xfailed": 0,
+      "pytest_summary": "756 passed, 9 skipped, 1 warning in 214.82s (0:03:34)",
+      "f10_attestation": "PASS nodes=71 problems=0",
+      "skip_disposition": "PASS records=9 unregistered=0 stale=0",
+      "junit_metadata": "junit_parse=PASS tests=765 passed=756 failed=0 errors=0 skipped=9 xfailed=0",
+      "artifact": "ebh7-p03-l3-c8a23ad9edbd186088d5b327c199b8bb560aec48"
     },
     "historical_replays": [
       {

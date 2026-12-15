@@ -32,7 +32,7 @@
 
 ## L3 replay (MANIFEST `pytest_profile.last_replay`)
 
-**Re-pin replay: PENDING.** TEST_EXECUTION_SHA was re-pinned to `c8a23ad9edbd186088d5b327c199b8bb560aec48` (AFS-W3-22-P3). The replay has not been dispatched; no result is claimed and none of the counts below belong to it.
+**Re-pin replay: PASS.** TEST_EXECUTION_SHA was re-pinned to `c8a23ad9edbd186088d5b327c199b8bb560aec48` (AFS-W3-22-P3). GitHub Actions run `49549403947` @ `540e7c50e5583e517553d113e751054807c972ce` ended `756 passed / 9 skipped / 0 failed` (JUnit 765 tests, F10 attestation 71 nodes, skip disposition 9/9). The counts in the tables below belong to earlier replays.
 
 **Re-pin replay at `6751dafef` (historical): FAILED.** run `49533191999` FAILED: failed at B5-F02 executable tree identity; pytest not executed; #2086 changed tests/unit/qualification/test_eder_p27_register_edits.py between S and the replay head. Not a B6 PASS.
 
