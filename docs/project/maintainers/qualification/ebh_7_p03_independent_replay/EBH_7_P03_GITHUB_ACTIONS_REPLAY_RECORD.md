@@ -1,16 +1,17 @@
 # EBH-7 — Protocol 03 L3 GitHub Actions replay record
 
-**Status:** AFS-W3-22-P3 re-pin to `c8a23ad9edbd186088d5b327c199b8bb560aec48`: replay run `49549403947` PASS (756 passed / 9 skipped / 0 failed; see *Re-pin replay at `c8a23ad9e`*). Previous re-pin `6751dafef`: run `49533191999` FAILED: failed at B5-F02 executable tree identity; pytest not executed; #2086 changed tests/unit/qualification/test_eder_p27_register_edits.py between S and the replay head. Previous re-pin `2c8ca9263`: run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef). Earlier status: PDC-X P7 final re-pin (T-IGX-041-J) — `TEST_EXECUTION_SHA` re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e`; the one L3 replay at this pin (run `43738431866`) **FAILED** (see *Re-pin replay*). Run `41238620036` (TEST `dc18e36d9`) is the previous final reconciliation replay and is historical. Not a B6 PASS.
+**Status:** AFS-W3-22-P3 re-pin to `40188ce358ab47ae5ad7b3bef6589658824796d3`: replay PENDING (not dispatched, no result claimed). Previous re-pin `c8a23ad9e`: run `49549403947` PASS (756 passed / 9 skipped / 0 failed; see *Re-pin replay at `c8a23ad9e`*, historical). Previous re-pin `6751dafef`: run `49533191999` FAILED: failed at B5-F02 executable tree identity; pytest not executed; #2086 changed tests/unit/qualification/test_eder_p27_register_edits.py between S and the replay head. Previous re-pin `2c8ca9263`: run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef). Earlier status: PDC-X P7 final re-pin (T-IGX-041-J) — `TEST_EXECUTION_SHA` re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e`; the one L3 replay at this pin (run `43738431866`) **FAILED** (see *Re-pin replay*). Run `41238620036` (TEST `dc18e36d9`) is the previous final reconciliation replay and is historical. Not a B6 PASS.
 
 ## Current roles
 
 | Role | SHA |
 | --- | --- |
-| TEST_EXECUTION_SHA (qualification code) | `c8a23ad9edbd186088d5b327c199b8bb560aec48` (AFS-W3-22-P3 re-pin: `development` commit after the last product, test and classifier change) |
+| TEST_EXECUTION_SHA (qualification code) | `40188ce358ab47ae5ad7b3bef6589658824796d3` (AFS-W3-22-P3 re-pin: `development` commit after the last product, test and classifier change) |
+| Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `c8a23ad9edbd186088d5b327c199b8bb560aec48` |
 | Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `6751dafefa564812cd8720680385490ee3d5c224` |
 | Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` |
 | Previous TEST_EXECUTION_SHA, P7 re-pin (historical) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` |
-| EVIDENCE_PUBLICATION_SHA (MANIFEST authority) | `c8a23ad9edbd186088d5b327c199b8bb560aec48` (= TEST_EXECUTION_SHA; pinned in `MANIFEST.json`) |
+| EVIDENCE_PUBLICATION_SHA (MANIFEST authority) | `40188ce358ab47ae5ad7b3bef6589658824796d3` (= TEST_EXECUTION_SHA; pinned in `MANIFEST.json`) |
 | Previous TEST_EXECUTION_SHA (historical) | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` (= `EBH7_B6_FINAL_RECONCILIATION_IMPLEMENTATION_SHA`) |
 | INDEPENDENT_ACCEPTANCE_BASELINE_SHA | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` (independently accepted tree; not re-accepted at the re-pinned TEST) |
 | P03 replay checkout | `github.sha` of the `workflow_dispatch` (default) — recorded per run below |
@@ -43,10 +44,14 @@ gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3
 Optional (superseded, do not use): `-f ebh7_p03_replay_head_sha=<40-char>` for pinned replay audit. For the re-pin replay pass the SHA inputs explicitly (both equal the MANIFEST pins):
 
 ```powershell
-gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=c8a23ad9edbd186088d5b327c199b8bb560aec48 -f ebh7_evidence_publication_sha=c8a23ad9edbd186088d5b327c199b8bb560aec48
+gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=40188ce358ab47ae5ad7b3bef6589658824796d3 -f ebh7_evidence_publication_sha=40188ce358ab47ae5ad7b3bef6589658824796d3
 ```
 
-## Re-pin replay at `c8a23ad9e` (current - PASS)
+## Re-pin replay at `40188ce35` (current - PENDING, not dispatched)
+
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `40188ce358ab47ae5ad7b3bef6589658824796d3`. Dispatch on `development` with nothing merged after the digest commit, passing only declared inputs. No result is claimed until the run artifact exists.
+
+## Re-pin replay at `c8a23ad9e` (historical - PASS, previous pin)
 
 `TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `c8a23ad9edbd186088d5b327c199b8bb560aec48`. One `workflow_dispatch` of `unit-tests.yml` (`profile=ebh7_p3_l3`) on `development` after the AFS-W3-22-P3 pin commit #2096 merged. Job `ebh7-p03-l3-qualification` succeeded.
 
