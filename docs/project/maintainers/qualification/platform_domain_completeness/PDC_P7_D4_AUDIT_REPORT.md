@@ -322,3 +322,13 @@ Suggested repair grouping for the owning ticket(s): (a) engine lifecycle hardeni
 ## 11. Evidence index
 
 `docs/project/maintainers/qualification/iiac_evidence/PDC-X/D4/`: `audit_scope.json`, `test_matrix.txt`, `iiac_audit_d4_findings.json`, `iiac_audit_session_manifest.PDC-X.d4.json`, `EVIDENCE_MANIFEST.txt` (sha256 of every file), `logs/` (suite logs, probe outputs, `mutants/`, `NOTES.txt`), `adversarial_scripts/` (probes, mutation plugin and runner).
+
+## Post-audit register updates (2026-12-15)
+
+The findings below are marked updated: the gap register records the passing test result for the row named. The findings themselves are unchanged and no row status changes.
+
+| Row | Findings updated | Test result recorded in `PDC_GAP_REGISTER.md` |
+| --- | --- | --- |
+| PDC-D4-R005 | F-D4-01, F-D4-02, F-D4-12, F-D4-16 | `tests/qualification/pdc_x/d4/test_xd05_drain_background_work.py` 2 passed @ `3427b4280` |
+| PDC-D4-R007 | F-D4-03 | `tests/qualification/pdc_x/d4/test_d4_crash_restart_subprocess.py` 2 passed @ `3427b4280` |
+| PDC-D4-R015 | F-D4-08, F-D4-09, F-D4-10 | `tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py` 13 passed @ `3427b4280` |

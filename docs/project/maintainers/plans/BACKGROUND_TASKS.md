@@ -38,7 +38,7 @@ This plan schedules platform implementation phases. **No production WorkerRuntim
 | Multi-process fencing | `tests/qualification/pdc_x/d7/test_d7_fencing_two_process.py` | Proven for two OS processes over one SQLite ledger; PostgreSQL / multi-node excluded by the C10/C15 freeze |
 | Graceful worker shutdown with host drain | **Not implemented** (port only; test-side adapter in XD-05) | **Declared exception** (F-D7-03): reopen when the worker-side drain controller is commissioned |
 
-BG-TASKS-5..9 are not reconciled by this note; their status stays as written in §B.
+BG-TASKS-5..9 are not reconciled by this note; their status stays as written in §B. Reason: this reconciliation (PDC-D7-R023) records code and certification evidence only for the rows above (BG-TASKS-1..4 and the listed items); it holds no evidence for BG-TASKS-5 (event / pub-sub observation), -6 (observability integration), -7 (local message bus provider), -8 (provider portability hardening) or -9 (production worker process), so it does not change their status and makes no closure claim for them.
 
 ---
 

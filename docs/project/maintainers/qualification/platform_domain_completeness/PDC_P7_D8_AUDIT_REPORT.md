@@ -282,3 +282,12 @@ The first background launch of the D8 run (flag `-p no:cacheprovider`) aborted o
 ## 8. Evidence
 
 `docs/project/maintainers/qualification/iiac_evidence/PDC-X/D8/`: `iiac_audit_session_manifest.PDC-X.d8.json`, `iiac_audit_d8_findings.json`, `audit_scope.json`, `test_matrix.txt`, `EVIDENCE_MANIFEST.txt` (sha256 of every file), `logs/`, `adversarial_scripts/`. Manifest verifiers `verify_iiac_audit_manifest.py` and `verify_iiac_role_separation.py` outputs are recorded in `logs/`.
+
+## Post-audit register updates (2026-12-15)
+
+The findings below are marked updated: the gap register records the passing test result for the row named. The findings themselves are unchanged and no row status changes.
+
+| Row | Findings updated | Test result recorded in `PDC_GAP_REGISTER.md` |
+| --- | --- | --- |
+| PDC-D8-R005 | F-D8-03, F-D8-04 | `tests/qualification/pdc_x/d8/test_xd10_tenant_and_ttl.py` 6 passed @ `3427b4280` |
+| PDC-D8-R008 | F-D8-01, F-D8-05, F-D8-06, F-D8-09, F-D8-10 | `tests/qualification/pdc_x/d8/test_d8_retention.py` 19 passed @ `3427b4280` |
