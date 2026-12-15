@@ -41,6 +41,7 @@
     "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
     "intergrax/runtime/events/tool_event_summary.py",
     "intergrax/runtime/events/transport_read.py",
+    "intergrax/runtime/execution/budget/call_bound.py",
     "intergrax/runtime/execution/budget/execution_usage_records.py",
     "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
     "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
@@ -90,6 +91,7 @@
       "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
       "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
       "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+      "intergrax/runtime/execution/budget/call_bound.py",
       "intergrax/runtime/execution/budget/execution_usage_records.py",
       "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
       "intergrax/runtime/task/root_execution_port.py"

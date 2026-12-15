@@ -131,4 +131,13 @@ line 42); by meaning it is new native evaluation code. No alias, deprecation, ol
 overlaps `AgentCandidateEvaluator` and is not wired into a product caller. The same limit applies: the gate's parallel-authority
 check does not inspect it.
 
-No further unlisted member is known; the inventory counters are unchanged (they are re-measured once, at the stabilization point).
+## AFS-W3-22-P70: `call_bound.py` shim member (measured 2026-12-15)
+
+After PR #2033 (`a6582417c`), `intergrax/runtime/execution/budget/call_bound.py` is a compat.shim heuristic hit
+(`source.contains:adapter`; native AHS-W5-01 per-call token bound, not a compatibility shim). The accepted replay fixture,
+`COMPAT_EXACT_DELTA.json` later_membership entry `AFS-W3-22-P70`, and the pending list in
+`accepted_shim_delta_replay_x_05549f9.json` include this path so `test_ecs_s2_01_gate_passes_on_the_unseeded_tree` is green
+at `b671199b0` (12/12 in `test_ec04_compat_exact_delta_negative_controls.py`).
+
+**Status: PENDING OPERATOR DECISION** to accept the thirteenth member (same class as P19: TRANSLATION_ONLY heuristic hit).
+Task acceptance of ECS-S2-01 is unchanged until an independent GATE-V2 verdict and Operator acceptance of P70 are recorded.
