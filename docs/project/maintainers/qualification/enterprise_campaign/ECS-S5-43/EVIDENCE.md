@@ -2,7 +2,7 @@
 
 - Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` (ECS-S5-43)
 - Rules: `ECS-S5-01/classify_evidence_reuse.py` (ECS-S5-01 equality dimensions)
-- Joint qualification comparison revision: `e66c114f4` (branch `ecs-s2-01-p70-call-bound-shim` at generation time; inventory pin `a3ca484201a870039925a07d756c21c3fc34400a`)
+- Joint qualification comparison revision: `142fab554` (post-merge with `origin/development`; inventory pin `a3ca484201a870039925a07d756c21c3fc34400a`)
 
 ## Commands
 
