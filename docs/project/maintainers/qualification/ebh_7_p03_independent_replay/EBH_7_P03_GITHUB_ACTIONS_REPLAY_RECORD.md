@@ -1,14 +1,15 @@
 # EBH-7 — Protocol 03 L3 GitHub Actions replay record
 
-**Status:** AFS-W3-22-P3 re-pin to `2c8ca926322d26e90dcb1ee182f535d3bb7e800b`: replay PENDING (not dispatched, no result claimed). Earlier status: PDC-X P7 final re-pin (T-IGX-041-J) — `TEST_EXECUTION_SHA` re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e`; the one L3 replay at this pin (run `43738431866`) **FAILED** (see *Re-pin replay*). Run `41238620036` (TEST `dc18e36d9`) is the previous final reconciliation replay and is historical. Not a B6 PASS.
+**Status:** AFS-W3-22-P3 re-pin to `6751dafefa564812cd8720680385490ee3d5c224`: replay PENDING (not dispatched, no result claimed). Previous re-pin `2c8ca9263`: run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef). Earlier status: PDC-X P7 final re-pin (T-IGX-041-J) — `TEST_EXECUTION_SHA` re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e`; the one L3 replay at this pin (run `43738431866`) **FAILED** (see *Re-pin replay*). Run `41238620036` (TEST `dc18e36d9`) is the previous final reconciliation replay and is historical. Not a B6 PASS.
 
 ## Current roles
 
 | Role | SHA |
 | --- | --- |
-| TEST_EXECUTION_SHA (qualification code) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` (AFS-W3-22-P3 re-pin: `development` commit after the last product, test and classifier change) |
+| TEST_EXECUTION_SHA (qualification code) | `6751dafefa564812cd8720680385490ee3d5c224` (AFS-W3-22-P3 re-pin: `development` commit after the last product, test and classifier change) |
+| Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` |
 | Previous TEST_EXECUTION_SHA, P7 re-pin (historical) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` |
-| EVIDENCE_PUBLICATION_SHA (MANIFEST authority) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` (= TEST_EXECUTION_SHA; pinned in `MANIFEST.json`) |
+| EVIDENCE_PUBLICATION_SHA (MANIFEST authority) | `6751dafefa564812cd8720680385490ee3d5c224` (= TEST_EXECUTION_SHA; pinned in `MANIFEST.json`) |
 | Previous TEST_EXECUTION_SHA (historical) | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` (= `EBH7_B6_FINAL_RECONCILIATION_IMPLEMENTATION_SHA`) |
 | INDEPENDENT_ACCEPTANCE_BASELINE_SHA | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` (independently accepted tree; not re-accepted at the re-pinned TEST) |
 | P03 replay checkout | `github.sha` of the `workflow_dispatch` (default) — recorded per run below |
@@ -41,12 +42,16 @@ gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3
 Optional (superseded, do not use): `-f ebh7_p03_replay_head_sha=<40-char>` for pinned replay audit. For the re-pin replay pass the SHA inputs explicitly (both equal the MANIFEST pins):
 
 ```powershell
-gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=2c8ca926322d26e90dcb1ee182f535d3bb7e800b -f ebh7_evidence_publication_sha=2c8ca926322d26e90dcb1ee182f535d3bb7e800b
+gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=6751dafefa564812cd8720680385490ee3d5c224 -f ebh7_evidence_publication_sha=6751dafefa564812cd8720680385490ee3d5c224
 ```
 
-## Re-pin replay at `2c8ca9263` (current - PENDING, not dispatched)
+## Re-pin replay at `6751dafef` (current - PENDING, not dispatched)
 
-`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `2c8ca926322d26e90dcb1ee182f535d3bb7e800b`. Dispatch on `development` with nothing merged after the digest commit, passing only declared inputs. No result is claimed until the run artifact exists.
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `6751dafefa564812cd8720680385490ee3d5c224`. Dispatch on `development` with nothing merged after the digest commit, passing only declared inputs. No result is claimed until the run artifact exists.
+
+## Re-pin replay at `2c8ca9263` (historical - FAILED, not a B6 PASS)
+
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `2c8ca926322d26e90dcb1ee182f535d3bb7e800b`. run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef).
 
 ## Re-pin replay at `d39a520dd` (historical - FAILED, not a B6 PASS)
 
