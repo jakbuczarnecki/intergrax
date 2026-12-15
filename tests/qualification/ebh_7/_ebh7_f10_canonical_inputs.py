@@ -1149,6 +1149,11 @@ C4_RULES: Final[tuple[C4Rule, ...]] = (
         ("proof-library scenario integration validation: not shipped, imported only by the proof suite and tests"),
     ),
     C4Rule(
+        "platform_proofs/test_domain/fake_publish/output/report.html",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "generated proof output (exact path), removed from tracking by EDER-D-0040; not shipped",
+    ),
+    C4Rule(
         "platform_proofs/scenarios/indirect_prompt_injection/",
         (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
         "proof-library scenario: not shipped, imported only by the proof suite and tests",
