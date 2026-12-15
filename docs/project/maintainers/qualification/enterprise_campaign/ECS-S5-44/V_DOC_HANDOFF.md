@@ -4,7 +4,7 @@ Commission a **separate** reviewer (not the implementer). Do not promote row sta
 
 ## Subject
 
-Completeness matrix @ comparison revision `2dc892d22b01effc730df01e396c1ee16da97021` ([COMPLETENESS_MATRIX_RECORD.md](COMPLETENESS_MATRIX_RECORD.md), [completeness_matrix.jsonl](completeness_matrix.jsonl)).
+Completeness matrix @ comparison revision `20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e` ([COMPLETENESS_MATRIX_RECORD.md](COMPLETENESS_MATRIX_RECORD.md), [completeness_matrix.jsonl](completeness_matrix.jsonl)).
 
 ## Producer acceptance checklist (spec ECS-S5-44)
 

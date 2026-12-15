@@ -1,7 +1,7 @@
 {
   "baseline_revision": "a3ca484201a870039925a07d756c21c3fc34400a",
   "baseline_tree": "e49a518328a4ce5de3cec26b458fc97cd7800cd3",
-  "comparison_revision": "d90d45576318edf533eccc9d0c24ffc1a6808565",
+  "comparison_revision": "20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e",
   "counts": {
     "INVALIDATED": 101,
     "REVALIDATION_REQUIRED": 21
@@ -72,7 +72,7 @@
         "33214c615c6304a26d8564251b8042317a01076e",
         "80798d81a32aee536c5a92e6ac6ecfda07599eee"
       ],
-      "changed_paths_total": 5296,
+      "changed_paths_total": 5297,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -92,7 +92,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1685 test/data input path(s) changed since 32a0f9920f53, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1686 test/data input path(s) changed since 32a0f9920f53, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -110,7 +110,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0001-otlp-p2c-independent-qualification",
       "kind": "COORDINATION",
@@ -126,7 +126,7 @@
         "6fce660ddbcdd87ad730847563b95ef02874ff0f",
         "cb717bf05335762d892c1fad8c99742617b817a6"
       ],
-      "changed_paths_total": 5289,
+      "changed_paths_total": 5290,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -146,7 +146,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1685 test/data input path(s) changed since 6fce660ddbcd, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1686 test/data input path(s) changed since 6fce660ddbcd, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -164,7 +164,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0002-otlp-p2c-exact-candidate-receipt",
       "kind": "COORDINATION",
@@ -184,7 +184,7 @@
         "af8909ba6fab3173756fa0dac169c79cb6fdac9f",
         "cfe60e39d0c3b11e446fc471b95a9513bc8ccfd0"
       ],
-      "changed_paths_total": 5280,
+      "changed_paths_total": 5281,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -204,7 +204,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1685 test/data input path(s) changed since 893ad988b7d0, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1686 test/data input path(s) changed since 893ad988b7d0, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -222,7 +222,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0003-r01-architecture-recovery-gate",
       "kind": "COORDINATION",
@@ -241,7 +241,7 @@
         "ae74bff94d94d0270421f37a280490138efe65f0",
         "bd6e3b6f256c0685843884dd861c7418589a4553"
       ],
-      "changed_paths_total": 5271,
+      "changed_paths_total": 5272,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -261,7 +261,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1685 test/data input path(s) changed since ae74bff94d94, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1686 test/data input path(s) changed since ae74bff94d94, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -279,7 +279,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0004-r11-lkw-replay-disposition",
       "kind": "COORDINATION",
@@ -296,7 +296,7 @@
         "ae74bff94d94d0270421f37a280490138efe65f0",
         "bd6e3b6f256c0685843884dd861c7418589a4553"
       ],
-      "changed_paths_total": 5269,
+      "changed_paths_total": 5270,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -316,7 +316,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1685 test/data input path(s) changed since 21ebe5733f08, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1686 test/data input path(s) changed since 21ebe5733f08, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -334,7 +334,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0005-r11-published-disposition-verification",
       "kind": "COORDINATION",
@@ -347,7 +347,7 @@
         "15f5bef717b1c3f9445c22083b5b42ab1288ba6e",
         "9f241a1e3d1303565b505918fd6004a0ebb69e6a"
       ],
-      "changed_paths_total": 5260,
+      "changed_paths_total": 5261,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -367,7 +367,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1684 test/data input path(s) changed since 9f241a1e3d13, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1685 test/data input path(s) changed since 9f241a1e3d13, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -385,7 +385,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "COORD:0006-r04-strict-gca-startup-lifecycle-repair",
       "kind": "COORDINATION",
@@ -402,7 +402,7 @@
         "aef5802c96bca5fa17a9cbd8618f6d9e5e158bc1",
         "e4b5d6f7187878d5fbdf9bdae2922d5468b03ac9"
       ],
-      "changed_paths_total": 5212,
+      "changed_paths_total": 5213,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -422,7 +422,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1662 test/data input path(s) changed since 6dbb3c7d040f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1663 test/data input path(s) changed since 6dbb3c7d040f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -440,7 +440,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0007-r04-strict-gca-startup-lifecycle-repair-v15",
       "kind": "COORDINATION",
@@ -457,7 +457,7 @@
         "80118c8cd46dd7d9f02b8ec7539def142a84ae1f",
         "aef5802c96bca5fa17a9cbd8618f6d9e5e158bc1"
       ],
-      "changed_paths_total": 5191,
+      "changed_paths_total": 5192,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -477,7 +477,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1658 test/data input path(s) changed since 04598baa60e8, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1659 test/data input path(s) changed since 04598baa60e8, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -495,7 +495,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0008-ec-0007-candidate-acceptance-verification",
       "kind": "COORDINATION",
@@ -514,7 +514,7 @@
         "82aa94df20da5243e48322536806b1ac4e46ea62",
         "d2b932f438a5624788385400f25fd925cb7ed06a"
       ],
-      "changed_paths_total": 5175,
+      "changed_paths_total": 5176,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -534,7 +534,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1659 test/data input path(s) changed since 82aa94df20da, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1660 test/data input path(s) changed since 82aa94df20da, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -552,7 +552,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0009-ec-0007-r04-repair-acceptance-on-green-development",
       "kind": "COORDINATION",
@@ -575,7 +575,7 @@
         "b0255a1e6acc2324dc1683373100c935940a8cc1",
         "d2b932f438a5624788385400f25fd925cb7ed06a"
       ],
-      "changed_paths_total": 5119,
+      "changed_paths_total": 5120,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -595,7 +595,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1642 test/data input path(s) changed since 475f11cba5d4, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1643 test/data input path(s) changed since 475f11cba5d4, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -613,7 +613,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 2,
       "id": "COORD:0010-ec-0007-r04-acceptance-after-ticket-merge",
       "kind": "COORDINATION",
@@ -640,7 +640,7 @@
         "c6d7bfb99f2cb5a5df8be26fbd016d75da5e82b9",
         "d2b932f438a5624788385400f25fd925cb7ed06a"
       ],
-      "changed_paths_total": 5108,
+      "changed_paths_total": 5109,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -660,7 +660,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1638 test/data input path(s) changed since 3f24b7bdbba1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1639 test/data input path(s) changed since 3f24b7bdbba1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -678,7 +678,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "COORD:0011-ec-0007-r04-acceptance-squash-publication",
       "kind": "COORDINATION",
@@ -705,7 +705,7 @@
         "be9d04e5f59a962806caea01d981ab0319a9c3b1",
         "d2b932f438a5624788385400f25fd925cb7ed06a"
       ],
-      "changed_paths_total": 4933,
+      "changed_paths_total": 4934,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -725,7 +725,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1594 test/data input path(s) changed since be9d04e5f59a, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1595 test/data input path(s) changed since be9d04e5f59a, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -743,7 +743,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "COORD:0012-ec-0007-r04-acceptance-first-parent-checker",
       "kind": "COORDINATION",
@@ -763,7 +763,7 @@
         "d2b932f438a5624788385400f25fd925cb7ed06a",
         "e6543654817eca13cfa90925582a2da7871dab81"
       ],
-      "changed_paths_total": 4916,
+      "changed_paths_total": 4917,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -783,7 +783,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1593 test/data input path(s) changed since 9b061ff776ea, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1594 test/data input path(s) changed since 9b061ff776ea, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -801,7 +801,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "COORD:0013-ec-0007-r04-acceptance-protected-path-freeze",
       "kind": "COORDINATION",
@@ -820,7 +820,7 @@
         "d2b932f438a5624788385400f25fd925cb7ed06a",
         "f29e448f53a88232ab3b1d8dab4df894d928bcc6"
       ],
-      "changed_paths_total": 4906,
+      "changed_paths_total": 4907,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -840,7 +840,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1591 test/data input path(s) changed since 7720933cb7de, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1592 test/data input path(s) changed since 7720933cb7de, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -858,7 +858,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "COORD:0014-ec-0007-r04-acceptance-parallel-merges",
       "kind": "COORDINATION",
@@ -876,7 +876,7 @@
         "ebc8038caed13208f36532ab2a89383fff0d7330",
         "f7cd7d0f88ef8e457a5241f900ac8d56c8dd2988"
       ],
-      "changed_paths_total": 4059,
+      "changed_paths_total": 4060,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -896,7 +896,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1383 test/data input path(s) changed since 46e0d3762dd2, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1384 test/data input path(s) changed since 46e0d3762dd2, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -916,7 +916,7 @@
       "ec_rows": [
         "EC-01"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-01",
       "kind": "EC_ROW",
@@ -928,7 +928,7 @@
       "candidate_revisions": [
         "33214c615c6304a26d8564251b8042317a01076e"
       ],
-      "changed_paths_total": 5298,
+      "changed_paths_total": 5299,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -948,7 +948,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1685 test/data input path(s) changed since 33214c615c63, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1686 test/data input path(s) changed since 33214c615c63, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -968,7 +968,7 @@
       "ec_rows": [
         "EC-02"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-02",
       "kind": "EC_ROW",
@@ -980,7 +980,7 @@
       "candidate_revisions": [
         "33214c615c6304a26d8564251b8042317a01076e"
       ],
-      "changed_paths_total": 5298,
+      "changed_paths_total": 5299,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1000,7 +1000,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1685 test/data input path(s) changed since 33214c615c63, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1686 test/data input path(s) changed since 33214c615c63, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1020,7 +1020,7 @@
       "ec_rows": [
         "EC-03"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-03",
       "kind": "EC_ROW",
@@ -1032,7 +1032,7 @@
       "candidate_revisions": [
         "73591e5d237479e1673c0edd401f3d0b4b8fa0e0"
       ],
-      "changed_paths_total": 5120,
+      "changed_paths_total": 5121,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1052,7 +1052,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1642 test/data input path(s) changed since 73591e5d2374, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1643 test/data input path(s) changed since 73591e5d2374, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1072,7 +1072,7 @@
       "ec_rows": [
         "EC-04"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-04",
       "kind": "EC_ROW",
@@ -1234,7 +1234,7 @@
         "a7d83925b375b5f08eb0f175ced2c17fa026bba9",
         "fc97e23573f4c5923b0140d1fb72e187cdf41131"
       ],
-      "changed_paths_total": 3763,
+      "changed_paths_total": 3764,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1254,7 +1254,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1200 test/data input path(s) changed since fc97e23573f4, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1201 test/data input path(s) changed since fc97e23573f4, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1274,7 +1274,7 @@
       "ec_rows": [
         "EC-08"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-08",
       "kind": "EC_ROW",
@@ -1288,7 +1288,7 @@
         "8bfee643f28786e117118b97156138829f10c5b8",
         "e359eb985664ca4a342536e2876e3033faf63131"
       ],
-      "changed_paths_total": 4155,
+      "changed_paths_total": 4156,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1308,7 +1308,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1420 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1421 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1328,7 +1328,7 @@
       "ec_rows": [
         "EC-09"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-09",
       "kind": "EC_ROW",
@@ -1440,7 +1440,7 @@
         "8bfee643f28786e117118b97156138829f10c5b8",
         "e359eb985664ca4a342536e2876e3033faf63131"
       ],
-      "changed_paths_total": 4155,
+      "changed_paths_total": 4156,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1460,7 +1460,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1420 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1421 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1480,7 +1480,7 @@
       "ec_rows": [
         "EC-12"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-12",
       "kind": "EC_ROW",
@@ -1542,7 +1542,7 @@
         "20d3a91396efa2d20cdab4ec432fe69259d5d425",
         "9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b"
       ],
-      "changed_paths_total": 4127,
+      "changed_paths_total": 4128,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1562,7 +1562,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1395 test/data input path(s) changed since 20d3a91396ef, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1396 test/data input path(s) changed since 20d3a91396ef, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1582,7 +1582,7 @@
       "ec_rows": [
         "EC-14"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-14",
       "kind": "EC_ROW",
@@ -1597,7 +1597,7 @@
         "784eaef8d87da576dcc98eeb52d999ac18050c32",
         "c184d05732d6589e0f288dc03526d855ff3d0159"
       ],
-      "changed_paths_total": 3681,
+      "changed_paths_total": 3682,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1617,7 +1617,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1187 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1188 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1637,7 +1637,7 @@
       "ec_rows": [
         "EC-15"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-15",
       "kind": "EC_ROW",
@@ -1650,7 +1650,7 @@
         "57e8bf769a53c2858b49a48702103c0855625f67",
         "c184d05732d6589e0f288dc03526d855ff3d0159"
       ],
-      "changed_paths_total": 3681,
+      "changed_paths_total": 3682,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1670,7 +1670,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1187 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1188 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1690,7 +1690,7 @@
       "ec_rows": [
         "EC-16"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-16",
       "kind": "EC_ROW",
@@ -1709,7 +1709,7 @@
         "d5cad397865b9f78a53032638c4008e09b6ede92",
         "e0b9cecd7da785b4d2df839a78f0ce6aa342d4ab"
       ],
-      "changed_paths_total": 3687,
+      "changed_paths_total": 3688,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1729,7 +1729,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1189 test/data input path(s) changed since e0b9cecd7da7, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1190 test/data input path(s) changed since e0b9cecd7da7, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1749,7 +1749,7 @@
       "ec_rows": [
         "EC-17"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-17",
       "kind": "EC_ROW",
@@ -1764,7 +1764,7 @@
         "57e8bf769a53c2858b49a48702103c0855625f67",
         "6107dc26f67f374ee9df772be7a15dfc3ac91b42"
       ],
-      "changed_paths_total": 3654,
+      "changed_paths_total": 3655,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1784,7 +1784,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1166 test/data input path(s) changed since 6107dc26f67f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1167 test/data input path(s) changed since 6107dc26f67f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1804,7 +1804,7 @@
       "ec_rows": [
         "EC-18"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-18",
       "kind": "EC_ROW",
@@ -1822,7 +1822,7 @@
         "ebc8038caed13208f36532ab2a89383fff0d7330",
         "f581b4321fb5c1cb8699343a728d6a8445e4ff81"
       ],
-      "changed_paths_total": 4115,
+      "changed_paths_total": 4116,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1842,7 +1842,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1391 test/data input path(s) changed since 8ddbff35abe7, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1392 test/data input path(s) changed since 8ddbff35abe7, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1862,7 +1862,7 @@
       "ec_rows": [
         "EC-19"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-19",
       "kind": "EC_ROW",
@@ -1879,7 +1879,7 @@
         "ebc8038caed13208f36532ab2a89383fff0d7330",
         "f7cd7d0f88ef8e457a5241f900ac8d56c8dd2988"
       ],
-      "changed_paths_total": 4059,
+      "changed_paths_total": 4060,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1899,7 +1899,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1383 test/data input path(s) changed since 46e0d3762dd2, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1384 test/data input path(s) changed since 46e0d3762dd2, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1919,7 +1919,7 @@
       "ec_rows": [
         "EC-20"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-20",
       "kind": "EC_ROW",
@@ -1932,7 +1932,7 @@
         "33c9ce0760fbd42c36d37df955b9a46ee48f3e6f",
         "433ff5fb97262c4bad84ea2a4173dc3711d7aa08"
       ],
-      "changed_paths_total": 4482,
+      "changed_paths_total": 4483,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1952,7 +1952,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1487 test/data input path(s) changed since 33c9ce0760fb, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1488 test/data input path(s) changed since 33c9ce0760fb, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -1972,7 +1972,7 @@
       "ec_rows": [
         "EC-21"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-21",
       "kind": "EC_ROW",
@@ -1984,7 +1984,7 @@
       "candidate_revisions": [
         "33c9ce0760fbd42c36d37df955b9a46ee48f3e6f"
       ],
-      "changed_paths_total": 4482,
+      "changed_paths_total": 4483,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -2004,7 +2004,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1487 test/data input path(s) changed since 33c9ce0760fb, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1488 test/data input path(s) changed since 33c9ce0760fb, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2024,7 +2024,7 @@
       "ec_rows": [
         "EC-22"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-22",
       "kind": "EC_ROW",
@@ -2038,7 +2038,7 @@
         "8bfee643f28786e117118b97156138829f10c5b8",
         "e359eb985664ca4a342536e2876e3033faf63131"
       ],
-      "changed_paths_total": 4155,
+      "changed_paths_total": 4156,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -2058,7 +2058,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1420 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1421 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2078,7 +2078,7 @@
       "ec_rows": [
         "EC-23"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-23",
       "kind": "EC_ROW",
@@ -2097,7 +2097,7 @@
         "ebc8038caed13208f36532ab2a89383fff0d7330",
         "f7cd7d0f88ef8e457a5241f900ac8d56c8dd2988"
       ],
-      "changed_paths_total": 3746,
+      "changed_paths_total": 3747,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -2117,7 +2117,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1197 test/data input path(s) changed since c8bfaa9a4fae, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1198 test/data input path(s) changed since c8bfaa9a4fae, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2137,7 +2137,7 @@
       "ec_rows": [
         "EC-24"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-24",
       "kind": "EC_ROW",
@@ -2152,7 +2152,7 @@
         "dc99bebeaf7beb0aab90a90e18c7b6b3580e2da0",
         "feaa2a87d41c3c8ae95724590291f360d0232016"
       ],
-      "changed_paths_total": 3654,
+      "changed_paths_total": 3655,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -2172,7 +2172,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1166 test/data input path(s) changed since 6107dc26f67f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1167 test/data input path(s) changed since 6107dc26f67f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2192,7 +2192,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "EC-25",
       "kind": "EC_ROW",
@@ -2258,7 +2258,7 @@
         "ebc8038caed13208f36532ab2a89383fff0d7330",
         "f7cd7d0f88ef8e457a5241f900ac8d56c8dd2988"
       ],
-      "changed_paths_total": 4059,
+      "changed_paths_total": 4060,
       "cited_by_receipts": [
         "RECEIPT:EC01_EC20_EC24_EVIDENCE_RECEIPT.md"
       ],
@@ -2280,7 +2280,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1383 test/data input path(s) changed since 46e0d3762dd2, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1384 test/data input path(s) changed since 46e0d3762dd2, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2302,7 +2302,7 @@
         "EC-20",
         "EC-24"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC01_EC20_EC24_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2316,7 +2316,7 @@
         "2d599ce3f79554661f1305701aa3c282686fe158",
         "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
       ],
-      "changed_paths_total": 4155,
+      "changed_paths_total": 4156,
       "cited_by_receipts": [
         "RECEIPT:EC08_EVIDENCE_RECEIPT.md"
       ],
@@ -2338,7 +2338,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1420 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1421 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2358,7 +2358,7 @@
       "ec_rows": [
         "EC-08"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC08_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2370,7 +2370,7 @@
       "candidate_revisions": [
         "fc97e23573f4c5923b0140d1fb72e187cdf41131"
       ],
-      "changed_paths_total": 3763,
+      "changed_paths_total": 3764,
       "cited_by_receipts": [
         "RECEIPT:EC08_R2_EVIDENCE_RECEIPT.md"
       ],
@@ -2392,7 +2392,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1200 test/data input path(s) changed since fc97e23573f4, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1201 test/data input path(s) changed since fc97e23573f4, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2412,7 +2412,7 @@
       "ec_rows": [
         "EC-08"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC08_R2_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2426,7 +2426,7 @@
         "8bfee643f28786e117118b97156138829f10c5b8",
         "e359eb985664ca4a342536e2876e3033faf63131"
       ],
-      "changed_paths_total": 4155,
+      "changed_paths_total": 4156,
       "cited_by_receipts": [
         "RECEIPT:EC09_EC12_EC23_BLOCKER_RECEIPT.md"
       ],
@@ -2448,7 +2448,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1420 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1421 test/data input path(s) changed since 20702f53465c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2470,7 +2470,7 @@
         "EC-12",
         "EC-23"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC09_EC12_EC23_BLOCKER_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2482,7 +2482,7 @@
       "candidate_revisions": [
         "20d3a91396efa2d20cdab4ec432fe69259d5d425"
       ],
-      "changed_paths_total": 4127,
+      "changed_paths_total": 4128,
       "cited_by_receipts": [
         "RECEIPT:EC14_EVIDENCE_RECEIPT.md"
       ],
@@ -2504,7 +2504,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1395 test/data input path(s) changed since 20d3a91396ef, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1396 test/data input path(s) changed since 20d3a91396ef, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2524,7 +2524,7 @@
       "ec_rows": [
         "EC-14"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC14_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2536,7 +2536,7 @@
       "candidate_revisions": [
         "57e8bf769a53c2858b49a48702103c0855625f67"
       ],
-      "changed_paths_total": 5589,
+      "changed_paths_total": 5590,
       "cited_by_receipts": [
         "RECEIPT:EC15_EC16_EVIDENCE_RECEIPT.md"
       ],
@@ -2558,7 +2558,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1701 test/data input path(s) changed since 57e8bf769a53, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1702 test/data input path(s) changed since 57e8bf769a53, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2579,7 +2579,7 @@
         "EC-15",
         "EC-16"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC15_EC16_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2593,7 +2593,7 @@
         "784eaef8d87da576dcc98eeb52d999ac18050c32",
         "c184d05732d6589e0f288dc03526d855ff3d0159"
       ],
-      "changed_paths_total": 3681,
+      "changed_paths_total": 3682,
       "cited_by_receipts": [
         "RECEIPT:EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.json"
       ],
@@ -2615,7 +2615,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1187 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1188 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2635,7 +2635,7 @@
       "ec_rows": [
         "EC-15"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.json",
       "kind": "RECEIPT",
@@ -2649,7 +2649,7 @@
         "784eaef8d87da576dcc98eeb52d999ac18050c32",
         "c184d05732d6589e0f288dc03526d855ff3d0159"
       ],
-      "changed_paths_total": 3681,
+      "changed_paths_total": 3682,
       "cited_by_receipts": [
         "RECEIPT:EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.md"
       ],
@@ -2671,7 +2671,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1187 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1188 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2691,7 +2691,7 @@
       "ec_rows": [
         "EC-15"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.md",
       "kind": "RECEIPT",
@@ -2703,7 +2703,7 @@
       "candidate_revisions": [
         "c184d05732d6589e0f288dc03526d855ff3d0159"
       ],
-      "changed_paths_total": 3681,
+      "changed_paths_total": 3682,
       "cited_by_receipts": [
         "RECEIPT:EC16_CAMPAIGN_C_RECEIPT.md"
       ],
@@ -2725,7 +2725,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1187 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1188 test/data input path(s) changed since c184d05732d6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2745,7 +2745,7 @@
       "ec_rows": [
         "EC-16"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC16_CAMPAIGN_C_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2758,7 +2758,7 @@
         "20702f53465c253b04db3d66c620bea31b04d6b8",
         "a5d0e9d4b9de2a4542108a15331c46742d4a1dc7"
       ],
-      "changed_paths_total": 4107,
+      "changed_paths_total": 4108,
       "cited_by_receipts": [
         "RECEIPT:EC17_EVIDENCE_RECEIPT.md"
       ],
@@ -2780,7 +2780,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1390 test/data input path(s) changed since a5d0e9d4b9de, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1391 test/data input path(s) changed since a5d0e9d4b9de, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2800,7 +2800,7 @@
       "ec_rows": [
         "EC-17"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC17_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2814,7 +2814,7 @@
         "c285aa398e1eb88acd1d2ea57ee6fca380a0e852",
         "d5cad397865b9f78a53032638c4008e09b6ede92"
       ],
-      "changed_paths_total": 4048,
+      "changed_paths_total": 4049,
       "cited_by_receipts": [
         "RECEIPT:EC17_EVIDENCE_RUNS.md"
       ],
@@ -2836,7 +2836,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1380 test/data input path(s) changed since aff421fa9979, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1381 test/data input path(s) changed since aff421fa9979, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2856,7 +2856,7 @@
       "ec_rows": [
         "EC-17"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC17_EVIDENCE_RUNS.md",
       "kind": "RECEIPT",
@@ -2870,7 +2870,7 @@
         "3df4f28516592c6917246d62332fbb4b945d1651",
         "e0b9cecd7da785b4d2df839a78f0ce6aa342d4ab"
       ],
-      "changed_paths_total": 3687,
+      "changed_paths_total": 3688,
       "cited_by_receipts": [
         "RECEIPT:EC17_W2_CAMPAIGN_B_RECEIPT.md"
       ],
@@ -2892,7 +2892,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1189 test/data input path(s) changed since e0b9cecd7da7, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1190 test/data input path(s) changed since e0b9cecd7da7, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2912,7 +2912,7 @@
       "ec_rows": [
         "EC-17"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC17_W2_CAMPAIGN_B_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2925,7 +2925,7 @@
         "1495c7c82c97a94d7290d51463a534961327e1c8",
         "57e8bf769a53c2858b49a48702103c0855625f67"
       ],
-      "changed_paths_total": 4041,
+      "changed_paths_total": 4042,
       "cited_by_receipts": [
         "RECEIPT:EC18_COMPLETENESS_RECEIPT.md"
       ],
@@ -2947,7 +2947,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1380 test/data input path(s) changed since 1495c7c82c97, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1381 test/data input path(s) changed since 1495c7c82c97, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -2967,7 +2967,7 @@
       "ec_rows": [
         "EC-18"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC18_COMPLETENESS_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2980,7 +2980,7 @@
         "3df4f28516592c6917246d62332fbb4b945d1651",
         "6107dc26f67f374ee9df772be7a15dfc3ac91b42"
       ],
-      "changed_paths_total": 3654,
+      "changed_paths_total": 3655,
       "cited_by_receipts": [
         "RECEIPT:EC18_DISPOSITION_DRAFTS_RECEIPT.md"
       ],
@@ -3002,7 +3002,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1166 test/data input path(s) changed since 6107dc26f67f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1167 test/data input path(s) changed since 6107dc26f67f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3022,7 +3022,7 @@
       "ec_rows": [
         "EC-18"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC18_DISPOSITION_DRAFTS_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3040,7 +3040,7 @@
         "ebc8038caed13208f36532ab2a89383fff0d7330",
         "f581b4321fb5c1cb8699343a728d6a8445e4ff81"
       ],
-      "changed_paths_total": 4115,
+      "changed_paths_total": 4116,
       "cited_by_receipts": [
         "RECEIPT:EC19_EVIDENCE_RECEIPT.md"
       ],
@@ -3062,7 +3062,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1391 test/data input path(s) changed since 8ddbff35abe7, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1392 test/data input path(s) changed since 8ddbff35abe7, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3082,7 +3082,7 @@
       "ec_rows": [
         "EC-19"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC19_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3094,7 +3094,7 @@
       "candidate_revisions": [
         "33c9ce0760fbd42c36d37df955b9a46ee48f3e6f"
       ],
-      "changed_paths_total": 4482,
+      "changed_paths_total": 4483,
       "cited_by_receipts": [
         "RECEIPT:EC21_EC22_EVIDENCE_RECEIPT.md"
       ],
@@ -3116,7 +3116,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1487 test/data input path(s) changed since 33c9ce0760fb, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1488 test/data input path(s) changed since 33c9ce0760fb, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3137,7 +3137,7 @@
         "EC-21",
         "EC-22"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC21_EC22_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3150,7 +3150,7 @@
         "5c87e1ccce84bb0611c1e78909285f96ecd986d5",
         "c8bfaa9a4fae0af0661534067fab2f0e4bcee5b5"
       ],
-      "changed_paths_total": 3746,
+      "changed_paths_total": 3747,
       "cited_by_receipts": [
         "RECEIPT:EC24_BASELINE_RECEIPT.md"
       ],
@@ -3172,7 +3172,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1197 test/data input path(s) changed since c8bfaa9a4fae, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1198 test/data input path(s) changed since c8bfaa9a4fae, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3192,7 +3192,7 @@
       "ec_rows": [
         "EC-24"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC24_BASELINE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3204,7 +3204,7 @@
       "candidate_revisions": [
         "feaa2a87d41c3c8ae95724590291f360d0232016"
       ],
-      "changed_paths_total": 7281,
+      "changed_paths_total": 7282,
       "cited_by_receipts": [
         "RECEIPT:EC25_BLOCKS_EVIDENCE_RECEIPT.md"
       ],
@@ -3226,7 +3226,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1917 test/data input path(s) changed since feaa2a87d41c, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1918 test/data input path(s) changed since feaa2a87d41c, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3246,7 +3246,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC25_BLOCKS_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3258,7 +3258,7 @@
       "candidate_revisions": [
         "1d212213e4f9b7efc115e566240883310ba5d69a"
       ],
-      "changed_paths_total": 4152,
+      "changed_paths_total": 4153,
       "cited_by_receipts": [
         "RECEIPT:EC25_EVIDENCE_RECEIPT.md"
       ],
@@ -3280,7 +3280,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1419 test/data input path(s) changed since 1d212213e4f9, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1420 test/data input path(s) changed since 1d212213e4f9, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3300,7 +3300,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC25_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3312,7 +3312,7 @@
       "candidate_revisions": [
         "dc99bebeaf7beb0aab90a90e18c7b6b3580e2da0"
       ],
-      "changed_paths_total": 4043,
+      "changed_paths_total": 4044,
       "cited_by_receipts": [
         "RECEIPT:EC25_KNOWN_RED_CLASSIFICATION.md"
       ],
@@ -3334,7 +3334,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1380 test/data input path(s) changed since dc99bebeaf7b, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1381 test/data input path(s) changed since dc99bebeaf7b, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3354,7 +3354,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC25_KNOWN_RED_CLASSIFICATION.md",
       "kind": "RECEIPT",
@@ -3366,7 +3366,7 @@
       "candidate_revisions": [
         "6107dc26f67f374ee9df772be7a15dfc3ac91b42"
       ],
-      "changed_paths_total": 3654,
+      "changed_paths_total": 3655,
       "cited_by_receipts": [
         "RECEIPT:EC25_RECHECK_RECEIPT.md"
       ],
@@ -3388,7 +3388,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1166 test/data input path(s) changed since 6107dc26f67f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1167 test/data input path(s) changed since 6107dc26f67f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3408,7 +3408,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RECEIPT:EC25_RECHECK_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3422,7 +3422,7 @@
         "8bdb0038d7a8fe506b5490a0ec2acad227e6b938",
         "ad90940363e43a3273d4965cef87dd86d9439a4f"
       ],
-      "changed_paths_total": 6509,
+      "changed_paths_total": 6510,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3442,7 +3442,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1769 test/data input path(s) changed since 8bdb0038d7a8, e.g. tests/acceptance/agent_os/test_acp_nexus_catalog_declarative_resume.py",
+          "evidence": "1770 test/data input path(s) changed since 8bdb0038d7a8, e.g. tests/acceptance/agent_os/test_acp_nexus_catalog_declarative_resume.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3460,7 +3460,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 6,
       "id": "RUN:c",
       "kind": "RUN_DIR",
@@ -3582,7 +3582,7 @@
         "73591e5d237479e1673c0edd401f3d0b4b8fa0e0",
         "893ad988b7d02c5879b397f3ee31d1847caffb70"
       ],
-      "changed_paths_total": 5120,
+      "changed_paths_total": 5121,
       "cited_by_receipts": [
         "RECEIPT:EC19_EVIDENCE_RECEIPT.md"
       ],
@@ -3604,7 +3604,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1642 test/data input path(s) changed since 73591e5d2374, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1643 test/data input path(s) changed since 73591e5d2374, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3624,7 +3624,7 @@
       "ec_rows": [
         "EC-19"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:ec19",
       "kind": "RUN_DIR",
@@ -3775,7 +3775,7 @@
         "fb5b472e6808138a0c3241527d4903ae7c4f1951",
         "feaa2a87d41c3c8ae95724590291f360d0232016"
       ],
-      "changed_paths_total": 5587,
+      "changed_paths_total": 5588,
       "cited_by_receipts": [
         "RECEIPT:EC15_EC16_EVIDENCE_RECEIPT.md",
         "RECEIPT:EC18_DISPOSITION_DRAFTS_RECEIPT.md"
@@ -3798,7 +3798,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1700 test/data input path(s) changed since 833cb7a97074, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1701 test/data input path(s) changed since 833cb7a97074, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3820,7 +3820,7 @@
         "EC-16",
         "EC-18"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 62,
       "id": "RUN:ec_acceleration_03_4dc76c0e",
       "kind": "RUN_DIR",
@@ -3833,7 +3833,7 @@
         "23393b4ab5af0142fa60da58946b39273de84395",
         "414600ba8e9fe7b17cc9e45929bc3d7afe695456"
       ],
-      "changed_paths_total": 5519,
+      "changed_paths_total": 5520,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3853,7 +3853,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1700 test/data input path(s) changed since 23393b4ab5af, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1701 test/data input path(s) changed since 23393b4ab5af, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3871,7 +3871,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 3,
       "id": "RUN:ec_acceleration_04_delta_01",
       "kind": "RUN_DIR",
@@ -3894,7 +3894,7 @@
         "e9a2a086b383248554e24f7ba8a2cb706fe8b606",
         "f5c9330973f7af7ea1d19fbbd2afd13942faac43"
       ],
-      "changed_paths_total": 5107,
+      "changed_paths_total": 5108,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3914,7 +3914,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1638 test/data input path(s) changed since 29b9438b2462, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1639 test/data input path(s) changed since 29b9438b2462, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3932,7 +3932,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 4,
       "id": "RUN:ec_acceleration_04_delta_02",
       "kind": "RUN_DIR",
@@ -3947,7 +3947,7 @@
         "dbaa771ac2e58391dfb0c7c3f4d241b031302b7c",
         "f4e8444551994d9033c00fd6884d5e6f822d3ed7"
       ],
-      "changed_paths_total": 6098,
+      "changed_paths_total": 6099,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3967,7 +3967,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1709 test/data input path(s) changed since f4e844455199, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1710 test/data input path(s) changed since f4e844455199, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -3985,7 +3985,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 8,
       "id": "RUN:pre_g2_batch_786088a9",
       "kind": "RUN_DIR",
@@ -4000,7 +4000,7 @@
         "2f38f0031b0e9c1d5b1aba1df7db8b3dfaf31809",
         "8b78d592e85c5c53036aeeadc4ee1957797251de"
       ],
-      "changed_paths_total": 5836,
+      "changed_paths_total": 5837,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4020,7 +4020,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1702 test/data input path(s) changed since 2f38f0031b0e, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1703 test/data input path(s) changed since 2f38f0031b0e, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4038,7 +4038,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 44,
       "id": "RUN:pre_g2_context_recovery_reconciliation_11_2944320d",
       "kind": "RUN_DIR",
@@ -4052,7 +4052,7 @@
         "58ccf54e7e7c9a1a4bba2e3ef9f8a0b3dbdad66c",
         "c94745b11b35a3be55e4e9cb6502befc60262e26"
       ],
-      "changed_paths_total": 6030,
+      "changed_paths_total": 6031,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4072,7 +4072,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1708 test/data input path(s) changed since 58ccf54e7e7c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1709 test/data input path(s) changed since 58ccf54e7e7c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4090,7 +4090,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 10,
       "id": "RUN:pre_g2_corrective_58ccf54e",
       "kind": "RUN_DIR",
@@ -4155,7 +4155,7 @@
         "b716ecfef7e62c4edbaa16b9d2fc522bea777cd7",
         "bdbea023e9b64be178eadbbc66d06e0778b508d9"
       ],
-      "changed_paths_total": 5782,
+      "changed_paths_total": 5783,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4175,7 +4175,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1702 test/data input path(s) changed since bdbea023e9b6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1703 test/data input path(s) changed since bdbea023e9b6, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4193,7 +4193,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 47,
       "id": "RUN:pre_g2_evidence_integrity_recovery_12_09ea7193",
       "kind": "RUN_DIR",
@@ -4217,7 +4217,7 @@
         "b716ecfef7e62c4edbaa16b9d2fc522bea777cd7",
         "d713fae9c4eed22672489f5fc53ff85c532890c8"
       ],
-      "changed_paths_total": 5596,
+      "changed_paths_total": 5597,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4237,7 +4237,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1701 test/data input path(s) changed since b6ed56d138a8, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1702 test/data input path(s) changed since b6ed56d138a8, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4255,7 +4255,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 165,
       "id": "RUN:pre_g2_evidence_integrity_recovery_12_8f03bae2",
       "kind": "RUN_DIR",
@@ -4269,7 +4269,7 @@
         "7b7ec4488c504f1c90dba599d5742197dbbf0c1e",
         "8b78d592e85c5c53036aeeadc4ee1957797251de"
       ],
-      "changed_paths_total": 5854,
+      "changed_paths_total": 5855,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4289,7 +4289,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1702 test/data input path(s) changed since 8b78d592e85c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1703 test/data input path(s) changed since 8b78d592e85c, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4307,7 +4307,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 18,
       "id": "RUN:pre_g2_host_contract_settlement_10_8b78d592",
       "kind": "RUN_DIR",
@@ -4320,7 +4320,7 @@
         "063b6ee9d753ca5ae7a66e4f2391ded14c5d0a81",
         "a92a023e1a238b95635dcecdc4e51adecdcbc916"
       ],
-      "changed_paths_total": 5969,
+      "changed_paths_total": 5970,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4340,7 +4340,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1707 test/data input path(s) changed since 063b6ee9d753, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1708 test/data input path(s) changed since 063b6ee9d753, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4358,7 +4358,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 23,
       "id": "RUN:pre_g2_host_policy_corrective_07_063b6ee9",
       "kind": "RUN_DIR",
@@ -4370,7 +4370,7 @@
       "candidate_revisions": [
         "bfecd8314c0990519a7e19733454d51c29a1e2e7"
       ],
-      "changed_paths_total": 5992,
+      "changed_paths_total": 5993,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4390,7 +4390,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1708 test/data input path(s) changed since bfecd8314c09, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1709 test/data input path(s) changed since bfecd8314c09, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4408,7 +4408,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 21,
       "id": "RUN:pre_g2_mapped_corrective_06_272479cd",
       "kind": "RUN_DIR",
@@ -4422,7 +4422,7 @@
         "c94745b11b35a3be55e4e9cb6502befc60262e26",
         "f0cc4cf6e5c3a439762ccd7e17c96f2f2474c0df"
       ],
-      "changed_paths_total": 6016,
+      "changed_paths_total": 6017,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4442,7 +4442,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1708 test/data input path(s) changed since f0cc4cf6e5c3, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1709 test/data input path(s) changed since f0cc4cf6e5c3, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4460,7 +4460,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 20,
       "id": "RUN:pre_g2_mapped_qualification_f0cc4cf6",
       "kind": "RUN_DIR",
@@ -4474,7 +4474,7 @@
         "245d47177c7814234a8d98fc062ed1afce3b735d",
         "a92a023e1a238b95635dcecdc4e51adecdcbc916"
       ],
-      "changed_paths_total": 5940,
+      "changed_paths_total": 5941,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4494,7 +4494,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1707 test/data input path(s) changed since 245d47177c78, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1708 test/data input path(s) changed since 245d47177c78, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4512,7 +4512,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 53,
       "id": "RUN:pre_g2_qualification_execution_08_245d4717",
       "kind": "RUN_DIR",
@@ -4527,7 +4527,7 @@
         "786088a9798ec18a26c22778f8217608e5f15bff",
         "c94745b11b35a3be55e4e9cb6502befc60262e26"
       ],
-      "changed_paths_total": 6050,
+      "changed_paths_total": 6051,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4547,7 +4547,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1708 test/data input path(s) changed since c94745b11b35, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1709 test/data input path(s) changed since c94745b11b35, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4565,7 +4565,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 19,
       "id": "RUN:pre_g2_targeted_recovery_c94745b1",
       "kind": "RUN_DIR",
@@ -4626,7 +4626,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4540,
+      "changed_paths_total": 4541,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4646,7 +4646,7 @@
           "state": "EQUAL"
         },
         "inputs": {
-          "evidence": "1507 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1508 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4664,7 +4664,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:w2-02",
       "kind": "RUN_DIR",
@@ -4823,7 +4823,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4540,
+      "changed_paths_total": 4541,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4843,7 +4843,7 @@
           "state": "EQUAL"
         },
         "inputs": {
-          "evidence": "1507 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1508 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4861,7 +4861,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:w2-06",
       "kind": "RUN_DIR",
@@ -4922,7 +4922,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4540,
+      "changed_paths_total": 4541,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4942,7 +4942,7 @@
           "state": "EQUAL"
         },
         "inputs": {
-          "evidence": "1507 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1508 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -4960,7 +4960,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:w2-08",
       "kind": "RUN_DIR",
@@ -4972,7 +4972,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4540,
+      "changed_paths_total": 4541,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4992,7 +4992,7 @@
           "state": "EQUAL"
         },
         "inputs": {
-          "evidence": "1507 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1508 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5010,7 +5010,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:w2-09",
       "kind": "RUN_DIR",
@@ -5022,7 +5022,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4540,
+      "changed_paths_total": 4541,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5042,7 +5042,7 @@
           "state": "EQUAL"
         },
         "inputs": {
-          "evidence": "1507 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1508 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5060,7 +5060,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:w2-10",
       "kind": "RUN_DIR",
@@ -5072,7 +5072,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4540,
+      "changed_paths_total": 4541,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5092,7 +5092,7 @@
           "state": "EQUAL"
         },
         "inputs": {
-          "evidence": "1507 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1508 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5110,7 +5110,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:w2-11",
       "kind": "RUN_DIR",
@@ -5122,7 +5122,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4540,
+      "changed_paths_total": 4541,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5142,7 +5142,7 @@
           "state": "EQUAL"
         },
         "inputs": {
-          "evidence": "1507 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1508 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5160,7 +5160,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:w2-12",
       "kind": "RUN_DIR",
@@ -5172,7 +5172,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4540,
+      "changed_paths_total": 4541,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5192,7 +5192,7 @@
           "state": "EQUAL"
         },
         "inputs": {
-          "evidence": "1507 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1508 test/data input path(s) changed since 784eaef8d87d, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5210,7 +5210,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "RUN:w2-13",
       "kind": "RUN_DIR",
@@ -5222,7 +5222,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5242,7 +5242,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5260,7 +5260,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 13,
       "id": "RUN:wb01",
       "kind": "RUN_DIR",
@@ -5272,7 +5272,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5292,7 +5292,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5310,7 +5310,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 13,
       "id": "RUN:wb02",
       "kind": "RUN_DIR",
@@ -5322,7 +5322,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5342,7 +5342,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5360,7 +5360,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 16,
       "id": "RUN:wb03",
       "kind": "RUN_DIR",
@@ -5372,7 +5372,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5392,7 +5392,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5410,7 +5410,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 14,
       "id": "RUN:wb04",
       "kind": "RUN_DIR",
@@ -5422,7 +5422,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5442,7 +5442,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5460,7 +5460,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 11,
       "id": "RUN:wb05",
       "kind": "RUN_DIR",
@@ -5472,7 +5472,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5492,7 +5492,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5510,7 +5510,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 14,
       "id": "RUN:wb06",
       "kind": "RUN_DIR",
@@ -5522,7 +5522,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5542,7 +5542,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5560,7 +5560,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 13,
       "id": "RUN:wb07",
       "kind": "RUN_DIR",
@@ -5572,7 +5572,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5592,7 +5592,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5610,7 +5610,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 13,
       "id": "RUN:wb08",
       "kind": "RUN_DIR",
@@ -5622,7 +5622,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5642,7 +5642,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5660,7 +5660,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 13,
       "id": "RUN:wb09",
       "kind": "RUN_DIR",
@@ -5672,7 +5672,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5692,7 +5692,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5710,7 +5710,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 13,
       "id": "RUN:wb10",
       "kind": "RUN_DIR",
@@ -5722,7 +5722,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5742,7 +5742,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5760,7 +5760,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 13,
       "id": "RUN:wb11",
       "kind": "RUN_DIR",
@@ -5772,7 +5772,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7032,
+      "changed_paths_total": 7033,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5792,7 +5792,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1868 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
+          "evidence": "1869 test/data input path(s) changed since 28c27cb896d0, e.g. tests/acceptance/agent_os/conftest.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5810,7 +5810,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 13,
       "id": "RUN:wb12",
       "kind": "RUN_DIR",
@@ -5878,7 +5878,7 @@
         "96bd2e9be6f7df51b4fc67b1ae71d243c2cafeda",
         "9d45d98946a4c8c4ed69c0eed12dc3828c553f8c"
       ],
-      "changed_paths_total": 5027,
+      "changed_paths_total": 5028,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5898,7 +5898,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1624 test/data input path(s) changed since 9d45d98946a4, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1625 test/data input path(s) changed since 9d45d98946a4, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5916,7 +5916,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-098-A",
       "kind": "TICKET",
@@ -5931,7 +5931,7 @@
         "5d0b6c67bf960283cde669daf9ec878d3466a202",
         "a447ac0c0182bdcc0ffd34958726945594ee8eed"
       ],
-      "changed_paths_total": 5108,
+      "changed_paths_total": 5109,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5951,7 +5951,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1638 test/data input path(s) changed since 3f24b7bdbba1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1639 test/data input path(s) changed since 3f24b7bdbba1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -5969,7 +5969,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-098-B",
       "kind": "TICKET",
@@ -5989,7 +5989,7 @@
         "bc4a79afdfc804c086f56d94858c2a2fa03be8ed",
         "fd114a9f4b14a93c8dbc5f17e1ed7a5da7d5150a"
       ],
-      "changed_paths_total": 5108,
+      "changed_paths_total": 5109,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6009,7 +6009,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1638 test/data input path(s) changed since 3f24b7bdbba1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1639 test/data input path(s) changed since 3f24b7bdbba1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6027,7 +6027,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-098-C",
       "kind": "TICKET",
@@ -6051,7 +6051,7 @@
         "d7f77f3ea9e9854d297c03ab250f148cb94dae0c",
         "e1d67757f8f7e483d11af60c27f73c47284bef81"
       ],
-      "changed_paths_total": 4921,
+      "changed_paths_total": 4922,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6071,7 +6071,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1593 test/data input path(s) changed since ab0242709664, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1594 test/data input path(s) changed since ab0242709664, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6089,7 +6089,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-098-D",
       "kind": "TICKET",
@@ -6107,7 +6107,7 @@
         "9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b",
         "aa1d9a720dfaeb3ab0fa48300fcd73e8f256d495"
       ],
-      "changed_paths_total": 5108,
+      "changed_paths_total": 5109,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6127,7 +6127,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1638 test/data input path(s) changed since 3f24b7bdbba1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1639 test/data input path(s) changed since 3f24b7bdbba1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6145,7 +6145,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-098-E",
       "kind": "TICKET",
@@ -6160,7 +6160,7 @@
         "8d8276c998d2fbe00f4c438997f016acff7f560e",
         "e419b4d5b033c3227671bf360167091957a79c5d"
       ],
-      "changed_paths_total": 5204,
+      "changed_paths_total": 5205,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6180,7 +6180,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1659 test/data input path(s) changed since 437ee7e3384f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1660 test/data input path(s) changed since 437ee7e3384f, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6198,7 +6198,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-101-A",
       "kind": "TICKET",
@@ -6212,7 +6212,7 @@
         "55c366c3c1b0082e6e8ee49b88559ce61df8ac2f",
         "8416827eba4f0181f24a35a3f6aedd8b6adcff48"
       ],
-      "changed_paths_total": 5193,
+      "changed_paths_total": 5194,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6232,7 +6232,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1658 test/data input path(s) changed since 55c366c3c1b0, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1659 test/data input path(s) changed since 55c366c3c1b0, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6250,7 +6250,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-102-A",
       "kind": "TICKET",
@@ -6263,7 +6263,7 @@
         "338ab97acfbf213e7bee90ab83810af310d4ecb0",
         "6ccbef3afd911194a70c7c769299a6759b9dd867"
       ],
-      "changed_paths_total": 5177,
+      "changed_paths_total": 5178,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6283,7 +6283,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1659 test/data input path(s) changed since 338ab97acfbf, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1660 test/data input path(s) changed since 338ab97acfbf, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6301,7 +6301,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-104-A",
       "kind": "TICKET",
@@ -6313,7 +6313,7 @@
       "candidate_revisions": [
         "96079e5459e19fe7160735f1ceae82c579372bb3"
       ],
-      "changed_paths_total": 5310,
+      "changed_paths_total": 5311,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6333,7 +6333,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1686 test/data input path(s) changed since 96079e5459e1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1687 test/data input path(s) changed since 96079e5459e1, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6351,7 +6351,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-105-A",
       "kind": "TICKET",
@@ -6363,7 +6363,7 @@
       "candidate_revisions": [
         "06c53030a215dfcf59aa6bf2d4e6eea17d6ed72b"
       ],
-      "changed_paths_total": 5172,
+      "changed_paths_total": 5173,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6383,7 +6383,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1659 test/data input path(s) changed since 06c53030a215, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1660 test/data input path(s) changed since 06c53030a215, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6401,7 +6401,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-106-A",
       "kind": "TICKET",
@@ -6650,7 +6650,7 @@
         "ab0242709664960b31c49b588030d28941c84d23",
         "b67131ca9f2f4ce840cf00418e1e819c3d3f1607"
       ],
-      "changed_paths_total": 4921,
+      "changed_paths_total": 4922,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6670,7 +6670,7 @@
           "state": "UNKNOWN"
         },
         "inputs": {
-          "evidence": "1593 test/data input path(s) changed since ab0242709664, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
+          "evidence": "1594 test/data input path(s) changed since ab0242709664, e.g. tests/acceptance/agent_os/test_acp_pattern_agents.py",
           "state": "DIFFERENT"
         },
         "oracle": {
@@ -6688,7 +6688,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=d90d45576318edf533eccc9d0c24ffc1a6808565)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e)",
       "files": 1,
       "id": "TICKET:T-IGX-133-A",
       "kind": "TICKET",

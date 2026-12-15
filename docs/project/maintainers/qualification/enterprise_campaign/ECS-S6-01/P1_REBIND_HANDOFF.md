@@ -1,6 +1,6 @@
 # ECS-S6-01 — P1 evidence rebind handoff (producer)
 
-Comparison revision: `2dc892d22b01effc730df01e396c1ee16da97021`. Does **not** claim **EC PRODUCT COMPLETE** or independent per-R acceptance.
+Comparison revision: `20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e`. Does **not** claim **EC PRODUCT COMPLETE** or independent per-R acceptance.
 
 ## Inventory (ECS-S5-43 final)
 
