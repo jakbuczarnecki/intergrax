@@ -220,7 +220,7 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 - **Contracts:** C-DOC; C-DEC for residual acceptance.
 - **Depends:** AFS-W3-14, AFS-W3-15 for rows they close.
 - **Results:** EDER freeze candidate; residual qualification records.
-- **Acceptance:** PARTIAL = 0; DEFERRED = 0; N/A rows all evidenced; ready before AFS-W6-11.
+- **Acceptance:** DEFERRED = 0; N/A rows all evidenced; every row has a disposition; PARTIAL = 0 except rows whose only closing evidence is produced by a named task that depends on AFS-W6-11 (AFS-W6-11, AFS-W6-13, AFS-W7-04, AFS-W7-17), each such row carrying an authored closure condition bound to that task's evidence; ready before AFS-W6-11. Final PARTIAL = 0 for those rows is verified at AFS-W7-10 (N7 unchanged).
 - **Evidence:** V-DOC; EDER counters output.
 - **Sources:** FRZ-DEBT family; N7.
 
@@ -1193,7 +1193,7 @@ Chain: AFS-W7-01 → AFS-W7-02 → AFS-W7-03 → AFS-W7-04 → {AFS-W7-05, -06, 
 |---|---|---|---|
 | AFS-W7-08 | BND | 6 | AFS-W3-01, AFS-W3G-09, AFS-W5-08 |
 | AFS-W7-09 | CTR | 6 | AFS-W3-10, AFS-W3-20, AFS-W5-08 |
-| AFS-W7-10 | DEBT | 6 | AFS-W2-03, AFS-W3-14, AFS-W3-15 |
+| AFS-W7-10 | DEBT | 6 | AFS-W2-03, AFS-W3-14, AFS-W3-15, AFS-W6-13, AFS-W7-17 |
 | AFS-W7-11 | DOC | 6 | AFS-W2-02, AFS-W5-03..06, AFS-W5-08 |
 | AFS-W7-12 | OBS | 7 | AFS-W3-14, AFS-W6-05 |
 | AFS-W7-13 | OWN | 5 | AFS-W3-02, AFS-W3-20, AFS-W6-04 |
