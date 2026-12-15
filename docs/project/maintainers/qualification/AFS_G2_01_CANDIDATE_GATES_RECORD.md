@@ -36,3 +36,5 @@ Status: rows 1 to 9 are met at S, each with its evidence, and both checks of the
 | local rows 1 to 3 (S) | none | n/a |
 
 Unassigned failures: 0. DF-006 and DF-015 (intermittent runtime tests in `test_dependency_attempt_execution_boundary.py`; DF-015 was seen red in the full quality gate run 49634137976 at `312d85d75` and is recorded as a deferred finding) did not fail in any run above.
+
+EBH-7 executable tree identity re-pinned to S; PASS.
