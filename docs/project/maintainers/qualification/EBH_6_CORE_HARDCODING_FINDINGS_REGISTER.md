@@ -21,7 +21,7 @@
 | --- | --- |
 | `unclassified_findings` (inventory-style) | **0** |
 | In-scope `PROHIBITED-*` unresolved | **0** |
-| Layer A–J L9 attestation (16 layers) | **`CANDIDATE-RESOLVED`** @ code SSOT — independent **RESOLVED** only via Protocol 03 |
+| Layer A–J L9 attestation (16 layers) | independently **RESOLVED** via Protocol 03 B1-B6 PASS @ TEST_EXECUTION_SHA `f27bfaf2fa42eba1e114b30982d4682cf1578df7` (OD-EBH6-08, 2026-10-29), record [`EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md`](EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md) (historical state: **`CANDIDATE-RESOLVED`** @ code SSOT — independent **RESOLVED** only via Protocol 03) |
 
 ## Finding population (closed-world)
 
@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | Tracked architecture debts | 2 | Q2-D2 (RATIFIED ADR track), BND-COMPAT-R3 (lab-only) |
 | VBN inventory replay | 1 | EBH-5 inventory @ HEAD |
-| Layer coverage (§3.0.8) | 16 | `EBH6-LAYER-01..16` — **`CANDIDATE-RESOLVED`** + L3 mechanism annex |
+| Layer coverage (§3.0.8) | 16 | `EBH6-LAYER-01..16` — **`CANDIDATE-RESOLVED`** + L3 mechanism annex; independently **RESOLVED** (Protocol 03 B1-B6 PASS @ `f27bfaf2f...`, record [`EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md`](EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md), OD-EBH6-08) |
 | SQLite annex @ HEAD | 38 | `EBH6-SQLITE-*` — mapped from EBH-5 annex |
 | **Total** | **57** | Full rows in Python SSOT only |
 
@@ -37,7 +37,7 @@
 
 | finding_id | layer | status | evidence |
 | --- | --- | --- | --- |
-| EBH6-LAYER-01..16 | §3.0.8 layers | **CANDIDATE-RESOLVED** | `_l3_reachability_evidence.py` — entrypoint, call_chain, A–J per mechanism |
+| EBH6-LAYER-01..16 | §3.0.8 layers | **CANDIDATE-RESOLVED**; independently **RESOLVED** (Protocol 03 B1-B6 PASS @ `f27bfaf2f...`, record [`EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md`](EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md), OD-EBH6-08) | `_l3_reachability_evidence.py` — entrypoint, call_chain, A–J per mechanism |
 
 Spot-check samples **do not** prove global absence of violations — closed-world inventory + mechanical gates only.
 
@@ -48,7 +48,7 @@ Spot-check samples **do not** prove global absence of violations — closed-worl
 | EBH6-DEBT-Q2-D2 | F | REQUIRES ARCHITECTURE DECISION | RATIFIED |
 | EBH6-DEBT-BND-COMPAT-R3 | H | ALLOWED — INTERNAL NON-EXTENSIBLE MECHANISM | RATIFIED |
 | EBH6-VBN-INVENTORY-REPLAY | I | ALLOWED — INTERNAL NON-EXTENSIBLE MECHANISM | RESOLVED |
-| EBH6-LAYER-07 (example) | G | ALLOWED — INTERNAL NON-EXTENSIBLE MECHANISM | L9_EVIDENCE_SUBMITTED |
+| EBH6-LAYER-07 (example) | G | ALLOWED — INTERNAL NON-EXTENSIBLE MECHANISM | L9 independently accepted (Protocol 03 B1-B6 PASS @ `f27bfaf2f...`, OD-EBH6-08), record [`EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md`](EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md) (historical state: `L9_EVIDENCE_SUBMITTED`) |
 
 ## Reuse (by reference)
 

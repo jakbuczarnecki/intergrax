@@ -182,3 +182,12 @@ Severity scale: HIGH = a requirement's stated outcome is false on a production p
 - Other domains' audit reports were not read (independence). Interactions with D6 (evidence plane, audit trail) and D3 (revision references) were not audited; model/prompt/profile references are neutral strings by design and were not checked against their owners.
 - The ticket regex check: `Ref: governance/tickets/T-IGX-036-O.md` is a valid existing ticket and is used as the single trailer of this docs-only commit; the ticket is a product-batch ticket, so the use of it for an audit commit is by operator instruction.
 - Evidence files were produced from the auditor's checkout; probe scripts carry absolute paths of that checkout in `sys.path` and need that one line adjusted to rerun elsewhere.
+
+## Post-audit register updates (2026-12-15)
+
+The findings below are marked updated: the gap register records the passing test result for the row named. The findings themselves are unchanged and no row status changes.
+
+| Row | Findings updated | Test result recorded in `PDC_GAP_REGISTER.md` |
+| --- | --- | --- |
+| PDC-D5-R005 | F-D5-05 | `tests/qualification/pdc_x/d5/test_d5_evaluators.py` 12 passed @ `3427b4280` |
+| PDC-D5-R014 | F-D5-02, F-D5-03 | `tests/qualification/pdc_x/d5/test_xd08_eval_pass_cannot_authorize_promotion.py` 14 passed @ `3427b4280` |

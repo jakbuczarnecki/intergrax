@@ -159,3 +159,11 @@ IA-D1 did not implement, sign or certify any D1 batch. Commit authorship is shar
 ## 11. Evidence index
 
 `docs/project/maintainers/qualification/iiac_evidence/PDC-X/D1/`: `iiac_audit_session_manifest.PDC-X.d1.json`, `audit_scope.json`, `test_matrix.txt`, `iiac_audit_d1_findings.json`, `logs/` (test runs, pin attribution, probe outputs, mutation results), `adversarial_scripts/` (`probe_d1_a.py`, `probe_d1_b.py`, `probe_d1_c.py`, `run_mutants.py`).
+
+## Post-audit register updates (2026-12-15)
+
+The findings below are marked updated: the gap register records the passing test result for the row named. The findings themselves are unchanged and no row status changes.
+
+| Row | Findings updated | Test result recorded in `PDC_GAP_REGISTER.md` |
+| --- | --- | --- |
+| PDC-D1-R018 | F-D1-08, F-D1-09, F-D1-10 | `tests/qualification/pdc_x/d1/test_d1_skill_lifecycle.py` 17 passed @ `3427b4280` |
