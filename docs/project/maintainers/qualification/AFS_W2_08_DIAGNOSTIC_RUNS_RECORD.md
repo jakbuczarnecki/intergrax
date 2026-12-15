@@ -425,19 +425,29 @@ PT-V03 fails at S on one node that has no register row, and `diagnostics_full` t
 - **PT-V05:** red at `semantic_acceptance` (KR-42); stages after it not run; the AR-13 definition is still open. Not a PASS.
 - **`diagnostics_full`:** timed out at S (above); no result. It is outside the specification's required set.
 - **AFS-W2-08 stays open;** no acceptance and no qualification status change is claimed, and AFS-G2-01 stays blocked.
+- **Note 2026-12-15:** history as recorded at S. PR #2101 (`01dbb1a3e`) later fixed the PT-V03 `ebh_5` count. Section 3i holds the acceptance check; its conclusion is that acceptance is NOT met (criterion 4), consistent with this line.
 
 ## 3i. Acceptance check 2026-12-15
 
-Maps the four AFS-W2-08 acceptance criteria to evidence. Diagnostic SHA S = `540e7c50e`; this check was made on `development` at `01dbb1a3e` (includes PR #2101).
+Checked against the four AFS-W2-08 acceptance criteria in `ARCH_FREEZE_DELIVERY_SPECIFICATION.md`. Diagnostic SHA S = `540e7c50e`; the check was made on `development` at `01dbb1a3e` (includes PR #2101). No new qualification run was made for this section except the observation under criterion 2. Spec scope line: "diagnostic verification runs V02-V05; baseline runs B01/B02 ... PT-V06 ... is withdrawn".
 
-| Criterion | Evidence |
-| --- | --- |
-| All runs are recorded | Section 3h records every run at S. PT-V06 is withdrawn by the specification. `diagnostics_full` (run 49551332791) timed out and is not a specification-required run; it is not rerun. |
-| 0 unassigned failures | PT-V03 `ebh_5` (`assert 54 == 53`): assigned to AFS-W3-22 and fixed by PR #2101 (AFS-W2-08-P61, `01dbb1a3e`). PT-V05 ENT-A PRD-01, PRD-02 and REG-03: register row KR-42, class FIXED, owner AFS-W3-22; the cause is an unsynced optional extra (`vector-qdrant`), the same class as KR-21 and KR-23. Run at `01dbb1a3ee2b84b9983156ad61d0847c0a9f1c8a` in an isolated worktree env created with `uv sync --extra vector-qdrant`: `ENT_AUDIT_X_SEMANTIC=1 .venv/Scripts/python -m pytest tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_02.py tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_03.py -m ent_semantic_gate -q --tb=line -rf`: 3 passed, exit 0, 710 s. |
-| Checkpoint verification green at S | `push` run 49549288480 (`governance-fast`, success) and `ci full @ S` run 49551325724 (success), both at `540e7c50e` (section 3h). |
-| PT-V04, PT-B01 and PT-B02 complete | Section 3h: PT-V04 runner complete and green; PT-B01 (`tenant_x`, `dup_x`, R15 node, `trace_x`) run 49551261016 success; PT-B02 S03 run 49551268355 success. |
+**1. All runs are recorded: met as a record.** Section 3h records the checkpoint pair, PT-B01, PT-B02 S03, PT-V03, PT-V02, PT-V04 and PT-V05 with run ids or commands, SHA and result. PT-V05 is recorded red (local `run_qual_wave`, exit 1; `semantic_acceptance` 3 failed, later stages not run). PT-V06 is withdrawn by the specification. `diagnostics_full` (run 49551332791, timeout at 120 minutes, no node verdict) is outside the specification scope quoted above (V02-V05, B01/B02); it is recorded in 3h and not rerun. "Recorded" does not mean "green": PT-V05 is not a PASS.
 
-The PT-V05 `run_qual_wave` rerun was not required and was stopped; no result from it is claimed.
+**2. 0 unassigned failures: met as to assignment.**
+- **PT-V03 `ebh_5` (`assert 54 == 53`):** assigned to AFS-W2-08-P61 and fixed by PR #2101, merge `01dbb1a3e`; the PR records a local result of 24 passed (`test_ebh_5_proof_integrity_gates.py`, `test_ebh_5_l2_integrity_gates.py`). No `pt_v03` workflow run exists at or after `01dbb1a3e`: `gh run list --workflow unit-tests.yml --branch development` shows at that SHA only the `push` run 49579662740 and `pull_request` run 49579683213 (both success), not a `pt_v03` dispatch. No rerun of PT-V03 in Actions is claimed.
+- **PT-V05 `ENT-A-PRD-01`, `ENT-A-PRD-02`, `ENT-A-REG-03`:** the 3 nodes are covered by register row KR-42 (`known_red_register.v1.json`): `disposition` "FIX", `red_class` "FIXED", `status` "FIXED", `afs_task` "AFS-W3-22", `owner_node` "AFS-W3-22". The row's `evidence` reads: each gate runs `scripts/gates/check_application_production_gates.py`, which exits 1: applications `local_workspace` and `research` are not production_ready (health overall 0.89 below 0.9, blockers present) and `wire` fails with `Qdrant integration requires qdrant-client`. Its `class_basis`: "all 3 registered nodes green at 68e4100e7 with the qdrant-client extra the gate needs (3 passed, exit 0)". No claim is made here about the cause beyond the row.
+- **Observation, not a FIXED proof:** at `01dbb1a3e`, in an isolated worktree env made with `uv sync --extra vector-qdrant`, `ENT_AUDIT_X_SEMANTIC=1 .venv/Scripts/python -m pytest tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_02.py tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_03.py -m ent_semantic_gate -q --tb=line -rf` gave 3 passed, exit 0, 710 s. A `run_qual_wave` rerun was stopped on the Operator's order and gave no result (a first attempt failed in `l1` because its worktree directory had been removed during the run; that result is void).
+- **`diagnostics_full`:** assigned to AFS-W3-22 in 3h; not a specification-required run.
+
+**3. Checkpoint verification green at S: met.** `push` run 49549288480 (`governance-fast`: 4904 tests, 0 failures, 0 errors) and `ci full @ S` run 49551325724 (every job green), both with `headSha` = S (section 3h).
+
+**4. PT-V04, PT-B01 and PT-B02 complete: NOT met.** What 3h records:
+- **PT-V04:** runner `complete: true` at S, F10 `--check` exit 0, pytest 190 passed, traceability exit 0. Complete at S.
+- **PT-B01:** only R08, R15 (`dup_x` and replay node) and R16 ran at S (run 49551261016, green). 3h states: "The other manifest rows were not repeated at S; PT-B01 R04 and R17 were not re-run." The last recorded R04 result is exit 1 with 5 failures (KR-34 to KR-37, now FIXED in the register; no run at S or later confirms it), and the last recorded R17 result is exit 1 (F10 STALE, KR-09); 3h's PT-V04 runner ran the same F10 `--check` at S with exit 0, but that is not a PT-B01 R17 row run.
+- **PT-B02:** only S03 ran at S (run 49551268355, 127 passed). The rows S01 and S02 were not repeated at S.
+- So the B01 and B02 runs at S are the directory runs only; the remaining manifest rows rest on earlier SHAs (sections 1, 3a to 3f).
+
+**Conclusion: NOT met: criterion 4. PT-B01 (rows R00 to R07, R09 to R14, R17, R20 to R25) and PT-B02 (S01, S02) are not recorded at S, and R04 and R17 have no green run recorded. Criteria 1 to 3 are met as stated above. AFS-W2-08 acceptance is not met and AFS-G2-01 stays blocked.**
 
 ## 4. Gate
 
