@@ -1,5 +1,5 @@
 {
-  "comparison_revision": "0ccb6ac969cd0a915e1f39a88f803702dbb210ca",
+  "comparison_revision": "91e9555caa32b107016852cf826765c3e984e2ec",
   "counts": {
     "CAMPAIGN_A_FINDING": 240,
     "CLOSURE_CRITERION": 25,
@@ -9,7 +9,7 @@
     "total": 1525
   },
   "inputs": {
-    "s5_43_classification_sha256": "7e89cea10422281107b9a8dcb9df405af016edc8fb0f01a8de623df747b4ab95",
+    "s5_43_classification_sha256": "e7e2e67d703206f8168ef421d2b5320aff31c8af1b730727272299484da4cb62",
     "task_151_sha256": null
   },
   "schema": "ecs_s5_44_completeness_matrix.v1"
