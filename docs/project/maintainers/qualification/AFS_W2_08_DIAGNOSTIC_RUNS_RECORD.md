@@ -426,6 +426,19 @@ PT-V03 fails at S on one node that has no register row, and `diagnostics_full` t
 - **`diagnostics_full`:** timed out at S (above); no result. It is outside the specification's required set.
 - **AFS-W2-08 stays open;** no acceptance and no qualification status change is claimed, and AFS-G2-01 stays blocked.
 
+## 3i. Acceptance check 2026-12-15
+
+Maps the four AFS-W2-08 acceptance criteria to evidence. Diagnostic SHA S = `540e7c50e`; this check was made on `development` at `01dbb1a3e` (includes PR #2101).
+
+| Criterion | Evidence |
+| --- | --- |
+| All runs are recorded | Section 3h records every run at S. PT-V06 is withdrawn by the specification. `diagnostics_full` (run 49551332791) timed out and is not a specification-required run; it is not rerun. |
+| 0 unassigned failures | PT-V03 `ebh_5` (`assert 54 == 53`): assigned to AFS-W3-22 and fixed by PR #2101 (AFS-W2-08-P61, `01dbb1a3e`). PT-V05 ENT-A PRD-01, PRD-02 and REG-03: register row KR-42, class FIXED, owner AFS-W3-22; the cause is an unsynced optional extra (`vector-qdrant`), the same class as KR-21 and KR-23. Run at `01dbb1a3ee2b84b9983156ad61d0847c0a9f1c8a` in an isolated worktree env created with `uv sync --extra vector-qdrant`: `ENT_AUDIT_X_SEMANTIC=1 .venv/Scripts/python -m pytest tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_02.py tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_03.py -m ent_semantic_gate -q --tb=line -rf`: 3 passed, exit 0, 710 s. |
+| Checkpoint verification green at S | `push` run 49549288480 (`governance-fast`, success) and `ci full @ S` run 49551325724 (success), both at `540e7c50e` (section 3h). |
+| PT-V04, PT-B01 and PT-B02 complete | Section 3h: PT-V04 runner complete and green; PT-B01 (`tenant_x`, `dup_x`, R15 node, `trace_x`) run 49551261016 success; PT-B02 S03 run 49551268355 success. |
+
+The PT-V05 `run_qual_wave` rerun was not required and was stopped; no result from it is claimed.
+
 ## 4. Gate
 
 AFS-G2-01 remains blocked until PT-B01/B02 complete via AFS-W2-08 (and PT-V04, per the specification's pre-G2 condition). The earlier settled diagnostic record (`CAMPAIGN_B_DIAGNOSTIC_ACCEPTANCE_RECORD.md`, baseline `7960ae7f6`) does not substitute for these runs.
