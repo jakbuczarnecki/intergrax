@@ -437,7 +437,7 @@ add(
     True,
     _b(
         "Operator",
-        "Security decision on candidate ECS-S5-19-C01 (intergrax/runtime/execution/context_engine_resolver.py:29 importlib.import_module without a guard): option 1 a guard, option 2 an accepted-risk record.",
+        "Security decision on candidate ECS-S5-19-C01 (intergrax/runtime/execution/context_engine_resolver.py:42 importlib.import_module without a guard): option 1 a guard, option 2 an accepted-risk record.",
         "Operator decision between the two options.",
     ),
     "ECS-S5-19-C01 is not one of the 51 findings; it is reported separately.",
@@ -1385,7 +1385,7 @@ OPERATOR_DECISIONS = (
         "C01",
         "Operator only",
         ("ECS-S5-19-C01",),
-        "importlib.import_module without a guard at context_engine_resolver.py:29 (security; unchanged at the refresh base).",
+        "importlib.import_module without a guard at context_engine_resolver.py:42 (security; unchanged at the refresh base).",
         "Option 1: a guard (product change with a negative test). Option 2: an accepted-risk record.",
         "A4-007 keeps its residual blocker until decided.",
     ),
@@ -1780,7 +1780,7 @@ def build_rows():
             "work_area": "WB05",
             "item": "ECS-S5-19",
             "state": "EXACT_BLOCKER",
-            "summary": "intergrax/runtime/execution/context_engine_resolver.py:29 importlib.import_module without a guard; routed blocked.",
+            "summary": "intergrax/runtime/execution/context_engine_resolver.py:42 importlib.import_module without a guard; routed blocked.",
             "blocker": {
                 "owner": "Operator",
                 "required_input": "Security decision: option 1 guard, option 2 accepted-risk record.",
