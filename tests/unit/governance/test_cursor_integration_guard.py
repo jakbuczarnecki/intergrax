@@ -103,6 +103,9 @@ def _permission(cmd: str) -> str:
         "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
         "gh api graphql -F query=@q.graphql",
         "gh api graphql --input q.json",
+        "gh pr create --base main",
+        "gh.exe pr create -B main",
+        "gh pr create --base=master",
     ],
 )
 def test_guard_denies_variants(cmd: str) -> None:

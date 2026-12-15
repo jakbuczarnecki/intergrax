@@ -65,7 +65,14 @@ def test_kill_switch_allows_every_spawn() -> None:
 def test_hooks_json_uses_native_cursor_lifecycle_and_keeps_permission_guards() -> None:
     config = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))
     assert config["version"] == 1
-    assert set(config["hooks"]) == {"subagentStart", "beforeShellExecution", "beforeSubmitPrompt", "stop"}
+    assert set(config["hooks"]) == {
+        "subagentStart",
+        "beforeShellExecution",
+        "beforeSubmitPrompt",
+        "stop",
+        "sessionStart",
+        "subagentStop",
+    }
     (remote,) = config["hooks"]["beforeShellExecution"]
     assert remote["failClosed"] is True
     assert remote["command"] == "python scripts/hooks/igx_cursor_integration_guard.py"
@@ -74,8 +81,8 @@ def test_hooks_json_uses_native_cursor_lifecycle_and_keeps_permission_guards() -
     assert entry["matcher"] == "^(generalPurpose|general-purpose|GeneralPurpose)$"
     assert entry["command"] == "python scripts/hooks/igx_subagent_guard.py"
     stop = config["hooks"].get("stop", [])
-    assert stop and stop[0]["command"] == "scripts/hooks/igx_sdd_cursor_stop.cmd"
-    assert stop[0].get("loop_limit") == 5
+    assert stop and stop[0]["command"] == "scripts/hooks/igx_cursor_stop_dispatch.cmd"
+    assert stop[0].get("loop_limit") is None
     assert config["hooks"]["beforeSubmitPrompt"][0]["command"] == "scripts/hooks/igx_sdd_cursor_stop.cmd --prompt"
     # Claude Code retains its existing independent Stop hook.
     claude = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
