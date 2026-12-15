@@ -612,20 +612,28 @@ def _close(row: dict, gate) -> dict:  # noqa: ANN001
 
 def test_contract_every_closure_the_content_gate_accepts_is_elevated_in_the_guard() -> None:
     """(g) Binds the content gate to the guard: a correct closure of any open row of the real register is never
-    Operator tier, so a schema change of one side without the other fails here, not at merge time."""
+    Operator tier, so a schema change of one side without the other fails here, not at merge time. The live
+    register may have no open row left, so the recorded register (the last state with an open row, KR-08 at
+    45e2b73cb) is replayed too, and at least one row must be replayed in total."""
     gate = _content_gate()
-    data = json.loads((ROOT / RED).read_text(encoding="utf-8"))
-    open_rows = [r for r in data["rows"] if r.get("red_class") in gate.FIX_TASK_CLASSES]
-    assert open_rows, "the register has no open row to replay"
-    for row in open_rows:
-        if row.get("disposition") not in ("FIX", "ENV"):
-            continue
-        after = {**data, "rows": [_close(r, gate) if r is row else r for r in data["rows"]]}
-        counts: dict[str, int] = {}
-        for r in after["rows"]:
-            counts[r["red_class"]] = counts.get(r["red_class"], 0) + 1
-        after["afs_classification"] = {**data["afs_classification"], "counts": counts}
-        assert verdict("known_red", json.dumps(data), json.dumps(after)) is None, row["id"]
+    registers = [
+        json.loads((ROOT / RED).read_text(encoding="utf-8")),
+        json.loads((FIXTURES / "known_red_open_row_replay.json").read_text(encoding="utf-8")),
+    ]
+    replayed = 0
+    for data in registers:
+        open_rows = [r for r in data["rows"] if r.get("red_class") in gate.FIX_TASK_CLASSES]
+        for row in open_rows:
+            if row.get("disposition") not in ("FIX", "ENV"):
+                continue
+            after = {**data, "rows": [_close(r, gate) if r is row else r for r in data["rows"]]}
+            counts: dict[str, int] = {}
+            for r in after["rows"]:
+                counts[r["red_class"]] = counts.get(r["red_class"], 0) + 1
+            after["afs_classification"] = {**data["afs_classification"], "counts": counts}
+            assert verdict("known_red", json.dumps(data), json.dumps(after)) is None, row["id"]
+            replayed += 1
+    assert replayed, "no open FIX/ENV row to replay in the live or the recorded register"
 
 
 def test_contract_what_the_content_gate_refuses_never_passes_as_a_closure() -> None:
