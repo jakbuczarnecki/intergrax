@@ -63,3 +63,13 @@ def test_negative_live_register_edit_is_caught_by_the_live_invariant_not_by_stal
     victim = next(r for r in live if r["frz_arch_freeze_impact"] == "UNKNOWN")
     victim["lifecycle_state"] = "EXCEPTION_ACCEPTED"
     assert any("unknown impact" in v for v in mod.violations(mod.render(ROOT, live)[0]))
+
+
+def test_acceptance_record_must_resolve_to_a_record_naming_the_row() -> None:
+    row = next(r for r in mod.read_lines(mod.REGISTER, ROOT) if r.get("acceptance_record"))
+    good = mod.record_refs(row, ROOT)
+    assert any(x["resolves"] and x["id_found"] == row["reg_id"] for x in good)
+    missing = dict(row, acceptance_record="docs/no/such/record.md#x@abc", source_evidence=[])
+    assert not any(x["resolves"] for x in mod.record_refs(missing, ROOT))
+    other = dict(row, reg_id="EDER-F-9999", source_evidence=[])
+    assert not any(x["id_found"] for x in mod.record_refs(other, ROOT))
