@@ -389,6 +389,7 @@ _PATHS: tuple[str, ...] = (
     "intergrax/runtime/execution/atomic_planner_round_bridge.py",
     "intergrax/runtime/execution/authority/registry.py",
     "intergrax/runtime/execution/b6_r2_host_orchestration_structural_proofs.py",
+    "intergrax/runtime/execution/budget/call_bound.py",
     "intergrax/runtime/execution/budget/ledger.py",
     "intergrax/runtime/execution/budget/models.py",
     "intergrax/runtime/execution/budget/persistence.py",
