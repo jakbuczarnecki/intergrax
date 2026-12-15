@@ -43,3 +43,12 @@ Supplements the table above; it does not rewrite the 2026-12-07 snapshot rows. E
 | EC-18 | Completeness matrix refreshed @ joint pin (ECS-S5-44); structural checker OK; milestone **EC PRODUCT COMPLETE** still **NOT MET** on P3 (non-terminal dispositions). |
 | EC-23 | **ECS-S6-01 task ACCEPTED** (independent V-AUD #2072): producer joint R01–R20 green @ `8d35a86…`. **Milestone EC PRODUCT COMPLETE: NOT MET** (P1, P3). Not EC CLOSED. |
 | EC-26 | Unchanged: ARCH-FREEZE **FCS** and **M3** NOT SET; S7 entry blocked per spec §1.7. |
+
+## Addendum (2026-12-15, joint pin `0ccb6ac969cd0a915e1f39a88f803702dbb210ca`)
+
+Producer repin (#2077): full Operator-mode `run_joint_qualification.py` @ `development` HEAD; S5-43/S5-44 comparison refreshed. Independent [INDEPENDENT_STATEMENT.md](enterprise_campaign/ECS-S6-01/INDEPENDENT_STATEMENT.md) still @ `8d35a86…` until scoped re-V-AUD ([V_AUD_REPIN_HANDOFF.md](enterprise_campaign/ECS-S6-01/V_AUD_REPIN_HANDOFF.md)). **EC PRODUCT COMPLETE: NOT MET** (P1, P3 unchanged).
+
+| ID | Addendum state |
+|---|---|
+| EC-23 | Producer joint green @ `0ccb6ac…`; task V-AUD acceptance @ `8d35a86…` until re-bound |
+| EC-15 / EC-18 | Matrices @ `0ccb6ac…`; reuse/completeness milestone gaps unchanged |
