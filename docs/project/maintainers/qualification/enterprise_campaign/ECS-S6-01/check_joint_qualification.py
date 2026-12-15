@@ -9,10 +9,41 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
+_S6_01_QUAL_PREFIX = "docs/project/maintainers/qualification/enterprise_campaign/ECS-S6-01/"
 
 
 def git_head() -> str:
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+
+
+def _is_ancestor(ancestor: str, descendant: str) -> bool:
+    return (
+        subprocess.run(
+            ["git", "merge-base", "--is-ancestor", ancestor, descendant],
+            cwd=ROOT,
+            check=False,
+        ).returncode
+        == 0
+    )
+
+
+def _diff_paths_only_s6_01_metadata(older: str, newer: str) -> bool:
+    paths = subprocess.check_output(
+        ["git", "diff", "--name-only", older, newer],
+        cwd=ROOT,
+        text=True,
+    ).splitlines()
+    if not paths:
+        return False
+    return all(p.startswith(_S6_01_QUAL_PREFIX) for p in paths)
+
+
+def qualification_revision_matches_head(revision: str, head: str) -> bool:
+    if revision == head:
+        return True
+    if not _is_ancestor(revision, head):
+        return False
+    return _diff_paths_only_s6_01_metadata(revision, head)
 
 
 def check(data: dict, *, expect_head: str | None = None) -> tuple[str, ...]:
@@ -25,7 +56,7 @@ def check(data: dict, *, expect_head: str | None = None) -> tuple[str, ...]:
     rev = data.get("qualification_revision")
     if not rev:
         violations.append("qualification_revision missing")
-    elif expect_head and rev != expect_head:
+    elif expect_head and not qualification_revision_matches_head(rev, expect_head):
         violations.append(f"qualification_revision {rev} != HEAD {expect_head}")
     reqs = data.get("requirements") or []
     ids = [r.get("id") for r in reqs]
