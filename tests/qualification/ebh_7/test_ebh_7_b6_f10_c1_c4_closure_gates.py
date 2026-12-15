@@ -191,6 +191,29 @@ def test_f10_c4_synthetic_path_in_new_directory_stays_unknown_and_blocks(path: s
     assert certify_f10(inputs).verdict(EcapGate.C4).verdict is GateVerdict.BLOCKED
 
 
+_FAKE_PUBLISH_REPORT = "platform_proofs/test_domain/fake_publish/output/report.html"
+
+
+def test_f10_c4_untracked_fake_publish_report_is_classified_and_passes() -> None:
+    base = _neutral()
+    assert classify_change(_FAKE_PUBLISH_REPORT, base) == (ChangeClass.QUALIFICATION_INFRASTRUCTURE,)
+    inputs = replace(base, changed_paths=(*base.changed_paths, _FAKE_PUBLISH_REPORT))
+    result = _result(inputs, "C4-UNCLASSIFIED")
+    assert result.status is ResultStatus.PASS, result.reasons[:10]
+
+
+@pytest.mark.parametrize(
+    "path",
+    (
+        "platform_proofs/test_domain/fake_publish/output/other.html",
+        "platform_proofs/test_domain/fake_publish/output/report.html.bak",
+        "platform_proofs/test_domain/fake_publish/x.py",
+    ),
+)
+def test_f10_c4_fake_publish_report_rule_is_exact_path_only(path: str) -> None:
+    assert classify_change(path, _neutral()) == (ChangeClass.UNKNOWN,)
+
+
 def test_f10_c4_pinned_range_has_no_unclassified_reason() -> None:
     result = _result(_neutral(), "C4-UNCLASSIFIED")
     assert result.status is ResultStatus.PASS, result.reasons[:10]
