@@ -45,7 +45,7 @@ PARTIAL rows: 14 (unchanged). DEFERRED_AS_STATED rows: 0.
 
 ## Re-evaluation under amended AFS-W2-03 (#2094)
 
-Item: AFS-W2-03-P85. The amended acceptance allows a PARTIAL row only when its closing evidence is produced by a named task that depends on AFS-W6-11 (AFS-W6-11, AFS-W6-13, AFS-W7-04, AFS-W7-17), with an authored closure condition bound to that task; final PARTIAL = 0 for those rows is verified at AFS-W7-10. The "or the Operator accepts" escape is removed from every bound condition. This section supersedes the Operator decision column of the table above for the rows below. Accepts no risk.
+Item: AFS-W2-03-P85. The amended acceptance allows a PARTIAL row only when its closing evidence is produced by a named task that depends on AFS-W6-11 (AFS-W6-11, AFS-W6-13, AFS-W7-04, AFS-W7-17), with an authored closure condition bound to that task; final PARTIAL = 0 for those rows is verified at AFS-W7-10. The "or the Operator accepts" escape is removed from every bound condition. This section supersedes the Operator decision column of the table above for the rows below. Accepts no risk. This pass is a progress record, not AFS-W2-03 readiness. AFS-W2-03 is met only after the I rows close (AFS-W4-02, AFS-W5-04, AFS-W6-06 and the complete D-0576 run) and the O rows receive Operator decisions, all before AFS-W6-11.
 
 | Class | Meaning |
 |---|---|
@@ -60,7 +60,7 @@ Item: AFS-W2-03-P85. The amended acceptance allows a PARTIAL row only when its c
 | EDER-D-0177 | L | Bound to AFS-W7-04 (7/7 PASS for VBN 2.1-2.7 plus SQLite annex at M3) |
 | EDER-D-0393 | L | Bound to AFS-W7-17 (independent audit PASS of the stable CREATE identity at M3) |
 | EDER-D-0567 | L | Verified: already bound to AFS-W6-11 (final pin replay); condition unchanged |
-| EDER-D-0578 | L | Bound to AFS-W4-02 acceptance (IIAC IN_FORCE bound to G2). AFS-W4-02 is not in the amended task list; the orchestrator must confirm the binding or move it |
+| EDER-D-0578 | I | Closure condition authored and bound to AFS-W4-02 acceptance (IIAC IN_FORCE bound to G2). AFS-W4-02 runs before AFS-W6-11, so this is agent or gate work that must finish before W6-11 |
 | EDER-D-0460 | I | AFS-W5-04 plus live PROD-Q-P1 (X-1); not in the amended task list, so needs a bound closing task or evidence from an agent task; not changed here |
 | EDER-D-0573 | I | R-P8-01 re-verification at the freeze SHA (AFS-W6-06); not in the amended task list; not changed here |
 | EDER-D-0576 | I | Complete test run to be supplied by an agent task; not changed here |
@@ -76,4 +76,4 @@ Severity (rubric section 1, delegated non-implementing rater; log lines in `seve
 
 ## Counts after the re-evaluation
 
-PARTIAL rows: 13 (was 14): L 6, I 3, O 4 (D-0023, D-0024, D-0364, D-0344). Fixed in this pass: D-0473. Rows with a bound authored closure condition: 6. Severity: D-0393 LOW; D-0177 still UNRATED (HIGH proposed, Operator confirmation). DEFERRED_AS_STATED rows: 0.
+PARTIAL rows: 13 (was 14): L 5, I 4 (D-0460, D-0573, D-0576, D-0578), O 4 (D-0023, D-0024, D-0364, D-0344). Fixed in this pass: D-0473. Rows with a bound authored closure condition at a task after AFS-W6-11 depends on it (class L): 5 (plus D-0578 bound to AFS-W4-02, class I). Severity: D-0393 LOW; D-0177 still UNRATED (HIGH proposed, Operator confirmation). DEFERRED_AS_STATED rows: 0.
