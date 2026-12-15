@@ -310,7 +310,7 @@ Closure scope (what the verdict does and does not cover):
 
 - CF-NEXUSLOOP-POSTURE: PRs 1708 (`6ea648946`), 1715 (`933af5845`) and 1717 (`8120018b3`) delivered the posture propagation; the engine refusal is traced (agent_engine.py, test_engine_refuses_the_agent_at_execution_fail_closed). At the R1 base the row was CLOSED_WITH_RESIDUAL_BLOCKERS with no independent verification and R1 did not run the product tests; both statements are superseded by section 4.7.
 - EQOA-A4-015 stays an exact blocker; at R2 only rows 8 and 46 remain (section 4.7). At the R1 base class-R rows were still open (production_mode default False, checked in code): rows 16 and 19 (step_kernel.py:118, uaep_step_bridge.py:260), 20 and 21 (context_manager.py:239, uaep_assemble.py:66), 37 and 38 (classifier defaults), 8 and 46 (events/store.py:57, task_memory/store.py:54), registry defaults 33 and 41. PRs 1708, 1715 and 1717 narrowed the finding; they did not settle all of it.
-- ECS-S5-19-C01: unchanged at `b0350ca2f` (intergrax/runtime/execution/context_engine_resolver.py:29).
+- ECS-S5-19-C01: unchanged at `b0350ca2f` (intergrax/runtime/execution/context_engine_resolver.py:42).
 
 
 ### 4.7 R2: record refreshed against INDEPENDENT_VERDICT_2.md (base `b3896bc05`)
