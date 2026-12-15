@@ -571,12 +571,14 @@ def test_the_scope_of_each_scoped_verdict_9_row_stays_visible():
 
 
 def test_the_a2_015_roadmap_line_reference_is_current():
-    text = rows_by_id()["EQOA-A2-015"]["blocker"]["text"]
-    assert "roadmap line 2049" in text and "line 2021" not in text
-    roadmap = (ROOT / "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md").read_text(
-        encoding="utf-8"
+    roadmap_path = ROOT / "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md"
+    roadmap_lines = roadmap_path.read_text(encoding="utf-8").splitlines()
+    line_no = next(
+        i for i, line in enumerate(roadmap_lines, start=1) if line.startswith("| ENTERPRISE-FREEZE-CONTROL-01 |")
     )
-    assert roadmap.split("\n")[2048].startswith("| ENTERPRISE-FREEZE-CONTROL-01 |")
+    text = rows_by_id()["EQOA-A2-015"]["blocker"]["text"]
+    assert f"roadmap line {line_no}" in text and "line 2021" not in text
+    assert roadmap_lines[line_no - 1].startswith("| ENTERPRISE-FREEZE-CONTROL-01 |")
 
 
 def test_a_rejected_verdict_9_row_is_not_ingested(tmp_path, monkeypatch):
