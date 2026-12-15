@@ -1,0 +1,208 @@
+{
+  "schema": "ecs_s6_01_joint_manifest.v1",
+  "requirements": [
+    {
+      "id": "R01",
+      "ecs_tasks": ["ECS-S1-01"],
+      "argv": ["uv", "run", "pytest", "tests/qualification/enterprise_campaign/s1_01/test_ecs_s1_01_registry_projection_absence_gate.py", "-q"]
+    },
+    {
+      "id": "R02",
+      "ecs_tasks": ["ECS-S1-02"],
+      "argv": ["uv", "run", "pytest", "tests/qualification/enterprise_campaign/s1_02/test_ecs_s1_02_real_collector_lifecycle.py", "-q"]
+    },
+    {
+      "id": "R03",
+      "ecs_tasks": ["ECS-S1-03"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s1_03/test_ecs_s1_03_otlp_nonblocking_admission.py",
+        "tests/qualification/enterprise_campaign/s1_03/test_ecs_s1_03_admission_vs_execution_outcome.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R04",
+      "ecs_tasks": ["ECS-S1-04"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R05",
+      "ecs_tasks": ["ECS-S1-05"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s1_05/test_ecs_s1_05_strict_composition_authority.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R06",
+      "ecs_tasks": ["ECS-S1-06"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s1_06/test_ecs_s1_06_policy_bundle_identity_provenance.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R07",
+      "ecs_tasks": ["ECS-S1-07", "ECS-S1-08"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s1_07/test_ecs_s1_07_durable_authority_same_instance.py",
+        "tests/qualification/enterprise_campaign/s1_08/test_ecs_s1_08_durable_replay_stores.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R08",
+      "ecs_tasks": ["ECS-S1-13"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s1_13/test_ecs_s1_13_authenticated_strict_gca_execution.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R09",
+      "ecs_tasks": ["ECS-S1-09", "ECS-S1-10", "ECS-S1-12"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s1_12/test_ecs_s1_12_gca_host_governance_composition.py",
+        "tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_nexus_loop.py",
+        "tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_r3_ac3_provenance_and_capabilities.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R10",
+      "ecs_tasks": ["ECS-S2-01"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R11",
+      "ecs_tasks": ["ECS-S2-03"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py::test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset",
+        "-q"
+      ]
+    },
+    {
+      "id": "R12",
+      "ecs_tasks": ["ECS-S2-02"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py::test_ec04_r11_lkw_exact_red_to_pass_transition",
+        "-q"
+      ]
+    },
+    {
+      "id": "R13",
+      "ecs_tasks": ["ECS-S3-09"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_w4_accounting.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R14",
+      "ecs_tasks": ["ECS-S3-15"],
+      "argv": [
+        "uv",
+        "run",
+        "python",
+        "docs/project/maintainers/qualification/enterprise_campaign/ECS-S3-15/derive_disposition.py",
+        "--check"
+      ]
+    },
+    {
+      "id": "R15",
+      "ecs_tasks": ["ECS-S5-43"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s5_43/test_ecs_s5_43_final_classification_gate.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R16",
+      "ecs_tasks": ["ECS-S5-32"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_32_campaign_c_dossier.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R17",
+      "ecs_tasks": ["ECS-S5-27"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s5_27/test_ecs_s5_27_campaign_b_closure.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R18",
+      "ecs_tasks": ["ECS-S5-44"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "tests/qualification/enterprise_campaign/s5_44/test_ecs_s5_44_completeness_gate.py",
+        "-q"
+      ]
+    },
+    {
+      "id": "R19",
+      "ecs_tasks": ["ECS-S1-16"],
+      "argv": [
+        "uv",
+        "run",
+        "pytest",
+        "-q",
+        "tests/qualification/prod_q/test_prod_q_ec05_strict_identity_agreement.py",
+        "tests/qualification/enterprise_campaign/s1_05/test_ecs_s1_05_strict_composition_authority.py",
+        "tests/qualification/enterprise_campaign/s1_06/test_ecs_s1_06_policy_bundle_identity_provenance.py"
+      ]
+    }
+  ]
+}

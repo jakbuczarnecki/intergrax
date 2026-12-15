@@ -22,6 +22,7 @@ PRODUCT_DIRS = ("intergrax", "agents", "applications")
 OWNER_FUNCTION = "build_registry_projection"
 PRODUCED_TYPE = "MaterializedRegistryProjection"
 SKIP_PARTS = {".venv", "__pycache__", "node_modules"}
+VENDORED_MARKER = "docker/runtime-context"
 
 
 def _py_files(root: Path, product_dirs: tuple[str, ...]) -> list[Path]:
@@ -29,7 +30,9 @@ def _py_files(root: Path, product_dirs: tuple[str, ...]) -> list[Path]:
     for name in product_dirs:
         base = root / name
         if base.is_dir():
-            files.extend(p for p in base.rglob("*.py") if not SKIP_PARTS & set(p.parts))
+            files.extend(
+                p for p in base.rglob("*.py") if not SKIP_PARTS & set(p.parts) and VENDORED_MARKER not in p.as_posix()
+            )
     return sorted(files)
 
 

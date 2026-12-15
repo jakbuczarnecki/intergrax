@@ -61,7 +61,7 @@
       },
       "frz_matrix": {
         "path": "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
-        "sha256": "4ebd758e6ef0f084b715d8c415564f081187cdfae124ed5f11625cc9c72b2de7"
+        "sha256": "175d6ac582f25b6f4897eb8b90c945269fc708451d881e5bbaed75afa749ec72"
       },
       "ladder": {
         "path": "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
