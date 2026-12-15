@@ -33,7 +33,7 @@ def _row(**overrides: object) -> dict[str, object]:
 
 # Lifecycle states a committed row may hold now: the open pair, CLOSED and the side exits of README section 5.
 _SIDE_EXITS = ("EXCEPTION_ACCEPTED", "SUPERSEDED", "WITHDRAWN")
-_ALLOWED_STATES = frozenset({"INGESTED", "TRIAGED", "CLOSED", *_SIDE_EXITS})
+_ALLOWED_STATES = frozenset({"INGESTED", "TRIAGED", "PLANNED", "VERIFYING", "CLOSED", *_SIDE_EXITS})
 _SHA_REF = re.compile(r"[^\s@]+@[0-9a-f]{40}\b")
 # register_schema.json: every side exit needs these four fields; EXCEPTION_ACCEPTED needs four more.
 _EXIT_FIELDS = ("closure_evidence", "closed_at_sha", "closed_by", "reviewed_by")

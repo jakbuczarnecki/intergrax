@@ -9,7 +9,7 @@
 | **OD-DUPX-02** | Independent audit of **final parent closure** master plan | **APPROVED — 2026-10-29** — Block I–II · B4 publication · final closure plan execution authorized | Block A hygiene · B6 handoff |
 | **OD-DUPX-01** | Authorize production remediation (Wave B+) | **OPEN — NOT TRIGGERED** (no prod delta on closure path; waiver phrase optional before B6) | Code changes beyond qual gates |
 | **OD-DUPX-03..07** | Class C architecture reopen (per finding) | **TRACKED** | Ownership / public contract changes |
-| **OD-DUPX-08** | Formal DUP-X closure + roadmap §5 ledger | **APPROVED — 2026-10-29** — operator explicitly authorized final parent closure; B6 **ISSUED — PASS (SCOPED)** | After Protocol PASS only |
+| **OD-DUPX-08** | Formal DUP-X closure + roadmap §5 ledger | **APPROVED — 2026-10-29** — operator explicitly authorized final parent closure; B6 **ISSUED — PASS (SCOPED)** — [`DUP_X_OD_DUPX_08_CLOSURE_SIGNATURE_RECORD.md`](DUP_X_OD_DUPX_08_CLOSURE_SIGNATURE_RECORD.md) | After Protocol PASS only |
 
 ## Wave-open phrases (historical pre-closure template — `OD-DUPX-02` and `OD-DUPX-08` recorded 2026-10-29; `OD-DUPX-01` not triggered)
 
