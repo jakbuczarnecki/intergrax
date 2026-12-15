@@ -188,6 +188,28 @@ BATCH_EVIDENCE: Final[dict[str, str]] = {
     "PDC-D4-R020": "B-REG-T fix (T-IGX-036-I): tests/qualification/governance 403 passed / 0 failed (GR-12 fixture authority + runtime close)",
     "PDC-D6-R028": "B-REG-T fix (T-IGX-036-I): tests/qualification/governance 403 passed / 0 failed (GR-10 AST gates; 13 mutations rejected)",
 }
+# Evidence annotations appended to the gap register 'Test / evidence' cell (rendered after TEST_CASE; not in the matrix).
+REGISTER_EVIDENCE: Final[dict[str, str]] = {
+    "PDC-D6-R017": "; BLOCKED_EXACT_REASON (historical); MCP-SERVER-X P8 PASS_SCOPED / CERTIFIED_PASS_SCOPED, see [`MCP_SERVER_X_FINAL_CLOSURE_REPORT.md`](../mcp_server_x/MCP_SERVER_X_FINAL_CLOSURE_REPORT.md)",
+    "PDC-D7-R022": "; **reconciled:** recorded in `PDC_OWNERSHIP_MATRIX.md` L27 (D7 row)",
+    "PDC-D1-R018": "; **result:** `tests/qualification/pdc_x/d1/test_d1_skill_lifecycle.py` 17 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D2-R014": "; **result:** `tests/qualification/pdc_x/d2/test_d2_context_fidelity.py` 14 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D3-R009": "; **result:** `tests/qualification/pdc_x/d3/test_d3_r009_refusal.py` 77 passed; 2 skipped (optional extra `llm-anthropic`, the source gate covers the Claude adapter) @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D4-R005": "; **result:** `tests/qualification/pdc_x/d4/test_xd05_drain_background_work.py` 2 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D4-R007": "; **result:** `tests/qualification/pdc_x/d4/test_d4_crash_restart_subprocess.py` 2 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D4-R015": "; **result:** `tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py` 13 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D5-R005": "; **result:** `tests/qualification/pdc_x/d5/test_d5_evaluators.py` 12 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D5-R014": "; **result:** `tests/qualification/pdc_x/d5/test_xd08_eval_pass_cannot_authorize_promotion.py` 14 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D2-R008": "; **result:** `tests/qualification/pdc_x/d6/test_d6_poisoning_default.py` 10 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D6-R009": "; **result:** `tests/qualification/pdc_x/d6/test_xd06_credential_revocation.py` 5 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D6-R016": "; **result:** `tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py` 14 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D6-R020": "; **result:** `tests/qualification/pdc_x/d6/test_d6_audit_trail_durable.py` 14 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D6-R024": "; **result:** `tests/qualification/pdc_x/d6/test_d6_security_config_fail_closed.py` 10 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D7-R006": "; **result:** `tests/qualification/pdc_x/d7/test_d7_recurrence.py` 32 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D8-R005": "; **result:** `tests/qualification/pdc_x/d8/test_xd10_tenant_and_ttl.py` 6 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D8-R008": "; **result:** `tests/qualification/pdc_x/d8/test_d8_retention.py` 19 passed @ `3427b4280` (run 2026-12-15, no product change)",
+    "PDC-D1-R009": "; **reconciled:** the [`AGENT_DISTRIBUTION.md`](../../plans/AGENT_DISTRIBUTION.md) plan row (L327) reads RECONCILED (historical label: READY_FOR_INDEPENDENT_AUDIT)",
+}
 _OD_REF = re.compile(r"OD-PDC-[A-Z0-9]+(?:-\d+)?")
 
 
@@ -2627,7 +2649,7 @@ def render_gaps(payload: dict[str, object]) -> str:
             "| --- | --- | --- | --- | --- |",
         ]
         out += [
-            f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']} | {r['GAP_CLASS']} | {r['TEST_CASE']} | {r['DEPENDENCIES']} |"
+            f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']} | {r['GAP_CLASS']} | {r['TEST_CASE']}{REGISTER_EVIDENCE.get(r['REQUIREMENT_ID'], '')} | {r['DEPENDENCIES']} |"
             for r in lanes[lane]
         ]
     out += [
