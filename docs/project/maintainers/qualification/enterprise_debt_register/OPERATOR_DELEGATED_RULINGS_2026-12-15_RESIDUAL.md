@@ -58,7 +58,7 @@ Item: AFS-W2-03-P85. The amended acceptance allows a PARTIAL row only when its c
 | EDER-D-0264 | L | Bound to AFS-W6-13 (G-SKILL, F10/T-IGX-034-F, OD-HIST04-A/B/C, T-IGX-034-C/D/G CLOSED with independent exact-SHA evidence at M3); escape removed |
 | EDER-D-0595 | L | Bound to AFS-W6-13 (SKILL-X CLOSED with G-SKILL closed by independent exact-SHA evidence at M3); escape removed |
 | EDER-D-0177 | L | Bound to AFS-W7-04 (7/7 PASS for VBN 2.1-2.7 plus SQLite annex at M3) |
-| EDER-D-0393 | L | Bound to AFS-W7-17 (independent audit PASS of the stable CREATE identity at M3) |
+| EDER-D-0393 | L | Bound to AFS-W7-17 (independent audit PASS of the stable CREATE identity at M3); severity stays UNRATED, LOW proposed |
 | EDER-D-0567 | L | Verified: already bound to AFS-W6-11 (final pin replay); condition unchanged |
 | EDER-D-0578 | I | Closure condition authored and bound to AFS-W4-02 acceptance (IIAC IN_FORCE bound to G2). AFS-W4-02 runs before AFS-W6-11, so this is agent or gate work that must finish before W6-11 |
 | EDER-D-0460 | I | AFS-W5-04 plus live PROD-Q-P1 (X-1); not in the amended task list, so needs a bound closing task or evidence from an agent task; not changed here |
@@ -67,13 +67,13 @@ Item: AFS-W2-03-P85. The amended acceptance allows a PARTIAL row only when its c
 | EDER-D-0023, EDER-D-0024 | O | DG-001 scope (exception vs plan); stays PARTIAL |
 | EDER-D-0364 | O | D03-A Decision-03 ruling unsigned; stays PARTIAL |
 | EDER-D-0344 | O | OD-D03-A-02/06/07 unratified; stays PARTIAL |
-| EDER-D-0473 | fixed | Non-author review: RM 2093-2100 at ef4d216c (2098-2105 at 540e7c50e) show the AW-7C chain CLOSED with final parent cert 2fab207f, an ancestor of HEAD; the AW-7C qualification document line 3 carries the status-owner note (CLOSED @2fab207f, READY FOR AUDIT superseded). Row set CLOSED_VERIFIED; partial marker cleared |
+| EDER-D-0473 | I | Stays PARTIAL, TRIAGE_PENDING. The implementer session found RM 2093-2100 at ef4d216c (2098-2105 at 540e7c50e) show the AW-7C chain CLOSED with final parent cert 2fab207f, AW-7C document line 3 carries the status-owner note, and the ancestor check for 2fab207f against HEAD is true; kept as `proposed_closure_note`. That session also edited the register, so this is not independent review. Closes on a named independent reviewer receipt (review-run result with SHA) confirming the cited lines |
 
-Severity (rubric section 1, delegated non-implementing rater; log lines in `severity_rating_log.jsonl`):
+Severity proposals (rubric section 1; the proposing session is not independent of this register edit; log lines in `severity_rating_log.jsonl`):
 
-- EDER-D-0393 rated LOW (OWNER_RATED): scoped qualification exists (23 passed at 1bf97ce8); only the independent audit and a roadmap decision row are missing, which is evidence completeness.
-- EDER-D-0177 proposed HIGH (an unproven replay control, FRZ-RPL-01..04). Rubric section 5 requires Operator confirmation of every HIGH, so the row stays UNRATED until confirmed. This is an Operator list item.
+- EDER-D-0393 proposed LOW (not written): scoped qualification exists (23 passed at 1bf97ce8); only the independent audit and a roadmap decision row are missing, which is evidence completeness. The proposer also edited this register, so the row stays UNRATED pending an independent or Operator rating.
+- EDER-D-0177 proposed HIGH (an unproven replay control, FRZ-RPL-01..04). Rubric section 5 requires Operator confirmation of every HIGH, so the row stays UNRATED until confirmed. This is an Operator list item. The log line is a proposal only.
 
 ## Counts after the re-evaluation
 
-PARTIAL rows: 13 (was 14): L 5, I 4 (D-0460, D-0573, D-0576, D-0578), O 4 (D-0023, D-0024, D-0364, D-0344). Fixed in this pass: D-0473. Rows with a bound authored closure condition at a task after AFS-W6-11 depends on it (class L): 5 (plus D-0578 bound to AFS-W4-02, class I). Severity: D-0393 LOW; D-0177 still UNRATED (HIGH proposed, Operator confirmation). DEFERRED_AS_STATED rows: 0.
+PARTIAL rows: 14 (unchanged): L 5 (D-0264, D-0595, D-0177, D-0393, D-0567), I 5 (D-0460, D-0573, D-0576, D-0578, D-0473), O 4 (D-0023, D-0024, D-0364, D-0344). FIXED rows: 78 (unchanged). Rows with a bound authored closure condition at a task that depends on AFS-W6-11 (class L): 5; D-0578 is bound to AFS-W4-02 (class I). Severity: D-0393 and D-0177 stay UNRATED (LOW and HIGH proposed, pending independent or Operator rating). DEFERRED_AS_STATED rows: 0.
