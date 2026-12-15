@@ -1,6 +1,6 @@
 # ECS-S5-44 completeness matrix (producer)
 
-Comparison revision: `5e1dfb039792ed24f9cbde044e90cd61297d192d`. Machine-readable: `completeness_matrix.jsonl`.
+Comparison revision: `969253d484cf72a50d5204bafaa01c36909a1234`. Machine-readable: `completeness_matrix.jsonl`.
 
 ## Counts
 

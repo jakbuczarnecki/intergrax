@@ -1,10 +1,10 @@
 {
-  "classification_json_sha256": "439759c8ef3948ee7cce1d71a89bd3b32159364d9f69efc2cffb835a97b94f44",
-  "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-01/classify_evidence_reuse.py --revision a3ca484201a870039925a07d756c21c3fc34400a --comparison-revision 5e1dfb039792ed24f9cbde044e90cd61297d192d --record-schema ecs_s5_43_final_classification.v1 --record-title \"ECS-S5-43 Evidence reuse classification (final)\" --s0-dir docs/project/maintainers/qualification/enterprise_campaign/ECS-S0-01 --out-dir docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-43",
+  "classification_json_sha256": "d79d141fdc7a2f9d02dd0b49323c43134f514389dafd0ac47d7c9d251c27642f",
+  "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-01/classify_evidence_reuse.py --revision a3ca484201a870039925a07d756c21c3fc34400a --comparison-revision 969253d484cf72a50d5204bafaa01c36909a1234 --record-schema ecs_s5_43_final_classification.v1 --record-title \"ECS-S5-43 Evidence reuse classification (final)\" --s0-dir docs/project/maintainers/qualification/enterprise_campaign/ECS-S0-01 --out-dir docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-43",
   "exit_code": 0,
   "inventory_sha256": "cba7d03ce50c2c460fce6c05813b9e209bf3b50d112e2528a4d595249bb283f0",
   "python": "3.12.11",
-  "record_md_sha256": "ae140482e0390facfe0fde19a399b5e237b91480d2c8118486a3e7e2dad57518",
+  "record_md_sha256": "8a137ae790642cfac5f520ef406f4f591f087c4d98b3a6818a11856cc6f89aa6",
   "revision": "a3ca484201a870039925a07d756c21c3fc34400a",
   "schema": "ecs_s5_01_run_record.v1",
   "script_sha256": "b46ff94be91ea789a840defc767e330e5534ccc45002ce48bd17b2b62a199bb6",
