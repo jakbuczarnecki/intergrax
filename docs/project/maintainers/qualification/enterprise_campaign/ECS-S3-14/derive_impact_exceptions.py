@@ -111,6 +111,17 @@ def record_refs(row, root):
         text = target.read_text(encoding="utf-8", errors="replace")
         found = sorted(i for i in ids if re.search(re.escape(i), text))
         refs.append({"path": path, "resolves": True, "id_found": found[0] if found else None})
+    acc = row.get("acceptance_record")
+    if acc:
+        # "<path>#<anchor>@<sha> (note)": the file must exist and name this row's reg_id
+        path = re.split(r"[#@\s]", str(acc).strip(), maxsplit=1)[0]
+        target = root / path
+        if path.startswith("ws:") or not target.is_file():
+            refs.append({"path": path, "resolves": False, "id_found": None})
+        else:
+            text = target.read_text(encoding="utf-8", errors="replace")
+            hit = re.search(re.escape(row["reg_id"]), text, re.IGNORECASE)
+            refs.append({"path": path, "resolves": True, "id_found": row["reg_id"] if hit else None})
     return refs
 
 
