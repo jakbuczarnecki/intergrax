@@ -1,7 +1,7 @@
 {
   "baseline_revision": "a3ca484201a870039925a07d756c21c3fc34400a",
   "baseline_tree": "e49a518328a4ce5de3cec26b458fc97cd7800cd3",
-  "comparison_revision": "34914f1e341c07474b5fbf00ecfb9f82fcfd3415",
+  "comparison_revision": "a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd",
   "counts": {
     "INVALIDATED": 88,
     "REVALIDATION_REQUIRED": 34
@@ -72,7 +72,7 @@
         "33214c615c6304a26d8564251b8042317a01076e",
         "80798d81a32aee536c5a92e6ac6ecfda07599eee"
       ],
-      "changed_paths_total": 5287,
+      "changed_paths_total": 5288,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -110,7 +110,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0001-otlp-p2c-independent-qualification",
       "kind": "COORDINATION",
@@ -126,7 +126,7 @@
         "6fce660ddbcdd87ad730847563b95ef02874ff0f",
         "cb717bf05335762d892c1fad8c99742617b817a6"
       ],
-      "changed_paths_total": 5280,
+      "changed_paths_total": 5281,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -164,7 +164,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0002-otlp-p2c-exact-candidate-receipt",
       "kind": "COORDINATION",
@@ -184,7 +184,7 @@
         "af8909ba6fab3173756fa0dac169c79cb6fdac9f",
         "cfe60e39d0c3b11e446fc471b95a9513bc8ccfd0"
       ],
-      "changed_paths_total": 5271,
+      "changed_paths_total": 5272,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -222,7 +222,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0003-r01-architecture-recovery-gate",
       "kind": "COORDINATION",
@@ -241,7 +241,7 @@
         "ae74bff94d94d0270421f37a280490138efe65f0",
         "bd6e3b6f256c0685843884dd861c7418589a4553"
       ],
-      "changed_paths_total": 5262,
+      "changed_paths_total": 5263,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -279,7 +279,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0004-r11-lkw-replay-disposition",
       "kind": "COORDINATION",
@@ -296,7 +296,7 @@
         "ae74bff94d94d0270421f37a280490138efe65f0",
         "bd6e3b6f256c0685843884dd861c7418589a4553"
       ],
-      "changed_paths_total": 5260,
+      "changed_paths_total": 5261,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -334,7 +334,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0005-r11-published-disposition-verification",
       "kind": "COORDINATION",
@@ -347,7 +347,7 @@
         "15f5bef717b1c3f9445c22083b5b42ab1288ba6e",
         "9f241a1e3d1303565b505918fd6004a0ebb69e6a"
       ],
-      "changed_paths_total": 5251,
+      "changed_paths_total": 5252,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -385,7 +385,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "COORD:0006-r04-strict-gca-startup-lifecycle-repair",
       "kind": "COORDINATION",
@@ -402,7 +402,7 @@
         "aef5802c96bca5fa17a9cbd8618f6d9e5e158bc1",
         "e4b5d6f7187878d5fbdf9bdae2922d5468b03ac9"
       ],
-      "changed_paths_total": 5203,
+      "changed_paths_total": 5204,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -440,7 +440,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0007-r04-strict-gca-startup-lifecycle-repair-v15",
       "kind": "COORDINATION",
@@ -457,7 +457,7 @@
         "80118c8cd46dd7d9f02b8ec7539def142a84ae1f",
         "aef5802c96bca5fa17a9cbd8618f6d9e5e158bc1"
       ],
-      "changed_paths_total": 5182,
+      "changed_paths_total": 5183,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -495,7 +495,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0008-ec-0007-candidate-acceptance-verification",
       "kind": "COORDINATION",
@@ -514,7 +514,7 @@
         "82aa94df20da5243e48322536806b1ac4e46ea62",
         "d2b932f438a5624788385400f25fd925cb7ed06a"
       ],
-      "changed_paths_total": 5166,
+      "changed_paths_total": 5167,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -552,7 +552,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0009-ec-0007-r04-repair-acceptance-on-green-development",
       "kind": "COORDINATION",
@@ -575,7 +575,7 @@
         "b0255a1e6acc2324dc1683373100c935940a8cc1",
         "d2b932f438a5624788385400f25fd925cb7ed06a"
       ],
-      "changed_paths_total": 5110,
+      "changed_paths_total": 5111,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -613,7 +613,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 2,
       "id": "COORD:0010-ec-0007-r04-acceptance-after-ticket-merge",
       "kind": "COORDINATION",
@@ -640,7 +640,7 @@
         "c6d7bfb99f2cb5a5df8be26fbd016d75da5e82b9",
         "d2b932f438a5624788385400f25fd925cb7ed06a"
       ],
-      "changed_paths_total": 5099,
+      "changed_paths_total": 5100,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -678,7 +678,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "COORD:0011-ec-0007-r04-acceptance-squash-publication",
       "kind": "COORDINATION",
@@ -705,7 +705,7 @@
         "be9d04e5f59a962806caea01d981ab0319a9c3b1",
         "d2b932f438a5624788385400f25fd925cb7ed06a"
       ],
-      "changed_paths_total": 4924,
+      "changed_paths_total": 4925,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -743,7 +743,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "COORD:0012-ec-0007-r04-acceptance-first-parent-checker",
       "kind": "COORDINATION",
@@ -763,7 +763,7 @@
         "d2b932f438a5624788385400f25fd925cb7ed06a",
         "e6543654817eca13cfa90925582a2da7871dab81"
       ],
-      "changed_paths_total": 4907,
+      "changed_paths_total": 4908,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -801,7 +801,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "COORD:0013-ec-0007-r04-acceptance-protected-path-freeze",
       "kind": "COORDINATION",
@@ -820,7 +820,7 @@
         "d2b932f438a5624788385400f25fd925cb7ed06a",
         "f29e448f53a88232ab3b1d8dab4df894d928bcc6"
       ],
-      "changed_paths_total": 4897,
+      "changed_paths_total": 4898,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -858,7 +858,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "COORD:0014-ec-0007-r04-acceptance-parallel-merges",
       "kind": "COORDINATION",
@@ -870,7 +870,7 @@
       "candidate_revisions": [
         "893ad988b7d02c5879b397f3ee31d1847caffb70"
       ],
-      "changed_paths_total": 5271,
+      "changed_paths_total": 5272,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -910,7 +910,7 @@
       "ec_rows": [
         "EC-01"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "EC-01",
       "kind": "EC_ROW",
@@ -922,7 +922,7 @@
       "candidate_revisions": [
         "33214c615c6304a26d8564251b8042317a01076e"
       ],
-      "changed_paths_total": 5289,
+      "changed_paths_total": 5290,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -962,7 +962,7 @@
       "ec_rows": [
         "EC-02"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "EC-02",
       "kind": "EC_ROW",
@@ -974,7 +974,7 @@
       "candidate_revisions": [
         "33214c615c6304a26d8564251b8042317a01076e"
       ],
-      "changed_paths_total": 5289,
+      "changed_paths_total": 5290,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1014,7 +1014,7 @@
       "ec_rows": [
         "EC-03"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "EC-03",
       "kind": "EC_ROW",
@@ -1026,7 +1026,7 @@
       "candidate_revisions": [
         "73591e5d237479e1673c0edd401f3d0b4b8fa0e0"
       ],
-      "changed_paths_total": 5111,
+      "changed_paths_total": 5112,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1066,7 +1066,7 @@
       "ec_rows": [
         "EC-04"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "EC-04",
       "kind": "EC_ROW",
@@ -1519,7 +1519,7 @@
       "candidate_revisions": [
         "9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b"
       ],
-      "changed_paths_total": 5502,
+      "changed_paths_total": 5503,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1559,7 +1559,7 @@
       "ec_rows": [
         "EC-14"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "EC-14",
       "kind": "EC_ROW",
@@ -1865,7 +1865,7 @@
       "candidate_revisions": [
         "433ff5fb97262c4bad84ea2a4173dc3711d7aa08"
       ],
-      "changed_paths_total": 11738,
+      "changed_paths_total": 11739,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -1905,7 +1905,7 @@
       "ec_rows": [
         "EC-21"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "EC-21",
       "kind": "EC_ROW",
@@ -2167,7 +2167,7 @@
         "ebc8038caed13208f36532ab2a89383fff0d7330",
         "f7cd7d0f88ef8e457a5241f900ac8d56c8dd2988"
       ],
-      "changed_paths_total": 4050,
+      "changed_paths_total": 4051,
       "cited_by_receipts": [
         "RECEIPT:EC01_EC20_EC24_EVIDENCE_RECEIPT.md"
       ],
@@ -2211,7 +2211,7 @@
         "EC-20",
         "EC-24"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC01_EC20_EC24_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2225,7 +2225,7 @@
         "2d599ce3f79554661f1305701aa3c282686fe158",
         "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
       ],
-      "changed_paths_total": 4146,
+      "changed_paths_total": 4147,
       "cited_by_receipts": [
         "RECEIPT:EC08_EVIDENCE_RECEIPT.md"
       ],
@@ -2267,7 +2267,7 @@
       "ec_rows": [
         "EC-08"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC08_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2279,7 +2279,7 @@
       "candidate_revisions": [
         "fc97e23573f4c5923b0140d1fb72e187cdf41131"
       ],
-      "changed_paths_total": 3754,
+      "changed_paths_total": 3755,
       "cited_by_receipts": [
         "RECEIPT:EC08_R2_EVIDENCE_RECEIPT.md"
       ],
@@ -2321,7 +2321,7 @@
       "ec_rows": [
         "EC-08"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC08_R2_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2335,7 +2335,7 @@
         "8bfee643f28786e117118b97156138829f10c5b8",
         "e359eb985664ca4a342536e2876e3033faf63131"
       ],
-      "changed_paths_total": 4146,
+      "changed_paths_total": 4147,
       "cited_by_receipts": [
         "RECEIPT:EC09_EC12_EC23_BLOCKER_RECEIPT.md"
       ],
@@ -2379,7 +2379,7 @@
         "EC-12",
         "EC-23"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC09_EC12_EC23_BLOCKER_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2391,7 +2391,7 @@
       "candidate_revisions": [
         "20d3a91396efa2d20cdab4ec432fe69259d5d425"
       ],
-      "changed_paths_total": 4118,
+      "changed_paths_total": 4119,
       "cited_by_receipts": [
         "RECEIPT:EC14_EVIDENCE_RECEIPT.md"
       ],
@@ -2433,7 +2433,7 @@
       "ec_rows": [
         "EC-14"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC14_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2445,7 +2445,7 @@
       "candidate_revisions": [
         "57e8bf769a53c2858b49a48702103c0855625f67"
       ],
-      "changed_paths_total": 5580,
+      "changed_paths_total": 5581,
       "cited_by_receipts": [
         "RECEIPT:EC15_EC16_EVIDENCE_RECEIPT.md"
       ],
@@ -2488,7 +2488,7 @@
         "EC-15",
         "EC-16"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC15_EC16_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2502,7 +2502,7 @@
         "784eaef8d87da576dcc98eeb52d999ac18050c32",
         "c184d05732d6589e0f288dc03526d855ff3d0159"
       ],
-      "changed_paths_total": 3672,
+      "changed_paths_total": 3673,
       "cited_by_receipts": [
         "RECEIPT:EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.json"
       ],
@@ -2544,7 +2544,7 @@
       "ec_rows": [
         "EC-15"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.json",
       "kind": "RECEIPT",
@@ -2558,7 +2558,7 @@
         "784eaef8d87da576dcc98eeb52d999ac18050c32",
         "c184d05732d6589e0f288dc03526d855ff3d0159"
       ],
-      "changed_paths_total": 3672,
+      "changed_paths_total": 3673,
       "cited_by_receipts": [
         "RECEIPT:EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.md"
       ],
@@ -2600,7 +2600,7 @@
       "ec_rows": [
         "EC-15"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.md",
       "kind": "RECEIPT",
@@ -2612,7 +2612,7 @@
       "candidate_revisions": [
         "c184d05732d6589e0f288dc03526d855ff3d0159"
       ],
-      "changed_paths_total": 3672,
+      "changed_paths_total": 3673,
       "cited_by_receipts": [
         "RECEIPT:EC16_CAMPAIGN_C_RECEIPT.md"
       ],
@@ -2654,7 +2654,7 @@
       "ec_rows": [
         "EC-16"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC16_CAMPAIGN_C_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2667,7 +2667,7 @@
         "20702f53465c253b04db3d66c620bea31b04d6b8",
         "a5d0e9d4b9de2a4542108a15331c46742d4a1dc7"
       ],
-      "changed_paths_total": 4098,
+      "changed_paths_total": 4099,
       "cited_by_receipts": [
         "RECEIPT:EC17_EVIDENCE_RECEIPT.md"
       ],
@@ -2709,7 +2709,7 @@
       "ec_rows": [
         "EC-17"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC17_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2723,7 +2723,7 @@
         "c285aa398e1eb88acd1d2ea57ee6fca380a0e852",
         "d5cad397865b9f78a53032638c4008e09b6ede92"
       ],
-      "changed_paths_total": 4039,
+      "changed_paths_total": 4040,
       "cited_by_receipts": [
         "RECEIPT:EC17_EVIDENCE_RUNS.md"
       ],
@@ -2765,7 +2765,7 @@
       "ec_rows": [
         "EC-17"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC17_EVIDENCE_RUNS.md",
       "kind": "RECEIPT",
@@ -2779,7 +2779,7 @@
         "3df4f28516592c6917246d62332fbb4b945d1651",
         "e0b9cecd7da785b4d2df839a78f0ce6aa342d4ab"
       ],
-      "changed_paths_total": 3678,
+      "changed_paths_total": 3679,
       "cited_by_receipts": [
         "RECEIPT:EC17_W2_CAMPAIGN_B_RECEIPT.md"
       ],
@@ -2821,7 +2821,7 @@
       "ec_rows": [
         "EC-17"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC17_W2_CAMPAIGN_B_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2834,7 +2834,7 @@
         "1495c7c82c97a94d7290d51463a534961327e1c8",
         "57e8bf769a53c2858b49a48702103c0855625f67"
       ],
-      "changed_paths_total": 4032,
+      "changed_paths_total": 4033,
       "cited_by_receipts": [
         "RECEIPT:EC18_COMPLETENESS_RECEIPT.md"
       ],
@@ -2876,7 +2876,7 @@
       "ec_rows": [
         "EC-18"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC18_COMPLETENESS_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2889,7 +2889,7 @@
         "3df4f28516592c6917246d62332fbb4b945d1651",
         "6107dc26f67f374ee9df772be7a15dfc3ac91b42"
       ],
-      "changed_paths_total": 3645,
+      "changed_paths_total": 3646,
       "cited_by_receipts": [
         "RECEIPT:EC18_DISPOSITION_DRAFTS_RECEIPT.md"
       ],
@@ -2931,7 +2931,7 @@
       "ec_rows": [
         "EC-18"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC18_DISPOSITION_DRAFTS_RECEIPT.md",
       "kind": "RECEIPT",
@@ -2949,7 +2949,7 @@
         "ebc8038caed13208f36532ab2a89383fff0d7330",
         "f581b4321fb5c1cb8699343a728d6a8445e4ff81"
       ],
-      "changed_paths_total": 4106,
+      "changed_paths_total": 4107,
       "cited_by_receipts": [
         "RECEIPT:EC19_EVIDENCE_RECEIPT.md"
       ],
@@ -2991,7 +2991,7 @@
       "ec_rows": [
         "EC-19"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC19_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3003,7 +3003,7 @@
       "candidate_revisions": [
         "33c9ce0760fbd42c36d37df955b9a46ee48f3e6f"
       ],
-      "changed_paths_total": 4473,
+      "changed_paths_total": 4474,
       "cited_by_receipts": [
         "RECEIPT:EC21_EC22_EVIDENCE_RECEIPT.md"
       ],
@@ -3046,7 +3046,7 @@
         "EC-21",
         "EC-22"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC21_EC22_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3059,7 +3059,7 @@
         "5c87e1ccce84bb0611c1e78909285f96ecd986d5",
         "c8bfaa9a4fae0af0661534067fab2f0e4bcee5b5"
       ],
-      "changed_paths_total": 3737,
+      "changed_paths_total": 3738,
       "cited_by_receipts": [
         "RECEIPT:EC24_BASELINE_RECEIPT.md"
       ],
@@ -3101,7 +3101,7 @@
       "ec_rows": [
         "EC-24"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC24_BASELINE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3113,7 +3113,7 @@
       "candidate_revisions": [
         "feaa2a87d41c3c8ae95724590291f360d0232016"
       ],
-      "changed_paths_total": 7272,
+      "changed_paths_total": 7273,
       "cited_by_receipts": [
         "RECEIPT:EC25_BLOCKS_EVIDENCE_RECEIPT.md"
       ],
@@ -3155,7 +3155,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC25_BLOCKS_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3167,7 +3167,7 @@
       "candidate_revisions": [
         "1d212213e4f9b7efc115e566240883310ba5d69a"
       ],
-      "changed_paths_total": 4143,
+      "changed_paths_total": 4144,
       "cited_by_receipts": [
         "RECEIPT:EC25_EVIDENCE_RECEIPT.md"
       ],
@@ -3209,7 +3209,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC25_EVIDENCE_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3221,7 +3221,7 @@
       "candidate_revisions": [
         "dc99bebeaf7beb0aab90a90e18c7b6b3580e2da0"
       ],
-      "changed_paths_total": 4034,
+      "changed_paths_total": 4035,
       "cited_by_receipts": [
         "RECEIPT:EC25_KNOWN_RED_CLASSIFICATION.md"
       ],
@@ -3263,7 +3263,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC25_KNOWN_RED_CLASSIFICATION.md",
       "kind": "RECEIPT",
@@ -3275,7 +3275,7 @@
       "candidate_revisions": [
         "6107dc26f67f374ee9df772be7a15dfc3ac91b42"
       ],
-      "changed_paths_total": 3645,
+      "changed_paths_total": 3646,
       "cited_by_receipts": [
         "RECEIPT:EC25_RECHECK_RECEIPT.md"
       ],
@@ -3317,7 +3317,7 @@
       "ec_rows": [
         "EC-25"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RECEIPT:EC25_RECHECK_RECEIPT.md",
       "kind": "RECEIPT",
@@ -3331,7 +3331,7 @@
         "8bdb0038d7a8fe506b5490a0ec2acad227e6b938",
         "ad90940363e43a3273d4965cef87dd86d9439a4f"
       ],
-      "changed_paths_total": 6500,
+      "changed_paths_total": 6501,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3369,7 +3369,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 6,
       "id": "RUN:c",
       "kind": "RUN_DIR",
@@ -3491,7 +3491,7 @@
         "73591e5d237479e1673c0edd401f3d0b4b8fa0e0",
         "893ad988b7d02c5879b397f3ee31d1847caffb70"
       ],
-      "changed_paths_total": 5111,
+      "changed_paths_total": 5112,
       "cited_by_receipts": [
         "RECEIPT:EC19_EVIDENCE_RECEIPT.md"
       ],
@@ -3533,7 +3533,7 @@
       "ec_rows": [
         "EC-19"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:ec19",
       "kind": "RUN_DIR",
@@ -3684,7 +3684,7 @@
         "fb5b472e6808138a0c3241527d4903ae7c4f1951",
         "feaa2a87d41c3c8ae95724590291f360d0232016"
       ],
-      "changed_paths_total": 5578,
+      "changed_paths_total": 5579,
       "cited_by_receipts": [
         "RECEIPT:EC15_EC16_EVIDENCE_RECEIPT.md",
         "RECEIPT:EC18_DISPOSITION_DRAFTS_RECEIPT.md"
@@ -3729,7 +3729,7 @@
         "EC-16",
         "EC-18"
       ],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 62,
       "id": "RUN:ec_acceleration_03_4dc76c0e",
       "kind": "RUN_DIR",
@@ -3742,7 +3742,7 @@
         "23393b4ab5af0142fa60da58946b39273de84395",
         "414600ba8e9fe7b17cc9e45929bc3d7afe695456"
       ],
-      "changed_paths_total": 5510,
+      "changed_paths_total": 5511,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3780,7 +3780,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 3,
       "id": "RUN:ec_acceleration_04_delta_01",
       "kind": "RUN_DIR",
@@ -3803,7 +3803,7 @@
         "e9a2a086b383248554e24f7ba8a2cb706fe8b606",
         "f5c9330973f7af7ea1d19fbbd2afd13942faac43"
       ],
-      "changed_paths_total": 5098,
+      "changed_paths_total": 5099,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3841,7 +3841,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 4,
       "id": "RUN:ec_acceleration_04_delta_02",
       "kind": "RUN_DIR",
@@ -3856,7 +3856,7 @@
         "dbaa771ac2e58391dfb0c7c3f4d241b031302b7c",
         "f4e8444551994d9033c00fd6884d5e6f822d3ed7"
       ],
-      "changed_paths_total": 6089,
+      "changed_paths_total": 6090,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3894,7 +3894,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 8,
       "id": "RUN:pre_g2_batch_786088a9",
       "kind": "RUN_DIR",
@@ -3909,7 +3909,7 @@
         "2f38f0031b0e9c1d5b1aba1df7db8b3dfaf31809",
         "8b78d592e85c5c53036aeeadc4ee1957797251de"
       ],
-      "changed_paths_total": 5827,
+      "changed_paths_total": 5828,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3947,7 +3947,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 44,
       "id": "RUN:pre_g2_context_recovery_reconciliation_11_2944320d",
       "kind": "RUN_DIR",
@@ -3961,7 +3961,7 @@
         "58ccf54e7e7c9a1a4bba2e3ef9f8a0b3dbdad66c",
         "c94745b11b35a3be55e4e9cb6502befc60262e26"
       ],
-      "changed_paths_total": 6021,
+      "changed_paths_total": 6022,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -3999,7 +3999,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 10,
       "id": "RUN:pre_g2_corrective_58ccf54e",
       "kind": "RUN_DIR",
@@ -4064,7 +4064,7 @@
         "b716ecfef7e62c4edbaa16b9d2fc522bea777cd7",
         "bdbea023e9b64be178eadbbc66d06e0778b508d9"
       ],
-      "changed_paths_total": 5773,
+      "changed_paths_total": 5774,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4102,7 +4102,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 47,
       "id": "RUN:pre_g2_evidence_integrity_recovery_12_09ea7193",
       "kind": "RUN_DIR",
@@ -4126,7 +4126,7 @@
         "b716ecfef7e62c4edbaa16b9d2fc522bea777cd7",
         "d713fae9c4eed22672489f5fc53ff85c532890c8"
       ],
-      "changed_paths_total": 5587,
+      "changed_paths_total": 5588,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4164,7 +4164,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 165,
       "id": "RUN:pre_g2_evidence_integrity_recovery_12_8f03bae2",
       "kind": "RUN_DIR",
@@ -4178,7 +4178,7 @@
         "7b7ec4488c504f1c90dba599d5742197dbbf0c1e",
         "8b78d592e85c5c53036aeeadc4ee1957797251de"
       ],
-      "changed_paths_total": 5845,
+      "changed_paths_total": 5846,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4216,7 +4216,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 18,
       "id": "RUN:pre_g2_host_contract_settlement_10_8b78d592",
       "kind": "RUN_DIR",
@@ -4229,7 +4229,7 @@
         "063b6ee9d753ca5ae7a66e4f2391ded14c5d0a81",
         "a92a023e1a238b95635dcecdc4e51adecdcbc916"
       ],
-      "changed_paths_total": 5960,
+      "changed_paths_total": 5961,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4267,7 +4267,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 23,
       "id": "RUN:pre_g2_host_policy_corrective_07_063b6ee9",
       "kind": "RUN_DIR",
@@ -4279,7 +4279,7 @@
       "candidate_revisions": [
         "bfecd8314c0990519a7e19733454d51c29a1e2e7"
       ],
-      "changed_paths_total": 5983,
+      "changed_paths_total": 5984,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4317,7 +4317,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 21,
       "id": "RUN:pre_g2_mapped_corrective_06_272479cd",
       "kind": "RUN_DIR",
@@ -4331,7 +4331,7 @@
         "c94745b11b35a3be55e4e9cb6502befc60262e26",
         "f0cc4cf6e5c3a439762ccd7e17c96f2f2474c0df"
       ],
-      "changed_paths_total": 6007,
+      "changed_paths_total": 6008,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4369,7 +4369,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 20,
       "id": "RUN:pre_g2_mapped_qualification_f0cc4cf6",
       "kind": "RUN_DIR",
@@ -4383,7 +4383,7 @@
         "245d47177c7814234a8d98fc062ed1afce3b735d",
         "a92a023e1a238b95635dcecdc4e51adecdcbc916"
       ],
-      "changed_paths_total": 5931,
+      "changed_paths_total": 5932,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4421,7 +4421,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 53,
       "id": "RUN:pre_g2_qualification_execution_08_245d4717",
       "kind": "RUN_DIR",
@@ -4436,7 +4436,7 @@
         "786088a9798ec18a26c22778f8217608e5f15bff",
         "c94745b11b35a3be55e4e9cb6502befc60262e26"
       ],
-      "changed_paths_total": 6041,
+      "changed_paths_total": 6042,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4474,7 +4474,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 19,
       "id": "RUN:pre_g2_targeted_recovery_c94745b1",
       "kind": "RUN_DIR",
@@ -4535,7 +4535,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4531,
+      "changed_paths_total": 4532,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4573,7 +4573,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:w2-02",
       "kind": "RUN_DIR",
@@ -4732,7 +4732,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4531,
+      "changed_paths_total": 4532,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4770,7 +4770,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:w2-06",
       "kind": "RUN_DIR",
@@ -4831,7 +4831,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4531,
+      "changed_paths_total": 4532,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4869,7 +4869,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:w2-08",
       "kind": "RUN_DIR",
@@ -4881,7 +4881,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4531,
+      "changed_paths_total": 4532,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4919,7 +4919,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:w2-09",
       "kind": "RUN_DIR",
@@ -4931,7 +4931,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4531,
+      "changed_paths_total": 4532,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -4969,7 +4969,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:w2-10",
       "kind": "RUN_DIR",
@@ -4981,7 +4981,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4531,
+      "changed_paths_total": 4532,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5019,7 +5019,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:w2-11",
       "kind": "RUN_DIR",
@@ -5031,7 +5031,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4531,
+      "changed_paths_total": 4532,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5069,7 +5069,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:w2-12",
       "kind": "RUN_DIR",
@@ -5081,7 +5081,7 @@
       "candidate_revisions": [
         "784eaef8d87da576dcc98eeb52d999ac18050c32"
       ],
-      "changed_paths_total": 4531,
+      "changed_paths_total": 4532,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5119,7 +5119,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "RUN:w2-13",
       "kind": "RUN_DIR",
@@ -5131,7 +5131,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5169,7 +5169,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 13,
       "id": "RUN:wb01",
       "kind": "RUN_DIR",
@@ -5181,7 +5181,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5219,7 +5219,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 13,
       "id": "RUN:wb02",
       "kind": "RUN_DIR",
@@ -5231,7 +5231,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5269,7 +5269,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 16,
       "id": "RUN:wb03",
       "kind": "RUN_DIR",
@@ -5281,7 +5281,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5319,7 +5319,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 14,
       "id": "RUN:wb04",
       "kind": "RUN_DIR",
@@ -5331,7 +5331,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5369,7 +5369,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 11,
       "id": "RUN:wb05",
       "kind": "RUN_DIR",
@@ -5381,7 +5381,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5419,7 +5419,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 14,
       "id": "RUN:wb06",
       "kind": "RUN_DIR",
@@ -5431,7 +5431,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5469,7 +5469,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 13,
       "id": "RUN:wb07",
       "kind": "RUN_DIR",
@@ -5481,7 +5481,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5519,7 +5519,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 13,
       "id": "RUN:wb08",
       "kind": "RUN_DIR",
@@ -5531,7 +5531,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5569,7 +5569,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 13,
       "id": "RUN:wb09",
       "kind": "RUN_DIR",
@@ -5581,7 +5581,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5619,7 +5619,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 13,
       "id": "RUN:wb10",
       "kind": "RUN_DIR",
@@ -5631,7 +5631,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5669,7 +5669,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 13,
       "id": "RUN:wb11",
       "kind": "RUN_DIR",
@@ -5681,7 +5681,7 @@
       "candidate_revisions": [
         "28c27cb896d02e0185b9fa02047411fa152f6469"
       ],
-      "changed_paths_total": 7023,
+      "changed_paths_total": 7024,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5719,7 +5719,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 13,
       "id": "RUN:wb12",
       "kind": "RUN_DIR",
@@ -5787,7 +5787,7 @@
         "96bd2e9be6f7df51b4fc67b1ae71d243c2cafeda",
         "9d45d98946a4c8c4ed69c0eed12dc3828c553f8c"
       ],
-      "changed_paths_total": 5018,
+      "changed_paths_total": 5019,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5825,7 +5825,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-098-A",
       "kind": "TICKET",
@@ -5840,7 +5840,7 @@
         "5d0b6c67bf960283cde669daf9ec878d3466a202",
         "a447ac0c0182bdcc0ffd34958726945594ee8eed"
       ],
-      "changed_paths_total": 5099,
+      "changed_paths_total": 5100,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5878,7 +5878,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-098-B",
       "kind": "TICKET",
@@ -5898,7 +5898,7 @@
         "bc4a79afdfc804c086f56d94858c2a2fa03be8ed",
         "fd114a9f4b14a93c8dbc5f17e1ed7a5da7d5150a"
       ],
-      "changed_paths_total": 5099,
+      "changed_paths_total": 5100,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5936,7 +5936,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-098-C",
       "kind": "TICKET",
@@ -5960,7 +5960,7 @@
         "d7f77f3ea9e9854d297c03ab250f148cb94dae0c",
         "e1d67757f8f7e483d11af60c27f73c47284bef81"
       ],
-      "changed_paths_total": 4912,
+      "changed_paths_total": 4913,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -5998,7 +5998,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-098-D",
       "kind": "TICKET",
@@ -6016,7 +6016,7 @@
         "9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b",
         "aa1d9a720dfaeb3ab0fa48300fcd73e8f256d495"
       ],
-      "changed_paths_total": 5099,
+      "changed_paths_total": 5100,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6054,7 +6054,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-098-E",
       "kind": "TICKET",
@@ -6069,7 +6069,7 @@
         "8d8276c998d2fbe00f4c438997f016acff7f560e",
         "e419b4d5b033c3227671bf360167091957a79c5d"
       ],
-      "changed_paths_total": 5195,
+      "changed_paths_total": 5196,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6107,7 +6107,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-101-A",
       "kind": "TICKET",
@@ -6121,7 +6121,7 @@
         "55c366c3c1b0082e6e8ee49b88559ce61df8ac2f",
         "8416827eba4f0181f24a35a3f6aedd8b6adcff48"
       ],
-      "changed_paths_total": 5184,
+      "changed_paths_total": 5185,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6159,7 +6159,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-102-A",
       "kind": "TICKET",
@@ -6172,7 +6172,7 @@
         "338ab97acfbf213e7bee90ab83810af310d4ecb0",
         "6ccbef3afd911194a70c7c769299a6759b9dd867"
       ],
-      "changed_paths_total": 5168,
+      "changed_paths_total": 5169,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6210,7 +6210,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-104-A",
       "kind": "TICKET",
@@ -6222,7 +6222,7 @@
       "candidate_revisions": [
         "96079e5459e19fe7160735f1ceae82c579372bb3"
       ],
-      "changed_paths_total": 5301,
+      "changed_paths_total": 5302,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6260,7 +6260,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-105-A",
       "kind": "TICKET",
@@ -6272,7 +6272,7 @@
       "candidate_revisions": [
         "06c53030a215dfcf59aa6bf2d4e6eea17d6ed72b"
       ],
-      "changed_paths_total": 5163,
+      "changed_paths_total": 5164,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6310,7 +6310,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-106-A",
       "kind": "TICKET",
@@ -6559,7 +6559,7 @@
         "ab0242709664960b31c49b588030d28941c84d23",
         "b67131ca9f2f4ce840cf00418e1e819c3d3f1607"
       ],
-      "changed_paths_total": 4912,
+      "changed_paths_total": 4913,
       "cited_by_receipts": [],
       "dimensions": {
         "code": {
@@ -6597,7 +6597,7 @@
       },
       "disposition": "INVALIDATED",
       "ec_rows": [],
-      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=34914f1e341c07474b5fbf00ecfb9f82fcfd3415)",
+      "exact_blocker": "INVALIDATED at the joint qualification comparison revision: rerun at ECS-S6-01 or rebind with equality evidence on all eight dimensions before EC PRODUCT COMPLETE; no reuse claimed here. (comparison_revision=a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd)",
       "files": 1,
       "id": "TICKET:T-IGX-133-A",
       "kind": "TICKET",

@@ -1,6 +1,6 @@
 # ECS-S6-01 joint qualification run (producer)
 
-Qualification revision: `34914f1e341c07474b5fbf00ecfb9f82fcfd3415`
+Qualification revision: `a9d4aae7bc2be35e2fb17d8a5ef6b616371231dd` (metadata-only pin; producer pytest @ `34914f1e3`)
 All gates green: `True`
 
 | ID | Exit | Seconds |
