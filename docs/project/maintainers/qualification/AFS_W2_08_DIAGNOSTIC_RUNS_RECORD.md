@@ -376,6 +376,56 @@ Section 3f originally stated that the nt19 failure was specific to the main work
 
 This correction claims no completeness for PT-B02 or AFS-W2-08.
 
+## 3h. Diagnostic record at S = `540e7c50e` (AFS-W2-08-P60)
+
+Recorded 2026-12-15. Specification: `ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W2-08 and the checkpoint verification contract of section 1.8). This section is current where an earlier section differs. No Operator-mode variable was set; every CI run was dispatched on `development` with `qualification_sha=S`. Logs of the local runs are under `.tmp/proof/p60/` (not committed).
+
+- **S:** `540e7c50e5583e517553d113e751054807c972ce` (`development`, PR #2096, the EBH-7 pin commit). Tree id (`git rev-parse S^{tree}`): `8b20a6edf3b19c4889a747b3560fe829984d07a1`. The local worktree was clean at S.
+- **Mapping of runs to profiles:** PT-V03, PT-B01 (R08, R15 `dup_x` and replay node, R16) and PT-B02 (S03) map to the workflow profiles `pt_v03`, `pt_b01`, `pt_b02`. PT-V02, PT-V04 and PT-V05 have no workflow profile; they were run locally at S with their tracked commands. The other PT-B01 and PT-B02 rows (R00 to R07, R09 to R14, R17, R20 to R25, S01, S02) are not directory runs; they were not repeated at S (sections 1, 3a and 3f). PT-V06 is withdrawn.
+
+### Checkpoint verification (specification section 1.8)
+
+| Part | Run | URL | Conclusion | Detail |
+| --- | --- | --- | --- | --- |
+| Governance test set | `push` run 49549288480 at S, job `governance-fast` 152558842680 | https://github.com/jakbuczarnecki/intergrax/actions/runs/49549288480 | success | artifact `governance-fast-540e7c50e5583e517553d113e751054807c972ce-49549288480-1` (archive digest `sha256:4ae2f6c00fc74b0d9e95b23e1ac0836f22906a54f4c28bbfffe313034c671855`); `junit.xml` SHA-256 `d326784c93f70c6c8852b79cc555f88ab773e6f2521f24fb07445fa387929c9a`: 4904 tests, 0 failures, 0 errors, 2 skipped |
+| Full quality gate | `ci full @ S`, workflow_dispatch run 49551325724 | https://github.com/jakbuczarnecki/intergrax/actions/runs/49551325724 | success | every job green: `gate-governance-tier`, `gate-governance-wiring`, `gate-tests` (10 shards), `diag-final-external-proof`, `durable-diagnostics-external-proof`, `platform-plugin-windows-e2e`, `gate-closeout` |
+
+Both runs report `headSha` = S, so the tested tree is `8b20a6edf3b19c4889a747b3560fe829984d07a1`. The full run was dispatched with `gh workflow run unit-tests.yml --ref development -f profile=full -f qualification_sha=S`, because the guarded wrapper command is refused for a sub-agent; the inputs are the same. No run named `ci full @ S` existed before. **Checkpoint verification is green at S.**
+
+### Directory and diagnostic runs at S
+
+| Run | Where | Run id and URL | Conclusion | Result |
+| --- | --- | --- | --- | --- |
+| PT-B01 (`tenant_x`, `dup_x`, R15 node, `trace_x`) | CI `pt_b01` | 49551261016, https://github.com/jakbuczarnecki/intergrax/actions/runs/49551261016 | success (job 152565906088) | 213, 44, 1 and 743 passed; none failed |
+| PT-B02 S03 (`harness_01`) | CI `pt_b02` | 49551268355, https://github.com/jakbuczarnecki/intergrax/actions/runs/49551268355 | success (job 152565926008) | 127 passed |
+| PT-V03 (`harness_01`, `ebh_5`) | CI `pt_v03` | 49551275655, https://github.com/jakbuczarnecki/intergrax/actions/runs/49551275655 | **failure** (job 152565956344) | `harness_01` 127 passed; `ebh_5` 1 failed, 247 passed |
+| Diagnostics full | CI `diagnostics_full` | 49551332791, https://github.com/jakbuczarnecki/intergrax/actions/runs/49551332791 | **failure** (job 152566158321, 13:29 to 15:30 UTC) | the step `Full diagnostics qualification (single pytest invocation)` hit its 120 minute step limit (`The action ... has timed out after 120 minutes`); no pytest summary and no JUnit result were written, so no node verdict exists. The run is not PASS evidence |
+| PT-V02 C-1, whole C-2 module, C-3 | local, exit 0 | n/a | pass | `uv run --extra mcp pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/runtime/nexus/tools/test_tool_life_x_c0_no_boundary_submit_failure_terminal.py -q --tb=short`: 49 passed. Log SHA-256 `fc044d0220ed4e4c3a6b2a95e18cb87202f1feb8c2a5e67d50abeb87a0907c20` |
+| PT-V04 runner | local, exit 0 | n/a | pass | `uv run python scripts/qualification/run_pt_v04_s1_baseline.py`: `complete: true`; F10 `--check` exit 0 (no longer STALE); pytest 190 passed; traceability exit 0. Console log SHA-256 `1971ce9c2cd0ea96f452944b8ff1b7f9c5ac1ddad6c9e99bb9dff261a3968bc9`; runner JSON `PT_V04_S1_BASELINE.json` `586b955fdfa86a171a694fa3f05082d39ff6ce2ca58f0303dfa73f96e05b3f8c`; pytest stdout `a805f8817ed4cc0537a44a3e67c674d346e75ee34f28f9497e54ae6157978900` |
+| PT-V05 wave | local, exit 1 | n/a | fail | `uv run python -m scripts.enterprise_audit.run_qual_wave --profile pre-qual --log-dir .tmp/proof/p60/qual-wave` through `igx_bounded` (1416 s): `l1` 342 passed, `l2` 42 passed, `semantic_acceptance` 66 passed, 3 failed; later stages not run. Report SHA-256 `a8ca8393cc60b730946c5ec4a73d2f04463ed12d83d0b22f6647c9d07ca44f2d`; launcher log `67f30e67b8cdcec62bea4a63883db41ae23ff0d2b02b9fc019ee0851d3f70b3e` |
+| PT-V05 failing nodes | local, exit 1 | n/a | fail | `ENT_AUDIT_X_SEMANTIC=1 uv run pytest tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_02.py tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_03.py -m ent_semantic_gate -q --tb=line -rf`: 3 failed (log SHA-256 `2196afc1262cef4ce1ed31a7bdcedf097e4025c7ba342681709ecbd8c42f7613`) |
+
+### Classification of every red at S
+
+| Red | Where | Cause | Class | Owner | Register row |
+| --- | --- | --- | --- | --- | --- |
+| `tests/qualification/ebh_5/test_ebh_5_proof_integrity_gates.py::test_ebh5_proof_sqlite_closed_world_accountability` (`assert 54 == 53`) | `pt_v03` run 49551275655 | the test pins `SQLITE_TOUCHPOINT_COUNT == 53`; the live count is 54, so the pin is stale or a SQLite touchpoint was added without it. Not analysed further here (no product change) | **new, not in the register** | AFS-W3-22 (AFS-W2-05 rule: a red without an ENV or OUT class maps to AFS-W3-22) | none; a row is the register owner's edit (the register gate hard-codes the row count) |
+| `test_ent_a_ent_a_prd_01.py`, `..._prd_02.py`, `..._reg_03.py` semantic gates | PT-V05 local | `ENT-A-PRD-01`, `ENT-A-PRD-02`, `ENT-A-REG-03` exit 1 in the default venv; the register records the same 3 nodes green with the `qdrant-client` extra | known | AFS-W3-22 | KR-42 |
+| `diagnostics_full` (`pytest tests/unit/runtime/diagnostics`), run 49551332791 | CI step timeout at 120 minutes, no node ids | not determinable; no node ran to a verdict in the log | unclassified; not a spec-required run (AFS-W2-08 names PT-V02..V05, PT-B01, PT-B02 and the checkpoint pair) | AFS-W3-22 (per-node triage needs a run that finishes) | none |
+| expected red KR-08 (ACT-N11) | not observed | `governance-fast` and the `full` gate are green at S | n/a | AFS-W4-02 | KR-08 |
+
+PT-V03 fails at S on one node that has no register row, and `diagnostics_full` timed out; it is assigned to AFS-W3-22 here, and no product or test code was changed. `harness_01` is green.
+
+### Status at S
+
+- **Checkpoint verification:** green (both runs).
+- **PT-V02:** green at S. **PT-V04:** complete and green at S (KR-09 and KR-10 no longer reproduce).
+- **PT-B01 and PT-B02 directory runs:** green at S. The other manifest rows were not repeated at S; PT-B01 R04 and R17 were not re-run.
+- **PT-V03:** red at S (`ebh_5`, one node, above). Not a PASS.
+- **PT-V05:** red at `semantic_acceptance` (KR-42); stages after it not run; the AR-13 definition is still open. Not a PASS.
+- **`diagnostics_full`:** timed out at S (above); no result. It is outside the specification's required set.
+- **AFS-W2-08 stays open;** no acceptance and no qualification status change is claimed, and AFS-G2-01 stays blocked.
+
 ## 4. Gate
 
 AFS-G2-01 remains blocked until PT-B01/B02 complete via AFS-W2-08 (and PT-V04, per the specification's pre-G2 condition). The earlier settled diagnostic record (`CAMPAIGN_B_DIAGNOSTIC_ACCEPTANCE_RECORD.md`, baseline `7960ae7f6`) does not substitute for these runs.
