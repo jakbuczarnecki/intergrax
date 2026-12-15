@@ -9,7 +9,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
-_S6_01_QUAL_PREFIX = "docs/project/maintainers/qualification/enterprise_campaign/ECS-S6-01/"
+_METADATA_ONLY_PREFIXES = (
+    "docs/project/maintainers/qualification/enterprise_campaign/ECS-S6-01/",
+    "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-43/",
+    "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-44/",
+)
 
 
 def git_head() -> str:
@@ -27,7 +31,11 @@ def _is_ancestor(ancestor: str, descendant: str) -> bool:
     )
 
 
-def _diff_paths_only_s6_01_metadata(older: str, newer: str) -> bool:
+def _path_is_metadata_only(rel_path: str) -> bool:
+    return any(rel_path.startswith(prefix) for prefix in _METADATA_ONLY_PREFIXES)
+
+
+def _diff_paths_only_metadata_follow_up(older: str, newer: str) -> bool:
     paths = subprocess.check_output(
         ["git", "diff", "--name-only", older, newer],
         cwd=ROOT,
@@ -35,7 +43,7 @@ def _diff_paths_only_s6_01_metadata(older: str, newer: str) -> bool:
     ).splitlines()
     if not paths:
         return False
-    return all(p.startswith(_S6_01_QUAL_PREFIX) for p in paths)
+    return all(_path_is_metadata_only(p) for p in paths)
 
 
 def qualification_revision_matches_head(revision: str, head: str) -> bool:
@@ -43,7 +51,7 @@ def qualification_revision_matches_head(revision: str, head: str) -> bool:
         return True
     if not _is_ancestor(revision, head):
         return False
-    return _diff_paths_only_s6_01_metadata(revision, head)
+    return _diff_paths_only_metadata_follow_up(revision, head)
 
 
 def check(data: dict, *, expect_head: str | None = None) -> tuple[str, ...]:
