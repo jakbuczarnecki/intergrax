@@ -1,0 +1,16 @@
+{
+  "comparison_revision": "ad770cb14cf6b795360d835abfbe2b9a9f8fe43a",
+  "counts": {
+    "CAMPAIGN_A_FINDING": 240,
+    "CLOSURE_CRITERION": 25,
+    "EDER_ROW": 1073,
+    "WBS_DEPENDENCY": 36,
+    "WBS_TASK": 151,
+    "total": 1525
+  },
+  "inputs": {
+    "s5_43_classification_sha256": "3e60c60a8eca8c556d123b53aab51ef12be9c6cc9b29df7684a35c76410a6635",
+    "task_151_sha256": null
+  },
+  "schema": "ecs_s5_44_completeness_matrix.v1"
+}
