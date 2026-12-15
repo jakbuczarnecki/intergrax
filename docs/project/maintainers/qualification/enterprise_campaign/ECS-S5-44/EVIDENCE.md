@@ -20,4 +20,4 @@ uv run pytest tests/qualification/enterprise_campaign/s5_44/test_ecs_s5_44_compl
 
 ## Status
 
-Producer evidence only. Acceptance requires V-DSP / V-AUD independent review, upstream tasks (ECS-S5-43, S5-27, S5-32, S5-42, S3-09, S3-15, S4-01/02), and showing every dependency satisfied or exactly blocked at the joint qualification revision—not merely listed here.
+Producer evidence only. Independent V-DOC handoff: [V_DOC_HANDOFF.md](V_DOC_HANDOFF.md). §4.1 P3 milestone diagnostic: [P3_PRODUCT_COMPLETE_GAP.json](P3_PRODUCT_COMPLETE_GAP.json). Acceptance requires V-DSP / V-AUD independent review, upstream tasks (ECS-S5-43, S5-27, S5-32, S5-42, S3-09, S3-15, S4-01/02), and showing every dependency satisfied or exactly blocked at the joint qualification revision—not merely listed here.

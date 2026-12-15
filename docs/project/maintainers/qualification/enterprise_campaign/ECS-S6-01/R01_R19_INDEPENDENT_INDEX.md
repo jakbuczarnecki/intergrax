@@ -1,6 +1,6 @@
 # R01–R19 — historical independent artifacts (P1 aide)
 
-**Not** per-R acceptance @ joint pin `6751dafefa564812cd8720680385490ee3d5c224`. Artifacts below bind to **older SHAs** unless a new scoped V-AUD says otherwise. Producer joint exit codes: [R01_R19_PRODUCER_BINDING.md](R01_R19_PRODUCER_BINDING.md).
+**Not** per-R acceptance @ joint pin `2dc892d22b01effc730df01e396c1ee16da97021`. Artifacts below bind to **older SHAs** unless a new scoped V-AUD says otherwise. Producer joint exit codes: [R01_R19_PRODUCER_BINDING.md](R01_R19_PRODUCER_BINDING.md).
 
 | R | ECS tasks | Primary independent artifact (if any) |
 |---|---|---|
@@ -21,7 +21,7 @@
 | R15 | ECS-S5-43 | [../ECS-S5-43/V_DOC_HANDOFF.md](../ECS-S5-43/V_DOC_HANDOFF.md) (pending) |
 | R16 | ECS-S5-32 | [../ECS-S5-32/INDEPENDENT_VERIFICATION.md](../ECS-S5-32/INDEPENDENT_VERIFICATION.md) |
 | R17 | ECS-S5-27 | [../ECS-S5-27/INDEPENDENT_VERDICT_5.md](../ECS-S5-27/INDEPENDENT_VERDICT_5.md) |
-| R18 | ECS-S5-44 | (structural matrix; V-DOC pending) |
+| R18 | ECS-S5-44 | [../ECS-S5-44/V_DOC_HANDOFF.md](../ECS-S5-44/V_DOC_HANDOFF.md) (pending) |
 | R19 | ECS-S1-16 | [../ECS-S1-16/INDEPENDENT_STATEMENT_V3.md](../ECS-S1-16/INDEPENDENT_STATEMENT_V3.md) |
 
 Closing P1 requires independent acceptance or justified blockers **at the joint comparison revision** plus ECS-S5-43 reuse closure per [EC_PRODUCT_COMPLETE_RECORD.md](EC_PRODUCT_COMPLETE_RECORD.md).
