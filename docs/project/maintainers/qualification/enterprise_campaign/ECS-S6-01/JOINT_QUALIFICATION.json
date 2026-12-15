@@ -1,0 +1,245 @@
+{
+  "all_gates_green": false,
+  "external_gates": {
+    "ARCH-FREEZE_FCS": "UNAVAILABLE",
+    "ARCH-FREEZE_M3": "UNAVAILABLE",
+    "EVOL-X": "UNAVAILABLE",
+    "TRACE-X_residuals": "UNAVAILABLE"
+  },
+  "manifest_schema": "ecs_s6_01_joint_manifest.v1",
+  "measurement": {
+    "checkpoint": "ecs_s6_01_joint_qualification",
+    "operator_heavy_tests": true
+  },
+  "qualification_revision": "1d5f41c13068ec6d66ba112bac13d7cef9567972",
+  "requirements": [
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s1_01/test_ecs_s1_01_registry_projection_absence_gate.py -q",
+      "ecs_tasks": [
+        "ECS-S1-01"
+      ],
+      "elapsed_s": 287.753,
+      "exit_code": 1,
+      "id": "R01",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s1_02/test_ecs_s1_02_real_collector_lifecycle.py -q",
+      "ecs_tasks": [
+        "ECS-S1-02"
+      ],
+      "elapsed_s": 4.708,
+      "exit_code": 0,
+      "id": "R02",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": "Uninstalled 1 package in 3ms\nwarning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.\n         If the cache and target directories are on different filesystems, hardlinking may not be supported.\n         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.\nInstalled 1 package in 56ms\n"
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s1_03/test_ecs_s1_03_otlp_nonblocking_admission.py tests/qualification/enterprise_campaign/s1_03/test_ecs_s1_03_admission_vs_execution_outcome.py -q",
+      "ecs_tasks": [
+        "ECS-S1-03"
+      ],
+      "elapsed_s": 55.854,
+      "exit_code": 0,
+      "id": "R03",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py -q",
+      "ecs_tasks": [
+        "ECS-S1-04"
+      ],
+      "elapsed_s": 27.364,
+      "exit_code": 0,
+      "id": "R04",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": "laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager\n"
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s1_05/test_ecs_s1_05_strict_composition_authority.py -q",
+      "ecs_tasks": [
+        "ECS-S1-05"
+      ],
+      "elapsed_s": 25.675,
+      "exit_code": 0,
+      "id": "R05",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": "Uninstalled 1 package in 3ms\nwarning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.\n         If the cache and target directories are on different filesystems, hardlinking may not be supported.\n         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.\nInstalled 1 package in 25ms\n"
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s1_06/test_ecs_s1_06_policy_bundle_identity_provenance.py -q",
+      "ecs_tasks": [
+        "ECS-S1-06"
+      ],
+      "elapsed_s": 28.514,
+      "exit_code": 0,
+      "id": "R06",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": "Uninstalled 1 package in 4ms\nwarning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.\n         If the cache and target directories are on different filesystems, hardlinking may not be supported.\n         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.\nInstalled 1 package in 16ms\n"
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s1_07/test_ecs_s1_07_durable_authority_same_instance.py tests/qualification/enterprise_campaign/s1_08/test_ecs_s1_08_durable_replay_stores.py -q",
+      "ecs_tasks": [
+        "ECS-S1-07",
+        "ECS-S1-08"
+      ],
+      "elapsed_s": 20.239,
+      "exit_code": 0,
+      "id": "R07",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s1_13/test_ecs_s1_13_authenticated_strict_gca_execution.py -q",
+      "ecs_tasks": [
+        "ECS-S1-13"
+      ],
+      "elapsed_s": 30.667,
+      "exit_code": 0,
+      "id": "R08",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s1_12/test_ecs_s1_12_gca_host_governance_composition.py tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_nexus_loop.py tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_r3_ac3_provenance_and_capabilities.py -q",
+      "ecs_tasks": [
+        "ECS-S1-09",
+        "ECS-S1-10",
+        "ECS-S1-12"
+      ],
+      "elapsed_s": 47.752,
+      "exit_code": 0,
+      "id": "R09",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": "Uninstalled 1 package in 3ms\nwarning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.\n         If the cache and target directories are on different filesystems, hardlinking may not be supported.\n         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.\nInstalled 1 package in 11ms\nlaboratory posture: no sandbox manager supplied; using the default SandboxSessionManager\n"
+    },
+    {
+      "command": "uv run pytest tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py -q",
+      "ecs_tasks": [
+        "ECS-S2-01"
+      ],
+      "elapsed_s": 31.223,
+      "exit_code": 0,
+      "id": "R10",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py::test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset -q",
+      "ecs_tasks": [
+        "ECS-S2-03"
+      ],
+      "elapsed_s": 3.874,
+      "exit_code": 0,
+      "id": "R11",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py::test_ec04_r11_lkw_exact_red_to_pass_transition -q",
+      "ecs_tasks": [
+        "ECS-S2-02"
+      ],
+      "elapsed_s": 3.321,
+      "exit_code": 0,
+      "id": "R12",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_w4_accounting.py -q",
+      "ecs_tasks": [
+        "ECS-S3-09"
+      ],
+      "elapsed_s": 19.644,
+      "exit_code": 0,
+      "id": "R13",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S3-15/derive_disposition.py --check",
+      "ecs_tasks": [
+        "ECS-S3-15"
+      ],
+      "elapsed_s": 1.55,
+      "exit_code": 0,
+      "id": "R14",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s5_43/test_ecs_s5_43_final_classification_gate.py -q",
+      "ecs_tasks": [
+        "ECS-S5-43"
+      ],
+      "elapsed_s": 2.985,
+      "exit_code": 0,
+      "id": "R15",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_32_campaign_c_dossier.py -q",
+      "ecs_tasks": [
+        "ECS-S5-32"
+      ],
+      "elapsed_s": 4.299,
+      "exit_code": 1,
+      "id": "R16",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s5_27/test_ecs_s5_27_campaign_b_closure.py -q",
+      "ecs_tasks": [
+        "ECS-S5-27"
+      ],
+      "elapsed_s": 9.996,
+      "exit_code": 1,
+      "id": "R17",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s5_44/test_ecs_s5_44_completeness_gate.py -q",
+      "ecs_tasks": [
+        "ECS-S5-44"
+      ],
+      "elapsed_s": 3.436,
+      "exit_code": 0,
+      "id": "R18",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "uv run pytest -q tests/qualification/prod_q/test_prod_q_ec05_strict_identity_agreement.py tests/qualification/enterprise_campaign/s1_05/test_ecs_s1_05_strict_composition_authority.py tests/qualification/enterprise_campaign/s1_06/test_ecs_s1_06_policy_bundle_identity_provenance.py",
+      "ecs_tasks": [
+        "ECS-S1-16"
+      ],
+      "elapsed_s": 35.438,
+      "exit_code": 0,
+      "id": "R19",
+      "independent_confirmation": "PENDING",
+      "stderr_tail": ""
+    },
+    {
+      "command": "consolidated record",
+      "ecs_tasks": [
+        "ECS-S6-01"
+      ],
+      "elapsed_s": 0.0,
+      "exit_code": 1,
+      "id": "R20",
+      "independent_confirmation": "PENDING",
+      "residuals": [
+        "R01",
+        "R16",
+        "R17"
+      ]
+    }
+  ],
+  "schema": "ecs_s6_01_joint_qualification.v1"
+}
