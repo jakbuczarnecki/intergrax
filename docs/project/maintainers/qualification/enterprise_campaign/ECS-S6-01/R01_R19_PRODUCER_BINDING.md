@@ -28,4 +28,4 @@ Producer index for Part IV §4.1 **P1** (separate per-R acceptance with evidence
 | R18 | ECS-S5-44 | 0 | See record `R18` |
 | R19 | ECS-S1-16 | 0 | See record `R19` |
 
-**P1 gap (unchanged):** producer green rows above do not transfer historical receipt/task V-AUD at older revisions; ECS-S5-43 final classification names reruns/rebind for **INVALIDATED** / **REVALIDATION_REQUIRED** items. Closing P1 requires independent per-R acceptance @ this pin and/or reuse closure per spec ECS-S5-43.
+**P1 gap (unchanged):** producer green rows above do not transfer historical receipt/task V-AUD at older revisions; see [R01_R19_INDEPENDENT_INDEX.md](R01_R19_INDEPENDENT_INDEX.md). ECS-S5-43: 88 INVALIDATED / 34 REVALIDATION_REQUIRED @ comparison pin. Closing P1 requires independent per-R acceptance @ this pin and/or reuse closure per spec ECS-S5-43.
