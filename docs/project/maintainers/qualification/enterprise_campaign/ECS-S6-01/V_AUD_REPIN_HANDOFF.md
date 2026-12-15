@@ -4,7 +4,7 @@ Commission a **separate** V-AUD session (not the implementer). Do not mutate `in
 
 ## Subject
 
-Producer joint qualification repinned to `0ccb6ac969cd0a915e1f39a88f803702dbb210ca` (#2077). Prior [INDEPENDENT_STATEMENT.md](INDEPENDENT_STATEMENT.md) binds to `8d35a86…` (#2072).
+Producer joint qualification repinned to `91e9555caa32b107016852cf826765c3e984e2ec` (#2077). Prior [INDEPENDENT_STATEMENT.md](INDEPENDENT_STATEMENT.md) binds to `8d35a86…` (#2072).
 
 ## In scope
 
