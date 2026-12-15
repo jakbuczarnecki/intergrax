@@ -105,7 +105,7 @@ The category exists. A row is created only from the output of an authorised boun
 
 ### 9.3 Not-applicable decisions and exceptions (`NA_DECISION`, EQOA-A0-002)
 
-The category holds N/A and exception decisions that today sit inline in qualification records, where their validity cannot be checked mechanically. A row points to the decision (`path@sha:line`), states the condition under which the N/A stays valid, and carries an owner and a reopen condition. At the baseline the dossier counts 558 N/A decision mentions in 147 files; the only N/A register that exists is the EVOL-X deployment N/A register.
+The category holds N/A and exception decisions that today sit inline in qualification records, where their validity cannot be checked mechanically. A row points to the decision (`path@sha:line`), states the condition under which the N/A stays valid, and carries an owner and a reopen condition. At the baseline the dossier counts 558 N/A decision mentions in 147 files; the only N/A register that exists is the EVOL-X deployment N/A register. The canonical classification of those mentions (each into a row or an explicit list) is carried by umbrella row EDER-X-0044.
 
 ### 9.4 Skip, xfail and `no_ci` markers (`SKIP_CATEGORY`, EQOA-A7-037)
 

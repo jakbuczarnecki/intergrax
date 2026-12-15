@@ -2,14 +2,14 @@
 
 **EDER label:** `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625`
 
-> **Currency note (EQO-W4 reconciliation, as of 2026-11-26 @ `646e63953`, `EDER-F-0062` / `EDER-F-0211`):** The rows below are preserved verbatim as historical decision records. `OD-DUPX-02` and `OD-DUPX-08` were `APPROVED — 2026-10-29`; the section heading `## Wave-open phrases (not yet recorded)` below is retained as historical pre-closure template text (see `## Engineering record` and the operator authorization line at EOF). `OD-DUPX-01` (`OPEN — NOT TRIGGERED`) and `OD-DUPX-03..07` (`TRACKED`) remain historical records without new operator waivers. This note adds no new waiver, PASS, or closure claim.
+> **Currency note (EQO-W4 reconciliation, as of 2026-11-26 @ `646e63953`, `EDER-F-0062` / `EDER-F-0211`):** The rows below are historical decision records, except that AFS-W2-03 added the link to `DUP_X_OD_DUPX_08_CLOSURE_SIGNATURE_RECORD.md` in the `OD-DUPX-08` row (`EDER-D-0692`). `OD-DUPX-02` and `OD-DUPX-08` were `APPROVED — 2026-10-29`; the section heading `## Wave-open phrases (not yet recorded)` below is retained as historical pre-closure template text (see `## Engineering record` and the operator authorization line at EOF). `OD-DUPX-01` (`OPEN — NOT TRIGGERED`) and `OD-DUPX-03..07` (`TRACKED`) remain historical records without new operator waivers. This note adds no new waiver, PASS, or closure claim.
 
 | ID | Decision | Status | Blocks |
 | --- | --- | --- | --- |
 | **OD-DUPX-02** | Independent audit of **final parent closure** master plan | **APPROVED — 2026-10-29** — Block I–II · B4 publication · final closure plan execution authorized | Block A hygiene · B6 handoff |
 | **OD-DUPX-01** | Authorize production remediation (Wave B+) | **OPEN — NOT TRIGGERED** (no prod delta on closure path; waiver phrase optional before B6) | Code changes beyond qual gates |
 | **OD-DUPX-03..07** | Class C architecture reopen (per finding) | **TRACKED** | Ownership / public contract changes |
-| **OD-DUPX-08** | Formal DUP-X closure + roadmap §5 ledger | **APPROVED — 2026-10-29** — operator explicitly authorized final parent closure; B6 **ISSUED — PASS (SCOPED)** | After Protocol PASS only |
+| **OD-DUPX-08** | Formal DUP-X closure + roadmap §5 ledger | **APPROVED — 2026-10-29** — operator explicitly authorized final parent closure; B6 **ISSUED — PASS (SCOPED)** — [`DUP_X_OD_DUPX_08_CLOSURE_SIGNATURE_RECORD.md`](DUP_X_OD_DUPX_08_CLOSURE_SIGNATURE_RECORD.md) | After Protocol PASS only |
 
 ## Wave-open phrases (historical pre-closure template — `OD-DUPX-02` and `OD-DUPX-08` recorded 2026-10-29; `OD-DUPX-01` not triggered)
 

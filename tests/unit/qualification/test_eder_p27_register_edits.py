@@ -27,8 +27,8 @@ EXPECTED = {"SHAFIX": 101, "F1": 17, "F1X": 19, "RATIFY": 16, "D0171": 1, "Q": 2
 LEFT_OUT = {
     "EDER-D-0740": "TRIAGED",  # live defect D-0742: the STATE-X suite does not collect
     "EDER-D-0742": "TRIAGED",
-    "EDER-D-0364": "INGESTED",  # impact UNKNOWN, severity UNRATED: not acceptable without triage
-    "EDER-D-0371": "INGESTED",
+    "EDER-D-0364": "TRIAGED",  # triaged by the AFS-W2-03 B2 agent set
+    "EDER-D-0371": "TRIAGED",
     "EDER-F-0116": "TRIAGED",  # Q4: code guard, not an exception
 }
 NEEDED = (
