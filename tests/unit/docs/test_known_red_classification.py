@@ -208,10 +208,14 @@ def test_markdown_totals_line_equals_counts_derived_from_rows() -> None:
 
 
 def test_expected_red_until_rows_are_exact_and_owned_after_the_w3_exit() -> None:
-    rows = [r for r in _load()["rows"] if r["red_class"] == "EXPECTED-RED-UNTIL"]
-    assert [r["id"] for r in rows] == ["KR-08"]
-    assert rows[0]["until_task"] == "AFS-W4-02" and rows[0]["afs_task"] == FIX_TASK
-    seeded = [dict(rows[0], until_task="AFS-W3-22"), dict(rows[0], nodes_enumerated=False)]
+    rows = _load()["rows"]
+    assert [r["id"] for r in rows if r["red_class"] == "EXPECTED-RED-UNTIL"] == []
+    kr08 = next(r for r in rows if r["id"] == "KR-08")
+    assert kr08["red_class"] == "FIXED" and kr08["status"] == "FIXED" and kr08["measured_red_count"] == 0
+    assert "43858457516" in kr08["evidence_delta"] and "49611142758" in kr08["evidence_delta"]
+    template = dict(kr08, red_class="EXPECTED-RED-UNTIL", status="FIX-OPEN", until_task="AFS-W4-02")
+    assert classification_errors([template]) == []
+    seeded = [dict(template, until_task="AFS-W3-22"), dict(template, nodes_enumerated=False)]
     assert len(classification_errors(seeded)) == 2
 
 
