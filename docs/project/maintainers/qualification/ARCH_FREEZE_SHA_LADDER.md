@@ -23,7 +23,7 @@
 | ENT TEST_EXECUTION_SHA | 89c76eb7b53a0a3ce6f75ab395cf4a2802638a91 | reusable evidence |
 | EXECUTION_WAVE1_SHA (legacy label) | 18a0f68fc6c8107e6344fdb4641ecec1945dae5e | superseded by B1/B2–B4 rungs above |
 | AUDIT_BASELINE_2 | 7960ae7f6c82da60ca9acdc0ceebf63810002a42 | **PINNED 2026-11-16** — `origin/development` at PR #604 merge; start pin of MEP-AF2 v2.1 (T-AF2-BASELINE-PIN). Does not replace `AUDIT_BASELINE_SHA` above. |
-| G2 | NOT SET | **NOT SET** - the `development` commit after the last product change; wave-audited SHA; the held-path freeze starts here (MEP-AF2 Appendix V6) |
+| G2 | 35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3 | **LOCKED** (AFS-G2-02; **OD-AF-CLOSE-D1** DECIDED 2026-11-26) - the `development` commit after the last product, test and classifier change (tree `2377ca58b87eaadb2d6206a4b6dba63765efd8c9`); candidate gates evidence AFS-G2-01 (PR #2114, `AFS_G2_01_CANDIDATE_GATES_RECORD.md`); the held-path freeze starts here (MEP-AF2 Appendix V6); record [`OD-AF-CLOSE-D1-G2-ESTABLISHMENT-2026-12-16.md`](./arch_freeze_program/operator_decisions/OD-AF-CLOSE-D1-G2-ESTABLISHMENT-2026-12-16.md) |
 | R | NOT SET | **NOT SET** - RB-2 phase-2 docs commit; `git diff G2 R` must be docs only (Appendix V6) |
 | FCS | NOT SET | **NOT SET** - "product freeze confirmation" docs commit; held paths equal to G2 (Appendix V6) |
 | M3 | NOT SET | **NOT SET** - EBH-7 final pin; product tree equal to G2; planned to equal FREEZE_CERTIFICATION_SHA and TEST_EXECUTION_SHA (Appendix V6) |
