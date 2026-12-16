@@ -251,6 +251,25 @@ def test_corpus_case(case: dict[str, Any], world: dict[str, Any], tmp_path: Path
         assert "PASS" in output
 
 
+def test_delegation_in_head_history_but_not_in_approval_history_is_reported(
+    world: dict[str, Any], tmp_path: Path
+) -> None:
+    ticket: Path = world["tickets"]["d-pos-good"]
+    tokens: dict[str, str] = world["tokens"]
+    repo: Path = world["repo"]
+    # C_DELEG is an ancestor of HEAD but a later commit than C_TEST, so it is not in C_TEST's history.
+    assert _git(repo, "merge-base", "--is-ancestor", tokens["C_DELEG"], "HEAD") == ""
+    rc, output = _run(
+        verify_iiac_delegation_refs.main,
+        [str(ticket), "--repo", str(repo), "--approval-commit", tokens["C_TEST"]],
+    )
+    assert re.search(r"\bDELEGATION_OUTSIDE_APPROVAL_HISTORY\b", output), output
+    assert not re.search(r"\bDELEGATION_NOT_ANCESTOR\b", output), output
+    assert rc == 0, output  # a warning, not an error
+    _, control = _run(verify_iiac_delegation_refs.main, [str(ticket), "--repo", str(repo)])
+    assert not re.search(r"\bDELEGATION_OUTSIDE_APPROVAL_HISTORY\b", control), control
+
+
 # --------------------------------------------------------------------------- exit codes through the real entry point
 
 

@@ -1,0 +1,24 @@
+IIAC AFS-W4-01 R1 Session B replay matrix
+Stage ID: IIAC-GOV-1 | Policy: IIAC-2026-11-05.1
+Audited commit: d3423efbbb2de211c3a1efa07d08d4d98019dfc9 | tree: 4371880f47750ea6974eedeea739de946acb20d8
+
+(a) uv run pytest tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_held_paths.py --basetemp .tmp/session/sb/bt1 -q
+    exit 1 | 2 failed, 115 passed, 1 skipped in 528.74s (wall 607s)
+    failed (expected, ACT-N11 stale audit after material governance change: scripts/governance/iiac_common.py):
+      test_iiac_negative_guards.py::test_n12_policy_is_in_force_only_with_valid_activation_evidence
+      test_iiac_activation_gate.py::test_canonical_policy_is_in_force_and_verifies
+    skipped: symlink creation unavailable (Windows)
+
+(b) uv run pytest tests/unit/governance/test_iiac_new_verifiers.py --basetemp .tmp/session/sb/bt2 -q
+    exit 0 | 82 passed in 218.97s (wall 228s)
+
+(c) other callers: only scripts/governance/verify_iiac_role_separation.py (covered by test_e05_role_separation_identity.py in (a)); evidence-folder scripts under docs/ are historical and not test-covered. No additional run.
+
+(d) Mutation N1: verify_iiac_delegation_refs.py "elif not is_ancestor_or_equal(repo, sha, commit):" -> "elif False:"
+    uv run pytest tests/unit/governance/test_iiac_new_verifiers.py -k approval_history --basetemp .tmp/session/sb/bt3 -q
+    exit 1 | 1 failed, 81 deselected in 3.31s (wall 6s)
+    FAILED test_delegation_in_head_history_but_not_in_approval_history_is_reported  (mutant killed)
+    restored with git checkout; git status --short empty.
+
+(e) Evidence only: uv run python -m scripts.governance.verify_iiac_policy_activation --require-in-force
+    exit 1 | "IIAC policy activation: FAIL - ACT-N11 stale audit after material governance change: scripts/governance/iiac_common.py" (expected, rebind follows PASS)

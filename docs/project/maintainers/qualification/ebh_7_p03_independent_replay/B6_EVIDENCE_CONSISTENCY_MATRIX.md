@@ -9,7 +9,7 @@
 | --- | --- |
 | EBH7_CLOSURE_IMPLEMENTATION_SHA (pre-B6 terminal closure) | `d4937889fc0b07515649dbdddf602df2a4415489` |
 | EBH7_B6_CORRECTIVE_IMPLEMENTATION_SHA | `8afff322cb2525f0106c2bbccf2d44f682d3e0df` |
-| TEST_EXECUTION_SHA (= replay tree; AFS-W3-22-P3 re-pin) | `35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3` |
+| TEST_EXECUTION_SHA (= replay tree; AFS-W3-22-P3 re-pin) | `8736cf31228522f9a6579c5dcac0bbc7b2f659fa` |
 | Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49549403947` PASS) | `c8a23ad9edbd186088d5b327c199b8bb560aec48` |
 | Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49533191999`) | `6751dafefa564812cd8720680385490ee3d5c224` |
 | Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49525869595`) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` |
@@ -33,7 +33,7 @@
 
 ## L3 replay (MANIFEST `pytest_profile.last_replay`)
 
-**Re-pin replay: PENDING.** TEST_EXECUTION_SHA was re-pinned to `35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3` (AFS-W3-22-P3). The replay has not been dispatched; no result is claimed and none of the counts below belong to it.
+**Re-pin replay: PENDING.** TEST_EXECUTION_SHA was re-pinned to `8736cf31228522f9a6579c5dcac0bbc7b2f659fa` (AFS-W3-22-P3). The replay has not been dispatched; no result is claimed and none of the counts below belong to it.
 
 **Re-pin replay at `c8a23ad9e` (historical): PASS.** GitHub Actions run `49549403947` @ `540e7c50e5583e517553d113e751054807c972ce` ended `756 passed / 9 skipped / 0 failed` (JUnit 765 tests, F10 attestation 71 nodes, skip disposition 9/9); it belongs to the previous pin, not to the current one.
 

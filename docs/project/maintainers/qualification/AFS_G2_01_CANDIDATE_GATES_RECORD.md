@@ -38,3 +38,5 @@ Status: rows 1 to 9 are met at S, each with its evidence, and both checks of the
 Unassigned failures: 0. DF-006 and DF-015 (intermittent runtime tests in `test_dependency_attempt_execution_boundary.py`; DF-015 was seen red in the full quality gate run 49634137976 at `312d85d75` and is recorded as a deferred finding) did not fail in any run above.
 
 EBH-7 executable tree identity re-pinned to S; PASS.
+
+Re-pin note (AFS-W4-01-R1, 2026-12-16): the W4-01 audit returned FAIL at S `35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3`; the fix pack lands in a new pull request and G2' = its merge commit M0 `8736cf31228522f9a6579c5dcac0bbc7b2f659fa` (see `arch_freeze_program/operator_decisions/OD-AF-W4-01-R1-G2-REPIN-2026-12-16.md`). The rows above remain the record at S; they are not re-run at G2'. After development #2118 (test infrastructure) was merged into the fix-pack branch, G2' moved from T `43b0d6fc33bd03d184812b42705fbf35bba77f8f` to the merge commit M0 `8736cf31228522f9a6579c5dcac0bbc7b2f659fa`. EBH-7 pins and the held-path freeze record were re-pinned to T.

@@ -88,6 +88,15 @@ def test_b5_manifest_pins_match_frozen_roles() -> None:
     )
 
 
+def test_b5_manifest_pins_match_the_independent_sha_ladder() -> None:
+    """The constants come from the MANIFEST; the ladder is the independent record a re-pin must update too."""
+    ladder = (_REPO / "docs/project/maintainers/qualification/EBH_7_SHA_LADDER.md").read_text(encoding="utf-8")
+    for role, pin in (("TEST_EXECUTION_SHA", _TEST_SHA), ("EVIDENCE_PUBLICATION_SHA", _EVIDENCE_SHA)):
+        rows = [ln for ln in ladder.splitlines() if ln.startswith(f"| {role} |")]
+        assert rows, role
+        assert all(pin in row for row in rows), role
+
+
 def test_b5_immutable_digests_fail_on_wrong_git_tree_sha() -> None:
     recorded = json.loads(_git_show(_REPLAY_SHA, _DIGESTS_REL))["sha256"]
     mismatched = [

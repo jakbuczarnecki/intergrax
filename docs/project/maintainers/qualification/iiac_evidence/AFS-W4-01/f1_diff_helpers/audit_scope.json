@@ -1,0 +1,22 @@
+{
+  "stage_id": "IIAC-GOV-1",
+  "session_designation": "IIAC-AFS-W4-01-R1-SESSION-B-2026-12-16",
+  "certification_profile": "iiac-v1",
+  "policy_version": "IIAC-2026-11-05.1",
+  "campaign": "ARCH-FREEZE AFS-W4-01 W3 fix (finding F1: rename-blind, quoted-path diff helpers)",
+  "specification": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md",
+  "audited_implementation_sha": "d3423efbbb2de211c3a1efa07d08d4d98019dfc9",
+  "audited_implementation_tree": "4371880f47750ea6974eedeea739de946acb20d8",
+  "compare_base_sha": "ff53bf92701d929eac99d813ae75608bf332cbc2",
+  "audited_write_set": [
+    "scripts/governance/iiac_common.py",
+    "tests/unit/governance/test_iiac_negative_guards.py",
+    "tests/unit/governance/test_iiac_new_verifiers.py"
+  ],
+  "exclusions": [
+    "IIAC_POLICY_ACTIVATION_RECORD.json edit by auditor or implementer",
+    "Operator activation signature line authoring by auditor or implementer",
+    "ARCH-FREEZE ladder promotion (G2/R/FCS/M3)"
+  ],
+  "role_separation_requirement": "auditor != implementer; auditor modified no tracked file, committed nothing, pushed nothing."
+}
