@@ -45,4 +45,14 @@ Re-pin note (AFS-W4-01-R3, 2026-12-16): M0 `8736cf31228522f9a6579c5dcac0bbc7b2f6
 
 Checkpoint runs at G2'' (status at commit time, read with `gh run view <id> --json status,conclusion`): push run "Regression gate" 49804002295 (governance-fast) status completed, conclusion success; ci full workflow_dispatch run 49804157496 status in_progress (no conclusion yet; no result claimed).
 
-State rows 1-4 and 8 are requalified at G2'' by AFS-W4-01-R3. PENDING: results of that requalification are not recorded yet; the orchestrator adds them in a later commit. No result is claimed here.
+Requalification at G2'' (AFS-W4-01-R3, run in a detached worktree at exactly `bcb445293`, 2026-12-16; logs under `.tmp/proof/afs-w4-01-r3/`):
+
+| Row | Result at `bcb445293` |
+| --- | --- |
+| 1 | PASS (exit 0): `verify_rw_plan_phase_check3 --pre-g2`: PRE_G2_OP_B_SETTLEMENT=PASS, PLAN_STRUCTURE=PASS, CODE_FIX_OWNERSHIP=39/39, NAMED_NEGATIVE_TESTS=39/39, RED_FIRST_EVIDENCE=COMPLETE, CHECK3_STRUCTURE_GREEN=YES. |
+| 2 | PASS (exit 0): B1 closed-world inventory `--strict-certify`: strict_certify=true, strict_pass=true, strict_fail_reasons=[], unresolved_mandatory_pairs=0, execution_sha=`bcb445293`. |
+| 3 | PASS (exit 0): the ten PT-G01 files, 154 passed in 147.11 s (log sha256 `cfd886a033b9156bc835ec79eb8d049f9b2928eb8c8fc447114b3a7a359f3fa2`). |
+| 4 | Expected-red probe PR #2124 (draft, base main, `67a60de86` one comment line in `intergrax/runtime/__init__.py` + `4d3d908d9` empty start commit): Regression gate pull_request run 49805679956 success, including governance-fast. Observed red set empty = expected-red union (empty). PR closed unmerged. |
+| 8 | Head run: Regression gate pull_request run 49804019693 (PR #866 development to main, headSha `bcb445293`) success. |
+
+Push checkpoint 49804002295: success (governance-fast success). ci full workflow_dispatch run 49804157496: still in progress at commit time; PENDING, no result claimed.

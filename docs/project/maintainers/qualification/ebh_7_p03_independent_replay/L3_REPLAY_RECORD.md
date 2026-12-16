@@ -7,7 +7,7 @@
 | EBH7_CLOSURE_IMPLEMENTATION_SHA | `d4937889fc0b07515649dbdddf602df2a4415489` (pre-B6 terminal closure — lineage) |
 | EBH7_B6_CORRECTIVE_IMPLEMENTATION_SHA | `8afff322cb2525f0106c2bbccf2d44f682d3e0df` |
 | EBH7_B5_TEST_EXECUTION_SHA (historical) | `4eb7eb1a89f82215d5356aa7d000198e432777b0` — 195 passed; `tests/qualification/ebh_7/` shadowed (F10-P03-PROFILE-SHADOW) |
-| TEST_EXECUTION_SHA | `bcb445293091656b47c22d6589b23398c0c23666` (AFS-W3-22-P3 requalification re-pin: `development` commit after the last product, test and classifier change; replay PENDING) |
+| TEST_EXECUTION_SHA | `bcb445293091656b47c22d6589b23398c0c23666` (AFS-W4-01-R3 re-pin to G2'': `development` commit after the last product, test and classifier change; replay PENDING) |
 | Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `c8a23ad9edbd186088d5b327c199b8bb560aec48`; replay run `49549403947` PASS (kept as history; superseded by the new pin) |
 | Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `6751dafefa564812cd8720680385490ee3d5c224`; run `49533191999` FAILED: failed at B5-F02 executable tree identity; pytest not executed; #2086 changed tests/unit/qualification/test_eder_p27_register_edits.py between S and the replay head (kept as history) |
 | Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b`; run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef) (kept as history) |
