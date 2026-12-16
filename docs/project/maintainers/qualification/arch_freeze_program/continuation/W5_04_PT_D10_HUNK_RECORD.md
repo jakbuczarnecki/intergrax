@@ -6,7 +6,7 @@
 - File changed: `docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md`. Guard class: no entry in `protected_paths.yaml`; default `ordinary`.
 - Targets: matrix `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md` Appendix B (the A/B table and the SEC-05/06 note) and `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` OD-AF-18 (DECIDED 2026-11-16: provider production qualification is a `NOT_CLAIMED` frozen-scope exclusion; architecture admission and isolation gates must PASS).
 - Source list: [`W5_STATEMENT_HUNK_MAP.md`](W5_STATEMENT_HUNK_MAP.md) section 3 (C-01 to C-11), re-found by quote.
-- Planned 20 hunks: not reproducible (map section 4). Measured: 7 git hunks, 15 statement edits, because the A/B table already existed.
+- Planned 20 hunks: not reproducible (map section 4). Measured: 7 git hunks and 19 statement edits, because the A/B table already existed. Counting unit (stated by the AFS-W5-05 fix pass, finding F-08): one statement edit = one changed table cell or one changed sentence or subsection. By that unit the edits are C-11 1, C-01 1, SEC-04 2 (A, B), SEC-05 3 (A, B, B status), SEC-06 3, PRD-02 3 (A, A status, B), PRD-03 1, PRD-08 2, C-07 1, C-08 1, C-10 1 = 19. The earlier figure of 15 stated no unit and is superseded.
 
 ## Edits
 
@@ -41,3 +41,23 @@ Read: matrix Appendix B and its OD-AF-18 note, register OD-AF-18, spec X-1 and X
 - Wording conflict resolved toward Appendix B: PRD-02 A part removed (Appendix B: none), although an earlier checklist table and the PRD-02 row text (structural replaceability is architecture-scoped) kept it. The row text itself is unchanged and still says replaceability is architecture-scoped, so the AFS-W5-05 reviewer should confirm EBH-5/6 coverage sits in the RPL rows.
 - `N/A — WITH EVIDENCE` for the SEC-05/06 provider slice is not applied: no evidence file or row verdict exists. The B status is recorded as `NOT_CLAIMED` with the row left OPEN; this is a presentation choice, flagged for review.
 - No conflict with OD-AF-18 itself.
+
+## Finding disposition (AFS-W5-05 fix pass, F-07)
+
+Checklist finding ids from the map (`W5_STATEMENT_HUNK_MAP.md` section 3 and the "Findings seen fixed" note). Hunk numbers are the edit rows C-nn above; the base for these ids is the PT-D10 list (11 ids found, the plan's "13 + 7" is not reproducible).
+
+| Finding id | Disposition |
+| --- | --- |
+| A3-001 | unchanged: still true; already fixed in the text before W5-04 (FRZ-AUD-* sentence conditional, single table block) |
+| A3-002 | unchanged: still true; already fixed (matrix status reconciliation) |
+| A3-005 | unchanged: still true; already fixed (EVOL-09 closing-stage wording) |
+| A3-015 | unchanged: still true; already fixed (no `GOV-X*` hit) |
+| A3-006 | deferred: not re-measured (24 PASS rows without SHA need a row-by-row read; no W5-04 hunk touches those rows); carried to AFS-W5-06 re-check |
+| A3-010 | deferred: not re-measured (Q2-D2); no W5-04 hunk touches it; carried to AFS-W5-06 re-check |
+| A3-020 | deferred: not re-measured; no W5-04 hunk touches it; carried to AFS-W5-06 re-check |
+| A3-024 | deferred: not re-measured (REG-10); no W5-04 hunk touches it; carried to AFS-W5-06 re-check |
+| A3-029 | deferred: not re-measured; no W5-04 hunk touches it; carried to AFS-W5-06 re-check |
+| A1-008 | deferred: not re-measured; no W5-04 hunk touches it; carried to AFS-W5-06 re-check |
+| A6-004 | deferred: not re-measured; no W5-04 hunk touches it; carried to AFS-W5-06 re-check |
+
+The edits C-01 to C-05, C-07, C-08, C-10 and C-11 implement the Appendix B / OD-AF-18 split and carry no plan finding id of their own. Fix-pass follow-ups to them are listed in `../AFS_W5_05_DOC_AUDIT_VERDICT.md`, section "Fix disposition".

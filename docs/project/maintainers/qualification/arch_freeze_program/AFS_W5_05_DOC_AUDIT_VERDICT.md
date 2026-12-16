@@ -70,3 +70,29 @@ Severity scale: Medium = the text of two places in the same document disagree, o
 - Evidence read: both hunk records, the map, the diff, matrix Appendix B, register OD-AF-18, spec AFS-W5-03..05 and X-1/X-2, PASS record limitation note, RESULTS.md (DS-3), finding f4 (A5-1), code at `65f08e048` for the owner-loss error and tenant fields.
 - Not checked: the roadmap and checklist outside the changed hunks; the other 14 matrix Appendix B rows; the correctness of the Appendix B A-column targets themselves (not in scope).
 - No status, row or PASS was changed by this record. G6, IIAC and program closure are not claimed.
+
+## Fix disposition
+
+Fix pass by the implementer after this verdict, branch `afs-w5-05/aud-doc-fix`. The verdict and findings above are unchanged. Edits are statement-level; no status cell, gate meaning or PASS changed. Roadmap files were not edited: no roadmap finding required it.
+
+| Id | Disposition |
+|---|---|
+| F-01 | fixed: checklist closing-stage cells of `FRZ-SEC-05` and `FRZ-SEC-06` now read "CTRL-X (architecture part); no PROD-Q obligation, provider part `NOT_CLAIMED` (X-2)", as Appendix B (closing nodes for A) and OD-AF-18 |
+| F-02 | fixed: B status of SEC-05 and SEC-06 is `OPEN`; `NOT_CLAIMED` moved into the B text column. PRD-02 A status is `-` (no A part), with the reason in the A text |
+| F-03 | fixed: X-1 now says the architecture part "is defined by AFS-W5-04 and must PASS where it exists" |
+| F-04 | fixed: SEC-05 A reads "must PASS" for the admission, isolation and logical egress gates; the same qualification applied to the SEC-06 A text, which had the same defect |
+| F-05 | not reworded: the phrase "new global FRZ PASS = 0" (L122, L231, L254, L277 and 35 evidence-log entries, 39 places in all) is a per-record statement ("this wave adds none") and is still true there. The C-11 defect was a global reading. One sentence added after the C-11 sentence at the top of the Path B note: the phrase means the recorded wave or note adds no global PASS |
+| F-06 | not decided: Operator decision item below |
+| F-07 | fixed: finding-id disposition tables added to `continuation/W5_03_PT_D09_HUNK_RECORD.md` (six ids) and `continuation/W5_04_PT_D10_HUNK_RECORD.md` (eleven ids). Ids not re-measured are recorded as "deferred" to the AFS-W5-06 re-check, not as fixed |
+| F-08 | fixed: the W5-04 record states the counting unit (changed cell or sentence) and the count, 19 |
+| (c) L66/L223 | out of scope here; goes to AFS-W5-06 (matrix re-render, PT-D11; cite by anchor text, not line number) |
+
+### Operator decision items (pending)
+
+Not decided by the implementer; none is changed in the documents.
+
+- F-06: EBH-6 status wording in the roadmap (the row still says `CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)` and links the independent-audit PASS record; qualification status, OD-EBH6-08).
+- R-01: roadmap ARCH-FREEZE entry list wording "independent exact-SHA evidence" for SKILL-X, TOOL-LIFE-X, DIST-SCALE-X (changes gate meaning; finding A2-002).
+- R-04: TOOL-LIFE-X status cell qualifier (qualification status).
+- R-07: per-cell edits for the 31 named stages (needs an Operator choice and an artefact not supplied).
+- R-12: TRACE-X child rows READY FOR AUDIT; belongs to the FCS re-measure gate (listed so it is not lost; no decision needed before that gate).

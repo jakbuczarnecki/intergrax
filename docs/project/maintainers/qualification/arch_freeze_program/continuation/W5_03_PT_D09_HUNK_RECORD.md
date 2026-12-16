@@ -36,3 +36,18 @@ The planned "36 hunks, 27 certification statements" has no derivable list in the
 | R-13, R-14, R-15 | Confirmation rows, not shown to disagree; not edited. R-14 not checked. |
 
 Re-found, not re-measured end to end: the map's "Not checked" areas remain unchecked.
+
+## Finding disposition (AFS-W5-05 fix pass, F-07)
+
+The six ids the map lists as fixed in part or unconfirmed. Hunk numbers are the edit rows above (R-nn).
+
+| Finding id | Disposition |
+| --- | --- |
+| A1-003 | unchanged: still true; R-15 is confirmation only, no READY FOR AUDIT row sits under a CLOSED parent (PROD-Q is OPEN for the live slice) |
+| A1-013 | unchanged: still true; same basis as A1-003 (R-15) |
+| A1-004 | edited (R-11, the L596 hunk: duplicate clause 2 to 1); other instances of the duplicate-clause class were not re-measured |
+| A2-011 | deferred: the docs-only SHA rule at the roadmap's L370 was not re-measured per row; carried to AFS-W5-06 re-check |
+| A2-014 | unchanged: still true; the stale RFA wording is already fixed in the text (R-05, R-06) |
+| A2-039 | deferred: R-13 confirmation only; the "INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION)" label was not shown wrong and was not compared with the IIAC cell qualifiers; carried to AFS-W5-06 re-check |
+
+The other 28 ids of the PT-D09 list are not listed here: 20 are recorded by the map as already fixed in the text (unchanged); the 8 recorded as not fixed (A2-002, A2-015, A1-021, A2-008, A2-041, A2-048, A2-029, A5-004) are mapped by the map only to the row group R-01 to R-12, not to single rows, and this record does not assign them further. A2-002 is R-01 (deferred, reserved decision). R-14 stays not checked.
