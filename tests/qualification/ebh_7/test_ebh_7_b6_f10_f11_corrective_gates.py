@@ -52,7 +52,13 @@ def test_b6_f11_dossier_replay_profile_current() -> None:
     assert "ISSUED — PASS (SCOPED)" in dossier
     assert "EBH_7_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md" in dossier
     assert "d1bdcfa46e973cf9f3bb9ee14611036980951c91" not in dossier
+    # The constant is read from the MANIFEST, so the manifest check alone would be a tautology: the independent
+    # SHA ladder (updated by every re-pin) must carry the same pin on its TEST_EXECUTION_SHA row.
+    ladder = (_REPO / "docs/project/maintainers/qualification/EBH_7_SHA_LADDER.md").read_text(encoding="utf-8")
+    ladder_rows = [ln for ln in ladder.splitlines() if ln.startswith("| TEST_EXECUTION_SHA |")]
+    assert ladder_rows
     assert EBH7_TEST_EXECUTION_SHA in manifest
+    assert all(EBH7_TEST_EXECUTION_SHA in row for row in ladder_rows)
 
 
 def test_b6_f11_traceability_effective_sha_roles() -> None:

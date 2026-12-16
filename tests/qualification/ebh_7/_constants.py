@@ -4,10 +4,20 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+_MANIFEST_PATH = (
+    Path(__file__).resolve().parents[3]
+    / "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/MANIFEST.json"
+)
+_MANIFEST = json.loads(_MANIFEST_PATH.read_text(encoding="utf-8"))
+
 EBH7_PLANNING_BASELINE_SHA = "5df7018aa71f8107b07531c50507eada2cc76f86"
 EBH7_AUTHORIZED_BASELINE_SHA = "81679e67225f42dfbc1c508516e19488b6fbf453"
-EBH7_TEST_EXECUTION_SHA = "35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3"
-EBH7_EVIDENCE_PUBLICATION_SHA = "35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3"
+# The two replay pins are data: a re-pin edits MANIFEST.json (and the ladder), never this file.
+EBH7_TEST_EXECUTION_SHA: str = _MANIFEST["TEST_EXECUTION_SHA"]
+EBH7_EVIDENCE_PUBLICATION_SHA: str = _MANIFEST["EVIDENCE_PUBLICATION_SHA"]
 EBH7_INDEPENDENT_ACCEPTANCE_BASELINE_SHA = "dc18e36d971c93c8f631fbc86f73149d1b81b4d7"
 EBH7_B5_TEST_EXECUTION_SHA = "4eb7eb1a89f82215d5356aa7d000198e432777b0"
 EBH7_B5_REPLAY_HEAD_SHA = "210accb224aad276a472307c8fefe3798bd44f10"

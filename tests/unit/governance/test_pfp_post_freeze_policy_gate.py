@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -433,22 +434,25 @@ def test_run_writes_nothing(repo: _Repo) -> None:
     assert repo.snapshot() == before
 
 
-def test_committed_record_is_active_at_g2() -> None:
-    g2 = "35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3"
+def test_committed_record_is_active_and_structurally_valid() -> None:
+    """Structure only: a G2 re-pin edits the record and the ladder, never this test."""
     record = json.loads((_ROOT / _RECORD).read_text(encoding="utf-8"))
-    assert record == {
-        "schema_version": "held_path_freeze.v1",
-        "status": "ACTIVE",
-        "phase": "FREEZE_HOLD",
-        "g2_sha": g2,
-        "history": [
-            {
-                "operator_decision": f"{_QUAL}/arch_freeze_program/operator_decisions/"
-                "OD-AF-CLOSE-D1-G2-ESTABLISHMENT-2026-12-16.md"
-            }
-        ],
-        "exceptions": [],
-    }
+    assert set(record) == {"schema_version", "status", "phase", "g2_sha", "history", "exceptions"}
+    assert record["schema_version"] == "held_path_freeze.v1"
+    assert record["status"] == "ACTIVE"
+    assert record["phase"] == "FREEZE_HOLD"
+    assert re.fullmatch(r"[0-9a-f]{40}", record["g2_sha"])
+    assert record["history"]
+    decisions = f"{_QUAL}/arch_freeze_program/operator_decisions/"
+    for entry in record["history"]:
+        assert set(entry) == {"operator_decision"}
+        assert entry["operator_decision"].startswith(decisions)
+        assert (_ROOT / entry["operator_decision"]).is_file()
+    assert record["exceptions"] == []
+    ancestor = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", record["g2_sha"], "HEAD"], cwd=_ROOT, capture_output=True, check=False
+    )
+    assert ancestor.returncode == 0, "g2_sha must be an ancestor of HEAD"
     ladder = (_ROOT / _LADDER).read_text(encoding="utf-8")
     rows = [[cell.strip() for cell in line.split("|")] for line in ladder.splitlines()]
     assert [row[2].strip("`* ") for row in rows if len(row) > 3 and row[1] == "G2"] == [record["g2_sha"]]
