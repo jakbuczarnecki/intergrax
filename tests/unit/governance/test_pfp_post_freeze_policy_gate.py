@@ -433,6 +433,22 @@ def test_run_writes_nothing(repo: _Repo) -> None:
     assert repo.snapshot() == before
 
 
-def test_committed_record_is_inactive() -> None:
+def test_committed_record_is_active_at_g2() -> None:
+    g2 = "35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3"
     record = json.loads((_ROOT / _RECORD).read_text(encoding="utf-8"))
-    assert record == _record(None)
+    assert record == {
+        "schema_version": "held_path_freeze.v1",
+        "status": "ACTIVE",
+        "phase": "FREEZE_HOLD",
+        "g2_sha": g2,
+        "history": [
+            {
+                "operator_decision": f"{_QUAL}/arch_freeze_program/operator_decisions/"
+                "OD-AF-CLOSE-D1-G2-ESTABLISHMENT-2026-12-16.md"
+            }
+        ],
+        "exceptions": [],
+    }
+    ladder = (_ROOT / _LADDER).read_text(encoding="utf-8")
+    rows = [[cell.strip() for cell in line.split("|")] for line in ladder.splitlines()]
+    assert [row[2].strip("`* ") for row in rows if len(row) > 3 and row[1] == "G2"] == [record["g2_sha"]]
