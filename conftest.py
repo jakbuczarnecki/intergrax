@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from testing_support.pytest_admission import apply_pytest_admission
+from testing_support.pytest_environment_preflight import run_test_environment_preflight
 from testing_support.pytest_temp_root import apply_invocation_pytest_basetemp
 
 _REPO_ROOT = Path(__file__).resolve().parent
@@ -19,7 +20,8 @@ GATE_HARNESS_API_KEY = "gate-test-harness-key"
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Admit the run (machine-wide test budget), ensure ``build/`` exists and assign invocation-owned basetemp."""
+    """Preflight the environment, admit the run (machine budget), ensure ``build/`` and assign the basetemp."""
+    run_test_environment_preflight(config, _REPO_ROOT)
     apply_pytest_admission(config)
     _BUILD_DIR.mkdir(parents=True, exist_ok=True)
     apply_invocation_pytest_basetemp(config, _REPO_ROOT)
