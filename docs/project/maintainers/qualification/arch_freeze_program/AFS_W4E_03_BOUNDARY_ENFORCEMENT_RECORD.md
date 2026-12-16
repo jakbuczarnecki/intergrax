@@ -3,7 +3,7 @@
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AF-SPEC-C3).
 Predecessor: `AFS_W4E_01_ENFORCEMENT_RECORD.md` (same directory) (PR #2130).
 
-Status: PREPARED. The dry-run outputs and the main-PR trial are placeholders until the orchestrator and the owner run them.
+Status: COMPLETE. Both trials were run on 2026-12-16; evidence below.
 
 ## 1. Enforcement on `development` (from code)
 
@@ -44,9 +44,19 @@ Orchestrator steps (the dry run is run only by the orchestrator):
 
 Dry-run output (placeholder):
 
+Trial: PR #2136 (draft into `development`), head `c25bf9cc959c7eb0e57acf5022ce5faffc768d81`.
+The orchestrator ran the guarded publication dry run on that PR and sha. Exit code 2.
+
 ```text
-<paste publish-run --dry-run output here: exit code, refusal reason, check name>
+[FAIL] C6: PR is a draft
+[FAIL] C6: merge state is 'UNSTABLE'
+[FAIL] C3: check 'boundary-gates / boundary-gates' is FAILURE on the head and not expected-red
+[FAIL] C3: check 'held-path-freeze / held-path-freeze' is FAILURE ...
+[BLOCKED] PR 2136: not merged
 ```
+
+Proof: `.tmp/proof/w4e03/trial-neg-2136.log` (main checkout), sha256 `33ffe34eca4a5cc1444ca89b75e6b5fd880cf92c2cbb190695a9d8d58367b6cc`.
+PR #2136 was closed and its branch deleted.
 
 ## 3. Drafted ruleset change (owner-reserved; not applied)
 
@@ -96,20 +106,33 @@ Verification after the change (read-only):
 `gh api repos/jakbuczarnecki/intergrax/rulesets/20844442 --jq '.rules[] | select(.type=="required_status_checks") | .parameters.required_status_checks[].context'`
 must list `boundary-gates`. Rollback: repeat the PUT without the `boundary-gates` entry.
 
-Owner confirmation (placeholder): `<owner, date, ruleset updated_at>`.
+Owner confirmation: the repository owner ran the `gh api -X PUT` on 2026-12-16 at 20:53:29Z; ruleset `updated_at` is 2026-12-16T21:53:29+01:00.
+'Protect main' now requires `ci-smoke`, `governance-fast`, `governance-policy-pin` and `boundary-gates`;
+`gh api repos/jakbuczarnecki/intergrax/rules/branches/main` lists all four.
 
 ## 4. Main-PR trial plan (after the ruleset is active)
 
-1. Open a probe PR with head `afs-w4e-03/seed-probe` and base `main` (placeholder: PR #`<probe-main-pr>`, head sha `<probe-sha>`).
+1. Open a probe PR with head `afs-w4e-03/seed-probe` and base `main` (PR #2137, head `86e03d603dfed0860a5d9b0bcf08a8561dc991c1`).
 2. `boundary-gates` fails on the seeded import; the PR shows the required check as failing and merging is blocked by GitHub.
 3. Record the PR merge-state (for example `gh pr view <n> --json mergeStateStatus,statusCheckRollup`): expected `BLOCKED`.
 4. Close the PR without merging and delete the probe branch.
 
 Evidence (placeholder):
 
-```text
-<paste mergeStateStatus, boundary-gates conclusion, GitHub block message>
-```
+PR #2137 had base `main`; its head is `origin/main` plus two files: the probe file and `.github/workflows/boundary-gates.yml`
+copied from `development` (main has no such workflow, so without it the check would never run). The PR was not a draft.
+
+- `boundary-gates`: FAILURE (run 49903460115). Step "Tier boundary - intergrax must not import applications" exited 1 and listed `intergrax/contracts/_afs_w4e_03_seed_probe.py`.
+- `ci-smoke`: pass. `governance-policy-pin`: pass. `governance-fast`: pending.
+- `mergeStateStatus`: BLOCKED.
+
+Proof: `.tmp/proof/w4e03/trial-main-2137.log` (main checkout), sha256 `c1a4e764f230395627369980d27d9d6a9af1977d92db7c6ded9c8313959af318`.
+PR #2137 was closed and its branch deleted.
+
+## Consequence
+
+The `boundary-gates` workflow exists only on `development`. Until `development` is promoted to `main`, every PR into `main` lacks the
+required check and stays BLOCKED. This is intended enforcement, not a defect; the workflow reaches `main` with the promotion.
 
 ## 5. Local evidence
 
@@ -120,6 +143,6 @@ Evidence (placeholder):
 
 | Criterion | Evidence | State |
 |---|---|---|
-| Seeded violation refused by the guard on `development` | section 2 | pending dry run |
-| Blocked by GitHub on a PR to `main` after the ruleset change | sections 3 and 4 | pending owner change and trial |
-| Evidence record published | this file | prepared |
+| Seeded violation refused by the guard on `development` | section 2 | met |
+| Blocked by GitHub on a PR to `main` after the ruleset change | sections 3 and 4 | met |
+| Evidence record published | this file | met |
