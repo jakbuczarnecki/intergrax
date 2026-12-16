@@ -10,7 +10,7 @@
   "certifier_agent_id": "certification-governance-agent",
   "audited_implementation_sha": "d3423efbbb2de211c3a1efa07d08d4d98019dfc9",
   "test_execution_sha": "d3423efbbb2de211c3a1efa07d08d4d98019dfc9",
-  "evidence_publication_sha": "0000000000000000000000000000000000000000",
+  "evidence_publication_sha": "32b37a5777ec955f8d0b43037959d6ef5e64bd8c",
   "audit_execution_sha": "a102fa0b9533e0ca3ce8428391c7f598f243e53b",
   "audit_report_digest": "300982a2adcbd4d05b755a8d14ccb74fb654d68349818f5a3fac4a4d9649f296",
   "audit_scope_manifest_digest": "f470d0dbc929363ffcc686282933957b7081640cda306fcca2a531d9a34e2c5b",
@@ -24,7 +24,7 @@
     "LIM-no-closure: does not close EVOL-X, ENT-AUDIT-X, or ARCH-FREEZE",
     "LIM-cert-pin: certification_publication_sha is set to the certifier finalization commit on the branch"
   ],
-  "certification_publication_sha": "0000000000000000000000000000000000000000",
+  "certification_publication_sha": "32b37a5777ec955f8d0b43037959d6ef5e64bd8c",
   "assurance_level": "process_enforced",
   "product_qualification_sha": "6d88e7e381a9254ba2290d228ff741745fff3fec",
   "handoff_record_path": "docs/project/maintainers/qualification/iiac_evidence/AFS-W4-01/f1_diff_helpers/IIAC_SESSION_HANDOFF_RECORD_AFS_W4_01.md",
