@@ -27,8 +27,8 @@ rc=0
 
 ## Checkpoint 1.8 at FCS SHA
 
-Checkpoint 1.8 at FCS SHA: pending (push governance-fast run + ci full @ <merge sha>)
+Checkpoint 1.8 at FCS SHA `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` (tree `8d3bd3a568aea8cd579918cd96302e0aad62db04`, merge commit of #2128): green. Regression gate push run 49859254992, governance-fast success, artifact `governance-fast-65f08e048a41fc78ae0e9bc3f969b2e45c50318d-49859254992-1` (JUnit 4908 tests, 0 failures, 0 errors, 2 skipped); ci full run 49859389148 success; both headSha = FCS.
 
 ## Operator decision
 
-Operator decision (D2): pending
+Operator decision (D2): OD-AF-13 DECIDED 2026-12-16T20:47:26+01:00 ([OD-AF-13-FCS-2026-12-16.md](./operator_decisions/OD-AF-13-FCS-2026-12-16.md)).
