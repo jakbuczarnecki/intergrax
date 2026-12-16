@@ -1,6 +1,6 @@
 # EBH-7 — Closure evidence audit matrix (G01–G09)
 
-**TEST_EXECUTION_SHA:** `40188ce358ab47ae5ad7b3bef6589658824796d3`
+**TEST_EXECUTION_SHA:** `35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3`
 
 **OPEN_FINDING count:** 0 (must be 0 before independent B6)
 
