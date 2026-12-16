@@ -36,3 +36,20 @@ A sub-agent may not run the guard, so these are not done:
 1. Guard dry-run, positive: `igx_gov merge --dry-run` on a real green docs-only PR (for example the PR that carries this record, once its required checks are green): expect exit 0 with all gates passing.
 2. Guard dry-run, negative: the orchestrator needs a PR with a red required check. Reuse PR #1550 only if it is still open and its head is unchanged (`e38cdecc0`; the guard compares against the current policy and base, which has moved), otherwise push a throwaway branch `afs-w4e-01/neg-probe` from `development` adding `tests/unit/contracts/test_afs_w4e_01_probe.py` with one test that raises `AssertionError`, open a draft PR, wait for `ci-smoke` to turn FAILURE, run `igx_gov merge --dry-run` (expect exit 2, C3 error naming `Regression gate / ci-smoke`), then close the PR and delete the branch without merging.
 3. Record both outputs and exit codes in an addendum to this record (command, exit code, log digest), then mark AFS-W4E-01 complete. If the guard dry-run is judged to repeat the ENF1 proof (W2-11 section 2, which already records the orchestrator's guard refusal of #1550), the orchestrator may decide the offline C3 trials plus ENF1 suffice; that is the orchestrator's call, not this record's.
+
+## 5. Trial results (guarded publication)
+
+The orchestrator ran the publication guard in dry-run mode (`publish-run --pr <n> --sha <sha> --dry-run`). Logs are under `.tmp/proof/w4e01/` in the main checkout (not committed), cited by SHA-256. These results are the trial evidence; the offline C3 evaluation of section 3 stays as supporting material, and the open items of section 4 are closed by this section.
+
+| Trial | Pull request | Head SHA | Result | Log SHA-256 |
+| --- | --- | --- | --- | --- |
+| Positive | #2130 (this record, docs only) | `1a55bc8eb433902300b5815c87469ad66be2e449` | accepted | `b0d506a67ef8a3eb104ec8b554c663c907094809c8bc1ff3f43728ef9c24cea7` (`trial-pos-2130b.log`) |
+| Negative | #2133 (draft; branch `afs-w4e-01/neg-probe`, one failing `ci_smoke` test) | `f14aefe7d` | refused, exit 2 | `6165e2cb048315fed2a73d6f7c5881f61278c69f63fa25405463099c26827240` |
+
+**Positive.** `publish-run --pr 2130 --sha 1a55bc8eb433902300b5815c87469ad66be2e449 --dry-run` printed `[OK] PR 2130 (ordinary, tier ordinary) passes C1-C8 at 1a55bc8eb...` and `[DRY-RUN] would run: gh pr merge 2130 ...`. The green docs-only pull request is accepted.
+
+**Negative.** `publish-run --dry-run` on draft PR #2133 exited 2 with `[FAIL] C3: check 'Regression gate / ci-smoke' is FAILURE on the head and not expected-red`, plus C6 (draft, mergeStateStatus UNSTABLE) and C3 `boundary-gates` PENDING, then `[BLOCKED] PR 2133: not merged`. The pull request with a red required check is refused at publication. #2133 was closed unmerged and its branch deleted; the probe was never merged.
+
+**Observation (no effect on the result).** The guard's merge method is squash, while the Operator merges with `--merge`. This does not change the enforcement result; it is noted only.
+
+**Acceptance (AFS-W4E-01).** Negative trial: refused, met. Positive trial: accepted, met. Stability record (`AFS_W4E_01_STABILITY_RECORD.md`): complete. Scope remains programmatic enforcement on `development`; nothing here is called LIVE (section 1.8), and no settings change was made.
