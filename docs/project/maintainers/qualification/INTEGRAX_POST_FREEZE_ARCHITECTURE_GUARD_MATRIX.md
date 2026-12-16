@@ -275,7 +275,7 @@ Two guard rows are added for the ARCH-FREEZE held-path freeze. They are the guar
 | HP-1 | AFS-W3G-01 | Held-path guard: a change under a held path after the recorded `G2` is rejected; a docs-only change passes | `scripts/governance/verify_held_path_freeze.py`; `tests/unit/governance/test_pfp_post_freeze_policy_gate.py` (incl. `test_nt_frz_10_1_held_change_without_exception_is_denied`) | MANDATORY for every change, all classes | Critical (merge blocker) |
 | HP-2 | AFS-W3G-02 | CI held-path enforcement: the job fails on a held-path change after `G2`, green on docs-only | `.github/workflows/held-path-freeze.yml` | MANDATORY on every pull request to `development` | Critical (merge blocker) |
 
-Baselines for both rows: `G2` = `bcb445293091656b47c22d6589b23398c0c23666`; `FCS` = `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` (candidate, see [`AFS_W4_04_FCS_RECORD.md`](arch_freeze_program/AFS_W4_04_FCS_RECORD.md)). In `FREEZE_HOLD` no exception record is honoured; in `POST_FREEZE` the exception format of [`HELD_PATH_EXCEPTION_RECORD_FORMAT.md`](arch_freeze_program/HELD_PATH_EXCEPTION_RECORD_FORMAT.md) applies. The N11 input list is in [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md).
+Baselines for both rows: `G2` = `bcb445293091656b47c22d6589b23398c0c23666`; `FCS` = `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` (LOCKED by OD-AF-13, see [`AFS_W4_04_FCS_RECORD.md`](arch_freeze_program/AFS_W4_04_FCS_RECORD.md)). In `FREEZE_HOLD` no exception record is honoured; in `POST_FREEZE` the exception format of [`HELD_PATH_EXCEPTION_RECORD_FORMAT.md`](arch_freeze_program/HELD_PATH_EXCEPTION_RECORD_FORMAT.md) applies. The N11 input list is in [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md).
 
 ---
 

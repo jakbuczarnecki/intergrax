@@ -536,9 +536,9 @@ This section sets no SHA and changes no existing change class or gate.
 
 ## ARCH-FREEZE post-freeze policy (PFP-ACTIVATE, AFS-W5-07)
 
-**Activation status: PENDING OPERATOR (C-DEC).** This text is the drafted policy. It has force as the ARCH-FREEZE post-freeze policy only after the Operator records the activation row (see [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md)). It adds no mechanism: the enforcement surface is the held-path guard, the frozen gates of the [guard matrix](INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md) and the EBH-7 identity allowlist.
+**Activation status: ACTIVATED (OD-AF-25, Operator 2026-12-16; C-DEC).** This text has force as the ARCH-FREEZE post-freeze policy by the Operator's activation row (see [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md)). It adds no mechanism: the enforcement surface is the held-path guard, the frozen gates of the [guard matrix](INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md) and the EBH-7 identity allowlist.
 
-**Baselines.** Held-path baseline `G2` = `bcb445293091656b47c22d6589b23398c0c23666`. Product freeze confirmation `FCS` = `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` (candidate commit; the ladder row is LOCKED only after checkpoint 1.8 and the Operator decision, see [`AFS_W4_04_FCS_RECORD.md`](arch_freeze_program/AFS_W4_04_FCS_RECORD.md)). `M3` is NOT SET; from `M3` only the EBH-7 allowlist applies ([`AFS_W3G_07_BASELINE_ALLOWLIST_RECORD.md`](AFS_W3G_07_BASELINE_ALLOWLIST_RECORD.md)) and `executable_identity_violations(M3, HEAD)` must be empty.
+**Baselines.** Held-path baseline `G2` = `bcb445293091656b47c22d6589b23398c0c23666`. Product freeze confirmation `FCS` = `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` (LOCKED by OD-AF-13, 2026-12-16; see [`AFS_W4_04_FCS_RECORD.md`](arch_freeze_program/AFS_W4_04_FCS_RECORD.md)). `M3` is NOT SET; from `M3` only the EBH-7 allowlist applies ([`AFS_W3G_07_BASELINE_ALLOWLIST_RECORD.md`](AFS_W3G_07_BASELINE_ALLOWLIST_RECORD.md)) and `executable_identity_violations(M3, HEAD)` must be empty.
 
 ### Contract versioning
 
@@ -576,7 +576,7 @@ Requalification ends with a record naming the SHA tested, the gates run and an i
 
 ### Inputs of N11 (post-freeze policy active and verified)
 
-Listed in [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md). N11 is complete only when the Operator activation row exists (this task) and AFS-W8-01 verifies the policy at `M3`.
+Listed in [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md). N11 is complete only when the Operator activation row exists (present: OD-AF-25) and AFS-W8-01 verifies the policy at `M3`.
 
 ---
 
