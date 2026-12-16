@@ -1120,6 +1120,32 @@ Update this protocol when:
 
 **Continuous enforcement:** After `ENT-AUDIT-X` implementation, `FULL`, `FREEZE`, and `CHANGED-SINCE` modes (roadmap §3.1) MUST be used per scenario-wave policy.
 
+### ECAP-§16.1 Contract surfaces and manifests
+
+The closed-world inputs for contract-surface checks are the frozen architecture manifests in `docs/project/maintainers/qualification/arch_freeze_program/manifests/` (pinned by `FINAL_INDEX.json`, generated from G2 `bcb445293091656b47c22d6589b23398c0c23666`; drift gate `scripts/maintenance/check_arch_freeze_manifest_drift.py`):
+
+- **Contract manifest** (`FRZ-FRZ-05`): a "public contract" in §16, §2.C and §15 is a module the manifest lists as public, not a path guess. Drift between manifest and tree is a finding. Its claim exclusions (`NOT_CLAIMED`, `OUTSIDE_FROZEN_SCOPE`, `TRANSFER_TO_LIVE_PROD_Q`, `BOUNDED_CLAIM`) define "frozen scope" and "claimed scope" in §15; such a mark is never a PASS and never hides a finding inside the claimed scope.
+- **Layer manifest** (`FRZ-FRZ-06`): the tier-boundary rules (R1, R2, R4) and the AST gate set. A Tier-0/1 dependency on application code is closed by injection through a neutral Tier-0 port (PT-WA), not by an allowlist; function-level lazy imports count.
+- **Ownership manifest** (`FRZ-FRZ-07`) and **composition manifest** (`FRZ-FRZ-08`): the basis for "exactly one owner" and "sanctioned composition owner" checks. A `NOT_COMPOSED` entry whose gate is `PENDING` is an open item, not evidence.
+- A contract named only in a manifest, plan or decision (typed provider error contract, trust classes, canonical gate and scenario contracts, frozen-surface typing ratchet, projection field maps) enters an audit procedure only once its code exists at the audited SHA. A mirrored model without a field map is a finding (`FRZ-CTR`).
+- Port, symbol and count lists are read from the manifests at the audited SHA; they are never typed into this protocol.
+
+### ECAP-§16.2 Regression classes and the expected-red set
+
+- The **known-red register** (`arch_freeze_program/known_red_register.v1.json`) classifies each red as `FIXED`, `PROVEN-ENV` or `OUT`. An **expected-red set** is the set of reds registered as `PROVEN-ENV` (with `env_proof` PROVEN_HERE) or `OUT` (with a cited Operator decision and a manifest exclusion).
+- At the audit SHA the observed red set MUST equal the expected-red set exactly (§2.C C4 drift check). Any red outside it is a finding; an unproven ENV label is a red; a register row without a resolvable class is `MISSING_EXECUTION_EVIDENCE`.
+- A skip or xfail that hides a red is a finding. A collection error is not a pass: the tests behind it are unmeasured and count as `MISSING_EXECUTION_EVIDENCE`.
+- Mapping to §13: `PROVEN-ENV` to `ENVIRONMENT_TEST_ISSUE`; `OUT` to `N/A_WITH_EVIDENCE`; an open product fix to `PROVEN_ARCHITECTURAL_DEFECT` or `IN_SCOPE_BLOCKER` when an invariant is violated on a production path. A test-side stale artefact is a `FIXED` register row, not a §13 class; while unfixed it is `IN_SCOPE_BLOCKER`.
+- A regression selection (§2.A A8, §2.D D4) that includes a registered red states it as such. Only the audit-SHA red set is named here; program-local expected-red sets used during delivery are not part of this protocol.
+
+### ECAP-§16.3 Canonical evidence identity
+
+A §2.C PASS in `FREEZE` mode requires: audit SHA equal to the lock SHA (M3), product tree equal to the frozen G2/FCS tree, evidence executed at that SHA, and an independent audit row by an auditor distinct from the implementer. The standalone executable `scripts/qualification/ecap_section_2c_gate.py` evaluates §2.C from an ENT-AUDIT-X report and a §13 classification register: exit 0 only for BLOCKER = 0, unclassified = 0, expired debt = 0; exit 1 FAIL; exit 2 contract error. It uses the §13 class set of this protocol verbatim and promotes, certifies and closes nothing.
+
+### ECAP-§16.4 Inventory recount on revision
+
+Each revision re-runs the FRZ inventory count (§18) and records the result outside this protocol. This protocol stores ID counts only (225 criteria, 26 families), never PASS/OPEN counts. Revision 1.1 recount: 225 unique IDs in 26 families, equal to the checklist and to the §3 ID set (`arch_freeze_program/AFS_W5_09_ECAP_REVISION_RECORD.md`).
+
 **Forbidden:** Second status ledger; independent roadmap; autonomous FRZ PASS promotion.
 
 ---
@@ -1194,3 +1220,4 @@ uv run python -c "import re, pathlib; t=pathlib.Path('docs/project/maintainers/q
 | Version | Date | Notes |
 | --- | --- | --- |
 | 1.0 | 2026-10-18 | Initial ECAP — 225 FRZ criteria, 26 families, VBN taxonomy §4 aligned to roadmap §3.0.8 |
+| 1.1 | 2026-12-16 | §16 revised (AFS-W5-09): contract manifests, regression classes and expected-red set, evidence identity, recount; counts unchanged (225 / 26) |
