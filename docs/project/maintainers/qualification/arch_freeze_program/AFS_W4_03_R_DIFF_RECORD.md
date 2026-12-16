@@ -3,11 +3,12 @@
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W4-03)
 
 - G2 = `bcb445293091656b47c22d6589b23398c0c23666` (tree `bd817062afc0ebf386374893b38ecc1d179f96b0`)
-- R = `1a7f39ca9638ee7b84764ebb33ff59290d11c147` (squash of #2126; parent `b22aec1d8`)
+- R = `4773044a0228c9566bd2900b5ce698dd4ec8e245` (RB-2 phase-2 docs commit; ancestor of development through restore merge `38d3d2430e7d9a4c6ed80c2b0e6ade46306dd69d`)
+- `1a7f39ca9638ee7b84764ebb33ff59290d11c147` = squash of #2126 on development, tree-equal to R
 
 ## git diff --name-only G2 R
 
-Command: `git diff --name-only bcb445293 1a7f39ca9`; count: 30. All paths are under `docs/`:
+Command: `git diff --name-only bcb445293 4773044a0`; count: 30. All paths are under `docs/`:
 
 ```text
 docs/project/maintainers/qualification/AFS_G2_01_CANDIDATE_GATES_RECORD.md
@@ -44,8 +45,8 @@ docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g2/test_ma
 
 ## Outside docs
 
-Command: `git diff --name-only bcb445293 1a7f39ca9 | grep -vc '^docs/'` output: 0
+Command: `git diff --name-only bcb445293 4773044a0 | grep -vc '^docs/'` output: 0
 
-## Tree equality with the branch phase-2 commit
+## Tree equality of R and the squash
 
 Command: `git diff 4773044a0 1a7f39ca9` output size: 0 bytes (empty).
