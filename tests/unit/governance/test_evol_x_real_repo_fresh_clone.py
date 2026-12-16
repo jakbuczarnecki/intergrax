@@ -122,7 +122,7 @@ def test_real_activation_verifies_in_a_fresh_autocrlf_input_clone(clones: dict[b
 
 
 def test_w4_f01_handoff_bytes_are_crlf_in_every_checkout_mode(clones: dict[bool | str, Path]) -> None:
-    """The materialised handoff bytes are the CRLF form the activation record binds, whatever the autocrlf mode."""
+    """The materialised handoff bytes are the exact bytes the activation record binds, whatever the autocrlf mode."""
     activation = json.loads((clones[True] / ACTIVATION_RECORD).read_text(encoding="utf-8"))
     for flag, clone in clones.items():
         data = (clone / activation["handoff_record_path"]).read_bytes()
@@ -134,12 +134,20 @@ def test_w4_f01_a_tampered_handoff_still_fails_act_n08_in_every_checkout_mode(cl
         activation = json.loads((clone / ACTIVATION_RECORD).read_text(encoding="utf-8"))
         target = clone / activation["handoff_record_path"]
         original = target.read_bytes()
+        # The handoff may be CRLF or LF-only: every mutation must really change the bytes.
+        if b"\r\n" in original:
+            flipped = original.replace(b"\r\n", b"\n")
+            doubled = original.replace(b"\r\n", b"\r\r\n")
+        else:
+            flipped = original.replace(b"\n", b"\r\n")
+            doubled = original.replace(b"\n", b"\r\r\n")
         try:
             for label, mutated in (
                 ("plus-one-byte", original + b"x"),
-                ("lf-collapsed", original.replace(b"\r\n", b"\n")),
-                ("double-crlf", original.replace(b"\r\n", b"\r\r\n")),
+                ("eol-flipped", flipped),
+                ("double-crlf", doubled),
             ):
+                assert mutated != original, (flag, label, "no-op mutation")
                 target.write_bytes(mutated)
                 proc = _activation(clone)
                 assert proc.returncode != 0 and "ACT-N08 handoff digest mismatch" in proc.stdout + proc.stderr, (
