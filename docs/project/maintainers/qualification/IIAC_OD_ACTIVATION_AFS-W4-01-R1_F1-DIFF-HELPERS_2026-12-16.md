@@ -3,7 +3,7 @@
 Decision ID: IIAC-OD-AFS-W4-01-R1-F1-DIFF-HELPERS-2026-12-16
 Policy version: IIAC-2026-11-05.1
 Decision scope: IIAC policy activation (rebind after the AFS-W4-01-R1 F1 fix: `scripts/governance/iiac_common.py` is a material governance path, so ACT-N11 requires a fresh Session B audit and a rebound activation record; `product_qualification_sha` stays `6d88e7e381a9254ba2290d228ff741745fff3fec`)
-Decision status: PENDING
+Decision status: AUTHORIZED
 Audit report digest: 300982a2adcbd4d05b755a8d14ccb74fb654d68349818f5a3fac4a4d9649f296
 
 ## Evidence (Session B, `stage_id=IIAC-GOV-1`)
@@ -21,10 +21,10 @@ Audit report digest: 300982a2adcbd4d05b755a8d14ccb74fb654d68349818f5a3fac4a4d964
 - Until the activation record is rebound, `--require-in-force` reports ACT-N11 on `scripts/governance/iiac_common.py` (expected).
 - Supplemental activation; sets no ARCH-FREEZE ladder rung (`G2`/`R`/`FCS`/`M3`), not RB-2.
 
-## Operator signature line (**EMPTY — Operator only**)
+## Operator signature line
 
-Change `Decision status: PENDING` to `Decision status: AUTHORIZED` and replace the placeholder with the exact timestamp before Phase-1 activation:
+Source: Operator chat decision B1 of the ARCH-FREEZE batch B1-B7 (verbatim "Akceptuję B1–B7", 2026-12-16T12:19:52+01:00), accepting this IIAC rebind after the Session B PASS. Transcribed by the coordinator session (2507f248-c217-445f-bb9b-cff9fc52ab09).
 
 ```text
-Approved IIAC policy activation IIAC-2026-11-05.1: operator @ PENDING-OPERATOR
+Approved IIAC policy activation IIAC-2026-11-05.1: operator @ 2026-12-16T12:19:52+01:00
 ```
