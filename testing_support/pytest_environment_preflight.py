@@ -32,6 +32,7 @@ import os
 import secrets
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -43,6 +44,7 @@ from testing_support.pytest_temp_root import PYTEST_TEMP_NAMESPACE, explicit_cli
 MIN_PYTHON = (3, 12)
 OWNER_SUFFIX = ".igx-owner"
 ERROR_PREFIX = "TEST ENVIRONMENT PREFLIGHT failed"
+UNREADABLE_CLAIM_GRACE_S = 30.0
 
 
 class TestEnvironmentPreflightError(pytest.UsageError):
@@ -86,6 +88,32 @@ def _owner_path(basetemp: Path) -> Path:
     return basetemp.with_name(basetemp.name + OWNER_SUFFIX)
 
 
+def _read_owner(path: Path) -> dict[str, object] | None:
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def _claim_is_live(path: Path, record: dict[str, object] | None) -> bool:
+    if record is None:  # unreadable: possibly still being written by its creator
+        try:
+            return time.time() - path.stat().st_mtime <= UNREADABLE_CLAIM_GRACE_S
+        except OSError:
+            return False
+    return _owner_is_live(record)
+
+
+def _in_use(basetemp: Path, record: dict[str, object] | None) -> str:
+    pid = record.get("pid") if record else "unknown"
+    return (
+        f"--basetemp {basetemp} is in use by a running pytest (pid {pid}); pytest would delete its directory. "
+        "Give every parallel executor its own --basetemp (or omit it: each run then gets a unique "
+        "build/pytest/<id> directory)"
+    )
+
+
 def claim_basetemp(basetemp: Path) -> tuple[Callable[[], None] | None, str | None]:
     """Claim ``basetemp`` for this process; return ``(release, None)`` or ``(None, problem)``."""
     owner = _owner_path(basetemp)
@@ -95,22 +123,29 @@ def claim_basetemp(basetemp: Path) -> tuple[Callable[[], None] | None, str | Non
         try:
             fd = os.open(owner, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         except FileExistsError:
+            existing = _read_owner(owner)
+            if _claim_is_live(owner, existing):
+                return None, _in_use(basetemp, existing)
+            # Stale claim (owner exited). Move it aside under a unique name: only one reclaimer's rename succeeds,
+            # and a claim that turned out to be fresh is put back instead of deleted.
+            aside = owner.with_name(f"{owner.name}.{token}.stale")
             try:
-                existing = json.loads(owner.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                existing = None
-            if isinstance(existing, dict) and _owner_is_live(existing):
-                return None, (
-                    f"--basetemp {basetemp} is in use by a running pytest (pid {existing.get('pid')}); pytest would "
-                    "delete its directory. Give every parallel executor its own --basetemp (or omit it: each run "
-                    "then gets a unique build/pytest/<id> directory)"
-                )
-            try:
-                owner.unlink()  # stale claim: its owner exited; O_EXCL above decides between racing reclaimers
+                os.rename(owner, aside)
             except FileNotFoundError:
-                pass
+                continue  # another reclaimer moved it first
             except OSError as exc:
                 return None, f"cannot reclaim stale claim {owner} ({exc.__class__.__name__}: {exc})"
+            moved = _read_owner(aside)
+            if _claim_is_live(aside, moved):
+                try:
+                    os.rename(aside, owner)
+                except OSError:
+                    pass
+                return None, _in_use(basetemp, moved)
+            try:
+                aside.unlink()
+            except OSError:
+                pass
             continue
         except OSError as exc:
             return None, f"cannot claim --basetemp {basetemp} ({exc.__class__.__name__}: {exc})"

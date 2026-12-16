@@ -177,11 +177,21 @@ def test_wrong_interpreter_and_missing_temp_root_are_reported_together(tmp_path:
 
 def test_stale_claim_is_reclaimed_and_release_removes_only_own_claim(tmp_path: Path) -> None:
     basetemp = tmp_path / "bt"
-    done = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True, text=True)
-    pre._owner_path(basetemp).write_text(json.dumps({"pid": int(done.stdout), "token": "dead"}), encoding="utf-8")
+    # Dead owner, deterministically: this pid with a creation time that does not match (pid reuse = stale).
+    stale = {"pid": os.getpid(), "create_time": -1, "token": "dead"}
+    pre._owner_path(basetemp).write_text(json.dumps(stale), encoding="utf-8")
     release, problem = pre.claim_basetemp(basetemp)
     assert problem is None and release is not None
     second, refused = pre.claim_basetemp(basetemp)
     assert second is None and refused is not None and "in use" in refused
     release()
     assert not pre._owner_path(basetemp).exists()
+    assert list(tmp_path.glob("*.stale")) == []
+
+
+def test_claim_being_written_counts_as_live(tmp_path: Path) -> None:
+    basetemp = tmp_path / "bt"
+    pre._owner_path(basetemp).write_text("", encoding="utf-8")  # created by O_EXCL, record not yet written
+    release, problem = pre.claim_basetemp(basetemp)
+    assert release is None and problem is not None and "in use" in problem
+    assert pre._owner_path(basetemp).exists()
