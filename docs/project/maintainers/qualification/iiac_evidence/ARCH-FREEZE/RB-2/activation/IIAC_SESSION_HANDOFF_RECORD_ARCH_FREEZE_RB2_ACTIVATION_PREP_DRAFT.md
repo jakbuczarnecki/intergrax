@@ -1,5 +1,7 @@
 # IIAC session handoff — ARCH-FREEZE RB-2 (PT-Q03), activation delegate PREP DRAFT
 
+> **SUPERSEDED:** this draft is pinned at `c207e6ad3c01221e1e5867adaa21e0e5b038adc4` and is superseded by the RB-2 G2 audit scope at `bcb445293091656b47c22d6589b23398c0c23666` in [`g2/`](../g2/). Historical record only; not a verdict.
+
 | From | To |
 |------|-----|
 | `activation-delegate` (prep session, TOR A) | Operator · orchestrator · certifier · independent auditor |
@@ -21,7 +23,7 @@
 | RC3X-B1 | PT-Q02 independent wave audit **PASS** @ G2 | BLOCKED |
 | RC3X-B2 | Certifier publication **PASS** (distinct session) | BLOCKED — certifier DRAFT only |
 | RC3X-B3 | Activation delegate under **DP-08** | BLOCKED — this prep only |
-| RC3X-B4 | `verify_iiac_policy_activation --require-in-force` @ FCS | BLOCKED |
+| RC3X-B4 | `verify_iiac_policy_activation --require-in-force` @ R (phase 2) | BLOCKED |
 
 ## Prep artifacts (this folder)
 
