@@ -1,6 +1,6 @@
-# AFS-W5-02 Path-B flag record - Operator decision draft (PT-PB, T-IGX-053-C)
+# AFS-W5-02 Path-B flag record - Operator decision record (PT-PB, T-IGX-053-C)
 
-**Status: PENDING OPERATOR.** This is a proposal, not a decision. It changes no FRZ row, no checklist cell, no test data and no gate. Re-flagging or ratifying is a gate-meaning change (C-DEC, DP-60): reserved to the Operator, not delegated.
+**Status: DECIDED (OD-AF-24).** The Operator approved this proposal as written (chat "tak", 2026-12-16; record [`operator_decisions/OD-AF-24-PATH-B-FLAGS-2026-12-16.md`](operator_decisions/OD-AF-24-PATH-B-FLAGS-2026-12-16.md)). This record itself changes no FRZ row, no checklist cell, no test data and no gate; the decision is applied by the separate items of section 6. Re-flagging or ratifying is a gate-meaning change (C-DEC, DP-60): reserved to the Operator.
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W5-02; X-1; N4).
 
@@ -11,7 +11,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 - Matrix Appendix B: "Path B never holds a tenant, fail-closed, contract or execution-protection obligation". Appendix D lists 38 rows protected from a whole-row Path-B move, which includes 28 of these 33 rows.
 - Existing record `continuation/PT_PB_AUTONOMY_DISPOSITION.md` (WP12-Q15 option A, 2026-11-24) was an orchestrator choice. It is not an Operator ratification (WP12-Q15: "not delegated") and does not satisfy this item.
 - Limit: no repository file enumerates "the 20 architecture rows" (WP12-Q15 gives only the count). This draft therefore classifies all 33 rows; the 20 are a subset of the 28 rows proposed for re-flag. The Operator may name the 20 if a different set was meant.
-- Evidence level: static reading of the matrix, the checklist-derived Appendix B/D and the replay row data. No gate or test was run. FCS is a candidate (AFS-W4-04), not final.
+- Evidence level: static reading of the matrix, the checklist-derived Appendix B/D and the replay row data. No gate or test was run. FCS is LOCKED at `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` (OD-AF-13, AFS-W4-04).
 
 ## 2. Hard rule check (current flags)
 
@@ -76,6 +76,6 @@ Consequence for the L66 set: PRD-03, PRD-08 and SEC-04 stop being whole-row B (t
 
 `Path-B flags ratified/re-flagged <date>: ratify B = FRZ-PRD-01, FRZ-PRD-02; re-flag to A (live part stays PROD-Q sub-obligation) = FRZ-PRD-03, PRD-04, PRD-08, PRD-11, PRD-12, SEC-04, SEC-05, SEC-06, SEC-09, REL-03, REL-05, REL-08, REL-09, REL-10, REL-11; re-flag to A = FRZ-SEC-01, SEC-02, SEC-03, SEC-07, SEC-08, SEC-10, REL-01, REL-02, REL-04, REL-06, REL-07, PRD-05, PRD-06, PRD-07, PRD-09, PRD-10; no tenant/fail-closed/contract/execution-protection row flagged B; per-row record <this path>@<SHA>; Operator <signature>.`
 
-## 6. After approval (not done here)
+## 6. After approval (applied by separate items; not done in this record)
 
 Apply by separate items: AFS-W5-04 (checklist A/B split, Operator-only file), the ReplayX row data and generator (`tests/qualification/roadmap_replay_x`, `scripts/qualification/generate_roadmap_replay_x_matrices.py`), and a `REG` row in the Operator decision register. Alternatives: (b) Operator names the per-row list itself; (c) leave flags (AFS-W5-04 and AFS-W7-15 stay blocked). Recommendation: this line.
