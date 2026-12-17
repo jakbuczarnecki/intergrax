@@ -8,5 +8,7 @@
   "test_execution_sha": "38db01540ecb797108ae6d9a054f23205f96f675",
   "accepted_baseline_sha": "38db01540ecb797108ae6d9a054f23205f96f675",
   "iiac_manifest_path": "docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/certification/w5_11_38db015/iiac_audit_session_manifest.ENT-AUDIT-X.w5_11.json",
-  "iiac_manifest_digest": "36b5c3bbcddee071947c34f552e91c2aa28793a2acdd995c852f4a847663c189"
+  "iiac_manifest_digest": "36b5c3bbcddee071947c34f552e91c2aa28793a2acdd995c852f4a847663c189",
+  "signature_line": "Approved OD-ENT-01: operator-delegate @ 2026-12-17T15:19:27+01:00",
+  "delegation_line": "Delegation: docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/operator_decisions/DELEGATION_ENT_OD_ENT_01_AFS_W5_11.md@20babb0c9c3d8206f32b2f2fddf1cb177e396676"
 }
