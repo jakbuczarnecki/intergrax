@@ -4,10 +4,14 @@
 
 from __future__ import annotations
 
+import shutil
+import uuid
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from intergrax.platform.enterprise_audit import runner as runner_module
+from intergrax.platform.enterprise_audit.baseline import EnterpriseAuditBaseline, baseline_path, save_baseline
 from intergrax.platform.enterprise_audit.contracts import (
     AggregateAuditStatus,
     AuditCategory,
@@ -50,10 +54,28 @@ def _finding(check_id: str, severity: AuditSeverity) -> AuditFinding:
     )
 
 
+@pytest.fixture
+def _accepted_baseline_dir() -> Iterator[Path]:
+    """Jailed scratch baseline dir holding a minimal accepted baseline (hermetic FREEZE, no repo-level file)."""
+    parent = _ROOT / "tests" / "qualification" / "ent_audit_x" / ".pytest-baseline"
+    scratch = parent / uuid.uuid4().hex
+    scratch.mkdir(parents=True, exist_ok=True)
+    save_baseline(baseline_path(scratch), EnterpriseAuditBaseline(accepted_baseline_sha="0" * 40, findings={}))
+    try:
+        yield scratch
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+        try:
+            parent.rmdir()
+        except OSError:
+            pass
+
+
 def _run(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     *,
+    baseline_dir: Path | None = None,
     mode: AuditMode = AuditMode.FAST,
     certifying: bool = False,
     floor_executed: bool = True,
@@ -77,7 +99,9 @@ def _run(
     out = tmp_path / "run"
     runner = EnterpriseAuditRunner(_ROOT, manifest_checks=checks)
     changed = frozenset({_MANDATORY, _OPTIONAL}) if mode is AuditMode.CHANGED_SINCE else None
-    result = runner.run(mode, output_dir=out, certifying_run=certifying, changed_check_ids=changed)
+    result = runner.run(
+        mode, output_dir=out, baseline_dir=baseline_dir, certifying_run=certifying, changed_check_ids=changed
+    )
     return result, out
 
 
@@ -99,10 +123,14 @@ def test_wd_d02_incomplete_floor_is_not_promoted(monkeypatch: pytest.MonkeyPatch
 
 @pytest.mark.parametrize("mode", [AuditMode.FULL, AuditMode.FREEZE, AuditMode.CHANGED_SINCE])
 def test_wd_d03_other_modes_are_never_promoted(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: AuditMode
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: AuditMode, _accepted_baseline_dir: Path
 ) -> None:
     (report, _manifest, code), _out = _run(
-        monkeypatch, tmp_path, mode=mode, optional_severity=AuditSeverity.TRACKED_DEBT
+        monkeypatch,
+        tmp_path,
+        baseline_dir=_accepted_baseline_dir,
+        mode=mode,
+        optional_severity=AuditSeverity.TRACKED_DEBT,
     )
     assert report.status is AggregateAuditStatus.PARTIAL
     assert code is EnterpriseAuditExitCode.INCOMPLETE
@@ -134,9 +162,9 @@ def test_wd_d06_promoted_report_passes_semantic_validation(monkeypatch: pytest.M
 
 @pytest.mark.parametrize("mode", [AuditMode.FULL, AuditMode.FREEZE])
 def test_wd_d07_report_header_states_achieved_coverage(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: AuditMode
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: AuditMode, _accepted_baseline_dir: Path
 ) -> None:
-    (report, manifest, _code), _out = _run(monkeypatch, tmp_path, mode=mode)
+    (report, manifest, _code), _out = _run(monkeypatch, tmp_path, baseline_dir=_accepted_baseline_dir, mode=mode)
     header = render_markdown(report, manifest).split("## Qualification limitations")[0]
     assert f"- **Mode:** {mode.value}" in header
     assert "- **Coverage achieved:** PARTIAL" in header
