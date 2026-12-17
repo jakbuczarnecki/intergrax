@@ -18,7 +18,7 @@ from intergrax.platform.enterprise_audit.runner import EnterpriseAuditRunner
 
 _ROOT = Path(__file__).resolve().parents[4]
 _REC = _ROOT / "docs/project/maintainers/qualification/enterprise_campaign/ECS-S3-03"
-_BASELINE = _ROOT / "tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json"
+_BASELINE = _ROOT / "tests/qualification/ent_audit_x/baselines/ENTERPRISE_AUDIT_BASELINE.480550d8.archived.json"
 _MANIFEST = load_default_manifest()
 _FAMILY_RE = re.compile(r"^FRZ-[A-Z]+-(\*|\d+)$")
 
