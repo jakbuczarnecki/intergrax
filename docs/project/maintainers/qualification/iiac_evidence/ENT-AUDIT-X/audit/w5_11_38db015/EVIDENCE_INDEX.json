@@ -1,0 +1,32 @@
+{
+  "schema_version": "iiac_evidence_index.v1",
+  "stage_id": "ENT-AUDIT-X",
+  "scope": "AFS-W5-11 independent IIAC audit @ TES 38db01540 (evidence publication 181bf5883)",
+  "note": "sha256 over file bytes as written; EVIDENCE_INDEX.json excluded from itself",
+  "files": {
+    "audit_scope.json": {
+      "sha256": "459cfe4e62d5e17a97ac7737ecd31731dc552e79b01266a4150b591d3272f451",
+      "bytes": 3195
+    },
+    "ENT_AUDIT_X_W5_11_INDEPENDENT_AUDIT_REPORT.md": {
+      "sha256": "bea626091567c70d699dccf9437fe833dd4b3822a053b1fc1e925496201eacbf",
+      "bytes": 6707
+    },
+    "findings.json": {
+      "sha256": "76b3df888ca493b081899767575614ae1156d4fe23af201ae316dc061d7b3326",
+      "bytes": 3216
+    },
+    "iiac_audit_session_manifest.ENT-AUDIT-X.w5_11_38db015.json": {
+      "sha256": "bbbf9d60cbcb8de900c96bc022816a933090509fb4442572c601b7f9382be413",
+      "bytes": 3023
+    },
+    "test_matrix.txt": {
+      "sha256": "7c441fb8a28a5789051496a5673857f40f00a5427a109e87e0f066804488ec76",
+      "bytes": 3934
+    },
+    "validator_runs.txt": {
+      "sha256": "72a3238f0019cfa11440dd3080d6b65e293cd646ed732c70d8217660e44fba31",
+      "bytes": 690
+    }
+  }
+}

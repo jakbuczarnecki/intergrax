@@ -1,0 +1,52 @@
+[
+  {
+    "id": "F-W511-001",
+    "severity": "INFO",
+    "title": "Candidate baseline JSON is outside the strict B5 tree",
+    "evidence": "verify_b5_publication_tree is closed-world, so CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json is published under arch_freeze_program/afs_w5_11_candidate_38db01540/. Its sha256 cfb1ddf0...edeb87 equals the record and its check_manifest_digest equals manifest_digest() recomputed at the TES.",
+    "affected_path": "docs/project/maintainers/qualification/arch_freeze_program/afs_w5_11_candidate_38db01540/CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json",
+    "recommendation": "At promotion, restore it byte-identical (sha256 cfb1ddf0...) into the baseline directory or rerun at the TES, as the record states.",
+    "status": "OPEN_SCOPED",
+    "owner": "certifier"
+  },
+  {
+    "id": "F-W511-002",
+    "severity": "LOW",
+    "title": "Readiness ladder parser reads the first TEST_EXECUTION_SHA row",
+    "evidence": "mechanical_readiness_check._parse_ladder_pin (lines 41-51) returns the first 40-hex row; the ladder has 9 TEST_EXECUTION_SHA rows, the AFS-W5-11 row is not the first. The promotion parser takes the last row.",
+    "affected_path": "scripts/enterprise_audit/mechanical_readiness_check.py",
+    "recommendation": "Registered as DF-033; no repair during ARCH-FREEZE.",
+    "status": "DEFERRED_DF-033",
+    "owner": "implementer"
+  },
+  {
+    "id": "F-W511-003",
+    "severity": "INFO",
+    "title": "Ladder EVIDENCE_PUBLICATION_SHA and B6_ACCEPTANCE_PUBLICATION_SHA rows still pending",
+    "evidence": "At 181bf5883 both AFS-W5-11 rows read *pending* by design (a commit cannot name its own SHA). This audit confirms 181bf5883 is the merge of PR #2147 that added the tree (introducing commit 7f5d3a7d7) and is an ancestor of development.",
+    "affected_path": "docs/project/maintainers/qualification/ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md",
+    "recommendation": "Set EVIDENCE_PUBLICATION_SHA = 181bf5883... and B6_ACCEPTANCE_PUBLICATION_SHA = the merge commit of this audit's PR (or of the later certifier publication, per the chain) by docs-only follow-up commits.",
+    "status": "OPEN_SCOPED",
+    "owner": "implementer"
+  },
+  {
+    "id": "F-W511-004",
+    "severity": "LOW",
+    "title": "L3 wave stages not rerun by the auditor",
+    "evidence": "semantic_acceptance, semantic_matrix, ten13, vbn9, l3_cli_full and first_freeze_candidate (about 2 h) were not rerun; no integrity check failed. L1, L2, ADV-31 and D31 were rerun at the TES with identical counts.",
+    "affected_path": "process",
+    "recommendation": "Accepted scope limit per the auditor brief, step 2.",
+    "status": "OPEN_SCOPED",
+    "owner": "auditor"
+  },
+  {
+    "id": "F-W511-005",
+    "severity": "MEDIUM",
+    "title": "FRZ-AUD-10 remains COMPENSATING (SCOPED)",
+    "evidence": "verify_od_ent_02_compensating_control.py at TES: PASS (package draft). No LIVE branch-protection evidence; DF-028 (boundary gates missing on main) still applies.",
+    "affected_path": "scripts/governance/verify_od_ent_02_compensating_control.py",
+    "recommendation": "Keep FRZ-AUD-10 at PASS - COMPENSATING (SCOPED) per OD-ENT-02; no LIVE claim.",
+    "status": "OPEN_SCOPED",
+    "owner": "certifier"
+  }
+]
