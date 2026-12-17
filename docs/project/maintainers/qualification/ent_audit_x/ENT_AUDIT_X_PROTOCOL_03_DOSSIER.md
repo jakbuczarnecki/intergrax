@@ -93,6 +93,16 @@ uv run python scripts/enterprise_audit/mechanical_readiness_check.py
 
 `b5c2481d79f955fa5f483a9288aee8de4581f953` · `63ff80819da5a7324257ea598e342810c1838199` · `add6a6ce2015ebaa4bc38b7fadf3936f100a1522`
 
+## AFS-W5-11 pre-freeze cycle promotion pins (current)
+
+| Pin | SHA |
+| --- | --- |
+| TEST_EXECUTION_SHA | `38db01540ecb797108ae6d9a054f23205f96f675` |
+| EVIDENCE_PUBLICATION_SHA | `181bf5883cfb3e17bbc9062ee999c37645fec983` |
+| B6_ACCEPTANCE_PUBLICATION_SHA | `79a157bd00b5ea55fa9da06b5a48dde49145d771` |
+
+Audit: `iiac_evidence/ENT-AUDIT-X/audit/w5_11_38db015/` (PR #2148, PASS_SCOPED). Certification: `iiac_evidence/ENT-AUDIT-X/certification/w5_11_38db015/` (PR #2149, PASS_SCOPED). The R-FRESH pins above are historical for this cycle. ACCEPTED_BASELINE_SHA stays unset until the signed delegated OD-ENT-01 record `iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01_AFS_W5_11.json` is promoted.
+
 ## Operator boundaries (F-07)
 
 - Baseline **promotion** requires operator OD-ENT-01 record (`promote-baseline` CLI).
