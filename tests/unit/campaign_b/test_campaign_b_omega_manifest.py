@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[3]
-_RUNNER = _REPO / "scripts/qualification/run_campaign_b_omega.py"
+_RUNNER = _REPO / "tests/qualification/campaign_b_omega/run_campaign_b_omega.py"
 
 
 def _runner():

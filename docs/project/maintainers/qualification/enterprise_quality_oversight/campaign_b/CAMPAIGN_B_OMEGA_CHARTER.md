@@ -2,7 +2,7 @@
 
 Status: PREREGISTERED 2026-12-17, before any omega run. No run result is claimed here; results go to `RUN_SET_OMEGA_AFS_W6_01.md`.
 
-Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-01). Legacy refs: PT-B1W, PT-B2W, T-IGX-052-F. Machine-readable form: `scripts/qualification/campaign_b_omega_manifest.v1.json` (schema `campaign_b_omega_manifest.v1`); runner `scripts/qualification/run_campaign_b_omega.py`.
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-01). Legacy refs: PT-B1W, PT-B2W, T-IGX-052-F. Machine-readable form: `docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/campaign_b_omega_manifest.v1.json` (schema `campaign_b_omega_manifest.v1`); runner `tests/qualification/campaign_b_omega/run_campaign_b_omega.py`.
 
 ## Pin
 
@@ -43,7 +43,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 | W16 | b1 | R15 | AB-09 | command | heavy | pt_b01 | `python -m pytest tests/qualification/dup_x tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed -q --tb=line --basetemp .tmp/pt/w601o/R15` | exit 0, log digest recorded |
 | W17 | b1 | R16 | AB-09 | command | heavy | pt_b01 | `python -m pytest tests/qualification/trace_x -q --tb=line --basetemp .tmp/pt/w601o/R16` | exit 0, log digest recorded |
 | W18 | b1 | R17 | AB-11 | command | light | - | `python scripts/qualification/render_ebh7_f10_normative_matrix.py --check` | exit 0, log digest recorded |
-| W19 | b1 | EBH7-REPLAY | AB-13 | dispatch_precheck | external | ebh7_p3_l3 | `python scripts/qualification/run_campaign_b_omega.py --wave W19` | precheck exit 0 (workflow profile and runner present); the dispatch itself needs the Operator go AR-53 and DP-61 and is NOT RUN by this runner |
+| W19 | b1 | EBH7-REPLAY | AB-13 | dispatch_precheck | external | ebh7_p3_l3 | `python tests/qualification/campaign_b_omega/run_campaign_b_omega.py --wave W19` | precheck exit 0 (workflow profile and runner present); the dispatch itself needs the Operator go AR-53 and DP-61 and is NOT RUN by this runner |
 | W20 | b2 | R20 | AB-10 | command | light | - | `python scripts/governance/verify_rw_plan_phase_check3.py` | exit 0, log digest recorded |
 | W21 | b2 | R21 | AB-10 | command | light | - | `python scripts/governance/verify_arch_freeze_plan_traceability.py` | exit 0, log digest recorded |
 | W22 | b2 | R22 | AB-10 | command | light | - | `python -m pytest tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py -q --tb=line --basetemp .tmp/pt/w601o/R22` | exit 0, log digest recorded |
@@ -54,15 +54,19 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 | W27 | b2 | S02 | AB-10 | command | light | - | `python -m pytest tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py -q --tb=line --basetemp .tmp/pt/w601o/S02` | exit 0, log digest recorded |
 | W28 | b2 | S03 | AB-10 | command | heavy | pt_b02 | `python -m pytest tests/qualification/harness_01 -q --maxfail=3 --tb=line --basetemp .tmp/pt/w601o/S03` | exit 0, log digest recorded |
 | W29 | b2 | A6-006 | AB-10 | excluded | excluded | - | none (EXCLUDED) | no run |
-| W30 | b2 | FS-1 | AB-10 | family_sweep | light | - | `python scripts/qualification/run_campaign_b_omega.py --wave W30` | exit 0; 39 FRZ rows in families BND,OWN,CTR,TYP,PLG,CMP; every AFS task resolves; every FRZ id is in the requirement trace |
-| W31 | b2 | FS-2 | AB-10 | family_sweep | light | - | `python scripts/qualification/run_campaign_b_omega.py --wave W31` | exit 0; 37 FRZ rows in families TEN,SEC,CFG,EXE; every AFS task resolves; every FRZ id is in the requirement trace |
-| W32 | b2 | FS-3 | AB-10 | family_sweep | light | - | `python scripts/qualification/run_campaign_b_omega.py --wave W32` | exit 0; 41 FRZ rows in families OBS,TRC,STA,RPL,REC; every AFS task resolves; every FRZ id is in the requirement trace |
-| W33 | b2 | FS-4 | AB-10 | family_sweep | light | - | `python scripts/qualification/run_campaign_b_omega.py --wave W33` | exit 0; 45 FRZ rows in families GOV,FRZ,REG,CTL; every AFS task resolves; every FRZ id is in the requirement trace |
-| W34 | b2 | FS-5 | AB-10 | family_sweep | light | - | `python scripts/qualification/run_campaign_b_omega.py --wave W34` | exit 0; 30 FRZ rows in families PRD,HRN,AUD; every AFS task resolves; every FRZ id is in the requirement trace |
-| W35 | b2 | FS-6 | AB-10 | family_sweep | light | - | `python scripts/qualification/run_campaign_b_omega.py --wave W35` | exit 0; 33 FRZ rows in families EVOL,REL,DEBT,DOC; every AFS task resolves; every FRZ id is in the requirement trace |
+| W30 | b2 | FS-1 | AB-10 | family_sweep | light | - | `python tests/qualification/campaign_b_omega/run_campaign_b_omega.py --wave W30` | exit 0; 39 FRZ rows in families BND,OWN,CTR,TYP,PLG,CMP; every AFS task resolves; every FRZ id is in the requirement trace |
+| W31 | b2 | FS-2 | AB-10 | family_sweep | light | - | `python tests/qualification/campaign_b_omega/run_campaign_b_omega.py --wave W31` | exit 0; 37 FRZ rows in families TEN,SEC,CFG,EXE; every AFS task resolves; every FRZ id is in the requirement trace |
+| W32 | b2 | FS-3 | AB-10 | family_sweep | light | - | `python tests/qualification/campaign_b_omega/run_campaign_b_omega.py --wave W32` | exit 0; 41 FRZ rows in families OBS,TRC,STA,RPL,REC; every AFS task resolves; every FRZ id is in the requirement trace |
+| W33 | b2 | FS-4 | AB-10 | family_sweep | light | - | `python tests/qualification/campaign_b_omega/run_campaign_b_omega.py --wave W33` | exit 0; 45 FRZ rows in families GOV,FRZ,REG,CTL; every AFS task resolves; every FRZ id is in the requirement trace |
+| W34 | b2 | FS-5 | AB-10 | family_sweep | light | - | `python tests/qualification/campaign_b_omega/run_campaign_b_omega.py --wave W34` | exit 0; 30 FRZ rows in families PRD,HRN,AUD; every AFS task resolves; every FRZ id is in the requirement trace |
+| W35 | b2 | FS-6 | AB-10 | family_sweep | light | - | `python tests/qualification/campaign_b_omega/run_campaign_b_omega.py --wave W35` | exit 0; 33 FRZ rows in families EVOL,REL,DEBT,DOC; every AFS task resolves; every FRZ id is in the requirement trace |
 
 Each command runs in its own process from a clean checkout at the pinned SHA, with `uv run` where the command starts with `python`, one run per case. Evidence per run: exit code and SHA-256 of the combined output; logs stay under gitignored `.tmp/`.
 
 ## Tracked negatives
 
 NT-01..16 (AFS-W2-09 registry): `python -m pytest tests/unit/campaign_b/test_pt_t01_matrix_registry.py tests/unit/campaign_b/test_pt_t01_nt02_posture_contract.py tests/unit/campaign_b/test_pt_t01_tracked_negatives.py -q --tb=line`, class heavy (about 16 minutes), recorded in the light record of 2026-12-17 (3 red, DF-036).
+
+## Relocation after preregistration
+
+Commit 82beac0065 (plus the cacheprovider correction) preregistered the manifest at `scripts/qualification/campaign_b_omega_manifest.v1.json` and the runner at `scripts/qualification/run_campaign_b_omega.py`. Because `scripts/` is held since G2, both were relocated before merge: the manifest to this directory, the runner to `tests/qualification/campaign_b_omega/run_campaign_b_omega.py`. Waves, cases, classes, CI profiles and expected artefacts are unchanged; only the runner path inside the W19 and W30..W35 commands changed. Manifest sha256 before relocation: `7122f661c23f69cef4a54c51e3474524b84412877c3061344d09d1b99e3b177a`; after: `266253dfbd7e3e339e69c2c47780ed976caaff2675af80266f9824416d02c178`.

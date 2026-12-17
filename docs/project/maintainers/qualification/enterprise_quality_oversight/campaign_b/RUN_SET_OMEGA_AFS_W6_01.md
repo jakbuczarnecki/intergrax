@@ -2,7 +2,7 @@
 
 Status: PARTIAL evidence record. AFS-W6-01 acceptance ("run set complete and reproducible at the pinned SHA") is NOT claimed: heavy waves are NOT RUN and W19 is not dispatched.
 
-Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-01). Preregistration: `CAMPAIGN_B_OMEGA_CHARTER.md` and `scripts/qualification/campaign_b_omega_manifest.v1.json` (committed before any run listed here). Earlier partial record: `RUN_SET_LIGHT_AFS_W6_01.md`.
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-01). Preregistration: `CAMPAIGN_B_OMEGA_CHARTER.md` and `docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/campaign_b_omega_manifest.v1.json` (committed before any run listed here). Earlier partial record: `RUN_SET_LIGHT_AFS_W6_01.md`.
 
 Pin: `42c33f636371eb84c6ec15ae4e6c3a29d8505401` (origin/development). `git diff --stat bcb445293 42c33f636 -- intergrax agents applications` is empty, so the product tree equals G2 `bcb445293091656b47c22d6589b23398c0c23666`. Executor: AFS-W6-01 implementer session; not an independent audit (AFS-W6-02).
 
@@ -51,7 +51,7 @@ Legend: PASS = run in this record at the pin; PASS@18f8c0f = passed in `RUN_SET_
 
 Tracked negatives NT-01..16: 3 failed, 115 passed at 18f8c0f (DF-036, not repaired; see the light record). Not re-run here.
 
-Family sweeps are structural (row count, AFS task resolution, trace presence) over 225 FRZ rows; they say nothing about product behaviour (definition in the charter). New runner and tests: `scripts/qualification/run_campaign_b_omega.py`, `tests/unit/campaign_b/test_campaign_b_omega_manifest.py` (5 passed, log sha256 (16) `b3ff4f7827023643`).
+Family sweeps are structural (row count, AFS task resolution, trace presence) over 225 FRZ rows; they say nothing about product behaviour (definition in the charter). New runner and tests: `tests/qualification/campaign_b_omega/run_campaign_b_omega.py`, `tests/unit/campaign_b/test_campaign_b_omega_manifest.py` (5 passed, log sha256 (16) `b3ff4f7827023643`).
 
 ## Heavy waves: exact commands and CI coverage
 
