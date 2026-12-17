@@ -1,0 +1,89 @@
+{
+  "certifying": true,
+  "clean_tree": true,
+  "error": "",
+  "interruption_class": "",
+  "pinned_sha": "38db01540ecb797108ae6d9a054f23205f96f675",
+  "profile": "certifying",
+  "qualification_sha": "38db01540ecb797108ae6d9a054f23205f96f675",
+  "stages": [
+    {
+      "detail": "passed=342",
+      "duration_ms": 143922,
+      "exit_code": 0,
+      "name": "l1",
+      "skipped": false
+    },
+    {
+      "detail": "passed=42",
+      "duration_ms": 30511,
+      "exit_code": 0,
+      "name": "l2",
+      "skipped": false
+    },
+    {
+      "detail": "passed=69",
+      "duration_ms": 1798558,
+      "exit_code": 0,
+      "name": "semantic_acceptance",
+      "skipped": false
+    },
+    {
+      "detail": "passed=91",
+      "duration_ms": 1814946,
+      "exit_code": 0,
+      "name": "semantic_matrix",
+      "skipped": false
+    },
+    {
+      "detail": "passed=33",
+      "duration_ms": 16703,
+      "exit_code": 0,
+      "name": "adv31",
+      "skipped": false
+    },
+    {
+      "detail": "passed=13",
+      "duration_ms": 201927,
+      "exit_code": 0,
+      "name": "ten13",
+      "skipped": false
+    },
+    {
+      "detail": "passed=9",
+      "duration_ms": 84510,
+      "exit_code": 0,
+      "name": "vbn9",
+      "skipped": false
+    },
+    {
+      "detail": "passed=2",
+      "duration_ms": 4244,
+      "exit_code": 0,
+      "name": "d31",
+      "skipped": false
+    },
+    {
+      "detail": "cli_full exit=0 ms=1992495",
+      "duration_ms": 1992495,
+      "exit_code": 0,
+      "name": "l3_cli_full",
+      "skipped": false
+    },
+    {
+      "detail": "FULL 91/91 + evidence integrity validated",
+      "duration_ms": 0,
+      "exit_code": 0,
+      "name": "l3_validate",
+      "skipped": false
+    },
+    {
+      "detail": "CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json",
+      "duration_ms": 2000277,
+      "exit_code": 0,
+      "name": "first_freeze_candidate",
+      "skipped": false
+    }
+  ],
+  "status": "PASS"
+}

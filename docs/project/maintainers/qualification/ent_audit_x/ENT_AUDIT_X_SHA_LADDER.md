@@ -70,6 +70,10 @@
 | W3_INDEPENDENT_AUDIT_PUBLICATION_SHA | `fd5728955605ef2ec013d69ec9290736f0970419` | IIAC manifest + pass record under `iiac_evidence/ENT-AUDIT-X/audit/w3_dc778d/` (Batch A) @ auditor `7c58500c…` |
 | W4_INDEPENDENT_CERTIFICATION_PUBLICATION_SHA | `5f178174e2462b038d544b61192a666d5b0ca79f` | W4 Batch D certifier `PASS_SCOPED` @ `certification/w4_dc778d/`; certifier `4380025f…` |
 | W4_03_FRZ_PROMOTION_PUBLICATION_SHA | `24bc86834f25e6f5914017accf84158111ae0ac5` | FRZ-AUD-01..10 checklist promotion + Matrix C 75/75 + canonical IIAC manifest + Gate A prerequisites |
+| TEST_EXECUTION_SHA | `38db01540ecb797108ae6d9a054f23205f96f675` | AFS-W5-11 pre-freeze cycle (OD-ENT-01 delegated promotion): certifying `run_qual_wave.py --profile certifying` @ `development` merge of PR #2145, clean tree, PASS, 11/11 stages (l1 342, l2 42, semantic_acceptance 69, semantic_matrix 91, adv31 33, ten13 13, vbn9 9, d31 2, l3_cli_full exit 0, l3_validate FULL 91/91, first_freeze_candidate); check_manifest_digest `81c2635e...`; strict B5 tree `b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/` (record: `arch_freeze_program/AFS_W5_11_PRE_FREEZE_BASELINE_RECORD.md`). Supersedes the FREEZE-only bootstrap at `7741e7e0...` |
+| EVIDENCE_PUBLICATION_SHA | *pending* | AFS-W5-11 cycle: set to the merge commit of the evidence-publication PR by a docs-only follow-up commit (a commit cannot name its own SHA) |
+| B6_ACCEPTANCE_PUBLICATION_SHA | *pending* | AFS-W5-11 cycle: set to the publication commit of the ENT-AUDIT-X IIAC auditor/certifier records for the TES above; the earlier row `add6a6ce...` is historical for this cycle |
+| ACCEPTED_BASELINE_SHA | *pending promotion* | AFS-W5-11 cycle: candidate `38db01540ecb797108ae6d9a054f23205f96f675` (candidate_baseline_sha, digest `81c2635e...`); the earlier accepted baseline `480550d8...` is archived (`baselines/ENTERPRISE_AUDIT_BASELINE.480550d8.archived.json`). Becomes this SHA only on promotion via `iiac_baseline_promotion.py` |
 
 ## Lineage rules
 
