@@ -1,5 +1,7 @@
 # Campaign B omega run set, light part (AFS-W6-01)
 
+Status: PARTIAL evidence record. AFS-W6-01 acceptance is NOT claimed by this record.
+
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-01). Legacy refs: PT-B1W, PT-B2W, T-IGX-052-F.
 
 Executed at development `18f8c0f3993c1473d2ff387123200807d3988619` (product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`; accepted ENT baseline `38db01540ecb797108ae6d9a054f23205f96f675`). Executor: AFS-W6-01 implementer session. Not an independent audit (AFS-W6-02). Status: PARTIAL, not complete.
@@ -33,11 +35,11 @@ Executed at development `18f8c0f3993c1473d2ff387123200807d3988619` (product tree
 | S02 | AB-10 | `python -m pytest tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py -q --tb` | 0 | fce36b5350e639cc | 9 passed in 0.72s |
 | R24 | AB-10 | `python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 0 | 5a373686757d18e4 | 6 passed, 4 skipped in 10.75s |
 
-Result: 17 of 18 exit 0 (R04, R24 with skips). R17 exit 1: `render_ebh7_f10_normative_matrix.py --check` prints STALE (candidate defect, handed back for a DF row, not repaired).
+Result: 17 of 18 exit 0 (R04, R24 with skips). R17 exit 1: `render_ebh7_f10_normative_matrix.py --check` prints STALE (classified DF-035: deferred, blocks W6-11; not repaired).
 
 ## Tracked negatives NT-01..16 (AFS-W2-09 registry)
 
-Command: `uv run python -m pytest tests/unit/campaign_b/test_pt_t01_matrix_registry.py tests/unit/campaign_b/test_pt_t01_nt02_posture_contract.py tests/unit/campaign_b/test_pt_t01_tracked_negatives.py -q --tb=line --basetemp .tmp/pt/afs-w6-01/bt-nt`. Result: 3 failed, 115 passed in 957.92 s; log sha256 (16) `a41f00b07c6f883d`. Failures: `tests/unit/compat/langchain/test_wf_campaign_b_tenant_bridge.py` (pytest exit 5, nothing collected), `test_ebh7_ten_e2e_14_backend_switch_preserves_tenant` (exit 1), `test_ebh7_xdm_016_vbn_composition_factory_behavioral` (exit 1). Causes not analysed here; no repair.
+Command: `uv run python -m pytest tests/unit/campaign_b/test_pt_t01_matrix_registry.py tests/unit/campaign_b/test_pt_t01_nt02_posture_contract.py tests/unit/campaign_b/test_pt_t01_tracked_negatives.py -q --tb=line --basetemp .tmp/pt/afs-w6-01/bt-nt`. Result: 3 failed, 115 passed in 957.92 s; log sha256 (16) `a41f00b07c6f883d`. Failures: `tests/unit/compat/langchain/test_wf_campaign_b_tenant_bridge.py` (pytest exit 5, nothing collected), `test_ebh7_ten_e2e_14_backend_switch_preserves_tenant` (exit 1), `test_ebh7_xdm_016_vbn_composition_factory_behavioral` (exit 1). Classified DF-036: deferred, classification FIX/ENV/OUT pending; not repaired.
 
 ## Not run (heavy), exact commands
 
