@@ -260,9 +260,22 @@ From `G2` the held paths of [`scripts/governance/held_paths.py`](../../../../scr
 - `FREEZE_HOLD`: no exception exists; a needed held change is an escalation and a new `G2`.
 - `POST_FREEZE`: a held change needs an exception record in the format of [`HELD_PATH_EXCEPTION_RECORD_FORMAT.md`](arch_freeze_program/HELD_PATH_EXCEPTION_RECORD_FORMAT.md).
 
-The `ACTIVE` status and the baseline SHA in this document's metadata belong to the Core Platform Freeze. They do not mean the held-path guard is active, and FRZ-FRZ-10 stays OPEN.
+The `ACTIVE` status and the baseline SHA in this document's metadata belong to the Core Platform Freeze (baseline `a185403d0`). They are not the ARCH-FREEZE held-path baseline, which is `G2` = `bcb445293091656b47c22d6589b23398c0c23666` (`held_path_freeze.v1.json`, status `ACTIVE`, phase `FREEZE_HOLD`). FRZ-FRZ-10 stays OPEN until the Operator activates the post-freeze policy (AFS-W5-07, PENDING OPERATOR) and AFS-W8-01 verifies it.
 
-This section activates nothing, sets no SHA and changes no existing change class or gate.
+This section sets no SHA and changes no existing change class or gate.
+
+---
+
+## ARCH-FREEZE guard rows (AFS-W5-07 rebaseline)
+
+Two guard rows are added for the ARCH-FREEZE held-path freeze. They are the guards of requalification trigger 1 in [`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`](INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md) (section "ARCH-FREEZE post-freeze policy").
+
+| Row | Task | Guard | Gate / test | Applies to | Severity on failure |
+| --- | ---- | ----- | ----------- | ---------- | ------------------- |
+| HP-1 | AFS-W3G-01 | Held-path guard: a change under a held path after the recorded `G2` is rejected; a docs-only change passes | `scripts/governance/verify_held_path_freeze.py`; `tests/unit/governance/test_pfp_post_freeze_policy_gate.py` (incl. `test_nt_frz_10_1_held_change_without_exception_is_denied`) | MANDATORY for every change, all classes | Critical (merge blocker) |
+| HP-2 | AFS-W3G-02 | CI held-path enforcement: the job fails on a held-path change after `G2`, green on docs-only | `.github/workflows/held-path-freeze.yml` | MANDATORY on every pull request to `development` | Critical (merge blocker) |
+
+Baselines for both rows: `G2` = `bcb445293091656b47c22d6589b23398c0c23666`; `FCS` = `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` (LOCKED by OD-AF-13, see [`AFS_W4_04_FCS_RECORD.md`](arch_freeze_program/AFS_W4_04_FCS_RECORD.md)). In `FREEZE_HOLD` no exception record is honoured; in `POST_FREEZE` the exception format of [`HELD_PATH_EXCEPTION_RECORD_FORMAT.md`](arch_freeze_program/HELD_PATH_EXCEPTION_RECORD_FORMAT.md) applies. The N11 input list is in [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md).
 
 ---
 
