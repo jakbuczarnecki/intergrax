@@ -132,3 +132,72 @@ Harness drift: `tests/qualification/dist_scale_x` and `testing_support` changed 
 ## Not established by this record
 
 No product defect claim; no parent status, roadmap label, FRZ row or IIAC record change; no decision on AI-auditor independence, F-03, F-04, envelope narrowing or the 4 h soak; no stability under repetition (one run each) or mutation testing.
+
+## Addendum A1 (2026-12-18): application of the Operator rulings
+
+Auditor session: `local_11da1461-1388-444e-977b-5f04f703d652` (same auditor as the verdict above). Addendum pin: origin/development `60e71d74a0f9280f368140e8b2416454047ba49f`.
+
+Ruling source: `OPERATOR_DELEGATED_RULINGS_2026-12-17_W6.md` (merged in #2167, `43ae4352431c3e70bc481f72202edc28151197d4`; file sha256 `22e14cd0e2eda08bca60c96db434904e9b8269db7368848f713a09ab904d26fd`), ratified by the Operator in chat on 2026-12-18 ("Ratyfikuję #2167"; English gloss: "I ratify #2167"), as relayed by the orchestrator session. Rulings applied: R-W6-03-F03, R-W6-03-F04, R-W6-03-DSX.
+
+Tree identity: `git diff --stat 00234f0a3b38..60e71d74a0f9 -- intergrax agents applications tests/qualification/dist_scale_x tests/unit/runtime/tools tests/unit/runtime/external_operations tests/unit/runtime/nexus/tools` is empty, so the code-level results above still hold at the addendum pin. Confirmation run at the addendum pin: `uv run python -m pytest -q --basetemp .tmp/pt/audit-w6-addenda tests/unit/runtime/tools/test_tools_side_effect_safety.py`: 38 passed (same as G3 and DS-3).
+
+Independence note: R-W6-03-F03 rules that an AI auditor session satisfies RM@499 independence, and this session is such an auditor. The ruling is applied as the Operator's decision; this addendum does not judge its own independence.
+
+### A1.1 TOOL-LIFE-X
+
+| Open condition (verdict above) | Ruling or record | Auditor check | Status |
+| --- | --- | --- | --- |
+| F-03: no independent review artifact; RM@499 independence | R-W6-03-F03: option (a) chosen; the W6-03 audit plus DS-3 is the independent review artifact for the code-level criteria; an AI auditor session distinct from planner, implementer, executor and signer satisfies RM@499 independence | The ruling answers exactly the option the verdict offered; the independence statement above (distinct roles) is unchanged | Resolved |
+| F-04: EC7/EC8 narrowed through OD-EC7 | R-W6-03-F04: OD-EC7 narrowing approved (`TOOL_LIFE_X_R4_OD_EC7_RECORD.md`, sha256 `ff824176f1d4b1dc3a79a3c9a9408f2206bc663d79c54ca8221ed44bf78927af`) | Code-level evidence for the narrowed scope (Batch C L2) was green at S (G9-supp) | Resolved |
+| C-4 item (2): `test_tools_side_effect_safety.py` in the standing mandatory L2 inventory (DFC-W6-03-5) | Section 5a of `TOOL_LIFE_X_R4_FINAL_ROOT_CAUSE_AND_PARENT_ACCEPTANCE_EVIDENCE.md` (added in #2167; file sha256 `f19a26cbbcbe89a1421a6261891e3aad11020844f366568a4ab1bbb30473fe72`) | Checked against OD-TLX-D item (2) (`SIGN-4_TLX/SIGNED_DECISIONS.md`, sha256 `672518014018fb4ab88eaf22d4c87b47abbf7478423418ca26448bc4cd38c32c`): "(2) YES: test_tools_side_effect_safety.py is added to the standing mandatory L2 inventory." Section 5a adds exactly that file, path correct (`tests/unit/runtime/tools/`), as a separate mandatory entry next to the 12-file L2 command, without re-attributing the historical "67 passed". The cited count (38) matches G3, DS-3 and the confirmation run. OD-TLX-D does not name the document that holds the inventory; the R4 evidence record, whose section 5 is the L2 command set, is a reasonable home. | Met |
+
+Preregistered rule (verdict above): CLOSED iff G3, G5, G6, G8 green, G9 drift covered, and C-4, F-03, F-04 carry no open blocking condition. All parts now hold.
+
+**TOOL-LIFE-X verdict (A1): CLOSED** per N3, at the code-level criteria of the RA-1 re-audit, with F-03 resolved by Operator ruling (AI-auditor independence) and F-04 by the approved OD-EC7 narrowing.
+
+Auditor's own judgement on whether the rulings close the family: yes, for the conditions this verdict set. What remains outside the closure and is not claimed:
+
+- F-12 (LOW): the 17-module L3/TL11 set is not enumerated.
+- OD-TLX-D item (3) (auditor replay of the Batch B L2 set, the F8 67/67 inventory and the L3/TL11 17-module set with `--extra mcp`): the L3/TL11 part was not run here (Docker PostgreSQL L3, frozen environment; see "Not run").
+- Stability under repetition and mutation testing were not established.
+
+None of these was a condition of the preregistered rule.
+
+### A1.2 DIST-SCALE-X
+
+R-W6-03-DSX narrows the DIST-SCALE-X freeze claim (a requirement change) to the ceiling this audit accepted (ECS-S5-34-V: PostgreSQL-only native runs, out of the locked profile).
+
+| Rows | Status at S (verdict above) | Under the narrowed scope |
+| --- | --- | --- |
+| 3, 6, 7, 9 | SCOPED (out of profile) | Inside the claim, as SCOPED (out of profile) |
+| 13 | SCOPED (holds only for the runs inside the ceiling) | Inside the claim, limited to those runs |
+| 1, 2, 4, 5, 8, 10, 11, 12, 16 | NOT PROVEN | Excluded from the claim; recorded NOT PROVEN, not passed. Row 11 covers WL-7 at any duration and the 14400 s soak |
+| 14, 15 | documentary only | Not evidence; no claim rests on them |
+
+Evidence for the rows inside the claim, unchanged at the addendum pin: committed native evidence digests 31/31 OK (`enterprise_campaign/ECS-S5-34/evidence_dist_physical_20261212` and `..._20261213`); light DIST-SCALE-X files 132 passed, 1 skipped at S (no delta since).
+
+Auditor's own judgement: the ruling, as written, settles the scope question but does not by itself close the family. Path (a) of the verdict above asked for the narrowing **and** for rows 11 and 16 and the capacity and failure envelopes (rows 14, 15) to be restated to match. That restatement has not been made. `DIST_SCALE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md` still reads row 11 and row 16 as PASS (SCOPED) on the invalid 1 h run, and the envelope documents still rest on rows 2-12. The ruling itself keeps DFC-W6-03-4 open and asks for a correction record. While the family's own closure record states more than the narrowed claim, closing the family would publish two inconsistent dispositions.
+
+**DIST-SCALE-X verdict (A1): CONDITIONAL** at the narrowed scope. The rows inside the claim (3, 6, 7, 9, 13) are independently accepted. What remains for CLOSED:
+
+1. A correction record for the parent closure (DFC-W6-03-4) that:
+   - restates rows 11 and 16 as NOT PROVEN and excluded;
+   - restates rows 1, 2, 4, 5, 8, 10 and 12 to match;
+   - marks the capacity and failure envelopes (rows 14, 15) as limited to the narrowed ceiling.
+2. An auditor check of that record.
+
+No new physical run is needed, and none of the excluded rows is required.
+
+Open and unchanged:
+
+- DFC-W6-03-3: dimension J reuse is stale; it supports no row inside the claim.
+- The DIST-SCALE-X harness drift after V2 (11 commits) was not independently reviewed; the claim rests on the committed evidence at its own SHAs.
+
+### A1.3 Status changes made by this addendum
+
+| Family | Before | After (A1) |
+| --- | --- | --- |
+| TOOL-LIFE-X | CONDITIONAL | CLOSED |
+| DIST-SCALE-X | NOT CLOSED | CONDITIONAL at the narrowed scope (R-W6-03-DSX) |
+
+DFC-W6-03-5 is closed by section 5a. DFC-W6-03-1..4 are unchanged.
