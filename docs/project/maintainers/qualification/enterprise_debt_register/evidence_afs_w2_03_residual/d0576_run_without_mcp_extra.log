@@ -1,0 +1,14 @@
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+..............F.                                                         [100%]
+================================== FAILURES ===================================
+D:\Projekty\_wt\intergrax\w203-g2\intergrax\applications\_shared\mcp_import_guard.py:37: intergrax.applications._shared.mcp_import_guard.MCPDependencyError: Tier-3 MCP surface is enabled (INCLUDE_MCP=true) but the FastMCP runtime is not available. Install Intergrax-ai[mcp], or disable MCP with INCLUDE_MCP=false for HTTP-only startup.
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Projekty\_wt\intergrax\w203-g2\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\fixtures\tool_life_x_tl11_catalog_subprocess_qualification.py:18: could not import 'fastmcp': No module named 'fastmcp'
+FAILED tests/unit/applications/test_mcp_surface_opt_in_runtime.py::test_mcp_enabled_factory_mounts_mcp_route_when_available
+1 failed, 15 passed, 1 skipped, 1 warning in 50.54s

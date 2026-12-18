@@ -1,5 +1,6 @@
 # ARCH-FREEZE — VBN freeze SHA dossier (§2.1–2.7 rollup, §3 SQLite annex)
 
+**Superseded by the W5 final [`AFS_W5_10_VBN_DOSSIER_FINAL.md`](./arch_freeze_program/AFS_W5_10_VBN_DOSSIER_FINAL.md) (AFS-W5-10, pinned to FCS/G2); this draft is kept unchanged below.**  
 **Status:** W2 DRAFT @ `332c5217c390202a911ad5592e88a8f366845587` (T-AF2-VBN-DOSSIER, ticket T-IGX-050-H) — **NOT** independently accepted · **NOT** FRZ-RPL promotion · **NOT** a freeze claim  
 **Draft evidence SHA (tables below were checked at this commit):** `332c5217c390202a911ad5592e88a8f366845587` (`origin/development`)  
 **Earlier R1 baseline (history, superseded as the reading SHA):** `4a1ab152dc86e97fb017278310c553064a664b23`  

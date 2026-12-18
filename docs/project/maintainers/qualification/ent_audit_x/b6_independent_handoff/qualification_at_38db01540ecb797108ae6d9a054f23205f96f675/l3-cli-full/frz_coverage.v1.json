@@ -1,0 +1,947 @@
+{
+  "row_count": 91,
+  "rows": [
+    {
+      "check_id": "ENT-A-BND-01",
+      "executable": true,
+      "frz_aud": "FRZ-BND-*",
+      "frz_mapping": [
+        "FRZ-BND-*"
+      ],
+      "pg_id": "PG-010"
+    },
+    {
+      "check_id": "ENT-A-BND-02",
+      "executable": true,
+      "frz_aud": "FRZ-BND-*",
+      "frz_mapping": [
+        "FRZ-BND-*"
+      ],
+      "pg_id": "PG-010"
+    },
+    {
+      "check_id": "ENT-A-BND-03",
+      "executable": true,
+      "frz_aud": "FRZ-BND-*",
+      "frz_mapping": [
+        "FRZ-BND-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-OWN-01",
+      "executable": true,
+      "frz_aud": "FRZ-OWN-*",
+      "frz_mapping": [
+        "FRZ-OWN-*"
+      ],
+      "pg_id": "PG-003b"
+    },
+    {
+      "check_id": "ENT-A-OWN-02",
+      "executable": true,
+      "frz_aud": "FRZ-OWN-*",
+      "frz_mapping": [
+        "FRZ-OWN-*"
+      ],
+      "pg_id": "PG-003b"
+    },
+    {
+      "check_id": "ENT-A-OWN-03",
+      "executable": true,
+      "frz_aud": "FRZ-OWN-*",
+      "frz_mapping": [
+        "FRZ-OWN-*"
+      ],
+      "pg_id": "PG-003b"
+    },
+    {
+      "check_id": "ENT-A-CTR-01",
+      "executable": true,
+      "frz_aud": "FRZ-CTR-*",
+      "frz_mapping": [
+        "FRZ-CTR-*"
+      ],
+      "pg_id": "PG-011"
+    },
+    {
+      "check_id": "ENT-A-CTR-02",
+      "executable": true,
+      "frz_aud": "FRZ-CTR-*",
+      "frz_mapping": [
+        "FRZ-CTR-*"
+      ],
+      "pg_id": "PG-011"
+    },
+    {
+      "check_id": "ENT-A-CTR-03",
+      "executable": true,
+      "frz_aud": "FRZ-CTR-*",
+      "frz_mapping": [
+        "FRZ-CTR-*"
+      ],
+      "pg_id": "PG-011"
+    },
+    {
+      "check_id": "ENT-A-TYP-01",
+      "executable": true,
+      "frz_aud": "FRZ-TYP-*",
+      "frz_mapping": [
+        "FRZ-TYP-*"
+      ],
+      "pg_id": "PG-011b"
+    },
+    {
+      "check_id": "ENT-A-TYP-02",
+      "executable": true,
+      "frz_aud": "FRZ-TYP-*",
+      "frz_mapping": [
+        "FRZ-TYP-*"
+      ],
+      "pg_id": "PG-011"
+    },
+    {
+      "check_id": "ENT-A-TYP-03",
+      "executable": true,
+      "frz_aud": "FRZ-TYP-*",
+      "frz_mapping": [
+        "FRZ-TYP-*"
+      ],
+      "pg_id": "PG-011"
+    },
+    {
+      "check_id": "ENT-A-DUP-01",
+      "executable": true,
+      "frz_aud": "FRZ-AUD-03",
+      "frz_mapping": [
+        "FRZ-AUD-03"
+      ],
+      "pg_id": "PG-005"
+    },
+    {
+      "check_id": "ENT-A-DUP-02",
+      "executable": true,
+      "frz_aud": "FRZ-AUD-03",
+      "frz_mapping": [
+        "FRZ-AUD-03"
+      ],
+      "pg_id": "PG-005"
+    },
+    {
+      "check_id": "ENT-A-DUP-03",
+      "executable": true,
+      "frz_aud": "FRZ-AUD-03",
+      "frz_mapping": [
+        "FRZ-AUD-03"
+      ],
+      "pg_id": "PG-005"
+    },
+    {
+      "check_id": "ENT-A-PLG-01",
+      "executable": true,
+      "frz_aud": "FRZ-PLG-*",
+      "frz_mapping": [
+        "FRZ-PLG-*"
+      ],
+      "pg_id": "PG-016"
+    },
+    {
+      "check_id": "ENT-A-PLG-02",
+      "executable": true,
+      "frz_aud": "FRZ-PLG-*",
+      "frz_mapping": [
+        "FRZ-PLG-*"
+      ],
+      "pg_id": "PG-016"
+    },
+    {
+      "check_id": "ENT-A-PLG-03",
+      "executable": true,
+      "frz_aud": "FRZ-PLG-*",
+      "frz_mapping": [
+        "FRZ-PLG-*"
+      ],
+      "pg_id": "PG-016"
+    },
+    {
+      "check_id": "ENT-A-VBN-01",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-003"
+    },
+    {
+      "check_id": "ENT-A-VBN-02",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-004"
+    },
+    {
+      "check_id": "ENT-A-VBN-03",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-007"
+    },
+    {
+      "check_id": "ENT-A-GOV-01",
+      "executable": true,
+      "frz_aud": "FRZ-GOV-*",
+      "frz_mapping": [
+        "FRZ-GOV-*"
+      ],
+      "pg_id": "PG-014"
+    },
+    {
+      "check_id": "ENT-A-GOV-02",
+      "executable": true,
+      "frz_aud": "FRZ-GOV-*",
+      "frz_mapping": [
+        "FRZ-GOV-*"
+      ],
+      "pg_id": "PG-014"
+    },
+    {
+      "check_id": "ENT-A-GOV-03",
+      "executable": true,
+      "frz_aud": "FRZ-GOV-*",
+      "frz_mapping": [
+        "FRZ-GOV-*"
+      ],
+      "pg_id": "PG-014"
+    },
+    {
+      "check_id": "ENT-A-EXE-01",
+      "executable": true,
+      "frz_aud": "FRZ-EXE-*",
+      "frz_mapping": [
+        "FRZ-EXE-*"
+      ],
+      "pg_id": "PG-012"
+    },
+    {
+      "check_id": "ENT-A-EXE-02",
+      "executable": true,
+      "frz_aud": "FRZ-EXE-*",
+      "frz_mapping": [
+        "FRZ-EXE-*"
+      ],
+      "pg_id": "PG-012"
+    },
+    {
+      "check_id": "ENT-A-EXE-03",
+      "executable": true,
+      "frz_aud": "FRZ-EXE-*",
+      "frz_mapping": [
+        "FRZ-EXE-*"
+      ],
+      "pg_id": "PG-012"
+    },
+    {
+      "check_id": "ENT-A-OBS-01",
+      "executable": true,
+      "frz_aud": "FRZ-OBS-*",
+      "frz_mapping": [
+        "FRZ-OBS-*"
+      ],
+      "pg_id": "PG-h01"
+    },
+    {
+      "check_id": "ENT-A-OBS-02",
+      "executable": true,
+      "frz_aud": "FRZ-OBS-*",
+      "frz_mapping": [
+        "FRZ-OBS-*"
+      ],
+      "pg_id": "PG-h01"
+    },
+    {
+      "check_id": "ENT-A-OBS-03",
+      "executable": true,
+      "frz_aud": "FRZ-OBS-*",
+      "frz_mapping": [
+        "FRZ-OBS-*"
+      ],
+      "pg_id": "PG-h01"
+    },
+    {
+      "check_id": "ENT-A-STA-01",
+      "executable": true,
+      "frz_aud": "FRZ-STA-*",
+      "frz_mapping": [
+        "FRZ-STA-*"
+      ],
+      "pg_id": "PG-015"
+    },
+    {
+      "check_id": "ENT-A-STA-02",
+      "executable": true,
+      "frz_aud": "FRZ-STA-*",
+      "frz_mapping": [
+        "FRZ-STA-*"
+      ],
+      "pg_id": "PG-015"
+    },
+    {
+      "check_id": "ENT-A-STA-03",
+      "executable": true,
+      "frz_aud": "FRZ-STA-*",
+      "frz_mapping": [
+        "FRZ-STA-*"
+      ],
+      "pg_id": "PG-015"
+    },
+    {
+      "check_id": "ENT-A-SEC-01",
+      "executable": true,
+      "frz_aud": "FRZ-SEC-*",
+      "frz_mapping": [
+        "FRZ-SEC-*"
+      ],
+      "pg_id": "PG-001b"
+    },
+    {
+      "check_id": "ENT-A-SEC-02",
+      "executable": true,
+      "frz_aud": "FRZ-SEC-*",
+      "frz_mapping": [
+        "FRZ-SEC-*"
+      ],
+      "pg_id": "PG-001b"
+    },
+    {
+      "check_id": "ENT-A-SEC-03",
+      "executable": true,
+      "frz_aud": "FRZ-SEC-*",
+      "frz_mapping": [
+        "FRZ-SEC-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-REL-01",
+      "executable": true,
+      "frz_aud": "FRZ-REL-*",
+      "frz_mapping": [
+        "FRZ-REL-*"
+      ],
+      "pg_id": "PG-h01"
+    },
+    {
+      "check_id": "ENT-A-REL-02",
+      "executable": true,
+      "frz_aud": "FRZ-REL-*",
+      "frz_mapping": [
+        "FRZ-REL-*"
+      ],
+      "pg_id": "PG-h01"
+    },
+    {
+      "check_id": "ENT-A-REL-03",
+      "executable": true,
+      "frz_aud": "FRZ-REL-*",
+      "frz_mapping": [
+        "FRZ-REL-*"
+      ],
+      "pg_id": "PG-h01"
+    },
+    {
+      "check_id": "ENT-A-REC-01",
+      "executable": true,
+      "frz_aud": "FRZ-REC-*",
+      "frz_mapping": [
+        "FRZ-REC-*"
+      ],
+      "pg_id": "PG-015"
+    },
+    {
+      "check_id": "ENT-A-REC-02",
+      "executable": true,
+      "frz_aud": "FRZ-REC-*",
+      "frz_mapping": [
+        "FRZ-REC-*"
+      ],
+      "pg_id": "PG-015"
+    },
+    {
+      "check_id": "ENT-A-REC-03",
+      "executable": true,
+      "frz_aud": "FRZ-REC-*",
+      "frz_mapping": [
+        "FRZ-REC-*"
+      ],
+      "pg_id": "PG-015"
+    },
+    {
+      "check_id": "ENT-A-PRD-01",
+      "executable": true,
+      "frz_aud": "FRZ-PRD-*",
+      "frz_mapping": [
+        "FRZ-PRD-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-PRD-02",
+      "executable": true,
+      "frz_aud": "FRZ-PRD-*",
+      "frz_mapping": [
+        "FRZ-PRD-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-PRD-03",
+      "executable": true,
+      "frz_aud": "FRZ-PRD-*",
+      "frz_mapping": [
+        "FRZ-PRD-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-CMP-01",
+      "executable": true,
+      "frz_aud": "FRZ-CMP-*",
+      "frz_mapping": [
+        "FRZ-CMP-*"
+      ],
+      "pg_id": "PG-019"
+    },
+    {
+      "check_id": "ENT-A-CMP-02",
+      "executable": true,
+      "frz_aud": "FRZ-CMP-*",
+      "frz_mapping": [
+        "FRZ-CMP-*"
+      ],
+      "pg_id": "PG-019"
+    },
+    {
+      "check_id": "ENT-A-CMP-03",
+      "executable": true,
+      "frz_aud": "FRZ-CMP-*",
+      "frz_mapping": [
+        "FRZ-CMP-*"
+      ],
+      "pg_id": "PG-019"
+    },
+    {
+      "check_id": "ENT-A-REG-01",
+      "executable": true,
+      "frz_aud": "FRZ-REG-*",
+      "frz_mapping": [
+        "FRZ-REG-*"
+      ],
+      "pg_id": "PG-006b"
+    },
+    {
+      "check_id": "ENT-A-REG-02",
+      "executable": true,
+      "frz_aud": "FRZ-REG-*",
+      "frz_mapping": [
+        "FRZ-REG-*"
+      ],
+      "pg_id": "PG-020"
+    },
+    {
+      "check_id": "ENT-A-REG-03",
+      "executable": true,
+      "frz_aud": "FRZ-REG-*",
+      "frz_mapping": [
+        "FRZ-REG-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-DOC-01",
+      "executable": true,
+      "frz_aud": "FRZ-DOC-*",
+      "frz_mapping": [
+        "FRZ-DOC-*"
+      ],
+      "pg_id": "PG-006"
+    },
+    {
+      "check_id": "ENT-A-DOC-02",
+      "executable": true,
+      "frz_aud": "FRZ-DOC-*",
+      "frz_mapping": [
+        "FRZ-DOC-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-DOC-03",
+      "executable": true,
+      "frz_aud": "FRZ-DOC-*",
+      "frz_mapping": [
+        "FRZ-DOC-*"
+      ],
+      "pg_id": "PG-006b"
+    },
+    {
+      "check_id": "ENT-A-TEN-01",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "ENT-A-TEN-02",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "ENT-A-TEN-03",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "ENT-A-EVOL-01",
+      "executable": true,
+      "frz_aud": "FRZ-EVOL-*",
+      "frz_mapping": [
+        "FRZ-EVOL-*"
+      ],
+      "pg_id": "PG-008"
+    },
+    {
+      "check_id": "ENT-A-EVOL-02",
+      "executable": true,
+      "frz_aud": "FRZ-EVOL-*",
+      "frz_mapping": [
+        "FRZ-EVOL-*"
+      ],
+      "pg_id": "PG-008"
+    },
+    {
+      "check_id": "ENT-A-EVOL-03",
+      "executable": true,
+      "frz_aud": "FRZ-EVOL-*",
+      "frz_mapping": [
+        "FRZ-EVOL-*"
+      ],
+      "pg_id": "PG-020"
+    },
+    {
+      "check_id": "ENT-A-INV-01",
+      "executable": true,
+      "frz_aud": "FRZ-EVOL-*",
+      "frz_mapping": [
+        "FRZ-EVOL-*"
+      ],
+      "pg_id": "PG-020"
+    },
+    {
+      "check_id": "ENT-A-INV-02",
+      "executable": true,
+      "frz_aud": "FRZ-EVOL-*",
+      "frz_mapping": [
+        "FRZ-EVOL-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-INV-03",
+      "executable": true,
+      "frz_aud": "FRZ-EVOL-*",
+      "frz_mapping": [
+        "FRZ-EVOL-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "TEN-IDENTITY",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "TEN-PROPAGATION",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "TEN-AUTHORITY",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "TEN-STATE",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "TEN-PROVIDER",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-intcfg"
+    },
+    {
+      "check_id": "TEN-CONFIG",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-007"
+    },
+    {
+      "check_id": "TEN-CREDENTIALS",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "TEN-EVIDENCE",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "TEN-TRACE",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-trace"
+    },
+    {
+      "check_id": "TEN-RECOVERY",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "TEN-ASYNC",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "TEN-CROSS-TENANT",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-014"
+    },
+    {
+      "check_id": "TEN-FAIL-CLOSED",
+      "executable": true,
+      "frz_aud": "FRZ-TEN-*",
+      "frz_mapping": [
+        "FRZ-TEN-*"
+      ],
+      "pg_id": "PG-009"
+    },
+    {
+      "check_id": "VBN-INVENTORY-DRIFT",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-003"
+    },
+    {
+      "check_id": "VBN-CORE-HARDCODING",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-004"
+    },
+    {
+      "check_id": "VBN-SHADOW-SELECTION",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-007"
+    },
+    {
+      "check_id": "VBN-SILENT-FALLBACK",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-004b"
+    },
+    {
+      "check_id": "VBN-CONTRACT-LEAKAGE",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-011"
+    },
+    {
+      "check_id": "VBN-SQLITE-EFFECTIVE",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-015b"
+    },
+    {
+      "check_id": "VBN-OBS-OPS-COUPLING",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-h01"
+    },
+    {
+      "check_id": "VBN-REPLACEABILITY-MATRIX",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-017"
+    },
+    {
+      "check_id": "VBN-REACHABILITY",
+      "executable": true,
+      "frz_aud": "FRZ-RPL-*",
+      "frz_mapping": [
+        "FRZ-RPL-*",
+        "FRZ-CFG-*"
+      ],
+      "pg_id": "PG-018"
+    },
+    {
+      "check_id": "ENT-A-AUD-01",
+      "executable": true,
+      "frz_aud": "FRZ-AUD-*",
+      "frz_mapping": [
+        "FRZ-AUD-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-CTL-01",
+      "executable": true,
+      "frz_aud": "FRZ-CTL-*",
+      "frz_mapping": [
+        "FRZ-CTL-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-DEBT-01",
+      "executable": true,
+      "frz_aud": "FRZ-DEBT-*",
+      "frz_mapping": [
+        "FRZ-DEBT-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-FRZ-01",
+      "executable": true,
+      "frz_aud": "FRZ-FRZ-*",
+      "frz_mapping": [
+        "FRZ-FRZ-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-HRN-01",
+      "executable": true,
+      "frz_aud": "FRZ-HRN-*",
+      "frz_mapping": [
+        "FRZ-HRN-*"
+      ],
+      "pg_id": "PG-001"
+    },
+    {
+      "check_id": "ENT-A-TRC-01",
+      "executable": true,
+      "frz_aud": "FRZ-TRC-*",
+      "frz_mapping": [
+        "FRZ-TRC-*"
+      ],
+      "pg_id": "PG-001"
+    }
+  ],
+  "schema_version": 1,
+  "stage_gate_only": [
+    {
+      "basis": "Audit-runner criteria are evidenced by the ENT-AUDIT-X stage records; the mapped check asserts family attribution only.",
+      "criteria_not_exercised": [
+        "FRZ-AUD-01",
+        "FRZ-AUD-02",
+        "FRZ-AUD-04",
+        "FRZ-AUD-05",
+        "FRZ-AUD-06",
+        "FRZ-AUD-07",
+        "FRZ-AUD-08",
+        "FRZ-AUD-09",
+        "FRZ-AUD-10"
+      ],
+      "family": "AUD",
+      "mapped_check_id": "ENT-A-AUD-01",
+      "owner_stage": "ENT-AUDIT-X"
+    },
+    {
+      "basis": "Control-plane criteria are evidenced by the CTRL-X stage records; the mapped check asserts family attribution only.",
+      "criteria_not_exercised": [
+        "FRZ-CTL-01",
+        "FRZ-CTL-02",
+        "FRZ-CTL-03",
+        "FRZ-CTL-04",
+        "FRZ-CTL-05",
+        "FRZ-CTL-06",
+        "FRZ-CTL-07",
+        "FRZ-CTL-08",
+        "FRZ-CTL-09",
+        "FRZ-CTL-10",
+        "FRZ-CTL-11",
+        "FRZ-CTL-12"
+      ],
+      "family": "CTL",
+      "mapped_check_id": "ENT-A-CTL-01",
+      "owner_stage": "CTRL-X"
+    },
+    {
+      "basis": "Architecture-debt criteria are owned by the ARCH-FREEZE stage; the mapped check asserts family attribution only.",
+      "criteria_not_exercised": [
+        "FRZ-DEBT-01",
+        "FRZ-DEBT-02",
+        "FRZ-DEBT-03",
+        "FRZ-DEBT-04",
+        "FRZ-DEBT-05",
+        "FRZ-DEBT-06"
+      ],
+      "family": "DEBT",
+      "mapped_check_id": "ENT-A-DEBT-01",
+      "owner_stage": "ARCH-FREEZE"
+    },
+    {
+      "basis": "Freeze-mechanics criteria are owned by the ARCH-FREEZE stage; the mapped check asserts family attribution only.",
+      "criteria_not_exercised": [
+        "FRZ-FRZ-01",
+        "FRZ-FRZ-02",
+        "FRZ-FRZ-03",
+        "FRZ-FRZ-04",
+        "FRZ-FRZ-05",
+        "FRZ-FRZ-06",
+        "FRZ-FRZ-07",
+        "FRZ-FRZ-08",
+        "FRZ-FRZ-09",
+        "FRZ-FRZ-10",
+        "FRZ-FRZ-11",
+        "FRZ-FRZ-12",
+        "FRZ-FRZ-13"
+      ],
+      "family": "FRZ",
+      "mapped_check_id": "ENT-A-FRZ-01",
+      "owner_stage": "ARCH-FREEZE"
+    },
+    {
+      "basis": "Harness criteria are evidenced by the HARNESS-FINAL stage records; the mapped check asserts family attribution only.",
+      "criteria_not_exercised": [
+        "FRZ-HRN-01",
+        "FRZ-HRN-02",
+        "FRZ-HRN-03",
+        "FRZ-HRN-04",
+        "FRZ-HRN-05",
+        "FRZ-HRN-06",
+        "FRZ-HRN-07",
+        "FRZ-HRN-08"
+      ],
+      "family": "HRN",
+      "mapped_check_id": "ENT-A-HRN-01",
+      "owner_stage": "HARNESS-FINAL"
+    },
+    {
+      "basis": "Traceability criteria are evidenced by the TRACE-X and GOV-X stage records; the mapped check asserts family attribution only.",
+      "criteria_not_exercised": [
+        "FRZ-TRC-01",
+        "FRZ-TRC-02",
+        "FRZ-TRC-03",
+        "FRZ-TRC-04",
+        "FRZ-TRC-05",
+        "FRZ-TRC-06",
+        "FRZ-TRC-07",
+        "FRZ-TRC-08",
+        "FRZ-TRC-09",
+        "FRZ-TRC-10",
+        "FRZ-TRC-11",
+        "FRZ-TRC-12"
+      ],
+      "family": "TRC",
+      "mapped_check_id": "ENT-A-TRC-01",
+      "owner_stage": "TRACE-X, GOV-X*"
+    }
+  ]
+}

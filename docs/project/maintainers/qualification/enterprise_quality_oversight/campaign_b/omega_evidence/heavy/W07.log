@@ -1,0 +1,24 @@
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+........................................................................ [ 78%]
+....................                                                     [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Projekty\_wt\intergrax\w601-omega-runs\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/unit/applications/test_mcp_identity_mode_fail_closed.py::test_verified_principal_task_is_not_labelled_unverified
+  D:\Projekty\_wt\intergrax\w601-omega-runs\.venv\Lib\site-packages\websockets\legacy\__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+    warnings.warn(  # deprecated in 14.0 - 2024-11-09
+
+tests/unit/applications/test_mcp_identity_mode_fail_closed.py::test_verified_principal_task_is_not_labelled_unverified
+  D:\Projekty\_wt\intergrax\w601-omega-runs\.venv\Lib\site-packages\uvicorn\protocols\websockets\websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+    from websockets.server import WebSocketServerProtocol
+
+tests/unit/applications/test_mcp_identity_mode_fail_closed.py: 6 warnings
+tests/unit/applications/test_mcp_rc_audit_corrections.py: 3 warnings
+tests/qualification/mcp_server_x/test_mcp_server_x_p7_l3_invoke_security.py: 16 warnings
+  C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\contextlib.py:105: DeprecationWarning: Use `streamable_http_client` instead.
+    self.gen = func(*args, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+92 passed, 28 warnings in 29.42s

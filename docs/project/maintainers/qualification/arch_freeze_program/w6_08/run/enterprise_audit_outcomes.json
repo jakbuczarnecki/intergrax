@@ -1,0 +1,365 @@
+[
+  {
+    "check_id": "ENT-A-BND-01",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 4480,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 1.78s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "ENT-A-BND-03",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 259,
+    "findings": [],
+    "stdout_tail": "agents tier-3 import audit: OK",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "ENT-A-DOC-01",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 4562,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 0.39s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "ENT-A-EVOL-01",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 152981,
+    "findings": [],
+    "stdout_tail": ".............                                                            [100%]\n13 passed in 145.48s (0:02:25)",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "ENT-A-EXE-01",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 2978,
+    "findings": [],
+    "stdout_tail": "...                                                                      [100%]\n3 passed in 0.40s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "ENT-A-INV-01",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 15789,
+    "findings": [],
+    "stdout_tail": "...............                                                          [100%]\n15 passed in 12.35s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "ENT-A-PRD-01",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 1,
+    "duration_ms": 24566,
+    "findings": [
+      {
+        "finding_id": "ENT-A-PRD-01:FAIL",
+        "check_id": "ENT-A-PRD-01",
+        "severity": "ERROR",
+        "category": "architecture",
+        "message": "Gate check failed (non-zero exit)",
+        "source_path": "scripts/gates/check_application_production_gates.py",
+        "frz_mapping": [],
+        "drift": null
+      }
+    ],
+    "stdout_tail": "application production gates: FAILED\n  - dispute_sim: application health must be production_ready\n  - dispute_sim: blockers present (1)\n  - dispute_sim: health overall 0.89 below 0.9\n  - dispute_sim: wire failed: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].\n  - dispute_sim: wire_application_environment failed: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].\n  - legal: application health must be production_ready\n  - legal: blockers present (1)\n  - legal: health overall 0.89 below 0.9\n  - legal: wire failed: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].\n  - legal: wire_application_environment failed: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].\n  - local_workspace: application health must be production_ready\n  - local_workspace: blockers present (1)\n  - local_workspace: health overall 0.89 below 0.9\n  - local_workspace: wire failed: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].\n  - local_workspace: wire_application_environment failed: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].\n  - research: application health must be production_ready\n  - research: blockers present (1)\n  - research: health overall 0.89 below 0.9\n  - research: wire failed: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].\n  - research: wire_application_environment failed: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].",
+    "stderr_tail": "laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager"
+  },
+  {
+    "check_id": "ENT-A-REG-02",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 73507,
+    "findings": [],
+    "stdout_tail": "...............                                                          [100%]\n15 passed in 67.18s (0:01:07)",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "ENT-A-SEC-01",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 11707,
+    "findings": [],
+    "stdout_tail": "OK: immutable security audit trail (2 regions, durable across restart)",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-ASYNC",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 11652,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 7.29s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-AUTHORITY",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 14589,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 9.12s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-CONFIG",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 38942,
+    "findings": [],
+    "stdout_tail": "..................                                                       [100%]\n============================== warnings summary ===============================\ntests/qualification/config_x/test_config_x_final_reconciliation_gates.py::test_config_x_tenant_isolation_audit_runs_real_local_gates\n  D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a616e9cef37a5ac9f\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n18 passed, 1 warning in 34.01s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-CREDENTIALS",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 3726,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 0.39s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-CROSS-TENANT",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 11679,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 7.29s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-EVIDENCE",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 10719,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 6.56s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-FAIL-CLOSED",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 28275,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 24.23s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-IDENTITY",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 23697,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 20.34s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-PROPAGATION",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 25590,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 22.21s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-PROVIDER",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 4655,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 0.48s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-RECOVERY",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 11310,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 6.94s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-STATE",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 13993,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 8.94s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "TEN-TRACE",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 38298,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 0.32s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-CONTRACT-LEAKAGE",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 6382,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 2.69s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-CORE-HARDCODING",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 14203,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 10.69s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-INVENTORY-DRIFT",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 3617,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 0.38s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-OBS-OPS-COUPLING",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 4346,
+    "findings": [],
+    "stdout_tail": ".                                                                        [100%]\n1 passed in 0.91s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-REACHABILITY",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 1,
+    "duration_ms": 11744,
+    "findings": [
+      {
+        "finding_id": "VBN-REACHABILITY:FAIL",
+        "check_id": "VBN-REACHABILITY",
+        "severity": "ERROR",
+        "category": "vbn",
+        "message": "Gate check failed (non-zero exit)",
+        "source_path": "tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py",
+        "frz_mapping": [],
+        "drift": null
+      }
+    ],
+    "stdout_tail": "F.F.......................................................F............. [ 83%]\n..............                                                           [100%]\n================================== FAILURES ===================================\nD:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a616e9cef37a5ac9f\\tests\\qualification\\ebh_5\\_package_c_v2_primitives.py:29: RuntimeError: integration.relational_store: mandatory dependency 'duckdb' missing \u2014 sync environment with sanctioned dev-ci / integration extras\nD:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a616e9cef37a5ac9f\\tests\\qualification\\ebh_5\\_package_c_v2_primitives.py:29: RuntimeError: integration.relational_store: mandatory dependency 'duckdb' missing \u2014 sync environment with sanctioned dev-ci / integration extras\nD:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a616e9cef37a5ac9f\\tests\\qualification\\ebh_5\\_package_c_v2_primitives.py:29: RuntimeError: integration.relational_store: mandatory dependency 'duckdb' missing \u2014 sync environment with sanctioned dev-ci / integration extras\n=========================== short test summary info ===========================\nFAILED tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py::test_ebh5_pkgc_v2_relational_sqlite_duckdb_dual_slug\nFAILED tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py::test_ebh5_pkgc_v2_dual_slug_integration[integration.relational_store]\nFAILED tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py::test_ebh5_pkgc_v2_dual_slug_rpl_cde_equivalence[integration.relational_store]\n3 failed, 83 passed in 9.15s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-REPLACEABILITY-MATRIX",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 3545,
+    "findings": [],
+    "stdout_tail": "........                                                                 [100%]\n8 passed in 0.32s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-SHADOW-SELECTION",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 36071,
+    "findings": [],
+    "stdout_tail": "..................                                                       [100%]\n============================== warnings summary ===============================\ntests/qualification/config_x/test_config_x_final_reconciliation_gates.py::test_config_x_tenant_isolation_audit_runs_real_local_gates\n  D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a616e9cef37a5ac9f\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n18 passed, 1 warning in 31.59s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-SILENT-FALLBACK",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 3928,
+    "findings": [],
+    "stdout_tail": "....                                                                     [100%]\n4 passed in 0.52s",
+    "stderr_tail": ""
+  },
+  {
+    "check_id": "VBN-SQLITE-EFFECTIVE",
+    "executed": true,
+    "skipped": false,
+    "skip_reason": "",
+    "exit_code": 0,
+    "duration_ms": 5171,
+    "findings": [],
+    "stdout_tail": "............                                                             [100%]\n12 passed in 1.56s",
+    "stderr_tail": ""
+  }
+]

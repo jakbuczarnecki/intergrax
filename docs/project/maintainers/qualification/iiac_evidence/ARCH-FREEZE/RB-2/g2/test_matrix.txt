@@ -1,0 +1,14 @@
+IIAC ARCH-FREEZE RB-2 G2 Session B replay matrix
+Stage ID: IIAC-GOV-1 | Policy: IIAC-2026-11-05.1
+Audited commit: bcb445293091656b47c22d6589b23398c0c23666 | tree: bd817062afc0ebf386374893b38ecc1d179f96b0
+auditor_session_id: a0262fe2c163adf02
+
+(a) uv run pytest tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_held_paths.py -q --basetemp .tmp/pt/w402sb/bt1
+    exit 0 | 117 passed, 1 skipped in 472.61s (igx_bounded wall 504s)
+    skipped: test_iiac_activation_gate.py:448 symlink creation unavailable (Windows)
+
+(b) uv run pytest tests/unit/governance/test_iiac_new_verifiers.py -q --basetemp .tmp/pt/w402sb/bt2
+    exit 0 | 82 passed in 217.31s (igx_bounded wall 249s)
+
+(c) git diff --stat 35fbfa7ff bcb445293 -- intergrax agents applications : empty
+(d) git diff --stat d3423efbb bcb445293 -- scripts (incl. iiac_activation_gate.py, iiac_common.py, verify_iiac_policy_activation.py) : empty

@@ -39,4 +39,20 @@ Unassigned failures: 0. DF-006 and DF-015 (intermittent runtime tests in `test_d
 
 EBH-7 executable tree identity re-pinned to S; PASS.
 
-Re-pin note (AFS-W4-01-R1, 2026-12-16): the W4-01 audit returned FAIL at S `35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3`; the fix pack lands in a new pull request and G2' = its merge commit M0 `8736cf31228522f9a6579c5dcac0bbc7b2f659fa` (see `arch_freeze_program/operator_decisions/OD-AF-W4-01-R1-G2-REPIN-2026-12-16.md`). The rows above remain the record at S; they are not re-run at G2'. After development #2118 (test infrastructure) was merged into the fix-pack branch, G2' moved from T `43b0d6fc33bd03d184812b42705fbf35bba77f8f` to the merge commit M0 `8736cf31228522f9a6579c5dcac0bbc7b2f659fa`. EBH-7 pins and the held-path freeze record were re-pinned to T.
+Re-pin note (AFS-W4-01-R1, 2026-12-16): the W4-01 audit returned FAIL at S `35fbfa7ff5d04ab10b72f9d1e93f9ddda4cf0ea3`; the fix pack lands in a new pull request and G2' = its merge commit M0 `8736cf31228522f9a6579c5dcac0bbc7b2f659fa` (see `arch_freeze_program/operator_decisions/OD-AF-W4-01-R1-G2-REPIN-2026-12-16.md`). The rows above remain the record at S; they are not re-run at G2'. After development #2118 (test infrastructure) was merged into the fix-pack branch, G2' moved from T `43b0d6fc33bd03d184812b42705fbf35bba77f8f` to the merge commit M0 `8736cf31228522f9a6579c5dcac0bbc7b2f659fa`. EBH-7 pins and the held-path freeze record were first re-pinned to T, then to M0.
+
+Re-pin note (AFS-W4-01-R3, 2026-12-16): M0 `8736cf31228522f9a6579c5dcac0bbc7b2f659fa` is not an ancestor of development (#2119, #2120 and #2121 were squash-merged although a merge commit was required; history was recovered by the merge commit `6379f3016`, #2122) and never had a development push run of governance-fast (it is not a development tip; docs-only commits are skipped by the push workflow). The push run at `33649cfa8` failed governance-fast on a test defect fixed by #2123. G2'' = `bcb445293091656b47c22d6589b23398c0c23666` (squash of #2123, parent `6379f3016`), the last non-docs product commit after the fix; see Addendum G2'' in `arch_freeze_program/operator_decisions/OD-AF-W4-01-R1-G2-REPIN-2026-12-16.md`. EBH-7 pins and the held-path freeze record are re-pinned to G2''.
+
+Checkpoint runs at G2'' (status at commit time, read with `gh run view <id> --json status,conclusion`): push run "Regression gate" 49804002295 (governance-fast) status completed, conclusion success; ci full workflow_dispatch run 49804157496 (headSha `bcb445293`) status completed, conclusion success (updated after the first commit, when it was still in progress).
+
+Requalification at G2'' (AFS-W4-01-R3, run in a detached worktree at exactly `bcb445293`, 2026-12-16; logs under `.tmp/proof/afs-w4-01-r3/`):
+
+| Row | Result at `bcb445293` |
+| --- | --- |
+| 1 | PASS (exit 0): `verify_rw_plan_phase_check3 --pre-g2`: PRE_G2_OP_B_SETTLEMENT=PASS, PLAN_STRUCTURE=PASS, CODE_FIX_OWNERSHIP=39/39, NAMED_NEGATIVE_TESTS=39/39, RED_FIRST_EVIDENCE=COMPLETE, CHECK3_STRUCTURE_GREEN=YES. |
+| 2 | PASS (exit 0): B1 closed-world inventory `--strict-certify`: strict_certify=true, strict_pass=true, strict_fail_reasons=[], unresolved_mandatory_pairs=0, execution_sha=`bcb445293`. |
+| 3 | PASS (exit 0): the ten PT-G01 files, 154 passed in 147.11 s (log sha256 `cfd886a033b9156bc835ec79eb8d049f9b2928eb8c8fc447114b3a7a359f3fa2`). |
+| 4 | Expected-red probe PR #2124 (draft, base main, `67a60de86` one comment line in `intergrax/runtime/__init__.py` + `4d3d908d9` empty start commit): Regression gate pull_request run 49805679956 success, including governance-fast. Observed red set empty = expected-red union (empty). PR closed unmerged. |
+| 8 | Head run: Regression gate pull_request run 49804019693 (PR #866 development to main, headSha `bcb445293`) success. |
+
+Push checkpoint 49804002295: success (governance-fast success). ci full workflow_dispatch run 49804157496 (headSha `bcb445293`): completed, success.

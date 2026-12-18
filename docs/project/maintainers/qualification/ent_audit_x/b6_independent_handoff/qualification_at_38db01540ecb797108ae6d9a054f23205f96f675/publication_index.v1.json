@@ -1,0 +1,36 @@
+{
+  "artifacts": [
+    {
+      "path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/l3-cli-full/enterprise_audit_report.json",
+      "sha256": "73cf0ef42a0bb60670376801fd580aee8002df5bc2c07b1148cda70f98aba029"
+    },
+    {
+      "path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/l3-cli-full/enterprise_audit_report.md",
+      "sha256": "36b6b5b84d4c7b8e5a4208e7fbb86b43b30762ec5d812879c0d005fb2cc90c83"
+    },
+    {
+      "path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/l3-cli-full/enterprise_audit_outcomes.json",
+      "sha256": "d4a771b1e40a2655b44c3c08adf858db5014fdfc49b668f5bf48300494314950"
+    },
+    {
+      "path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/l3-cli-full/vbn_domains.v1.json",
+      "sha256": "d11f9c0f93596716c8ef9086f11bc4c92c34b7315d0dcd5b1f1327a28a410501"
+    },
+    {
+      "path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/l3-cli-full/frz_coverage.v1.json",
+      "sha256": "7d4f73460afe24320553e31b19e52e608cd489fe54bccbb58c38fc55c4e6fe40"
+    },
+    {
+      "path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/l3-cli-full/evidence_manifest.v1.json",
+      "sha256": "3c30c6637f1bd77eb45f019b11d6193779f33e518084bd103d66eb9bdba6603d"
+    }
+  ],
+  "l3_bundle_relpath": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/l3-cli-full",
+  "publication_role": "EVIDENCE_CANDIDATE_TREE",
+  "qual_wave_report": {
+    "path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_38db01540ecb797108ae6d9a054f23205f96f675/qual_wave_report.json",
+    "sha256": "c79c4032a0ea6285f81c51b5c3033b211a65f93abd772e81b2600a9fc6505a80"
+  },
+  "qualification_sha": "38db01540ecb797108ae6d9a054f23205f96f675",
+  "schema_version": 1
+}

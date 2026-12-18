@@ -1,0 +1,14 @@
+AFS-W5-11 certifier validator runs @ 26fda4a485c05e2ad4a9810f2ae297b71b3bbe31 (branch af-w511/iiac-cert-38db015, base origin/development 26fda4a48, pre phase-1 commit)
+certifier session 4518a427-5894-486a-ad49-ef14cc6aa3c8
+PYTHONUTF8=1
+
+$ uv run --frozen python scripts/governance/verify_iiac_policy_activation.py --require-in-force
+IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from 0ac6f06e94d2fd505ef352c96351d9f5b2c3c9db
+IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_CERTIFIED
+exit=0
+$ uv run --frozen python scripts/governance/verify_iiac_audit_manifest.py docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/certification/w5_11_38db015/iiac_audit_session_manifest.ENT-AUDIT-X.w5_11.json --require-handoff-template
+verify_iiac_audit_manifest: PASS
+exit=0
+$ uv run --frozen python scripts/governance/verify_iiac_role_separation.py docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/certification/w5_11_38db015/iiac_audit_session_manifest.ENT-AUDIT-X.w5_11.json --strict-product-diff
+verify_iiac_role_separation: PASS
+exit=0
