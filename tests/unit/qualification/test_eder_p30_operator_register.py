@@ -23,6 +23,12 @@ OPEN = {"INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "REOPENED"
 COUNTS = {"C7": 2, "C5": 83, "WITHDRAWN": 45, "SUPERSEDED": 41, "HIGH": 25, "EXC": 11, "OPD04": 6, "OPD03": 5}
 
 
+def _superseded() -> set[tuple[str, str, str]]:
+    """Edit fields later re-set by the merged AFS-W2-03-P67 B2 agent-set disposition (PR #2068, 8d35a86a6e)."""
+    data = json.loads((TRIAGE / "EDER_P30_EDITS_SUPERSEDED_BY_P67.json").read_text(encoding="utf-8"))
+    return {tuple(t) for t in data["triples"]}
+
+
 def _edits() -> list[dict[str, Any]]:
     return [json.loads(x) for x in EDITS.read_text(encoding="utf-8").splitlines() if x.strip()]
 
@@ -60,7 +66,8 @@ def test_register_carries_the_edits_and_left_out_rows_stay_open() -> None:
     rows = _rows()
     for e in _edits():
         row = rows[e["reg_id"]]
-        assert all(row[k] == v for k, v in e["set"].items()), e["reg_id"]
+        expected = {k: v for k, v in e["set"].items() if ("B", e["reg_id"], k) not in _superseded()}
+        assert all(row[k] == v for k, v in expected.items()), e["reg_id"]
     left = json.loads((TRIAGE / "EDER_P30_B_LEFT_OUT.json").read_text(encoding="utf-8"))
     for rid in left:
         assert rows[rid]["lifecycle_state"] in OPEN, rid

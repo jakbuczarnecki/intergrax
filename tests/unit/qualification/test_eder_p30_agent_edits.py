@@ -31,7 +31,8 @@ FILLED = {
     "frz_arch_freeze_impact": {"NONE", "CONDITIONS", "BLOCKS"},
 }
 # EDER-F-0204 is excepted by the Operator-tier PR (P30 B), so it is not listed here
-STILL_OPEN = {"EDER-D-0083": "TRIAGED", "EDER-D-0082": "INGESTED", "EDER-F-0136": "TRIAGED"}
+# EDER-F-0136: bound to AFS-W3-18 and set PLANNED by the merged P80 application (PR #2079, 89ffea2e2b)
+STILL_OPEN = {"EDER-D-0083": "TRIAGED", "EDER-D-0082": "INGESTED", "EDER-F-0136": "PLANNED"}
 
 
 def _tool(name: str) -> Any:
@@ -40,6 +41,12 @@ def _tool(name: str) -> Any:
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _superseded() -> set[tuple[str, str, str]]:
+    """Edit fields later re-set by the merged AFS-W2-03-P67 B2 agent-set disposition (PR #2068, 8d35a86a6e)."""
+    data = json.loads((TRIAGE / "EDER_P30_EDITS_SUPERSEDED_BY_P67.json").read_text(encoding="utf-8"))
+    return {tuple(t) for t in data["triples"]}
 
 
 def _edits() -> list[dict[str, Any]]:
@@ -65,11 +72,12 @@ def test_edits_only_fill_or_raise_and_touch_no_state_owner_or_criterion() -> Non
 def test_register_carries_the_edits_and_states_did_not_move_to_operator_tier() -> None:
     rows = _rows()
     for e in _edits():
-        assert all(rows[e["reg_id"]][k] == v for k, v in e["set"].items()), e["reg_id"]
+        expected = {k: v for k, v in e["set"].items() if ("A", e["reg_id"], k) not in _superseded()}
+        assert all(rows[e["reg_id"]][k] == v for k, v in expected.items()), e["reg_id"]
     assert all("lifecycle_state" not in e["set"] for e in _edits())  # the gate derives states; no edit sets one
     # later Operator-tier PRs (P30 B) add EXCEPTION_ACCEPTED, SUPERSEDED and WITHDRAWN rows; the 156 of P18/P27 stay
     assert sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED") >= 156
-    assert sum(1 for r in rows.values() if r["lifecycle_state"] == "CLOSED") == 78
+    assert sum(1 for r in rows.values() if r["lifecycle_state"] == "CLOSED") == 80
     for rid, state in STILL_OPEN.items():
         assert rows[rid]["lifecycle_state"] == state, rid
     assert gate.main(["--check", str(REGISTER.parent)]) == 0
