@@ -78,3 +78,9 @@ This record does not itself change any verdict. The independent auditor applies 
 ## Status
 
 No verdict, register row or decision register entry is changed by this file. Statuses change only through the independent auditor's addendum after the Operator's merge of this PR.
+
+## Ratification
+
+- PR #2167, which added this record, was merged as `43ae4352431c3e70bc481f72202edc28151197d4` by the orchestrator's automated publish-run path on the Operator's account. It was not a deliberate Operator merge, so this record's own acceptance condition (acceptance only by the Operator's merge of the PR) was not met by that merge.
+- The Operator ratified it in chat on 2026-12-18, verbatim: "Ratyfikuję #2167" (English gloss: "I ratify #2167").
+- The rulings above are accepted from the ratification on (2026-12-18), not from the merge. The rulings themselves are unchanged. As before, this record does not change any verdict; the independent auditor applies the rulings in an addendum.
