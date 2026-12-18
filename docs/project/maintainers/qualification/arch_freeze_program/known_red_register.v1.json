@@ -1187,6 +1187,27 @@
       "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): the doctor step of gate-governance-wiring ran to its end (about 6 min on the runner) and printed [PASS] audit_ideal_dx_subset and [PASS] harness_maturity_score; the only [FAIL] is harness_no_getattr (KR-43). So the live-model-routing child red no longer shows in CI (PR #1658 changed check_live_model_routing_wiring.py and test_audit_ideal_depth_gate.py). The runtime of the chain and the getattr red are unchanged, so the row stays open. Not re-measured locally. At e568efca3 both child reds named in this row are green locally (check_live_model_routing_wiring.py OK; test_audit_ideal_6_2_live_model_routing passed). In run 48972948431 (9e0eee93c) doctor --ci finished in about 4.5 min on the runner with harness_no_getattr as the only [FAIL] (KR-43). Status not changed. PR #1752 (merge f10d21892) bounded doctor: checks run concurrently, each child has a time limit (600 s, 1800 s for audit_ideal_dx_subset) and doctor prints progress per child (intergrax/cli/doctor.py). doctor --ci still exits 1 on harness_no_getattr (KR-43, Operator decision). Reported local measurement, not re-measured in this register update: child audit_ideal_dx_subset alone took about 547 s. No finished run after the merge exists in this record (the Regression gate runs for f10d21892 were still in progress), so the bounded runtime is not shown on the runner. Row stays FIX-OPEN; closing needs a finished run on a development SHA containing f10d21892 whose doctor step shows the progress output and a bounded total time, plus the KR-43 red resolved by the Operator. AFS-W3-22-P2 measurement. CI: run 49111376021 (`ci full` at 564af5d48, which contains f10d21892), job gate-governance-wiring (151071700743, 4m11s in total): the doctor step printed `doctor progress 1/15` to `15/15`; children ended between 0.0 s and 20.8 s except audit_ideal_dx_subset 158.1 s (PASS); harness_no_getattr FAIL 20.8 s (KR-43, 4 sites); doctor finished about 2m40 after its start (12:48:47 to 12:51:28). So the runtime is bounded and visible in CI; the closing condition on the runtime (a finished run on a SHA containing f10d21892 with progress and bounded total) is met. Local, once, at dfef3a4c5 (Windows host, `python -m intergrax.cli doctor --ci`, bounded background run with a 600 s limit, log .tmp/session/kr46/doctor.log, not committed): 14 of 15 children finished (slowest harness_no_getattr FAIL 184.8 s, runtime_event_tenant 134.2 s); child 15 audit_ideal_dx_subset had not finished when the 600 s limit cut the run, so local doctor --ci exceeds 600 s (the earlier local figure for that child alone was about 547 s). No small cause: the extra local time is the child's own chain of about 75 scripts (design, slow host), not the getattr scan; so no code change is made here. The row stays FIX-OPEN only because doctor --ci still exits 1 on KR-43. To close: after KR-43 is FIXED (P59 on development), a finished CI doctor step on that SHA with no [FAIL] and its total time (about 2m40 on the runner); then set red_class FIXED, status FIXED, measured_red_count 0 and cite the run; state the local figure (more than 600 s on this host) as the known host limit. AFS-W3-22-P28: Finished CI doctor step without any [FAIL]: CI run 49257787790 (`ci full` at bcb6a62cad6b9fc1fa0b874f1f289d2e4437a47b, branch af-w3-22-p26-cached-arch-scans, contains KR-43 fix cffbda0a4), job gate-governance-wiring (151543769095, success). The `intergrax doctor --ci` step printed `doctor progress 1/15` to `15/15`, all 15 children PASS (slowest audit_ideal_dx_subset 150.5 s, harness_no_getattr 16.7 s, runtime_event_tenant 18.6 s); doctor ran 09:48:04 to 09:50:39 (about 2m35 on the runner; the whole step with its preceding wiring checks started 09:47:01, about 3m38). The log contains no [FAIL]. Known host limit: local doctor --ci on this Windows host exceeds 600 s (measured earlier, not re-measured in AFS-W3-22-P28); the CI figure is the closing evidence. Run 49237352004 (43c0715b1): gate-governance-wiring also success, not inspected further.",
       "status": "FIXED",
       "measured_red_count": 0
+    },
+    {
+      "id": "KR-47",
+      "name": "`test_npsc5f_final_head_matches_origin_development` asserts HEAD == origin/development",
+      "disposition": "ENV",
+      "source": "AFS-W7-02 FULL run at M3 (branch qual/w7-02-m3)",
+      "evidence": "The test asserts `git rev-parse HEAD == git rev-parse origin/development`. On a FULL run at a pinned SHA that is not the current development tip it fails by construction: FULL at M3 `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` (branch qual/w7-02-m3) failed this test only for that reason. It passes when HEAD equals the development tip: companion FULL run 50320177227 at c0d10e7f succeeded, and FULL run 50333804756 at `4ca3faaa6c935424ecfb4ac027ae6222317cb412` succeeded. Accepted by the Operator in chat 2026-12-18 (\"Zatwierdzam A\", W7-02 option A(b), orchestrator session 2507f248-c217-445f-bb9b-cff9fc52ab09), ratified by merging this PR (AFS-W7-02).",
+      "owner_node": "AFS-W7-02",
+      "how_to_prove_env": "Pass when HEAD equals the development tip: FULL run 50320177227 at c0d10e7f (success) and FULL run 50333804756 at 4ca3faaa (success); fails by construction when HEAD is a pinned SHA behind the tip (FULL at 26e8fa20).",
+      "env_proof": "PROVEN_HERE",
+      "nodes": [
+        "tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py::test_npsc5f_final_head_matches_origin_development"
+      ],
+      "nodes_enumerated": true,
+      "note": "Added by AFS-W7-02 (DF-054: the register lacked this ENV row).",
+      "nodes_kind": "node_ids",
+      "evidence_delta": "FULL run 50320177227 at c0d10e7f (success) and FULL run 50333804756 at 4ca3faaa6c935424ecfb4ac027ae6222317cb412 (success): HEAD equals the development tip. FULL at M3 26e8fa20 (branch qual/w7-02-m3) is red by construction.",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "passes when HEAD equals the development tip (FULL runs 50320177227 and 50333804756 succeeded); fails by construction at a pinned SHA behind the tip; Operator acceptance 2026-12-18 (W7-02 option A(b))",
+      "afs_task": "AFS-W7-02",
+      "status": "PROVEN-ENV"
     }
   ],
   "status_values": {
@@ -1214,7 +1235,7 @@
     "counts": {
       "FIXED": 37,
       "OUT": 1,
-      "PROVEN-ENV": 8
+      "PROVEN-ENV": 9
     }
   }
 }
