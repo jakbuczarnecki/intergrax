@@ -201,3 +201,48 @@ Open and unchanged:
 | DIST-SCALE-X | NOT CLOSED | CONDITIONAL at the narrowed scope (R-W6-03-DSX) |
 
 DFC-W6-03-5 is closed by section 5a. DFC-W6-03-1..4 are unchanged.
+
+## Addendum A2 (2026-12-18): auditor check of the DFC-W6-03-4 correction record
+
+Auditor session: `local_11da1461-1388-444e-977b-5f04f703d652`. Pin: origin/development `622085aa2abf1c5754959351ad465def5b947e0e` (merge of #2172). `git diff --stat 60e71d74a0f9..622085aa2abf -- intergrax agents applications tests` is empty.
+
+Record checked: `DIST_SCALE_X_PARENT_CLOSURE_CORRECTION_W6.md` (sha256 `4f8c22f01e312a79250917a6d33c185045fc4541d18e6e739ad9c11ed70a58ff`), and the dated pointer note at the top of `DIST_SCALE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md` (sha256 after #2172 `c0e85a004542c34f1ee26e1b44793cd9426a179fc8f806d8af674066e61178cd`; the #2172 diff to that file is the 2-line note only).
+
+### A2.1 Checks against A1.2 item 1
+
+| Requirement (A1.2) | Finding | Result |
+| --- | --- | --- |
+| Rows 11 and 16 restated NOT PROVEN and excluded | Section 2 rows 11 and 16 read NOT PROVEN, Excluded. The record cites F1 and F2 and states that the 1 h evidence stays invalid. It claims WL-7 at no duration. | Met |
+| Rows 1, 2, 4, 5, 8, 10 and 12 restated to match | Each row reads NOT PROVEN, Excluded. Each stated reason matches the row table of the verdict above (for example, row 8 cites F5/F6, row 10 cites F10, row 12 cites F7/F8/F12). | Met |
+| Envelopes (rows 14, 15) limited to the narrowed ceiling | Both rows read "Documentary only; limited to the narrowed ceiling", with no claim resting on them. Section 2 states the P7 envelope documents are valid only as documents bounded by the ceiling. | Met |
+| Rows inside the claim match A1.2 | Rows 3, 6, 7 and 9 read SCOPED (out of profile), Inside. Row 13 reads SCOPED, limited to the runs inside the ceiling. | Met |
+| Precedence over the parent record | Section 1 states "this record controls". The reconciliation carries a dated pointer that supersedes the row 11 and 16 PASS (SCOPED) dispositions and the conflicting rows and envelopes. | Met |
+| No overclaim | The record claims no new run, no PASS beyond the audit and no status change. DFC-W6-03-3 and the harness drift note stay open. | Met |
+
+### A2.2 Residual, non-blocking
+
+- **DFC-W6-03-6 (LOW, administrative):** several subordinate records still describe the WL-7 1 h run (`wl07-soak-c8e86ebef60e`) or the envelopes in their pre-correction terms, and none carries a pointer to the correction record:
+  - `DIST_SCALE_X_CAPACITY_ENVELOPE.md`
+  - `DIST_SCALE_X_FAILURE_ENVELOPE.md`
+  - `DIST_SCALE_X_WL7_ENVELOPE_AMENDMENT_1H_RECORD.md`
+  - `DIST_SCALE_X_M_EVIDENCE.md`
+  - and the other DIST-SCALE-X records found by `grep -rln wl07-soak-c8e86ebef60e docs`
+
+  The parent reconciliation's own header label (`CLOSED — OPERATOR SCOPED ACCEPTANCE`) and its section 0 line "L9 rows 11 / 16 PASS (SCOPED)" are covered only by the pointer note. This is not blocking: the family's closure record now defers to the correction record, which controls. A pointer note in each subordinate record would remove the remaining ambiguity.
+- DFC-W6-03-3 (dimension J stale) and the unreviewed harness drift after V2 remain open as stated in A1.2. Neither supports a row inside the claim.
+
+### A2.3 Verdict
+
+The correction record meets A1.2 item 1. This check is item 2. DFC-W6-03-4 is closed.
+
+**DIST-SCALE-X verdict (A2): CLOSED** per N3, at the narrowed scope of R-W6-03-DSX only:
+
+- Inside the claim: rows 3, 6, 7 and 9 as SCOPED (out of profile), and row 13 limited to those runs.
+- Excluded: rows 1, 2, 4, 5, 8, 10, 11, 12 and 16, which stay NOT PROVEN (not passed). This includes WL-7 at any duration and the 14400 s soak.
+- Rows 14 and 15 are documentary only.
+
+| Family | Before (A1) | After (A2) |
+| --- | --- | --- |
+| DIST-SCALE-X | CONDITIONAL at the narrowed scope | CLOSED at the narrowed scope (R-W6-03-DSX) |
+
+New DF candidate: DFC-W6-03-6. Open and unchanged: DFC-W6-03-1, -2 and -3.
