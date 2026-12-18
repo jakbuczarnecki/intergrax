@@ -17,6 +17,8 @@ They were given in reply to the orchestrator's explicit, item-specific question,
 
 The two chat lines are delegations to choose the recommended options. They do not by themselves record an acceptance.
 
+Basis of each ruling: R-W6-08, R-W6-03-F03 and R-W6-03-DSX answer items 1, 2 and 3 of the quoted question. R-W6-03-F04 and R-W6-01-A6 were NOT part of that three-item question; they were among the recommended options the orchestrator offered on 2026-12-17, which the delegation "wybierz autonomicznie wszystkie rekomendowne opcje" answered, so they rest on that delegation alone. The Operator's merge of this PR is the item-specific acceptance for them, as for the others.
+
 ## Accepting authority
 
 This record becomes the Operator's explicit, item-specific decision only by the Operator's merge of this PR. That merge is the acceptance; no other acceptance is claimed. Until the merge no ruling below is in force.
@@ -48,6 +50,7 @@ This record does not itself change any verdict. The independent auditor applies 
 ### R-W6-03-F04 (OD-EC7 narrowing of criteria 7/8)
 
 - Question: is the narrowing of TOOL-LIFE-X exit criteria 7 and 8 via OD-EC7 approved?
+- Basis note: not part of the quoted three-item question; rests on the 2026-12-17 delegation alone, accepted item-specifically only by the Operator's merge of this PR.
 - Ruling: approved (unchanged from the first version).
 - Evidence: `docs/project/maintainers/qualification/TOOL_LIFE_X_R4_OD_EC7_RECORD.md`.
 - Consequence: removes the F-04 condition for TOOL-LIFE-X; together with R-W6-03-F03 and the C-4 entry it is the basis for CLOSED in the auditor addendum.
@@ -67,6 +70,7 @@ This record does not itself change any verdict. The independent auditor applies 
 ### R-W6-01-A6 (unchanged)
 
 - Question: how is the A6-006 semantic run, which needs vendor keys, handled in the omega run set?
+- Basis note: not part of the quoted three-item question; rests on the 2026-12-17 delegation alone, accepted item-specifically only by the Operator's merge of this PR.
 - Ruling: A6-006 is formally excluded from the W6-01 omega run set at this freeze (scope exclusion, not a PASS); the rest of omega W00..W35 is prepared by an executor with a preregistered manifest/charter and runners, heavy cases run in Operator mode or CI heavy profiles.
 - Evidence: AFS-W6-01 omega run set (manifest and charter to be produced by the executor under W6-01).
 - Consequence: W6-01 scope excludes A6-006; the exclusion is never claimed as a PASS.
