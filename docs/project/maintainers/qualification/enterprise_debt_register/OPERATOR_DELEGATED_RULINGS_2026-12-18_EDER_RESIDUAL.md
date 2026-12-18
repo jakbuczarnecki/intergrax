@@ -23,21 +23,21 @@ This record changes no file other than itself. It does not edit `register.jsonl`
 
 - The option that does not overclaim is chosen. Where in-tree evidence is incomplete the choice is "accept as a scoped, documented limitation" or "plan to a named AFS task", never CLOSED or PASS.
 - No Specification acceptance criterion is weakened. AFS-W2-03 allows a PARTIAL row at the final state only when its sole closing evidence is produced by a task that depends on AFS-W6-11 (AFS-W6-11, AFS-W6-13, AFS-W7-04, AFS-W7-17) and the row carries a closure condition bound to that task (Specification, AFS-W2-03 "Acceptance"). Where a row's closure needs evidence (AFS-W6-13 10/10 CLOSED, AFS-W7-04 7/7 verdicts, AFS-W7-17 audit, AFS-W6-11 pin replay), a limitation is not accepted in its place; the row stays bound to that task.
-- A scoped exception is used only for a residue whose own record names it as an out-of-scope or live-only limitation. It is the register disposition `EXCEPTION_ACCEPTED` (register `README.md` lines 45, 55: acceptance record, accepting authority, scope, impact class other than UNKNOWN, review date or reopen condition). The follow-up item must record those five fields; the impact class is taken from the row's `frz_arch_freeze_impact` (CONDITIONS for every row below). An exception satisfies the requirement "every row has a disposition"; it proves nothing and is never cited as a PASS.
+- No `EXCEPTION_ACCEPTED` disposition is issued by this record. AFS-W2-03 admits FIXED, ACCEPTED-RESIDUAL with qualification, and N/A WITH EVIDENCE (Specification line 219), and N7 needs residual qualification accepted. Where the only honest closure is a limitation, the row is bound to one of AFS-W6-11, W6-13, W7-04, W7-17 with a closure condition that demands either the closing evidence or an ACCEPTED-RESIDUAL disposition backed by a residual qualification record produced in that task. This record produces no such qualification record and claims none.
 - State of the tree: development at `3197a522fe`. AFS-W4-02, AFS-W5-04 and AFS-W6-03..09 are done; AFS-W6-11 and AFS-W6-13 are not (preconditions only, `arch_freeze_program/w6_audits/AFS_W6_11_PRECONDITIONS.md`). G2 is `bcb445293091656b47c22d6589b23398c0c23666`.
 
 ## Summary
 
 | Row | Option chosen | PARTIAL marker |
 |---|---|---|
-| EDER-D-0023 | Accept B0-B5 as a scoped, documented exception (not planned) | cleared on application |
-| EDER-D-0024 | Follows D-0023 | cleared on application |
+| EDER-D-0023 | Plan to AFS-W7-17; closes by evidence or ACCEPTED-RESIDUAL with qualification (no exception) | stays until AFS-W7-17 |
+| EDER-D-0024 | Follows D-0023 | stays until D-0023 closes |
 | EDER-D-0177 | Severity HIGH; stays bound to AFS-W7-04 | stays until AFS-W7-04 |
 | EDER-D-0393 | Severity LOW; stays bound to AFS-W7-17 | stays until AFS-W7-17 |
-| EDER-D-0344 | Record OD-D03-A-02/06/07 live-only; scoped exception | cleared when an independent reviewer receipt confirms the row agreement |
-| EDER-D-0364 | Scoped exception for the freeze scope; D03-A ruling NOT signed; no AFS task | cleared on application |
+| EDER-D-0344 | OD-D03-A-02/06/07 only: record live-only; plan to AFS-W7-17 | stays until AFS-W7-17 |
+| EDER-D-0364 | Plan to AFS-W7-17; D03-A ruling not signed (no exception) | stays until AFS-W7-17 |
 | EDER-D-0264 | Await exact-SHA evidence, bound to AFS-W6-13 (no limitation accepted) | stays until AFS-W6-13 |
-| EDER-D-0460 | Accept the live scope as the Specification's X-1 exclusion; scoped exception | cleared on application |
+| EDER-D-0460 | Keep X-1 live exclusion; bind to AFS-W7-17 (no exception) | stays until AFS-W7-17 |
 | EDER-D-0473 | Evidence chain exists; stale status text accepted as documentation limitation | cleared on an independent reviewer receipt |
 | EDER-D-0567 | No ruling needed; clears when AFS-W6-11 passes (not evidenced) | stays until AFS-W6-11 |
 | EDER-D-0573 | No ruling needed; NOT evidenced as cleared now; agent task named | stays until the named evidence |
@@ -45,28 +45,28 @@ This record changes no file other than itself. It does not edit `register.jsonl`
 | EDER-D-0578 | No ruling needed; evidenced now | cleared on application |
 | EDER-D-0595 | Await exact-SHA evidence, bound to AFS-W6-13 (no limitation accepted) | stays until AFS-W6-13 |
 
-"Cleared on application" means: cleared by the follow-up item that applies this record to the register after the Operator's merge. Nothing is cleared by this file.
+"Cleared on application" means: cleared by the follow-up item that applies this record to the register after the Operator's merge; it is used only for D-0578. Nothing is cleared by this file.
 
 ## Rulings
 
 ### EDER-D-0023 (DG-001 remaining B0-B5 surface)
 
 - Decision needed (quoted): "Choose accept the remaining B0-B5 surface as a scoped exception, or plan it to an AFS task".
-- Option chosen: accept as a scoped, documented exception. Not planned to an AFS task.
+- Option chosen: plan to a named task: AFS-W7-17 (not an exception, not a new task).
 - Basis:
   - DG-001 is PARTIALLY ADDRESSED. Sub-slices DG-001A, B (B6/B7 only), C, D are CLOSED / QUALIFIED; B0-B5 is Open (`docs/project/maintainers/qualification/DIAGNOSTIC_GAP_LEDGER.md:59`, `:61`; `docs/project/maintainers/qualification/DG_001_REMAINING_PRE_EXECUTION_SURFACES_PRIORITIZATION.md:31`).
   - The surface is a failure before the diagnostic prerequisites exist; operator visibility today is stderr and process exit only; priority is "4 - prerequisite gaps"; the prioritization names "accept observability-only for pre-B5 (documented)" as an alternative to a fix (same file, `:44`).
   - A fix needs product code (guarded bootstrap segments), and `intergrax/`, `agents/` and `applications/` are frozen at G2. No AFS task in the Specification owns a DG-001 code fix; planning one would invent a task and edit the frozen tree.
-- Consequence: the follow-up item moves the row to `EXCEPTION_ACCEPTED`, scope "DG-001 B0-B5 pre-execution failures, freeze scope", impact class CONDITIONS, reopen condition "any change that makes these failures part of a supported operator workflow, or any unfreeze of the bootstrap path". The closure condition text (typed diagnostic for B0-B5, test at an exact SHA) is not met and is kept in the row as the reopen target.
+- Consequence: no exception disposition and no "cleared on application". The row stays PARTIAL. Bound to AFS-W7-17 (REL family; FRZ-REL rows carry CTRL-X and PROD-Q, Specification Appendix, task table line 1203). Scope fit is a judgement of this record: if the AFS-W7-17 auditor finds the row out of its scope, the row is rebound to another of AFS-W6-11, W6-13, W7-04, W7-17 by a record, never cleared. Authored closure condition (replaces the register's): "Closes when the AFS-W7-17 evidence either shows B0-B5 pre-execution failures as a typed diagnostic (committed test at an exact SHA with log or JUnit), or carries an ACCEPTED-RESIDUAL disposition for B0-B5 backed by a residual qualification record produced in AFS-W7-17 and accepted independently. A scoped exception without that record does not close it." This is the AFS-W2-03 "named task that depends on AFS-W6-11" route (Specification line 223); final PARTIAL = 0 is verified at AFS-W7-10.
 - Residual limitation (stated plainly): B0-B5 failures are NOT visible in Central Diagnostics. The operator sees only stderr and the exit code. The ledger status stays "PARTIALLY ADDRESSED". This record does not close DG-001, claims no qualification of B0-B5 and does not change the ledger (`DG_001_REMAINING_PRE_EXECUTION_SURFACES_PRIORITIZATION.md:260` non-claim stands).
 
 ### EDER-D-0024 (DG-001 Status row, superseded)
 
 - Decision needed (quoted): "Follows D-0023; decide it there, then the marker is cleared".
-- Option chosen: follows D-0023; no separate ruling.
+- Option chosen: follows D-0023 (bound to AFS-W7-17); no separate ruling.
 - Basis: the row is `SUPERSEDED` by EDER-D-0023 and the debt stays on the survivor (register row `closure_evidence`, #2097 head). Its closure condition ("the closure condition of EDER-D-0023 is met") is not met; the debt is carried by the D-0023 exception.
-- Consequence: PARTIAL marker cleared on application, with D-0023.
-- Residual limitation: the DG-001 Status row of the ledger is not closed (`DIAGNOSTIC_GAP_LEDGER.md:59`); the exception under D-0023 is the only disposition.
+- Consequence: stays PARTIAL, SUPERSEDED by D-0023 and bound to the same task and closure condition (AFS-W7-17). It is not cleared on application; it clears when D-0023 closes.
+- Residual limitation: the DG-001 Status row of the ledger is not closed (`DIAGNOSTIC_GAP_LEDGER.md:59`); the row stays bound with D-0023.
 
 ### EDER-D-0177 (gap-register blockers; severity)
 
@@ -94,27 +94,27 @@ This record changes no file other than itself. It does not edit `register.jsonl`
 ### EDER-D-0344 (OD-D03-A-02..10 not fully ratified)
 
 - Decision needed (quoted): "Ratify OD-D03-A-02/06/07 or record them live-only".
-- Option chosen: record OD-D03-A-02, 06 and 07 as live-only (not ratified). No ratification is made.
+- Option chosen: record OD-D03-A-02, 06 and 07 as live-only (not ratified); no ratification is made; plan the closure to AFS-W7-17.
 - Basis:
   - These decisions select and size cloud infrastructure: service pair (02), production retention duration (06), prices, capacity and achieved SLO (07). The ratification record states that no service selection or infrastructure authorization exists and 02-10 "remain OPEN" (`docs/project/maintainers/qualification/PROD_Q_R1_R7_Q_D03_A_ELCR_IIRW_MECHANISM_CLASS_OPERATOR_RATIFICATION.md:20`).
   - Cloud execution is unauthorized (`PROD_Q_R1_R7_Q_D03_A_CONDITIONAL_INFRASTRUCTURE_DIRECTION_OPERATOR_DECISION.md:22`); 06 and 07 stay unresolved (roadmap `:2234`; same decision record `:152`). The environment freeze forbids new vendors and production configuration, so ratifying them is not available.
   - The live part is outside the architecture freeze (Specification X-1 family; PROD-Q live slice).
-- Correction found while checking: the register's closure condition says 03/04/05 are "accepted policy" and 08 "direction". The direction record says "OD-D03-A-03 through OD-D03-A-08 are not ratified" (`PROD_Q_R1_R7_Q_D03_A_CONDITIONAL_INFRASTRUCTURE_DIRECTION_OPERATOR_DECISION.md:46`), and the roadmap class row says 02..10 are "not fully ratified" (`:2238`). This record therefore does NOT confirm 03/04/05/08 as accepted; it treats the whole OD-D03-A-02..10 set as unratified and live-only. The follow-up item corrects the closure-condition wording.
-- Consequence: the follow-up item moves the row to `EXCEPTION_ACCEPTED`, scope "OD-D03-A-02..10 infrastructure ratification, offline/local scope only", impact class CONDITIONS, reopen condition "any cloud execution authorization or production use of the D03 backends". The PARTIAL marker is cleared when a non-author reviewer receipt confirms that the OD-01 class row (`:2238`) and the parent row agree (the row's own reviewer clause, kept).
+- Correction found while checking: the register's closure condition says 03/04/05 are "accepted policy" and 08 "direction". The direction record says "OD-D03-A-03 through OD-D03-A-08 are not ratified" (`PROD_Q_R1_R7_Q_D03_A_CONDITIONAL_INFRASTRUCTURE_DIRECTION_OPERATOR_DECISION.md:46`), and the roadmap class row says 02..10 are "not fully ratified" (`:2238`). This record therefore does NOT confirm 03/04/05/08 as accepted; it rules on OD-D03-A-02, 06 and 07 only and makes no statement on the other decisions. The follow-up item corrects the closure-condition wording.
+- Consequence: no exception disposition and no "cleared on application". The row stays PARTIAL. Bound to AFS-W7-17 (REL family; FRZ-REL rows carry CTRL-X and PROD-Q, Specification Appendix, task table line 1203). Scope fit is a judgement of this record: if the AFS-W7-17 auditor finds the row out of its scope, the row is rebound to another of AFS-W6-11, W6-13, W7-04, W7-17 by a record, never cleared. The ruling is narrowed to OD-D03-A-02, 06 and 07 only: they are recorded live-only (not ratified); OD-D03-A-03/04/05/08/09/10 are NOT ruled here. Authored closure condition (replaces the register's): "Closes when the AFS-W7-17 evidence records OD-D03-A-02, 06 and 07 either ratified by the Operator or as an ACCEPTED-RESIDUAL live-only disposition backed by a residual qualification record produced in AFS-W7-17, and a non-author reviewer confirms that the OD-01 class row and the parent row agree and that the status of 03/04/05/08 in the register matches the direction record." This is the AFS-W2-03 "named task that depends on AFS-W6-11" route (Specification line 223); final PARTIAL = 0 is verified at AFS-W7-10.
 - Residual limitation: no cloud backend is qualified or selected for production; D03-B and D03-C stay BLOCKED (roadmap `:2234`).
 
 ### EDER-D-0364 (legacy CREATE admission; HIGH)
 
 - Decision needed (quoted): "Sign the D03-A ruling and name an AFS task, or issue an EXCEPTION".
-- Option chosen: scoped EXCEPTION for the freeze scope. The D03-A ruling is NOT signed and no AFS task is named.
+- Option chosen: plan the closure to AFS-W7-17; no exception is issued, the D03-A ruling is NOT signed and no new AFS task is created.
 - Basis:
   - The decision is "IMPLEMENTATION BLOCKED ON EXISTING TRUSTED HISTORY-EVIDENCE INVENTORY" with "STOP if sanctioned proof unavailable" (roadmap `:2241`). The inventory script covers PIS only (`scripts/qualification/pis_create_provenance_inventory.py`).
   - Signing the D03-A ruling is a cloud, vendor and production-configuration decision (see D-0344): reserved, and not available under the environment freeze.
   - Extending the inventory and the CREATE gate is product code; the product tree is frozen at G2 and no Specification task owns it (searched: no match for the decision in the Specification task list).
-  - The decision itself is fail-closed: "deny unknown legacy history, no heuristic correlation or second gate" (roadmap `:2241`; decision record `PROD_Q_R1_R7_Q_LEGACY_CREATE_ADMISSION_COMPATIBILITY_DECISION_01.md`). Deny-by-default is the compensating control inside the freeze scope.
+  - The decision itself is fail-closed: "deny unknown legacy history, no heuristic correlation or second gate" (roadmap `:2241`; decision record `PROD_Q_R1_R7_Q_LEGACY_CREATE_ADMISSION_COMPATIBILITY_DECISION_01.md`). Deny-by-default is the compensating control inside the freeze scope; it is a design statement, not qualification evidence.
 - Severity: the HIGH stays (rubric HIGH: a mandatory admission control not implemented on a path that would be supported). The Operator's merge confirms the HIGH (rubric section 5).
-- Consequence: the follow-up item moves the row to `EXCEPTION_ACCEPTED`, scope "legacy-history CREATE admission, freeze scope", impact class CONDITIONS, reopen condition "any release or deployment that needs legacy CREATE history admitted, or any unfreeze of the CREATE path or D03 backends". This is the row with the largest consequence in this record.
-- Residual limitation: legacy CREATE history compatibility is NOT implemented and NOT qualified; legacy history is refused, not admitted. There is no independent audit and no qualification for this exception. It supplies a disposition only; it is not evidence and is not cited towards any N-criterion.
+- Consequence: no exception disposition and no "cleared on application". The row stays PARTIAL. Bound to AFS-W7-17 (REL family; FRZ-REL rows carry CTRL-X and PROD-Q, Specification Appendix, task table line 1203). Scope fit is a judgement of this record: if the AFS-W7-17 auditor finds the row out of its scope, the row is rebound to another of AFS-W6-11, W6-13, W7-04, W7-17 by a record, never cleared. The D03-A ruling is not signed and no new AFS task is named. Authored closure condition (replaces the register's): "Closes when the AFS-W7-17 evidence either shows the trusted history-evidence inventory extended beyond PIS-only with the CREATE gate using it (tracked record audited independently), or carries an ACCEPTED-RESIDUAL disposition for legacy-history CREATE admission backed by a residual qualification record produced in AFS-W7-17 and accepted independently. A scoped exception without that record does not close it." This is the AFS-W2-03 "named task that depends on AFS-W6-11" route (Specification line 223); final PARTIAL = 0 is verified at AFS-W7-10.
+- Residual limitation: legacy CREATE history compatibility is NOT implemented and NOT qualified; legacy history is refused, not admitted. No independent audit and no residual qualification record exists yet; this record supplies none. The row stays HIGH and PARTIAL until the AFS-W7-17 closure condition is met.
 
 ### EDER-D-0264 (pre-ENT predecessors, exact blockers)
 
@@ -127,12 +127,12 @@ This record changes no file other than itself. It does not edit `register.jsonl`
 ### EDER-D-0460 (PROD-Q-P1 open, no own row)
 
 - Decision needed (quoted): "Accept the live scope or await the live record".
-- Option chosen: accept the live scope as the Specification's own X-1 exclusion (scoped exception). Not "await": no live record can be produced inside the environment freeze.
+- Option chosen: keep the live scope as the Specification's own X-1 exclusion and bind the row to AFS-W7-17; no exception is issued. No live record can be produced inside the environment freeze, so the closure is N/A-with-evidence or ACCEPTED-RESIDUAL with qualification.
 - Basis:
   - Specification X-1: the live parts of FRZ-PRD-01, -02, -03, -08 and FRZ-SEC-04 "stay OPEN under PROD-Q" (Specification line 60; DP-34, DP-35, OD-AF-18). PROD-Q-P1 is the live-provider slice and is OPEN/BLOCKED (roadmap `:330`, `:578`).
   - AFS-W5-04 is done (commit `4adf0d39e8`): the checklist is split into architecture and live parts and X-1 and X-2 are recorded (`arch_freeze_program/continuation/W5_04_PT_D10_HUNK_RECORD.md`; reviewed in `arch_freeze_program/AFS_W5_05_DOC_AUDIT_VERDICT.md:39`). The same verdict says W5-04 "only edited text; every A part stays OPEN" (`:51`), so W5-04 is not claimed as closing anything.
   - The architecture-scoped PROD-Q result is the independent W6-06 verdict: PROD-Q architecture scope (P0, Path B excluded) PASS, 133 passed, 2 skipped (`arch_freeze_program/w6_audits/AFS_W6_06_INDEPENDENT_VERDICT.md:11`, `:47`).
-- Consequence: the follow-up item moves the row to `EXCEPTION_ACCEPTED`, scope "PROD-Q-P1 live provider qualification (X-1)", impact class CONDITIONS, reopen condition "PROD-Q-P1 own row (roadmap `:578`) leaves OPEN/BLOCKED, or a live provider is used". This accepts nothing for the architecture-scoped part, which still needs its own evidence under the FRZ rows.
+- Consequence: no exception disposition and no "cleared on application". The row stays PARTIAL. Bound to AFS-W7-17 (REL family; FRZ-REL rows carry CTRL-X and PROD-Q, Specification Appendix, task table line 1203). Scope fit is a judgement of this record: if the AFS-W7-17 auditor finds the row out of its scope, the row is rebound to another of AFS-W6-11, W6-13, W7-04, W7-17 by a record, never cleared. The live scope stays the Specification's X-1 exclusion. Authored closure condition (replaces the register's): "Closes when the AFS-W7-17 evidence records PROD-Q-P1 (roadmap row 578) as CLOSED or N/A with evidence, or as an ACCEPTED-RESIDUAL live-only disposition under X-1 backed by a residual qualification record produced in AFS-W7-17 and accepted independently." This is the AFS-W2-03 "named task that depends on AFS-W6-11" route (Specification line 223); final PARTIAL = 0 is verified at AFS-W7-10.
 - Residual limitation: no live provider or external-sandbox qualification exists. The platform is not qualified for production use of the affected integrations (roadmap `:578`: "mandatory before production use").
 
 ### EDER-D-0473 (AW-7C status text)
@@ -194,7 +194,7 @@ This record changes no file other than itself. It does not edit `register.jsonl`
 
 ## Counts if applied
 
-Rows cleared by the follow-up item on application: D-0023, D-0024, D-0364, D-0460, D-0578 (5). Rows cleared only after an independent reviewer receipt: D-0344, D-0473 (2). Rows that stay PARTIAL: D-0177, D-0393, D-0264, D-0595, D-0567 (bound, final PARTIAL = 0 verified at AFS-W7-10), and D-0573, D-0576 (agent tasks before AFS-W6-11). Total 14 (7 + 7). The scoped exceptions (D-0023, D-0344, D-0364, D-0460) are dispositions, not evidence; they are not counted as closed work.
+Cleared by the follow-up item on application: D-0578 (1). Cleared only after an independent reviewer receipt: D-0473 (1). Stay PARTIAL and bound to AFS-W7-17: D-0023, D-0024, D-0344, D-0364, D-0460, plus D-0393 (6). Bound to AFS-W7-04: D-0177. Bound to AFS-W6-13: D-0264, D-0595. Bound to AFS-W6-11: D-0567. Agent tasks before AFS-W6-11: D-0573, D-0576. Total 14 (1 + 1 + 6 + 1 + 2 + 1 + 2). No exception dispositions are issued and none is counted as closed.
 
 ## Status
 
