@@ -20,10 +20,19 @@
     "replay_record": "L3_REPLAY_RECORD.md",
     "last_replay": {
       "role": "AFS_W6_11_M3PRIME_REPLAY",
-      "status": "PENDING",
-      "note": "Re-pinned to M3' 4ca3faaa6c935424ecfb4ac027ae6222317cb412 (AFS-W6-11 after AFS-W7-02 correction #2198; product tree = G2 bcb445293091656b47c22d6589b23398c0c23666, executable diff vs M3 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 only the relocated campaign_b_omega test files). The replay at the new pin is the push-triggered Regression gate run at the merge commit of the re-pin pull request; it has not run and no result is claimed. Previous pin 26e8fa20: run 50301552995 PASS.",
+      "status": "PASS",
+      "note": "Run 50340215596 (workflow_dispatch profile ebh7_p3_l3, ref development, explicit TEST and EVIDENCE inputs 4ca3faaa6c935424ecfb4ac027ae6222317cb412) succeeded at replay head 151951fdf63656ed4284ad35933b50484560b327 (AFS-W6-11 MANIFEST re-pin #2199). M3' = 4ca3faaa6 (after AFS-W7-02 correction #2198); product tree = G2 bcb445293091656b47c22d6589b23398c0c23666, executable diff vs M3 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 only the relocated campaign_b_omega test files. Previous pin 26e8fa20: run 50301552995 PASS (kept in historical_replays). Recorded by AFS-W6-11.",
       "test_execution_sha": "4ca3faaa6c935424ecfb4ac027ae6222317cb412",
-      "evidence_publication_sha": "4ca3faaa6c935424ecfb4ac027ae6222317cb412"
+      "evidence_publication_sha": "4ca3faaa6c935424ecfb4ac027ae6222317cb412",
+      "github_run_id": "50340215596",
+      "replay_checkout_sha": "151951fdf63656ed4284ad35933b50484560b327",
+      "junit_tests": 766,
+      "passed": 757,
+      "skipped": 9,
+      "failed": 0,
+      "errors": 0,
+      "junit_metadata": "junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0",
+      "log_result": "RESULT=PASS (B5-F01); manifest_pins=PASS; immutable_git_objects=PASS; immutable_working_tree=PASS; executable_tree_identity=PASS; git_status_clean=PASS; f10_attestation=PASS nodes=71 problems=0; skip_disposition=PASS skipped=9 registered=9 problems=0"
     },
     "historical_replays": [
       {
