@@ -132,3 +132,35 @@ None. No Docker, Operator-mode or heavy runs were needed.
 - DFC-W6-08-1: the HIST-85 VALID_SCOPED_PASS_CANDIDATE class disagrees with code at its own baseline on 9 of 19 sampled rows (47 percent). The 19 matrix pass candidates should be re-judged in full, or treated as gap rows, before any promotion that cites HIST-85.
 - DFC-W6-08-2: FRZ-CTR-01 capability flag mismatch (D-02): `NativeOllamaAdapter` advertises streaming and tools while `stream_with_tools` is not implemented. Check that the T-IGX-051-D scope names the native adapter, not only `OllamaAdapter`.
 - DFC-W6-08-3: `RUN_RECORD.md` lists the W6-08 executor run as BLOCKED only because the optional extras were absent; the package's run instructions should name `--extra dev-ci --extra dev-ci-rag`.
+
+## Addendum A1 (2026-12-18): application of the Operator ruling R-W6-08
+
+Auditor session: `local_11da1461-1388-444e-977b-5f04f703d652` (same auditor as the verdict above). Addendum pin: origin/development `60e71d74a0f9280f368140e8b2416454047ba49f`.
+
+Ruling source: `OPERATOR_DELEGATED_RULINGS_2026-12-17_W6.md` (merged in #2167, `43ae4352431c3e70bc481f72202edc28151197d4`; file sha256 `22e14cd0e2eda08bca60c96db434904e9b8269db7368848f713a09ab904d26fd`), ratified by the Operator in chat on 2026-12-18 ("Ratyfikuję #2167"; English gloss: "I ratify #2167"), as relayed by the orchestrator session.
+
+Tree identity: `git diff --stat 3c29c4e107f8..60e71d74a0f9 -- intergrax agents applications scripts/enterprise_audit` is empty, so the ENT-AUDIT rerun (section 4.5) still describes the code at the addendum pin.
+
+### A1.1 Ruling as applied
+
+- R-W6-08 **explicitly waives** the preregistered 31/34 bar. It does not rule the bar met. The HIST-85 sample result stays **FAIL (25/34)**; sections 4.2-4.4 are unchanged.
+- The ruling's basis matches section 4.3: all 9 disagreements (BND-05, CTR-01, CTR-02, CTR-06, PLG-01, REL-07, REL-09, REL-10, TYP-01) are defects present at `ba07ebaa3` and already tracked (D-01..D-07); none is new.
+- Preregistered N3 rule with the waiver substituted for the J condition: R is GREEN (31/31, 0 findings), and J is waived instead of PASS_SCOPED.
+
+**ENT-AUDIT-X verdict (A1): CLOSED by Operator waiver of the HIST-85 bar.** The bar is not met.
+
+### A1.2 Auditor's own judgement and what remains
+
+The waiver, as written, closes ENT-AUDIT-X only as a family disposition: the mechanical half (ENT-AUDIT rerun) is green, and the HIST-85 half is closed by waiver. It does not make HIST-85 a usable basis for anything else. The following remain and are not claimed:
+
+- DFC-W6-08-1 stays open. HIST-85 alone cannot support any FRZ promotion. The 19 matrix VALID_SCOPED_PASS_CANDIDATE rows (and the pass candidates outside the sample) must be re-judged in full, or treated as gap rows, before any promotion cites HIST-85. The ruling says the same.
+- Residual risk: 9 of 19 sampled pass candidates (47 percent) disagree with code at their own baseline, so unsampled pass candidates may hide further baseline defects. The 9 defects stay unrepaired until their CODE_FIX rows (T-IGX-043-B, -H, -J; T-IGX-051-D, -G; WP-4 CODE_FIX for `images_loader.py`) are executed.
+- Carried open items from the handoff: F-W511-005 (FRZ-AUD-10 COMPENSATING) and DF-033.
+- DFC-W6-08-2 and DFC-W6-08-3 are unchanged.
+
+### A1.3 Status change made by this addendum
+
+| Family | Before | After (A1) |
+| --- | --- | --- |
+| ENT-AUDIT-X (N3) | NOT CLOSED | CLOSED by waiver of the HIST-85 31/34 bar (sample result FAIL 25/34 stands) |
+| HIST-85 sample | FAIL | FAIL (unchanged) |
