@@ -31,3 +31,18 @@ Each test was run alone, bounded (`igx_bounded.py run --limit 900`), no xdist, b
 | `tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_016_vbn_composition_factory_behavioral` | 1 failed (8 s) | same `duckdb` missing | ENV |
 
 Evidence basis: each failure is a missing optional or extra dependency (duckdb in `integrations-duckdb`, langchain-core in `llm-langchain-ollama`) and no assertion on product behaviour failed. Caveat: the classification holds for an environment synced without those extras (as here); no extras were installed (environment freeze). It is not proven that the extras install and pass the tests. The M3 run environment must either carry the extras (then the tests run) or keep these 3 as ENV rows. No FIX row results from this analysis.
+
+## 3. DF-036 ENV proof with declared extras
+
+`duckdb` is declared in extras `dev-ci` and `integrations-duckdb`; `langchain-core` in `dev-ci-rag`, `dev-unit-cert` and `llm-langchain-ollama`. Both are in the existing locked set (no pyproject.toml or uv.lock edit, no new vendor).
+
+- Sync: `uv sync --frozen --extra dev-ci --extra dev-ci-rag` (bounded, succeeded).
+- Rerun, once each, bounded, `uv run --frozen --no-sync pytest <nodeid> -q --basetemp .tmp/pt/w611/r<n>`, no xdist:
+
+| Test | Result with extras |
+|---|---|
+| `test_wf_campaign_b_tenant_bridge.py` | 2 passed (0.98 s) |
+| `test_ebh7_ten_e2e_14_backend_switch_preserves_tenant` | 1 passed (36.7 s) |
+| `test_ebh7_xdm_016_vbn_composition_factory_behavioral` | 1 passed (5.5 s) |
+
+Conclusion: ENV proven for all 3 (they fail only when the declared extras are not synced and pass with them). The M3 run environment must be synced with `dev-ci` and `dev-ci-rag`, otherwise these 3 stay known-red ENV. The caveat in section 2 is superseded.
