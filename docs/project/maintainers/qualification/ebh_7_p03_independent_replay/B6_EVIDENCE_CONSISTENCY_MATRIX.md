@@ -9,7 +9,7 @@
 | --- | --- |
 | EBH7_CLOSURE_IMPLEMENTATION_SHA (pre-B6 terminal closure) | `d4937889fc0b07515649dbdddf602df2a4415489` |
 | EBH7_B6_CORRECTIVE_IMPLEMENTATION_SHA | `8afff322cb2525f0106c2bbccf2d44f682d3e0df` |
-| TEST_EXECUTION_SHA (= replay tree; AFS-W6-11 re-pin to the M3 candidate, product tree = G2) | `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` |
+| TEST_EXECUTION_SHA (= replay tree; AFS-W6-11 re-pin to M3' after AFS-W7-02 correction #2198, product tree = G2) | `4ca3faaa6c935424ecfb4ac027ae6222317cb412` |
 | Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49549403947` PASS) | `c8a23ad9edbd186088d5b327c199b8bb560aec48` |
 | Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49533191999`) | `6751dafefa564812cd8720680385490ee3d5c224` |
 | Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49525869595`) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` |
@@ -33,7 +33,9 @@
 
 ## L3 replay (MANIFEST `pytest_profile.last_replay`)
 
-**Re-pin replay at `26e8fa20c` (AFS-W6-11, M3 candidate; product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`): PASS (replay). Independent B6 verdict: PASS WITH CONDITIONS (`../arch_freeze_program/w6_audits/AFS_W6_11_B6_INDEPENDENT_AUDIT.md`); conditions (a) and (b) are met, (c) is open for AFS-W6-12.** GHA run `50301552995` (replay head `e3d934be70669dfabcdd59e0f67120f329d92a98`, AFS-W6-11 MANIFEST re-pin #2191; TEST = EVIDENCE `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`): `RESULT=PASS (B5-F01)`; manifest_pins, immutable_git_objects, immutable_working_tree, executable_tree_identity, git_status_clean PASS; f10_attestation PASS nodes=71 problems=0; `junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0`; skip_disposition PASS skipped=9 registered=9 problems=0. The older counts below belong to previous pins.
+**Re-pin replay at `4ca3faaa6`: PENDING.** TEST_EXECUTION_SHA was re-pinned to `4ca3faaa6c935424ecfb4ac027ae6222317cb412` (AFS-W6-11 after AFS-W7-02 correction #2198; M3', product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`). The replay is the push-triggered Regression gate run at the merge commit of the re-pin pull request; no result is claimed and none of the counts below belong to it.
+
+**Previous pin, re-pin replay at `26e8fa20c` (AFS-W6-11, M3 candidate; historical; product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`): PASS (replay). Independent B6 verdict: PASS WITH CONDITIONS (`../arch_freeze_program/w6_audits/AFS_W6_11_B6_INDEPENDENT_AUDIT.md`); conditions (a) and (b) are met, (c) is open for AFS-W6-12.** GHA run `50301552995` (replay head `e3d934be70669dfabcdd59e0f67120f329d92a98`, AFS-W6-11 MANIFEST re-pin #2191; TEST = EVIDENCE `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`): `RESULT=PASS (B5-F01)`; manifest_pins, immutable_git_objects, immutable_working_tree, executable_tree_identity, git_status_clean PASS; f10_attestation PASS nodes=71 problems=0; `junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0`; skip_disposition PASS skipped=9 registered=9 problems=0. The older counts below belong to previous pins.
 
 **Re-pin replay at `c8a23ad9e` (historical): PASS.** GitHub Actions run `49549403947` @ `540e7c50e5583e517553d113e751054807c972ce` ended `756 passed / 9 skipped / 0 failed` (JUnit 765 tests, F10 attestation 71 nodes, skip disposition 9/9); it belongs to the previous pin, not to the current one.
 
