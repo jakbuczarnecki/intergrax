@@ -1,6 +1,6 @@
 # AFS-W6-11 M3 pin record (proposal for AFS-W6-12)
 
-Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-11). Status: PROPOSAL. The replay result (section 5) is recorded (PASS); the independent B6 verdict (section 6) is not yet recorded. M3 is not pinned until the Operator confirms it in AFS-W6-12. `ARCH_FREEZE_SHA_LADDER.md` is Operator-reserved and is not edited here.
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-11). Status: PROPOSAL. The replay result (section 5) is recorded (PASS); the independent B6 verdict (section 6) is PASS WITH CONDITIONS, condition (c) open for the Operator. M3 is not pinned until the Operator confirms it in AFS-W6-12. `ARCH_FREEZE_SHA_LADDER.md` is Operator-reserved and is not edited here.
 
 ## 1. Candidate
 
@@ -31,6 +31,20 @@ Per-path tree/blob hashes (`git rev-parse <sha>:<path>`):
 | `.github` | `9bde155f01fa81c4da6532fd7e8934d0b8562ed5` | `9bde155f01fa81c4da6532fd7e8934d0b8562ed5` | yes |
 | `pyproject.toml` | `761001476f5750d6a70cf78686f87c6473ed028e` | `761001476f5750d6a70cf78686f87c6473ed028e` | yes |
 | `uv.lock` | `940e099a9cd86afe7eb53ef2c9b97b7b1ee5444d` | `940e099a9cd86afe7eb53ef2c9b97b7b1ee5444d` | yes |
+
+Mechanical proof (verbatim from `.tmp/proof/w6-11-b6/g2-m3-product-tree.txt`):
+
+```text
+$ git diff --quiet bcb445293091656b47c22d6589b23398c0c23666 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 -- intergrax agents applications scripts .github pyproject.toml uv.lock; echo exit=$?
+exit=0
+intergrax G2=02b7b71fc6c88a3b25dd8f8eb8a1c97934b22fc1 M3=02b7b71fc6c88a3b25dd8f8eb8a1c97934b22fc1
+agents G2=27a7d1329c4acefdae62175b6505c04c3beb2bf1 M3=27a7d1329c4acefdae62175b6505c04c3beb2bf1
+applications G2=092fbb7dac86e158e77b08fbc525124e80a9bfd6 M3=092fbb7dac86e158e77b08fbc525124e80a9bfd6
+scripts G2=0451e3ca1ea54b16a79ab784e6cc096af94132c4 M3=0451e3ca1ea54b16a79ab784e6cc096af94132c4
+.github G2=9bde155f01fa81c4da6532fd7e8934d0b8562ed5 M3=9bde155f01fa81c4da6532fd7e8934d0b8562ed5
+pyproject.toml G2=761001476f5750d6a70cf78686f87c6473ed028e M3=761001476f5750d6a70cf78686f87c6473ed028e
+uv.lock G2=940e099a9cd86afe7eb53ef2c9b97b7b1ee5444d M3=940e099a9cd86afe7eb53ef2c9b97b7b1ee5444d
+```
 
 Root trees differ, as expected: `G2^{tree}` = `bd817062afc0ebf386374893b38ecc1d179f96b0`, `M3^{tree}` = `8f1202192c977a65f2ad7c0bc276b57ca2d8655e` (documentation and tests changed since G2; the product paths above are identical).
 
@@ -95,7 +109,20 @@ Records updated with this result: `ebh_7_p03_independent_replay/MANIFEST.json` (
 
 ## 6. Independent B6 (V-AUD)
 
-PENDING. Auditor session to be named (must be distinct from planner, implementer, executor and signer). Verdict path: PENDING.
+Auditor: a read-only reviewer sub-agent that did not produce the evidence (distinct from planner, implementer, executor and signer). Verdict: **PASS WITH CONDITIONS** at `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`.
+
+The auditor checked every gate in the full log of run 50301552995. Findings:
+
+- F10 is NORMATIVELY QUALIFIED: C1 32 = 30 PASS + 2 N/A; C2 43/43; C3 105 = 99 PASS + 6 N/A; C4 11/11; C5 3/3.
+- Closure audit matrix: OPEN_FINDING 0.
+- Blocker register: 0 open.
+- Known-red: 37 FIXED, 8 PROVEN-ENV, 1 OUT; no EXPECTED-RED-UNTIL.
+
+| Condition | Status |
+|---|---|
+| (a) mechanical G2 = M3 product-tree check | MET by the evidence block in section 2 |
+| (b) record run 50301552995 in MANIFEST `last_replay`, `L3_REPLAY_RECORD.md`, `B6_EVIDENCE_CONSISTENCY_MATRIX.md` and sections 5 and 6 of this record | MET by this PR |
+| (c) "no FIX row" read as "no open FIX row" (all 37 FIX rows are FIXED) | OPEN: needs explicit Operator acceptance in AFS-W6-12 |
 
 ## 7. DF-044 note
 
@@ -103,5 +130,5 @@ Local R17 (`render_ebh7_f10_normative_matrix.py --check`) printing STALE at deve
 
 ## 8. Open items for AFS-W6-12
 
-1. Independent B6 PASS (section 6).
+1. Operator acceptance of condition (c) (section 6).
 2. Operator confirmation of M3 and the ladder row (reserved to the Operator).
