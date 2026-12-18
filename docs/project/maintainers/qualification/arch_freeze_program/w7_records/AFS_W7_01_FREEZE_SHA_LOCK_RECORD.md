@@ -57,3 +57,15 @@ Stated plainly, outside the documentation acceptance and not worked here (ACCEPT
 - D06: the retention period of the platform proof store (`AF-PKG-D7`) is an open Operator decision.
 
 The closure record itself notes that the status of the FRZ-DOC rows stays OPEN until the independent PASS at the freeze SHA; this record does not change that.
+
+## Relock under OD-AF-14A (2026-12-18)
+
+The lock above is kept as history. `IMPLEMENTATION_SHA` in `docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md` is relocked to M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412`; `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` stays in the ladder row as superseded history text.
+
+- Basis: OD-AF-14A (ratified by PR #2201, merge `e716f29dfa`), which supersedes OD-AF-14 point 1.
+- Product tree: identical to G2 `bcb445293091656b47c22d6589b23398c0c23666`; `git diff --quiet bcb44529 4ca3faaa -- intergrax agents applications scripts .github pyproject.toml uv.lock` -> exit code 0.
+- Executable diff `26e8fa20..4ca3faaa`: three test files from #2198 (`tests/qualification/enterprise_campaign/campaign_b_omega/__init__.py`, `tests/qualification/enterprise_campaign/campaign_b_omega/run_campaign_b_omega.py`, `tests/unit/campaign_b/test_campaign_b_omega_manifest.py`); all other changed files are documentation, records and manifests.
+- FULL run 50333804756: success at 4ca3faaa (as stated in the Operator brief; not re-verified here).
+- L3 replay run 50340215596: PASS at 4ca3faaa (as recorded in the M3' pin record).
+- Ancestry: `git merge-base --is-ancestor 4ca3faaa HEAD` -> exit code 0 at relock time.
+- Related re-bind: `arch_freeze_program/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md` references to M3 are re-bound to M3' with a relock note.
