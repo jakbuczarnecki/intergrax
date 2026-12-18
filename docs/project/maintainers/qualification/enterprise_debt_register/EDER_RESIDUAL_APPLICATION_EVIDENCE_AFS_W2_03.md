@@ -60,6 +60,14 @@ D-0473 is not closed. The independent reviewer (a review-run session that did no
 
 D-0344 closure-condition wording is corrected as the record requires: 03/04/05/08 are not confirmed as accepted; the condition requires the reviewer to confirm that their status in the register matches the direction record.
 
+## Closure by independent receipts (follow-up)
+
+The independent reviewer receipts are in `EDER_INDEPENDENT_REVIEWER_RECEIPTS_AFS_W2_03.md` (PR #2177, review SHA `a7bf9ebdb3d0d8773515d50eaf91bdccba8338ca`): D-0473 PASS, and D-0573 R-P8-01 NOT_REPRODUCED at G2 (independently confirmed, X-A8-022 NOT_REPRODUCED). With the evidence above (PR #2175), D-0473 and D-0573 are CLOSED_VERIFIED and their PARTIAL markers are cleared. The receipt's LOW observation DFC-W2-03-R1 is recorded as DF-039 and is non-blocking.
+
 ## Counts
 
-PARTIAL (partial_inventory): 14 before, 12 after. Cleared now: D-0578, D-0576. Cleared only on an independent receipt: D-0473 (1), D-0573 (1). Stay PARTIAL and bound to AFS-W7-17: D-0023, D-0024, D-0344, D-0364, D-0460, D-0393 (6). Bound to AFS-W7-04: D-0177 (1). Bound to AFS-W6-13: D-0264, D-0595 (2). Bound to AFS-W6-11: D-0567 (1). Total remaining 12 (6 + 1 + 2 + 1 + 2). Freeze disposition FIXED 78 to 80. No exception dispositions are issued. AFS-W2-03 stays NOT MET: D-0473 and D-0573 await independent receipts and the bound rows await their tasks (final PARTIAL = 0 is verified at AFS-W7-10).
+PARTIAL (partial_inventory): 14 before the application, 12 after #2175, 10 now. Cleared: D-0578, D-0576, D-0473, D-0573. Still PARTIAL, each bound to a named task that depends on AFS-W6-11: AFS-W7-17 D-0023, D-0024, D-0344, D-0364, D-0460, D-0393 (6); AFS-W7-04 D-0177 (1); AFS-W6-13 D-0264, D-0595 (2); AFS-W6-11 D-0567 (1). Freeze disposition FIXED 78 to 82 (D-0576, D-0578, D-0473, D-0573). No exception dispositions are issued.
+
+## AFS-W2-03 acceptance status
+
+The Specification allows PARTIAL at this stage only for rows whose sole closing evidence comes from a task depending on AFS-W6-11 (AFS-W6-11, AFS-W6-13, AFS-W7-04, AFS-W7-17), each with an authored closure condition: the 10 remaining PARTIAL rows meet that form. The 14 residue rows of the 2026-12-18 record are all dispositioned or bound. AFS-W2-03 is nevertheless NOT MET as a whole: `eder_freeze_counters` still reports `UNDISPOSED` 572 of 1073 rows and PARTIAL "NOT_ESTABLISHED" (698 rows not assessed in `partial_inventory.jsonl`), and final PARTIAL = 0 is verified at AFS-W7-10.
