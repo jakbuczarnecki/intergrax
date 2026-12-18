@@ -13,8 +13,8 @@ Sources of the statuses: `RUN_SET_OMEGA_AFS_W6_01.md` (executor record, AFS-W6-0
 Paths are relative to the repository root. Check from the repository root with `sha256sum -c` over this block (section 3).
 
 ```text
-0f21a76f94845ef94dbed574de7e3eed177fc8384732807f47cfe3c70ecff510  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/CAMPAIGN_B_OMEGA_CHARTER.md
-266253dfbd7e3e339e69c2c47780ed976caaff2675af80266f9824416d02c178  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/campaign_b_omega_manifest.v1.json
+4f5afa0a4c7219e86434ff99e0fce27a7d526f1d8947e53836dce9102156384a  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/CAMPAIGN_B_OMEGA_CHARTER.md
+9bf409c97df5f1c72f47e0ed9062782b710491e3e6e73949adf52586ca98f3d2  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/campaign_b_omega_manifest.v1.json
 ba35190d6ce8193c2b4b2bdd382966f2211287410825292df499c7443c0be3cf  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/RUN_SET_OMEGA_AFS_W6_01.md
 60a61585728dd7612ea593b30d1f6b6fbfd14db3951455eac944e0b6224dd363  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/RUN_SET_LIGHT_AFS_W6_01.md
 249bd1fb2f9e560902f738f7e812a4ee3fb2a3d9994c476cff245661cf401bdf  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/omega_evidence/heavy/W07.log
@@ -118,3 +118,5 @@ docs/project/maintainers/qualification/arch_freeze_program/w6_audits/AFS_W6_02_I
 
 DF-040..DF-043 in `docs/project/maintainers/qualification/arch_freeze_program/ARCH_FREEZE_DEFERRED_FINDINGS.md` carry the auditor's DFC-W6-02-1..4.
 - AFS-W6-01 addendum: the conditions DF-040, DF-041, DF-042, DF-043 are carried unchanged; A6-006 accepted as excluded; FS-1..FS-6 structural only.
+
+Relocation note (AFS-W7-02, 2026-12-18): the charter and the manifest digests in section 1 were refreshed after the runner relocation (see the charter relocation note); the recorded output above is historical at its pin.
