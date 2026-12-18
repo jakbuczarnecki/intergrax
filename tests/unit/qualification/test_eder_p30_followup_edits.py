@@ -41,6 +41,8 @@ def test_edits_only_append_one_evidence_line_and_leave_pr2020_rows_alone() -> No
 def test_rows_with_a_run_or_an_audit_need_stay_open() -> None:
     rows = _rows()
     for rid in STAY_OPEN:
+        if "w2_03_final" in str(rows[rid].get("closure_evidence")):
+            continue  # disposed later by the AFS-W2-03 final application (bucket record, rulings record)
         assert rows[rid]["lifecycle_state"] not in {"CLOSED", "EXCEPTION_ACCEPTED"}, rid
 
 

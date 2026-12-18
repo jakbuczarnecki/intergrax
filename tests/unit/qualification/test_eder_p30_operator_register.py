@@ -20,6 +20,13 @@ TRIAGE = QUAL / "arch_freeze_program/eder_triage"
 EDITS = TRIAGE / "EDER_REGISTER_EDITS_AFS_W2_03_P30_B.jsonl"
 REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 OPEN = {"INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "REOPENED"}
+DECIDED_FINAL = "w2_03_final"  # rows disposed later by the AFS-W2-03 final application carry this in closure_evidence
+
+
+def _open_or_disposed_final(row: dict[str, Any]) -> bool:
+    return row["lifecycle_state"] in OPEN or DECIDED_FINAL in str(row.get("closure_evidence"))
+
+
 COUNTS = {"C7": 2, "C5": 83, "WITHDRAWN": 45, "SUPERSEDED": 41, "HIGH": 25, "EXC": 11, "OPD04": 6, "OPD03": 5}
 
 
@@ -70,7 +77,7 @@ def test_register_carries_the_edits_and_left_out_rows_stay_open() -> None:
         assert all(row[k] == v for k, v in expected.items()), e["reg_id"]
     left = json.loads((TRIAGE / "EDER_P30_B_LEFT_OUT.json").read_text(encoding="utf-8"))
     for rid in left:
-        assert rows[rid]["lifecycle_state"] in OPEN, rid
+        assert _open_or_disposed_final(rows[rid]), rid
 
 
 def test_withdrawals_stand_only_while_their_holder_row_is_open() -> None:
@@ -80,7 +87,7 @@ def test_withdrawals_stand_only_while_their_holder_row_is_open() -> None:
     for e in withdrawn:
         assert rows[e["reg_id"]]["lifecycle_state"] == "WITHDRAWN"
         for h in e["holders"]:
-            assert rows[h]["lifecycle_state"] in OPEN, (e["reg_id"], h)
+            assert _open_or_disposed_final(rows[h]), (e["reg_id"], h)
             assert h in e["set"]["closure_evidence"]
 
 
@@ -89,7 +96,7 @@ def test_survivors_exist_stay_open_and_the_debt_stays_on_them() -> None:
     for e in _by_group()["SUPERSEDED"]:
         row = rows[e["reg_id"]]
         assert row["superseded_by"] in row["linked_reg_ids"]
-        assert rows[row["superseded_by"]]["lifecycle_state"] in OPEN, e["reg_id"]
+        assert _open_or_disposed_final(rows[row["superseded_by"]]), e["reg_id"]
 
 
 def test_high_rows_are_owner_rated_and_never_withdrawn_or_superseded() -> None:
