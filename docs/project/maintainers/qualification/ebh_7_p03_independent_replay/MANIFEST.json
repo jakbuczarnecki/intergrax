@@ -20,10 +20,19 @@
     "replay_record": "L3_REPLAY_RECORD.md",
     "last_replay": {
       "role": "AFS_W6_11_M3_REPLAY",
-      "status": "PENDING",
-      "note": "Re-pinned to the M3 candidate 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 (product tree = G2 bcb445293091656b47c22d6589b23398c0c23666, AFS-W6-11). The replay (workflow_dispatch profile ebh7_p3_l3, explicit TEST and EVIDENCE inputs) has not been dispatched at the re-pinned MANIFEST; no result is claimed. Run 50299029977 at the candidate failed only B5-F01 because the MANIFEST still pinned G2''.",
+      "status": "PASS",
+      "note": "Run 50301552995 (workflow_dispatch profile ebh7_p3_l3, explicit TEST and EVIDENCE inputs 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0) succeeded at replay head e3d934be70669dfabcdd59e0f67120f329d92a98 (AFS-W6-11 MANIFEST re-pin, #2191). Product tree = G2 bcb445293091656b47c22d6589b23398c0c23666. Run 50299029977 at the candidate failed only B5-F01 because the MANIFEST still pinned G2''. Recorded by AFS-W6-11.",
       "test_execution_sha": "26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0",
-      "evidence_publication_sha": "26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0"
+      "evidence_publication_sha": "26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0",
+      "github_run_id": "50301552995",
+      "replay_checkout_sha": "e3d934be70669dfabcdd59e0f67120f329d92a98",
+      "junit_tests": 766,
+      "passed": 757,
+      "skipped": 9,
+      "failed": 0,
+      "errors": 0,
+      "junit_metadata": "junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0",
+      "log_result": "RESULT=PASS (B5-F01); manifest_pins=PASS; immutable_git_objects=PASS; immutable_working_tree=PASS; executable_tree_identity=PASS; git_status_clean=PASS; f10_attestation=PASS nodes=71 problems=0; skip_disposition=PASS skipped=9 registered=9 problems=0"
     },
     "historical_replays": [
       {

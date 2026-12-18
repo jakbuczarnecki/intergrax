@@ -33,7 +33,7 @@
 
 ## L3 replay (MANIFEST `pytest_profile.last_replay`)
 
-**Re-pin replay: PENDING.** TEST_EXECUTION_SHA was re-pinned to `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` (AFS-W6-11, M3 candidate; product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`). The replay has not been dispatched at the re-pinned MANIFEST; no result is claimed and none of the counts below belong to it.
+**Re-pin replay at `26e8fa20c` (AFS-W6-11, M3 candidate; product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`): PASS (replay only; the independent B6 verdict is separate and PENDING).** GHA run `50301552995` (replay head `e3d934be70669dfabcdd59e0f67120f329d92a98`, AFS-W6-11 MANIFEST re-pin #2191; TEST = EVIDENCE `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`): `RESULT=PASS (B5-F01)`; manifest_pins, immutable_git_objects, immutable_working_tree, executable_tree_identity, git_status_clean PASS; f10_attestation PASS nodes=71 problems=0; `junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0`; skip_disposition PASS skipped=9 registered=9 problems=0. The older counts below belong to previous pins.
 
 **Re-pin replay at `c8a23ad9e` (historical): PASS.** GitHub Actions run `49549403947` @ `540e7c50e5583e517553d113e751054807c972ce` ended `756 passed / 9 skipped / 0 failed` (JUnit 765 tests, F10 attestation 71 nodes, skip disposition 9/9); it belongs to the previous pin, not to the current one.
 

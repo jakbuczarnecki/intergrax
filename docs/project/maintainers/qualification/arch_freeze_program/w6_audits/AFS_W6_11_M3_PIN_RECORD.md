@@ -1,6 +1,6 @@
 # AFS-W6-11 M3 pin record (proposal for AFS-W6-12)
 
-Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-11). Status: PROPOSAL. The replay result (section 5) and the independent B6 verdict (section 6) are not yet recorded. M3 is not pinned until the Operator confirms it in AFS-W6-12. `ARCH_FREEZE_SHA_LADDER.md` is Operator-reserved and is not edited here.
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-11). Status: PROPOSAL. The replay result (section 5) is recorded (PASS); the independent B6 verdict (section 6) is not yet recorded. M3 is not pinned until the Operator confirms it in AFS-W6-12. `ARCH_FREEZE_SHA_LADDER.md` is Operator-reserved and is not edited here.
 
 ## 1. Candidate
 
@@ -81,10 +81,17 @@ EBH-7 L3 replay at M3, GitHub Actions run 50301552995.
 | Field | Value |
 |---|---|
 | Run id | 50301552995 |
-| Replay head SHA | PENDING (to be filled from run 50301552995) |
-| Conclusion | PENDING (to be filled from run 50301552995) |
-| Jobs / cases | PENDING (to be filled from run 50301552995) |
-| Known-red observed | PENDING (to be filled from run 50301552995) |
+| Conclusion | success |
+| P03_REPLAY_HEAD_SHA (replay head) | `e3d934be70669dfabcdd59e0f67120f329d92a98` (AFS-W6-11 MANIFEST re-pin, #2191) |
+| TEST_EXECUTION_SHA = EVIDENCE_PUBLICATION_SHA | `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` (M3) |
+| Result line | `RESULT=PASS (B5-F01)` |
+| Pin and identity checks | manifest_pins=PASS; immutable_git_objects=PASS; immutable_working_tree=PASS; executable_tree_identity=PASS; git_status_clean=PASS |
+| F10 attestation | PASS nodes=71 problems=0 |
+| JUnit | PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0 |
+| Skip disposition | PASS skipped=9 registered=9 problems=0 |
+| Known-red observed | none (failed=0, errors=0) |
+
+Records updated with this result: `ebh_7_p03_independent_replay/MANIFEST.json` (`pytest_profile.last_replay`, role `AFS_W6_11_M3_REPLAY`, status PASS), `L3_REPLAY_RECORD.md`, `EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md`, `B6_EVIDENCE_CONSISTENCY_MATRIX.md`, `../EBH_7_SHA_LADDER.md`; `ARTIFACT_DIGESTS.json` re-rendered.
 
 ## 6. Independent B6 (V-AUD)
 
@@ -96,6 +103,5 @@ Local R17 (`render_ebh7_f10_normative_matrix.py --check`) printing STALE at deve
 
 ## 8. Open items for AFS-W6-12
 
-1. Fill section 5 from run 50301552995.
-2. Independent B6 PASS (section 6).
-3. Operator confirmation of M3 and the ladder row (reserved to the Operator).
+1. Independent B6 PASS (section 6).
+2. Operator confirmation of M3 and the ladder row (reserved to the Operator).
