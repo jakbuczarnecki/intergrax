@@ -86,7 +86,7 @@ Combined status (the more recent independent statement wins; nothing is upgraded
 - W19: PASS in run 50294046843 (supersedes the failed run 50285553151). W18 (R17): covered by W19 and PR #2187; the local re-run at 0f843292 was still STALE, so no standalone PASS is claimed for it.
 - NOT RUN: W09, W16, W17, W28.
 - Not certifying: W24 (R24).
-- Open conditions of the audit: DF-036, the NOT RUN waves, red-first of NT-01..16 (DF-040), R24 environment (DF-041). The campaign is not claimed as a full Campaign B PASS.
+- Open conditions of the audit: DF-035 (narrowed: W19 resolved, W18/R17 still STALE on the local Windows run at 0f843292; see DF-044), DF-036, the NOT RUN waves, red-first of NT-01..16 (DF-040), R24 environment (DF-041). The campaign is not claimed as a full Campaign B PASS.
 
 ## 3. Verification
 
