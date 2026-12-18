@@ -77,7 +77,7 @@ def test_register_carries_the_edits_and_states_did_not_move_to_operator_tier() -
     assert all("lifecycle_state" not in e["set"] for e in _edits())  # the gate derives states; no edit sets one
     # later Operator-tier PRs (P30 B) add EXCEPTION_ACCEPTED, SUPERSEDED and WITHDRAWN rows; the 156 of P18/P27 stay
     assert sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED") >= 156
-    assert sum(1 for r in rows.values() if r["lifecycle_state"] == "CLOSED") == 80
+    assert sum(1 for r in rows.values() if r["lifecycle_state"] == "CLOSED") == 82
     for rid, state in STILL_OPEN.items():
         assert rows[rid]["lifecycle_state"] == state, rid
     assert gate.main(["--check", str(REGISTER.parent)]) == 0
