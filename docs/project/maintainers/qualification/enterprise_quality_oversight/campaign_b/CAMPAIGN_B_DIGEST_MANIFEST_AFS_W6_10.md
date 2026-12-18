@@ -49,7 +49,7 @@ Light waves (B-1), executor `PASS@18f8c0f` (run at development `18f8c0f39`, same
 | W10 | R09 | PASS@18f8c0f | REPRODUCED |
 | W12 | R11 | PASS@18f8c0f | REPRODUCED |
 | W15 | R14 | PASS@18f8c0f | REPRODUCED |
-| W18 | R17 | FAIL@18f8c0f (STALE, DF-035) | REPRODUCED known FAIL (exit 1, STALE, DF-035) |
+| W18 | R17 | FAIL@18f8c0f (STALE, DF-035); final record: covered by W19 and PR #2187, local re-run at 0f843292 still STALE (exit 1), no standalone PASS | REPRODUCED known FAIL (exit 1, STALE, DF-035) at the audit read pin, before PR #2187 |
 | W20 | R20 | PASS@18f8c0f | not replayed by the audit |
 | W21 | R21 | PASS@18f8c0f | not replayed by the audit |
 | W22 | R22 | PASS@18f8c0f | not replayed by the audit |
@@ -77,16 +77,16 @@ External and family waves:
 
 | Wave | Case | W6-01 | W6-02 |
 |---|---|---|---|
-| W19 | EBH7-REPLAY | dispatched, result pending (no verdict) | FAIL (GitHub run 50285553151, 8 failed, 749 passed, 9 skipped), attributed to DF-035 |
+| W19 | EBH7-REPLAY | PASS (GitHub run 50294046843, success; 757 passed, 9 skipped, 0 failed; replay head 39a55afc12c8a1659fc1742a0f6d43e5dae1c345 = G2 tree plus qualification/ docs from development 0f843292) | FAIL (GitHub run 50285553151, 8 failed, 749 passed, 9 skipped), attributed to DF-035; superseded by run 50294046843 |
 | W29 | A6-006 | EXCLUDED (Operator ruling 2026-12-17) | ACCEPTED AS EXCLUDED; not counted as PASS |
 | W30..W35 | FS-1..FS-6 | PASS (39/37/41/45/30/33 rows; structural only) | runner re-run at the read pin, all exit 0; independent structural count agrees |
 
 Combined status (the more recent independent statement wins; nothing is upgraded):
 
-- STALE/FAILED: W18 (R17, STALE) and W19 (FAILED), both DF-035. They stay STALE/FAILED until the pending AFS-W6-11 F10 refresh (M3 checkpoint) regenerates the normative matrix and the waves are re-run; no PASS is claimed for either.
+- W19: PASS in run 50294046843 (supersedes the failed run 50285553151). W18 (R17): covered by W19 and PR #2187; the local re-run at 0f843292 was still STALE, so no standalone PASS is claimed for it.
 - NOT RUN: W09, W16, W17, W28.
 - Not certifying: W24 (R24).
-- Open conditions of the audit: DF-035, DF-036, the NOT RUN waves, red-first of NT-01..16 (DF-040), R24 environment (DF-041). The campaign is not claimed as a full Campaign B PASS.
+- Open conditions of the audit: DF-036, the NOT RUN waves, red-first of NT-01..16 (DF-040), R24 environment (DF-041). The campaign is not claimed as a full Campaign B PASS.
 
 ## 3. Verification
 
@@ -117,3 +117,4 @@ docs/project/maintainers/qualification/arch_freeze_program/w6_audits/AFS_W6_02_I
 ## 4. Deferred findings
 
 DF-040..DF-043 in `docs/project/maintainers/qualification/arch_freeze_program/ARCH_FREEZE_DEFERRED_FINDINGS.md` carry the auditor's DFC-W6-02-1..4.
+- AFS-W6-01 addendum: the conditions DF-040, DF-041, DF-042, DF-043 are carried unchanged; A6-006 accepted as excluded; FS-1..FS-6 structural only.
