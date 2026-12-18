@@ -16,7 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-_REPO = Path(__file__).resolve().parents[3]
+_REPO = Path(__file__).resolve().parents[4]
 _CAMPAIGN_DIR = _REPO / "docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b"
 _MANIFEST = _CAMPAIGN_DIR / "campaign_b_omega_manifest.v1.json"
 _ALPHA = _REPO / "scripts/qualification/run_campaign_b_w2_alpha.py"
