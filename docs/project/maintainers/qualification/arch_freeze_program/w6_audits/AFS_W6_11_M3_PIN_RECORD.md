@@ -109,7 +109,7 @@ Records updated with this result: `ebh_7_p03_independent_replay/MANIFEST.json` (
 
 ## 6. Independent B6 (V-AUD)
 
-Auditor: a read-only reviewer sub-agent that did not produce the evidence (distinct from planner, implementer, executor and signer). Verdict: **PASS WITH CONDITIONS** at `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`.
+Auditor: a read-only reviewer sub-agent that did not produce the evidence (distinct from planner, implementer, executor and signer). Verdict: **PASS WITH CONDITIONS** at `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`. Audit record: `AFS_W6_11_B6_INDEPENDENT_AUDIT.md` (this folder).
 
 The auditor checked every gate in the full log of run 50301552995. Findings:
 
