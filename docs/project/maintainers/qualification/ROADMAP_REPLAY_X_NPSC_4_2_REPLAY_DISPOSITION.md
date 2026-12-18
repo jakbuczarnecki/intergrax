@@ -4,6 +4,7 @@
 | --- | --- |
 | **Gate** | `tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py` |
 | **Global allowlist** | **FAIL** @ HEAD (10 modules) |
+| **Annotation (AFS-W2-03, EDER-F-0060)** | Superseded for the FAIL status: the gate file passes at the frozen tree G2 `bcb445293091656b47c22d6589b23398c0c23666` (allowlist refresh under EBH-7 W3, see `EBH_7_NPSC_ALLOWLIST_REFRESH_RECORD.md`; targeted run recorded in `arch_freeze_program/eder_triage/w2_03_final/B6_GATE_RUNS.txt`). The table below records the state at its own date. |
 | **DUP-X exclusion** | ACCEPT for DUP-X scope only — does **not** auto-exclude REPLAY-X |
 
 ## Per-module disposition (@ AUDITED_HEAD)
