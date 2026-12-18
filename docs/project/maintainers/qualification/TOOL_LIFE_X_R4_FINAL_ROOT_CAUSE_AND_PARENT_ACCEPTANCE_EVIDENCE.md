@@ -137,6 +137,14 @@ uv run pytest `
 
 **L1 command (Q01):** same path as above; environment: local Windows dev, `uv run pytest`, `-p no:xdist`.
 
+### 5a. Standing mandatory L2 inventory addition (OD-TLX-D item 2, recorded 2026-12-18)
+
+Per OD-TLX-D item 2 (SIGNED_WITH_CONDITIONS, `iiac_evidence/CERT-CAMPAIGN-2026-11-07/signing/SIGN-4_TLX/SIGNED_DECISIONS.md`), the following file is added to the standing mandatory L2 inventory of this record, in addition to the 12 files of the command above:
+
+- `tests/unit/runtime/tools/test_tools_side_effect_safety.py` (38 passed at the DS-3 pin, `ds3_audit_20261214/RESULTS.md` G3; W6-03 re-run at the audit pin matches).
+
+The 12-file command and its historical "67 passed" result above are unchanged and are not re-attributed; the added file is run alongside them as a separate mandatory entry. This addition is docs only, closes C-4 item (2) of `AFS_W6_03_INDEPENDENT_VERDICT.md` (DFC-W6-03-5), and does not change any verdict.
+
 **Strict production E2E:** `test_canonical_strict_host_class_b_lost_ack_recovery_single_effect_e2e` — `production_mode=True`, dependency boundary, governance `http` capability, lost-ack, redrive, `oracle.effect_count == 1`.
 
 **EQG:** `uv run ruff check` on changed owners — pass. Full `pytest tests/unit -m "gate and not no_ci"` — **not PASS** (16 pre-existing collection errors, e.g. `tests/unit/tools/providers/rag/test_rag_scope.py`); scoped L2 used as change-impact gate.
