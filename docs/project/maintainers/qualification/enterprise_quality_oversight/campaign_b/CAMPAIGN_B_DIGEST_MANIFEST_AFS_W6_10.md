@@ -15,7 +15,7 @@ Paths are relative to the repository root. Check from the repository root with `
 ```text
 0f21a76f94845ef94dbed574de7e3eed177fc8384732807f47cfe3c70ecff510  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/CAMPAIGN_B_OMEGA_CHARTER.md
 266253dfbd7e3e339e69c2c47780ed976caaff2675af80266f9824416d02c178  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/campaign_b_omega_manifest.v1.json
-5c1e519d89efc71dab4e54c62c561753a20355e0f146b249b7874e67745700f7  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/RUN_SET_OMEGA_AFS_W6_01.md
+ba35190d6ce8193c2b4b2bdd382966f2211287410825292df499c7443c0be3cf  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/RUN_SET_OMEGA_AFS_W6_01.md
 60a61585728dd7612ea593b30d1f6b6fbfd14db3951455eac944e0b6224dd363  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/RUN_SET_LIGHT_AFS_W6_01.md
 249bd1fb2f9e560902f738f7e812a4ee3fb2a3d9994c476cff245661cf401bdf  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/omega_evidence/heavy/W07.log
 2f66381226bb4ca513d60d7d6b0939cce33de533c336c4a2af2bad14bbfe07a2  docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/omega_evidence/heavy/W08.log
@@ -96,7 +96,7 @@ Run from the repository root; the digest lines are taken out of section 1 of thi
 sed -n '/^```text$/,/^```$/p' docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/CAMPAIGN_B_DIGEST_MANIFEST_AFS_W6_10.md | grep -E '^[0-9a-f]{64}  ' | sha256sum -c -
 ```
 
-Recorded output (executed at the pin tree, `development` 15aa047af8 plus this file):
+Recorded output (re-executed 2026-12-18 at the head of the AFS-W6-01 addendum branch, development `3197a522fe` plus the AFS-W6-01 addendum files; sha256sum exit 0). The run-set digest was refreshed for the W6-01 addendum: `RUN_SET_OMEGA_AFS_W6_01.md` old sha256 `5c1e519d89efc71dab4e54c62c561753a20355e0f146b249b7874e67745700f7`, new `ba35190d6ce8193c2b4b2bdd382966f2211287410825292df499c7443c0be3cf`; all other 11 digests unchanged.
 
 ```text
 docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_b/CAMPAIGN_B_OMEGA_CHARTER.md: OK
