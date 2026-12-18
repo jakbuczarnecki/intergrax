@@ -1,0 +1,8 @@
+W07 rc=2 sha256=40eab7852fbfcbc114281b29be321918dfe747fa16db8d2db5aff3c1b376871b tail=1 warning, 4 errors in 1.55s
+W08 rc=0 sha256=2f66381226bb4ca513d60d7d6b0939cce33de533c336c4a2af2bad14bbfe07a2 tail=4 passed in 21.49s
+W11 rc=2 sha256=5e9e227e703d73a8ecf5c384223bf1a7b2f0ddcb8c89c4be61bec331ac3ed9de tail=1 error in 2.60s
+W13 rc=0 sha256=f69c15645ccf358910783c65126c33c84a5df8aaa74ef5edad6ff9ed6ff47e36 tail=1 passed in 2.81s
+W14 rc=0 sha256=edea630ab609eac8d067e435a21fbc15740d24af104bca09a43a7f7ab43b067c tail=39 passed in 11.27s
+W25 rc=0 sha256=25c96721c0462b9278a92c727d9a9844147788710a2f6270c5446c9c48e5ab30 tail=R25c_SUMMARY exit0=12 nonzero=0 []
+W07 rc=0 sha256=249bd1fb2f9e560902f738f7e812a4ee3fb2a3d9994c476cff245661cf401bdf tail=92 passed, 28 warnings in 29.42s
+W11 rc=0 sha256=329db2d22bf46130ec69cd26ca5fc09809498842f7a0ed087ab221028d14b8fe tail=58 passed, 8 warnings in 26.63s
