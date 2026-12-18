@@ -9,7 +9,7 @@
 | L3_FULL_G6_DIGEST | 0fe966e4… (G6 L3 bundle) | immutable G6 replay |
 | G6_INDEPENDENT_AUDIT_SHA | 3d96691f1b02b393a4de189139a6e1347db99382 | **LOCKED** (wave-1 G6 @ AUDIT HEAD) |
 | CLOSURE_DOC_HEAD | 950097ea4bcfd5bba828f663bcd993b8bd1e1d63 | current planning / R0 SSOT (mutable only via authorized R0 batches) |
-| IMPLEMENTATION_SHA | TBD at **T-B7-LOCK-FREEZE-SHA** | OPEN |
+| IMPLEMENTATION_SHA | 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 | **LOCKED** (AFS-W7-01, = M3 per OD-AF-14; lock record w7_records/AFS_W7_01_FREEZE_SHA_LOCK_RECORD.md) |
 | FREEZE_CERTIFICATION_SHA | 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 | **LOCKED** (AFS-W6-12, OD-AF-14; M3 pin record #2192) |
 | TEST_EXECUTION_SHA | 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 | **LOCKED** (AFS-W6-12, OD-AF-14; M3 pin record #2192) |
 | EVIDENCE_PUBLICATION_SHA | TBD | OPEN |
