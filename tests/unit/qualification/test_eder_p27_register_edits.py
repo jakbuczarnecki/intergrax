@@ -85,12 +85,14 @@ def test_committed_register_matches_the_edits_and_left_out_rows_are_untouched() 
         assert all(row.get(f) for f in NEEDED) and SHA_REF.search(row["acceptance_record"])
         assert OLD not in json.dumps(row) and "{SIGNER}" not in json.dumps(row)
     for rid, state in LEFT_OUT.items():
-        assert rows[rid]["lifecycle_state"] == state, rid
+        # a left-out row may later be disposed by the AFS-W2-03 final application (rulings record of 2026-12-18)
+        final = "w2_03_final" in str(rows[rid].get("closure_evidence"))
+        assert rows[rid]["lifecycle_state"] == state or final, rid
     # later Operator-tier PRs (P30 B) add further EXCEPTION_ACCEPTED rows; the 156 of P18/P27 stay accepted
     accepted = sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED")
     assert accepted >= 156
     counts = eder.counters(list(rows.values()), None)["freeze_disposition"]
-    assert counts[eder.ACCEPTED_RESIDUAL] == accepted and counts[eder.FIXED] == 82 and counts.get(eder.DEFERRED, 0) == 0
+    assert counts[eder.ACCEPTED_RESIDUAL] == accepted and counts[eder.FIXED] >= 82 and counts.get(eder.DEFERRED, 0) == 0
     assert gate.main(["--check", str(REGISTER.parent)]) == 0
 
 

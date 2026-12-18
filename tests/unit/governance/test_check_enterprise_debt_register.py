@@ -77,7 +77,10 @@ def test_missing_required_field_is_a_finding(register: Path) -> None:
 
 
 def test_lifecycle_condition_is_enforced(register: Path) -> None:
-    _mutate_first_row(register, {"lifecycle_state": "CLOSED"})
+    rows = _read_rows(register)
+    rows[0]["lifecycle_state"] = "CLOSED"
+    rows[0].pop("closed_by", None)  # the first row may already be CLOSED with its closure fields
+    _write_rows(register, list(rows))
 
     _assert_finding(register, "'closed_by' is a required property")
 

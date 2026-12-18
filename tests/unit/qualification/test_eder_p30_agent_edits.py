@@ -77,9 +77,11 @@ def test_register_carries_the_edits_and_states_did_not_move_to_operator_tier() -
     assert all("lifecycle_state" not in e["set"] for e in _edits())  # the gate derives states; no edit sets one
     # later Operator-tier PRs (P30 B) add EXCEPTION_ACCEPTED, SUPERSEDED and WITHDRAWN rows; the 156 of P18/P27 stay
     assert sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED") >= 156
-    assert sum(1 for r in rows.values() if r["lifecycle_state"] == "CLOSED") == 82
+    assert sum(1 for r in rows.values() if r["lifecycle_state"] == "CLOSED") >= 82
     for rid, state in STILL_OPEN.items():
-        assert rows[rid]["lifecycle_state"] == state, rid
+        # the AFS-W2-03 final application (w2_03_final bucket records) may dispose a row that was still open here
+        final = "w2_03_final" in str(rows[rid].get("closure_evidence"))
+        assert rows[rid]["lifecycle_state"] == state or final, rid
     assert gate.main(["--check", str(REGISTER.parent)]) == 0
     assert schema_gate.check_register_dir(REGISTER.parent) == []  # the CI check enterprise-debt-register
     assert {r["severity_source"] for r in rows.values()} <= {"AUDIT_FINDING", "REGISTER_TOKEN", "OWNER_RATED", "NONE"}
@@ -100,7 +102,9 @@ def test_d0083_has_evidence_and_is_not_closed_and_the_record_quotes_the_decision
     rows = _rows()
     row = rows["EDER-D-0083"]
     assert any("2026-12-11T02:29:18+01:00" in x and "not a closure" in x for x in row["current_head_evidence"])
-    assert not row.get("closure_evidence") and not row.get("closed_at_sha")
+    assert "w2_03_final" in str(row.get("closure_evidence")) or (
+        not row.get("closure_evidence") and not row.get("closed_at_sha")
+    )  # closed only by the AFS-W2-03 final application (bucket record), never by P30
     text = RECORD.read_text(encoding="utf-8")
     assert "Rozstrzygam decyzje z opublikowanego pakietu EDER P28" in text
     assert "I decide the items of the published EDER P28 package" in text
