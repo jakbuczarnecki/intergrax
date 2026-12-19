@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from intergrax.contracts.acp_budget_enforcement import BudgetScope, HardBudgetViolation
 from intergrax.contracts.agent_budget import (
@@ -109,7 +109,7 @@ async def handle_hard_budget_violation(
     profile = kernel_ctx.budget_reaction
     reaction = resolve_exceeded_reaction(violation, profile)
     payload = _budget_event_payload(violation, reaction=reaction)
-    event_payload: dict[str, Any] = dict(payload)
+    event_payload = cast(dict[str, Any], payload)
     await HarnessKernel.emit_runtime_event(
         kernel_ctx,
         RuntimeEventType.BUDGET_EXCEEDED,
@@ -214,7 +214,7 @@ async def maybe_emit_budget_threshold(
         await HarnessKernel.emit_runtime_event(
             kernel_ctx,
             RuntimeEventType.BUDGET_THRESHOLD,
-            dict(payload),
+            cast(dict[str, Any], payload),
         )
         hook = kernel_ctx.budget_reaction_hook
         if hook is not None and isinstance(hook, BudgetReactionHook):
