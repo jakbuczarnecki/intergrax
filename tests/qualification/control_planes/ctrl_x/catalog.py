@@ -58,6 +58,8 @@ _CP_MUT = "tests/unit/runtime/governance/test_control_plane_mutation_approval.py
 _R1_SEC = "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_security_composition.py"
 _R1_EVAL = "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_evaluation_plane.py"
 _R2_MW = "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_middleware_composition.py"
+_WA_IMPORT = "tests/unit/agents/test_wa_agent_import_rule.py"
+_AGENT_BYPASS_AST = "tests/unit/maintenance/test_check_agent_registry_bypass_ast.py"
 _R3_MW = "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r3_typed_middleware_contracts.py"
 _R3_R2 = "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r3_r2_tenant_scope_fail_closed.py"
 _TENANT_SCOPE = "tests/unit/runtime/security/test_tenant_scope.py"
@@ -190,6 +192,8 @@ CTRL_X_PLANE_CATALOG: tuple[CtrlXPlaneEvidence, ...] = (
         (
             _nid(_GOV_TOOL, "test_scenario_plugin_allowing_vs_denying_admission_via_composition"),
             _nid(_W4_TOOL, "test_w4_r1_reject_second_invocation_without_physical_executor_call"),
+            _nid(_WA_IMPORT, "test_wa_13_agents_tree_uses_only_integration_contract_leaves"),
+            _nid(_AGENT_BYPASS_AST, "test_ast_denies_non_contract_integrations_and_tools[import intergrax.tools\\n]"),
         ),
         ("GOV-X2 tool governance E2E", "HARNESS-W4-R1 tool admission"),
     ),
@@ -216,6 +220,8 @@ CTRL_X_PLANE_CATALOG: tuple[CtrlXPlaneEvidence, ...] = (
         (
             _nid(_REG, "test_materialized_projection_runtime_surface_has_no_register"),
             _nid(_REG, "test_revision_bound_host_registry_resolution_uses_read_only_projection_surface"),
+            _nid(_WA_IMPORT, "test_wa_13_agents_tree_uses_only_integration_contract_leaves"),
+            _nid(_AGENT_BYPASS_AST, "test_ast_denies_non_contract_integrations_and_tools[import intergrax.tools\\n]"),
         ),
         ("HOST-01 host roster", "GOV-X2 assembly paths"),
     ),

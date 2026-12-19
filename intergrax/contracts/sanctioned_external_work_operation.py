@@ -6,12 +6,13 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any, Protocol, runtime_checkable
+from typing import Annotated, Protocol, TypedDict, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation
 
 from intergrax.contracts.execution_identity import ExecutionId, RunId, TaskId
 from intergrax.contracts.external_work import QuoteAcceptanceEvidence
+from intergrax.contracts.structured_json_value import JsonObject
 
 META_SANCTIONED_MUTATION_OPERATION = "external_work.sanctioned_mutation_operation"
 META_PRIOR_EXECUTION_ID = "external_work.prior_execution_id"
@@ -24,6 +25,34 @@ META_ADAPTER_WORKSPACE_REF = "external_work.workspace_ref"
 META_ADAPTER_BUDGET_LIMIT = "external_work.budget_limit"
 META_ADAPTER_REQUESTED_CAPABILITY = "external_work.requested_capability"
 META_ADAPTER_SKIP_ENRICHMENT = "external_work.skip_enrichment"
+
+
+class SanctionedAdapterSummary(TypedDict, total=False):
+    """Adapter step summary (JSON-safe); keys are written by the adapter result and read here."""
+
+    used: bool
+    reason: str
+    capability: str | None
+    status: str | None
+    unsupported_capabilities: list[str]
+    error_code: str | None
+    error_message: str | None
+    error_retryable: bool | None
+    correlation: JsonObject
+    snapshot: JsonObject
+    quote: JsonObject
+    timeline: list[JsonObject]
+    deliverables: list[JsonObject]
+    evidence: list[JsonObject]
+    provider: JsonObject
+    continuation: JsonObject
+    policy_decision: JsonObject
+    proof: JsonObject
+    metadata: JsonObject
+
+
+def _object_or_none(value: object) -> JsonObject | None:
+    return dict(value) if isinstance(value, dict) else None
 
 
 class SanctionedExternalWorkMutationOperation(StrEnum):
@@ -47,8 +76,8 @@ class SanctionedExternalWorkAdapterInvocationMetadata(BaseModel):
     requested_capability: str | None = None
     skip_enrichment: bool | None = None
 
-    def to_adapter_metadata(self) -> dict[str, Any]:
-        out: dict[str, Any] = {}
+    def to_adapter_metadata(self) -> JsonObject:
+        out: JsonObject = {}
         if self.provider_id:
             out[META_ADAPTER_PROVIDER_ID] = self.provider_id
         if self.scope_description:
@@ -83,9 +112,9 @@ class SanctionedExternalWorkDomainSummary(BaseModel):
     host_state: str | None = None
     execution_id: str | None = None
     provider_invocation_id: str | None = None
-    correlation: dict[str, Any] | None = None
-    snapshot: dict[str, Any] | None = None
-    quote: dict[str, Any] | None = None
+    correlation: Annotated[JsonObject, SkipValidation] | None = None
+    snapshot: Annotated[JsonObject, SkipValidation] | None = None
+    quote: Annotated[JsonObject, SkipValidation] | None = None
     error_code: str | None = None
     error_message: str | None = None
     error_retryable: bool | None = None
@@ -93,52 +122,35 @@ class SanctionedExternalWorkDomainSummary(BaseModel):
     @classmethod
     def from_adapter_summary(
         cls,
-        summary: dict[str, object],
+        summary: SanctionedAdapterSummary,
         *,
         sanctioned_operation: str,
         host_state: str,
         execution_id: str | None,
         provider_invocation_id: str | None,
     ) -> SanctionedExternalWorkDomainSummary:
+        raw_correlation = summary.get("correlation")
+        raw_snapshot = summary.get("snapshot")
+        raw_quote = summary.get("quote")
         return cls(
             used=bool(summary.get("used")),
             reason=str(summary.get("reason") or "unknown"),
-            capability=(
-                str(summary["capability"]) if summary.get("capability") is not None else None
-            ),
+            capability=(str(summary["capability"]) if summary.get("capability") is not None else None),
             status=str(summary["status"]) if summary.get("status") is not None else None,
             sanctioned_operation=sanctioned_operation,
             host_state=host_state,
             execution_id=execution_id,
             provider_invocation_id=provider_invocation_id,
-            correlation=(
-                dict(summary["correlation"])
-                if isinstance(summary.get("correlation"), dict)
-                else None
-            ),
-            snapshot=(
-                dict(summary["snapshot"])
-                if isinstance(summary.get("snapshot"), dict)
-                else None
-            ),
-            quote=dict(summary["quote"]) if isinstance(summary.get("quote"), dict) else None,
-            error_code=(
-                str(summary["error_code"]) if summary.get("error_code") is not None else None
-            ),
-            error_message=(
-                str(summary["error_message"])
-                if summary.get("error_message") is not None
-                else None
-            ),
-            error_retryable=(
-                bool(summary["error_retryable"])
-                if summary.get("error_retryable") is not None
-                else None
-            ),
+            correlation=_object_or_none(raw_correlation),
+            snapshot=_object_or_none(raw_snapshot),
+            quote=_object_or_none(raw_quote),
+            error_code=(str(summary["error_code"]) if summary.get("error_code") is not None else None),
+            error_message=(str(summary["error_message"]) if summary.get("error_message") is not None else None),
+            error_retryable=(bool(summary["error_retryable"]) if summary.get("error_retryable") is not None else None),
         )
 
-    def to_step_dict(self) -> dict[str, object]:
-        payload: dict[str, object] = {
+    def to_step_dict(self) -> JsonObject:
+        payload: JsonObject = {
             "used": self.used,
             "reason": self.reason,
             "sanctioned_operation": self.sanctioned_operation,

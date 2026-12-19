@@ -199,6 +199,9 @@ def materialize_runtime_config(
         env,
         tenant_id=(request.tenant_id or "").strip() or None,
     )
+    from intergrax.applications._shared.evaluation_assembly_resolver import assert_evaluation_assembly_valid
+
+    assert_evaluation_assembly_valid(evaluation_wiring, env)
     adaptive_wiring = wire_adaptive_profile(
         env,
         evaluation_governance_bridge=evaluation_wiring.governance_bridge,
@@ -260,7 +263,27 @@ def materialize_runtime_config(
         elif isinstance(harness_ctx, LabHarnessContext):
             grants = default_lab_capability_grants(tenant_id)
         apply_agent_runtime_governance_to_config(config, capability_grants=grants)
+    assert_tool_wiring_tenant_matches_request(config.tool_wiring_context, request.tenant_id)
     return config
+
+
+def assert_tool_wiring_tenant_matches_request(
+    tool_wiring_context: object | None,
+    request_tenant_id: str | None,
+) -> None:
+    """A8-017 / TEN-04: raw storage tools use the host-wired tenant; it must be the request tenant.
+
+    A tenant request must never reach tools scoped to another tenant. A blank wired tenant stays
+    fail-closed inside the tools themselves (``TenantScopeRequiredError``).
+    """
+    if tool_wiring_context is None:
+        return
+    wired = (getattr(tool_wiring_context, "tenant_id", None) or "").strip()
+    requested = (request_tenant_id or "").strip()
+    if requested and wired and wired != requested:
+        from intergrax.tools.providers.storage.service import TenantScopeRequiredError
+
+        raise TenantScopeRequiredError("tool wiring context tenant does not match the request tenant")
 
 
 def build_runtime_context_from_environment(

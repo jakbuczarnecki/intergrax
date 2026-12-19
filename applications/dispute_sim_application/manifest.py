@@ -9,21 +9,22 @@ from intergrax.applications._shared.budget_wiring import product_agent_budget_sl
 from intergrax.applications._shared.ownership_wiring import standard_product_operational_ownership
 from intergrax.applications._shared.reference_capability_bundle import lab_reference_tool_profile
 from intergrax.applications._shared.skill_wiring import legal_skill_profile
-from intergrax.skills.registry.profile import SkillProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.integrations.contracts.ref import normalize_integration_binding
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.skills.registry.profile import SkillProfile
+
 from dispute_analyst.dispute_analyst_agent import DisputeAnalystAgent
 from dispute_intake.dispute_intake_agent import DisputeIntakeAgent
 from dispute_scenario.dispute_scenario_agent import DisputeScenarioAgent
-from dispute_strategist.dispute_strategist_agent import DisputeStrategistAgent
 from dispute_sim_application.host.agent_factories import (
     build_dispute_sim_dispute_analyst_from_context,
     build_dispute_sim_dispute_intake_from_context,
     build_dispute_sim_dispute_scenario_from_context,
     build_dispute_sim_dispute_strategist_from_context,
 )
-
+from dispute_strategist.dispute_strategist_agent import DisputeStrategistAgent
 
 _DISPUTE_SIM_AGENTS = [
     AgentBinding.mount(
@@ -66,9 +67,10 @@ def _dispute_sim_environment() -> ApplicationEnvironmentProfile:
         )
         .model_copy(
             update={
-                "integration_profile": IntegrationProfile.legal_product(),
-                "context_profile": ApplicationEnvironmentProfile.product_defaults()
-                .context_profile.model_copy(
+                "integration_profile": IntegrationProfile.legal_product().model_copy(
+                    update={"embedding_provider": normalize_integration_binding("ollama")},
+                ),
+                "context_profile": ApplicationEnvironmentProfile.product_defaults().context_profile.model_copy(
                     update={"enable_rag": True, "enable_websearch": False}
                 ),
             }

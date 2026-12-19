@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Q2-D2 dual path — Path B reconciliation; independent audit still required."""
+"""Q2-D2 dual path — Path B reconciliation; independently accepted (AFS-W7-11)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from tests.qualification.ebh_6._l3_aj_group_reconciliation import AjControlOutco
 from tests.qualification.ebh_6._q2d2_technical_qualification import (
     AUTHORITATIVE_ADR_PATH,
     PATH_A_NOT_ELIGIBLE,
+    PATH_B_ACCEPTED,
     PATH_B_PRODUCTION_SCOPE,
     PATH_B_REMEDIATED_PENDING,
     POST_PATH_B_RECON_EXIT,
@@ -29,11 +30,11 @@ _OD_REGISTER = _REPO / "docs/project/maintainers/qualification/EBH_6_OPERATOR_DE
 _CLOSURE_PLAN = _REPO / "docs/project/maintainers/qualification/EBH_6_FINAL_BLOCKER_CLOSURE_PLAN.md"
 
 
-def test_ebh6_q2d2_semantic_core_f_pass_candidate_pending_independent_acceptance() -> None:
+def test_ebh6_q2d2_semantic_core_f_pass_candidate_independently_accepted() -> None:
     group = aj_group_by_layer_class()[("semantic_core", "F")]
     assert group.outcome == AjControlOutcome.PASS_CANDIDATE, group.outcome
     debt = next(r for r in all_hardcoding_findings() if r.finding_id == "EBH6-DEBT-Q2-D2")
-    assert debt.status == FindingStatus.CANDIDATE_RESOLVED
+    assert debt.status == FindingStatus.RESOLVED
     assert "Q2-D2" in group.invariant_proves or "EBH6-DEBT-Q2-D2" in group.invariant_proves
 
 
@@ -71,5 +72,18 @@ def test_ebh6_q2d2_historical_path_a_not_eligible_before_nexus_erasure() -> None
 def test_ebh6_q2d2_path_b_remediation_proves_registered_violation_removed() -> None:
     rem = assess_path_b_remediation()
     assert rem.remediation_complete
-    assert post_path_b_reconciliation_status() == PATH_B_REMEDIATED_PENDING
+    assert post_path_b_reconciliation_status() == PATH_B_ACCEPTED
     assert POST_PATH_B_RECON_EXIT.startswith("Q2-D2 PATH B")
+
+
+def test_ebh6_q2d2_untyped_graph_runner_slot_is_not_resolved() -> None:
+    real = (_REPO / "intergrax/runtime/nexus/orchestration/graph_runner.py").read_text(encoding="utf-8")
+    reverted = real.replace(
+        "decision_exposure_session: NexusDecisionExposureRunSession | None",
+        "decision_exposure_session: object | None",
+    )
+    assert reverted != real
+    assert not assess_path_b_remediation(reverted).remediation_complete
+    assert post_path_b_reconciliation_status(reverted) != PATH_B_ACCEPTED
+    assert post_path_b_reconciliation_status(reverted) != PATH_B_REMEDIATED_PENDING
+    assert post_path_b_reconciliation_status(real) == PATH_B_ACCEPTED

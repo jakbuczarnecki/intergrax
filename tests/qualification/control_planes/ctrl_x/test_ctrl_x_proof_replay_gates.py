@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from tests.qualification.control_planes.ctrl_x.catalog import (
     CTRL_X_CROSS_CUTTING_PROOF_NODE_IDS,
     CTRL_X_PLANE_CATALOG,
@@ -41,6 +40,21 @@ def test_ctrl_x_proof_inventory_unique_and_deduped() -> None:
     inventory = ctrl_x_all_proof_pytest_node_ids()
     assert len(inventory) == len(unique_declared)
     assert len(inventory) == len(set(inventory))
+
+
+def test_ctrl_x_proof_inventory_replay_count_pinned() -> None:
+    """AFS-W7-05 T-2 (R21e a): 44 -> 46 after CX-08/CX-10 gain the agents import-rule nodes."""
+    inventory = ctrl_x_all_proof_pytest_node_ids()
+    assert len(inventory) == 46
+    for node_id in (
+        "tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves",
+        "tests/unit/maintenance/test_check_agent_registry_bypass_ast.py::"
+        "test_ast_denies_non_contract_integrations_and_tools[import intergrax.tools\\n]",
+    ):
+        assert node_id in inventory
+        for plane_id in ("CX-08", "CX-10"):
+            entry = next(e for e in CTRL_X_PLANE_CATALOG if e.plane_id == plane_id)
+            assert node_id in entry.primary_pytest_node_ids, (plane_id, node_id)
 
 
 def test_ctrl_x_orchestration_tests_not_in_proof_inventory() -> None:

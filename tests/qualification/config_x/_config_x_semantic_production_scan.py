@@ -741,6 +741,7 @@ class Fc3VendorDisposition(StrEnum):
     EXPECTED_RESIDUAL = "expected_residual"
     LAB_REFUSED = "lab_refused"
     OUTSIDE_SCOPE_RECORD = "outside_scope_record"
+    LAB_ACCESSOR_WITHOUT_OPT_IN = "lab_accessor_without_opt_in"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1782,3 +1783,122 @@ def discover_fc3_scoped_blocking_candidates() -> tuple[Fc3VendorDefaultFinding, 
 
 def discover_fc3_outside_scope_vendor_findings() -> tuple[Fc3VendorDefaultFinding, ...]:
     return tuple(f for f in discover_fc3_vendor_defaults_inventory() if f.repo_path not in FC3_SCOPED_PHYSICAL_PATHS)
+
+
+# --- AFS-W7-05 T-1 (R21d a): public lab accessor called outside a LabSelectorOptIn construction ---
+
+LAB_ACCESSOR_NAMES: Final[frozenset[str]] = frozenset({"lab_embedding_provider_slug", "lab_inmemory_vector_store_slug"})
+LAB_ACCESSOR_SCAN_ROOTS: Final[tuple[str, ...]] = ("intergrax", "agents", "applications", "scripts")
+
+# R21c (a): the single documented local deterministic default (in-process, no network/vendor/credential).
+# (repo path, default expression used as the env-read fallback)
+EXPECTED_OPENCV_DEFAULT_RESIDUALS: Final[tuple[tuple[str, str], ...]] = (
+    ("intergrax/model_inference/registry/vision_profile.py", "VisionProvider.OPENCV.value"),
+    ("intergrax/applications/_shared/modality_production_resolver.py", "VisionProvider.OPENCV.value"),
+)
+
+
+def _fc3_is_lab_accessor_call(node: ast.AST) -> bool:
+    if not isinstance(node, ast.Call):
+        return False
+    func = node.func
+    name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
+    return name in LAB_ACCESSOR_NAMES
+
+
+def _fc3_is_lab_opt_in_construction(node: ast.AST) -> bool:
+    if not isinstance(node, ast.Call):
+        return False
+    func = node.func
+    name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
+    return name == _LAB_SELECTOR_OPT_IN_SIMPLE
+
+
+def discover_fc3_lab_accessor_calls_without_opt_in_in_source(
+    source: str, rel: str
+) -> tuple[Fc3VendorDefaultFinding, ...]:
+    """Blocker class: a public lab accessor call not lexically inside ``LabSelectorOptIn(...)``."""
+    tree = ast.parse(source, filename=rel)
+    ctx = _fc3_build_scan_context(tree)
+    out: list[Fc3VendorDefaultFinding] = []
+    for node in ast.walk(tree):
+        if not _fc3_is_lab_accessor_call(node):
+            continue
+        parent = ctx.parents.get(node)
+        inside = False
+        while parent is not None:
+            if _fc3_is_lab_opt_in_construction(parent):
+                inside = True
+                break
+            parent = ctx.parents.get(parent)
+        if inside:
+            continue
+        expression = ast.unparse(node)
+        out.append(
+            Fc3VendorDefaultFinding(
+                repo_path=rel.replace("\\", "/"),
+                enclosing_symbol=_fc3_enclosing(node, ctx),
+                semantic_field=ast.unparse(node.func),
+                expression=expression,
+                normalized_expression=_fc3_normalize_expression(expression),
+                resolved_vendor_value="",
+                detection_mechanism="lab_accessor_outside_opt_in",
+                disposition=Fc3VendorDisposition.LAB_ACCESSOR_WITHOUT_OPT_IN,
+                source_line=optional(node, "lineno", 0),
+                detail="public lab accessor called outside a LabSelectorOptIn construction",
+            )
+        )
+    return tuple(sorted(out, key=lambda f: (f.repo_path, f.source_line, f.expression)))
+
+
+def discover_fc3_lab_accessor_calls_without_opt_in() -> tuple[Fc3VendorDefaultFinding, ...]:
+    findings: list[Fc3VendorDefaultFinding] = []
+    root = repo_root()
+    for top in LAB_ACCESSOR_SCAN_ROOTS:
+        for path in sorted((root / top).rglob("*.py")):
+            rel = path.relative_to(root).as_posix()
+            if _is_excluded_path(rel):
+                continue
+            text = path.read_text(encoding="utf-8-sig")
+            if not any(name in text for name in LAB_ACCESSOR_NAMES):
+                continue
+            try:
+                findings.extend(discover_fc3_lab_accessor_calls_without_opt_in_in_source(text, rel))
+            except SyntaxError:
+                findings.append(
+                    Fc3VendorDefaultFinding(
+                        repo_path=rel,
+                        enclosing_symbol="<invalid_source>",
+                        semantic_field="",
+                        expression="",
+                        normalized_expression="",
+                        resolved_vendor_value="",
+                        detection_mechanism="invalid_source",
+                        disposition=Fc3VendorDisposition.LAB_ACCESSOR_WITHOUT_OPT_IN,
+                        source_line=0,
+                        detail="source unavailable or invalid; fail closed",
+                    )
+                )
+    return tuple(findings)
+
+
+def discover_fc3_opencv_default_residual_sites() -> tuple[tuple[str, int], ...]:
+    """Per recorded path: count of the ratified OpenCV default (R21c a) used as an env-read fallback."""
+    out: list[tuple[str, int]] = []
+    for rel, fragment in EXPECTED_OPENCV_DEFAULT_RESIDUALS:
+        tree = ast.parse((repo_root() / rel).read_text(encoding="utf-8-sig"), filename=rel)
+        parents = _fc3_ancestor_map(tree)
+        count = 0
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Attribute) or ast.unparse(node) != fragment:
+                continue
+            stmt: ast.AST | None = node
+            while stmt is not None and not isinstance(stmt, ast.stmt):
+                stmt = parents.get(stmt)
+            if stmt is not None and any(
+                isinstance(n, ast.Call) and ast.unparse(n.func) in {"os.getenv", "os.environ.get"}
+                for n in ast.walk(stmt)
+            ):
+                count += 1
+        out.append((rel, count))
+    return tuple(out)

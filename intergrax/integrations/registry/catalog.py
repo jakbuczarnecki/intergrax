@@ -81,9 +81,22 @@ def _apply_material_change_if_digest_differs(before_digest: str) -> None:
         _CATALOG_GENERATION += 1
 
 
+def _refuse_categories_outside_layout(slug: str, categories: Iterable[IntegrationCategory | str]) -> None:
+    """A provider slug named in the provider layout may only register layout categories."""
+    from intergrax.integrations.providers.layout import SLUG_CATEGORY, categories_for_provider
+
+    if slug not in SLUG_CATEGORY:
+        return
+    allowed = set(categories_for_provider(slug))
+    beyond = sorted({str(getattr(c, "value", c)) for c in categories} - allowed)
+    if beyond:
+        raise ValueError(f"Integration '{slug}' registers categories outside its provider layout: {beyond}")
+
+
 def register_integration(entry: IntegrationEntry, *, override: bool = False) -> None:
     """Register or replace a provider factory (used by providers and tests)."""
     normalized_slug = entry.slug.strip().lower()
+    _refuse_categories_outside_layout(normalized_slug, entry.categories)
     normalized_entry = IntegrationEntry(
         slug=normalized_slug,
         categories=entry.categories,

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.integrations.contracts.binding import IntegrationBinding
+from intergrax.integrations.contracts.ref import normalize_integration_binding
 from intergrax.integrations.contracts.shipped_manifests import (
     CHROMA,
     INMEMORY,
@@ -72,6 +73,7 @@ def build_research_integration_profile(
         update={
             "vector_store": IntegrationBinding.from_manifest(manifest),
             "notification_channel": IntegrationBinding.from_manifest(LOG),
+            "embedding_provider": normalize_integration_binding("ollama"),
             "options": {**base.options, manifest.slug: {}, LOG.slug: {}},
         }
     )

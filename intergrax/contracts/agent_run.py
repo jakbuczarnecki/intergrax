@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation, field_validator, model_validator
 
 from intergrax.contracts.agent_run_enums import (
     AgentRunAutonomyLevel,
@@ -19,6 +19,7 @@ from intergrax.contracts.agent_run_enums import (
 from intergrax.contracts.agent_run_trace import AgentRunTrace
 from intergrax.contracts.artifact_ref import ArtifactRef
 from intergrax.contracts.memory_scope import MemoryScope
+from intergrax.contracts.structured_json_value import JsonObject
 
 
 class RequestIdentity(BaseModel):
@@ -92,7 +93,7 @@ class AgentRunError(BaseModel):
     message: str
     step_index: int | None = None
     retriable: bool = False
-    details: dict[str, Any] | None = None
+    details: Annotated[JsonObject, SkipValidation] | None = None
 
 
 class ComplianceSummary(BaseModel):
@@ -165,9 +166,9 @@ class AgentRunResult(BaseModel):
     status: AgentRunStatus
     output: str | dict[str, Any] = ""
     state: dict[str, Any] = Field(default_factory=dict)
-    artifacts: list[dict[str, Any]] = Field(default_factory=list)
+    artifacts: list[Annotated[JsonObject, SkipValidation]] = Field(default_factory=list)
     artifact_refs: list[ArtifactRef] = Field(default_factory=list)
-    structured_data: dict[str, Any] = Field(default_factory=dict)
+    structured_data: Annotated[JsonObject, SkipValidation] = Field(default_factory=dict)
     confidence: float | None = None
     errors: list[AgentRunError] = Field(default_factory=list)
     warnings: list[AgentRunError] = Field(default_factory=list)

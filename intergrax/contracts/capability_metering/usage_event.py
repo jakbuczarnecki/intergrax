@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Final, Literal
 
@@ -53,7 +53,7 @@ class CapabilityUsageEvent(BaseModel):
 
     schema_version: Literal["capability_usage_event.v1"] = SCHEMA_CAPABILITY_USAGE_EVENT_V1
     event_id: EventId = Field(default_factory=mint_event_id)
-    recorded_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    recorded_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     tenant_id: str
     identity: CapabilityIdentityKey
     provenance: CapabilityProvenance
@@ -74,7 +74,7 @@ class CapabilityUsageEvent(BaseModel):
     def _validate_recorded_at(cls, value: datetime) -> datetime:
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("recorded_at must be timezone-aware")
-        return value.astimezone(timezone.utc)
+        return value.astimezone(UTC)
 
     @field_validator("tenant_id")
     @classmethod
@@ -144,19 +144,18 @@ def build_capability_usage_event(
     recorded_at: datetime | None = None,
 ) -> CapabilityUsageEvent:
     """Pure factory — all attribution inputs must be explicit; no catalog lookup."""
-    payload: dict[str, object] = {
-        "tenant_id": tenant_id,
-        "identity": identity,
-        "provenance": provenance,
-        "usage_kind": usage_kind,
-        "outcome": outcome,
-        "quantity": quantity,
-        "task_id": task_id,
-        "run_id": run_id,
-        "attempt_id": attempt_id,
-    }
-    if event_id is not None:
-        payload["event_id"] = event_id
-    if recorded_at is not None:
-        payload["recorded_at"] = recorded_at
-    return CapabilityUsageEvent.model_validate(payload)
+    return CapabilityUsageEvent.model_validate(
+        {
+            "tenant_id": tenant_id,
+            "identity": identity,
+            "provenance": provenance,
+            "usage_kind": usage_kind,
+            "outcome": outcome,
+            "quantity": quantity,
+            "task_id": task_id,
+            "run_id": run_id,
+            "attempt_id": attempt_id,
+            **({"event_id": event_id} if event_id is not None else {}),
+            **({"recorded_at": recorded_at} if recorded_at is not None else {}),
+        }
+    )
