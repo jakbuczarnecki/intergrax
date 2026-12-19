@@ -100,7 +100,7 @@ Recorded execution of the decisions in [`OPERATOR_DECISIONS_EQOA_REMEDIATION.md`
 
 | Id | Part | Status handling | Basis |
 | --- | --- | --- | --- |
-| X-1 | Path B live parts: `FRZ-PRD-01`, `FRZ-PRD-02`, `FRZ-PRD-03` (live profile), `FRZ-PRD-08` (live environment), `FRZ-SEC-04` (live identity provider) | stay `OPEN` under `PROD-Q`; the architecture-scoped part (A) is defined by AFS-W5-04 and must `PASS` where it exists (`FRZ-PRD-01` and `FRZ-PRD-02` have none) | DP-34, DP-35, OD-AF-18 |
+| X-1 | Path B live parts: `FRZ-PRD-01`, `FRZ-PRD-02`, `FRZ-PRD-03` (live profile), `FRZ-PRD-08` (live environment), `FRZ-SEC-04` (live identity provider); extended by OD-AF-27 to the live sub-row (B) of `FRZ-REG-08`, `FRZ-SEC-01`, `FRZ-SEC-09`, `FRZ-REL-03`, `FRZ-REL-05`, `FRZ-REL-08`, `FRZ-REL-09`, `FRZ-REL-10`, `FRZ-REL-11`, `FRZ-PRD-04`, `FRZ-PRD-11`, `FRZ-PRD-12` | stay `OPEN` under `PROD-Q`; the architecture-scoped part (A) is defined by AFS-W5-04 and must `PASS` where it exists (`FRZ-PRD-01` and `FRZ-PRD-02` have none); for the OD-AF-27 rows sub-row (A) is not excluded and must `PASS` | DP-34, DP-35, OD-AF-18, OD-AF-27 |
 | X-2 | `FRZ-SEC-05`/`06` provider part: E2B, Modal, Daytona live isolation and production qualification | `NOT_CLAIMED`, frozen-scope exclusion; sandbox admission, isolation and plugin trust gates must still `PASS`; no tenant, fail-closed, contract or execution-protection obligation moves to B | OD-AF-18 |
 
 `NOT_CLAIMED` is a scope marker for the provider slice only; it is not an allowed row status and changes no row status.
