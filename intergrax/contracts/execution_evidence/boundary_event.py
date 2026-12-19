@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import Any, Final, Literal, TypeAlias
+from typing import Annotated, Final, Literal, TypeAlias
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation, field_validator
 
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -25,13 +25,10 @@ from intergrax.contracts.execution_identity import (
     validate_task_id,
 )
 from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.contracts.structured_json_value import JsonObject
 
-SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V1: Final = (
-    "governed_execution_boundary_event.v1"
-)
-SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V2: Final = (
-    "governed_execution_boundary_event.v2"
-)
+SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V1: Final = "governed_execution_boundary_event.v1"
+SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V2: Final = "governed_execution_boundary_event.v2"
 _NON_EMPTY = Field(min_length=1)
 
 
@@ -101,7 +98,7 @@ class GovernedProofSection(BaseModel):
     proof_id: str = _NON_EMPTY
     proof_digest: str = _NON_EMPTY
     # Optional embedded canonical proof representation (no secrets).
-    proof: dict[str, Any] | None = None
+    proof: Annotated[JsonObject, SkipValidation] | None = None
 
     @field_validator("proof_id", "proof_digest")
     @classmethod
@@ -117,9 +114,7 @@ class ExecutionBoundaryEvent(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_id: Literal["governed_execution_boundary_event.v1"] = (
-        SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V1
-    )
+    schema_id: Literal["governed_execution_boundary_event.v1"] = SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V1
     event_id: str = _NON_EMPTY
     occurred_at: datetime
 
@@ -155,7 +150,7 @@ class ExecutionBoundaryEvent(BaseModel):
             raise ValueError("must be non-empty")
         return normalized
 
-    def canonical_payload(self) -> dict[str, Any]:
+    def canonical_payload(self) -> JsonObject:
         """JSON-mode dump suitable for canonical serialization / digest."""
         return self.model_dump(mode="json")
 
@@ -196,9 +191,7 @@ class ExecutionBoundaryEventV2(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_id: Literal["governed_execution_boundary_event.v2"] = (
-        SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V2
-    )
+    schema_id: Literal["governed_execution_boundary_event.v2"] = SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V2
     event_id: str = _NON_EMPTY
     occurred_at: datetime
 
@@ -224,11 +217,11 @@ class ExecutionBoundaryEventV2(BaseModel):
             raise ValueError("must be non-empty")
         return normalized
 
-    def canonical_payload(self) -> dict[str, Any]:
+    def canonical_payload(self) -> JsonObject:
         return self.model_dump(mode="json")
 
 
-GovernedExecutionBoundaryEvent: TypeAlias = (
+GovernedExecutionBoundaryEvent: TypeAlias = (  # noqa: UP040
     ExecutionBoundaryEvent | ExecutionBoundaryEventV2
 )
 

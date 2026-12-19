@@ -15,10 +15,11 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.integrations.contracts.ref import normalize_integration_binding
 from intergrax.integrations.registry.profile import IntegrationProfile
+
 from legal.legal_agent import LegalAgent
 from legal_application.host.agent_factories import build_legal_agent_from_context
-
 
 _LEGAL_AGENTS = [
     AgentBinding.mount(
@@ -40,7 +41,9 @@ def _legal_environment() -> ApplicationEnvironmentProfile:
         )
         .model_copy(
             update={
-                "integration_profile": IntegrationProfile.legal_product(),
+                "integration_profile": IntegrationProfile.legal_product().model_copy(
+                    update={"embedding_provider": normalize_integration_binding("ollama")},
+                ),
                 "adaptive_profile": AdaptiveProfile(enabled=False, mode="observe"),
             }
         )

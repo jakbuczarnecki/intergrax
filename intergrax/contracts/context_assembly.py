@@ -5,10 +5,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import Enum, StrEnum
-from typing import Any, Dict, Mapping
+from typing import Any
 
 from pydantic import BaseModel, Field
+
+from intergrax.contracts.structured_json_value import JsonObject
 
 
 class ContextAssemblyMetadataKey(StrEnum):
@@ -22,9 +25,7 @@ class ContextAssemblyMetadataKey(StrEnum):
     INCLUDE_SHARED_ARTIFACTS = "context_include_shared_artifacts"
 
 
-CONTEXT_ASSEMBLY_LEGACY_METADATA_KEYS: frozenset[str] = frozenset(
-    key.value for key in ContextAssemblyMetadataKey
-)
+CONTEXT_ASSEMBLY_LEGACY_METADATA_KEYS: frozenset[str] = frozenset(key.value for key in ContextAssemblyMetadataKey)
 
 # Backward-compatible aliases.
 CONTEXT_ASSEMBLY_POLICY_KEY = ContextAssemblyMetadataKey.POLICY
@@ -35,7 +36,7 @@ CONTEXT_INCLUDE_SHARED_HANDOFFS_KEY = ContextAssemblyMetadataKey.INCLUDE_SHARED_
 CONTEXT_INCLUDE_SHARED_ARTIFACTS_KEY = ContextAssemblyMetadataKey.INCLUDE_SHARED_ARTIFACTS
 
 
-class ContextSummaryTier(str, Enum):
+class ContextSummaryTier(str, Enum):  # noqa: UP042
     """How much prior-agent narrative is injected into the agent message."""
 
     FULL = "full"
@@ -65,7 +66,7 @@ def context_assembly_options_from_metadata(
     if isinstance(raw, dict):
         return TaskContextAssemblyOptions.model_validate(raw)
 
-    payload: Dict[str, Any] = {}
+    payload: JsonObject = {}
     if metadata.get(ContextAssemblyMetadataKey.SUMMARY_TIER) is not None:
         payload["summary_tier"] = metadata[ContextAssemblyMetadataKey.SUMMARY_TIER]
     if metadata.get(ContextAssemblyMetadataKey.MAX_PRIOR_CHARS) is not None:
@@ -73,20 +74,16 @@ def context_assembly_options_from_metadata(
     if metadata.get(ContextAssemblyMetadataKey.MAX_PRIOR_ENTRIES) is not None:
         payload["max_prior_entries"] = metadata[ContextAssemblyMetadataKey.MAX_PRIOR_ENTRIES]
     if metadata.get(ContextAssemblyMetadataKey.INCLUDE_SHARED_HANDOFFS) is not None:
-        payload["include_shared_handoffs"] = metadata[
-            ContextAssemblyMetadataKey.INCLUDE_SHARED_HANDOFFS
-        ]
+        payload["include_shared_handoffs"] = metadata[ContextAssemblyMetadataKey.INCLUDE_SHARED_HANDOFFS]
     if metadata.get(ContextAssemblyMetadataKey.INCLUDE_SHARED_ARTIFACTS) is not None:
-        payload["include_shared_artifacts"] = metadata[
-            ContextAssemblyMetadataKey.INCLUDE_SHARED_ARTIFACTS
-        ]
+        payload["include_shared_artifacts"] = metadata[ContextAssemblyMetadataKey.INCLUDE_SHARED_ARTIFACTS]
     if payload:
         return TaskContextAssemblyOptions.model_validate(payload)
     return TaskContextAssemblyOptions()
 
 
 def sync_context_assembly_metadata(
-    metadata: Dict[str, Any],
+    metadata: dict[str, Any],
     options: TaskContextAssemblyOptions,
 ) -> None:
     """Write typed context options to flat metadata for JSON/API compatibility."""

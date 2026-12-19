@@ -10,13 +10,14 @@ after the fact.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Final, Literal
+from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
-from intergrax.contracts.canonical_payload_hash import stable_payload_hash
+from intergrax.contracts.structured_json_value import JsonObject
 
 SCHEMA_EVALUATED_POLICY_DECISION_V1: Final = "evaluated_policy_decision.v1"
 _NON_EMPTY = Field(min_length=1)
@@ -27,9 +28,7 @@ class EvaluatedPolicyDecision(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["evaluated_policy_decision.v1"] = (
-        SCHEMA_EVALUATED_POLICY_DECISION_V1
-    )
+    schema_version: Literal["evaluated_policy_decision.v1"] = SCHEMA_EVALUATED_POLICY_DECISION_V1
     decision: PolicyDecision
     bundle_id: str = _NON_EMPTY
     bundle_version: str = _NON_EMPTY
@@ -98,6 +97,6 @@ class EvaluatedPolicyDecision(BaseModel):
                 raise ValueError("decision_action_mismatch_with_rule")
 
 
-def request_digest_for_payload(payload: dict[str, Any]) -> str:
+def request_digest_for_payload(payload: JsonObject) -> str:
     """Canonical digest helper for policy request payloads."""
     return stable_payload_hash(payload)
