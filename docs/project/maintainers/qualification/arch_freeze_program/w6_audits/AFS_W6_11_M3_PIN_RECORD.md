@@ -1,52 +1,38 @@
-# AFS-W6-11 M3 pin record (proposal for AFS-W6-12)
+# AFS-W6-11 M3' pin record (proposal for AFS-W6-12)
 
-Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-11). Status: PROPOSAL. The replay result (section 5) is recorded (PASS); the independent B6 verdict (section 6) is PASS WITH CONDITIONS, condition (c) open for the Operator. M3 is not pinned until the Operator confirms it in AFS-W6-12. `ARCH_FREEZE_SHA_LADDER.md` is Operator-reserved and is not edited here.
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-11). Status: PROPOSAL pending the Operator decision (AFS-W6-12, OD-AF-14A). Re-bound from M3 = `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` to M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412` after the Operator-approved post-M3 correction #2198 (history in section 9). The replay at M3' (section 5) is PASS; the independent B6 verdict at M3' (section 6) is PASS WITH CONDITIONS, condition (d) open for the Operator. M3' is not pinned until the Operator decides in AFS-W6-12. `ARCH_FREEZE_SHA_LADDER.md` is Operator-reserved and is not edited here.
 
 ## 1. Candidate
 
-- M3 = `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` (development head after #2189, "AFS-W2-03: apply final EDER dispositions (572 rows) and rulings record").
-- Planned: FREEZE_CERTIFICATION_SHA = TEST_EXECUTION_SHA = M3.
-- The EBH-7 MANIFEST was re-pinned to M3 in PR #2191 (merge `e3d934be70669dfabcdd59e0f67120f329d92a98`, one commit after M3, MANIFEST only).
+- M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412` (development head after #2198, "AFS-W7-02: relocate campaign_b_omega runner under enterprise_campaign").
+- Planned: FREEZE_CERTIFICATION_SHA = TEST_EXECUTION_SHA = M3'.
+- The EBH-7 MANIFEST was re-pinned to M3' in PR #2199 (merge `151951fdf63656ed4284ad35933b50484560b327`, one commit after M3', records only).
+- Reason for M3' over M3: the #2168 UNMAPPED suite and the unclassified governance-fast red at M3 (I-8) were repaired by #2198; returned to W6 per I-2. Executable diff M3 -> M3' = 3 files under `tests/` and the relocated runner only (see section 2).
 
 ## 2. Product tree equals G2
 
 G2 = `bcb445293091656b47c22d6589b23398c0c23666`.
 
-Command (run in a worktree at `e3d934be70`, which contains both SHAs):
+Mechanical proof (verbatim from `.tmp/proof/w6-11-b6-m3prime/tree_identity_quiet.txt`, fail-closed form):
 
 ```text
-git diff --stat bcb445293091656b47c22d6589b23398c0c23666 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 -- intergrax agents applications scripts .github pyproject.toml uv.lock
-```
-
-Result: empty output, exit 0 (`git diff --quiet` also exit 0).
-
-Per-path tree/blob hashes (`git rev-parse <sha>:<path>`):
-
-| Path | G2 | M3 | Equal |
-|---|---|---|---|
-| `intergrax` | `02b7b71fc6c88a3b25dd8f8eb8a1c97934b22fc1` | `02b7b71fc6c88a3b25dd8f8eb8a1c97934b22fc1` | yes |
-| `agents` | `27a7d1329c4acefdae62175b6505c04c3beb2bf1` | `27a7d1329c4acefdae62175b6505c04c3beb2bf1` | yes |
-| `applications` | `092fbb7dac86e158e77b08fbc525124e80a9bfd6` | `092fbb7dac86e158e77b08fbc525124e80a9bfd6` | yes |
-| `scripts` | `0451e3ca1ea54b16a79ab784e6cc096af94132c4` | `0451e3ca1ea54b16a79ab784e6cc096af94132c4` | yes |
-| `.github` | `9bde155f01fa81c4da6532fd7e8934d0b8562ed5` | `9bde155f01fa81c4da6532fd7e8934d0b8562ed5` | yes |
-| `pyproject.toml` | `761001476f5750d6a70cf78686f87c6473ed028e` | `761001476f5750d6a70cf78686f87c6473ed028e` | yes |
-| `uv.lock` | `940e099a9cd86afe7eb53ef2c9b97b7b1ee5444d` | `940e099a9cd86afe7eb53ef2c9b97b7b1ee5444d` | yes |
-
-Mechanical proof (verbatim from `.tmp/proof/w6-11-b6/g2-m3-product-tree.txt`):
-
-```text
-$ git diff --quiet bcb445293091656b47c22d6589b23398c0c23666 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 -- intergrax agents applications scripts .github pyproject.toml uv.lock; echo exit=$?
+cmd: git diff --quiet bcb445293091656b47c22d6589b23398c0c23666 4ca3faaa6c935424ecfb4ac027ae6222317cb412 -- intergrax agents applications scripts .github pyproject.toml uv.lock
 exit=0
-intergrax G2=02b7b71fc6c88a3b25dd8f8eb8a1c97934b22fc1 M3=02b7b71fc6c88a3b25dd8f8eb8a1c97934b22fc1
-agents G2=27a7d1329c4acefdae62175b6505c04c3beb2bf1 M3=27a7d1329c4acefdae62175b6505c04c3beb2bf1
-applications G2=092fbb7dac86e158e77b08fbc525124e80a9bfd6 M3=092fbb7dac86e158e77b08fbc525124e80a9bfd6
-scripts G2=0451e3ca1ea54b16a79ab784e6cc096af94132c4 M3=0451e3ca1ea54b16a79ab784e6cc096af94132c4
-.github G2=9bde155f01fa81c4da6532fd7e8934d0b8562ed5 M3=9bde155f01fa81c4da6532fd7e8934d0b8562ed5
-pyproject.toml G2=761001476f5750d6a70cf78686f87c6473ed028e M3=761001476f5750d6a70cf78686f87c6473ed028e
-uv.lock G2=940e099a9cd86afe7eb53ef2c9b97b7b1ee5444d M3=940e099a9cd86afe7eb53ef2c9b97b7b1ee5444d
 ```
 
-Root trees differ, as expected: `G2^{tree}` = `bd817062afc0ebf386374893b38ecc1d179f96b0`, `M3^{tree}` = `8f1202192c977a65f2ad7c0bc276b57ca2d8655e` (documentation and tests changed since G2; the product paths above are identical).
+Supporting evidence (verbatim from `.tmp/proof/w6-11-b6-m3prime/tree_identity.txt`):
+
+```text
+cmd: git diff --stat bcb445293091656b47c22d6589b23398c0c23666 4ca3faaa6c935424ecfb4ac027ae6222317cb412 -- intergrax agents applications scripts .github pyproject.toml uv.lock
+exit=0
+cmd: git diff --stat 26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0 4ca3faaa6c935424ecfb4ac027ae6222317cb412 -- intergrax agents applications scripts tests .github pyproject.toml uv.lock
+ .../{ => enterprise_campaign}/campaign_b_omega/__init__.py              | 0
+ .../{ => enterprise_campaign}/campaign_b_omega/run_campaign_b_omega.py  | 2 +-
+ tests/unit/campaign_b/test_campaign_b_omega_manifest.py                 | 2 +-
+ 3 files changed, 2 insertions(+), 2 deletions(-)
+```
+
+Product paths (`intergrax`, `agents`, `applications`, `scripts`, `.github`, `pyproject.toml`, `uv.lock`) at M3' are identical to G2 (empty diff, `git diff --quiet` exit 0). The M3 -> M3' executable diff is 3 files (the relocated `campaign_b_omega` runner files and one test). The tree identity evidence file also records `ancestor_G2_M3p=0` (G2 is an ancestor of M3').
 
 ## 3. Dependencies
 
@@ -84,20 +70,21 @@ Source: `known_red_register.v1.json` (46 rows) and `KNOWN_RED_REGISTER.md`.
 
 - Open FIX rows: 0 (all 37 FIX rows are FIXED). red_class counts: FIXED 37, PROVEN-ENV 8, OUT 1; no FIX-OPEN or PENDING-ENV.
 - EXPECTED-RED-UNTIL rows: 0. The string occurs only as a class definition in the JSON legend and in the class description in `KNOWN_RED_REGISTER.md`; no row carries it.
-- DF-036: the 3 tracked-suite reds (`test_wf_campaign_b_tenant_bridge.py`, `test_ebh7_ten_e2e_14_backend_switch_preserves_tenant`, `test_ebh7_xdm_016_vbn_composition_factory_behavioral`) are ENV, proven with extras `dev-ci` and `dev-ci-rag` (2 passed, 1 passed, 1 passed; see `AFS_W6_11_PRECONDITIONS.md` section 3). The M3 run environment must be synced with both extras, otherwise they remain known-red ENV.
+- DF-036: the 3 tracked-suite reds (`test_wf_campaign_b_tenant_bridge.py`, `test_ebh7_ten_e2e_14_backend_switch_preserves_tenant`, `test_ebh7_xdm_016_vbn_composition_factory_behavioral`) are ENV, proven with extras `dev-ci` and `dev-ci-rag` (2 passed, 1 passed, 1 passed; see `AFS_W6_11_PRECONDITIONS.md` section 3). The run environment must be synced with both extras, otherwise they remain known-red ENV.
 
 Result: the known-red set contains only ENV/OUT rows. No open FIX row and no EXPECTED-RED-UNTIL row found; nothing to report.
 
 ## 5. Replay (V-RUN)
 
-EBH-7 L3 replay at M3, GitHub Actions run 50301552995.
+EBH-7 L3 replay at M3', GitHub Actions run 50340215596.
 
 | Field | Value |
 |---|---|
-| Run id | 50301552995 |
+| Run id | 50340215596 |
+| Workflow / ref | `workflow_dispatch`, profile `ebh7_p3_l3`, ref `development` |
 | Conclusion | success |
-| P03_REPLAY_HEAD_SHA (replay head) | `e3d934be70669dfabcdd59e0f67120f329d92a98` (AFS-W6-11 MANIFEST re-pin, #2191) |
-| TEST_EXECUTION_SHA = EVIDENCE_PUBLICATION_SHA | `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` (M3) |
+| P03_REPLAY_HEAD_SHA (replay head) | `151951fdf63656ed4284ad35933b50484560b327` (AFS-W6-11 MANIFEST re-pin to M3', #2199) |
+| TEST_EXECUTION_SHA = EVIDENCE_PUBLICATION_SHA | `4ca3faaa6c935424ecfb4ac027ae6222317cb412` (M3') |
 | Result line | `RESULT=PASS (B5-F01)` |
 | Pin and identity checks | manifest_pins=PASS; immutable_git_objects=PASS; immutable_working_tree=PASS; executable_tree_identity=PASS; git_status_clean=PASS |
 | F10 attestation | PASS nodes=71 problems=0 |
@@ -105,30 +92,39 @@ EBH-7 L3 replay at M3, GitHub Actions run 50301552995.
 | Skip disposition | PASS skipped=9 registered=9 problems=0 |
 | Known-red observed | none (failed=0, errors=0) |
 
-Records updated with this result: `ebh_7_p03_independent_replay/MANIFEST.json` (`pytest_profile.last_replay`, role `AFS_W6_11_M3_REPLAY`, status PASS), `L3_REPLAY_RECORD.md`, `EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md`, `B6_EVIDENCE_CONSISTENCY_MATRIX.md`, `../EBH_7_SHA_LADDER.md`; `ARTIFACT_DIGESTS.json` re-rendered.
+The full run log is `.tmp/proof/w6-11-b6-m3prime/run-50340215596.log` (outside Git). FULL profile at M3': run 50333804756, success (gate-closeout success).
+
+Records updated with this result: `ebh_7_p03_independent_replay/MANIFEST.json` (`pytest_profile.last_replay`, role `AFS_W6_11_M3PRIME_REPLAY`, status PASS; the M3 run 50301552995 stays in `historical_replays`), `L3_REPLAY_RECORD.md`, `EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md`, `B6_EVIDENCE_CONSISTENCY_MATRIX.md`, `../EBH_7_SHA_LADDER.md` (TEST_EXECUTION_SHA row); `ARTIFACT_DIGESTS.json` re-rendered.
 
 ## 6. Independent B6 (V-AUD)
 
-Auditor: a read-only reviewer sub-agent that did not produce the evidence (distinct from planner, implementer, executor and signer). Verdict: **PASS WITH CONDITIONS** at `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`. Audit record: `AFS_W6_11_B6_INDEPENDENT_AUDIT.md` (this folder).
+Auditor: a read-only reviewer sub-agent (tools Read, Grep, Glob only) that did not produce the evidence (distinct from planner, implementer, executor and signer). Verdict: **PASS WITH CONDITIONS** at `4ca3faaa6c935424ecfb4ac027ae6222317cb412`. Verdict file, verbatim: `AFS_W6_11_B6_AUDIT_VERDICT_M3PRIME.md` (this folder). Tree-identity evidence: section 2 (`git diff --quiet` exit 0).
 
-The auditor checked every gate in the full log of run 50301552995. Findings:
+The auditor read the full log of run 50340215596 and the records at the replay head. Findings:
 
-- F10 is NORMATIVELY QUALIFIED: C1 32 = 30 PASS + 2 N/A; C2 43/43; C3 105 = 99 PASS + 6 N/A; C4 11/11; C5 3/3.
-- Closure audit matrix: OPEN_FINDING 0.
-- Blocker register: 0 open.
-- Known-red: 37 FIXED, 8 PROVEN-ENV, 1 OUT; no EXPECTED-RED-UNTIL.
+- F10 is NORMATIVELY QUALIFIED at 4ca3faaa: C1 32 = 30 PASS + 2 N/A; C2 43/43; C3 105 = 99 PASS + 6 N/A; C4 11/11; C5 3/3.
+- Closure audit matrix: OPEN_FINDING 0. Blocker register: 0 open RPL.
+- Known-red: 46 rows = 37 FIXED, 8 PROVEN-ENV, 1 OUT; no FIX-OPEN, PENDING-ENV, UNKNOWN or EXPECTED-RED-UNTIL.
 
 | Condition | Status |
 |---|---|
-| (a) mechanical G2 = M3 product-tree check | MET by the evidence block in section 2 |
-| (b) record run 50301552995 in MANIFEST `last_replay`, `L3_REPLAY_RECORD.md`, `B6_EVIDENCE_CONSISTENCY_MATRIX.md` and sections 5 and 6 of this record | MET by this PR |
-| (c) "no FIX row" read as "no open FIX row" (all 37 FIX rows are FIXED) | OPEN: needs explicit Operator acceptance in AFS-W6-12 |
+| (a) mechanical G2 = M3' product-tree check | MET (section 2) |
+| (b') record run 50340215596 in MANIFEST `last_replay`, `L3_REPLAY_RECORD.md`, `B6_EVIDENCE_CONSISTENCY_MATRIX.md` and this pin record re-bound to M3' | MET by this PR |
+| (c) "no FIX row" read as "no open FIX row" | MET by OD-AF-14 point 2 (SHA-independent) |
+| (d) Operator decision superseding OD-AF-14 point 1 for M3' and extending point 3 (R-W6-03-F03) to this audit | OPEN: reserved, AFS-W6-12 (OD-AF-14A) |
 
 ## 7. DF-044 note
 
-Local R17 (`render_ebh7_f10_normative_matrix.py --check`) printing STALE at development heads is the HEAD-versus-pin identity diff diagnosed in #2190: `executable_identity_violations` diffs the pinned TEST_EXECUTION_SHA against HEAD. It is not platform-dependent rendering. At M3 it is resolved, because the MANIFEST pin is now M3 (#2191) and the diff against M3 has no violations on product paths (section 2).
+Local R17 (`render_ebh7_f10_normative_matrix.py --check`) printing STALE at development heads is the HEAD-versus-pin identity diff diagnosed in #2190: `executable_identity_violations` diffs the pinned TEST_EXECUTION_SHA against HEAD. At M3' it is resolved, because the MANIFEST pin is M3' (#2199) and the diff against M3' has no violations on product paths (section 2).
 
 ## 8. Open items for AFS-W6-12
 
-1. Operator acceptance of condition (c) (section 6).
-2. Operator confirmation of M3 and the ladder row (reserved to the Operator).
+1. Operator decision (d) (section 6): OD-AF-14A.
+2. Operator confirmation of M3' and the ladder rows (reserved to the Operator).
+
+## 9. History: M3 = 26e8fa20 (superseded)
+
+- M3 = `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`; product tree = G2 (`git diff --quiet` exit 0); MANIFEST re-pin #2191 (merge `e3d934be70669dfabcdd59e0f67120f329d92a98`).
+- Replay: run 50301552995, success, 766 tests / 757 passed / 0 failed / 0 errors / 9 skipped; independent B6 verdict PASS WITH CONDITIONS (`AFS_W6_11_B6_INDEPENDENT_AUDIT.md`).
+- Recorded by #2192; decided by OD-AF-14 (#2194), whose point 1 is superseded for M3' by OD-AF-14A.
+- Superseded by M3' because of #2168 UNMAPPED suite and the unclassified governance-fast red at M3 (I-8), repaired by #2198.
