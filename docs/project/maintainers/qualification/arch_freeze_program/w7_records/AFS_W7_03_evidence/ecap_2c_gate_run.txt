@@ -1,0 +1,12 @@
+$ uv run python scripts/qualification/ecap_section_2c_gate.py --report .tmp/proof/w7-03/run-50449062897/ent-audit-nightly-FREEZE/nightly-FREEZE/enterprise_audit_report.json --classification .tmp/proof/w7-03/ecap_2c_classification.json --mode FREEZE --expected-sha 4ca3faaa6c935424ecfb4ac027ae6222317cb412 --as-of 2026-12-19 --output .tmp/proof/w7-03/ecap_2c_verdict.json
+{
+  "as_of": "2026-12-19",
+  "audit_sha": "4ca3faaa6c935424ecfb4ac027ae6222317cb412",
+  "blocker": [],
+  "expired_debt": [],
+  "findings_total": 0,
+  "mode": "FREEZE",
+  "unclassified": [],
+  "verdict": "PASS"
+}
+exit=0
