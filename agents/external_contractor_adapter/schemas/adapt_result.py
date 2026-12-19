@@ -4,9 +4,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, Mapping
-
-from pydantic import BaseModel, ConfigDict, Field
+from collections.abc import Mapping
+from typing import Any, Literal
 
 from intergrax.contracts.external_work import (
     CommercialQuote,
@@ -22,6 +21,8 @@ from intergrax.contracts.external_work import (
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
 from intergrax.contracts.governed_proof import GovernedProofProfile
 from intergrax.contracts.runtime_policy import PolicyDecision
+from intergrax.contracts.structured_json_value import JsonObject
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ExternalWorkAdapterResult(BaseModel):
@@ -29,15 +30,11 @@ class ExternalWorkAdapterResult(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["external_work_adapter_result.v1"] = (
-        "external_work_adapter_result.v1"
-    )
+    schema_version: Literal["external_work_adapter_result.v1"] = "external_work_adapter_result.v1"
     used: bool
     provider_mutation_dispatched: bool = Field(
         default=False,
-        description=(
-            "Authoritative: mutating provider execute callback ran after governance ALLOW."
-        ),
+        description=("Authoritative: mutating provider execute callback ran after governance ALLOW."),
     )
     reason: str = Field(min_length=1)
     capability: str = "external_contractor.adapt"
@@ -57,9 +54,9 @@ class ExternalWorkAdapterResult(BaseModel):
     error_retryable: bool | None = None
     metadata: Mapping[str, Any] = Field(default_factory=dict)
 
-    def to_domain_summary(self) -> dict[str, object]:
+    def to_domain_summary(self) -> JsonObject:
         """Compact step output fragment (JSON-safe)."""
-        summary: dict[str, object] = {
+        summary: JsonObject = {
             "used": self.used,
             "reason": self.reason,
             "capability": self.capability,

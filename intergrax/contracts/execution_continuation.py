@@ -390,9 +390,7 @@ class PendingExecutionContinuation(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["pending_execution_continuation.v1"] = (
-        SCHEMA_PENDING_EXECUTION_CONTINUATION_V1
-    )
+    schema_version: Literal["pending_execution_continuation.v1"] = SCHEMA_PENDING_EXECUTION_CONTINUATION_V1
     continuation_id: str = _NON_EMPTY
     identity: ExecutionContinuationIdentity
     lifecycle_state: ExecutionContinuationLifecycleState
@@ -499,9 +497,7 @@ class ExecutionContinuationResolutionCommand(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["execution_continuation_resolution.v1"] = (
-        SCHEMA_EXECUTION_CONTINUATION_RESOLUTION_V1
-    )
+    schema_version: Literal["execution_continuation_resolution.v1"] = SCHEMA_EXECUTION_CONTINUATION_RESOLUTION_V1
     continuation_id: str = _NON_EMPTY
     identity: ExecutionContinuationIdentity
     expected_revision: int = Field(ge=1)
@@ -632,12 +628,8 @@ def execution_continuation_resolution_command_for_pending_human_verdict(
         )
     correlation = pending.governed_correlation
     operation_id = correlation.operation_id if correlation is not None else None
-    side_effect_scope_id = (
-        correlation.side_effect_scope_id if correlation is not None else None
-    )
-    side_effect_scope_digest = (
-        correlation.side_effect_scope_digest if correlation is not None else None
-    )
+    side_effect_scope_id = correlation.side_effect_scope_id if correlation is not None else None
+    side_effect_scope_digest = correlation.side_effect_scope_digest if correlation is not None else None
     return ExecutionContinuationResolutionCommand(
         continuation_id=pending.continuation_id,
         identity=pending.identity,
@@ -691,16 +683,19 @@ def apply_resolution_to_pending(
         ExecutionContinuationTransition.APPLY_RESOLUTION,
         verdict=command.verdict,
     )
-    update: dict[str, object] = {
-        "lifecycle_state": next_state,
-        "revision": pending.revision + 1,
-        "human_verdict": command.verdict,
-    }
+    identity_updates: dict[str, str] = {}
     if pending.human_request_id is None:
-        update["human_request_id"] = command.human_request_id
+        identity_updates["human_request_id"] = command.human_request_id
     if pending.pause_id is None and command.pause_id is not None:
-        update["pause_id"] = command.pause_id
-    return pending.model_copy(update=update)
+        identity_updates["pause_id"] = command.pause_id
+    return pending.model_copy(
+        update={
+            "lifecycle_state": next_state,
+            "revision": pending.revision + 1,
+            "human_verdict": command.verdict,
+            **identity_updates,
+        }
+    )
 
 
 def apply_resume_to_pending(

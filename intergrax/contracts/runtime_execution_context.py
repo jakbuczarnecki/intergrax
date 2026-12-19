@@ -31,6 +31,7 @@ from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.memory_write_policy import MemoryWritePolicy
 from intergrax.contracts.runtime_event import RuntimeEvent
 from intergrax.contracts.runtime_event_type import RuntimeEventType
+from intergrax.contracts.structured_json_value import JsonObject
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
 
 _PENDING_TOOL_CALLS_KEY = "_pending_tool_call_records"
@@ -173,7 +174,7 @@ class RuntimeExecutionContext(BaseModel):
         latency_ms: int | None = None,
         error_code: str | None = None,
     ) -> None:
-        payload: dict[str, Any] = {
+        payload: JsonObject = {
             "tool_id": request.tool_name,
             "status": status,
             "args_digest": args_digest,

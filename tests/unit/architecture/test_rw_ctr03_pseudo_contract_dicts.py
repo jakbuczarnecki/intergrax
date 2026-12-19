@@ -3,8 +3,7 @@ outside the ratified opaque list (R7, OD-AF-28).
 
 Counted: ``dict``/``Dict``/``Mapping``/``MutableMapping`` that is bare or ``[str, Any|object]``, in a parameter,
 return, annotated attribute or type alias under ``intergrax/contracts`` (the typing-ratchet surface). A mapping
-with a typed value is not counted. ``_OPAQUE`` is the exact list of ratified opaque payload sites with a reason each;
-``_PENDING_TYPING`` holds the boundary-contract sites not typed yet and may only shrink.
+with a typed value is not counted. ``_OPAQUE`` is the exact list of ratified opaque payload sites with a reason each.
 """
 
 from __future__ import annotations
@@ -23,6 +22,9 @@ _UNTYPED_VALUES = frozenset({"Any", "object"})
 # R7 (OD-AF-28): the exact list of documented opaque payload sites. Every other site is a typed
 # boundary contract. A module may not gain a site; lowering a count requires lowering it here.
 _OPAQUE: dict[str, tuple[int, str]] = {
+    "agent_decision.py": (2, "AgentDecision.payload: decision-type specific payload bag and its reader"),
+    "agent_run.py": (6, "agent input/output/state/metadata bags are defined by each agent"),
+    "runtime_event.py": (1, "event payload keys are defined per event type by the emitter"),
     "acp_token_metering.py": (4, "opaque ACP state/metadata bag"),
     "agent_contract_meta.py": (3, "JSON-schema or user-supplied document"),
     "agent_contract_section12.py": (2, "JSON-schema or user-supplied document"),
@@ -33,29 +35,23 @@ _OPAQUE: dict[str, tuple[int, str]] = {
     "application_observability_attributes.py": (1, "loose-input normaliser (producer outside the contract tier)"),
     "application_run_summary.py": (1, "free-form metadata/extension map"),
     "artifact_ref.py": (1, "loose StepOutcome artifact dict (loose-input normaliser)"),
-    "budget_reaction_hook.py": (3, "hook payload: host-defined"),
     "canonical_payload_hash.py": (3, "canonicalisation/redaction over arbitrary payloads"),
-    "capability_metering/usage_event.py": (1, "function-local accumulator or loosely typed input"),
-    "collaborative_work.py": (1, "function-local accumulator or loosely typed input"),
-    "context_assembly.py": (3, "free-form metadata/extension map"),
+    "context_assembly.py": (2, "free-form metadata/extension map"),
     "context_optimization_policy.py": (4, "free-form metadata/extension map"),
     "declarative_tool_invoke_result.py": (1, "tool/provider input or output payload"),
     "delegated_execution_provider.py": (1, "function-local accumulator or loosely typed input"),
     "delegation_authority.py": (2, "free-form metadata/extension map"),
     "evaluation_contracts.py": (2, "evaluation case input/expected payloads"),
     "execution/suspended_operation/descriptor_persisted.py": (3, "legacy persisted-format migration input"),
-    "execution_continuation.py": (1, "function-local accumulator or loosely typed input"),
     "execution_interrupt.py": (1, "free-form metadata/extension map"),
-    "external_operations/attempt.py": (1, "function-local accumulator or loosely typed input"),
     "external_work.py": (6, "free-form metadata/extension map"),
     "org_policy.py": (1, "per-domain extension map; values owned by each domain"),
     "partial_result_contract.py": (1, "free-form metadata/extension map"),
     "privacy_redaction.py": (3, "canonicalisation/redaction over arbitrary payloads"),
     "request_identity_spine.py": (2, "free-form metadata/extension map"),
     "root_execution_child_work_ingress.py": (1, "opaque ingress payload"),
-    "runtime_execution_context.py": (10, "tool payloads, free-form metadata, opaque state"),
+    "runtime_execution_context.py": (9, "tool payloads, free-form metadata, opaque state"),
     "runtime_policy.py": (1, "audit payload"),
-    "sanctioned_external_work_operation.py": (1, "agents/ adapter summary (loose-input normaliser)"),
     "side_effect.py": (3, "tool/provider input or output payload/opaque state snapshot"),
     "structured_json_value.py": (1, "JSON normaliser input"),
     "task_envelope.py": (3, "free-form metadata/extension map"),
@@ -65,18 +61,7 @@ _OPAQUE: dict[str, tuple[int, str]] = {
     "uaep_decision_record.py": (1, "free-form metadata/extension map"),
 }
 
-# Boundary-contract sites still to be typed (package 2). Shrinks to empty; no module may be added.
-_PENDING_TYPING: dict[str, int] = {
-    "agent_decision.py": 5,
-    "agent_execution_result.py": 3,
-    "agent_run.py": 9,
-    "predictive/context.py": 3,
-    "runtime_event.py": 2,
-    "self_healing/execution/context.py": 1,
-    "shared_context.py": 6,
-}
-
-_PINNED: dict[str, int] = {**{path: count for path, (count, _) in _OPAQUE.items()}, **_PENDING_TYPING}
+_PINNED: dict[str, int] = {path: count for path, (count, _) in _OPAQUE.items()}
 
 
 def _name(node: ast.expr) -> str:
@@ -174,6 +159,5 @@ def test_typed_mapping_values_are_not_pseudo_contracts(tmp_path: Path) -> None:
     assert _surface_counts(tmp_path) == {}
 
 
-def test_opaque_list_is_documented_and_disjoint_from_pending_typing() -> None:
+def test_opaque_list_is_documented() -> None:
     assert all(count > 0 and reason.strip() for count, reason in _OPAQUE.values())
-    assert _OPAQUE.keys().isdisjoint(_PENDING_TYPING)

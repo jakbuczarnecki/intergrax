@@ -23,6 +23,7 @@ from intergrax.contracts.predictive.types import (
     PerformanceMetricPoint,
 )
 from intergrax.contracts.predictive_historical_intelligence import HistoricalRiskIntelligence
+from intergrax.contracts.structured_json_value import JsonObject
 
 PREDICTIVE_CONTEXT_VERSION = "predictive.context@4.0.0"
 _MAX_BOUNDED_TUPLE = 10_000
@@ -124,10 +125,10 @@ class PredictiveContext:
     ) -> PredictiveContext:
         return replace(self, historical_risk_intelligence=intelligence)
 
-    def to_serializable_mapping(self) -> dict[str, Any]:
+    def to_serializable_mapping(self) -> JsonObject:
         """JSON-friendly mapping — datetimes as ISO-8601 strings."""
 
-        def _point(p: PerformanceMetricPoint) -> dict[str, Any]:
+        def _point(p: PerformanceMetricPoint) -> JsonObject:
             return {
                 "metric_name": p.metric_name,
                 "value": p.value,
@@ -135,7 +136,7 @@ class PredictiveContext:
                 "component_id": p.component_id,
             }
 
-        def _pattern(p: ExecutionPatternSnapshot) -> dict[str, Any]:
+        def _pattern(p: ExecutionPatternSnapshot) -> JsonObject:
             return {
                 "subject_identity": p.subject_identity,
                 "execution_count": p.execution_count,
@@ -165,12 +166,10 @@ class PredictiveContext:
             },
             "diagnostic": {
                 "previous_findings": [
-                    {"finding_id": f.finding_id, "summary": f.summary}
-                    for f in self.diagnostic.previous_findings
+                    {"finding_id": f.finding_id, "summary": f.summary} for f in self.diagnostic.previous_findings
                 ],
                 "previous_risk_signals": [
-                    {"signal_id": s.signal_id, "summary": s.summary}
-                    for s in self.diagnostic.previous_risk_signals
+                    {"signal_id": s.signal_id, "summary": s.summary} for s in self.diagnostic.previous_risk_signals
                 ],
                 "historical_problems": [
                     {
@@ -230,20 +229,14 @@ def predictive_context_from_legacy_fields(
 ) -> PredictiveContext:
     """Construct R4 nested context from R1 flat layout (tests and migration)."""
 
-    latency = tuple(
-        p for p in performance_history if p.metric_name == "latency_ms"
-    )
-    throughput = tuple(
-        p for p in performance_history if p.metric_name.startswith("throughput")
-    )
+    latency = tuple(p for p in performance_history if p.metric_name == "latency_ms")
+    throughput = tuple(p for p in performance_history if p.metric_name.startswith("throughput"))
     resources = tuple(
         p
         for p in performance_history
         if p.metric_name not in {"latency_ms"} and not p.metric_name.startswith("throughput")
     )
-    retry_patterns = tuple(
-        p for p in performance_history if p.metric_name == "retry_per_execution"
-    )
+    retry_patterns = tuple(p for p in performance_history if p.metric_name == "retry_per_execution")
     if not latency and performance_history:
         latency = performance_history
 

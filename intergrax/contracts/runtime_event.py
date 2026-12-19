@@ -5,8 +5,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -43,26 +43,26 @@ _RUNTIME_EVENT_V1 = "runtime_event.v1"
 
 class RuntimeEvent(BaseModel):
     event_id: EventId = Field(default_factory=mint_event_id)
-    tenant_id: Optional[str] = None
+    tenant_id: str | None = None
     task_id: TaskId
     run_id: RunId
     attempt_id: AttemptId
     execution_id: ExecutionId
-    node_id: Optional[str] = None
-    agent_id: Optional[str] = None
-    step_id: Optional[str] = None
+    node_id: str | None = None
+    agent_id: str | None = None
+    step_id: str | None = None
     event_type: RuntimeEventType
     event_kind: str = ""
     event_category: EventCategory | None = None
     ops_hint: str = ""
     phase: ExecutionPhase
     severity: EventSeverity = EventSeverity.INFO
-    payload: Dict[str, Any] = Field(default_factory=dict)
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    payload: dict[str, Any] = Field(default_factory=dict)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     correlation_id: str = ""
     parent_event_id: EventId | None = None
-    traceparent: Optional[str] = None
-    tracestate: Optional[str] = None
+    traceparent: str | None = None
+    tracestate: str | None = None
     schema_version: str = RUNTIME_EVENT_SCHEMA_VERSION
 
     @field_validator("event_id", mode="before")
@@ -99,7 +99,7 @@ class RuntimeEvent(BaseModel):
 
     @field_validator("traceparent")
     @classmethod
-    def _validate_traceparent(cls, value: Optional[str]) -> Optional[str]:
+    def _validate_traceparent(cls, value: str | None) -> str | None:
         if value is None:
             return None
         if not is_valid_traceparent(value):
@@ -108,7 +108,7 @@ class RuntimeEvent(BaseModel):
 
     @field_validator("tracestate")
     @classmethod
-    def _validate_tracestate(cls, value: Optional[str]) -> Optional[str]:
+    def _validate_tracestate(cls, value: str | None) -> str | None:
         if value is None:
             return None
         if not is_valid_tracestate(value):
@@ -129,7 +129,7 @@ class RuntimeEvent(BaseModel):
                 self.ops_hint = hint
 
     def with_parent(self, parent: RuntimeEvent) -> RuntimeEvent:
-        updates: dict[str, object] = {
+        updates: dict[str, str] = {
             "parent_event_id": parent.event_id,
             "correlation_id": parent.correlation_id or parent.event_id,
         }
@@ -148,17 +148,13 @@ def parse_runtime_event_payload(data: object) -> RuntimeEvent:
     if schema_version == RUNTIME_EVENT_SCHEMA_VERSION:
         return RuntimeEvent.model_validate(data)
     if schema_version is None:
-        raise ValueError(
-            f"missing runtime event schema_version; expected {RUNTIME_EVENT_SCHEMA_VERSION!r}"
-        )
+        raise ValueError(f"missing runtime event schema_version; expected {RUNTIME_EVENT_SCHEMA_VERSION!r}")
     if schema_version == _RUNTIME_EVENT_V1:
         raise ValueError(
-            f"unsupported runtime event schema version {schema_version!r}; "
-            f"{_RUNTIME_EVENT_V1!r} is retired"
+            f"unsupported runtime event schema version {schema_version!r}; {_RUNTIME_EVENT_V1!r} is retired"
         )
     raise ValueError(
-        f"unsupported runtime event schema version {schema_version!r}; "
-        f"expected {RUNTIME_EVENT_SCHEMA_VERSION!r}"
+        f"unsupported runtime event schema version {schema_version!r}; expected {RUNTIME_EVENT_SCHEMA_VERSION!r}"
     )
 
 

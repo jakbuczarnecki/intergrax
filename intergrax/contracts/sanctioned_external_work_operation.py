@@ -27,6 +27,10 @@ META_ADAPTER_REQUESTED_CAPABILITY = "external_work.requested_capability"
 META_ADAPTER_SKIP_ENRICHMENT = "external_work.skip_enrichment"
 
 
+def _object_or_none(value: object) -> JsonObject | None:
+    return dict(value) if isinstance(value, dict) else None
+
+
 class SanctionedExternalWorkMutationOperation(StrEnum):
     CREATE = "create"
     ACCEPT_QUOTE = "accept_quote"
@@ -94,13 +98,16 @@ class SanctionedExternalWorkDomainSummary(BaseModel):
     @classmethod
     def from_adapter_summary(
         cls,
-        summary: dict[str, object],
+        summary: JsonObject,
         *,
         sanctioned_operation: str,
         host_state: str,
         execution_id: str | None,
         provider_invocation_id: str | None,
     ) -> SanctionedExternalWorkDomainSummary:
+        raw_correlation = summary.get("correlation")
+        raw_snapshot = summary.get("snapshot")
+        raw_quote = summary.get("quote")
         return cls(
             used=bool(summary.get("used")),
             reason=str(summary.get("reason") or "unknown"),
@@ -110,9 +117,9 @@ class SanctionedExternalWorkDomainSummary(BaseModel):
             host_state=host_state,
             execution_id=execution_id,
             provider_invocation_id=provider_invocation_id,
-            correlation=(dict(summary["correlation"]) if isinstance(summary.get("correlation"), dict) else None),
-            snapshot=(dict(summary["snapshot"]) if isinstance(summary.get("snapshot"), dict) else None),
-            quote=dict(summary["quote"]) if isinstance(summary.get("quote"), dict) else None,
+            correlation=_object_or_none(raw_correlation),
+            snapshot=_object_or_none(raw_snapshot),
+            quote=_object_or_none(raw_quote),
             error_code=(str(summary["error_code"]) if summary.get("error_code") is not None else None),
             error_message=(str(summary["error_message"]) if summary.get("error_message") is not None else None),
             error_retryable=(bool(summary["error_retryable"]) if summary.get("error_retryable") is not None else None),

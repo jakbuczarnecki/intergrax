@@ -8,7 +8,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+
+from intergrax.contracts.structured_json_value import JsonObject
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,7 +43,7 @@ class SelfHealingExecutionContext:
         if not self.evidence_refs:
             raise ValueError("evidence_refs required")
 
-    def to_serializable_dict(self) -> dict[str, Any]:
+    def to_serializable_dict(self) -> JsonObject:
         return {
             "workflow_id": self.workflow_id,
             "plan_id": self.plan_id,
