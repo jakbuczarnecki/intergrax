@@ -6,7 +6,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 
 **Acceptance MET at M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412`.** M3' is ratified by OD-AF-14A (PR #2201, merge `e716f29d`) and W7-01 is re-locked to it by #2202. At M3': FULL run `50333804756` success (gate-closeout included), push regression run `50333490087` success (governance-fast green), EBH-7 L3 replay run `50340215596` PASS, FRZ-AUD-10 LIVE (section 9), EDER populated (section 6), unclassified reds 0 (section 9.4).
 
-This record is subject to an independent FRZ-AUD-10 re-audit (AFS-W4E-04 F-01 precondition), run by the orchestrator on this PR before merge; the LIVE claim is not independently confirmed by this record.
+The independent FRZ-AUD-10 re-audit is done (read-only `igx-reviewer`, 2026-12-19): **FRZ-AUD-10 VERDICT: LIVE**, no blocking findings, 6 minor findings, all addressed in section 9 (`AFS_W7_02_evidence/FRZ_AUD_10_REAUDIT_VERDICT.md`).
 
 Sections 1 to 7 record the earlier run at the superseded candidate M3 (`26e8fa20...`, history, verdict NOT MET there); sections 8 and 9 are the current state and override them.
 
@@ -109,7 +109,7 @@ Matches `enterprise_debt_register/EDER_FINAL_APPLICATION_EVIDENCE_AFS_W2_03.md`.
 Source of the facts below: coordinator message of 2026-12-18 and read-only `gh run view <id> --json conclusion,jobs`; no CI was started by this record.
 
 1. **Why M3 is superseded.** Separately from the ENV red of section 3, `governance-fast` was red at M3 on `test_pdc_x_inventory.py` (2 tests): #2168 added the UNMAPPED directory `tests/qualification/campaign_b_omega`. This is an unclassified red (I-8); per I-2 the item returns to W6. PR #2198 (merge `4ca3faaa6c935424ecfb4ac027ae6222317cb412`) moved it under `tests/qualification/enterprise_campaign/`. **M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412`**; executable diff against M3: only the moved runner and its unit test (as stated by the coordinator, not re-diffed here).
-2. **FULL run at M3'.** Run `50333804756` (workflow_dispatch `unit-tests.yml`, profile `full`, ref `qual/w7-02-m3prime` = `4ca3faaa`): `headSha` `4ca3faaa6c935424ecfb4ac027ae6222317cb412`, conclusion **success**, created 2026-12-18T16:05:02Z, updated 16:18:30Z. Non-skipped jobs all success: `gate-governance-tier`, `gate-governance-wiring`, `diag-final-external-proof`, `durable-diagnostics-external-proof`, `platform-plugin-windows-e2e`, all `gate-tests-shard` (runtime, runtime-qual-5e, 5f-r1, 5f-r2, 5f-r3, integrations, applications, governance-quality, rest), `gate-tests` and `gate-closeout`. The M3 ENV red does not appear in this run (the development head equals M3', so HEAD equals `origin/development`). Push "Regression gate" run `50333490087` at `4ca3faaa`: success (`governance-fast`, `governance-policy-pin`, `ci-smoke`, `adas-tests`, `evol-x-b4-preflight` success). Artifacts of run 50333804756 were not queried.
+2. **FULL run at M3'.** Run `50333804756` (workflow_dispatch `unit-tests.yml`, profile `full`, ref `qual/w7-02-m3prime` = `4ca3faaa`): `headSha` `4ca3faaa6c935424ecfb4ac027ae6222317cb412`, conclusion **success**, created 2026-12-18T16:05:02Z, updated 16:18:30Z. Non-skipped jobs all success: `gate-governance-tier`, `gate-governance-wiring`, `diag-final-external-proof`, `durable-diagnostics-external-proof`, `platform-plugin-windows-e2e`, all `gate-tests-shard` (runtime, runtime-qual-5e, 5f-r1, 5f-r2, 5f-r3, integrations, applications, governance-quality, rest), `gate-tests` and `gate-closeout`. The M3 ENV red does not appear in this run (the development head equals M3', so HEAD equals `origin/development`). Push "Regression gate" run `50333490087` at `4ca3faaa`: success (`governance-fast`, `governance-policy-pin`, `ci-smoke`, `adas-tests`, `evol-x-b4-preflight` success). Run 50333804756 has 0 artifacts (see section 9.7).
 3. **L3 at M3'.** The EBH-7 MANIFEST re-pin to M3' is PR #2199 (in review). The L3 replay at its merge commit is **PENDING**; nothing is claimed. The L3 PASS of section 4 (run 50301552995) belongs to M3 and does not carry over.
 4. **FRZ-AUD-10.** NOT LIVE yet (section 5 unchanged). The Operator approved promoting `development` to `main` (PR #866) with the four required checks green; this awaits Operator action after the L3 replay. M3' itself needs a new Operator M3 decision (OD-AF-14 amendment): pending. The ladder and register are not edited here.
 5. **EDER binding check.** Counters unchanged at this branch base (section 6; register and inventory files unchanged). `partial_inventory.jsonl` has 33 PARTIAL rows. AFS-W2-03 permits PARTIAL only where bound to AFS-W6-11, AFS-W6-13, AFS-W7-04 or AFS-W7-17. Check: 28 rows name one of these four items in their inventory `basis` (W6-13: 13, W7-04: 6, W7-17: 5, W6-11: 4). The other 5 rows: EDER-D-0023 (bound to AFS-W7-17 by `OPERATOR_DELEGATED_RULINGS_2026-12-18_W2_03_FINAL.md` line 53 and the earlier EDER_RESIDUAL ruling), EDER-D-0024 (SUPERSEDED by D-0023, counted N/A), and EDER-D-0344, EDER-D-0364, EDER-D-0460 (bound to AFS-W7-17 by `OPERATOR_DELEGATED_RULINGS_2026-12-18_EDER_RESIDUAL.md` lines 37, 38, 40 and by the W2_03_FINAL table lines 104, 105, 108, with the closure condition on the register row naming AFS-W7-17). **PARTIAL rows not bound to those four items: 0.** PARTIAL stays 33, `freeze_ready` false until those items close.
@@ -138,6 +138,8 @@ Facts in 9.1, 9.2 and 9.4 come from the coordinator message of 2026-12-19 and th
 | FULL | run `50333804756`, workflow_dispatch `unit-tests.yml` profile `full`, ref `qual/w7-02-m3prime`, head M3', conclusion success, all shards, `gate-tests`, `gate-closeout` success (section 8.2) | PASS |
 | L3 | EBH-7 replay run `50340215596` (replay head `151951fd`): 766 tests, 757 passed, 0 failed, 9 skipped; recorded by #2200 | PASS |
 
+L3 identity: TEST_EXECUTION_SHA = EVIDENCE_PUBLICATION_SHA = `4ca3faaa` (M3'). The replay log of run `50340215596` shows the lines `TEST_EXECUTION_SHA: 4ca3faaa...` and `P03_REPLAY_HEAD_SHA: 151951fd...`; `test_execution_sha=4ca3faaa` was validated fail-closed in the step "Validate EBH-7 SHA inputs (fail closed)" of that run. The replay head `151951fd` differs from M3' only by the 9 allowlisted docs paths (`executable_tree_identity` PASS; as reported by the auditor and the coordinator).
+
 The independent B6 audit returned PASS WITH CONDITIONS; both conditions are met: (b') by #2200, (d) by OD-AF-14A.
 
 ### 9.3 FRZ-AUD-10 LIVE (criteria of section 1.8)
@@ -152,7 +154,7 @@ Evidence files (copied verbatim from `.tmp/proof/w7-02-frz-aud-10/`, in `arch_fr
 - (a) Activation: ruleset `Protect main` (id 20844442): `enforcement` `active`, `bypass_actors` `[]`, conditions `include` `refs/heads/main`, rules `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks` with contexts `ci-smoke`, `governance-fast`, `governance-policy-pin`, `boundary-gates` (JSON read; `updated_at` 2026-12-16T21:53:29+01:00).
 - (b) Blocked negative trial: #2137 (`mergeStateStatus` BLOCKED, `boundary-gates` failing), as recorded in `AFS_W4E_04_ENFORCEMENT_ACTIVATION_AUDIT.md`.
 - (c) Accepted positive trial: PR #866 (`development` to `main`, `headRefOid` `2556f44e6f2e50bdce3316959e3f89fc1a8d88a5`), state MERGED by GitHub as `c84c6b073679f6a4c626055ef6a1571e98dfad42` at 2026-12-19T05:20:34Z. The required checks at the head all pass: `boundary-gates` (runs 50359258073 and 50359275940), `ci-smoke`, `governance-fast`, `governance-policy-pin` (run 50359276042).
-- This resolves the W4E-04 F-01 and DF-028 precondition (the promotion carried `boundary-gates.yml` to `main`). Conclusion: **FRZ-AUD-10 LIVE** on `main`, pending the independent re-audit named in the verdict. Section 5 and the NOT LIVE statements of sections 7 and 8 are superseded.
+- This resolves the W4E-04 F-01 and DF-028 precondition (the promotion carried `boundary-gates.yml` to `main`). Conclusion: **FRZ-AUD-10 LIVE** on `main`; the independent re-audit is done and confirms LIVE (section 9.6). Section 5 and the NOT LIVE statements of sections 7 and 8 are superseded.
 
 ### 9.4 Known-red
 
@@ -162,10 +164,33 @@ The npsc5f HEAD-vs-origin test (`test_npsc5f_final_head_matches_origin_developme
 
 Unchanged from section 6 and section 8.5: 1073 rows, 0 unassessed, PARTIAL 33 (all bound to AFS-W6-11/W6-13/W7-04/W7-17; unbound 0), `freeze_ready` false until those items close.
 
+### 9.6 Independent re-audit
+
+Verdict file: `AFS_W7_02_evidence/FRZ_AUD_10_REAUDIT_VERDICT.md`. Result: **FRZ-AUD-10 VERDICT: LIVE** (checks a, b, c met; d mostly met; no blocking findings; 6 minor findings addressed in this section).
+
+Evidence that `boundary-gates.yml` is on `main`: `AFS_W7_02_evidence/main_boundary_gates_present.txt` (sha256 `c5edcddf2f7e42f551bec03d9234cfc57dd37cf2e418f3b5ec5f5d5313babd5b`) shows `gh api repos/jakbuczarnecki/intergrax/contents/.github/workflows/boundary-gates.yml?ref=main` exit 0 with blob `46d5c5f0ef3d1e64cfbe3039baf115b4b48ea5f5`, and `git ls-tree origin/main .github/workflows/boundary-gates.yml` exit 0 with the same blob.
+
+W4E-04 F-02 carried forward: negative trial #2137 shows the BLOCKED state through a failing required check (`boundary-gates`) while `governance-fast` was still pending; the path "required context missing blocks the merge" is evidenced only indirectly (all PRs into `main` stayed blocked while `boundary-gates.yml` was absent on `main`, W4E-04 section on F-01).
+
+### 9.7 Artifacts
+
+- Push regression run `50333490087` (head `4ca3faaa`, conclusion success): artifact `governance-fast-4ca3faaa6c935424ecfb4ac027ae6222317cb412-50333490087-1`, digest `sha256:49163161072d1aeac7cbbdb097079116b423f6399ea344638bbd6c69d94dfd12`, size 105837 bytes (checkpoint JUnit).
+- FULL run `50333804756`: 0 artifacts. Its evidence is the GitHub job conclusions of section 8.2.
+
+### 9.8 Commands behind each evidence file (all exit 0)
+
+| File | Command |
+|---|---|
+| `ruleset_protect_main.json` | `gh api repos/jakbuczarnecki/intergrax/rulesets/20844442` (GET) |
+| `positive_trial_866.txt` | `gh pr view 866 --json baseRefName,headRefName,headRefOid,mergeCommit,mergeStateStatus,mergedAt,mergedBy,number,state`; `gh pr checks 866 --required`; `gh api repos/jakbuczarnecki/intergrax/rulesets` (the file's `== PR 866`, `== required checks at head` and `== rulesets` sections) |
+| `main_boundary_gates_present.txt` | `gh api repos/jakbuczarnecki/intergrax/contents/.github/workflows/boundary-gates.yml?ref=main -q .path+" "+.sha`; `git ls-tree origin/main .github/workflows/boundary-gates.yml` |
+
+The `--json` field list for `gh pr view 866` is reconstructed from the fields visible in the file; the exact original field list is in the coordinator's proof run, not in the file.
+
 | Criterion | Final status at M3' |
 |---|---|
 | All levels exit 0 except classified ENV/OUT | MET |
-| FRZ-AUD-10 LIVE | MET (subject to the independent re-audit) |
+| FRZ-AUD-10 LIVE | MET (independent re-audit: LIVE, section 9.6) |
 | EDER populated | MET |
 
 Reviewer note: git commands, digest recomputation and test runs are out of review scope; the reviewer checks the diff and cited files only.
