@@ -1257,6 +1257,14 @@
           "mechanism": "A package that adds a capability beyond its manifest is refused. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J",
           "file_state_at_pin": "absent"
+        },
+        {
+          "nt_id": "NT-PLG-07-2",
+          "node": "tests/unit/architecture/test_rw_plg07_skill_mcp_integration_self_expansion.py",
+          "mechanism": "A skill bundle that adds or replaces a skill beyond its manifest is refused (AFS-W7-14).",
+          "owner_ticket": "T-IGX-043-J",
+          "file_state_at_pin": "new",
+          "function_state_at_pin": "new"
         }
       ],
       "red_first_prefix_sha": "22993254b13af1ebae3dfd304c902523b4236129",

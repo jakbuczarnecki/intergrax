@@ -148,6 +148,11 @@ _ROWS: dict[str, tuple[_Gate, ...] | _Residual] = {
     "FRZ-PLG-06": (_Gate(_PLUGIN_CONTRACTS, "test_nt_plg_06_1_gate_detects_unlisted_package", "package inventory"),),
     "FRZ-PLG-07": (
         _Gate(_PLUGIN_CONTRACTS, "test_nt_plg_07_1_capability_beyond_manifest_is_refused", "manifest capability bound"),
+        _Gate(
+            f"{_ARCH}/test_rw_plg07_skill_mcp_integration_self_expansion.py",
+            "test_nt_plg_07_2_skill_beyond_manifest_is_refused",
+            "skill manifest capability bound",
+        ),
     ),
     "FRZ-PLG-08": (
         _Gate(
