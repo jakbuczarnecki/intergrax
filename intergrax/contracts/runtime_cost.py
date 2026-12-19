@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TypedDict
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 
@@ -14,13 +13,6 @@ from intergrax.contracts.agent_execution_result import AgentExecutionResult
 def tokens_to_cost_units(total_tokens: int) -> float:
     """Laboratory cost proxy: one cost unit per LLM token."""
     return float(max(0, int(total_tokens)))
-
-
-class LlmUsage(TypedDict):
-    cost: float
-    total_tokens: int
-    duration_ms: int
-    unmeasured_executions: int
 
 
 @dataclass(frozen=True)
@@ -32,7 +24,7 @@ class AggregatedExecutionMetrics:
     # only the measured ones, so a nonzero count means they are a lower bound, not the total.
     unmeasured_executions: int = 0
 
-    def as_llm_usage(self) -> LlmUsage:
+    def as_llm_usage(self) -> dict[str, float]:
         return {
             "cost": self.cost,
             "total_tokens": self.total_tokens,

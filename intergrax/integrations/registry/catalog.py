@@ -88,7 +88,7 @@ def _refuse_categories_outside_layout(slug: str, categories: Iterable[Integratio
     if slug not in SLUG_CATEGORY:
         return
     allowed = set(categories_for_provider(slug))
-    beyond = sorted({str(getattr(c, "value", c)) for c in categories} - allowed)
+    beyond = sorted({str(c) for c in categories} - allowed)
     if beyond:
         raise ValueError(f"Integration '{slug}' registers categories outside its provider layout: {beyond}")
 

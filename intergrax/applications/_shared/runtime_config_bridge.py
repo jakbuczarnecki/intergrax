@@ -85,6 +85,7 @@ from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     default_lab_capability_grants,
 )
 from intergrax.runtime.wiring.policy_runtime_bridge import apply_policy_bundle_to_runtime_config
+from intergrax.tools.registry.wiring import ToolWiringContext
 
 
 def materialize_runtime_config(
@@ -268,7 +269,7 @@ def materialize_runtime_config(
 
 
 def assert_tool_wiring_tenant_matches_request(
-    tool_wiring_context: object | None,
+    tool_wiring_context: ToolWiringContext | None,
     request_tenant_id: str | None,
 ) -> None:
     """A8-017 / TEN-04: raw storage tools use the host-wired tenant; it must be the request tenant.
@@ -278,7 +279,7 @@ def assert_tool_wiring_tenant_matches_request(
     """
     if tool_wiring_context is None:
         return
-    wired = (getattr(tool_wiring_context, "tenant_id", None) or "").strip()
+    wired = (tool_wiring_context.tenant_id or "").strip()
     requested = (request_tenant_id or "").strip()
     if requested and wired and wired != requested:
         from intergrax.tools.providers.storage.service import TenantScopeRequiredError
