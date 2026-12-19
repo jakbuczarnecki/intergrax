@@ -57,7 +57,7 @@ In scope (all of it is mandatory for `CLOSED`):
 
 | ID | Exclusion | Treatment | Source decision |
 |---|---|---|---|
-| X-1 | Path B live parts: FRZ-PRD-01, FRZ-PRD-02, FRZ-PRD-03 (live profile), FRZ-PRD-08 (live environment), FRZ-SEC-04 (live IdP) | Stay OPEN under PROD-Q; architecture-scoped part closed by AFS-W5-04 | DP-34, DP-35, OD-AF-18 |
+| X-1 | Path B live parts: FRZ-PRD-01, FRZ-PRD-02, FRZ-PRD-03 (live profile), FRZ-PRD-08 (live environment), FRZ-SEC-04 (live IdP); extended by OD-AF-27 to the live sub-row (B) of FRZ-REG-08, FRZ-SEC-01, FRZ-SEC-09, FRZ-REL-03, FRZ-REL-05, FRZ-REL-08, FRZ-REL-09, FRZ-REL-10, FRZ-REL-11, FRZ-PRD-04, FRZ-PRD-11, FRZ-PRD-12 (their architecture sub-row (A) is not excluded and must PASS) | Stay OPEN under PROD-Q; architecture-scoped part closed by AFS-W5-04 | DP-34, DP-35, OD-AF-18, OD-AF-27 |
 | X-2 | FRZ-SEC-05/06 NOT_CLAIMED part (E2B / Modal / Daytona live isolation) | Frozen-scope exclusion; admission and isolation gates must still PASS | OD-AF-18 |
 | X-3 | FRZ-PLG-02 | N/A WITH EVIDENCE under SCOPE-03 | SCOPE-03 |
 | X-4 | VOID nodes: PT-Q10, PT-WE, T-AF2-MAIN-SYNC / T-IGX-050-K | Not executed; listed only for traceability | MEP-AF2 |
@@ -1476,7 +1476,7 @@ Generated from [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../qualification/ARCH_FREEZE
 | FRZ-CFG-06 | PASS | Configuration / provider activation | CONFIG-X | AFS-W3-05, AFS-W3-06, AFS-W6-05, AFS-W6-07, AFS-W7-02, AFS-W7-05 |  |
 | FRZ-CFG-07 | PASS | Configuration / provider activation | CONFIG-X | AFS-W6-05, AFS-W6-07, AFS-W7-02, AFS-W7-05 |  |
 | FRZ-CFG-08 | PASS | Configuration / provider activation | CONFIG-X (historical PASS), QUAL-X, **EBH-5** (RPL-G / current-HEAD gates), **ENT-AUDIT-X** | AFS-W3-06, AFS-W6-05, AFS-W6-07, AFS-W7-02, AFS-W7-05 |  |
-| FRZ-SEC-01 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 |  |
+| FRZ-SEC-01 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 | X-1 (live sub-row B, OD-AF-27) |
 | FRZ-SEC-02 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 |  |
 | FRZ-SEC-03 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 |  |
 | FRZ-SEC-04 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-05, AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 | X-1 (live part) |
@@ -1484,19 +1484,19 @@ Generated from [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../qualification/ARCH_FREEZE
 | FRZ-SEC-06 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 | X-2 (NOT_CLAIMED part) |
 | FRZ-SEC-07 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 |  |
 | FRZ-SEC-08 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 |  |
-| FRZ-SEC-09 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 |  |
+| FRZ-SEC-09 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 | X-1 (live sub-row B, OD-AF-27) |
 | FRZ-SEC-10 | OPEN | Security / isolation | CTRL-X, PROD-Q | AFS-W3-07, AFS-W3-12, AFS-W3-13, AFS-W3-18, AFS-W7-19 |  |
 | FRZ-REL-01 | OPEN | Reliability | CTRL-X, **TOOL-LIFE-X**, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
 | FRZ-REL-02 | OPEN | Reliability | CTRL-X, **TOOL-LIFE-X**, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
-| FRZ-REL-03 | OPEN | Reliability | CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
+| FRZ-REL-03 | OPEN | Reliability | CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 | X-1 (live sub-row B, OD-AF-27) |
 | FRZ-REL-04 | OPEN | Reliability | CTRL-X, **TOOL-LIFE-X**, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
-| FRZ-REL-05 | OPEN | Reliability | CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
+| FRZ-REL-05 | OPEN | Reliability | CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 | X-1 (live sub-row B, OD-AF-27) |
 | FRZ-REL-06 | OPEN | Reliability | CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
 | FRZ-REL-07 | OPEN | Reliability | CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
-| FRZ-REL-08 | OPEN | Reliability | HARNESS-W4, CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
-| FRZ-REL-09 | OPEN | Reliability | HARNESS-W4, CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
-| FRZ-REL-10 | OPEN | Reliability | HARNESS-W4, CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
-| FRZ-REL-11 | OPEN | Reliability | HARNESS-W4, CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 |  |
+| FRZ-REL-08 | OPEN | Reliability | HARNESS-W4, CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 | X-1 (live sub-row B, OD-AF-27) |
+| FRZ-REL-09 | OPEN | Reliability | HARNESS-W4, CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 | X-1 (live sub-row B, OD-AF-27) |
+| FRZ-REL-10 | OPEN | Reliability | HARNESS-W4, CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 | X-1 (live sub-row B, OD-AF-27) |
+| FRZ-REL-11 | OPEN | Reliability | HARNESS-W4, CTRL-X, PROD-Q | AFS-W3-04, AFS-W3-10, AFS-W3-11, AFS-W7-17 | X-1 (live sub-row B, OD-AF-27) |
 | FRZ-CTL-01 | PASS | Cross-cutting control planes | CTRL-X | AFS-W6-05, AFS-W6-07, AFS-W7-02, AFS-W7-05 |  |
 | FRZ-CTL-02 | PASS | Cross-cutting control planes | CTRL-X | AFS-W6-05, AFS-W6-07, AFS-W7-02, AFS-W7-05 |  |
 | FRZ-CTL-03 | PASS | Cross-cutting control planes | CTRL-X | AFS-W6-05, AFS-W6-07, AFS-W7-02, AFS-W7-05 |  |
@@ -1512,15 +1512,15 @@ Generated from [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../qualification/ARCH_FREEZE
 | FRZ-PRD-01 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 | X-1 |
 | FRZ-PRD-02 | OPEN | Production qualification | PROD-Q, **EBH-5** (replaceability matrix), **EBH-6** (hardcoding register) | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 | X-1 |
 | FRZ-PRD-03 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 | X-1 (live part) |
-| FRZ-PRD-04 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 |  |
+| FRZ-PRD-04 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 | X-1 (live sub-row B, OD-AF-27) |
 | FRZ-PRD-05 | OPEN | Production qualification | PROD-Q | AFS-W3-02, AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 |  |
 | FRZ-PRD-06 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 |  |
 | FRZ-PRD-07 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 |  |
 | FRZ-PRD-08 | OPEN | Production qualification | PROD-Q, **EBH-5**, **EBH-6**, **DUP-X** | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W3-07, AFS-W5-04, AFS-W7-15 | X-1 (live part) |
 | FRZ-PRD-09 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 |  |
 | FRZ-PRD-10 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 |  |
-| FRZ-PRD-11 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 |  |
-| FRZ-PRD-12 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 |  |
+| FRZ-PRD-11 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 | X-1 (live sub-row B, OD-AF-27) |
+| FRZ-PRD-12 | OPEN | Production qualification | PROD-Q | AFS-W3-03, AFS-W3-04, AFS-W3-05, AFS-W5-04, AFS-W7-15 | X-1 (live sub-row B, OD-AF-27) |
 | FRZ-REG-01 | OPEN | Regression / qualification infrastructure | QUAL-X | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 |  |
 | FRZ-REG-02 | OPEN | Regression / qualification infrastructure | QUAL-X, **EBH-5** (RPL-G vendor-coupling gates) | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 |  |
 | FRZ-REG-03 | OPEN | Regression / qualification infrastructure | QUAL-X | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 |  |
@@ -1528,7 +1528,7 @@ Generated from [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../qualification/ARCH_FREEZE
 | FRZ-REG-05 | OPEN | Regression / qualification infrastructure | QUAL-X | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 |  |
 | FRZ-REG-06 | OPEN | Regression / qualification infrastructure | QUAL-X | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 |  |
 | FRZ-REG-07 | OPEN | Regression / qualification infrastructure | QUAL-X | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 |  |
-| FRZ-REG-08 | OPEN | Regression / qualification infrastructure | QUAL-X | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 |  |
+| FRZ-REG-08 | OPEN | Regression / qualification infrastructure | QUAL-X | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 | X-1 (live sub-row B, OD-AF-27) |
 | FRZ-REG-09 | OPEN | Regression / qualification infrastructure | QUAL-X | AFS-W2-05, AFS-W2-07, AFS-W3-14, AFS-W3-24, AFS-W4E-03, AFS-W7-16 |  |
 | FRZ-REG-10 | OPEN | Regression / qualification infrastructure | QUAL-X, **QUAL-X-P5** | AFS-W2-05, AFS-W2-07, AFS-W4E-03, AFS-W7-16 |  |
 | FRZ-EVOL-01 | PASS - SCOPED | Enterprise evolvability / change safety | **EVOL-X** | AFS-W2-06, AFS-W7-05 |  |
