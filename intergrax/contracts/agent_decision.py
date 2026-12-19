@@ -92,7 +92,7 @@ class HumanRequest(BaseModel):
 
 
 class HumanRequestFields(TypedDict, total=False):
-    urgency: Any  # raw payload value; HumanRequest normalises it
+    urgency: object  # raw payload value; HumanRequest normalises it
     timeout_seconds: int
     default_on_timeout: AgentDecisionType
 

@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Protocol, runtime_checkable
+from typing import Annotated, Protocol, TypedDict, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, SkipValidation
 
@@ -25,6 +25,30 @@ META_ADAPTER_WORKSPACE_REF = "external_work.workspace_ref"
 META_ADAPTER_BUDGET_LIMIT = "external_work.budget_limit"
 META_ADAPTER_REQUESTED_CAPABILITY = "external_work.requested_capability"
 META_ADAPTER_SKIP_ENRICHMENT = "external_work.skip_enrichment"
+
+
+class SanctionedAdapterSummary(TypedDict, total=False):
+    """Adapter step summary (JSON-safe); keys are written by the adapter result and read here."""
+
+    used: bool
+    reason: str
+    capability: str | None
+    status: str | None
+    unsupported_capabilities: list[str]
+    error_code: str | None
+    error_message: str | None
+    error_retryable: bool | None
+    correlation: JsonObject
+    snapshot: JsonObject
+    quote: JsonObject
+    timeline: list[JsonObject]
+    deliverables: list[JsonObject]
+    evidence: list[JsonObject]
+    provider: JsonObject
+    continuation: JsonObject
+    policy_decision: JsonObject
+    proof: JsonObject
+    metadata: JsonObject
 
 
 def _object_or_none(value: object) -> JsonObject | None:
@@ -98,7 +122,7 @@ class SanctionedExternalWorkDomainSummary(BaseModel):
     @classmethod
     def from_adapter_summary(
         cls,
-        summary: JsonObject,
+        summary: SanctionedAdapterSummary,
         *,
         sanctioned_operation: str,
         host_state: str,

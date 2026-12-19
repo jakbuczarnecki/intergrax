@@ -12,13 +12,17 @@ from intergrax.contracts.agent_budget import (
     BudgetNotifyChannel,
     BudgetReactionProfile,
 )
-from intergrax.contracts.budget_reaction_hook import BudgetReactionHook, CustomBudgetReactionHook
+from intergrax.contracts.budget_reaction_hook import (
+    BudgetExceededPayload,
+    BudgetReactionHook,
+    BudgetThresholdPayload,
+    CustomBudgetReactionHook,
+)
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.notifications.models import NotificationMessage
 
 if TYPE_CHECKING:
-    from intergrax.agents.authoring.step_outcome import StepOutcome
     from intergrax.contracts.agent_step_context import AgentStepContext
     from intergrax.runtime.kernel.step_kernel import StepKernelContext
 
@@ -38,7 +42,7 @@ def _budget_event_payload(
     violation: HardBudgetViolation,
     *,
     reaction: BudgetExceededReaction,
-) -> dict[str, Any]:
+) -> BudgetExceededPayload:
     return {
         "scope": violation.scope.value,
         "tokens_total": violation.tokens_total,
@@ -55,7 +59,7 @@ def _threshold_payload(
     tokens_limit: int,
     ratio: float,
     limit_source: str,
-) -> dict[str, Any]:
+) -> BudgetThresholdPayload:
     return {
         "scope": scope.value,
         "tokens_total": tokens_total,
@@ -112,8 +116,7 @@ async def handle_hard_budget_violation(
     )
     if profile is not None:
         body = profile.user_message_template or (
-            f"Budget exceeded ({violation.scope.value}): "
-            f"{violation.tokens_total}/{violation.tokens_limit}"
+            f"Budget exceeded ({violation.scope.value}): {violation.tokens_total}/{violation.tokens_limit}"
         )
         await _notify_budget_event(
             kernel_ctx,
@@ -160,8 +163,7 @@ async def handle_hard_budget_violation(
             AgentRunError(
                 code=AgentRunErrorCode.BUDGET_EXCEEDED,
                 message=(
-                    f"{violation.scope.value} token budget exceeded: "
-                    f"{violation.tokens_total}/{violation.tokens_limit}"
+                    f"{violation.scope.value} token budget exceeded: {violation.tokens_total}/{violation.tokens_limit}"
                 ),
                 details=payload,
             )
@@ -217,9 +219,7 @@ async def maybe_emit_budget_threshold(
         if hook is not None and isinstance(hook, BudgetReactionHook):
             await hook.on_budget_threshold(payload)
         exceeded_reaction = (
-            profile.on_agent_limit_exceeded
-            if scope == BudgetScope.AGENT
-            else profile.on_environment_limit_exceeded
+            profile.on_agent_limit_exceeded if scope == BudgetScope.AGENT else profile.on_environment_limit_exceeded
         )
         if exceeded_reaction == BudgetExceededReaction.DEGRADE_MODEL:
             kernel_ctx.budget_degrade_active = True

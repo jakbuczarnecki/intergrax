@@ -21,7 +21,7 @@ from intergrax.contracts.external_work import (
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
 from intergrax.contracts.governed_proof import GovernedProofProfile
 from intergrax.contracts.runtime_policy import PolicyDecision
-from intergrax.contracts.structured_json_value import JsonObject
+from intergrax.contracts.sanctioned_external_work_operation import SanctionedAdapterSummary
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -54,9 +54,9 @@ class ExternalWorkAdapterResult(BaseModel):
     error_retryable: bool | None = None
     metadata: Mapping[str, Any] = Field(default_factory=dict)
 
-    def to_domain_summary(self) -> JsonObject:
+    def to_domain_summary(self) -> SanctionedAdapterSummary:
         """Compact step output fragment (JSON-safe)."""
-        summary: JsonObject = {
+        summary: SanctionedAdapterSummary = {
             "used": self.used,
             "reason": self.reason,
             "capability": self.capability,
