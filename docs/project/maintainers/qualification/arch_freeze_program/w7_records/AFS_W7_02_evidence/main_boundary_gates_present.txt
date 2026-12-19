@@ -1,0 +1,6 @@
+$ gh api repos/jakbuczarnecki/intergrax/contents/.github/workflows/boundary-gates.yml?ref=main -q .path+" "+.sha
+.github/workflows/boundary-gates.yml 46d5c5f0ef3d1e64cfbe3039baf115b4b48ea5f5
+exit=0
+$ git ls-tree origin/main .github/workflows/boundary-gates.yml
+100644 blob 46d5c5f0ef3d1e64cfbe3039baf115b4b48ea5f5	.github/workflows/boundary-gates.yml
+exit=0
