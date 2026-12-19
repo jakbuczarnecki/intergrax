@@ -32,7 +32,13 @@ No merge conflicts. G2''' is the fifth merge commit.
 
 ## Held-path verification
 
-`uv run --no-sync python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD` at the docs-only head: see the pull request description for the exact output; expected result 0 held paths changed against `g2_sha` = G2'''. Against the old G2'' the same script reports 35 changed held paths, which is the content of this fix-pack.
+`uv run --no-sync python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD` at the docs-only head after the re-pin commit prints:
+
+```text
+FREEZE_HOLD: 0 held path(s) changed since 70ec32fd665caad708c41779cc2145bdf8424051, 0 without a valid exception
+```
+
+Against the old G2'' the same script reported 35 changed held paths before the re-pin, which is the content of this fix-pack.
 
 ## FCS
 
