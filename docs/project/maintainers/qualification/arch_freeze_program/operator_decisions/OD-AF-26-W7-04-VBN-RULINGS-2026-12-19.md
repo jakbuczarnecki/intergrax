@@ -1,14 +1,14 @@
-# DECISION - OD-AF-15 (W7-04) PT-VBN rulings
+# DECISION - OD-AF-26 (W7-04) PT-VBN rulings
 
 | Field | Value |
 | --- | --- |
-| **Record ID** | OD-AF-15-W7-04-VBN-RULINGS-2026-12-19 |
+| **Record ID** | OD-AF-26-W7-04-VBN-RULINGS-2026-12-19 |
 | **Stage** | ARCH-FREEZE AFS-W7-04 |
 | **Basis** | Operator chat reply "tak" on 2026-12-19 to the question "Czy zatwierdzasz rekomendacje 1-5 dla W7-04?" in the orchestrator chat (Claude Code). Ratification of this record is the Operator's merge. |
 | **Date** | 2026-12-19 |
 | **Transcribed by** | AFS-W7-04 implementer, on the orchestrator's instruction |
 
-Note on the ID: the register row `OD-AF-15` (closure text and acceptance of the FRZ promotions, OPEN) is a different decision. This record keeps the label OD-AF-15 requested for W7-04 and is cited by its full Record ID; it does not decide, close or alter that row.
+Note on the ID: the register row `OD-AF-15` (closure text and acceptance of the FRZ promotions, OPEN) is a different decision; this record was renumbered to OD-AF-26 to avoid the collision and does not decide, close or alter that row.
 
 ## Status
 
