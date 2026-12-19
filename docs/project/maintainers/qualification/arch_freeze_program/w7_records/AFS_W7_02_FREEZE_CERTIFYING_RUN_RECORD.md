@@ -4,9 +4,11 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 
 ## Verdict
 
-**Acceptance NOT MET yet.** The candidate moved from M3 to M3' (section 8, Operator-approved option A, chat 2026-12-18). Pending: (a) EBH-7 L3 replay at M3' (PENDING, nothing claimed), (b) Operator M3' decision (OD-AF-14 amendment), (c) FRZ-AUD-10 LIVE (promotion of `development` to `main`). Sections 1 to 7 record the run at M3 and stay as history; section 8 is the current state.
+**Acceptance MET at M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412`.** M3' is ratified by OD-AF-14A (PR #2201, merge `e716f29d`) and W7-01 is re-locked to it by #2202. At M3': FULL run `50333804756` success (gate-closeout included), push regression run `50333490087` success (governance-fast green), EBH-7 L3 replay run `50340215596` PASS, FRZ-AUD-10 LIVE (section 9), EDER populated (section 6), unclassified reds 0 (section 9.4).
 
-At M3 (history): FULL run `50316003460` failed (ENV-classified red, `gate-closeout` skipped); `governance-fast` was also red on `test_pdc_x_inventory.py` (2 tests), an unclassified red (I-8), see section 8; FRZ-AUD-10 NOT LIVE; EDER `freeze_ready` false.
+This record is subject to an independent FRZ-AUD-10 re-audit (AFS-W4E-04 F-01 precondition), run by the orchestrator on this PR before merge; the LIVE claim is not independently confirmed by this record.
+
+Sections 1 to 7 record the earlier run at the superseded candidate M3 (`26e8fa20...`, history, verdict NOT MET there); sections 8 and 9 are the current state and override them.
 
 ## 1. Pin and clean checkout
 
@@ -118,5 +120,52 @@ Source of the facts below: coordinator message of 2026-12-18 and read-only `gh r
 | FRZ-AUD-10 LIVE | NOT MET (pending promotion after the L3 replay) |
 | EDER populated | populated (1073 rows, 0 unassessed); PARTIAL 33 all bound; `freeze_ready` false |
 | Operator M3' decision | pending |
+
+## 9. Final state at M3' (updated 2026-12-19)
+
+Facts in 9.1, 9.2 and 9.4 come from the coordinator message of 2026-12-19 and the cited PRs (not re-derived here); 9.3 and 9.5 are checked against the copied evidence files.
+
+### 9.1 Pin and ladder
+
+- M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412` ratified by OD-AF-14A (PR #2201, merge `e716f29d`); W7-01 re-locked to M3' by #2202. M3' is an ancestor of `2556f44e6f2e50bdce3316959e3f89fc1a8d88a5` (the head of PR #866; `git merge-base --is-ancestor`, exit 0).
+
+### 9.2 Levels at M3'
+
+| Level | Evidence | Result |
+|---|---|---|
+| L1 (ladder) | re-lock #2202, OD-AF-14A; FULL `headSha` = M3' | PASS |
+| L2 (governance gates) | FULL run `50333804756`: `gate-governance-tier`, `gate-governance-wiring`, `gate-closeout` success; push regression run `50333490087`: `governance-fast` success | PASS |
+| FULL | run `50333804756`, workflow_dispatch `unit-tests.yml` profile `full`, ref `qual/w7-02-m3prime`, head M3', conclusion success, all shards, `gate-tests`, `gate-closeout` success (section 8.2) | PASS |
+| L3 | EBH-7 replay run `50340215596` (replay head `151951fd`): 766 tests, 757 passed, 0 failed, 9 skipped; recorded by #2200 | PASS |
+
+The independent B6 audit returned PASS WITH CONDITIONS; both conditions are met: (b') by #2200, (d) by OD-AF-14A.
+
+### 9.3 FRZ-AUD-10 LIVE (criteria of section 1.8)
+
+Evidence files (copied verbatim from `.tmp/proof/w7-02-frz-aud-10/`, in `arch_freeze_program/w7_records/AFS_W7_02_evidence/`):
+
+| File | sha256 |
+|---|---|
+| `ruleset_protect_main.json` | `07e9a602bce0c56a675ecace125662523586cb8c387ef7569513e520b67c6298` |
+| `positive_trial_866.txt` | `8d41252492ba95b6b3d5b0014fabb6de8ecd8eb8d7e281016067b5ab77edf125` |
+
+- (a) Activation: ruleset `Protect main` (id 20844442): `enforcement` `active`, `bypass_actors` `[]`, conditions `include` `refs/heads/main`, rules `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks` with contexts `ci-smoke`, `governance-fast`, `governance-policy-pin`, `boundary-gates` (JSON read; `updated_at` 2026-12-16T21:53:29+01:00).
+- (b) Blocked negative trial: #2137 (`mergeStateStatus` BLOCKED, `boundary-gates` failing), as recorded in `AFS_W4E_04_ENFORCEMENT_ACTIVATION_AUDIT.md`.
+- (c) Accepted positive trial: PR #866 (`development` to `main`, `headRefOid` `2556f44e6f2e50bdce3316959e3f89fc1a8d88a5`), state MERGED by GitHub as `c84c6b073679f6a4c626055ef6a1571e98dfad42` at 2026-12-19T05:20:34Z. The required checks at the head all pass: `boundary-gates` (runs 50359258073 and 50359275940), `ci-smoke`, `governance-fast`, `governance-policy-pin` (run 50359276042).
+- This resolves the W4E-04 F-01 and DF-028 precondition (the promotion carried `boundary-gates.yml` to `main`). Conclusion: **FRZ-AUD-10 LIVE** on `main`, pending the independent re-audit named in the verdict. Section 5 and the NOT LIVE statements of sections 7 and 8 are superseded.
+
+### 9.4 Known-red
+
+The npsc5f HEAD-vs-origin test (`test_npsc5f_final_head_matches_origin_development`) is classified ENV by OD-AF-14B (PR #2204, merge `2556f44e`); the classification applies to FULL at a non-tip pinned SHA. The FULL run at M3' showed no red. Unclassified reds: 0. The DF-054 candidate of section 3 is addressed by that decision (register row not edited here).
+
+### 9.5 EDER
+
+Unchanged from section 6 and section 8.5: 1073 rows, 0 unassessed, PARTIAL 33 (all bound to AFS-W6-11/W6-13/W7-04/W7-17; unbound 0), `freeze_ready` false until those items close.
+
+| Criterion | Final status at M3' |
+|---|---|
+| All levels exit 0 except classified ENV/OUT | MET |
+| FRZ-AUD-10 LIVE | MET (subject to the independent re-audit) |
+| EDER populated | MET |
 
 Reviewer note: git commands, digest recomputation and test runs are out of review scope; the reviewer checks the diff and cited files only.
