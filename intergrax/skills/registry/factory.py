@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
-from intergrax.skills.registry.catalog import iter_bundles
+from intergrax.skills.registry.catalog import SkillBundleEntry, iter_bundles
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.skills.registry.runtime import SkillRegistry
+
+
+class SkillBundleManifestViolation(ValueError):
+    """A skill bundle registered a skill its manifest does not declare."""
 
 
 def build_registry_from_profile(
@@ -16,7 +20,7 @@ def build_registry_from_profile(
     for entry in iter_bundles():
         if not profile.should_register_bundle(entry.bundle_id, skill_ids=entry.skill_ids):
             continue
-        entry.register_bundle(target)
+        _register_within_manifest(entry, target)
 
     if profile.enabled and not profile.register_all_catalog_bundles:
         enabled = set(enabled_skill_ids_for_profile(profile))
@@ -25,6 +29,33 @@ def build_registry_from_profile(
                 target.unregister(skill_id)
 
     return target
+
+
+def _register_within_manifest(entry: SkillBundleEntry, target: SkillRegistry) -> None:
+    """Run a bundle registration; refuse skills added or replaced beyond its manifest."""
+    before = {skill_id: target.get(skill_id) for skill_id in target.skill_ids()}
+    entry.register_bundle(target)
+    beyond = [
+        skill_id
+        for skill_id in target.skill_ids()
+        if skill_id not in entry.skill_ids and before.get(skill_id) is not target.get(skill_id)
+    ]
+    replaced = [
+        skill_id
+        for skill_id in entry.skill_ids
+        if skill_id in before and target.has(skill_id) and before[skill_id] is not target.get(skill_id)
+    ]
+    if not beyond and not replaced:
+        return
+    for skill_id in beyond + replaced:
+        previous = before.get(skill_id)
+        if previous is None:
+            target.unregister(skill_id)
+        else:
+            target.register_or_replace(previous.manifest, binding=previous.binding)
+    raise SkillBundleManifestViolation(
+        f"Skill bundle '{entry.bundle_id}' registered skills beyond its manifest: {beyond + replaced}"
+    )
 
 
 def enabled_skill_ids_for_profile(profile: SkillProfile) -> list[str]:
