@@ -235,10 +235,28 @@ def build_items(git: Git, s0: dict, baseline: str) -> list[dict]:
     return items
 
 
+def enrich_ec_row_provenance(items: list[dict], receipt_texts: dict[str, str]) -> None:
+    """Append citing receipt bodies so EC ledger rows inherit SHA citations from receipts (R15)."""
+    by_ec: dict[str, list[str]] = {}
+    for receipt in items:
+        if receipt["kind"] != "RECEIPT":
+            continue
+        body = receipt_texts.get(receipt["id"], "")
+        for ec in receipt.get("ec_rows") or []:
+            by_ec.setdefault(ec, []).append(body)
+    for item in items:
+        if item["kind"] != "EC_ROW":
+            continue
+        extra = "\n".join(by_ec.get(item["id"], []))
+        if extra:
+            item["text"] = f"{item.get('text', '')}\n{extra}"
+
+
 def attach_citations(git: Git, items: list[dict], baseline: str) -> None:
     """Record which EC rows, via receipts, cite each run directory, coordination directory and ticket."""
     receipts = [i for i in items if i["kind"] == "RECEIPT"]
     texts = {i["id"]: text_of(git.blob(baseline, i["paths"][0])) for i in receipts}
+    enrich_ec_row_provenance(items, texts)
     for item in items:
         if item["kind"] in {"RUN_DIR", "COORDINATION", "TICKET"}:
             needle = {
