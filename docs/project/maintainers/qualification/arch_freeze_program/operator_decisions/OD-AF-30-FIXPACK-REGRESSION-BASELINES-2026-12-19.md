@@ -28,6 +28,14 @@ Both gates still detect any later drift: the source freeze fails on any further 
 
 Rejected: B (a ruff exemption for `runtime_event.py` and a looser CTR-03 pin), because it weakens two gates. Rejected: C (revert the Q2-D2 and CTR-03 changes), because it reverts a ruled R item and reopens W7-11.
 
+## G2 re-pin
+
+**G2'''' = `65347cf4264a10e001be6404d5bc083506d6df2b`**, the last held-path commit of pull request #2222 (previous G2''' = `a49ce3dd0f419f0f545218d03d377746681c0e25`). Reason: the baseline re-pins and the typed fixes of this record change held paths, as the fix-pack did.
+
+- The commit after G2'''' changes docs only: `held_path_freeze.v1.json` (`g2_sha` and one new history entry naming this record), the `G2` row of `ARCH_FREEZE_SHA_LADDER.md`, the republished final manifests and this section.
+- Pull request #2222 MUST be merged with a merge commit (not squash), so that G2'''' stays an ancestor of development.
+- FCS''' is proposed after a green full CI at the merge commit.
+
 ## Not decided here
 
 No change of `held_path_freeze.v1.json`, the SHA ladder or the manifests; the G2 re-pin is a separate step after merge. No PASS claim, qualification status or FRZ row status.
