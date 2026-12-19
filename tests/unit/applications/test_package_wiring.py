@@ -35,6 +35,12 @@ from echo.echo_agent import EchoAgent
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
+@pytest.fixture(autouse=True)
+def _explicit_gate_embedding_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Package-gate wiring fails closed without an explicit embedding binding (CFG R8, AFS-W7-05 C-1).
+    monkeypatch.setenv("INTERGRAX_INTEGRATION_EMBEDDING_PROVIDER", "ollama")
+
+
 def test_package_id_for_app() -> None:
     assert package_id_for_app("legal") == "com.intergrax.legal"
 

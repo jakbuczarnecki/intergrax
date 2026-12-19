@@ -74,15 +74,25 @@ def package_gate_integration_profile(env: ApplicationEnvironmentProfile) -> Inte
         SQLITE,
     )
     from intergrax.integrations.contracts.ref import normalize_integration_binding
-    from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 
     if wiring_fails_closed(env):
+        embedding_binding = env.integration_profile.embedding_provider
+        if embedding_binding is None:
+            from intergrax.integrations._shared.config import read_integration_slug_from_env
+
+            embedding_binding = normalize_integration_binding(read_integration_slug_from_env("embedding_provider"))
+        if embedding_binding is None:
+            from intergrax.rag.embedding.contracts.runtime_binding import EmbeddingProviderConfigurationError
+
+            raise EmbeddingProviderConfigurationError(
+                "embedding provider binding is required for the package gate in STRICT or PRODUCT posture"
+            )
         return IntegrationProfile(
             relational_store=SQLITE,
             notification_channel=LOG,
             document_parser=DOCLING,
-            # Explicit binding so gate wiring never falls back to INTERGRAX_EMBEDDING_PROVIDER (binds offline).
-            embedding_provider=normalize_integration_binding(lab_embedding_provider_slug()),
+            # Explicit binding only; no laboratory default under the fail-closed posture.
+            embedding_provider=embedding_binding,
             vector_store=QDRANT,
             options={QDRANT.slug: {"tenant_id": PACKAGE_GATE_TENANT_ID}},
         )

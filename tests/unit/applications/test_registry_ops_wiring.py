@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications._shared.package_wiring import build_application_package, package_gate_environment
 from intergrax.applications._shared.product_manifest_registry import iter_product_manifests
 from intergrax.applications._shared.registry_ops_wiring import (
     build_application_registry,
@@ -17,9 +17,15 @@ from intergrax.applications._shared.registry_ops_wiring import (
     sync_platform_registries,
 )
 from intergrax.applications.contracts.application_package import ApplicationDistributionChannel
-from intergrax.applications._shared.package_wiring import build_application_package, package_gate_environment
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
+
+
+@pytest.fixture(autouse=True)
+def _explicit_gate_embedding_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Package-gate wiring fails closed without an explicit embedding binding (CFG R8, AFS-W7-05 C-1).
+    monkeypatch.setenv("INTERGRAX_INTEGRATION_EMBEDDING_PROVIDER", "ollama")
+
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
