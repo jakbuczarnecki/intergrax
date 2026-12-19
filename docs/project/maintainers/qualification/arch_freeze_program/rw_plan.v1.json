@@ -1,9 +1,9 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-12-09T20:19:03.127229+00:00",
-  "execution_sha": "04300ec5bdd0d6c37ad2f007b2939214668fbdf9",
+  "generated_at": "2026-12-19T08:12:42.322261+00:00",
+  "execution_sha": "3cd10ba09bca8ce625ad9e529515bf0197bd3a0f",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
-  "bindings_sha256": "9f5b3f93ad8862f13a725b91790d684025463a5e0942c97a88acdc0495340636",
+  "bindings_sha256": "7b433b80df2bcb3508c35caf449d8996fd30f7510661f11401257a81f4ed5642",
   "node": "T-AF2-RW-PLAN",
   "notes": [
     "**Authority:** this file is the live RW plan. Older versioned RW plans cited by tickets are kept verbatim in `rw_plan_binding_record/` as historical binding authority; MEP-AF2 Appendix V6 supersedes their train rules.",
@@ -1261,10 +1261,9 @@
         {
           "nt_id": "NT-PLG-07-2",
           "node": "tests/unit/architecture/test_rw_plg07_skill_mcp_integration_self_expansion.py",
-          "mechanism": "A skill bundle that adds or replaces a skill beyond its manifest is refused (AFS-W7-14).",
+          "mechanism": "A skill bundle that adds or replaces a skill beyond its manifest, or an integration that registers categories outside its provider layout, is refused (AFS-W7-14).",
           "owner_ticket": "T-IGX-043-J",
-          "file_state_at_pin": "new",
-          "function_state_at_pin": "new"
+          "file_state_at_pin": "absent"
         }
       ],
       "red_first_prefix_sha": "22993254b13af1ebae3dfd304c902523b4236129",

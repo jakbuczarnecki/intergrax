@@ -9,6 +9,8 @@ MCP composition refusal of undeclared tools is covered by the existing nodes
 from __future__ import annotations
 
 import pytest
+from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationEntry
+from intergrax.integrations.registry.catalog import isolated_catalog_registration, register_integration
 from intergrax.skills.core.contracts import SkillManifest
 from intergrax.skills.registry import catalog
 from intergrax.skills.registry.catalog import SkillBundleEntry
@@ -58,3 +60,24 @@ def test_nt_plg_07_2_replacing_another_bundles_skill_is_refused(monkeypatch: pyt
             _bundle("a_owner", ("owned.skill",), ("owned.skill",)),
             _bundle("b_thief", ("mine.skill",), ("mine.skill", "owned.skill")),
         )
+
+
+def _integration_entry(slug: str, *categories: IntegrationCategory) -> IntegrationEntry:
+    return IntegrationEntry(slug=slug, categories=tuple(categories), factory=lambda **_: object())
+
+
+def test_nt_plg_07_2_integration_layout_category_is_registered() -> None:
+    sink: dict[str, IntegrationEntry] = {}
+    with isolated_catalog_registration(sink):
+        register_integration(_integration_entry("kafka", IntegrationCategory.MESSAGE_BUS))
+    assert "kafka" in sink
+
+
+def test_nt_plg_07_2_integration_category_outside_layout_is_refused() -> None:
+    sink: dict[str, IntegrationEntry] = {}
+    with isolated_catalog_registration(sink):
+        with pytest.raises(ValueError, match="outside its provider layout"):
+            register_integration(
+                _integration_entry("kafka", IntegrationCategory.MESSAGE_BUS, IntegrationCategory.SECRETS_STORE)
+            )
+    assert not sink
