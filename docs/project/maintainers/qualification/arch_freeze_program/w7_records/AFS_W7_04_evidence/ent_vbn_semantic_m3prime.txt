@@ -1,0 +1,6 @@
+HEAD=4ca3faaa6c935424ecfb4ac027ae6222317cb412
+$ uv sync --frozen --extra dev-ci --extra dev-ci-rag
+$ ENT_AUDIT_X_SEMANTIC=1 uv run pytest tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_vbn_0*.py tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_*.py -q -rs
+............                                                             [100%]
+12 passed in 132.55s (0:02:12)
+exit=0

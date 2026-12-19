@@ -1,0 +1,7 @@
+HEAD=4ca3faaa6c935424ecfb4ac027ae6222317cb412
+$ uv sync --frozen --extra dev-ci --extra dev-ci-rag  (as enterprise-audit-nightly.yml l.31)
+$ uv run pytest tests/qualification/ebh_5/test_ebh_5_reachability_gates.py tests/qualification/ebh_5/test_ebh_5_behavioral_proofs.py tests/qualification/ebh_5/test_ebh_5_behavioral_package_c.py -q -rs
+........................................................................ [ 97%]
+..                                                                       [100%]
+74 passed in 4.41s
+exit=0
