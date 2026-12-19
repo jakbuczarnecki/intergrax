@@ -105,3 +105,13 @@ Option B: ORDER REMEDIATION — Path B + OD-EBH6-01 before re-audit.
 
 Only the operator may set **OD-EBH6-Q2D2** to APPROVED. Agent must not resolve this decision.
 
+## C3-05 - Named residual (FRZ-TYP-03), AFS-W7-11 audit finding 3
+
+| Field | Value |
+| --- | --- |
+| Residual id | `FRZ-TYP-03-R-Q2D2-HOST-BINDING` |
+| Symbol | host binding `DecisionExposureSelectionStrategy[object]` (`intergrax/contracts/decision_exposure_selection.py:182`, `intergrax/runtime/execution/decision_exposure_selection_composition.py:31`) |
+| Declared narrowing | to `AuthoritativeDecisionExposure[AgentExecutionResult]` in `nexus_decision_exposure.py` (lines 230-240) |
+| Owner | Nexus runtime owner of `intergrax/runtime/nexus/orchestration/nexus_decision_exposure.py` (T-IGX-078-C seam) |
+| Compensating control | identity check at `intergrax/runtime/execution/decision_exposure_selection_validation.py:64` keeps the narrowing sound |
+| Status | accepted residual, pending independent acceptance (AFS-W7-11); not a generic `[object]` erasure on the six Path B paths (B01 gate) |

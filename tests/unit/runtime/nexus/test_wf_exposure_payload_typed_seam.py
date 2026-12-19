@@ -90,7 +90,10 @@ _TYPED_PATHS = (
     "intergrax/runtime/nexus/orchestration/graph_runner.py",
     "intergrax/runtime/task/task.py",
 )
-_OBJECT_TYPED = re.compile(r"(DecisionFlowResult|AuthoritativeDecisionExposure|ExposureAccepted)\[object\]")
+_OBJECT_TYPED = re.compile(
+    r"(DecisionFlowResult|AuthoritativeDecisionExposure|ExposureAccepted)\[object\]"
+    r"|\b\w*exposure\w*\s*:\s*object\b"
+)
 
 
 def test_nt_wf_b01_no_object_typed_exposure_annotation_remains() -> None:
@@ -100,6 +103,30 @@ def test_nt_wf_b01_no_object_typed_exposure_annotation_remains() -> None:
         if _OBJECT_TYPED.search(text):
             hits.append(rel)
     assert hits == [], hits
+
+
+@pytest.mark.parametrize(
+    "seeded",
+    [
+        "    decision_exposure_session: object | None = None",
+        "        self._decision_exposure_session: object = None",
+        "def f(exposure: object) -> None: ...",
+        "x: AuthoritativeDecisionExposure[object]",
+    ],
+)
+def test_nt_wf_b01_seeded_object_slot_violation_is_detected(seeded: str) -> None:
+    assert _OBJECT_TYPED.search(seeded) is not None
+
+
+@pytest.mark.parametrize(
+    "clean",
+    [
+        "    decision_exposure_session: NexusDecisionExposureRunSession | None = None",
+        "def f(exposure: AuthoritativeDecisionExposure[AgentExecutionResult]) -> None: ...",
+    ],
+)
+def test_nt_wf_b01_typed_slot_is_not_flagged(clean: str) -> None:
+    assert _OBJECT_TYPED.search(clean) is None
 
 
 def _agent_payload(*, agent_id: str = "a1", summary: str = "ok") -> AgentExecutionResult:

@@ -38,7 +38,7 @@ Doc-only commits after `c852e770` do not alter audited production surface; mecha
 | L9 blockers | **8** | `_p03_handoff_export` |
 | T2 bundles | **19** | `_t2_evidence_bundles` |
 | APP-TYP debts | **11** | `_contracts_typing_qualification` |
-| Q2-D2 | **1** | `EBH6-DEBT-Q2-D2` · OD-EBH6-Q2D2 **OPEN** |
+| Q2-D2 | **1** | `EBH6-DEBT-Q2-D2` · OD-EBH6-Q2D2 **PATH B approved** (`EBH_6_OPERATOR_DECISION_REGISTER.md` line 21); remediated, pending independent acceptance (AFS-W7-11) |
 | Tier census | T1=0 · T2=131 · T3=2 | `_tier_audit` |
 | CONFIG-X | **54/54** | `test_ebh6_config_x_row_count_54` |
 | PROHIBITED unresolved | **0** | `_findings_register` |
