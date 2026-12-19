@@ -9,10 +9,15 @@ import sys
 
 from intergrax.applications._shared.llm_routing_wiring import resolve_live_model_routing_wiring
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.llm_adapters.contracts.routing_profile import RoutingContext
 
 
 def main() -> int:
-    wiring = resolve_live_model_routing_wiring(ApplicationEnvironmentProfile.product_defaults())
+    # The product wiring refuses a routing context without a tenant (no cross-tenant bandit state).
+    wiring = resolve_live_model_routing_wiring(
+        ApplicationEnvironmentProfile.product_defaults(),
+        routing_context=RoutingContext(tenant_id="audit-ideal-gate-tenant"),
+    )
     if not wiring.enabled:
         print("product host must enable live model routing", file=sys.stderr)
         return 1

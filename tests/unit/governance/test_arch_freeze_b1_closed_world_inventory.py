@@ -48,11 +48,14 @@ def test_classify_path_lab_and_test() -> None:
     )
 
 
-@pytest.mark.slow
-def test_report_only_cli_exits_zero(tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def b1_report_only_run(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[subprocess.CompletedProcess[str], dict[str, object]]:
+    """Run the full B1 scan once per module via the report-only CLI (T-IGX-156-A)."""
     repo = Path(__file__).resolve().parents[3]
     script = repo / "scripts/governance/arch_freeze_b1_closed_world_inventory.py"
-    out = tmp_path / "out"
+    out = tmp_path_factory.mktemp("b1_inventory") / "out"
     proc = subprocess.run(
         [sys.executable, str(script), "--report-only", "--output-dir", str(out)],
         cwd=repo,
@@ -60,18 +63,25 @@ def test_report_only_cli_exits_zero(tmp_path: Path) -> None:
         text=True,
         timeout=3600,
     )
-    assert proc.returncode == 0
-    summary = json.loads((out / "arch_freeze_b1_inventory_summary.json").read_text(encoding="utf-8"))
+    summary_path = out / "arch_freeze_b1_inventory_summary.json"
+    summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.is_file() else {}
+    return proc, summary
+
+
+@pytest.mark.slow
+def test_report_only_cli_exits_zero(
+    b1_report_only_run: tuple[subprocess.CompletedProcess[str], dict[str, object]],
+) -> None:
+    proc, summary = b1_report_only_run
+    assert proc.returncode == 0, proc.stderr
     assert summary["inventory_implementation_sha"]
 
 
 @pytest.mark.slow
-def test_inventory_summary_sha_fields(tmp_path: Path) -> None:
-    payload = b1.run_scan(
-        output_dir=tmp_path,
-        audit_baseline_sha=b1.DEFAULT_AUDIT_BASELINE_SHA,
-        strict_certify=False,
-    )
+def test_inventory_summary_sha_fields(
+    b1_report_only_run: tuple[subprocess.CompletedProcess[str], dict[str, object]],
+) -> None:
+    _, payload = b1_report_only_run
     assert payload["execution_sha"]
     assert payload["inventory_implementation_sha"]
     assert payload["audit_baseline_sha"] == b1.DEFAULT_AUDIT_BASELINE_SHA

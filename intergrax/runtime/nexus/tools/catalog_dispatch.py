@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ValidationError
 
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
 from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
@@ -47,11 +48,7 @@ def pipeline_shim_tool_ids() -> frozenset[str]:
 
 def catalog_tool_ids(tool_ids: Sequence[str]) -> tuple[str, ...]:
     """Return plan tool ids that are not RAG/websearch pipeline shims."""
-    return tuple(
-        tool_id
-        for tool_id in tool_ids
-        if tool_id and tool_id not in _PIPELINE_SHIM_TOOL_IDS
-    )
+    return tuple(tool_id for tool_id in tool_ids if tool_id and tool_id not in _PIPELINE_SHIM_TOOL_IDS)
 
 
 def resolve_tool_registry(invoker: object | None) -> ToolRegistryRead | None:
@@ -91,7 +88,7 @@ def _resolve_raw_input(
 
 def invoke_catalog_tool_ids(
     *,
-    state: "RuntimeState",
+    state: RuntimeState,
     tool_ids: Sequence[str],
     tool_inputs: Mapping[str, Mapping[str, Any]] | None = None,
     trace_step: str = "CatalogDispatch",
@@ -169,11 +166,7 @@ def invoke_catalog_tool_ids(
             input=validated,
             idempotency_key=f"{state.run_id}:{step_id}",
         )
-        assignment_state = (
-            DeclarativeHitlScopeAssignmentState()
-            if state.declarative_hitl_grant is not None
-            else None
-        )
+        assignment_state = DeclarativeHitlScopeAssignmentState() if state.declarative_hitl_grant is not None else None
         unique_candidate = None
         if state.declarative_hitl_grant is not None:
             resolution = resolve_grant_scope_candidate(
@@ -244,10 +237,11 @@ def invoke_catalog_tool_ids(
 
 def invoke_catalog_tool_request(
     *,
-    state: "RuntimeState",
+    state: RuntimeState,
     request: ToolRequest,
     trace_step: str = "CatalogGateway",
     invocation_context: ToolInvocationContext | None = None,
+    autonomy_human_required: AutonomyHumanRequirement | None = None,
 ) -> ToolResponse:
     """§42.12 direct catalog ``ToolRequest`` → configured ``ToolInvokerProtocol``."""
     from intergrax.runtime.nexus.budget.budget_ticks import (
@@ -294,12 +288,9 @@ def invoke_catalog_tool_request(
         input=validated,
         idempotency_key=request.idempotency_key or f"{state.run_id}:{request.request_id}",
         invocation_context=invocation_context,
+        autonomy_human_required=autonomy_human_required,
     )
-    assignment_state = (
-        DeclarativeHitlScopeAssignmentState()
-        if state.declarative_hitl_grant is not None
-        else None
-    )
+    assignment_state = DeclarativeHitlScopeAssignmentState() if state.declarative_hitl_grant is not None else None
     unique_candidate = None
     if state.declarative_hitl_grant is not None:
         resolution = resolve_grant_scope_candidate(

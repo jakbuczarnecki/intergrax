@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.production_ownership import (
     ProductionOwnerMetadata,
     ProductionOwnershipEvidence,
     evaluate_production_ownership,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_production_ownership_rejects_missing_owner() -> None:

@@ -4,9 +4,11 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import uuid
+import weakref
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -134,6 +136,78 @@ def _provider_status_code(exc: BaseException) -> int | None:
 # ============================================================
 
 
+_BOUNDED_CALL_METHODS = (
+    "generate_messages",
+    "stream_messages",
+    "generate_with_tools",
+    "stream_with_tools",
+    "generate_structured",
+)
+
+
+# Wrappers made by ``_with_call_token_bound``: a method already in this set is never wrapped a second time.
+_CALL_BOUNDED_METHODS: weakref.WeakSet[Callable[..., Any]] = weakref.WeakSet()
+
+
+def _is_call_bounded(method: Callable[..., Any]) -> bool:
+    try:
+        return method in _CALL_BOUNDED_METHODS
+    except TypeError:
+        # An unhashable callable is never one of our wrappers (they are plain functions): wrap it.
+        return False
+
+
+def _with_call_token_bound(method: Callable[..., Any], *, streaming: bool) -> Callable[..., Any]:
+    """Admit the call under an active per-call token bound (AHS-W5-01), before any dispatch.
+
+    No bound active: the call is passed through unchanged. Bound active: the worst case of the call
+    (conservative input estimate plus the output cap) is reserved against the canonical ledger, the
+    call is refused when it does not fit or its route is not a declared one, ``max_tokens`` is capped
+    to what was reserved, and the reservation is released when the call settles, also on error and
+    at the end of a stream. A call that failed, was cut short or reported no usage is charged at its
+    reserved worst case. An adapter that only delegates (``igx_delegates_model_calls``) is not admitted;
+    its inner adapter is, with its own route. One adapter instance is admitted once.
+    """
+
+    @functools.wraps(method)
+    def bounded(self: Any, *args: Any, **kwargs: Any) -> Any:
+        from intergrax.runtime.execution.budget.call_bound import (
+            GuardedStream,
+            activate_admission,
+            adapter_already_admitted,
+            admit_call,
+            deactivate_admission,
+            mark_adapter_admitted,
+            peek_call_token_bound,
+            reset_adapter_admitted,
+        )
+
+        if peek_call_token_bound() is None or self.igx_delegates_model_calls or adapter_already_admitted(id(self)):
+            return method(self, *args, **kwargs)
+        route = (llm_provider_slug(self.provider), str(self.model or ""))
+        admission = admit_call(kwargs.get("max_tokens"), args=args, kwargs=kwargs, route=route)
+        if admission is None:
+            return method(self, *args, **kwargs)
+        kwargs["max_tokens"] = admission.max_tokens
+        marker = mark_adapter_admitted(id(self))
+        active = activate_admission(admission)
+        try:
+            result = method(self, *args, **kwargs)
+        except BaseException:
+            admission.settle(completed=False)
+            raise
+        finally:
+            deactivate_admission(active)
+            reset_adapter_admitted(marker)
+        if streaming:
+            return GuardedStream(result, admission)
+        admission.settle(completed=True)
+        return result
+
+    _CALL_BOUNDED_METHODS.add(bounded)
+    return bounded
+
+
 class BaseLLMAdapter(ABC):
     """
     Shared framework/runtime base for shipped and internal LLM adapter implementations.
@@ -146,6 +220,16 @@ class BaseLLMAdapter(ABC):
     provider: LLMProvider | str
     model: str
     usage: LLMRunStatsReader
+    # True for an adapter that only forwards to inner adapters (failover, routing, capability wrappers);
+    # the inner adapter makes the model call and is the one admitted under a call token bound.
+    igx_delegates_model_calls: bool = False
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        for name in _BOUNDED_CALL_METHODS:
+            method = cls.__dict__.get(name)
+            if callable(method) and not _is_call_bounded(method):
+                type.__setattr__(cls, name, _with_call_token_bound(method, streaming=name.startswith("stream_")))
 
     # Hint used by the generic token estimator (e.g. OpenAI model name).
     model_name_for_token_estimation: str | None = None
@@ -617,10 +701,14 @@ class BaseLLMAdapter(ABC):
             provider = self._provider_slug()
         except (AttributeError, TypeError, ValueError):
             provider = ""
+        try:
+            model = str(self.model or "")
+        except AttributeError:
+            model = ""
         return LLMCapabilityMismatchError(
             feature,
             provider=provider,
-            model=str(getattr(self, "model", "") or ""),
+            model=model,
             detail=detail,
         )
 

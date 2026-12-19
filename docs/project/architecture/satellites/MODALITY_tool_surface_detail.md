@@ -41,8 +41,8 @@ Agent = LLMProfile + ModalityProfile + Skill Set + Policy Bundle + Context Profi
 
 | Plane | Operator action | When to use | Escalation |
 |-------|-----------------|-------------|------------|
-| **A - Generative** | Route via `ModalityProfile.allowed_planes` includes `generative`; monitor `llm_metrics` token/cost | Multimodal Q&A, captioning, unstructured media understanding | LLM adapter failover - [`LLM_ADAPTERS.md`](../plan/LLM_ADAPTERS.md) |
-| **B - Ingest** | Use RAG/parser pipeline; never bypass `ParserPipeline` for prod ingest | Document/audio ingest to retrieval index | RAG ops - [`RAG.md`](../plan/RAG.md) §6.1av |
+| **A - Generative** | Route via `ModalityProfile.allowed_planes` includes `generative`; monitor `llm_metrics` token/cost | Multimodal Q&A, captioning, unstructured media understanding | LLM adapter failover - [`LLM_ADAPTERS.md`](../../maintainers/plans/LLM_ADAPTERS.md) |
+| **B - Ingest** | Use RAG/parser pipeline; never bypass `ParserPipeline` for prod ingest | Document/audio ingest to retrieval index | RAG ops - [`RAG.md`](../../maintainers/plans/RAG.md) §6.1av |
 | **C - Deterministic CV/ML** | Set `require_deterministic_cv=true`; verify `opencv_runtime_available()` in runner; use harness registry artifacts | Regulated vision, golden-test CV, Celery modality jobs | MOD-MAINT OpenCV probe + `tests/unit/model_inference` |
 
 **Boundary rule:** Plane C outputs are tool-attributed (`modality_metrics`); Plane A outputs are LLM-attributed - do not mix cost attribution on a single step without explicit `ModalityProfile` plane selection.
@@ -78,7 +78,7 @@ Agent = LLMProfile + ModalityProfile + Skill Set + Policy Bundle + Context Profi
 | Profile | Module | Factory / resolution |
 |---------|--------|----------------------|
 | **Vision** | `intergrax.model_inference.registry.VisionProfile` | `create_adapter()` → `VisionInferenceAdapter`; `build_registry()` → `ModelInferenceRegistry` |
-| **Speech** | `IntegrationProfile.speech_provider` slot **or** `intergrax.speech_adapters.SpeechProfile` | `profile.resolve(SPEECH_PROVIDER)` → `SpeechProviderBackend`; env slug resolves against integration catalog ([ADR-MOD-001](../adr/entries/2026-06-19/ADR-MOD-001.md)) |
+| **Speech** | `IntegrationProfile.speech_provider` slot **or** `intergrax.speech_adapters.SpeechProfile` | `profile.resolve(SPEECH_PROVIDER)` → `SpeechProviderBackend`; env slug resolves against integration catalog ([ADR-MOD-001](../../technical/adr/entries/2026-06-19/ADR-MOD-001.md)) |
 | **Execution** | `intergrax.model_inference.execution.ModalityExecutionProfile` | `build_modality_inference_executor()` → `ModalityInferenceExecutor` (`in_process`, `thread_pool`, `celery`) |
 
 **Speech rule:** prefer `IntegrationProfile` for Tier-3 hosts. `SpeechProfile` is a thin env/lab helper over catalog slug resolution - not a parallel vendor registry.

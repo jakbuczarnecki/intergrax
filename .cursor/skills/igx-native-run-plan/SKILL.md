@@ -11,7 +11,7 @@ description: Optional Cursor software factory (igx_factory.py) — use only when
 ## Preconditions
 
 - The plan is in factory format (`docs/project/technical/devos/templates/FACTORY_PLAN_TEMPLATE.md`): one `- [ ] <ID> <title>` per step with `deps`, `agent`, `ticket`, `write`, `tests` lines.
-- Every step ticket exists and has an `Approved:` line. `start` refuses otherwise (preflight).
+- No ticket or `Approved:` line is required: the Operator's order authorizes the plan; `ticket` is optional context. Deprecated: multi-step orders run as a goal (`/igx-run-plan`).
 - Run from the repo checkout; never ask the Operator for a go-ahead.
 
 ## Commands (always `python scripts/cursor/igx_factory.py ...`)
@@ -31,7 +31,7 @@ complete                                # prints the completion report
 ## Loop
 
 1. `start plans/x.md` once, then `next`.
-2. For each entry in `ready` (max 2 implementers): `launch <S>` (add `--background` when running two), then start a Task with the printed brief verbatim, `subagent_type` = the entry's agent, `model` `composer-2.5`.
+2. For each entry in `ready` (implementers up to `max_parallel` in `governance/agent-control-plane/role_registry.yaml`): `launch <S>` (add `--background` when running more than one), then start a Task with the printed brief verbatim, `subagent_type` = the entry's agent, `model` `composer-2.5`.
 3. Worker returns `DONE:` -> `receive <S> --agent-id <id>`. A `DONE:` is never certification: `receive` validates the work.
 4. `receive` ok -> start a separate `igx-reviewer` Task (brief: step, write set, `git diff` of the worker branch). Record the verdict with `review`.
 5. `accepted` -> Task `igx-integrator` to run `integrate <S> --run-tests` (local merge only). `next`.

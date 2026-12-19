@@ -12,6 +12,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
+
 STATE_X_R6_PRE_AUDIT_HEAD: Final[str] = "bcd8157065cc649412b64e9d6ada34be92d4b6a3"
 
 STATE_X_R5_ACCEPTED_CLOSURE_SHA: Final[str] = "bcd8157065cc649412b64e9d6ada34be92d4b6a3"
@@ -116,10 +118,10 @@ RECOVERY_OPERATION_MATRIX: Final[tuple[RecoveryOperationSemanticsRow, ...]] = (
         run_semantics="Same logical run_id as checkpoint historical run",
         attempt_semantics="Active attempt_id may differ from historical checkpoint attempt (sanctioned resume context)",
         root_execution_semantics="New active root execution_id; historical root retained as lineage evidence",
-        child_execution_semantics="Completed safe nodes adopted/skipped; resume candidates get new active execution entries",
+        child_execution_semantics="Completed safe nodes adopted/skipped; resume candidates get new active execution entries",  # noqa: E501
         lineage_semantics="resumed_from_execution_id + historical execution tree preserved; no identity overwrite",
-        authority_semantics="Historical checkpoint is evidence only; current allow via restore/Governance path; no widening",
-        side_effect_semantics="May continue execution under normal idempotency boundaries; completed nodes not re-executed",
+        authority_semantics="Historical checkpoint is evidence only; current allow via restore/Governance path; no widening",  # noqa: E501
+        side_effect_semantics="May continue execution under normal idempotency boundaries; completed nodes not re-executed",  # noqa: E501
         durability_semantics="Requires durable checkpoint (+ policy-mandated companion stores for production resume)",
     ),
     RecoveryOperationSemanticsRow(
@@ -450,7 +452,7 @@ def assert_frz_rec_05_r6_completeness() -> None:
 def assert_r6_behavioral_evidence_registered() -> None:
     for ref in R6_FRZ_REC_05_BEHAVIORAL_EVIDENCE:
         mod = importlib.import_module(ref.module)
-        fn = getattr(mod, ref.test_name, None)
+        fn = optional(mod, ref.test_name, None)
         assert callable(fn), f"missing behavioral evidence {ref.evidence_id}: {ref.test_name}"
 
 
@@ -474,9 +476,7 @@ TENANT_ISOLATION_AUDIT_R6: Final[TenantIsolationAuditR6] = TenantIsolationAuditR
     tenant_scope_applicable=True,
     canonical_tenant_identity="Task / Run / checkpoint / recovery request contracts (tenant_id)",
     tenant_owner="Execution + long-running + partial-recovery canonical owners",
-    propagation_path=(
-        "operation owner → identity validation → recovery/transition → execution or read-only result"
-    ),
+    propagation_path=("operation owner → identity validation → recovery/transition → execution or read-only result"),
     state_isolation="Historical durable state remains tenant-bound",
     provider_config_isolation="No operation switches tenant via restored/replayed state",
     evidence_trace_isolation="Inspection replay tenant-scoped; non-authoritative",

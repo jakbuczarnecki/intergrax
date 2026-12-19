@@ -12,9 +12,9 @@ from collections.abc import Mapping
 from pydantic import ValidationError
 
 from intergrax.contracts.delegated_correlation_query_index_backfill import (
+    MAX_DELEGATED_CORRELATION_BACKEND_PAGES_PER_BACKFILL_CALL,
     DelegatedCorrelationQueryIndexBackfillPage,
     DelegatedCorrelationQueryIndexBackfillRequest,
-    MAX_DELEGATED_CORRELATION_BACKEND_PAGES_PER_BACKFILL_CALL,
 )
 from intergrax.contracts.delegated_execution_query import (
     delegated_correlation_backend_scan_limit,
@@ -28,13 +28,19 @@ from intergrax.contracts.delegated_invocation_correlation import (
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
     DelegatedInvocationCorrelationStore,
+    correlation_record_in_tenant,
+    correlation_record_tenant_id,
     correlation_records_equivalent,
+    require_correlation_tenant_id,
 )
 from intergrax.contracts.execution_identity import ExecutionId, validate_execution_id
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
     DocumentDataSort,
     DocumentRecord,
+)
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_query_cursor import (
     DelegatedCorrelationQueryCursorCodec,
@@ -45,6 +51,7 @@ _QUERY_PARENT_EXECUTION_ID = "query_parent_execution_id"
 _QUERY_PROVIDER_ID = "query_provider_id"
 _QUERY_PERSISTED_AT = "query_persisted_at"
 _QUERY_RUN_ID = "query_run_id"
+_QUERY_TENANT_ID = "query_tenant_id"
 
 
 def correlation_document_query_fields(
@@ -56,6 +63,7 @@ def correlation_document_query_fields(
         _QUERY_PROVIDER_ID: record.binding.provider_id,
         _QUERY_PERSISTED_AT: record.persisted_at.isoformat(),
         _QUERY_RUN_ID: str(record.binding.run_id),
+        _QUERY_TENANT_ID: correlation_record_tenant_id(record),
     }
 
 
@@ -65,6 +73,7 @@ def document_has_complete_query_index(data: Mapping[str, object]) -> bool:
         _QUERY_PROVIDER_ID,
         _QUERY_PERSISTED_AT,
         _QUERY_RUN_ID,
+        _QUERY_TENANT_ID,
     )
     return all(isinstance(data.get(key), str) and data.get(key) for key in required)
 
@@ -139,9 +148,14 @@ class InMemoryDelegatedInvocationCorrelationStore(DelegatedInvocationCorrelation
     def get_by_execution_id(
         self,
         execution_id: ExecutionId,
+        *,
+        tenant_id: str,
     ) -> DelegatedInvocationCorrelationRecord | None:
         key = str(validate_execution_id(execution_id))
-        return self._backend.get_record(key)
+        return correlation_record_in_tenant(
+            self._backend.get_record(key),
+            require_correlation_tenant_id(tenant_id),
+        )
 
 
 class DocumentStoreDelegatedInvocationCorrelationStore(
@@ -158,7 +172,7 @@ class DocumentStoreDelegatedInvocationCorrelationStore(
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         row_key = str(record.binding.execution_id)
@@ -179,7 +193,10 @@ class DocumentStoreDelegatedInvocationCorrelationStore(
             },
         )
         if not self._document_store.put_if_absent(document):
-            stored = self.get_by_execution_id(record.binding.execution_id)
+            stored = self.get_by_execution_id(
+                record.binding.execution_id,
+                tenant_id=correlation_record_tenant_id(record),
+            )
             if stored is not None and correlation_records_equivalent(stored, record):
                 return
             raise DelegatedInvocationCorrelationConflictError(
@@ -189,12 +206,15 @@ class DocumentStoreDelegatedInvocationCorrelationStore(
     def get_by_execution_id(
         self,
         execution_id: ExecutionId,
+        *,
+        tenant_id: str,
     ) -> DelegatedInvocationCorrelationRecord | None:
+        scoped_tenant = require_correlation_tenant_id(tenant_id)
         row_key = str(validate_execution_id(execution_id))
         document = self._document_store.get(_DOCUMENT_PARTITION, row_key)
         if document is None:
             return None
-        return _document_to_correlation(document)
+        return correlation_record_in_tenant(_document_to_correlation(document), scoped_tenant)
 
 
 def _document_to_correlation(
@@ -206,6 +226,30 @@ def _document_to_correlation(
             "invalid delegated invocation correlation document",
         )
     return decode_correlation_record(raw.encode("utf-8"))
+
+
+class DelegatedCorrelationBackfillCorruptRowsError(DelegatedInvocationCorrelationIntegrityError):
+    """A backfill window finished with undecodable rows.
+
+    The rest of the window was processed; the corrupt rows were NOT modified and are reported here.
+    Resume the backfill with ``next_cursor`` (``None`` when the scan is complete).
+    """
+
+    def __init__(
+        self,
+        *,
+        corrupt_row_keys: tuple[str, ...],
+        scanned_count: int,
+        updated_count: int,
+        next_cursor: str | None,
+    ) -> None:
+        super().__init__(
+            f"correlation backfill found {len(corrupt_row_keys)} undecodable row(s); remaining rows were processed",
+        )
+        self.corrupt_row_keys = corrupt_row_keys
+        self.scanned_count = scanned_count
+        self.updated_count = updated_count
+        self.next_cursor = next_cursor
 
 
 def backfill_correlation_document_query_index(
@@ -220,6 +264,12 @@ def backfill_correlation_document_query_index(
 
     One call performs at most one DocumentStore query and inspects at most ``scan_limit``
     backend rows (not successful updates). Does not run from the query read path.
+
+    The backfill is deliberately maintenance-wide, not tenant-scoped: rows without the index have no
+    tenant field to filter on. An undecodable row never blocks the rest of the window: every other row is
+    processed, the corrupt row is left untouched, and the call then raises
+    ``DelegatedCorrelationBackfillCorruptRowsError`` carrying the corrupt row keys, the counts and
+    ``next_cursor`` so the caller can report and resume.
     """
     if request is None:
         resolved_scan_limit = (
@@ -233,8 +283,7 @@ def backfill_correlation_document_query_index(
         )
     elif scan_limit is not None or cursor is not None:
         raise TypeError(
-            "pass either request=DelegatedCorrelationQueryIndexBackfillRequest "
-            "or scan_limit/cursor, not both",
+            "pass either request=DelegatedCorrelationQueryIndexBackfillRequest or scan_limit/cursor, not both",
         )
     _ = MAX_DELEGATED_CORRELATION_BACKEND_PAGES_PER_BACKFILL_CALL
     scan_limit = request.scan_limit
@@ -256,11 +305,16 @@ def backfill_correlation_document_query_index(
 
     scanned_count = 0
     updated_count = 0
+    corrupt_row_keys: list[str] = []
     for document in page.documents:
         scanned_count += 1
         if document_has_complete_query_index(document.data):
             continue
-        record = _document_to_correlation(document)
+        try:
+            record = _document_to_correlation(document)
+        except DelegatedInvocationCorrelationIntegrityError:
+            corrupt_row_keys.append(document.row_key)
+            continue
         replacement = DocumentRecord(
             partition_key=document.partition_key,
             row_key=document.row_key,
@@ -281,6 +335,14 @@ def backfill_correlation_document_query_index(
             ) from exc
         if replaced:
             updated_count += 1
+
+    if corrupt_row_keys:
+        raise DelegatedCorrelationBackfillCorruptRowsError(
+            corrupt_row_keys=tuple(corrupt_row_keys),
+            scanned_count=scanned_count,
+            updated_count=updated_count,
+            next_cursor=page.next_cursor,
+        )
 
     return DelegatedCorrelationQueryIndexBackfillPage(
         scanned_count=scanned_count,
@@ -320,10 +382,12 @@ def wire_delegated_invocation_correlation_store(
 
 
 __all__ = [
+    "DelegatedCorrelationBackfillCorruptRowsError",
     "DocumentStoreDelegatedInvocationCorrelationStore",
     "InMemoryDelegatedInvocationCorrelationBackend",
     "InMemoryDelegatedInvocationCorrelationStore",
     "_QUERY_RUN_ID",
+    "_QUERY_TENANT_ID",
     "correlation_document_query_fields",
     "backfill_correlation_document_query_index",
     "document_has_complete_query_index",

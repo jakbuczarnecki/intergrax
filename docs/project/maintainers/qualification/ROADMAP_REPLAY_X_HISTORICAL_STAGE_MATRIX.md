@@ -19,8 +19,8 @@
 | ROW | STAGE_ID | CLOSURE_SHA | CAT | RULE | REPLAY_ACTION | NOTES (excerpt) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | EBH-2E | `6fa75172468461dc084a2221a5fdff6f23c1fa1 | B | RULE-ACCEPTED-CHILD | L2_IMPACT_VIA_PARENT | Final LLM boundary certification accepted after independent GitHub audit. |
-| 2 | ADR3-IMP-03-R1 | `255590897603f6e59ffebf4c1e4e7fde3ba747d | I | RULE-OTHER | CLASSIFY_OTHER_ACCEPTED | Typed declarative dispatch contract deduplication independently audited. |
-| 3 | ADR3-IMP-03 / M4 | `702cb0a2024a7a98ab0bb88c1f645efeb0e7eb3 | I | RULE-OTHER | CLASSIFY_OTHER_ACCEPTED | M4 final typed declarative dispatch certification independently audited. |
+| 2 | ADR3-IMP-03-R1 | `255590897603f6e59ffebf4c1e4e7fde3ba747d | I | RULE-OTHER | CLASSIFY_OTHER_ACCEPTED | Typed declarative dispatch contract deduplication independently audited. Code-state SHA with the consumer migration `805c33854`: `b466e0a202e7984fd50f2409493159566cf03a82` (EQOA-A5-005). |
+| 3 | ADR3-IMP-03 / M4 | `702cb0a2024a7a98ab0bb88c1f645efeb0e7eb3 | I | RULE-OTHER | CLASSIFY_OTHER_ACCEPTED | M4 final typed declarative dispatch certification independently audited. Code-state SHA with the consumer migration `805c33854`: `b67281105f17cd2fe95d93e737470c28a043de60` (EQOA-A5-005). |
 | 4 | ADR3-IMP-04-R1 | `109dfd81e3a2af18affd76b0e5ac69d805783b3 | I | RULE-OTHER | CLASSIFY_OTHER_ACCEPTED | Catalog host capability contract deduplication independently audited; host Protocol now extends canonical execution-boun |
 | 5 | ADR3-IMP-04 | `b466e0a202e7984fd50f2409493159566cf03a8 | I | RULE-OTHER | CLASSIFY_OTHER_ACCEPTED | Final parent recertification independently audited on committed HEAD; no code changes required. Canonical contract, expl |
 | 6 | ADR3-IMP-05 | `b67281105f17cd2fe95d93e737470c28a043de6 | B | RULE-ACCEPTED-CHILD | L2_IMPACT_VIA_PARENT | Enterprise qualification gates independently audited on exact GitHub SHA; mechanical protection confirmed for canonical  |

@@ -7,22 +7,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
-
-from legal_application.serving.fastapi_router import DefaultLegalAgentService, LegalAgentServingConfig
-from intergrax.runtime.nexus.agents.runtime_request_bridge import runtime_request_to_agent_run
-from intergrax.applications._shared.harness_auth import (
-    HarnessAuthState,
-    resolve_harness_authenticated_principal,
-)
 from intergrax.applications._shared.identity_wiring import wire_application_identity
-from intergrax.applications._shared.harness_principal import (
-    HarnessAuthenticatedPrincipal,
-    harness_principal_to_request_identity,
-    reject_identity_assertion_conflicts,
-)
 from intergrax.applications.contracts.environment_profile import IdentityProfile
-from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
-from intergrax.contracts.agent_contract_meta import AgentRiskLevel
+from intergrax.contracts.actor_identity import ActorKind
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.request_identity_spine import (
@@ -33,11 +20,23 @@ from intergrax.contracts.request_identity_spine import (
 )
 from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.fastapi_core.context import RequestContext
+from intergrax.http_auth.harness_auth import (
+    HarnessAuthState,
+    resolve_harness_authenticated_principal,
+)
+from intergrax.http_auth.harness_principal import (
+    HarnessAuthenticatedPrincipal,
+    harness_principal_to_request_identity,
+    reject_identity_assertion_conflicts,
+)
 from intergrax.integrations.contracts.identity_provider import IdentityUser
+from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.interactions.actor_resolution import resolve_actor_from_envelope
+from intergrax.runtime.nexus.agents.runtime_request_bridge import runtime_request_to_agent_run
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.task.task import Task
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+
+from legal_application.serving.fastapi_router import DefaultLegalAgentService, LegalAgentServingConfig
 from legal_application.serving.schemas import LegalChatRequestV1
 from research_application.serving.fastapi_router import ResearchRunService
 from research_application.serving.schemas import ResearchRunRequestV1
@@ -355,9 +354,7 @@ def test_idt_a6_verified_identity_provider_principal_propagates(
 
     @app.get("/principal")
     def principal_endpoint(
-        resolved: HarnessAuthenticatedPrincipal | None = Depends(
-            resolve_harness_authenticated_principal
-        ),
+        resolved: HarnessAuthenticatedPrincipal | None = Depends(resolve_harness_authenticated_principal),
     ) -> dict[str, str]:
         assert resolved is not None
         identity = harness_principal_to_request_identity(resolved)

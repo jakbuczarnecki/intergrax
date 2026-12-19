@@ -8,16 +8,8 @@ import ast
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.declarative_tool_wiring import (
     build_declarative_invoker_from_tool_wiring,
-)
-from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
-    materialize_tool_dependency_attempt_boundary,
-)
-from testing_support.dependency_concurrency_admission_config import (
-    tool_dependency_concurrency_admission_configuration,
 )
 from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
 from intergrax.contracts.agent_runtime_governance import CapabilityGrant
@@ -33,12 +25,13 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
 )
 from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectRequest
-from intergrax.runtime.agent_governance.authorization_boundary import (
-    AgentRuntimeGovernanceBoundary,
-)
+from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.runtime.agent_governance.audit import (
     GovernanceAuditRecorder,
     InMemoryGovernanceAuditSink,
+)
+from intergrax.runtime.agent_governance.authorization_boundary import (
+    AgentRuntimeGovernanceBoundary,
 )
 from intergrax.runtime.agent_governance.capability_resolver import (
     InMemoryCapabilityGrantResolver,
@@ -49,6 +42,7 @@ from intergrax.runtime.agent_governance.policy_engine import (
     AgentRuntimePolicyEngine,
     DenyCapabilityPolicyProvider,
 )
+from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,
@@ -65,32 +59,34 @@ from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.tool_invocation_inner_governance import (
     build_tool_invocation_inner_governance_request,
 )
+from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
+    materialize_tool_dependency_attempt_boundary,
+)
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
     default_lab_capability_grants,
 )
 from intergrax.runtime.wiring.harness_governance import create_lab_allow_governance_service
-from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolProfile
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
+from pydantic import BaseModel
 from testing_support.builder import (
     FakeLLMAdapter,
     build_runtime_state_for_tests,
     canonical_run_id_for_tests,
 )
+from testing_support.dependency_concurrency_admission_config import (
+    tool_dependency_concurrency_admission_configuration,
+)
 from tests.unit.runtime.architecture.gr3_inner_enforcement_ast import (
     collect_forbidden_concrete_inner_guard_imports,
 )
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
-from intergrax.contracts.runtime_policy import PolicyAction
 from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
-    _CountingExecutor,
-    _RecordingGuard,
     _allow_all_governance,
-    _bind_test_governance_identity,
     _contract,
+    _CountingExecutor,
     _invoke_with_identity,
 )
 from tests.unit.runtime.nexus.tools.test_gr10_r9_orchestration_mse import (
@@ -100,7 +96,7 @@ from tests.unit.runtime.nexus.tools.test_gr10_r9_orchestration_mse import (
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[5]
-_CONFIG = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "config.py"
+_CONFIG = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "host_runtime_config.py"
 
 
 class _In(BaseModel):
@@ -125,10 +121,10 @@ class _CountingGovernancePort:
         self._order = order
         self.calls = 0
 
-    def authorize_tool(self, request):  # noqa: ANN001
+    def authorize_tool(self, request, *, policy_context=None):  # noqa: ANN001
         self.calls += 1
         self._order.append("tool_governance")
-        return self._inner.authorize_tool(request)
+        return self._inner.authorize_tool(request, policy_context=policy_context)
 
 
 class _OrderExecutor:

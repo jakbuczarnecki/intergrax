@@ -1,0 +1,36 @@
+{
+  "session_name": "INTEGRAX | ENTERPRISE CAMPAIGN EQO | PRE-FCS | IGX-SDD | EC04 DELTA-02 CONSOLIDATED RECOVERY",
+  "package": "0",
+  "requirements": ["EC04-R01", "EC04-R19"],
+  "rejected_candidate_sha": "23393b4ab5af0142fa60da58946b39273de84395",
+  "parent_sha": "7c9b1eb5f28ed891e6eab8c05f5a49f01fb630a1",
+  "inverse_diff_files": [
+    "agents/external_contractor_adapter/external_contractor_adapter_agent.py",
+    "agents/external_contractor_adapter/strict_host_dependency_injection.py",
+    "applications/governed_contractor_application/host/factory.py",
+    "applications/governed_contractor_application/host/strict_external_work_authoritative_factory_injection.py",
+    "applications/governed_contractor_application/host/strict_sanctioned_external_work_registry_projection.py"
+  ],
+  "removed_mechanisms": [
+    "_STRICT_HOST_RUNTIME_CONTEXT_BUILDER",
+    "register_strict_external_work_host_runtime_context_builder",
+    "_ensure_strict_external_work_runtime_context_builder_registered",
+    "_materialize_registry_projection_from_registry"
+  ],
+  "restored_projection_mechanism": "build_registry_projection",
+  "gca_residual_status": "OPEN",
+  "audit_dispositions": {
+    "AUD-EC04-01": "RESOLVED_BY_REMOVAL",
+    "AUD-EC04-02": "RESOLVED_BY_REMOVAL",
+    "AUD-EC04-03": "RESOLVED_BY_REMOVAL",
+    "AUD-EC04-06": "PROCESS_FINDING_OWNER_TICKET_SPLIT",
+    "AUD-EC04-07": "INVALIDATED_PRIOR_TERMINAL_MATRIX_PENDING_EVC"
+  },
+  "owner_ticket_corrections": {
+    "observability": "governance/tickets/T-IGX-098-C.md",
+    "compat_replay": "governance/tickets/T-IGX-098-B.md",
+    "w4": "governance/tickets/T-IGX-098-D.md",
+    "eder": "governance/tickets/T-IGX-098-E.md",
+    "gca_strict": "governance/tickets/T-IGX-097-B.md"
+  }
+}

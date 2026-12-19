@@ -14,6 +14,7 @@ from fastapi import (
     Response,
     status,
 )
+
 from local_workspace_application.serving.knowledge_configuration_http import (
     hash_knowledge_configuration_idempotency_key,
     map_knowledge_configuration_mutation_error,
@@ -153,9 +154,8 @@ def _resolve_historical_indexed_binding(
     ):
         if version.indexed_source_binding_id != indexed_source_binding_id:
             continue
-        if (
-            version.effective_revision <= configuration_revision
-            and (binding is None or version.effective_revision > binding.effective_revision)
+        if version.effective_revision <= configuration_revision and (
+            binding is None or version.effective_revision > binding.effective_revision
         ):
             binding = version
     if binding is None:
@@ -239,9 +239,7 @@ def mount_connected_source_knowledge_routes(
                     opaque_candidate_ref=item.opaque_candidate_ref,
                     resource_type=item.resource_type.value,
                     safe_display_label=item.safe_display_label,
-                    conversation_kind=(
-                        item.conversation_kind.value if item.conversation_kind is not None else None
-                    ),
+                    conversation_kind=(item.conversation_kind.value if item.conversation_kind is not None else None),
                     is_archived=item.is_archived,
                     is_private=item.is_private,
                     safe_description=item.safe_description,
@@ -286,9 +284,7 @@ def mount_connected_source_knowledge_routes(
         except WorkspaceIndexedSourceLifecycleError as exc:
             raise _map_lifecycle_error(exc) from exc
         except ConnectedSourceBindingError as exc:
-            raise _map_lifecycle_error(
-                WorkspaceIndexedSourceLifecycleError(exc.error_code)
-            ) from exc
+            raise _map_lifecycle_error(WorkspaceIndexedSourceLifecycleError(exc.error_code)) from exc
         except WorkspaceKnowledgeConfigurationMutationError as exc:
             raise map_knowledge_configuration_mutation_error(exc) from exc
 
@@ -301,10 +297,7 @@ def mount_connected_source_knowledge_routes(
         )
         disposition = result.mutation_result.disposition
         status_code = status.HTTP_200_OK
-        if (
-            disposition is WorkspaceKnowledgeMutationExecutionDispositionV1.APPLIED
-            and result.created_new_source
-        ):
+        if disposition is WorkspaceKnowledgeMutationExecutionDispositionV1.APPLIED and result.created_new_source:
             status_code = status.HTTP_201_CREATED
         payload = _indexed_source_response(
             workspace_id=workspace_id,
@@ -444,7 +437,11 @@ def mount_connected_source_knowledge_routes(
             operation_type="source_sync",
         )
         try:
-            enqueue_managed_workspace_sync(sync_runtime.wiring_context, job)
+            enqueue_managed_workspace_sync(
+                sync_runtime.wiring_context,
+                job,
+                principal_id=operation.originating_principal_id,
+            )
         except Exception:  # noqa: BLE001
             workspace_service.repository.put_operation(
                 operation.model_copy(

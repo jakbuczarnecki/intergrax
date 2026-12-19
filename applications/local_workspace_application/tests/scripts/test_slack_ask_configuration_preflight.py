@@ -19,11 +19,7 @@ from local_workspace_application.slack_companion.companion import (
     SLACK_COMPANION_PRODUCT_ENV_KEYS,
 )
 
-SCRIPT_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "scripts"
-    / "run-lkw-slack-ask-configuration-preflight.py"
-)
+SCRIPT_PATH = Path(__file__).resolve().parents[2] / "scripts" / "run-lkw-slack-ask-configuration-preflight.py"
 ENV_EXAMPLE_PATH = Path(__file__).resolve().parents[2] / ".env.example"
 
 SPEC = importlib.util.spec_from_file_location(
@@ -353,8 +349,6 @@ def test_env_example_contains_product_companion_keys() -> None:
     for key in SLACK_COMPANION_PRODUCT_ENV_KEYS:
         assert key in content, f"missing {key} in .env.example"
     assert "INTERGRAX_SLACK_CONVERSATION_ENABLED" in content
-    assert "LKW Slack Ask companion" in content
+    assert "Slack Ask companion (LKW product workflow)" in content
     assert "LOCAL_WORKSPACE_SLACK_ASK_TIMEOUT_SECONDS" in content
-    lowered = content.lower()
-    assert "platform transport" in lowered or "socket mode transport" in lowered
-    assert "lkw-slack-workflow-1b" in lowered
+    assert "Slack Socket Mode conversation transport (platform layer)" in content

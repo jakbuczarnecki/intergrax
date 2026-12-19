@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
-from dispute_sim_application.manifest import DISPUTE_SIM_APPLICATION_MANIFEST
 from intergrax.agents.run_environment import merge_environment
 from intergrax.applications._shared.uc11_compliance_golden import (
     assert_golden_compliance_zero_denials,
@@ -16,6 +14,9 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.applications.contracts.org_policy import product_host_org_envelope
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
+from testing_support.builder import canonical_governed_execution_scope
+
+from dispute_sim_application.manifest import DISPUTE_SIM_APPLICATION_MANIFEST
 from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from poc_template_application.manifest import APPLICATION_MANIFEST as POC_TEMPLATE_MANIFEST
@@ -90,9 +91,7 @@ def test_product_host_uc11_merge_materializes_organizational_context(
     assert merged.organizational is not None
     assert merged.organizational.organization_id == f"{product_id}.org"
     assert merged.organizational.org_role_id == f"{product_id}_agent"
-    assert merged.organizational.domain_fragments.get("compliance_profile_id") == (
-        f"{product_id}.org.compliance.v1"
-    )
+    assert merged.organizational.domain_fragments.get("compliance_profile_id") == (f"{product_id}.org.compliance.v1")
     assert merged.organizational.active_scenario_id == f"{product_id}_primary"
 
 
@@ -132,6 +131,11 @@ async def test_product_host_uc11_golden_compliance_zero_denials(
         app_profile=env,
         binding=uc11_binding,
     )
-    trace = await run_uc11_kernel_happy_path_step(merged, channel="chat")
+    with canonical_governed_execution_scope(
+        f"uc11-{product_id}",
+        governance_tenant_id=f"tenant-{product_id}",
+        governance_principal_id="user-uc11",
+    ):
+        trace = await run_uc11_kernel_happy_path_step(merged, channel="chat")
     summary = assert_golden_compliance_zero_denials(trace)
     assert summary.deny_count == 0

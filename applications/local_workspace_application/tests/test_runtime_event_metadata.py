@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_event_id,
@@ -16,16 +15,24 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
+from intergrax.runtime.events.tool_event_summary import (
+    RUNTIME_EVENT_SUMMARY_KEY,
+    build_runtime_event_summary,
+    collect_runtime_events,
+    read_tool_event_summary,
+    runtime_event_summary_is_safe,
+)
 from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from intergrax.tools.providers.rag.ingest_service import RAG_INGEST_TOOL_ID
 from intergrax.tools.providers.rag.service import RAG_TOOL_ID
 from intergrax.tools.providers.workspace.service import WORKSPACE_WRITE_FILE_TOOL_ID
+
 from local_workspace_application.serving.runtime_event_metadata import (
-    RUNTIME_EVENT_SUMMARY_KEY,
+    _task_run_id_candidates,
     attach_runtime_event_summary_metadata,
-    build_runtime_event_summary,
-    collect_runtime_events_for_task,
-    runtime_event_summary_is_safe,
 )
 
 _RAW_INPUT = {
@@ -60,6 +67,22 @@ def _tool_event(
         task_id=resolved_task_id,
         attempt_id=mint_attempt_id(),
         execution_id=mint_execution_id(),
+        tenant_id=tenant_id,
+    )
+
+
+def collect_runtime_events_for_task(
+    *,
+    runtime_event_persistence: InMemoryRuntimeEventStore | None,
+    task_result: TaskResult,
+    tenant_id: str,
+) -> list[RuntimeEvent]:
+    """The runtime read the application performs for a task result (candidate run ids derived here)."""
+    return collect_runtime_events(
+        runtime_event_persistence,
+        task_id=task_result.task_id,
+        run_id=task_result.run_id or "",
+        candidate_run_ids=_task_run_id_candidates(task_result),
         tenant_id=tenant_id,
     )
 
@@ -126,6 +149,7 @@ def test_collect_runtime_events_for_task_reads_persistence_for_task() -> None:
         state=TaskState.COMPLETED,
         answer="done",
         agent_id="local_search",
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
     )
 
     events = collect_runtime_events_for_task(
@@ -147,11 +171,15 @@ def test_collect_runtime_events_for_task_scopes_by_tenant() -> None:
     run_id = mint_run_id()
     task_id = mint_task_id()
     store.append(
-        _tool_event(RuntimeEventType.TOOL_REQUESTED, tool_id=RAG_TOOL_ID, run_id=run_id, task_id=task_id),
+        _tool_event(
+            RuntimeEventType.TOOL_REQUESTED, tool_id=RAG_TOOL_ID, run_id=run_id, task_id=task_id, tenant_id="tenant-a"
+        ),
         tenant_id="tenant-a",
     )
     store.append(
-        _tool_event(RuntimeEventType.TOOL_REQUESTED, tool_id=RAG_TOOL_ID, run_id=run_id, task_id=task_id),
+        _tool_event(
+            RuntimeEventType.TOOL_REQUESTED, tool_id=RAG_TOOL_ID, run_id=run_id, task_id=task_id, tenant_id="tenant-b"
+        ),
         tenant_id="tenant-b",
     )
 
@@ -161,6 +189,7 @@ def test_collect_runtime_events_for_task_scopes_by_tenant() -> None:
         state=TaskState.COMPLETED,
         answer="done",
         agent_id="local_search",
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
     )
 
     events = collect_runtime_events_for_task(
@@ -194,6 +223,7 @@ def test_collect_runtime_events_for_task_deduplicates_by_event_id() -> None:
         state=TaskState.COMPLETED,
         answer="done",
         agent_id="local_search",
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
     )
 
     events = collect_runtime_events_for_task(
@@ -224,6 +254,7 @@ def test_collect_runtime_events_for_task_includes_child_agent_run_ids() -> None:
         state=TaskState.COMPLETED,
         answer="done",
         agent_id="local_search",
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         metadata={
             "application_run_summary.v1": {
                 "agent_invocations": [{"run_id": child_run_id}],
@@ -261,6 +292,7 @@ def test_attach_runtime_event_summary_metadata() -> None:
         state=TaskState.COMPLETED,
         answer="done",
         agent_id="local_search",
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
     )
     metadata: dict[str, object] = {"lkw_evidence.v1": {"schema_version": "lkw_evidence.v1"}}
 
@@ -275,3 +307,49 @@ def test_attach_runtime_event_summary_metadata() -> None:
     assert isinstance(summary, dict)
     assert summary["tool_events"]["total"] == 2
     assert metadata["lkw_evidence.v1"]["schema_version"] == "lkw_evidence.v1"
+
+
+@pytest.mark.unit
+def test_read_tool_event_summary_without_store_is_empty() -> None:
+    summary = read_tool_event_summary(
+        None,
+        task_id=mint_task_id(),
+        run_id=mint_run_id(),
+        candidate_run_ids=set(),
+        tenant_id="default",
+    )
+
+    assert summary == build_runtime_event_summary([])
+    assert summary["tool_events"]["total"] == 0
+
+
+@pytest.mark.unit
+def test_attach_runtime_event_summary_counts_child_agent_runs() -> None:
+    store = InMemoryRuntimeEventStore()
+    child_run_id = mint_run_id()
+    store.append(
+        _tool_event(RuntimeEventType.TOOL_DENIED, tool_id=RAG_TOOL_ID, run_id=child_run_id),
+        tenant_id="default",
+    )
+    task_result = TaskResult(
+        task_id=mint_task_id(),
+        run_id=mint_run_id(),
+        state=TaskState.COMPLETED,
+        answer="done",
+        agent_id="local_search",
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+        metadata={"application_run_summary.v1": {"agent_invocations": [{"run_id": child_run_id}]}},
+    )
+    metadata: dict[str, object] = {}
+
+    attach_runtime_event_summary_metadata(
+        metadata,
+        task_result=task_result,
+        runtime_event_persistence=store,
+        tenant_id="default",
+    )
+
+    summary = metadata[RUNTIME_EVENT_SUMMARY_KEY]
+    assert isinstance(summary, dict)
+    assert summary["tool_events"]["by_type"]["TOOL_DENIED"] == 1
+    assert runtime_event_summary_is_safe(summary)

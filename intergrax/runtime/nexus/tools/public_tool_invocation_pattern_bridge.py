@@ -21,11 +21,9 @@ from intergrax.runtime.nexus.tools.tool_planner_protocol import ToolPlannerProto
 from intergrax.tools.core.tool_plan import ToolCallPlan
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.invocation_pattern.contracts import (
-    ToolInvocationInvokerPort,
     ToolInvocationPattern,
     ToolInvocationPatternContext,
     ToolInvocationPatternResult,
-    ToolInvocationPlannerPort,
 )
 
 
@@ -125,9 +123,7 @@ def _to_nexus_result(
     *,
     tool_traces: list[ToolCallTrace],
 ) -> ToolInvocationResult:
-    aggregate = (
-        ToolInvocationAggregate.from_traces(tool_traces) if tool_traces else None
-    )
+    aggregate = ToolInvocationAggregate.from_traces(tool_traces) if tool_traces else None
     return ToolInvocationResult(
         tool_traces=list(tool_traces),
         loop_iterations=result.loop_iterations,

@@ -1,0 +1,69 @@
+{
+  "checks": {
+    "priced_search_completed": true,
+    "priced_verify_ok": true,
+    "rederived_cost_equal_aggregate": true,
+    "rederived_tokens_equal_adas_reported": true,
+    "rederived_tokens_equal_aggregate": true,
+    "unpriced_cost_is_unknown_not_zero": true,
+    "unpriced_not_verified": true
+  },
+  "item": "AHS-XP-02",
+  "paid_calls": 0,
+  "price_table": "tests/fixtures/ahs_xp_02/example_price_table.json (fictional)",
+  "priced": {
+    "adas_reported_tokens": 3000,
+    "aggregate": {
+      "executions": 2,
+      "monetary": 4.0,
+      "tokens": 3000.0
+    },
+    "arms_executed": 2,
+    "model_route": "lab-model-arm",
+    "peak_parallel_work": 1,
+    "records": [
+      {
+        "kind": "arm_execution",
+        "monetary": 2.0,
+        "tokens": 1500.0,
+        "wall_seconds": 0.016985900001600385
+      },
+      {
+        "kind": "arm_execution",
+        "monetary": 2.0,
+        "tokens": 1500.0,
+        "wall_seconds": 0.0005080999981146306
+      }
+    ],
+    "rederived": {
+      "executions": 2,
+      "monetary": 4.0,
+      "tokens": 3000.0
+    },
+    "search_status": "completed",
+    "verify_ok": true,
+    "verify_reason": "",
+    "wall_seconds": 0.017493999999715015
+  },
+  "unpriced": {
+    "adas_reported_tokens": 1500,
+    "aggregate": {
+      "executions": 1,
+      "monetary": null,
+      "tokens": null
+    },
+    "arms_executed": 1,
+    "model_route": "model-without-price",
+    "peak_parallel_work": null,
+    "records": [],
+    "rederived": {
+      "executions": 0,
+      "monetary": 0.0,
+      "tokens": 0.0
+    },
+    "search_status": "failed",
+    "verify_ok": false,
+    "verify_reason": "aggregate_unknown",
+    "wall_seconds": null
+  }
+}

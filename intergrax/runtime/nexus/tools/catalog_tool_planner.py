@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Optional, Union
+from typing import Any
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
@@ -16,15 +16,14 @@ from intergrax.runtime.nexus.tools.native_planner_action_context import (
     NativePlannerProtocolConfig,
     NativePlannerRound,
 )
-from intergrax.runtime.nexus.tools.tool_planning_policy import NativeToolChoice
-from intergrax.runtime.nexus.tools.tool_planner_protocol import ToolPlannerProtocol
 from intergrax.runtime.nexus.tools.tool_planner_trackable import ToolPlannerTrackable
+from intergrax.runtime.nexus.tools.tool_planning_policy import NativeToolChoice
 from intergrax.runtime.nexus.tools.tool_planning_service import ToolPlanningService
+from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.factory import build_registry_from_profile
-from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.tools.registry.profile import ToolProfile
-from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
+from intergrax.tools.registry.wiring import ToolWiringContext
 
 
 @dataclass
@@ -74,7 +73,7 @@ class CatalogToolPlanner(ToolPlannerTrackable):
         *,
         llm: LLMAdapter,
         profile: ToolProfile,
-        wiring: Optional[ToolWiringContext] = None,
+        wiring: ToolWiringContext | None = None,
         prompt_registry: YamlPromptRegistry | None = None,
         prompt_catalog_path: str | None = None,
     ) -> CatalogToolPlanner:
@@ -88,8 +87,8 @@ class CatalogToolPlanner(ToolPlannerTrackable):
 
     def plan_tools(
         self,
-        input_data: Union[str, list[ChatMessage]],
-        context: Optional[Any] = None,
+        input_data: str | list[ChatMessage],
+        context: Any | None = None,
         *,
         run_id: str,
         allowed_tool_ids: Sequence[str] | None = None,

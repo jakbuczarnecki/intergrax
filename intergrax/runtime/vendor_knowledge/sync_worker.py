@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError
 from intergrax.runtime.vendor_knowledge.sync_coordinator import (
@@ -78,7 +80,7 @@ def make_vendor_knowledge_sync_worker_handler(
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str] = None,
+        idempotency_key: str | None = None,
         execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[VendorKnowledgeSyncWorkerOutput]:
         _ = idempotency_key, execution_identity
@@ -143,11 +145,7 @@ def make_vendor_knowledge_sync_worker_handler(
                 )
 
             continuation_task_id: str | None = None
-            if (
-                result.status is KnowledgeSyncRunStatus.COMPLETED
-                and result.has_more
-                and result.delivery_id is not None
-            ):
+            if result.status is KnowledgeSyncRunStatus.COMPLETED and result.has_more and result.delivery_id is not None:
                 try:
                     handle = scheduler.enqueue_continuation(
                         parent_job=job,
@@ -181,7 +179,7 @@ def make_vendor_knowledge_sync_worker_handler(
                 )
             )
 
-    return handler
+    return mark_background_task_without_external_side_effects(handler)
 
 
 def _run_coordinator(

@@ -3,17 +3,18 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
-import json
+
 import hashlib
+import json
 import os
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 from intergrax.integrations.contracts.base import IntegrationDependencyError
 from intergrax.knowledge.contracts import KnowledgeDocument
+from intergrax.llm_adapters.contracts.image_captioning import ImageCaption, resolve_image_captioner
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
+from intergrax.utils import attribute_access
 
 
 class _PillowModuleProxy:
@@ -28,12 +29,12 @@ class _PillowExifTagsProxy:
 
 def _import_pillow():
     try:
-        from PIL import ExifTags, Image as PillowImage
+        from PIL import ExifTags
+        from PIL import Image as PillowImage
     except ModuleNotFoundError as exc:
         if exc.name == "PIL":
             raise IntegrationDependencyError(
-                "Image parsing requires optional dependency 'pillow'. "
-                "Install Intergrax-ai[media-image].",
+                "Image parsing requires optional dependency 'pillow'. Install Intergrax-ai[media-image].",
                 integration_name="image",
             ) from exc
         raise
@@ -43,6 +44,7 @@ def _import_pillow():
 Image = _PillowModuleProxy()
 ExifTags = _PillowExifTagsProxy()
 pytesseract = None
+
 
 class ImageSmartLoader:
     """
@@ -65,7 +67,7 @@ class ImageSmartLoader:
         max_image_dim: int | None = None,  # e.g., 2000 – downscale if larger
         # NEW:
         text_mode: Literal["ocr", "caption", "both"] = "both",
-        caption_llm: Optional[LLMAdapter] = None,
+        caption_llm: LLMAdapter | None = None,
         both_joiner: str = "\n\n---\n\n",
         tenant_id: str,
         namespace: str | None = None,
@@ -110,91 +112,14 @@ class ImageSmartLoader:
         except Exception:
             return ""
 
-    def _resolved_ollama_model(self) -> Optional[str]:
-        """
-        Resolve the model name for an Ollama adapter.
-        - Prefer the adapter's stable public model attribute
-        - Then prefer adapter.defaults.get("model")
-        - Fallbacks are possible (chat.model)
-        - Use the vision bridge default when no model is exposed
-        - Return None for non-Ollama adapters
-        """
-        if not self._is_ollama_adapter(self.caption_llm):
-            return None
-        model = attribute_access.optional(self.caption_llm, "model", None)
-        if isinstance(model, str) and model.strip():
-            return model.strip()
-        defaults = attribute_access.optional(self.caption_llm, "defaults", {}) or {}
-        model = defaults.get("model")
-        if isinstance(model, str) and model.strip():
-            return model.strip()
-        chat = attribute_access.optional(self.caption_llm, "chat", None)
-        if chat is not None:
-            for attr in ("model", "model_name", "model_id"):
-                if hasattr(chat, attr):
-                    try:
-                        val = attribute_access.optional(chat, attr)
-                        if isinstance(val, str) and val.strip():
-                            return val.strip()
-                    except Exception:
-                        pass
-            for attr in ("kwargs", "config", "client"):
-                try:
-                    obj = attribute_access.optional(chat, attr, None)
-                    if isinstance(obj, dict):
-                        for k in ("model", "model_name", "model_id"):
-                            if isinstance(obj.get(k), str) and obj[k].strip():
-                                return obj[k].strip()
-                except Exception:
-                    pass
-        return "llava-llama3:latest"
-
-    @staticmethod
-    def _is_ollama_adapter(adapter: object | None) -> bool:
-        provider = attribute_access.optional(adapter, "provider", None)
-        return provider in (LLMProvider.OLLAMA, LLMProvider.OLLAMA.value)
-
-    def _caption_via_ollama(self, img_path: str) -> str:
-        """
-        Vision caption bridge for Ollama (local REST).
-        Uses model inferred from the adapter. Endpoint defaults to localhost.
-        """
-        from intergrax.multimedia.images_loader import transcribe_image
-
-        model = self._resolved_ollama_model()
-        prompt = "Describe the image in detail."
-
-
-        resp = transcribe_image(
-            prompt=prompt, 
-            model=model,
-            image_path=img_path,
-        )
-
-        return resp
-
-    def _caption_via_adapter(self, img_path: str) -> str:
-        """
-        Generic bridge:
-        - If adapter exposes describe_image(path) → use it.
-        - Else if it's an Ollama adapter → use REST vision bridge.
-        - Else raise (you can extend here for OpenAI/Gemini Vision).
-        """
-        if self.caption_llm is None:
-            return ""
-
-        # 1) Native helper, if adapter ją posiada
-        if hasattr(self.caption_llm, "describe_image"):
-            try:
-                txt = self.caption_llm.describe_image(img_path)
-                return (txt or "").strip()
-            except Exception as e:
-                raise RuntimeError(f"LLMAdapter.describe_image failed: {e}")
-        # 2) Ollama vision fallback
-        if self._is_ollama_adapter(self.caption_llm):
-            return self._caption_via_ollama(img_path)
-        # 3) Not supported yet
-        raise ValueError("Captioning supported for adapters exposing describe_image(...) or an Ollama adapter (vision).")
+    def _caption_via_adapter(self, img_path: str) -> ImageCaption:
+        captioner = resolve_image_captioner(self.caption_llm)
+        if captioner is None:
+            raise ValueError("Captioning requires an adapter implementing ImageCaptioningAdapter.")
+        try:
+            return captioner.describe_image(img_path)
+        except Exception as exc:
+            raise RuntimeError(f"Image captioning failed: {exc}") from exc
 
     def _exif_dict(self, img: Any) -> dict:
         out = {}
@@ -225,7 +150,8 @@ class ImageSmartLoader:
         run_caption = (self.text_mode in ("caption", "both")) and (self.caption_llm is not None)
 
         ocr_text = self._ocr(img) if run_ocr else ""
-        caption_text = self._caption_via_adapter(self.path) if run_caption else ""
+        caption = self._caption_via_adapter(self.path) if run_caption else None
+        caption_text = caption.text if caption is not None else ""
 
         # Assemble content
         if self.text_mode == "ocr":
@@ -244,15 +170,6 @@ class ImageSmartLoader:
             else:
                 content = "(No caption nor OCR text produced.)"
 
-        caption_model = (
-            self._resolved_ollama_model()
-            if (
-                self.text_mode in ("caption", "both")
-                and self.caption_llm is not None
-            )
-            else None
-        )
-
         # Metadata
         meta = {
             "source_name": os.path.basename(self.path),
@@ -262,12 +179,11 @@ class ImageSmartLoader:
             "height": height,
             "dpi": (dpi[0] if isinstance(dpi, tuple) and len(dpi) > 0 else dpi),
             "exif_json": json.dumps(exif, ensure_ascii=False) if exif else None,
-
             # Provenance & modes
-            "image_text_mode": self.text_mode,                 # "ocr" | "caption" | "both"
+            "image_text_mode": self.text_mode,  # "ocr" | "caption" | "both"
             "ocr_lang": self.ocr_lang if (self.text_mode in ("ocr", "both")) else None,
-            "caption_llm": type(self.caption_llm).__name__ if (self.text_mode in ("caption", "both") and self.caption_llm) else None,
-            "caption_model_inferred": caption_model,
+            "caption_llm": type(self.caption_llm).__name__ if run_caption else None,
+            "caption_model_inferred": caption.model if caption is not None else None,
         }
 
         source_id = str(Path(self.path).resolve())

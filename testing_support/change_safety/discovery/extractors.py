@@ -122,7 +122,7 @@ def _docstring_nodes(tree: ast.AST) -> set[int]:
     ids: set[int] = set()
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            body = getattr(node, "body", [])
+            body = node.body
             if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
                 if isinstance(body[0].value.value, str):
                     ids.add(id(body[0].value))
@@ -267,9 +267,9 @@ def _open_is_write(node: ast.Call) -> bool:
     return isinstance(mode, str) and any(c in mode for c in "wax+")
 
 
-def _collect_handlers(fn: ast.AST, facts: dict[str, Any]) -> None:
-    name = getattr(fn, "name", "")
-    decorators = [_dotted(d.func if isinstance(d, ast.Call) else d) for d in getattr(fn, "decorator_list", [])]
+def _collect_handlers(fn: ast.FunctionDef | ast.AsyncFunctionDef, facts: dict[str, Any]) -> None:
+    name = fn.name
+    decorators = [_dotted(d.func if isinstance(d, ast.Call) else d) for d in fn.decorator_list]
     if name.startswith(("handle_", "on_")) or any(
         d.rsplit(".", 1)[-1] in {"on_event", "subscribe", "handler"} for d in decorators
     ):

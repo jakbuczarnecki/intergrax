@@ -4,10 +4,9 @@
 
 from __future__ import annotations
 
-from typing import Optional, Protocol
+from typing import Protocol
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload, TraceLevel
-
 
 
 class RuntimeRunHandle(Protocol):
@@ -16,8 +15,7 @@ class RuntimeRunHandle(Protocol):
     """
 
     @property
-    def run_id(self) -> str: 
-        ...
+    def run_id(self) -> str: ...
 
     def trace_api_event(
         self,
@@ -25,9 +23,8 @@ class RuntimeRunHandle(Protocol):
         step: str,
         message: str,
         level: TraceLevel = TraceLevel.INFO,
-        payload: Optional[DiagnosticPayload] = None,
-    ) -> None: 
-        ...
+        payload: DiagnosticPayload | None = None,
+    ) -> None: ...
 
 
 class RuntimeRunFactory(Protocol):
@@ -35,5 +32,4 @@ class RuntimeRunFactory(Protocol):
     Runtime entrypoint for creating runs initiated by API.
     """
 
-    def create_api_run(self, *, run_id: str) -> RuntimeRunHandle: 
-        ...
+    def create_api_run(self, *, run_id: str) -> RuntimeRunHandle: ...

@@ -19,6 +19,8 @@ from intergrax.contracts.capability import CapabilityMatchResult
 from intergrax.contracts.execution_identity import mint_run_id
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.tool_request import ToolRequest
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
@@ -187,7 +189,12 @@ async def test_declarative_policy_hitl_nexus_pause_approve_resume(tmp_path) -> N
     registry = AgentRegistry()
     registry.register(_PolicyHitlToolAgent(executor))
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "hitl_ckpt.db")
-    loop = NexusLoop(registry, checkpoint_store=store, production_mode=False)
+    loop = NexusLoop(
+        registry,
+        checkpoint_store=store,
+        production_mode=False,
+        notification_adapter=LoggingNotificationAdapter(),
+    )
 
     task = Task(
         tenant_id="t1",
@@ -226,3 +233,26 @@ async def test_declarative_policy_hitl_nexus_pause_approve_resume(tmp_path) -> N
     assert approved.state == TaskState.COMPLETED
     assert approved.execution_result is not None
     assert approved.execution_result.declarative_hitl_pending is None
+
+
+@pytest.mark.asyncio
+async def test_declarative_policy_hitl_nexus_without_notification_adapter_is_refused(tmp_path) -> None:
+    executor = _CountingExecutor()
+    registry = AgentRegistry()
+    registry.register(_PolicyHitlToolAgent(executor))
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "hitl_ckpt_refused.db")
+    loop = NexusLoop(registry, checkpoint_store=store, production_mode=False)
+
+    task = Task(
+        tenant_id="t1",
+        user_id="u1",
+        message="run governed tool",
+        context=TaskContext(capability="policy.hitl.tool"),
+        options=TaskExecutionOptions(
+            long_running=TaskLongRunningOptions(enabled=True),
+        ),
+    )
+
+    with pytest.raises(IntegrationConfigurationError, match="injected adapter or explicit notify_channel"):
+        await run_lab_nexus_task(loop, task, run_id=mint_run_id())
+    assert executor.calls == 0

@@ -195,6 +195,7 @@ async def _assemble_with_sources(
     runtime_config: RuntimeConfig,
     request: ContextAssemblyRequest | None = None,
     engine: DefaultNexusContextEngine | None = None,
+    answered_call_ids: tuple[str, ...] = (),
 ):
     engine = engine or build_certification_engine()
     req = request or certification_assembly_request(tenant_id=_TENANT, user_id=_USER)
@@ -203,6 +204,16 @@ async def _assemble_with_sources(
         sources=sources,
         engine_id=engine.engine_id,
     )
+    if answered_call_ids:
+        calls = [{"id": call_id, "type": "function"} for call_id in answered_call_ids]
+        runtime = replace(
+            provider_ctx.runtime,
+            base_messages=(
+                ChatMessage(role="assistant", content="", tool_calls=calls),
+                *provider_ctx.runtime.base_messages,
+            ),
+        )
+        provider_ctx = replace(provider_ctx, runtime=runtime)
     return await engine.assemble(req, provider_ctx=provider_ctx)
 
 
@@ -364,7 +375,11 @@ async def test_mixed_source_full_pipeline_stages_and_provenance_walkthrough() ->
             episodic_fact="episodic-mix",
         ),
     )
-    assembled = await _assemble_with_sources(runtime_config=runtime_config, sources=sources)
+    assembled = await _assemble_with_sources(
+        runtime_config=runtime_config,
+        sources=sources,
+        answered_call_ids=("tc-1",),
+    )
     assert assembled.fragments_included
     assert assembled.policy_decisions
     stages = {d.stage for d in assembled.policy_decisions}

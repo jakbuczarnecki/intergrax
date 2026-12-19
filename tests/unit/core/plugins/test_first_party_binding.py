@@ -1,0 +1,52 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Platform-owned port bindings: Tier-3 implementations behind Tier-0 contracts."""
+
+from __future__ import annotations
+
+import pytest
+from intergrax.applications.cli.command_set import APPLICATION_CLI_COMMANDS
+from intergrax.applications.scaffold_support.package_emit import write_scaffold_package_json
+from intergrax.cli.command_set import resolve_platform_command_set
+from intergrax.core.plugins import first_party
+from intergrax.core.plugins.discovery import EntryPointSpec
+from intergrax.core.plugins.errors import PluginLoadError
+from intergrax.scaffold.package_writer import resolve_scaffold_package_writer
+
+pytestmark = pytest.mark.unit
+
+_VALUE = "intergrax.applications.cli.command_set:APPLICATION_CLI_COMMANDS"
+
+
+def _specs(*distributions: str | None) -> tuple[EntryPointSpec, ...]:
+    return tuple(
+        EntryPointSpec(name=f"n{index}", group="g", value=f"module{index}:attr", distribution=dist)
+        for index, dist in enumerate(distributions)
+    )
+
+
+def test_platform_ports_resolve_to_tier3_implementations() -> None:
+    assert resolve_platform_command_set() is APPLICATION_CLI_COMMANDS
+    assert resolve_scaffold_package_writer() is write_scaffold_package_json
+
+
+@pytest.mark.parametrize(
+    "distributions",
+    [(), ("third-party",), (None,), ("intergrax-ai", "Intergrax_AI")],
+    ids=["missing", "foreign", "unattributed", "ambiguous"],
+)
+def test_binding_fails_closed(monkeypatch: pytest.MonkeyPatch, distributions: tuple[str | None, ...]) -> None:
+    monkeypatch.setattr(first_party, "iter_entry_point_specs", lambda _group: _specs(*distributions))
+    with pytest.raises(PluginLoadError, match="exactly one platform binding"):
+        first_party.load_first_party_binding("g")
+
+
+def test_foreign_distribution_cannot_override_platform_binding(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    specs = (
+        EntryPointSpec(name="a", group="g", value="os:getcwd", distribution="third-party"),
+        EntryPointSpec(name="b", group="g", value=_VALUE, distribution="Intergrax-ai"),
+    )
+    monkeypatch.setattr(first_party, "iter_entry_point_specs", lambda _group: specs)
+    assert first_party.load_first_party_binding("g") is APPLICATION_CLI_COMMANDS

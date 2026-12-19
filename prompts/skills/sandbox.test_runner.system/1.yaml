@@ -1,0 +1,19 @@
+id: sandbox.test_runner.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill sandbox.test_runner: Sandbox test execution with workspace input and error capture.
+        Tools of this skill: sandbox.exec, workspace.read_file, errors.capture. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - sandbox
+  description: "Pinned instruction of skill sandbox.test_runner"

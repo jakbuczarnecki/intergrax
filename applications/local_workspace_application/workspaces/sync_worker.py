@@ -5,12 +5,17 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Callable, Optional, Protocol
+from collections.abc import Callable
+from typing import Protocol
 
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
+from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel, Field
 
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.tools.execution_models import ToolExecutionResult
 from local_workspace_application.workspaces.models import WorkspaceOperation
 from local_workspace_application.workspaces.sync_jobs import (
     LKW_MANAGED_WORKSPACE_SYNC_TASK_NAME,
@@ -41,16 +46,21 @@ def make_managed_workspace_sync_worker_handler(
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str] = None,
+        idempotency_key: str | None = None,
+        execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[ManagedWorkspaceSyncWorkerOutput]:
-        _ = run_id
         _ = idempotency_key
         try:
             job = decode_managed_workspace_sync_job(payload)
-            if job.tenant_id != tenant_id:
+            if execution_identity.tenant_id != tenant_id or job.tenant_id != tenant_id:
                 return ToolExecutionResult.fail(
                     "managed_workspace_sync_tenant_mismatch",
                     "managed_workspace_sync_tenant_mismatch",
+                )
+            if run_id != str(execution_identity.run_id):
+                return ToolExecutionResult.fail(
+                    "managed_workspace_sync_run_id_mismatch",
+                    "managed_workspace_sync_run_id_mismatch",
                 )
             coro = sync_service.run_operation(
                 tenant_id=job.tenant_id,
@@ -83,7 +93,7 @@ def make_managed_workspace_sync_worker_handler(
         except Exception as exc:  # noqa: BLE001 - worker plane normalizes failures
             return ToolExecutionResult.fail(type(exc).__name__, str(exc))
 
-    return handler
+    return mark_background_task_without_external_side_effects(handler)
 
 
 def register_managed_workspace_sync_worker_handler(

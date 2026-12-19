@@ -9,20 +9,15 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
-from intergrax.contracts.execution_continuation import (
-    ExecutionContinuationIdentity,
-    ExecutionContinuationLifecycleState,
+from intergrax.contracts.execution.suspended_operation.authority_scope import (
+    SuspendedOperationAuthorityScope,
 )
-from intergrax.contracts.execution_bound_catalog_tool_invocation import (
-    ExecutionBoundCatalogToolInvokeRequest,
+from intergrax.contracts.execution.suspended_operation.authority_scope_compat import (
+    infer_authority_scope_from_invocation,
 )
-from intergrax.contracts.execution_identity import (
-    AttemptId,
-    ExecutionId,
-    RunId,
-    require_active_execution_identity,
-    validate_run_id,
-    validate_task_id,
+from intergrax.contracts.execution.suspended_operation.claim import (
+    SuspendedOperationMutationOutcome,
+    SuspendedOperationMutationResult,
 )
 from intergrax.contracts.execution.suspended_operation.codec import (
     SuspendedOperationCodecRegistry,
@@ -31,12 +26,6 @@ from intergrax.contracts.execution.suspended_operation.codec import (
 from intergrax.contracts.execution.suspended_operation.descriptor import (
     SuspendedExecutionOperationDescriptor,
     SuspendedOperationMaterializationState,
-)
-from intergrax.contracts.execution.suspended_operation.authority_scope import (
-    SuspendedOperationAuthorityScope,
-)
-from intergrax.contracts.execution.suspended_operation.authority_scope_compat import (
-    infer_authority_scope_from_invocation,
 )
 from intergrax.contracts.execution.suspended_operation.entity_id import (
     mint_suspended_operation_id,
@@ -51,44 +40,50 @@ from intergrax.contracts.execution.suspended_operation.persistence_conflict impo
 from intergrax.contracts.execution.suspended_operation.store import (
     SuspendedExecutionOperationStore,
 )
+from intergrax.contracts.execution_bound_catalog_tool_invocation import (
+    ExecutionBoundCatalogToolInvokeRequest,
+)
+from intergrax.contracts.execution_continuation import (
+    ExecutionContinuationIdentity,
+    ExecutionContinuationLifecycleState,
+)
+from intergrax.contracts.execution_identity import (
+    AttemptId,
+    ExecutionId,
+    RunId,
+    require_active_execution_identity,
+    validate_run_id,
+    validate_task_id,
+)
 from intergrax.runtime.agent_governance.errors import (
     ToolGovernanceApprovalRequiredError,
-)
-from intergrax.runtime.execution.suspended_operation.governed_request import (
-    compose_governed_continuation_from_agent_governance_pause,
-    compose_governed_continuation_from_declarative_hitl_pause,
 )
 from intergrax.runtime.execution.suspended_operation.authority_sequential_pause import (
     AuthoritySequentialPauseError,
     ensure_prior_continuation_resumed_projection_for_replacement,
     reblock_claimed_descriptor_for_next_authority_pause,
 )
-from intergrax.runtime.execution.suspended_operation.pause_required import (
-    ExecutionSuspendedWorkPauseRequired,
-)
 from intergrax.runtime.execution.suspended_operation.catalog_tool_invocation_intent import (
     digest_execution_bound_catalog_tool_invocation_intent,
     digest_execution_bound_catalog_tool_invocation_intent_from_request,
     resolved_catalog_tool_idempotency_key,
 )
+from intergrax.runtime.execution.suspended_operation.governed_request import (
+    compose_governed_continuation_from_agent_governance_pause,
+    compose_governed_continuation_from_declarative_hitl_pause,
+)
+from intergrax.runtime.execution.suspended_operation.pause_required import (
+    ExecutionSuspendedWorkPauseRequired,
+)
 from intergrax.runtime.execution.suspended_operation.payload_digest import (
     digest_suspended_operation_envelope,
-)
-from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
-    DeclarativePolicyHitlRequiredError,
-)
-from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
-    InternalOrchestrationContinuation,
-    establish_canonical_hitl_pause,
-)
-from intergrax.contracts.execution.suspended_operation.claim import (
-    SuspendedOperationMutationOutcome,
-    SuspendedOperationMutationResult,
 )
 from intergrax.runtime.human.agent_governance_pause_projection import (
     AgentGovernancePauseProjectionOutcome,
     TaskAgentGovernancePauseProjectionAdapter,
+)
+from intergrax.runtime.human.governed_continuation_bridge import (
+    bridge_governed_continuation_to_governance,
 )
 from intergrax.runtime.long_running.checkpoint_builder import (
     mark_task_runtime_execution_tree_interrupted_for_pause,
@@ -96,6 +91,14 @@ from intergrax.runtime.long_running.checkpoint_builder import (
 )
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
+)
+from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
+from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
+    DeclarativePolicyHitlRequiredError,
+)
+from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
+    InternalOrchestrationContinuation,
+    establish_canonical_hitl_pause,
 )
 from intergrax.runtime.nexus.tools.agent_governance_approval_pause_bridge import (
     AgentGovernanceApprovalPauseRequired,
@@ -107,14 +110,11 @@ from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
     DeclarativePolicyHitlPauseRequired,
     raise_hitl_pause_from_tool_invocation,
 )
-from intergrax.runtime.human.governed_continuation_bridge import (
-    bridge_governed_continuation_to_governance,
-)
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.mse_governed_continuation_hitl_bridge import (
     GovernedContinuationHitlPauseRequired,
     raise_mse_governed_continuation_hitl_pause,
 )
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.task.task import Task
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.invocation_wiring import (
@@ -460,9 +460,7 @@ class ContinuationAwareCatalogToolHost:
             mint_agent_governance_invocation_scope_id,
         )
 
-        invocation_intent_digest = (
-            digest_execution_bound_catalog_tool_invocation_intent_from_request(request)
-        )
+        invocation_intent_digest = digest_execution_bound_catalog_tool_invocation_intent_from_request(request)
         resolved_idempotency_key = resolved_catalog_tool_idempotency_key(
             run_id=str(pause.signal.run_id),
             step_id=pause.signal.step_id,
@@ -480,21 +478,17 @@ class ContinuationAwareCatalogToolHost:
             idempotency_key=resolved_idempotency_key,
             invocation_intent_digest=invocation_intent_digest,
         )
-        existing_descriptor = (
-            deps.suspended_operation_store.load_active_for_logical_invocation(
-                fingerprint,
-            )
+        existing_descriptor = deps.suspended_operation_store.load_active_for_logical_invocation(
+            fingerprint,
         )
         scope_id = mint_agent_governance_invocation_scope_id()
-        if (
-            existing_descriptor is not None
-            and existing_descriptor.invocation_scope_id.startswith(
-                "agr_",
-            )
+        if existing_descriptor is not None and existing_descriptor.invocation_scope_id.startswith(
+            "agr_",
         ):
             scope_id = existing_descriptor.invocation_scope_id
         elif task.runtime.governance.agent_governance_human_approval_grant is not None:
-            scope_id = task.runtime.governance.agent_governance_human_approval_grant.grant.agent_governance_invocation_scope_id
+            grant = task.runtime.governance.agent_governance_human_approval_grant.grant
+            scope_id = grant.agent_governance_invocation_scope_id
         payload = _catalog_payload_from_request(
             request,
             invocation_scope_id=scope_id,
@@ -514,10 +508,7 @@ class ContinuationAwareCatalogToolHost:
         stable_human_request_id: str | None = None
         if existing_descriptor is not None:
             task_pending = task.runtime.governance.agent_governance_hitl_pending
-            if (
-                task_pending is not None
-                and task_pending.agent_governance_invocation_scope_id == scope_id
-            ):
+            if task_pending is not None and task_pending.agent_governance_invocation_scope_id == scope_id:
                 stable_pause_id = task_pending.pause_id
                 stable_human_request_id = task_pending.human_request_id
             elif existing_descriptor.materialization_state in {
@@ -585,10 +576,7 @@ class ContinuationAwareCatalogToolHost:
 
         assert existing_descriptor is not None
         blocked_descriptor = existing_descriptor
-        if (
-            existing_descriptor.materialization_state
-            is SuspendedOperationMaterializationState.PREPARED
-        ):
+        if existing_descriptor.materialization_state is SuspendedOperationMaterializationState.PREPARED:
             canonical_pending = establish_canonical_hitl_pause(
                 task,
                 identity=identity,
@@ -687,9 +675,7 @@ def _tool_execution_request(
         invocation_context=invocation_context,
         idempotency_key=request.idempotency_key,
         declarative_hitl_invocation_scope_id=(
-            declarative_grant.invocation_scope_id
-            if declarative_grant is not None
-            else None
+            declarative_grant.invocation_scope_id if declarative_grant is not None else None
         ),
     )
 
@@ -702,9 +688,7 @@ def _catalog_payload_from_request(
     if type(request.input) is not CodeExecInput:
         raise TypeError("UCA-6C-R6 catalog suspended payload requires CodeExecInput")
     run_id_str = validate_run_id(request.run_id)
-    sandbox_session_id = durable_sandbox_session_id_from_resolver(
-        request.wiring_resolver
-    )
+    sandbox_session_id = durable_sandbox_session_id_from_resolver(request.wiring_resolver)
     return ExecutionBoundCatalogToolOperationPayload(
         tool_id=request.tool_id,
         tool_input_schema_id=CODE_EXEC_INPUT_SCHEMA_ID,

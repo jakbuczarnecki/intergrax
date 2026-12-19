@@ -1,5 +1,7 @@
 # DIST-SCALE-X — Parent Formal Closure Reconciliation
 
+> **Correction (W6, 2026-12-18):** the row 11 and row 16 `PASS (SCOPED)` dispositions in this record, and the other row dispositions and envelopes in section 2 that conflict with the narrowed claim, are superseded by [DIST_SCALE_X_PARENT_CLOSURE_CORRECTION_W6.md](DIST_SCALE_X_PARENT_CLOSURE_CORRECTION_W6.md) under ruling R-W6-03-DSX. Rows 11 and 16 are NOT PROVEN and excluded from the DIST-SCALE-X claim.
+
 | Field | Value |
 | --- | --- |
 | **Task** | `T-PARENT-01` · publication `PUB-PARENT` |

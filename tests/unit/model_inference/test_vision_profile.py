@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.model_inference.adapters.opencv_vision import OpenCvVisionInferenceAdapter
 from intergrax.model_inference.adapters.stub_vision import StubVisionInferenceAdapter
 from intergrax.model_inference.registry import VisionProfile, VisionProvider, vision_profile_from_env
@@ -16,14 +15,13 @@ def test_vision_profile_create_adapter_opencv() -> None:
 
 
 def test_vision_profile_create_adapter_stub() -> None:
-    profile = VisionProfile(provider=VisionProvider.STUB)
+    profile = VisionProfile.lab_stub()
     adapter = profile.create_adapter()
     assert isinstance(adapter, StubVisionInferenceAdapter)
 
 
-def test_vision_profile_build_registry_registers_primary(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("INTERGRAX_VISION_PROVIDER", "stub")
-    profile = vision_profile_from_env()
+def test_vision_profile_build_registry_registers_primary() -> None:
+    profile = VisionProfile.lab_stub()
     registry = profile.build_registry()
     adapter = registry.get_vision_adapter(profile.adapter_slug)
     assert isinstance(adapter, StubVisionInferenceAdapter)

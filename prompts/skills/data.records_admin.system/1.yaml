@@ -1,0 +1,19 @@
+id: data.records_admin.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill data.records_admin: Records store admin: put, delete, and count documents.
+        Tools of this skill: records.put, records.delete, records.count. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - data
+  description: "Pinned instruction of skill data.records_admin"

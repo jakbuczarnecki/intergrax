@@ -17,16 +17,12 @@ pytestmark = [pytest.mark.unit]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _GEN = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "generate-lkw-platform-certification-matrix.py"
+    _REPO_ROOT / "applications/local_workspace_application/scripts/" / "generate-lkw-platform-certification-matrix.py"
 )
 _WINDOWS_SRC = (
     _REPO_ROOT / "applications/local_workspace_application/docs/evidence/LKW_WINDOWS_NATIVE_CERTIFICATION.json"
 )
-_LINUX_SRC = (
-    _REPO_ROOT / "applications/local_workspace_application/docs/evidence/LKW_LINUX_DOCKER_CERTIFICATION.json"
-)
+_LINUX_SRC = _REPO_ROOT / "applications/local_workspace_application/docs/evidence/LKW_LINUX_DOCKER_CERTIFICATION.json"
 _MATRIX_JSON = (
     _REPO_ROOT / "applications/local_workspace_application/docs/evidence/LKW_PLATFORM_CERTIFICATION_MATRIX.json"
 )
@@ -141,9 +137,7 @@ def test_linux_native_remains_uncertified(gen: ModuleType) -> None:
     assert profile["proofs"] == {}
     limitations = "\n".join(profile["limitations"])
     assert "Linux entrypoints are implemented." in limitations
-    assert "No separate native Linux host live certification artifact exists." in (
-        limitations
-    )
+    assert "No separate native Linux host live certification artifact exists." in (limitations)
     assert "Linux Docker runtime evidence does not certify native Linux" in limitations
 
 
@@ -164,9 +158,7 @@ def test_macos_remains_uncertified(gen: ModuleType) -> None:
 
 def test_windows_hosting_proof_copied_from_source(gen: ModuleType) -> None:
     source = _load_json(_WINDOWS_SRC)["application_hosting_proof"]
-    copied = _build(gen)["profiles"]["windows_native_runtime"]["proofs"][
-        "application_hosting"
-    ]
+    copied = _build(gen)["profiles"]["windows_native_runtime"]["proofs"]["application_hosting"]
     assert copied["proof_id"] == source["proof_id"]
     assert copied["run_id"] == source["run_id"]
     assert copied["correlation_id"] == source["correlation_id"]
@@ -175,9 +167,7 @@ def test_windows_hosting_proof_copied_from_source(gen: ModuleType) -> None:
 
 def test_windows_interaction_proof_copied_from_source(gen: ModuleType) -> None:
     source = _load_json(_WINDOWS_SRC)["interaction_proof"]
-    copied = _build(gen)["profiles"]["windows_native_runtime"]["proofs"][
-        "os_interaction"
-    ]
+    copied = _build(gen)["profiles"]["windows_native_runtime"]["proofs"]["os_interaction"]
     assert copied["proof_id"] == source["proof_id"]
     assert copied["run_id"] == source["run_id"]
     assert copied["adapter_id"] == "lkw.windows_powershell"
@@ -188,9 +178,7 @@ def test_windows_interaction_proof_copied_from_source(gen: ModuleType) -> None:
 
 def test_linux_hosting_proof_copied_from_source(gen: ModuleType) -> None:
     source = _load_json(_LINUX_SRC)["application_hosting_proof"]
-    copied = _build(gen)["profiles"]["linux_docker_runtime"]["proofs"][
-        "application_hosting"
-    ]
+    copied = _build(gen)["profiles"]["linux_docker_runtime"]["proofs"]["application_hosting"]
     assert copied["proof_id"] == source["proof_id"]
     assert copied["run_id"] == source["run_id"]
     assert copied["correlation_id"] == source["correlation_id"]
@@ -208,13 +196,11 @@ def test_linux_interaction_proof_copied_from_source(gen: ModuleType) -> None:
 
 def test_source_file_sha256_computed_correctly(gen: ModuleType) -> None:
     matrix = _build(gen)
-    assert matrix["source_artifacts"]["windows_native"]["sha256"] == _sha256(
-        _WINDOWS_SRC
-    )
+    assert matrix["source_artifacts"]["windows_native"]["sha256"] == _sha256(_WINDOWS_SRC)
     assert matrix["source_artifacts"]["linux_docker"]["sha256"] == _sha256(_LINUX_SRC)
-    assert matrix["source_artifacts"]["windows_native"]["sha256"] != _load_json(
-        _WINDOWS_SRC
-    ).get("source_tree_diff_sha256")
+    assert matrix["source_artifacts"]["windows_native"]["sha256"] != _load_json(_WINDOWS_SRC).get(
+        "source_tree_diff_sha256"
+    )
 
 
 def test_matrix_id_is_deterministic(gen: ModuleType) -> None:
@@ -235,15 +221,14 @@ def test_generation_byte_identical_for_unchanged_inputs(gen: ModuleType) -> None
 def test_check_passes_for_fresh_files(gen: ModuleType, tmp_path: Path) -> None:
     _matrix, json_text, md_text = gen.generate_artifacts(repo_root=_REPO_ROOT)
     staging = tmp_path / "repo"
-    (staging / "docs/project/maintainers/public-adoption/evidence").mkdir(parents=True)
+    (staging / gen.MATRIX_JSON_REL).parent.mkdir(parents=True)
+    (staging / gen.MATRIX_MD_REL).parent.mkdir(parents=True)
     (staging / gen.MATRIX_JSON_REL).write_text(json_text, encoding="utf-8", newline="\n")
     (staging / gen.MATRIX_MD_REL).write_text(md_text, encoding="utf-8", newline="\n")
     gen.check_artifacts(staging, json_text, md_text)
 
 
-def test_check_mode_reuses_committed_generated_from_commit(
-    gen: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_check_mode_reuses_committed_generated_from_commit(gen: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     # Simulate post-commit HEAD drift while matrix retains pre-commit stamp.
     monkeypatch.setattr(
         gen,
@@ -256,10 +241,9 @@ def test_check_mode_reuses_committed_generated_from_commit(
 def test_check_fails_for_stale_json(gen: ModuleType, tmp_path: Path) -> None:
     _matrix, json_text, md_text = gen.generate_artifacts(repo_root=_REPO_ROOT)
     staging = tmp_path / "repo"
-    (staging / "docs/project/maintainers/public-adoption/evidence").mkdir(parents=True)
-    (staging / gen.MATRIX_JSON_REL).write_text(
-        json_text.replace("VALID", "STALE", 1), encoding="utf-8", newline="\n"
-    )
+    (staging / gen.MATRIX_JSON_REL).parent.mkdir(parents=True)
+    (staging / gen.MATRIX_MD_REL).parent.mkdir(parents=True)
+    (staging / gen.MATRIX_JSON_REL).write_text(json_text.replace("VALID", "STALE", 1), encoding="utf-8", newline="\n")
     (staging / gen.MATRIX_MD_REL).write_text(md_text, encoding="utf-8", newline="\n")
     with pytest.raises(gen.MatrixGenerationError, match="stale_matrix_json"):
         gen.check_artifacts(staging, json_text, md_text)
@@ -268,18 +252,17 @@ def test_check_fails_for_stale_json(gen: ModuleType, tmp_path: Path) -> None:
 def test_check_fails_for_stale_markdown(gen: ModuleType, tmp_path: Path) -> None:
     _matrix, json_text, md_text = gen.generate_artifacts(repo_root=_REPO_ROOT)
     staging = tmp_path / "repo"
-    (staging / "docs/project/maintainers/public-adoption/evidence").mkdir(parents=True)
+    (staging / gen.MATRIX_JSON_REL).parent.mkdir(parents=True)
+    (staging / gen.MATRIX_MD_REL).parent.mkdir(parents=True)
     (staging / gen.MATRIX_JSON_REL).write_text(json_text, encoding="utf-8", newline="\n")
-    (staging / gen.MATRIX_MD_REL).write_text(
-        md_text + "\nstale\n", encoding="utf-8", newline="\n"
-    )
+    (staging / gen.MATRIX_MD_REL).write_text(md_text + "\nstale\n", encoding="utf-8", newline="\n")
     with pytest.raises(gen.MatrixGenerationError, match="stale_matrix_markdown"):
         gen.check_artifacts(staging, json_text, md_text)
 
 
 def test_missing_windows_evidence_fails(gen: ModuleType, tmp_path: Path) -> None:
     root = tmp_path / "repo"
-    (root / "docs/project/maintainers/public-adoption/evidence").mkdir(parents=True)
+    (root / gen.WINDOWS_SOURCE_REL).parent.mkdir(parents=True)
     (root / gen.LINUX_SOURCE_REL).write_text(_LINUX_SRC.read_text(encoding="utf-8"))
     with pytest.raises(gen.MatrixGenerationError, match="missing_source"):
         gen.generate_artifacts(repo_root=root)
@@ -287,7 +270,7 @@ def test_missing_windows_evidence_fails(gen: ModuleType, tmp_path: Path) -> None
 
 def test_missing_linux_evidence_fails(gen: ModuleType, tmp_path: Path) -> None:
     root = tmp_path / "repo"
-    (root / "docs/project/maintainers/public-adoption/evidence").mkdir(parents=True)
+    (root / gen.WINDOWS_SOURCE_REL).parent.mkdir(parents=True)
     (root / gen.WINDOWS_SOURCE_REL).write_text(_WINDOWS_SRC.read_text(encoding="utf-8"))
     with pytest.raises(gen.MatrixGenerationError, match="missing_source"):
         gen.generate_artifacts(repo_root=root)
@@ -310,18 +293,14 @@ def test_failed_certification_result_fails(gen: ModuleType) -> None:
 def test_wrong_certification_profile_fails(gen: ModuleType) -> None:
     windows = _load_json(_WINDOWS_SRC)
     windows["certification_profile"] = "windows_wrong"
-    with pytest.raises(
-        gen.MatrixGenerationError, match="certification_profile_mismatch"
-    ):
+    with pytest.raises(gen.MatrixGenerationError, match="certification_profile_mismatch"):
         _build(gen, windows=windows)
 
 
 def test_wrong_execution_environment_fails(gen: ModuleType) -> None:
     linux = _load_json(_LINUX_SRC)
     linux["execution_environment"] = "native_host"
-    with pytest.raises(
-        gen.MatrixGenerationError, match="execution_environment_mismatch"
-    ):
+    with pytest.raises(gen.MatrixGenerationError, match="execution_environment_mismatch"):
         _build(gen, linux=linux)
 
 
@@ -418,10 +397,7 @@ def test_macos_cannot_become_certified_without_evidence(gen: ModuleType) -> None
 
 def test_markdown_contains_required_public_summary(gen: ModuleType) -> None:
     md = gen.render_markdown(_build(gen))
-    assert (
-        "The current shared LKW proof architecture is receipt-backed and "
-        "live-certified"
-    ) in md
+    assert ("The current shared LKW proof architecture is receipt-backed and live-certified") in md
     assert "on native Windows and in a Linux Docker runtime" in md
     assert "Native Linux host and macOS" in md
     assert "runtime certification remain pending." in md
@@ -429,9 +405,7 @@ def test_markdown_contains_required_public_summary(gen: ModuleType) -> None:
 
 def test_markdown_states_hosting_is_not_full_core(gen: ModuleType) -> None:
     md = gen.render_markdown(_build(gen))
-    assert (
-        "Application Hosting certification is not the same as complete multi-phase"
-    ) in md
+    assert ("Application Hosting certification is not the same as complete multi-phase") in md
     assert "Core Platform Proof certification." in md
 
 

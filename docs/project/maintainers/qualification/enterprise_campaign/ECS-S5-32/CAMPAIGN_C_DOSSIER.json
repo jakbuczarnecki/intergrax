@@ -1,0 +1,809 @@
+{
+  "acceptance_table": [
+    {
+      "clause": "2/2 findings dispositioned",
+      "command": "grep -n 'EXACT BLOCKER' docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-28/A3_004_DISPOSITION_RECORD.md docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-29/A6_004_DISPOSITION_RECORD.md",
+      "detail": "Literal reading: 0 of 2 findings have every part dispositioned. Both carry a delivered part (1+1) confirmed by an independent CONFIRMED_SCOPED/CONFIRMED_SCOPED verdict, and one part each that its own record calls 'EXACT BLOCKER (not a disposition)' (1+1). The residue is named in section 1; both findings stay PLANNED.",
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-28/A3_004_DISPOSITION_RECORD.md; docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-29/A6_004_DISPOSITION_RECORD.md",
+      "status": "NOT MET"
+    },
+    {
+      "clause": "18/18 surfaces classified, 0 UNKNOWN",
+      "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py --check",
+      "detail": "18 rows, classes {'FULL_REQUAL_REQUIRED': 17, 'NO_PRODUCT_DELTA': 1}, 0 UNKNOWN, every row has a qualified revision and an owner or exact blocker (builder enforces). Residue: the second verdict (ACCEPTED WITH FINDINGS) predates the R2 corrections; no independent verdict covers R2.",
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/SURFACE_CLASSIFICATION.json",
+      "status": "MET WITH RESIDUE"
+    },
+    {
+      "clause": "replays complete (run, exit code, revision recorded)",
+      "command": "grep -n 'Exit code' docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_1.md docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
+      "detail": "0 surfaces are TARGETED_REPLAY; the replays that exist are recorded with command, revision and exit code: REPLAY_1 exit 0, REPLAY_2 (run s531rr) exit 1, bindings test (S5-31) exit 0.",
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_1.md; docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
+      "status": "MET"
+    },
+    {
+      "clause": "replay gate green",
+      "command": "grep -n 'Exit code' docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
+      "detail": "Red run(s): REPLAY_2 (run s531rr); 5 failed of 114 at 3b6cfd043. Causes and owners are in section 3; recorded as red, not as a pass.",
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
+      "status": "NOT MET"
+    },
+    {
+      "clause": "bindings complete (every FULL surface: owner task or exact blocker)",
+      "command": "uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py; uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py --check",
+      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: every owner task is planned or open (ladder G2/R/FCS/M3 NOT SET); no surface is requalified.",
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
+      "status": "MET WITH RESIDUE"
+    },
+    {
+      "clause": "dossier independently verified",
+      "command": "(verifier)",
+      "detail": "Left open on purpose: the producer does not verify its own dossier. Verifier item: ECS-S5-32-V (V-AUD).",
+      "path": "(none yet)",
+      "status": "OPEN (verifier)"
+    },
+    {
+      "clause": "dossier reproducible",
+      "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py --check",
+      "detail": "The producer's --check exits 0 (see the PR record); reproduction by a separate verifier is the open part.",
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py",
+      "status": "OPEN (verifier)"
+    }
+  ],
+  "campaign_closure_vs_requalification": "Campaign C closure is an accounting of dispositions, classifications, replays and bindings. It requalifies nothing: FULL_REQUAL_REQUIRED surfaces stay un-requalified until their ARCH-FREEZE owner acts, and PT-Q gates are never rerun by this dossier.",
+  "current_state_probes": {
+    "a6_record_pin": "0fe966e43a10a561c38222b6cff30269e906633e61862d76aa29c1775e691b8b",
+    "ent_baseline_check_manifest_digest": "0fe966e43a10a561c38222b6cff30269e906633e61862d76aa29c1775e691b8b",
+    "files": {
+      "ent_baseline": {
+        "path": "tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json",
+        "sha256": "8999035269318d4bbd0a6ac611c6718da9c1c6795e8fa5f47476ceb12e7eeadb"
+      },
+      "frz_matrix": {
+        "path": "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
+        "sha256": "175d6ac582f25b6f4897eb8b90c945269fc708451d881e5bbaed75afa749ec72"
+      },
+      "ladder": {
+        "path": "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
+        "sha256": "2d8edee01ba21b220cdad4476871638c07137a7ad4c45ba7cbb4299635526ffd"
+      }
+    },
+    "frz_rows_status": {
+      "FRZ-BND-01": "OPEN",
+      "FRZ-BND-05": "OPEN",
+      "FRZ-PRD-07": "OPEN"
+    },
+    "ladder_rungs": {
+      "FCS": "NOT SET",
+      "G2": "NOT SET",
+      "M3": "NOT SET",
+      "R": "NOT SET"
+    },
+    "pin_unchanged_since_a6_record": true
+  },
+  "does_not_prove": [
+    "That any FULL surface is requalified: none was; the 17 stay un-requalified until their ARCH-FREEZE owner acts, and no PT-Q gate was rerun here.",
+    "That A3-004 part 2 or A6-004 part (b) is closed: both findings stay PLANNED in the matrix; closure needs the exact blockers lifted.",
+    "That the ROADMAP-REPLAY-X gate passes: REPLAY_2 is red (5 failed); which paths make up the two red counters was not traced by any input.",
+    "That the ECS-S5-30 R2 corrections (PR 1753) were verified independently: the second verdict reviews the state before R2 and no later verdict exists.",
+    "That the path sets and AST kind split of the classification are complete: the second verdict did not review 13 of the 17 path sets nor the kind split of the 932 B2 paths.",
+    "That the PDC-X, EBH-7 and DUP-X Operator-mode suites pass: they were not run (REPLAY_1 ran 3 DUP-X files, REPLAY_2 ran 3 PDC-X unit files).",
+    "That the dossier is independently verified: this is the producer's work; the verifier item ECS-S5-32-V is open.",
+    "That the dossier is reproducible by anyone other than its producer: only the producer ran --check.",
+    "That later merged work did or did not satisfy an exact blocker beyond the file probes in section 1.3 (a probe of three committed files, not an audit).",
+    "That the qualification status of any surface, FRZ row or register row changed: this dossier changes none."
+  ],
+  "findings": [
+    {
+      "blocker": {
+        "missing_input": "an independent targeted replay of the three rows on a clean, integrated revision, then Operator promotion of the rows (`T-B7-PROMOTE-BND`, `T-B7-PROMOTE-PRD`); the `EQO-C-04` replay failed at `TRAIN_PIN` on product and train drift and was not re-run.",
+        "owner": "HIST campaign / ARCH-FREEZE (promotion is Operator-reserved).",
+        "quote": "EXACT BLOCKER (not a disposition)",
+        "revision": "a29a917f6f77e3c02090a482ebbffa93dfcfdb6d",
+        "unblocks": "the ARCH-FREEZE ladder (G2, R, FCS not set at this revision, see `ARCH_FREEZE_SHA_LADDER.md`) and a replay at that revision."
+      },
+      "blocker_parts": 1,
+      "delivered_parts": 1,
+      "finding": "EQOA-A3-004",
+      "independent_verdict": "CONFIRMED_SCOPED",
+      "matrix_status_after_record": "PLANNED",
+      "parts": [
+        {
+          "disposition": "Delivered (the 33-row independent sample, 30 agree), bound to the revision by the commands in section 2. Producer view, awaits V-AUD.",
+          "evidence_link": "section 2",
+          "item": "EQOA-A3-004 part 1: independent re-judgment of the HIST-85 worker dispositions",
+          "kind": "DELIVERED"
+        },
+        {
+          "disposition": "EXACT BLOCKER (not a disposition)",
+          "evidence_link": "section 4",
+          "item": "EQOA-A3-004 part 2: the three disagreeing rows (FRZ-BND-05, FRZ-PRD-07, FRZ-BND-01)",
+          "kind": "EXACT_BLOCKER"
+        }
+      ],
+      "record": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-28/A3_004_DISPOSITION_RECORD.md",
+      "record_revision": "a29a917f6f77e3c02090a482ebbffa93dfcfdb6d",
+      "record_sha256": "d7e3d04e8e7dd7186dbfd959b76945fdf52c7e959555070f083dedb3a22f4044",
+      "verdict_scope": "SCOPED",
+      "verification": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-28/V_AUD_INDEPENDENT_VERIFICATION.md",
+      "verification_sha256": "3247629f3cd6e2ca001f66418f1ef2fce6829129e4787ef8fe787740674d7f54",
+      "verified_revision": "b1eac1bef7977975ae23fb06dbd4eee38db40ac9",
+      "verifier": "igx-implementer sub-agent, independent of the producer of `A3_004_DISPOSITION_RECORD.md` (PR #1472 @ eb2326330). Specification: `ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`, task ECS-S5-28 (acceptance: \"A3-004 carries an evidenced disposition verified independently\"; evidence V-DSP, V-AUD)."
+    },
+    {
+      "blocker": {
+        "missing_input": "decision D-5 (re-promotion of the IIAC baseline pin), request `ECS-S3-03/D5_PIN_DECISION_REQUEST.md`.",
+        "owner": "the deciding authority for D-5 (Operator-reserved; I-8). Not an agent.",
+        "quote": "EXACT BLOCKER (not a disposition): D-5",
+        "revision": "2b9dd4c47f512213ccf63a21b3bdc48b4d6198e7",
+        "unblocks": "D-5 decision (recommended in the request: requalify, then re-promote through `scripts/enterprise_audit/iiac_baseline_promotion.py`, signed by the authority). After that, certifying mode can run against the pin bound to the 91-check manifest."
+      },
+      "blocker_parts": 1,
+      "delivered_parts": 1,
+      "finding": "EQOA-A6-004",
+      "independent_verdict": "CONFIRMED_SCOPED",
+      "matrix_status_after_record": "PLANNED",
+      "parts": [
+        {
+          "disposition": "Evidence delivered by ECS-S3-03, rerun here (producer view, awaits V-AUD)",
+          "evidence_link": "section 2",
+          "item": "EQOA-A6-004 part (a): check-to-family mapping, default fallback",
+          "kind": "DELIVERED"
+        },
+        {
+          "disposition": "EXACT BLOCKER (not a disposition): D-5",
+          "evidence_link": "section 3",
+          "item": "EQOA-A6-004 part (b) and pin re-promotion",
+          "kind": "EXACT_BLOCKER"
+        }
+      ],
+      "record": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-29/A6_004_DISPOSITION_RECORD.md",
+      "record_revision": "2b9dd4c47f512213ccf63a21b3bdc48b4d6198e7",
+      "record_sha256": "238c4388664e1356ddb2377a00196df07adae80acf3a8370fd583d349dbe647c",
+      "verdict_scope": "SCOPED",
+      "verification": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-29/V_AUD_INDEPENDENT_VERIFICATION.md",
+      "verification_sha256": "a232002ce63766f68dee258d964f84a337a4ec67c2fe34a44c3df877eb06fc89",
+      "verified_revision": "76e3177a9ade9a98e8e7932c4571bf6dac736091",
+      "verifier": "the `igx-implementer` sub-agent that wrote this file (finding-level verifier). It did not produce the disposition record (PR #1454, branch `worktree-agent-a9e449b74072354e1` @ `8864189b0`). It changes no product code, promotes no FRZ row, takes no decision."
+    }
+  ],
+  "inputs": {
+    "a3_record": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-28/A3_004_DISPOSITION_RECORD.md",
+      "sha256": "d7e3d04e8e7dd7186dbfd959b76945fdf52c7e959555070f083dedb3a22f4044"
+    },
+    "a3_vaud": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-28/V_AUD_INDEPENDENT_VERIFICATION.md",
+      "sha256": "3247629f3cd6e2ca001f66418f1ef2fce6829129e4787ef8fe787740674d7f54"
+    },
+    "a6_record": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-29/A6_004_DISPOSITION_RECORD.md",
+      "sha256": "238c4388664e1356ddb2377a00196df07adae80acf3a8370fd583d349dbe647c"
+    },
+    "a6_vaud": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-29/V_AUD_INDEPENDENT_VERIFICATION.md",
+      "sha256": "a232002ce63766f68dee258d964f84a337a4ec67c2fe34a44c3df877eb06fc89"
+    },
+    "bind_json": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
+      "sha256": "681feac7ef7283da0d857bcd830bae19d33d560f826bf999ed4084eb0e670ff0"
+    },
+    "bind_md": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.md",
+      "sha256": "1457367b0b7714929f03a815e8efb17b514fc99f419ea7020d0d70a2b4366f6e"
+    },
+    "cls": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/SURFACE_CLASSIFICATION.json",
+      "sha256": "05ca1ea8602e2de273f816e61786986b80fb6bc734635db628f9181dfeb37de0"
+    },
+    "cls_record": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
+      "sha256": "b98cbe869221e4b54dbf72a11f18be96a79e82b7a47b5fb914d5baf4e081bf3a"
+    },
+    "judgements": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/SURFACE_JUDGEMENTS.json",
+      "sha256": "7be6170f1edc31769e6f1bdc82be8dada1292717e9a4c0a61d3ac7e143b9b7e8"
+    },
+    "replay_1": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_1.md",
+      "sha256": "727a1ac50f51aca46f7960f84a83f875cfd51099081cef5edb4e03e4ff76ccfa"
+    },
+    "replay_2": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
+      "sha256": "43ddf98d4c1fee73510f83eff7bd194da01ea6196c4260be7fb5ccf26cdb664c"
+    },
+    "verdict_1": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/INDEPENDENT_VERDICT.md",
+      "sha256": "3d11a37ce543a17f470a20cf81d885b2a8a60d84f092c20f047cf8f3242a1bfc"
+    },
+    "verdict_2": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/INDEPENDENT_VERDICT_V2.md",
+      "sha256": "5c0722206a0a78bde68e1a1c0c3a587f3bbb257b3e3e8c1aae75784cb398fc22"
+    }
+  },
+  "item": "ECS-S5-32-D",
+  "literal_acceptance": "2/2 findings dispositioned; 18/18 surfaces classified, 0 UNKNOWN; replays and bindings complete; dossier independently verified and reproducible.",
+  "producer_revision": "1ba9fbeb8c601dd0ccb305b0a4916f5db59cd991",
+  "replays": {
+    "carried_blockers": {
+      "A2-030-a": {
+        "owner": "AFS-W6-04",
+        "state": "DONE_FIRST_STEP_ONLY"
+      },
+      "A2-030-b": {
+        "owner": "ARCH-FREEZE / Operator",
+        "state": "EXACT_BLOCKER"
+      },
+      "A2-030-c": {
+        "owner": "row owners of the 35 paths, then AFS-W6-04",
+        "state": "RUN_RED"
+      },
+      "A2-030-d": {
+        "owner": "Operator / CI (broad run)",
+        "state": "EXACT_BLOCKER"
+      },
+      "B1": {
+        "owner": "row owners named by the last-change commit of each path; EC adds no rows",
+        "state": "PATH_SETTLED_PART_1_OVERTAKEN_RED_AT_HEAD"
+      },
+      "B2": {
+        "owner": "ECS-S6-01 and the PT-Q gate owners; 962-path window, 951 paths without evidence (part 1 figure, not recomputed); no FULL surface was replayed here",
+        "state": "OPEN"
+      },
+      "B3": {
+        "owner": "ECS-S6-01 and the FCS owner (AFS-W4-04, AFS-W6-04)",
+        "state": "OPEN"
+      },
+      "B4": {
+        "owner": "separate verifier after B1-B3; nothing here is independent",
+        "state": "OPEN"
+      },
+      "B5": {
+        "owner": "roadmap owner (Operator) after B1; roadmap is Operator-only, not touched",
+        "state": "OPEN"
+      },
+      "B6": {
+        "owner": "gate owner AFS-W6-04 and PT-PB; unresolved_replay_blockers is 0 over register_rows=0 at 3b6cfd043, still vacuous; not changed here",
+        "state": "OPEN"
+      }
+    },
+    "counters_at_replay_2": {
+      "historical_evidence_invalidated_by_later_changes": 2,
+      "reopened_historical_stages": 0,
+      "roadmap_drift": 0,
+      "unclassified_replay_findings": 0,
+      "unresolved_replay_blockers": 0,
+      "vendor_neutrality_replay_failures": 1
+    },
+    "full_surfaces": 17,
+    "ladder_state_quote": "NOT SET",
+    "pt_q_gates_rerun": false,
+    "red_causes_and_owners": [
+      {
+        "cause": "35 production paths since repin base 4cc2afcb9 without a ledger row",
+        "failed_tests": [
+          "test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_prod_delta_empty_since_dup_x"
+        ],
+        "gate_owner": "row owners named by the last-change commit of each path; EC adds no rows",
+        "owners": [
+          "AFS-W2-03-P12 (REPIN_5 names AFS-W2-08-P53 as the ARCH-FREEZE owner of the #1810 paths)",
+          "AFS-W2-08-P49",
+          "AFS-W2-08-P50",
+          "AFS-W2-08-P56",
+          "AFS-W2-08-P57",
+          "AFS-W2-09-R2",
+          "AHS-XP-01",
+          "AHS-XP-02",
+          "AHS-XP-03",
+          "AHS-XP-07"
+        ]
+      },
+      {
+        "cause": "counter historical_evidence_invalidated_by_later_changes = 2 (expected 0)",
+        "failed_tests": [
+          "...::test_replay_x_closure_counters_computed",
+          "...::test_replay_x_b6_r2_reconciliation_zero",
+          "test_roadmap_replay_x_b6_r2_reconciliation.py::test_r2_reconciliation_clean_at_head",
+          "...::test_r2_ecap_counter_matches_mechanical_counters"
+        ],
+        "gate_owner": "ECS-S6-01 and the FCS owner (AFS-W4-04, AFS-W6-04)",
+        "owners": [
+          "ECS-S6-01 and the FCS owner (AFS-W4-04, AFS-W6-04)"
+        ]
+      },
+      {
+        "cause": "counter vendor_neutrality_replay_failures = 1 (expected 0)",
+        "failed_tests": [
+          "...::test_replay_x_b6_r2_reconciliation_zero",
+          "test_roadmap_replay_x_b6_r2_reconciliation.py::test_r2_reconciliation_clean_at_head",
+          "...::test_r2_ecap_counter_matches_mechanical_counters"
+        ],
+        "gate_owner": "ECS-S6-01 and the FCS owner (AFS-W4-04, AFS-W6-04)",
+        "owners": [
+          "ECS-S6-01 and the FCS owner (AFS-W4-04, AFS-W6-04)"
+        ]
+      }
+    ],
+    "red_runs": [
+      "REPLAY_2 (run s531rr)"
+    ],
+    "runs": [
+      {
+        "aborted_attempts": [
+          {
+            "cause": "harness error",
+            "exit": 4,
+            "name": "ecs-s5-31"
+          },
+          {
+            "cause": "refused because the name was already used by a different command",
+            "exit": 4,
+            "name": "ecs-s5-31"
+          }
+        ],
+        "command": "python scripts/hooks/igx_bounded.py run --name ecs-s5-31-dupx --limit 1800 -- uv run pytest tests/qualification/dup_x/test_dup_x_mechanical_exit_gates.py tests/qualification/dup_x/test_dup_x_parent_closure_mechanical_gates.py tests/qualification/dup_x/test_dup_x_closed_world_integrity.py -q --durations=5 --junitxml=.tmp/session/ecs-s5-31/dupx_junit3.xml",
+        "exit_code": 0,
+        "failed": 0,
+        "id": "REPLAY_1",
+        "note": "gate files only; not PT-Q05 and not a DUP-X requalification",
+        "passed": 32,
+        "record": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_1.md",
+        "result": "GREEN",
+        "revision": "cee8531e6b5f5fafca20ce15b47c2d618cd861a4",
+        "surface": "DUP-X (first step, FULL surface)"
+      },
+      {
+        "collected": 114,
+        "command": "uv run python scripts/hooks/igx_bounded.py run --name s531rr --limit 1800 -- uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_closure_counter_integrity.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_repin_window.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py tests/unit/governance/test_pdc_x_inventory.py tests/unit/governance/test_pdc_x_requirements.py tests/unit/governance/test_pdc_x_wbs.py -v -rs",
+        "exit_code": 1,
+        "failed": 5,
+        "failed_tests": [
+          "test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_prod_delta_empty_since_dup_x",
+          "...::test_replay_x_closure_counters_computed",
+          "...::test_replay_x_b6_r2_reconciliation_zero",
+          "test_roadmap_replay_x_b6_r2_reconciliation.py::test_r2_reconciliation_clean_at_head",
+          "...::test_r2_ecap_counter_matches_mechanical_counters"
+        ],
+        "id": "REPLAY_2 (run s531rr)",
+        "note": "the replay gate is red; recorded as red, never as a pass",
+        "passed": 109,
+        "record": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
+        "result": "RED",
+        "revision": "3b6cfd043e6c9dada58194223d0c5883e45b07fe",
+        "surface": "ROADMAP-REPLAY-X gate files and PDC-X unit files (FULL surfaces)"
+      },
+      {
+        "command": "uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py -v -rs",
+        "exit_code": 0,
+        "failed": 0,
+        "id": "bindings test (S5-31)",
+        "note": "REPLAY_2 states the test was not run before the edits",
+        "passed": 3,
+        "record": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_2.md",
+        "result": "GREEN",
+        "revision": "3b6cfd043e6c9dada58194223d0c5883e45b07fe (uncommitted tree)",
+        "surface": "binding record check, no surface"
+      }
+    ],
+    "targeted_replay_surfaces": 0,
+    "unscoped_path_count": 35
+  },
+  "role": "producer; independent verification is the separate item ECS-S5-32-V and is OPEN",
+  "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md",
+  "surfaces": {
+    "binding_counts": {
+      "BLOCKED": 2,
+      "BOUND": 10,
+      "NOT REQUIRED": 1,
+      "PARTLY_BOUND_PARTLY_BLOCKED": 1,
+      "ROW_BOUND_SURFACE_BLOCKED": 4
+    },
+    "class_counts": {
+      "FULL_REQUAL_REQUIRED": 17,
+      "NO_PRODUCT_DELTA": 1
+    },
+    "classification_base": "5da1f1462bfc8168581bba5ccc2b21e5b0f11160",
+    "rows": [
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W6-03",
+          "AFS-W6-13",
+          "AFS-W7-17"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/TOOL_LIFE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md",
+        "qualified_revision": "1548640708c850b3fbfca3f2db0e5ecfee4274dd",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "TOOL-LIFE-X"
+      },
+      {
+        "binding": "BLOCKED",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": {
+          "missing_input": "no ARCH-FREEZE task audits SKILL-X, so there is no V-AUD reference for the SKILL-X row of the AFS-W6-13 closure table: AFS-W6-13 verifies a closure table (Results: predecessor closure table; Evidence: V-AUD references per predecessor) and depends on W6-03, 04, 06, 08, 11, none of which audits SKILL-X; the only independent SKILL-X record is ECS-S5-34 INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md (ACCEPTED with residuals R7, R8 at 91a3b0bad, same-vendor AI reviewer, 2026-12-11); whether it counts as that V-AUD reference at M3, or a new audit task is added, is undecided",
+          "owner": "ARCH-FREEZE program owner (Operator decision; adding a task is a requirement change)",
+          "revision": "review evidence at 91a3b0bad (no change under intergrax/skills since, git diff --stat empty); M3 NOT SET",
+          "unblocking_input": "an Operator statement or delivery-specification task that names either the RECHECK_2 acceptance as the SKILL-X V-AUD reference for AFS-W6-13 or the task that audits SKILL-X at M3 (G-SKILL scoped limitation, roadmap line 412)"
+        },
+        "owner_tasks": [],
+        "qualification_record": "docs/project/maintainers/qualification/SKILL_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md",
+        "qualified_revision": "552e379845a9512c275f3ebe520ac51767c97cf8",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "SKILL-X"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W6-03",
+          "AFS-W6-13"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/DIST_SCALE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md",
+        "qualified_revision": "df485a962688c4fdc4c4e95fea4005d614578c2d",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "DIST-SCALE-X"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W6-06",
+          "AFS-W5-01",
+          "AFS-W7-06"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md",
+        "qualified_revision": "5ccb72fccd4e3820ebdc9c18008afe6f7d59f558",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "TENANT-X"
+      },
+      {
+        "binding": "ROW_BOUND_SURFACE_BLOCKED",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": {
+          "missing_input": "a task whose acceptance is the CONFIG-X surface verdict: AFS-W6-05, W6-07, W7-02 (sources EXE, GOV, TRC, STA, REC, CFG, CTL, HRN families) and W7-05 accept the FRZ-CFG rows by family; none names the CONFIG-X surface as its acceptance",
+          "owner": "ARCH-FREEZE program owner (Operator decision: add a surface task, or rule that accepted FRZ-CFG rows equal the surface verdict; either is a requirement change)",
+          "revision": "M3 (NOT SET); FRZ-CFG-01 at spec line 1471 has status PASS (a requirement to hold, not a result), owners planned",
+          "unblocking_input": "an Operator decision or a delivery-specification task naming CONFIG-X, then AFS-W7-05 historical-PASS requalification recorded with a CONFIG-X row"
+        },
+        "owner_tasks": [
+          "AFS-W6-05",
+          "AFS-W6-07",
+          "AFS-W7-02",
+          "AFS-W7-05"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/CONFIG_X_CONFIGURATION_PROVIDER_VENDOR_ACTIVATION_CERTIFICATION.md",
+        "qualified_revision": "fac9a43f3b128fde63541d2b56ebd8f4a751e8fb",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "CONFIG-X"
+      },
+      {
+        "binding": "ROW_BOUND_SURFACE_BLOCKED",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": {
+          "missing_input": "a task whose acceptance is the GOV-X / GOV-X2 surface verdict: the FRZ-EXE rows (spec 1409 FRZ-EXE-01, 1410 FRZ-EXE-02) list GOV-X1, GOV-X2 and are accepted by AFS-W6-05, W6-07, W7-02, W7-05 by family; none names the surface as its acceptance",
+          "owner": "ARCH-FREEZE program owner (Operator decision: add a surface task, or rule that accepted FRZ rows equal the surface verdict; a requirement change)",
+          "revision": "M3 (NOT SET)",
+          "unblocking_input": "an Operator decision or a delivery-specification task naming GOV-X, then AFS-W7-05 / AFS-W7-02 result records naming GOV-X; the ECS-S5-30 first-step files tests/qualification/governance/test_governance_e2e_*.py are then the first gates to run"
+        },
+        "owner_tasks": [
+          "AFS-W6-05",
+          "AFS-W6-07",
+          "AFS-W7-02",
+          "AFS-W7-05"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/GOV_X2_GOVERNANCE_EXECUTION_E2E_CERTIFICATION.md",
+        "qualified_revision": "b233c61b123464726124dc02daaee21f55d3b856",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "GOV-X"
+      },
+      {
+        "binding": "ROW_BOUND_SURFACE_BLOCKED",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": {
+          "missing_input": "a task whose acceptance is the CTRL-X surface verdict: the FRZ rows naming CTRL-X (spec 1489 FRZ-REL-01 and others) are accepted by AFS-W6-05, W6-07, W7-02, W7-05, W7-12, W7-17 by family; none names the surface as its acceptance",
+          "owner": "ARCH-FREEZE program owner (Operator decision: add a surface task, or rule that accepted FRZ rows equal the surface verdict; a requirement change)",
+          "revision": "M3 (NOT SET)",
+          "unblocking_input": "an Operator decision or a delivery-specification task naming CTRL-X, then AFS-W7-05 / AFS-W7-17 result records naming CTRL-X; the ECS-S5-30 first-step file tests/qualification/control_planes/ctrl_x/test_ctrl_x_proof_replay_gates.py runs in the original Windows environment without Docker"
+        },
+        "owner_tasks": [
+          "AFS-W6-05",
+          "AFS-W6-07",
+          "AFS-W7-02",
+          "AFS-W7-05",
+          "AFS-W7-12",
+          "AFS-W7-17"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/CTRL_X_ENTERPRISE_CONTROL_PLANE_RECERTIFICATION.md",
+        "qualified_revision": "318a4d835534ef5c48575f4649551c957dacd8ea",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "CTRL-X"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W6-05",
+          "AFS-W5-01",
+          "AFS-W7-12"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
+        "qualified_revision": "69d8b111e8d2f6717b75d866d3738a0106d00304",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "TRACE-X"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W6-05",
+          "AFS-W5-01",
+          "AFS-W7-05"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/STATE_X_FINAL_CURRENT_HEAD_CERTIFICATION.md",
+        "qualified_revision": "bd54941d933069b8bfb2819bb819c1cbdbe71576",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "STATE-X"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W5-01",
+          "AFS-W6-04",
+          "AFS-W6-13"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/DUP_X_CLOSURE_MATRIX.md",
+        "qualified_revision": "a7d83925b375b5f08eb0f175ced2c17fa026bba9",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "DUP-X"
+      },
+      {
+        "binding": "ROW_BOUND_SURFACE_BLOCKED",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": {
+          "missing_input": "the surface requalification itself: AFS-W7-07 (CMP-REVAL, FRZ-CMP-01..08) is planned, M3 NOT SET. The part-1 input F1 (11 red event-evolution gates, host_lifecycle.py:66) is repaired by PR 1714 (d2e2a6797) and COMPAT-X was re-measured and re-pinned in PR 1782 (bee0afd05, ECS-S2-01/REPIN_5.md): unclassified candidates 0, COMPAT-X five files passed at 564af5d48 (implementer record, not independent). Open there: 6 defect.persisted_without_version candidates owned by COMPAT-X-R2 (REPIN_5 section 5) and the classifier is Operator-reserved",
+          "owner": "AFS-W7-07 with AFS-W2-05 and AFS-W7-05 (ARCH-FREEZE); the 6 candidates: COMPAT-X-R2 owner decision",
+          "revision": "M3 (NOT SET); measured state 564af5d48 (REPIN_5), development has moved since",
+          "unblocking_input": "M3 set, then AFS-W7-07 CMP-REVAL accepted; before that a COMPAT-X re-run at the pinned revision"
+        },
+        "owner_tasks": [
+          "AFS-W2-05",
+          "AFS-W7-07",
+          "AFS-W7-05"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION_CERTIFICATION.md",
+        "qualified_revision": "84b8739b8b6e62c8e580e26ca3011f6aa46d457a",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "COMPAT-X"
+      },
+      {
+        "binding": "PARTLY_BOUND_PARTLY_BLOCKED",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": {
+          "missing_input": "EBH-5, EBH-6: a surface-level requalification task (EBH-5 and EBH-6 appear in the FRZ rows only; FRZ-PRD-08 at spec 1519 names both, owners AFS-W3-03, W3-04, W3-05, W3-07, W5-04, W7-15, accepted by row); EBH-5/6/7: lost artefacts (ROADMAP_REPLAY_X_B6_R2_FINAL_AUDIT.zip and 44/480/32 logs, A2-030 b); EBH-7: the whole tests/qualification/ebh_7 directory (42 files) never green at a recent revision (A2-030 d); not run in this item (Operator-mode)",
+          "owner": "ARCH-FREEZE program owner (EBH-5, EBH-6 surface decision); Operator / CI (A2-030 b, d)",
+          "revision": "M3 (NOT SET); last tracked ebh_7 runs red (14 failed/365 passed; 16 failed/341 passed)",
+          "unblocking_input": "Operator-mode or CI run of the ebh_7 directory at a pinned revision; originals with digests or reruns bound to ECS-S6-01"
+        },
+        "owner_tasks": [
+          "AFS-W6-11",
+          "AFS-W6-13",
+          "AFS-W5-10",
+          "AFS-W7-04",
+          "AFS-W7-18"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/EBH_7_ECAP_CURRENT_HEAD_AUDIT_REPORT.md",
+        "qualified_revision": "33ecf19cc020b112d9e586c87b49e819202f5d6d",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "EBH-5/6/7"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": {
+          "missing_input": "the replay gate is red at 3b6cfd043: 35 production paths changed since the repin base 4cc2afcb9 have no ledger row (28 under intergrax, 7 under applications, see unscoped_production_paths_at_head), last changed by AFS-W2-08-P49, P50, P56, P57, AFS-W2-03-P12, AFS-W2-09-R2 (ARCH-FREEZE) and AHS-XP-01, XP-02, XP-03, XP-07; counters historical_evidence_invalidated_by_later_changes = 2 and vendor_neutrality_replay_failures = 1 (not 0); unresolved_replay_blockers is 0 over a register of 0 rows (B6 vacuous); AFS-W5-02 PT-PB is an Operator decision not made; no independent acceptance (B4)",
+          "owner": "row owners per path as named in the unscoped list (they add the rows); counters and PT-PB: AFS-W6-04 and the Operator; EC adds no rows and changes no test",
+          "revision": "3b6cfd043e6c9dada58194223d0c5883e45b07fe (red); last green run 7b85af7ae, 82 passed, not current",
+          "unblocking_input": "ledger rows (path, disposition, regression-evidence test) for the 35 paths from their owners and a re-run of the 6 files at the pinned revision with exit 0; counters 0 at FCS; PT-PB decision; a separate verifier"
+        },
+        "owner_tasks": [
+          "AFS-W5-01",
+          "AFS-W6-04",
+          "AFS-W5-02",
+          "AFS-W6-13"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
+        "qualified_revision": "7b85af7aea8b54cb4e2b24cfb9b922cab2ccc607",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "ROADMAP-REPLAY-X"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W6-08",
+          "AFS-W6-07",
+          "AFS-W7-02"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/ent_audit_x/ENT_AUDIT_X_ARCH_FREEZE_HANDOFF.md",
+        "qualified_revision": "32a9633440007eb4e8f00a825bbf2e399192b346",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "ENT-AUDIT-X"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W4-01",
+          "AFS-W4-02"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/IIAC_GOVERNANCE_OD01_ACTIVATION_TERMINAL_REPORT.md",
+        "qualified_revision": "f8c29fb8dfe5e14d9b06ff16659fd9cbe9ad326d",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "IIAC"
+      },
+      {
+        "binding": "BOUND",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": null,
+        "owner_tasks": [
+          "AFS-W6-06",
+          "AFS-W6-13"
+        ],
+        "qualification_record": "docs/project/maintainers/qualification/mcp_server_x/MCP_SERVER_X_FINAL_CLOSURE_REPORT.md",
+        "qualified_revision": "eadb1c2116feb0a2090b234a36fd4182bd6ace8d",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "MCP-SERVER-X"
+      },
+      {
+        "binding": "BLOCKED",
+        "class": "FULL_REQUAL_REQUIRED",
+        "exact_blocker": {
+          "missing_input": "no ARCH-FREEZE task recertifies PDC-X: it is named only as a legacy ref of AFS-W6-13 (spec 1095) and in norm N3 (spec 1341); AFS-W7-02 (PT-Q13, sources EXE, GOV, TRC, STA, REC, CFG, CTL, HRN, norms N6, N7) does not name it; AFS-W6-13 depends on W6-03, 04, 06, 08, 11, none of which audits PDC-X; the surface also lacks an Operator-mode run of tests/qualification/pdc_x at a pinned revision. The three unit files tests/unit/governance/test_pdc_x_*.py are a narrow check (REPLAY_2.md), not that recertification. The program gate record (ARCH_FREEZE_WBS_AND_DEPENDENCY_DAG.md line 16) says SATISFIED, scoped, which is the 2026-11-16 closure, not a requalification at the current delta (326 changed behaviour paths per ECS-S5-30 V2)",
+          "owner": "ARCH-FREEZE program owner (Operator decision; adding a task is a requirement change); the Operator-mode run: Operator / CI",
+          "revision": "M3 (NOT SET); PDC-X closure feaa2a87d (PR 603), global audit PASS_SCOPED at 969cbd964 (MEP-AF2_v2.1.md line 111)",
+          "unblocking_input": "an Operator statement or delivery-specification task that names who audits PDC-X at M3 (or accepts the 2026-11-16 closure as the N3 evidence), and an Operator-mode or CI run of tests/qualification/pdc_x at the pinned revision"
+        },
+        "owner_tasks": [],
+        "qualification_record": "docs/project/maintainers/qualification/arch_freeze_program/continuation/SCOPE_PREDECESSOR_INDEX.md",
+        "qualified_revision": "feaa2a87d41c3c8ae95724590291f360d0232016",
+        "requalification": "NOT REQUALIFIED (owner has not acted; no PT-Q gate rerun by Campaign C)",
+        "surface": "PDC-X"
+      },
+      {
+        "binding": "NOT REQUIRED",
+        "class": "NO_PRODUCT_DELTA",
+        "exact_blocker": null,
+        "owner_statement": "AFS-W7-02 (PT-Q13) binds the zero delta; no replay",
+        "owner_tasks": [],
+        "qualification_record": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_C_DRIFT.jsonl",
+        "qualified_revision": "258bbf6abb6fdbb92ef0185d058527fbb1e47f04",
+        "requalification": "none required (zero product delta)",
+        "surface": "CODEOWNERS_DELTA"
+      }
+    ],
+    "specification_scope_ids": [
+      "TOOL-LIFE-X",
+      "SKILL-X",
+      "DIST-SCALE-X",
+      "TENANT-X",
+      "CONFIG-X",
+      "GOV-X",
+      "CTRL-X",
+      "TRACE-X",
+      "STATE-X",
+      "DUP-X",
+      "COMPAT-X",
+      "EBH-5/6/7",
+      "ROADMAP-REPLAY-X",
+      "ENT-AUDIT-X",
+      "IIAC",
+      "MCP-SERVER-X",
+      "PDC-X",
+      "CODEOWNERS_DELTA"
+    ],
+    "surface_count": 18,
+    "unknown_count": 0,
+    "verdicts": {
+      "first": {
+        "file": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/INDEPENDENT_VERDICT.md",
+        "result": "NOT ACCEPTED",
+        "sha256": "3d11a37ce543a17f470a20cf81d885b2a8a60d84f092c20f047cf8f3242a1bfc"
+      },
+      "first_findings_state_at_v2": [
+        {
+          "finding": "F1 PDC-X replay does not reach the claim",
+          "state_at_v2": "CORRECTED"
+        },
+        {
+          "finding": "F2 DUP-X replay narrow and vacuous",
+          "state_at_v2": "CORRECTED for the class; path set PARTLY open"
+        },
+        {
+          "finding": "F3 ROADMAP-REPLAY-X TARGETED only by an act not done",
+          "state_at_v2": "CORRECTED"
+        },
+        {
+          "finding": "F4 path sets under-approximate",
+          "state_at_v2": "PARTLY CORRECTED, OPEN"
+        },
+        {
+          "finding": "F5 B2 and B6 carried, not settled",
+          "state_at_v2": "CORRECTED (honest)"
+        },
+        {
+          "finding": "F6 builder and tests do not enforce the rules",
+          "state_at_v2": "CORRECTED"
+        },
+        {
+          "finding": "F7 owner gates",
+          "state_at_v2": "CORRECTED"
+        },
+        {
+          "finding": "F8 weak bindings",
+          "state_at_v2": "CORRECTED"
+        },
+        {
+          "finding": "F9 `.github` workflows bound to no surface",
+          "state_at_v2": "PARTLY CORRECTED, LOW"
+        }
+      ],
+      "r2_independently_verified": false,
+      "second": {
+        "file": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/INDEPENDENT_VERDICT_V2.md",
+        "result": "ACCEPTED WITH FINDINGS",
+        "sha256": "5c0722206a0a78bde68e1a1c0c3a587f3bbb257b3e3e8c1aae75784cb398fc22"
+      },
+      "second_findings": [
+        {
+          "claimed_state_after_r2": "Any rename (byte-equal or reformatted, code or document) is at least `moved` (FULL); a rename with a behaviour or data change keeps that stronger kind. `application_runtime_graph.py`, `build_deploy_doc.py` and the external_project README are now `moved`, FULL.",
+          "id": "V2-1",
+          "severity": "MEDIUM"
+        },
+        {
+          "claimed_state_after_r2": "`doc_readers()`: a document under `intergrax/` is shipped; any other document is read when its file stem is named by a tracked code or configuration file of intergrax, agents, applications, scripts, tests, .github or pyproject at the base. Such a document is `document_read` (FULL). All 20 changed documents were re-examined, each B2 row carries `document_readers`. 4 stay `record_text` (`DOCKER_VERIFY_RUNBOOK.md`, `ASK_WORKSPACE_DISCOVERY.md`, `KNOWLEDGE_ACCESS_IMPLEMENTATION_CONTRACT.md`, `USER_JOURNEY.md`: no reader found); 16 are FULL (the README files, `BUILD_AND_DEPLOY.md`, `QUICKSTART.md`, the LKW matrix, the template README).",
+          "id": "V2-2",
+          "severity": "MEDIUM"
+        },
+        {
+          "claimed_state_after_r2": "GOV-X set: every module of the governance, policy and `contracts/governance` trees (25 to 117 files). DUP-X set: every wiring, composition and registry module of the product roots (26 to 194 files). Wording: GOV-X is no longer called repaired; it is completed in R2. The other 13 rows: each row now lists every changed module reached one import level beyond its set (`second_level_check.changed_beyond_set`, complete, not 15 examples), 0 UNKNOWN and all FULL.",
+          "id": "V2-3",
+          "severity": "MEDIUM"
+        },
+        {
+          "claimed_state_after_r2": "moved to ECS-S5-31-RR (R2: 'Not done here: owner tasks belong to ECS-S5-31-RR')",
+          "id": "V2-4",
+          "severity": "MEDIUM"
+        },
+        {
+          "claimed_state_after_r2": "The invented sub-unit name of ECS-S5-31 was replaced by \"ECS-S5-31 (goal item ECS-S5-31-RR)\".",
+          "id": "V2-5",
+          "severity": "LOW"
+        },
+        {
+          "claimed_state_after_r2": "`unbound_changes` lists the 11 changed `.github` files that no surface binds, each with a reason (`SURFACE_JUDGEMENTS.json`); the builder computes the set and `problems()` rejects an entry without a reason. Only `unit-tests.yml` (GOV-X) and `enterprise-*.yml` (ENT-AUDIT-X) are bound.",
+          "id": "V2-6",
+          "severity": "LOW"
+        },
+        {
+          "claimed_state_after_r2": "`--check` prints the differing values by dotted path (for example `blockers.B6.state`, `rows[GOV-X].class_reason`).",
+          "id": "V2-7",
+          "severity": "LOW"
+        }
+      ],
+      "verdict_files_present": [
+        "INDEPENDENT_VERDICT.md",
+        "INDEPENDENT_VERDICT_V2.md"
+      ]
+    }
+  }
+}

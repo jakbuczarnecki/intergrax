@@ -11,12 +11,11 @@ Status: IMPLEMENTED — NOT EXECUTED — AWAITING OPERATOR AUTHORIZATION.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Final
 
 import pytest
-
 from applications.governed_contractor_application.host.external_work_enterprise_reliability_bridge import (
     GovernedExternalWorkEnterpriseReliabilityBridge,
 )
@@ -29,16 +28,6 @@ from applications.governed_contractor_application.tests.host.gr6_collaborative_w
 from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
     RecordingAdmissionPort,
     _policy_bundle,
-)
-from external_contractor_adapter.external_work_adapter import (
-    META_IDEMPOTENCY_KEY,
-    META_PROVIDER_ID,
-    META_SCOPE_DESCRIPTION,
-    META_SCOPE_DIGEST,
-    META_WORKSPACE_REF,
-)
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
 )
 from intergrax.applications._shared.production_process_lifecycle import (
     open_production_process_lifecycle,
@@ -61,6 +50,17 @@ from tests.unit.runtime.governance.gr3_test_support import (
     default_gr3_identity_bundle,
 )
 
+from external_contractor_adapter.external_work_adapter import (
+    META_IDEMPOTENCY_KEY,
+    META_PROVIDER_ID,
+    META_SCOPE_DESCRIPTION,
+    META_SCOPE_DIGEST,
+    META_WORKSPACE_REF,
+)
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 
 _NODE_ID: Final = (
@@ -68,7 +68,7 @@ _NODE_ID: Final = (
     "::test_strict_session_external_work_no_second_provider_mutation_same_invocation_id"
 )
 
-_T0: Final = datetime(2026, 10, 15, 10, 0, 0, tzinfo=timezone.utc)
+_T0: Final = datetime(2026, 10, 15, 10, 0, 0, tzinfo=UTC)
 _TENANT: Final = "ig-f01-tenant"
 _WORKSPACE: Final = "ig-f01-workspace"
 _PRINCIPAL: Final = "ig-f01-principal"
@@ -101,6 +101,7 @@ def _fixed_invocation(task_id: str, run_id: str) -> ProviderInvocation:
         run_id=run_id,
         request_digest="sha256:" + ("ef" * 32),
         started_at=_T0,
+        tenant_id=_TENANT,
     )
 
 
@@ -145,9 +146,7 @@ def test_strict_session_external_work_no_second_provider_mutation_same_invocatio
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         pis = lifecycle.composition.provider_invocation_store
         assert isinstance(pis, SQLiteProviderInvocationStore)
@@ -195,10 +194,10 @@ def test_strict_session_external_work_no_second_provider_mutation_same_invocatio
             assert first.used is True
             assert fake.create_calls == 1
 
-            stored = pis.get_invocation(_INVOCATION_ID)
+            stored = pis.get_invocation(_INVOCATION_ID, tenant_id=_TENANT)
             assert stored is not None
             assert stored.invocation_id == _INVOCATION_ID
-            assert pis.get_outcome(_INVOCATION_ID) is None
+            assert pis.get_outcome(_INVOCATION_ID, tenant_id=_TENANT) is None
 
             second = external_adapter.create_and_map(
                 request,
@@ -211,9 +210,9 @@ def test_strict_session_external_work_no_second_provider_mutation_same_invocatio
         assert second.used is False
         assert second.error_message is not None
         assert "dispatch_not_admitted" in second.error_message
-        assert pis.get_invocation(_INVOCATION_ID) is not None
-        assert pis.get_outcome(_INVOCATION_ID) is None
-        assert pis.get_invocation(_INVOCATION_ID).invocation_id == _INVOCATION_ID
+        assert pis.get_invocation(_INVOCATION_ID, tenant_id=_TENANT) is not None
+        assert pis.get_outcome(_INVOCATION_ID, tenant_id=_TENANT) is None
+        assert pis.get_invocation(_INVOCATION_ID, tenant_id=_TENANT).invocation_id == _INVOCATION_ID
 
     assert _NODE_ID.endswith(
         "test_strict_session_external_work_no_second_provider_mutation_same_invocation_id",

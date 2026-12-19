@@ -1,0 +1,19 @@
+id: platform.secrets_flags.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill platform.secrets_flags: Runtime secret fetch and feature-flag evaluation for governed platform agents.
+        Tools of this skill: platform.get_secret, platform.evaluate_feature_flag. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - platform
+  description: "Pinned instruction of skill platform.secrets_flags"

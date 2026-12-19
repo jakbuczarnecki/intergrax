@@ -29,6 +29,18 @@ Give every artifact a defined class, owner, identity, retention and access path 
 - `reconstruct_artifact_lineage` rebuilds the ancestor chain from references and fails on a missing, altered or cyclic parent.
 - **Migration:** `ArtifactRef.to_durable_ref` takes the digest from supplied content, an explicit digest or a platform-format checksum, and raises `ArtifactDigestRequiredError` when none is known. `Artifact` (the stored execution artifact) derives its digest from its bytes and rejects a supplied digest that does not match. The legacy `sha256=""` of the run artifact bundle is gone for sandbox files and is a typed error when projecting a bundle.
 
+## Other artifact reference contracts
+
+Only `DurableArtifactRef` carries a mandatory digest. The other reference vocabularies are pointers or projections and none of them embeds `DurableArtifactRef`:
+
+| Contract | Source | Relation to `DurableArtifactRef` | Digest |
+|----------|--------|----------------------------------|--------|
+| `ArtifactRef` (`artifact_ref.v1`) | `intergrax/contracts/artifact_ref.py` | Projects through `to_durable_ref` | Optional (`checksum`); required at projection (`ArtifactDigestRequiredError`) |
+| `ObservabilityArtifactReference` (`observability_artifact_reference.v1`) | `intergrax/contracts/observability_artifact_reference.py` | Neither embeds nor projects; reference-only metadata for export envelopes | Optional `sha256`; at least one of four reference fields |
+| `EvidenceArtifactVersionLink` (`evidence_artifact_version_link.v1`) | `intergrax/contracts/evidence_artifact_reference.py` | Neither embeds nor projects; links evidence to a `WorkArtifactVersionRef` locator (tenant, workspace, work item, artifact and version ids) | None |
+| `ReliabilityDiagnosticArtifactRefs` | `intergrax/contracts/enterprise_reliability/diagnostics/artifact_refs.py` | Neither embeds nor projects; opaque ERL reference strings | None |
+| `ExecutionArtifactMetadataRecord` | `intergrax/contracts/execution_artifact_read.py` | Neither embeds nor projects; safe read-side metadata of a stored execution artifact | None |
+
 ## Versioning, durable store, retention
 
 - The execution `ArtifactStore` is append-only: `put` adds a version, nothing is overwritten, `get` returns the latest, `get_version` and `list_versions` return history.

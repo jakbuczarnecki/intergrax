@@ -9,11 +9,10 @@ import importlib
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.capability_catalog import (
     AvailabilityPreservingGovernanceEvaluator,
     CapabilityCatalogEntry,
@@ -35,7 +34,6 @@ from intergrax.capability_catalog.snapshot import CapabilityCatalogFederationCom
 from intergrax.capability_catalog.snapshot_cache import BoundedInMemoryCapabilityCatalogSnapshotCache
 from intergrax.contracts.capability_catalog import (
     AvailabilityDisposition,
-    CapabilityCatalogEntry as ContractCatalogEntry,
     CapabilityDiscoveryIdentity,
     CapabilityDiscoveryQuery,
     CapabilityDiscoveryScope,
@@ -59,6 +57,9 @@ from intergrax.contracts.capability_catalog import (
     CapabilitySourceKind,
     GovernanceDecisionEvidence,
     GovernanceDisposition,
+)
+from intergrax.contracts.capability_catalog import (
+    CapabilityCatalogEntry as ContractCatalogEntry,
 )
 from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.capability_metering import CapabilityUsageEvent, CapabilityUsageKind
@@ -114,7 +115,11 @@ from testing_support.me14_tool_activation_materializer import Me14ToolHostActiva
 from testing_support.me14_tool_catalog_provider import Me14ToolCatalogProvider, _CustomMe14ToolCatalogProvider
 from testing_support.me15_skill_catalog_provider import _CustomMe15SkillCatalogProvider
 
-pytestmark = [pytest.mark.integration, pytest.mark.gate]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.gate,
+    pytest.mark.usefixtures("loopback_otlp_collector"),
+]
 
 _OFFICIAL = CapabilitySourceIdentity(
     source_id="official.intergrax.me17",
@@ -427,8 +432,7 @@ def test_me17_governance_evaluator_failure_is_fail_closed() -> None:
     )
     assert not result.allowed
     assert any(
-        item.reason_code is CapabilityGovernanceReasonCode.EVALUATOR_FAILURE
-        for item in result.blocked[0].evidence
+        item.reason_code is CapabilityGovernanceReasonCode.EVALUATOR_FAILURE for item in result.blocked[0].evidence
     )
 
 
@@ -471,7 +475,7 @@ def test_me17_lifecycle_consumer_failure_is_not_silent() -> None:
             selected_release=release,
             selector_id="selector-me17",
         ),
-        recorded_at=datetime(2026, 3, 17, tzinfo=timezone.utc),
+        recorded_at=datetime(2026, 3, 17, tzinfo=UTC),
     )
     delivery = CapabilityHandoffDeliveryService(
         consumer=_FailingConsumer(),
@@ -694,7 +698,7 @@ def test_me17_concurrent_duplicate_handoffs_are_idempotent() -> None:
             selected_release=release,
             selector_id="selector-dedupe",
         ),
-        recorded_at=datetime(2026, 3, 17, tzinfo=timezone.utc),
+        recorded_at=datetime(2026, 3, 17, tzinfo=UTC),
     )
     barrier = threading.Barrier(2)
     dispositions: list[CapabilityHandoffDeliveryDisposition] = []
@@ -781,8 +785,8 @@ def test_me17_concurrent_skill_binding_is_safe() -> None:
     from intergrax.skills.host_lifecycle import SkillHostLifecycleService
     from intergrax.skills.identity import SkillDiscoveryCandidateIdentity, SkillPackageCandidate
     from testing_support.canonical_me15_reference_skill import ME15_DIGEST_V1, ME15_SKILL_LOGICAL_ID, ME15_VERSION_V1
-    from testing_support.me15_skill_catalog_provider import Me15SkillCatalogProvider
     from testing_support.me15_skill_binding_materializer import Me15SkillHostBindingMaterializer
+    from testing_support.me15_skill_catalog_provider import Me15SkillCatalogProvider
 
     provider = Me15SkillCatalogProvider()
     lifecycle = SkillHostLifecycleService(host_profile_id="host-me17-skill")
@@ -1063,9 +1067,7 @@ def test_me17_marketplace_core_has_no_domain_registry_implementation_dependency(
 
 
 def test_me17_production_has_no_testing_support_imports() -> None:
-    roots = (
-        Path(importlib.import_module("intergrax.marketplace").__path__[0]).parent,
-    )
+    roots = (Path(importlib.import_module("intergrax.marketplace").__path__[0]).parent,)
     violations: list[str] = []
     for root_name in ("marketplace", "capability_catalog"):
         root = roots[0] / root_name
@@ -1245,7 +1247,7 @@ def test_me17_handoff_identity_conflict_fail_closed() -> None:
             visible_candidate_count=1,
             governed_admissible_count=1,
         ),
-        "recorded_at": datetime(2026, 3, 17, tzinfo=timezone.utc),
+        "recorded_at": datetime(2026, 3, 17, tzinfo=UTC),
     }
 
     class _NoopConsumer:

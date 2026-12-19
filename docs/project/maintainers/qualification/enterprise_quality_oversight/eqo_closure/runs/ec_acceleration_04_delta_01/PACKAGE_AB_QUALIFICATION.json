@@ -1,0 +1,15 @@
+{
+  "session_name": "INTEGRAX | ENTERPRISE CAMPAIGN EQO | PRE-FCS | IGX-SDD | EC04 DELTA-01 AUTHORIZED DELIVERY",
+  "delta_id": "EC04-DELTA-01",
+  "baseline_head": "414600ba8e9fe7b17cc9e45929bc3d7afe695456",
+  "qualification_2026_11_29": {
+    "otlp_transport_adapter": "14 passed",
+    "p2c_http_execution_admission": "7 passed",
+    "gca_smoke_health": "PASS",
+    "gca_smoke_list_agents": "PASS",
+    "gca_smoke_backend_run": "FAIL — ProductionRuntimeToolInvokerCompositionError (production tool invoker MSE/guard composition)",
+    "r6_strict_gca_lifecycle": "3 FAIL — SandboxCompositionError / sandbox root (after OTLP boundary fixture)"
+  },
+  "ruff_write_set": "PASS (8 auto-fixes applied)",
+  "git_diff_check": "pending at commit"
+}

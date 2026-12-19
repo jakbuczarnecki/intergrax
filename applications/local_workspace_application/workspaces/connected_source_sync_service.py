@@ -11,6 +11,32 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
+from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.runtime.vendor_knowledge.bindings import KnowledgeSourceBindingService
+from intergrax.runtime.vendor_knowledge.contracts import VendorKnowledgeFacade
+from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError
+from intergrax.runtime.vendor_knowledge.sync_coordinator import (
+    VendorKnowledgeSyncCoordinator,
+)
+from intergrax.runtime.vendor_knowledge.sync_document_store import (
+    DocumentStoreKnowledgeReconciliationCandidateInventoryRepository,
+    DocumentStoreKnowledgeReconciliationRunRepository,
+    DocumentStoreKnowledgeRemoteItemStateRepository,
+    DocumentStoreKnowledgeSourceLeaseRepository,
+    DocumentStoreKnowledgeSyncCheckpointRepository,
+)
+from intergrax.runtime.vendor_knowledge.sync_models import (
+    KnowledgeReconciliationRunPhase,
+    KnowledgeSyncRunStatus,
+)
+from intergrax.runtime.vendor_knowledge.sync_publication_fence import (
+    DocumentStoreKnowledgeSyncPublicationFenceRepository,
+)
+from intergrax.runtime.vendor_knowledge.sync_reconciliation import (
+    derive_reconciliation_run_id,
+)
+from intergrax.tools.registry.wiring import ToolWiringContext
+
 from local_workspace_application.workspaces.connected_source_delivery import (
     ConnectedSourceDeliveryApplyResult,
 )
@@ -59,38 +85,11 @@ from local_workspace_application.workspaces.models import (
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.sync_jobs import ManagedWorkspaceSyncJob
 
-from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
-from intergrax.runtime.vendor_knowledge.bindings import KnowledgeSourceBindingService
-from intergrax.runtime.vendor_knowledge.contracts import VendorKnowledgeFacade
-from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError
-from intergrax.runtime.vendor_knowledge.sync_coordinator import (
-    VendorKnowledgeSyncCoordinator,
-)
-from intergrax.runtime.vendor_knowledge.sync_document_store import (
-    DocumentStoreKnowledgeReconciliationCandidateInventoryRepository,
-    DocumentStoreKnowledgeReconciliationRunRepository,
-    DocumentStoreKnowledgeRemoteItemStateRepository,
-    DocumentStoreKnowledgeSourceLeaseRepository,
-    DocumentStoreKnowledgeSyncCheckpointRepository,
-)
-from intergrax.runtime.vendor_knowledge.sync_models import (
-    KnowledgeReconciliationRunPhase,
-    KnowledgeSyncRunStatus,
-)
-from intergrax.runtime.vendor_knowledge.sync_publication_fence import (
-    DocumentStoreKnowledgeSyncPublicationFenceRepository,
-)
-from intergrax.runtime.vendor_knowledge.sync_reconciliation import (
-    derive_reconciliation_run_id,
-)
-from intergrax.tools.registry.wiring import ToolWiringContext
-
 logger = logging.getLogger(__name__)
 
 
 class ConnectedSourceSyncContinuationPort(Protocol):
-    def requeue(self, job: ManagedWorkspaceSyncJob) -> None:
-        ...
+    def requeue(self, job: ManagedWorkspaceSyncJob, *, principal_id: str | None) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,12 +199,10 @@ class ManagedWorkspaceConnectedSourceSyncService:
         if source.source_type is not WorkspaceSourceType.CONNECTED_SOURCE:
             return self._fail(operation, "source_sync_unsupported_for_source_type")
 
-        binding_ref, indexed_binding_id, binding_configuration_version = (
-            self._resolve_indexed_source_binding(
-                tenant_id=tenant_id,
-                workspace_id=operation.workspace_id,
-                source_id=source.source_id,
-            )
+        binding_ref, indexed_binding_id, binding_configuration_version = self._resolve_indexed_source_binding(
+            tenant_id=tenant_id,
+            workspace_id=operation.workspace_id,
+            source_id=source.source_id,
         )
         if binding_ref is None:
             failed = self._fail(operation, "indexed_source_binding_not_found")
@@ -222,9 +219,7 @@ class ManagedWorkspaceConnectedSourceSyncService:
             raise RuntimeError(  # noqa: TRY004
                 "connected_source_sync_requires_conditional_document_store"
             )
-        publication_fence_port = DocumentStoreKnowledgeSyncPublicationFenceRepository(
-            document_store
-        )
+        publication_fence_port = DocumentStoreKnowledgeSyncPublicationFenceRepository(document_store)
         checkpoint_repository = DocumentStoreKnowledgeSyncCheckpointRepository(
             document_store,
             publication_fence_port=publication_fence_port,
@@ -293,9 +288,8 @@ class ManagedWorkspaceConnectedSourceSyncService:
                 KnowledgeReconciliationRunPhase.RECOVERY_REQUIRED,
             }
         ):
-            trigger_delivery_id = (
-                getattr(reconciliation_run, "last_applied_delivery_id", None)
-                or getattr(reconciliation_run, "prepared_parent_delivery_id", None)
+            trigger_delivery_id = getattr(reconciliation_run, "last_applied_delivery_id", None) or getattr(
+                reconciliation_run, "prepared_parent_delivery_id", None
             )
             if (
                 reconciliation_run.phase is KnowledgeReconciliationRunPhase.PAGE_PREPARED
@@ -304,21 +298,15 @@ class ManagedWorkspaceConnectedSourceSyncService:
                 restart = True
             else:
                 restart = False
-            if (
-                operation.connected_source_reconciliation_state
-                is not ConnectedSourceReconciliationStateV1.CONTINUATION
-            ):
+            if operation.connected_source_reconciliation_state is not ConnectedSourceReconciliationStateV1.CONTINUATION:
                 operation = operation.model_copy(
                     update={
-                        "connected_source_reconciliation_state": (
-                            ConnectedSourceReconciliationStateV1.CONTINUATION
-                        )
+                        "connected_source_reconciliation_state": (ConnectedSourceReconciliationStateV1.CONTINUATION)
                     }
                 )
                 self._repository.put_operation(operation)
         reconciliation_state = (
-            operation.connected_source_reconciliation_state
-            or ConnectedSourceReconciliationStateV1.NEW_RECONCILIATION
+            operation.connected_source_reconciliation_state or ConnectedSourceReconciliationStateV1.NEW_RECONCILIATION
         )
 
         claimed = operation.model_copy(
@@ -336,9 +324,7 @@ class ManagedWorkspaceConnectedSourceSyncService:
             reloaded = self._repository.get_operation(tenant_id=tenant_id, operation_id=operation_id)
             return reloaded or operation
         operation = claimed
-        self._repository.put_source(
-            source.model_copy(update={"status": WorkspaceSourceStatus.SYNCING})
-        )
+        self._repository.put_source(source.model_copy(update={"status": WorkspaceSourceStatus.SYNCING}))
 
         has_more = False
         worker_started = time.monotonic()
@@ -360,9 +346,7 @@ class ManagedWorkspaceConnectedSourceSyncService:
                 tenant_binding_port=self._tenant_binding_port,
                 context=sink_context,
                 materializer_registry=self._materializer_registry,
-                publication_fence_port=DocumentStoreKnowledgeSyncPublicationFenceRepository(
-                    document_store
-                ),
+                publication_fence_port=DocumentStoreKnowledgeSyncPublicationFenceRepository(document_store),
             )
 
             def _record_delivery(delivery_id: str, result: ConnectedSourceDeliveryApplyResult) -> None:
@@ -401,9 +385,7 @@ class ManagedWorkspaceConnectedSourceSyncService:
                     trigger_delivery_id = result.delivery_id
                     operation = operation.model_copy(
                         update={
-                            "connected_source_reconciliation_state": (
-                                ConnectedSourceReconciliationStateV1.CONTINUATION
-                            )
+                            "connected_source_reconciliation_state": (ConnectedSourceReconciliationStateV1.CONTINUATION)
                         }
                     )
                     self._repository.put_operation(operation)
@@ -502,9 +484,7 @@ class ManagedWorkspaceConnectedSourceSyncService:
             raise RuntimeError(  # noqa: TRY004
                 "connected_source_sync_requires_conditional_document_store"
             )
-        publication_fence_port = DocumentStoreKnowledgeSyncPublicationFenceRepository(
-            document_store
-        )
+        publication_fence_port = DocumentStoreKnowledgeSyncPublicationFenceRepository(document_store)
         return VendorKnowledgeSyncCoordinator(
             tenant_id=tenant_id,
             owner_id=dependencies.owner_id,
@@ -555,9 +535,7 @@ class ManagedWorkspaceConnectedSourceSyncService:
                 tenant_id=tenant_id,
                 binding_id=binding.knowledge_source_binding_ref,
             )
-            configuration_version = (
-                tenant_binding.configuration_version if tenant_binding is not None else 0
-            )
+            configuration_version = tenant_binding.configuration_version if tenant_binding is not None else 0
             return (
                 binding.knowledge_source_binding_ref,
                 binding.indexed_source_binding_id,
@@ -603,7 +581,8 @@ class ManagedWorkspaceConnectedSourceSyncService:
                     workspace_id=operation.workspace_id,
                     source_id=operation.source_id,
                     operation_id=operation.operation_id,
-                )
+                ),
+                principal_id=operation.originating_principal_id,
             )
         return requeued
 

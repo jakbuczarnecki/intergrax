@@ -11,8 +11,8 @@ from typing import Literal, Protocol, runtime_checkable
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState, ToolCallTrace
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.investigation_proof import InvestigationProof
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.tool_invocation_aggregate import ToolInvocationAggregate
 from intergrax.runtime.nexus.tools.tool_planner_protocol import ToolPlannerProtocol
 from intergrax.tools.core.tool_plan import ToolCallPlan
@@ -45,8 +45,7 @@ class NexusToolInvocationPattern(Protocol):
     """Nexus execution orchestration contract (not a public plugin ABI)."""
 
     @property
-    def pattern_id(self) -> str:
-        ...
+    def pattern_id(self) -> str: ...
 
     def execute(
         self,
@@ -58,8 +57,7 @@ class NexusToolInvocationPattern(Protocol):
         allowed_tool_ids: Sequence[str] | None,
         max_iterations: int,
         planner_input: str | list[ChatMessage],
-    ) -> ToolInvocationResult:
-        ...
+    ) -> ToolInvocationResult: ...
 
 
 # Internal alias retained for in-tree Nexus modules during migration.

@@ -1,0 +1,19 @@
+id: cost.budget_guardian.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill cost.budget_guardian: Run budget enforcement: check quotas, forecast spend, and gate expensive agent actions.
+        Tools of this skill: cost.check_quota, cost.get_run_budget, cost.forecast_spend. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - cost
+  description: "Pinned instruction of skill cost.budget_guardian"

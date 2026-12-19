@@ -64,14 +64,13 @@ _SPINE_OPS_HINT: dict[RuntimeEventType, OpsFilterHint] = {
     RuntimeEventType.RUNTIME_HANDLER_FAILED: "ops:alert",
     RuntimeEventType.LLM_CALL: "ops:llm_audit",
     RuntimeEventType.POLICY_DECISION: "ops:policy_audit",
+    RuntimeEventType.POLICY_ENFORCEMENT_AUDIT: "ops:policy_audit",
     RuntimeEventType.GRAPH_BACKPRESSURE: "ops:backpressure",
     RuntimeEventType.GUARDRAIL_BLOCKED: "ops:alert",
     RuntimeEventType.BUDGET_THRESHOLD: "ops:budget",
     RuntimeEventType.BUDGET_EXCEEDED: "ops:alert",
     RuntimeEventType.DOMAIN_SIGNAL: "ops:domain_signal",
-    RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED: (
-        "ops:integration_config_provenance"
-    ),
+    RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED: ("ops:integration_config_provenance"),
 }
 
 

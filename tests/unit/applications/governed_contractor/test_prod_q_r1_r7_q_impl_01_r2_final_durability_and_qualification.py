@@ -9,21 +9,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
-from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.lifecycle_states import GovernedExternalWorkHostState
-from governed_contractor_application.host.sanctioned_external_work_operation_port import (
-    GovernedSanctionedExternalWorkOperationPort,
-)
-from governed_contractor_application.host.agent_builders import (
-    build_governed_contractor_agent_builders,
-)
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.manifest import build_governed_contractor_manifest
-from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.agent_distribution.runtime_revision import MaterializationTopology
 from intergrax.applications._shared.harness_host_orchestration_topology_wiring import (
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
@@ -55,7 +40,10 @@ from intergrax.contracts.sanctioned_external_work_operation import (
     SanctionedExternalWorkMutationOperation,
     SanctionedExternalWorkOperationRequest,
 )
-from tests.unit.contracts.test_external_work import _acceptance
+from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
+from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
+    DurableTestProviderInvocationStore,
+)
 from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
     with_qualified_strict_external_work_provider_pin,
 )
@@ -66,15 +54,27 @@ from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_q_gca_sqlite_
 from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
     _governance,
 )
+from tests.unit.contracts.test_external_work import _acceptance
 from tests.unit.contracts.test_governed_execution_result import _ger_v2, _proof
 from tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliability_adoption import (
     _continuation_store,
     _default_production_host_fixture,
     _seed_active_registry_projection,
 )
-from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
-    DurableTestProviderInvocationStore,
+
+from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
+from governed_contractor_application.host.agent_builders import (
+    build_governed_contractor_agent_builders,
 )
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
+)
+from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+from governed_contractor_application.host.lifecycle_states import GovernedExternalWorkHostState
+from governed_contractor_application.host.sanctioned_external_work_operation_port import (
+    GovernedSanctionedExternalWorkOperationPort,
+)
+from governed_contractor_application.manifest import build_governed_contractor_manifest
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -113,6 +113,10 @@ def _strict_factory_fixture_missing_gca_bundle(
         },
     )
     env = manifest.environment or build_governed_contractor_environment_profile(settings)
+    # Strict wiring refuses OTLP export without an endpoint; a loopback one is enough here.
+    env.observability_profile = env.observability_profile.model_copy(
+        update={"otlp_export_endpoint": "http://127.0.0.1:0/v1/logs"},
+    )
     projection = build_test_registry_projection(
         manifest,
         env,
@@ -155,14 +159,14 @@ def _strict_factory_fixture_missing_gca_bundle(
 
 def test_g_r2_02_strict_factory_rejects_missing_gca_host_store_bundle_behaviorally(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    projection, composition, settings, host_runtime, governance = (
-        _strict_factory_fixture_missing_gca_bundle(tmp_path)
-    )
+    # Strict wiring needs an explicit sandbox root.
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+    projection, composition, settings, host_runtime, governance = _strict_factory_fixture_missing_gca_bundle(tmp_path)
     platform = composition.agent_platform_runtime.platform_persistence
     with patch(
-        "governed_contractor_application.host.factory."
-        "build_strict_external_work_host_session_resources",
+        "governed_contractor_application.host.factory.build_strict_external_work_host_session_resources",
     ) as build_strict:
         with pytest.raises(
             HarnessHostOrchestrationTopologyReliabilityCompositionError,

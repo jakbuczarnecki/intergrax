@@ -6,6 +6,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.contracts.external_work_provider_capabilities import (
+    ExternalWorkProviderCapabilities,
+)
+from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
+from intergrax.contracts.sanctioned_external_work_operation import (
+    SanctionedExternalWorkOperationPort,
+)
+from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
+
 from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
     GovernedContractorHostRuntimeComposition,
     resolve_production_runtime_policy_bundle_from_settings,
@@ -23,14 +32,6 @@ from governed_contractor_application.host.sanctioned_external_work_operation_por
     GovernedSanctionedExternalWorkOperationPort,
 )
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from intergrax.contracts.external_work_provider_capabilities import (
-    ExternalWorkProviderCapabilities,
-)
-from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
-from intergrax.contracts.sanctioned_external_work_operation import (
-    SanctionedExternalWorkOperationPort,
-)
-from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
 
 
 @dataclass(slots=True)
@@ -68,6 +69,11 @@ def build_strict_external_work_host_session_resources(
         raise ValueError("strict external work host wiring requires principal_id")
     validate_production_governed_external_work_host_store_bundle(host_stores)
     policy_bundle = resolve_production_runtime_policy_bundle_from_settings(settings)
+    shared_boundary = host_runtime.meaningful_side_effect_authorization_boundary
+    shared_evaluator = host_runtime.runtime_policy_evaluator
+    if shared_boundary is None or shared_evaluator is None:
+        shared_boundary = None
+        shared_evaluator = None
     production_runtime = build_governed_external_work_production_runtime(
         integration,
         tenant_id=execution_tenant_id,
@@ -86,6 +92,9 @@ def build_strict_external_work_host_session_resources(
         continuation_store=host_stores.continuation_store,
         provider_invocation_store=provider_invocation_store,
         attestor=host_runtime.host_attestor,
+        # A boundary without its evaluator is never shared: the pair is built together (and adopted by attach).
+        authorization_boundary=shared_boundary,
+        policy_evaluator=shared_evaluator,
     )
     operation_port = GovernedSanctionedExternalWorkOperationPort(
         production_runtime.orchestrator,
@@ -101,11 +110,14 @@ def attach_sanctioned_external_work_to_host_runtime(
     host_runtime: GovernedContractorHostRuntimeComposition,
     *,
     operation_port: SanctionedExternalWorkOperationPort,
+    production_runtime: GovernedExternalWorkProductionRuntime | None = None,
 ) -> GovernedContractorHostRuntimeComposition:
     return GovernedContractorHostRuntimeComposition(
         external_work_integration=host_runtime.external_work_integration,
         meaningful_side_effect_authorization_boundary=(
             host_runtime.meaningful_side_effect_authorization_boundary
+            if production_runtime is None
+            else production_runtime.authorization_boundary
         ),
         decision_requirement_policy=host_runtime.decision_requirement_policy,
         collaborative_work_repositories=host_runtime.collaborative_work_repositories,
@@ -113,6 +125,9 @@ def attach_sanctioned_external_work_to_host_runtime(
         host_attestor=host_runtime.host_attestor,
         sanctioned_external_work_operation_port=operation_port,
         require_sanctioned_external_work_mutations=True,
+        runtime_policy_evaluator=(
+            host_runtime.runtime_policy_evaluator if production_runtime is None else production_runtime.policy_evaluator
+        ),
     )
 
 

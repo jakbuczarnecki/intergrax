@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -31,7 +31,7 @@ class PersistAndBuildAnswerSummaryDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.engine.persist_and_build_answer.summary"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "session_id": self.session_id,
             "strategy": self.strategy,

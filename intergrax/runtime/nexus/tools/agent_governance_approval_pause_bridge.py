@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
@@ -36,6 +36,7 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
     validate_task_id,
 )
+from intergrax.contracts.frozen_exception import interpreter_settable
 from intergrax.runtime.agent_governance.errors import (
     ToolGovernanceApprovalRequiredError,
 )
@@ -43,11 +44,11 @@ from intergrax.runtime.agent_governance.request_builder import (
     build_tool_authorization_request,
 )
 from intergrax.runtime.human.models import HumanResponseVerdict
-from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
+from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.tracing.tools.tool_invocation import (
     ToolInvocationErrorDiagV1,
 )
-from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
+from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 from intergrax.runtime.task.task import Task
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
@@ -56,6 +57,7 @@ if TYPE_CHECKING:
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class AgentGovernanceApprovalPauseRequired(RuntimeError):
     """Typed pause control-flow for Agent Governance — not TOOL_ERROR."""
@@ -63,10 +65,7 @@ class AgentGovernanceApprovalPauseRequired(RuntimeError):
     signal: AgentGovernanceApprovalPauseSignal
 
     def __str__(self) -> str:
-        return (
-            f"Agent runtime governance requires human approval for tool "
-            f"'{self.signal.tool_id}'."
-        )
+        return f"Agent runtime governance requires human approval for tool '{self.signal.tool_id}'."
 
 
 def translate_agent_governance_approval_error(
@@ -105,10 +104,7 @@ def digest_agent_governance_policy_provenance(
 ) -> str | None:
     if not policy_results:
         return None
-    parts = tuple(
-        f"{item.policy_id}:{item.decision.value}:{item.reason}"
-        for item in policy_results
-    )
+    parts = tuple(f"{item.policy_id}:{item.decision.value}:{item.reason}" for item in policy_results)
     digest = hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
     return f"sha256:{digest}"
 
@@ -200,7 +196,7 @@ def build_agent_governance_pause_artifacts(
         human_request_id=human_request.request_id,
         pause_id=resolved_pause_id,
         policy_provenance_digest=signal.policy_provenance_digest,
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
         generation=1,
     )
     return requirement, pending, human_request

@@ -1,5 +1,7 @@
 # EBH-4 — Communication, Composition & Bypass Certification
 
+> **Status owner note (ECS-S3-05, EQOA-A2-007):** the stage status is owned by the `EBH-4` row of the [completion roadmap](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md): `[x] CLOSED` @ `33490b6aa07fbd6ac9e6d85f9a187be72dd56492`. Status lines below that read `CURRENT`, `READY FOR AUDIT`, `BLOCKED` or similar are the historical state at submission and are superseded. This note repeats no independence claim and changes no status.
+
 | Field | Value |
 | ----- | ----- |
 | **Program stage** | EBH-4 — Communication, Composition & Bypass Certification |

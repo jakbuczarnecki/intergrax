@@ -18,6 +18,7 @@ from intergrax.integrations.providers.relational_store.sqlite.paths import (
     ENV_EXPERIMENTS_DB,
     resolve_experiments_db_path,
 )
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 from intergrax.utils.time_provider import SystemTimeProvider
 
 __all__ = [
@@ -40,7 +41,7 @@ class SQLiteExperimentStore:
         return conn
 
     def _ensure_schema(self) -> None:
-        with self._connection() as conn:
+        with locked_schema_migration(self._connection()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS experiments (
@@ -152,6 +153,9 @@ class SQLiteExperimentStore:
     ) -> ExperimentRecord:
         now = SystemTimeProvider.utc_now().isoformat()
         with self._connection() as conn:
+            # Take the write lock before the read so the merged notes cannot go stale.
+            # The connection context manager rolls back on any error raised below.
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 "SELECT notes, tenant_id FROM experiments WHERE experiment_id = ?",
                 (experiment_id,),

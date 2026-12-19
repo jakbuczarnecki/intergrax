@@ -23,11 +23,11 @@ import json
 import subprocess
 import sys
 import uuid
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Callable, Mapping, Sequence
 
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
@@ -45,6 +45,17 @@ from intergrax.runtime.diagnostics.diagnostic_subject import DiagnosticSubjectKi
 from intergrax.runtime.diagnostics.problem_grouping import DeterministicSignalFindingSignature
 from intergrax.runtime.diagnostics.problem_lifecycle import ProblemOccurrence
 from intergrax.runtime.diagnostics.problem_occurrence_id import problem_occurrence_id_for
+from scripts.proof.dg001b_r5_qualification_support import (
+    default_mongodb_uri,
+    ensure_mongodb_replica_set_for_qualification,
+    os_environ_get,
+    os_environ_pop,
+    os_environ_set,
+    os_pathsep_join,
+)
+from scripts.proof.dg001d_r4_qualification_contracts import qualification_secret_sentinel
+from scripts.proof.intergrax_proof_reachability import http_reachable, tcp_reachable
+
 from local_workspace_application.host.background_worker_main import (
     activate_local_workspace_reference_production_authority,
 )
@@ -56,16 +67,6 @@ from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MAN
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
-from scripts.proof.dg001b_r5_qualification_support import (
-    default_mongodb_uri,
-    ensure_mongodb_replica_set_for_qualification,
-    os_environ_get,
-    os_environ_pop,
-    os_environ_set,
-    os_pathsep_join,
-)
-from scripts.proof.intergrax_proof_reachability import http_reachable, tcp_reachable
-from scripts.proof.dg001d_r4_qualification_contracts import qualification_secret_sentinel
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_ELASTICSEARCH_URL = "http://127.0.0.1:9200"
@@ -219,17 +220,13 @@ def build_qualification_environment(
 
     mongo_uri = merged.get("INTERGRAX_MONGODB_URI", "").strip() or default_mongodb_uri()
     mongo_database = merged.get("INTERGRAX_MONGODB_DATABASE", "").strip() or "intergrax_proofs"
-    mongo_collection = (
-        merged.get("LKW_MANAGED_WORKSPACE_COLLECTION", "").strip() or "lkw_managed_workspaces"
-    )
+    mongo_collection = merged.get("LKW_MANAGED_WORKSPACE_COLLECTION", "").strip() or "lkw_managed_workspaces"
     redis_url = merged.get("INTERGRAX_REDIS_URL", "").strip() or _DEFAULT_REDIS_URL
     elasticsearch_url = (
-        merged.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_URL", "").strip()
-        or _DEFAULT_ELASTICSEARCH_URL
+        merged.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_URL", "").strip() or _DEFAULT_ELASTICSEARCH_URL
     )
     elasticsearch_index = (
-        merged.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX", "").strip()
-        or _DEFAULT_ELASTICSEARCH_INDEX
+        merged.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX", "").strip() or _DEFAULT_ELASTICSEARCH_INDEX
     )
 
     qualification_env = dict(merged)
@@ -369,6 +366,7 @@ def build_canonical_diagnostic_read_service(
             LOCAL_WORKSPACE_APPLICATION_MANIFEST.resolved_environment(),
             settings=settings,
             idempotency_db_path=Path(settings.idempotency_db_path),
+            runtime_events_db_path=Path(settings.sqlite_data_dir) / "runtime_events.db",
             document_store=document_store,
             registry_projection=registry_projection,
         )

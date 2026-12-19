@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-from typing import Callable, Dict, List, Optional
-
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.agent_execution_validation import (
@@ -24,7 +22,7 @@ class NexusValidationEngine:
     def __init__(
         self,
         *,
-        capability_validators: Optional[Dict[str, CapabilityValidator]] = None,
+        capability_validators: dict[str, CapabilityValidator] | None = None,
     ) -> None:
         self._capability_validators = capability_validators or {}
 
@@ -33,14 +31,12 @@ class NexusValidationEngine:
         execution: AgentExecutionResult,
         *,
         contract: AgentContract,
-        capability: Optional[str] = None,
-        plan_criteria: Optional[List[str]] = None,
+        capability: str | None = None,
+        plan_criteria: list[str] | None = None,
     ) -> ValidationResult:
         criteria_tuple = tuple(plan_criteria or ())
         capability_registry = (
-            frozen_capability_validators(self._capability_validators)
-            if self._capability_validators
-            else None
+            frozen_capability_validators(self._capability_validators) if self._capability_validators else None
         )
         return validate_agent_execution(
             execution,
@@ -51,5 +47,5 @@ class NexusValidationEngine:
         )
 
     @staticmethod
-    def _apply_rule(rule: str, execution: AgentExecutionResult) -> Optional[str]:
+    def _apply_rule(rule: str, execution: AgentExecutionResult) -> str | None:
         return apply_agent_validation_rule(rule, execution)

@@ -1,6 +1,6 @@
 # EVOL-X Change Safety — Implementation plan (multi-layer feature)
 
-**Status:** W1 — planning only  
+**Status:** see the roadmap row `EVOL-X`, which decides stage status; the W1 text below is historical.  
 **Pair:** [architecture/EVOL_X_CHANGE_SAFETY.md](../architecture/EVOL_X_CHANGE_SAFETY.md)
 
 ## Waves (canonical — do not split)

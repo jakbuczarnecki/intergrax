@@ -7,18 +7,19 @@ from __future__ import annotations
 import json
 import sys
 import textwrap
+import threading
+import types
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
 from intergrax.agent_distribution.dependency import (
     MaterializedAgentClosureEntry,
     MaterializedLockPackage,
     MaterializedRuntimeLock,
 )
+from intergrax.agent_distribution.roster import EffectiveRoster, EffectiveRosterEntry
 from intergrax.agent_distribution.runtime_context_staging import (
     RUNTIME_LOCK_MANIFEST_FILENAME,
     directory_content_digest,
@@ -28,7 +29,6 @@ from intergrax.agent_distribution.runtime_revision import (
     RuntimeRevision,
     RuntimeRevisionState,
 )
-from intergrax.agent_distribution.roster import EffectiveRoster, EffectiveRosterEntry
 from intergrax.applications._shared.registry_projection import (
     RegistryProjectionInputBundle,
     build_registry_projection,
@@ -38,12 +38,16 @@ from intergrax.applications._shared.runtime_agent_factory_resolver import (
 )
 from intergrax.applications._shared.venv_bundle_runtime_agent_factory_resolver import (
     VenvBundleRuntimeAgentFactoryResolver,
+    _import_scoped_module,
+    _register_artifact_scope,
     build_production_runtime_agent_factory_resolver,
     is_production_runtime_factory_adapter_deferred,
     production_runtime_factory_topology_status,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -157,29 +161,19 @@ def _write_example_agent_package(
         newline="\n",
     )
     (package_dir / "helper.py").write_text(
-        (
-            "from .config import MARKER as HELPER_MARKER\n\n"
-            "def combined():\n"
-            "    return HELPER_MARKER\n"
-        )
+        ("from .config import MARKER as HELPER_MARKER\n\ndef combined():\n    return HELPER_MARKER\n")
         if import_style == "relative"
         else (
-            f"from {module_name}.config import MARKER as HELPER_MARKER\n\n"
-            "def combined():\n"
-            "    return HELPER_MARKER\n"
+            f"from {module_name}.config import MARKER as HELPER_MARKER\n\ndef combined():\n    return HELPER_MARKER\n"
         ),
         encoding="utf-8",
         newline="\n",
     )
     if import_style == "relative":
-        factory_imports = (
-            "from .config import MARKER as CONFIG_MARKER\n"
-            "from .helper import combined\n"
-        )
+        factory_imports = "from .config import MARKER as CONFIG_MARKER\nfrom .helper import combined\n"
     else:
         factory_imports = (
-            f"from {module_name}.config import MARKER as CONFIG_MARKER\n"
-            f"from {module_name}.helper import combined\n"
+            f"from {module_name}.config import MARKER as CONFIG_MARKER\nfrom {module_name}.helper import combined\n"
         )
     (package_dir / "factory.py").write_text(
         (
@@ -241,9 +235,7 @@ def _write_dotted_import_factory_package(
         newline="\n",
     )
     (package_dir / "factory.py").write_text(
-        f"{factory_import}\n\n"
-        "def build_agent(ctx, binding):\n"
-        f"    return {factory_return}\n",
+        f"{factory_import}\n\ndef build_agent(ctx, binding):\n    return {factory_return}\n",
         encoding="utf-8",
         newline="\n",
     )
@@ -368,17 +360,16 @@ def _resolver(
 def test_topology_status_venv_implemented_oci_deferred() -> None:
     assert production_runtime_factory_topology_status(MaterializationTopology.VENV_BUNDLE) == "implemented"
     assert production_runtime_factory_topology_status(MaterializationTopology.OCI_IMAGE) == "deferred"
-    assert (
-        production_runtime_factory_topology_status(MaterializationTopology.SANDBOX_SIDECAR)
-        == "deferred"
-    )
+    assert production_runtime_factory_topology_status(MaterializationTopology.SANDBOX_SIDECAR) == "deferred"
     assert is_production_runtime_factory_adapter_deferred(MaterializationTopology.VENV_BUNDLE) is False
     assert is_production_runtime_factory_adapter_deferred(MaterializationTopology.OCI_IMAGE) is True
 
 
 def test_resolve_factory_from_artifact(tmp_path: Path) -> None:
     artifact_root, digest, lock = _build_artifact(tmp_path)
-    revision = _revision("rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or "")
+    revision = _revision(
+        "rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or ""
+    )
     resolver = _resolver(artifact_root, digest)
     factory = resolver.resolve_factory(
         runtime_revision=revision,
@@ -396,7 +387,9 @@ def test_artifact_beats_workspace_shadow_module(tmp_path: Path, monkeypatch: pyt
     _write_factory_module(shadow_site, marker="shadow", module_name="example_agent")
     monkeypatch.setattr(sys, "path", [str(shadow_site), *sys.path])
     artifact_root, digest, lock = _build_artifact(tmp_path / "bundle", marker="artifact")
-    revision = _revision("rev-shadow", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or "")
+    revision = _revision(
+        "rev-shadow", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or ""
+    )
     factory = _resolver(artifact_root, digest).resolve_factory(
         runtime_revision=revision,
         package_digest=_DIGEST_A,
@@ -407,7 +400,9 @@ def test_artifact_beats_workspace_shadow_module(tmp_path: Path, monkeypatch: pyt
 
 def test_digest_mismatch_fails_before_load(tmp_path: Path) -> None:
     artifact_root, digest, lock = _build_artifact(tmp_path)
-    revision = _revision("rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or "")
+    revision = _revision(
+        "rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or ""
+    )
     wrong_digest = "sha256:" + ("9" * 64)
     resolver = _resolver(artifact_root, wrong_digest)
     with pytest.raises(RuntimeAgentFactoryResolutionError, match="digest mismatch"):
@@ -454,14 +449,14 @@ def test_wrong_package_digest_fails_lock_authority(tmp_path: Path) -> None:
 
 def test_wrong_factory_path_fails(tmp_path: Path) -> None:
     artifact_root, digest, lock = _build_artifact(tmp_path)
-    revision = _revision("rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or "")
+    revision = _revision(
+        "rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or ""
+    )
     with pytest.raises(RuntimeAgentFactoryResolutionError, match="missing from module"):
         _resolver(artifact_root, digest).resolve_factory(
             runtime_revision=revision,
             package_digest=_DIGEST_A,
-            factory_reference=AgentBindingFactoryReference(
-                factory_path="example_agent.factory.missing"
-            ),
+            factory_reference=AgentBindingFactoryReference(factory_path="example_agent.factory.missing"),
         )
 
 
@@ -475,7 +470,9 @@ def test_non_callable_factory_fails(tmp_path: Path) -> None:
     (package_dir / "factory.py").write_text("build_agent = 1\n", encoding="utf-8")
     lock = _write_lock_manifest(artifact_root)
     digest = directory_content_digest(artifact_root)
-    revision = _revision("rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or "")
+    revision = _revision(
+        "rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or ""
+    )
     with pytest.raises(RuntimeAgentFactoryResolutionError, match="not callable"):
         _resolver(artifact_root, digest).resolve_factory(
             runtime_revision=revision,
@@ -486,7 +483,9 @@ def test_non_callable_factory_fails(tmp_path: Path) -> None:
 
 def test_builder_key_fails_closed(tmp_path: Path) -> None:
     artifact_root, digest, lock = _build_artifact(tmp_path)
-    revision = _revision("rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or "")
+    revision = _revision(
+        "rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or ""
+    )
     with pytest.raises(RuntimeAgentFactoryResolutionError, match="builder_key"):
         _resolver(artifact_root, digest).resolve_factory(
             runtime_revision=revision,
@@ -533,7 +532,9 @@ def test_multi_revision_module_isolation(tmp_path: Path) -> None:
 
 def test_concurrent_resolution_is_consistent(tmp_path: Path) -> None:
     artifact_root, digest, lock = _build_artifact(tmp_path)
-    revision = _revision("rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or "")
+    revision = _revision(
+        "rev-1", artifact_digest=digest, lock_id=lock.lock_id or "", lock_digest=lock.lock_digest or ""
+    )
     resolver = _resolver(artifact_root, digest)
 
     def _resolve() -> object:
@@ -546,9 +547,7 @@ def test_concurrent_resolution_is_consistent(tmp_path: Path) -> None:
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(lambda _: _resolve(), range(16)))
-    assert all(
-        result == ("factory", "artifact", "artifact", "artifact", "search") for result in results
-    )
+    assert all(result == ("factory", "artifact", "artifact", "artifact", "search") for result in results)
 
 
 def test_build_production_resolver_rejects_oci() -> None:
@@ -598,9 +597,7 @@ def _echo_artifact(tmp_path: Path) -> tuple[Path, str, MaterializedRuntimeLock]:
     return artifact_root, digest, lock
 
 
-_ECHO_FACTORY_REF = AgentBindingFactoryReference(
-    factory_path="example_agent.factory.build_agent"
-)
+_ECHO_FACTORY_REF = AgentBindingFactoryReference(factory_path="example_agent.factory.build_agent")
 
 
 def test_ap10_registry_projection_with_venv_resolver(tmp_path: Path) -> None:
@@ -1383,3 +1380,33 @@ def test_concurrent_nn1_resolution_is_deterministic(tmp_path: Path) -> None:
         n1_results = list(pool.map(lambda _: _resolve_n1(), range(16)))
     assert all(marker == "CN" for marker in n_results)
     assert all(marker == "CN1" for marker in n1_results)
+
+
+def test_concurrent_import_never_returns_a_still_executing_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    probe = types.SimpleNamespace(started=threading.Event(), release=threading.Event())
+    monkeypatch.setitem(sys.modules, "igx_import_race_probe", probe)
+    (tmp_path / "slow_artifact_module.py").write_text(
+        textwrap.dedent(
+            """
+            from igx_import_race_probe import release, started
+
+            started.set()
+            release.wait(0.5)
+            READY = True
+            """
+        ),
+        encoding="utf-8",
+    )
+    scope = _register_artifact_scope(artifact_digest="sha256:" + "9f" * 32, site_packages=tmp_path)
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(_import_scoped_module, scope, "slow_artifact_module")
+            assert probe.started.wait(10)
+            second = _import_scoped_module(scope, "slow_artifact_module")
+            assert second.__dict__.get("READY") is True
+            assert first.result() is second
+    finally:
+        for name in [name for name in sys.modules if name.startswith(scope.scope_root)]:
+            del sys.modules[name]

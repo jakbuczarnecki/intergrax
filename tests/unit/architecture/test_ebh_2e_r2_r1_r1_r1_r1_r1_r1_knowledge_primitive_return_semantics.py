@@ -11,7 +11,6 @@ from enum import Enum
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.structured_json_value import (
     validate_json_value_structure,
     validate_structured_json_value,

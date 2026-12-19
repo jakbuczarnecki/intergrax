@@ -12,7 +12,6 @@ from fastapi import FastAPI
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from fastmcp.server.context import RequestContext, request_ctx
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_harness_principal import (
     McpIdentityCompositionError,
     assert_mcp_identity_composition,
@@ -20,6 +19,7 @@ from intergrax.applications._shared.mcp_harness_principal import (
 )
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
 from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_server
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from starlette.requests import Request

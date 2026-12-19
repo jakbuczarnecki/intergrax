@@ -5,24 +5,35 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
 
-from intergrax.contracts.application_graph_topology import HostGraphTopologySource
+from intergrax.contracts.application_graph_topology import (
+    HostGraphTopologySource,
+    effective_topology_for_capability,
+)
 from intergrax.contracts.delegation_budget_policy import DelegationBudgetPolicy
 from intergrax.contracts.host_orchestration_environment import HostOrchestrationPlanningSpec
-from intergrax.contracts.orchestration_enums import MergeStrategy, MultiAgentOrder
+from intergrax.contracts.orchestration_enums import (
+    MergeStrategy,
+    MultiAgentOrder,
+    NexusClassifierKind,
+    NexusPlannerKind,
+)
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.execution.application_graph_spec_to_plan import (
     application_graph_spec_to_nexus_plan,
     should_seed_plan_from_graph_spec,
 )
 from intergrax.runtime.nexus.llm_task_classifier import LlmTaskClassifier
+from intergrax.runtime.nexus.orchestration.swarm_policy import (
+    annotate_plan_coordination_pattern,
+)
 from intergrax.runtime.nexus.orchestration_capabilities import (
     orchestration_capabilities_from_triggers,
 )
 from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import build_nexus_plan_from_llm
 from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan, TaskPlanner
+from intergrax.runtime.nexus.posture_contract import declared_production_mode
 from intergrax.runtime.nexus.rules_task_classifier import RulesTaskClassifier
 from intergrax.runtime.nexus.task_classifier import ClassifyingTaskClassifier
 from intergrax.runtime.nexus.task_classifier_protocol import NexusTaskClassifierProtocol
@@ -32,17 +43,6 @@ from intergrax.runtime.task.task import Task
 
 class OrchestrationWiringError(ValueError):
     """Raised when orchestration profile kinds cannot be resolved."""
-
-
-class NexusPlannerKind(str, Enum):  # noqa: UP042
-    DEFAULT = "default"
-    ENGINE = "engine"
-
-
-class NexusClassifierKind(str, Enum):  # noqa: UP042
-    DEFAULT = "default"
-    RULES = "rules"
-    LLM = "llm"
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,10 @@ class OrchestrationRuntimeSettings:
 
 
 def resolve_task_planner(spec: HostOrchestrationPlanningSpec) -> TaskPlanner:
-    return TaskPlanner(multi_agent_order=spec.multi_agent_order)
+    return TaskPlanner(
+        multi_agent_order=spec.multi_agent_order,
+        production_mode=spec.production_mode,
+    )
 
 
 class EngineBackedNexusPlanner:
@@ -86,6 +89,10 @@ class EngineBackedNexusPlanner:
         self._fallback = fallback
         self._planner_prompt_id = planner_prompt_id
         self._planner_parse_retries = planner_parse_retries
+
+    @property
+    def production_mode(self) -> bool:
+        return self._fallback.production_mode
 
     def plan(self, task: Task, registry: AgentRegistry) -> NexusPlan:
         return build_nexus_plan_from_llm(
@@ -114,15 +121,17 @@ class GraphSpecSeedingPlanner:
         self._coordination_pattern = coordination_pattern
         self._delegation_budget = delegation_budget
 
+    @property
+    def production_mode(self) -> bool:
+        return declared_production_mode(self._inner) is True
+
     def plan(self, task: Task, registry: AgentRegistry) -> NexusPlan:
         graph_spec = self._topology_source.current_graph_topology()
         if graph_spec is None or not graph_spec.nodes:
             return self._inner.plan(task, registry)
+        graph_spec = effective_topology_for_capability(graph_spec, task.context.capability)
         if should_seed_plan_from_graph_spec(task, graph_spec):
             classification = task.classification or ""
-            from intergrax.runtime.nexus.orchestration.swarm_policy import (
-                annotate_plan_coordination_pattern,
-            )
 
             plan = application_graph_spec_to_nexus_plan(
                 graph_spec,
@@ -214,6 +223,7 @@ def resolve_nexus_task_classifier(
             registry,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
         )
     if kind is NexusClassifierKind.RULES:
         return RulesTaskClassifier(
@@ -221,6 +231,7 @@ def resolve_nexus_task_classifier(
             intent_routes=intent_routes,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
         )
     if kind is NexusClassifierKind.LLM:
         if spec.llm_adapter is None:
@@ -231,6 +242,7 @@ def resolve_nexus_task_classifier(
             intent_routes=intent_routes,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
             classifier_prompt_id=spec.classifier_prompt_id,
         )
     raise OrchestrationWiringError(f"Unhandled classifier_kind: {kind.value}")

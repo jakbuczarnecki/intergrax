@@ -5,14 +5,11 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
-from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
@@ -24,6 +21,7 @@ from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
     maybe_assign_declarative_hitl_scope,
 )
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode
 from intergrax.runtime.tools.idempotency_pre_effect_coordinator import (
     IdempotencyPreEffectCoordinator,
 )
@@ -31,6 +29,8 @@ from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempote
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
+from testing_support.builder import canonical_governed_execution_scope
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -159,6 +159,11 @@ def test_ee_b3_c_hitl_grant_for_other_idempotency_key_does_not_authorize() -> No
         unique_candidate=UniqueDeclarativeHitlCandidate(candidate_index=0),
         request_index=0,
     )
-    with pytest.raises(DeclarativePolicyHitlRequiredError):
-        invoker.invoke(state=state, agent_id="agent-a", request=scoped)  # type: ignore[arg-type]
+    with canonical_governed_execution_scope(
+        "b3c-hitl",
+        governance_tenant_id="tenant-b3c",
+        governance_principal_id="principal-b3c",
+    ):
+        with pytest.raises(DeclarativePolicyHitlRequiredError):
+            invoker.invoke(state=state, agent_id="agent-a", request=scoped)  # type: ignore[arg-type]
     assert executor.calls == 0

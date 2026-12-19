@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.uaep_decision_record import DecisionRecord
 from intergrax.contracts.delegation import DelegationSpec
+from intergrax.contracts.uaep_decision_record import DecisionRecord
 
 
 def decision_record_for_delegation(

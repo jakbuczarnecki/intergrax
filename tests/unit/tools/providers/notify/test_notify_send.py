@@ -4,10 +4,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import List
 
 import pytest
-
 from intergrax.runtime.notifications.models import NotificationMessage
 from intergrax.tools.providers.notify.contracts import NotifySendInput
 from intergrax.tools.providers.notify.service import notify_send
@@ -22,7 +20,7 @@ pytestmark = pytest.mark.unit
 
 @dataclass
 class FakeNotificationChannel:
-    messages: List[NotificationMessage] = field(default_factory=list)
+    messages: list[NotificationMessage] = field(default_factory=list)
 
     async def notify(self, message: NotificationMessage) -> None:
         self.messages.append(message)
@@ -43,6 +41,7 @@ def test_notify_send_success() -> None:
     out = notify_send(
         ctx,
         NotifySendInput(
+            tenant_id="tenant-a",
             subject="Deploy complete",
             body="Version 1.2.3 is live.",
             channel="slack",
@@ -58,7 +57,7 @@ def test_notify_send_success() -> None:
 def test_notify_send_not_configured() -> None:
     out = notify_send(
         ToolWiringContext(),
-        NotifySendInput(subject="Hi", body="Test"),
+        NotifySendInput(tenant_id="tenant-a", subject="Hi", body="Test"),
     )
     assert out.sent is False
     assert out.detail == "notification_channel_not_configured"

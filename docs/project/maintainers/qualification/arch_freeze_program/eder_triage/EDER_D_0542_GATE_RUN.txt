@@ -1,0 +1,6 @@
+$ git rev-parse HEAD
+e568efca34f34fde293522aa4797bc1219933072
+$ git status --porcelain --untracked-files=no
+$ uv run python scripts/maintenance/check_runtime_event_tenant_propagation.py
+runtime event tenant propagation audit: OK
+exit code 0

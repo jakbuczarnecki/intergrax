@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Proposed** (T-IGX-037-C, wave W1; acceptance is OD-SFX-06, a separate operator review) |
+| **Status** | **Accepted as amended** on 2026-12-13 by the Operator ([OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)); proposed in T-IGX-037-C. Authorizes no implementation before GATE-SFX-ENTRY |
 | **Date** | 2026-11-12 |
 | **Deciders** | Operator (OD-SFX-06 acceptance; open questions OQ-002-1..OQ-002-6 below) |
 | **Reference SHA** | `eadb1c2116fe` (`origin/development`); every `path:line` citation below is at this SHA |
@@ -64,7 +64,7 @@ The design drafts are in `docs/project/maintainers/qualification/scenario_factor
 
 **Names avoided.** `FactoryExecutionRecord` (CON-X-01, `governance/tickets/plans/ASF-SEF-MASTER-PLAN.md:395`), `ScenarioBuildPlan` (CON-X-02, `:396`), and any `ScenarioSpec*` name, which would collide with CON-R-06 `ScenarioSpec_platform` (`:360`). SFX consumes the SEF contracts CON-N-01 `EngineeringIntent` (`:381`), CON-N-02 `EngineeringExecutionRecord` (`:382`), CON-N-04 `DeliveryManifest` (`:384`), CON-E-01 `EngineeringSpecification` (`:369`), CON-E-04 `VerificationRecord` (`:372`) and CON-E-05 `EngineeringEvidenceBundle` (`:373`) by reference only. It never redefines them.
 
-**Common envelope.** Every persisted SFX record carries `schema_version` (const `sfx.<name>.v1`), `tenant_id`, `workspace_id`, `work_item_id`, `scenario_id`, `artifact_id` (equal to the CW `work_artifact_id`), `version` (integer, at least 1), `canonical_digest`, `created_at` and `created_by` (`principal_id` + `actor_kind`). Secrets appear only as `secret_ref` strings. No contract has a secret value field, and configuration keys that name secrets are rejected by the schema.
+**Common envelope.** Every persisted Collaborative Work `WorkArtifactVersion` SFX record (`SFX-CON-01..12, 14..17`) carries `schema_version` (const `sfx.<name>.v1`), `tenant_id`, `workspace_id`, `work_item_id`, `scenario_id`, `artifact_id` (equal to the CW `work_artifact_id`), `version` (integer, at least 1), `canonical_digest`, `created_at` and `created_by` (`principal_id` + `actor_kind`). `SFX-CON-13` (`ScenarioApprovalRef`) is a binding view (not a `WorkArtifactVersion`) carrying `tenant_id`, `workspace_id`, `work_item_id`, `binding_id`, `approver`, `canonical_digest`, and `created_at`. Secrets appear only as `secret_ref` strings. No contract has a secret value field, and configuration keys that name secrets are rejected by the schema.
 
 ### D2. Versioning and evolution (COMPAT-X style, SFX family policy SFX-COMPAT-01)
 
@@ -112,7 +112,7 @@ The design drafts are in `docs/project/maintainers/qualification/scenario_factor
 | Run / ROI report (SFX-CON-09/10) | `WorkArtifactVersion` with `execution` provenance (`collaborative_work.py:1299`; `ExecutionProvenanceRef` `intergrax/contracts/execution_provenance.py:22`) → evidence refs | immutable | none | tenant + workspace | business |
 | Catalog sidecar (SFX-CON-11) | `WorkArtifactVersion` keyed by `ApplicationPackage.package_id` (`intergrax/applications/contracts/application_package.py:61`) + `version` (`:63`) + package checksum (`ApplicationDistribution.checksum`, `:52`) | immutable | listed / deprecated / retired (inside the sidecar) | tenant + workspace | business |
 
-**Limits.** No new store and no new state engine. The CW qualification state is REQUALIFICATION_REQUIRED (SFX-P1-03). `ApplicationDistribution.checksum` defaults to an empty string (`application_package.py:52`), so SFX requires a non-empty `sha256:` checksum. Its source is open: **OQ-002-3**.
+**Limits.** No new store and no new state engine. The CW qualification state is REQUALIFICATION_REQUIRED (SFX-P1-03). `ApplicationDistribution.checksum` defaults to an empty string (`application_package.py:52`), so SFX requires a non-empty `sha256:` checksum. Its source is open: **OQ-002-3**. Cross-record tenant containment invariant: every persisted or referenced child record MUST satisfy `tenant_child_scope <= tenant_parent_scope` (fail-closed on any cross-tenant mismatch).
 
 ### D6. Lifecycle-record artifact pattern (append-only versions + CAS pointer)
 
@@ -121,8 +121,9 @@ The design drafts are in `docs/project/maintainers/qualification/scenario_factor
 3. **Append.** Every later event is a new `WorkArtifactVersion` published with `publish_version`, with `expected_revision` equal to the revision just read (`repository.py:1211`). A CAS conflict is never retried blindly. The writer re-reads the current version, re-validates the transition against D7 and either republishes or returns `sfx.lifecycle.conflict`. Nothing is overwritten.
 4. **Current state.** The current state is the record at `WorkArtifact.current_version_id` (`collaborative_work.py:1249`). History is `list_for_artifact` (`repository.py:1311`), ordered by `(published_at, work_artifact_version_id)`.
 5. **Chain.** Each record carries `sequence` (= `version`) and `previous_record_digest`, so a missing or reordered version is detectable without trusting store order.
-6. **Gated transitions.** `BLUEPRINTED→APPROVED` and `SANDBOX_TESTED→SANDBOX_CERTIFIED` require `decision_binding_ref` and a HUMAN actor. The writer resolves the binding through `CollaborativeDecisionBindingRepository.get` (`repository.py:1414`). It checks that the bound `work_artifact_version` (`intergrax/contracts/collaborative_decision_binding.py:75`) is the exact approved version, whose digest equals the approved digest, and that the referenced decision is approved. The binding is an association that "never becomes" an authority (`collaborative_decision_binding.py:66`).
+6. **Gated transitions.** `BLUEPRINTED→APPROVED` and `SANDBOX_TESTED→SANDBOX_CERTIFIED` require `decision_binding_ref` and a HUMAN actor (`SANDBOX_CERTIFIED→ADMISSION_DOSSIER_READY` (`DOSSIER_EXPORT`) follows pending `OD-SFX-18` regarding self-approval prohibition and distinct human gate). The writer resolves the binding through `CollaborativeDecisionBindingRepository.get` (`repository.py:1414`). It checks that the bound `work_artifact_version` (`intergrax/contracts/collaborative_decision_binding.py:75`) is the exact approved version, whose digest equals the approved digest, and that the referenced decision is approved. The binding is an association that "never becomes" an authority (`collaborative_decision_binding.py:66`).
 7. **Artifact revisions.** An edit to another artifact is logged as an `ARTIFACT_REVISION` event with `from == to`, a `subject_artifact_ref` and an `intervention_class`. These events feed G-2 and G-4 (`SFX_METRICS.md`). This is an SFX extension of plan §7.5, which lists only transitions: **OQ-002-4**.
+8. **Cross-record tenant containment.** Every lifecycle event, artifact reference, decision binding, and job link MUST satisfy `tenant_child_scope <= tenant_parent_scope` (fail-closed on any cross-tenant widening or mismatch).
 
 ### D7. FSM and mapping to `scripts/proof/scenario_lifecycle.py`
 
@@ -201,3 +202,9 @@ The SFX states are those of master plan R1 §7.9. The transitions are encoded in
 - **Not in scope at Proposed:** pydantic models, generated schemas, repositories or adapters (SFX-P5+).
 - **Verification when implemented:** PC-1..PC-6 tests (`SFX_CANONICALIZATION.md`), lifecycle CAS-conflict tests, gated-transition negative tests, and `check_harness_adr.py` after the index update.
 - **Revision triggers:** a change to the CW artifact contracts, acceptance of SEF CON-N/CON-E contracts with different fields, or a PDC-X change to queue states.
+
+## Amendment 2026-12-13 (accepted with this ADR)
+
+- **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
+- **R2 artifact kinds ([R2 proposal](../../../../maintainers/qualification/scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).** Six artifact kinds are added: `sfx.mission_record.v1`, `sfx.autonomy_envelope.v1`, `sfx.candidate_iteration.v1` and `sfx.scenario_evaluation_verdict.v1` from the proposal, and `sfx.source_intake_manifest.v1` and `sfx.candidate_comparison.v1`, which the [R2 contract catalog](../../../../maintainers/qualification/scenario_factory_x/r2/SFX_R2_CONTRACT_CATALOG.md) also places in Collaborative Work. They use the Collaborative Work persistence mapping of this ADR only; they add no second store and no second state engine.
+- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled the open questions listed in that record. Statements above that the ADR is or stays Proposed, or that one of those questions is open, are history. Every other open item of this ADR stays open. The text above is read together with this section.

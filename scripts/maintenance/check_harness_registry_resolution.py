@@ -15,7 +15,7 @@ for path in (REPO_ROOT, REPO_ROOT / "applications", REPO_ROOT / "agents"):
     if text not in sys.path:
         sys.path.insert(0, text)
 
-from intergrax.applications._shared.application_runtime_graph import list_application_projects
+from intergrax.application_runtime_graph import list_application_projects  # noqa: E402
 
 APPLICATIONS_ROOT = "applications"
 SHARED_WIRING_ROOT = "intergrax/applications/_shared"
@@ -52,9 +52,7 @@ def _check_host_wiring(repo_root: Path) -> list[str]:
         rel = path.relative_to(repo_root).as_posix()
         text = path.read_text(encoding="utf-8")
         if not any(marker in text for marker in REQUIRED_WIRING_MARKERS):
-            violations.append(
-                f"{rel}: must call wire_application_environment or build_harness_host_runtime"
-            )
+            violations.append(f"{rel}: must call wire_application_environment or build_harness_host_runtime")
     return violations
 
 

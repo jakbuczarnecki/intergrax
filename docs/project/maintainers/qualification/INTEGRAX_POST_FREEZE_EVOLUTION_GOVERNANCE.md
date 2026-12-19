@@ -521,6 +521,65 @@ Future tasks follow classification above.
 
 ---
 
+## ARCH-FREEZE held-path phases and exceptions
+
+From `G2` the held paths of [`scripts/governance/held_paths.py`](../../../../scripts/governance/held_paths.py) are frozen in two phases:
+
+- `FREEZE_HOLD`: no exception exists; a needed held change is an escalation and a new `G2`.
+- `POST_FREEZE`: a held change needs an exception record in the format of [`HELD_PATH_EXCEPTION_RECORD_FORMAT.md`](arch_freeze_program/HELD_PATH_EXCEPTION_RECORD_FORMAT.md).
+
+The `ACTIVE` status and the baseline SHA in this document's metadata belong to the Core Platform Freeze (baseline `a185403d0`). They are not the ARCH-FREEZE held-path baseline. The held-path baseline is `G2` = `bcb445293091656b47c22d6589b23398c0c23666` (record `arch_freeze_program/held_path_freeze.v1.json`, status `ACTIVE`, phase `FREEZE_HOLD`). The guard is `scripts/governance/verify_held_path_freeze.py` (AFS-W3G-01), enforced in CI by `.github/workflows/held-path-freeze.yml` (AFS-W3G-02). FRZ-FRZ-10 stays OPEN until the post-freeze policy below is activated by the Operator (AFS-W5-07) and verified (AFS-W8-01).
+
+This section sets no SHA and changes no existing change class or gate.
+
+---
+
+## ARCH-FREEZE post-freeze policy (PFP-ACTIVATE, AFS-W5-07)
+
+**Activation status: ACTIVATED (OD-AF-25, Operator 2026-12-16; C-DEC).** This text has force as the ARCH-FREEZE post-freeze policy by the Operator's activation row (see [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md)). It adds no mechanism: the enforcement surface is the held-path guard, the frozen gates of the [guard matrix](INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md) and the EBH-7 identity allowlist.
+
+**Baselines.** Held-path baseline `G2` = `bcb445293091656b47c22d6589b23398c0c23666`. Product freeze confirmation `FCS` = `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` (LOCKED by OD-AF-13, 2026-12-16; see [`AFS_W4_04_FCS_RECORD.md`](arch_freeze_program/AFS_W4_04_FCS_RECORD.md)). `M3` is NOT SET; from `M3` only the EBH-7 allowlist applies ([`AFS_W3G_07_BASELINE_ALLOWLIST_RECORD.md`](AFS_W3G_07_BASELINE_ALLOWLIST_RECORD.md)) and `executable_identity_violations(M3, HEAD)` must be empty.
+
+### Contract versioning
+
+- A frozen contract (Frozen Surface Registry above) keeps its version identifier unchanged for as long as its held paths equal `G2`.
+- A new or evolved public contract carries an explicit version (see Public contract policy) and is Class C unless it only adds an optional, backward-compatible element inside an extension point (Class A or B per the classification above).
+- A version change of a frozen contract needs a held-path exception record (`POST_FREEZE` phase only) and an Architecture Reopen Record; in `FREEZE_HOLD` it is an escalation and a new `G2`.
+
+### Deprecation
+
+- Deprecation of a frozen contract, field or entry point is a Class C change: it is announced in the Architecture Reopen Record with the removal condition and the earliest removal point, never by silent removal.
+- A deprecated surface stays in the Frozen Surface Registry, with its gates, until the removal is itself recertified.
+
+### Migration
+
+- Every Class C change carries a migration plan (compatibility, data and state migration, rollback), as the Architecture Reopen Record requires.
+- A migration that touches a held path is accepted only through a held-path exception record whose `recertification` file covers the migration.
+
+### Requalification triggers
+
+Requalification (scoped, or full when scope cannot be bounded) is required when any of these occurs after `G2`:
+
+1. a held path differs from `G2` (the guard reports it);
+2. a Class C trigger of this document occurs;
+3. an executable-identity violation between `M3` and `HEAD` that is not on the EBH-7 allowlist;
+4. a frozen gate of the guard matrix turns red on a representative path and the cause is a change, not the environment;
+5. a change of the ladder rungs `G2`, `R`, `FCS` or `M3`.
+
+Requalification ends with a record naming the SHA tested, the gates run and an independent review; a new baseline SHA is set only by an explicit re-freeze record (Re-freeze policy above).
+
+### Escalation
+
+- In `FREEZE_HOLD` a needed held change is an escalation to the Operator and, if accepted, a new `G2`.
+- A red frozen gate, an executable-identity violation or a held-path finding without an exception record blocks the merge; the sub-agent ends with `BLOCKED`, the orchestrator escalates with options, recommendation and consequence. Nobody weakens a gate to pass it.
+- Reserved decisions (qualification statuses, ladder rungs, activation of this policy) are the Operator's.
+
+### Inputs of N11 (post-freeze policy active and verified)
+
+Listed in [`AFS_W5_07_PFP_ACTIVATION_RECORD.md`](AFS_W5_07_PFP_ACTIVATION_RECORD.md). N11 is complete only when the Operator activation row exists (present: OD-AF-25) and AFS-W8-01 verifies the policy at `M3`.
+
+---
+
 ## Final verdict (governance establishment)
 
 ```text

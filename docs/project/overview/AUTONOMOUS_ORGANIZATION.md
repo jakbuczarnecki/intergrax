@@ -9,6 +9,7 @@
 
 A governed system receives **mission, goals, constraints, resources, and constitution** — not a predefined org chart — and can discover capabilities, assign responsibilities and authority, compose execution resources, evaluate organizational fitness, and change internal structure over time while preserving commitments, memory, governance, and auditability.
 
+<a href="../assets/public/autonomous-organization/fullsize/autonomous-organization-hero.md">
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -23,6 +24,7 @@ A governed system receives **mission, goals, constraints, resources, and constit
     alt="North Star view: mission inputs drive a governed virtual organization that forms capabilities and responsibilities, executes under platform authority, learns from outcomes, and can reorganize without abandoning governance or audit trails."
   >
 </picture>
+</a>
 
 > **Strategic Initiative / North Star — not an implemented autonomous organization runtime.**
 
@@ -54,6 +56,7 @@ Autonomous Organization explores a different shape:
 mission → needs → capabilities → responsibilities → emergent organization
 ```
 
+<a href="../assets/public/autonomous-organization/fullsize/organization-is-state-not-configuration.md">
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -68,6 +71,7 @@ mission → needs → capabilities → responsibilities → emergent organizatio
     alt="Contrast: fixed role-and-workflow configuration versus organization as evolving state driven by mission, needs, capabilities, and responsibilities."
   >
 </picture>
+</a>
 
 This initiative is **not** a feature SKU, a new runtime, an “AI CEO plus predefined workers” pattern, or a second scenario catalog. It advances through **real enterprise Scenario Proofs** on the existing Intergrax platform.
 
@@ -103,6 +107,7 @@ Intergrax Core            → governs and executes
 Real World                → provides outcomes and consequences
 ```
 
+<a href="../assets/public/autonomous-organization/fullsize/autonomous-organization-runtime-relationship.md">
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -117,6 +122,7 @@ Real World                → provides outcomes and consequences
     alt="Runtime relationship: organizational intent sits above cognitive proposal and learning; Intergrax Core retains governance and execution authority; real-world outcomes close the loop."
   >
 </picture>
+</a>
 
 > **No parallel runtime. Execution Engine remains the legal execution authority.** Governance remains the owner of control; cognition may propose organizational changes but does not seize execution authority.
 
@@ -124,6 +130,7 @@ Real World                → provides outcomes and consequences
 
 ## How the program advances
 
+<a href="../assets/public/autonomous-organization/fullsize/autonomous-organization-evolution.md">
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -138,6 +145,7 @@ Real World                → provides outcomes and consequences
     alt="Program evolution chain: Frozen-30 enterprise scenarios establish foundation; ten Autonomous Organization scenarios grow organizational capabilities; VO-IQ-01 integrates; VO-NS-01 is the North Star challenge."
   >
 </picture>
+</a>
 
 | Stage | Meaning |
 |-------|---------|

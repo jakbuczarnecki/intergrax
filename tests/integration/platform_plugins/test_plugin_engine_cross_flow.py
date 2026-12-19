@@ -12,15 +12,15 @@ System proof chain:
 from __future__ import annotations
 
 import importlib.metadata
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from pydantic import BaseModel, ConfigDict
-
-from intergrax.applications._shared import environment_wiring as environment_wiring_module
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared.context_wiring import ContextAssemblyError
 from intergrax.applications._shared.environment_wiring import wire_application_environment
-from intergrax.context.registry import get_context_plugin, list_context_plugin_ids
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     ContextProfile,
@@ -34,9 +34,13 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
     PLATFORM_PLUGIN_DOMAIN_POLICY,
     PLATFORM_PLUGIN_DOMAIN_SECURITY,
 )
+from intergrax.context.bootstrap import reset_context_catalog_bootstrap_for_tests
+from intergrax.context.registry import clear_context_plugin_catalog, get_context_plugin, list_context_plugin_ids
+from intergrax.contracts.policy_catalog import PolicyDefinition, PolicyDefinitionSource
 from intergrax.core.catalog_bootstrap import reset_tier0_catalog_bootstrap_for_tests
 from intergrax.core.distribution import DistributionPackageIdentity, PlatformCompatibility, check_platform_compatibility
 from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import (
     EP_CONTEXT,
     EP_MEMORY_STORES,
@@ -54,26 +58,31 @@ from intergrax.core.plugins.platform_qualification import (
     compatibility_evidence,
 )
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
-from intergrax.contracts.policy_catalog import PolicyDefinition, PolicyDefinitionSource
-from intergrax.context.bootstrap import reset_context_catalog_bootstrap_for_tests
-from intergrax.context.registry import clear_context_plugin_catalog
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.runtime.policy.contribution import GovernancePolicyContribution
 from intergrax.runtime.policy.configuration_contract import ConfigurationContractBinding
+from intergrax.runtime.policy.contribution import GovernancePolicyContribution
 from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
-from intergrax.runtime.security.defense_registry import get_security_defense_plugin, reset_security_defense_registry_for_tests
+from intergrax.runtime.security.defense_registry import (
+    get_security_defense_plugin,
+    reset_security_defense_registry_for_tests,
+)
+from intergrax.skills.contracts.skill_profile import SkillProfile
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
 from intergrax.tools.registry.catalog import clear_tool_catalog
 from intergrax.tools.registry.plugin_register import register_tool_plugin
 from intergrax.tools.registry.profile import ToolProfile
+from pydantic import BaseModel, ConfigDict
+from testing_support.application_environment_test_support import (
+    stub_environment_llm_adapter,
+)
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter
 
 pytestmark = [
     pytest.mark.integration,
@@ -217,11 +226,12 @@ def _reset_plugin_state() -> None:
 
 @pytest.fixture(autouse=True)
 def _stub_environment_llm_adapter(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        environment_wiring_module,
-        "resolve_environment_llm_adapter",
-        lambda _env: FakeLLMAdapter(),
-    )
+    stub_environment_llm_adapter(monkeypatch)
+
+
+@pytest.fixture(autouse=True)
+def _sandbox_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
 
 
 def _install_cross_flow_eps(
@@ -309,6 +319,16 @@ def _mock_installed_distribution(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(importlib.metadata, "distribution", _distribution)
 
 
+def _lab_provenance() -> PluginProvenanceAdmission:
+    """Explicit lab provenance admission: unsigned in-process stubs pass, invalid attestations do not."""
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(forbid_unsigned_or_unqualified=False),
+        attestation_verifier=Ed25519PackageAttestationVerifier(
+            key_provider=StaticPublisherVerificationKeyProvider({}),
+        ),
+    )
+
+
 def _strict_cross_flow_env(profile_id: str) -> ApplicationEnvironmentProfile:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id=profile_id)
     env = env.model_copy(
@@ -322,6 +342,7 @@ def _strict_cross_flow_env(profile_id: str) -> ApplicationEnvironmentProfile:
             "capabilities": env.capabilities.model_copy(
                 update={
                     "integrations": IntegrationProfile(),
+                    "skills": SkillProfile(),
                     "tools": ToolProfile(
                         enabled=[_FIXTURE_ECHO_TOOL_ID],
                         enabled_bundles=["fixture_ep"],
@@ -369,6 +390,8 @@ def test_strict_application_plugin_cross_flow_happy_path(monkeypatch: pytest.Mon
         env,
         conformance_check=False,
         platform_plugin_package_qualifications=qualifications,
+        plugin_provenance=_lab_provenance(),
+        tenant_id="tenant-crossflow",
     )
 
     # Tool: fixture registration → profile activation → runtime ToolRegistry.
@@ -446,4 +469,6 @@ def test_strict_application_plugin_cross_flow_rejects_invalid_plugin(
             env,
             conformance_check=False,
             platform_plugin_package_qualifications=qualifications,
+            plugin_provenance=_lab_provenance(),
+            tenant_id="tenant-crossflow",
         )

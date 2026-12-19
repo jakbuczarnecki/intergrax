@@ -36,6 +36,7 @@ def build_tool_invocation_meaningful_side_effect_enforcement_request(
     agent_id: str,
     contract: ToolContract,
     request: ToolExecutionRequest,
+    bind_argument_digest: bool = False,
 ) -> CollaborativeWorkEnforcementRequest:
     """Pure projection — no authorization semantics."""
     governance_identity = require_active_execution_governance_identity()
@@ -48,12 +49,15 @@ def build_tool_invocation_meaningful_side_effect_enforcement_request(
         agent_id=agent_id,
         contract=contract,
         request=request,
+        bind_argument_digest=bind_argument_digest,
     )
     resource_scope = contract.tool_id
     return CollaborativeWorkEnforcementRequest(
         tenant_id=governance_identity.tenant_id,
         workspace_id=governance_identity.workspace_id,
-        operation_id=ORCHESTRATION_TOOL_MSE_OPERATION_ID,
+        # One value for lookup and validation: the gate requires request.action == profile.operation_id,
+        # so the operation id is the per-tool action itself, never the bare prefix.
+        operation_id=side_effect.action,
         acting_principal_id=governance_identity.principal_id,
         resource_scope=resource_scope,
         membership_resolution_mode=MembershipResolutionMode.CANONICAL_PRINCIPAL,

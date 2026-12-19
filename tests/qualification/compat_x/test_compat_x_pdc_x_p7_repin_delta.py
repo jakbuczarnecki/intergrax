@@ -29,6 +29,11 @@ from tests.qualification.compat_x._compat_x_deprecation_r5_shim_reconciliation i
     load_replay_x_accepted_shim_delta,
     shim_delta_accepted_r5_gate_violations,
 )
+from tests.qualification.compat_x._compat_x_persisted_schema_reconciliation import (
+    NOT_A_PERSISTED_SCHEMA,
+    PERSISTED_SCHEMA_FINDING_RECONCILIATION,
+    PERSISTED_WITHOUT_VERSION_FINDING_COUNT,
+)
 from tests.qualification.compat_x._compat_x_semantic_identity_reconciliation import (
     ACCEPTED_CURRENT_HEAD_EXCLUSIONS,
     ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES,
@@ -49,7 +54,84 @@ from tests.qualification.compat_x._compat_x_semantic_identity_reconciliation imp
 pytestmark = pytest.mark.unit
 
 _FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "compat_x" / "repin_pdc_x_p7_delta.json"
-_KNOWN_GROUPS = frozenset({"D1", "D4", "D5", "D6", "D7", "D8", "MCP-SERVER-X"})
+_KNOWN_GROUPS = frozenset(
+    {
+        "D1",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8",
+        "MCP-SERVER-X",
+        # T-IGX-236-A: one group per last changing commit
+        "G-010691b82",
+        "G-109a3cb11",
+        "G-2d119ca2d",
+        "G-3306d7c1e",
+        "G-38a1c5429",
+        "G-502b1a36b",
+        "G-6a0f6e8f8",
+        "G-78de81efa",
+        "G-78e10d66a",
+        "G-7a5cfbb5a",
+        "G-7c2d05047",
+        "G-7ef9d0611",
+        "G-a67571047",
+        "G-b4dc2315e",
+        "G-c14e15f49",
+        "G-d7a91f66c",
+        # AFS-W3-22 KR-15: groups of the second re-pin (one per last changing commit)
+        "G-0340fb91f",
+        "G-0d6fad1e8",
+        "G-0e5262199",
+        "G-0ebeaac1b",
+        "G-1c84252fb",
+        "G-75128ba94",
+        "G-838ea2e9c",
+        "G-89bbaa2eb",
+        "G-908de2327",
+        "G-a5d0e9d4b",
+        "G-b76a0c3b0",
+        "G-c62302aa0",
+        "G-dc9bb5d4b",
+        "G-e0b9cecd7",
+        "G-f0395e69b",
+        "KR-15-DEPRECATION",
+        "AFS-W3G-09",
+        # ECS-S2-01 re-pin
+        "G-aaf3bdb0c",
+        # ECS-S2-01 RP2 re-pin
+        "G-b7cc95a8b",
+        # ECS-S2-01 RP5 re-pin
+        "G-40b235740",
+        "G-78197ad3d",
+        "G-9fbd1768d",
+        "G-b2d31edc1",
+        "G-d919674b2",
+        # ECS-S2-01 RP6 re-pin
+        "G-20d1d3815",
+        "G-4697957f2",
+        "G-577e62b78",
+        "G-5e5e4f14e",
+        "G-67b261562",
+        "G-bd0bc6b37",
+        # ECS-S2-01 RP7 re-pin
+        "G-64fba7a67",
+        "G-c4dd28946",
+        # AFS-W3-22-P27 re-pin at df28b1895
+        "G-008513a0e",
+        "G-1f7073d0a",
+        "G-267bfa0b2",
+        "G-47b704125",
+        "G-4acc49a34",
+        "G-9fb93a636",
+        "G-a6582417c",
+        "G-accbaae90",
+        "G-ca7f09e9b",
+        "G-d243c329d",
+        "G-ee2624951",
+    }
+)
 
 
 @lru_cache(maxsize=1)
@@ -155,14 +237,18 @@ def test_the_legacy_projected_pin_matches_the_reconciliation_closure() -> None:
 def test_the_accepted_shim_delta_is_the_previous_paths_plus_the_four_heuristic_hits() -> None:
     fx = _fx()
     hits = tuple(h["path"] for h in fx["shim_heuristic_hits"])
-    assert len(hits) == len(set(hits)) == 4
+    assert len(hits) == len(set(hits)) == 29
     previous = tuple(fx["previous"]["shim_delta_added_paths"])
     assert len(previous) == 25
     assert not set(hits) & set(previous)
     accepted = load_replay_x_accepted_shim_delta()
     assert accepted.added_paths == tuple(sorted((*previous, *hits)))
     assert accepted.added_paths == tuple(sorted(fx["repinned"]["shim_delta_added_paths"]))
-    assert accepted.removed_paths == ("intergrax/runtime/execution/inference_composition.py",)
+    assert accepted.removed_paths == (
+        "intergrax/contracts/host_profile_slices.py",
+        "intergrax/runtime/events/trace_bridge.py",
+        "intergrax/runtime/execution/inference_composition.py",
+    )
 
 
 @pytest.mark.parametrize("hit_index", range(4))
@@ -189,10 +275,23 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
     assert not report.unclassified_candidate_ids
     assert guards["unclassified_candidate_ids"] == 0
     kinds = [c.discovery_kind for c in report.raw_candidates]
-    assert kinds.count("defect.persisted_without_version") == guards["defect_persisted_without_version_candidates"] == 6
+    assert (
+        kinds.count("defect.persisted_without_version")
+        == guards["defect_persisted_without_version_candidates"]
+        == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
+    )
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
-    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 4
-    assert not any(row["kind"] == "defect.persisted_without_version" for row in _fx()["added_candidate_ids"])
+    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 27
+    # An added defect row is allowed only when the reconciliation table assesses that exact class as not a schema.
+    reconciled = {
+        f"defect.persisted.{row.module_path.replace('/', '.')}::{row.class_name}"
+        for row in PERSISTED_SCHEMA_FINDING_RECONCILIATION
+        if row.assessment == NOT_A_PERSISTED_SCHEMA
+    }
+    added_defects = [
+        row["id"] for row in _fx()["added_candidate_ids"] if row["kind"] == "defect.persisted_without_version"
+    ]
+    assert set(added_defects) <= reconciled
 
 
 def test_the_remainder_fingerprint_is_recomputed_from_the_current_inventory() -> None:

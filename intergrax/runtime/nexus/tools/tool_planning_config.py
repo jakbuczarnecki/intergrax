@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 from intergrax.runtime.nexus.tools.tool_planning_prompts import (
@@ -20,8 +19,8 @@ from intergrax.runtime.nexus.tools.tool_planning_prompts import (
 class ToolPlanningConfig:
     """Planner-only LLM settings and prompt text for :class:`ToolPlanningService`."""
 
-    temperature: Optional[float] = None
-    max_answer_tokens: Optional[int] = None
+    temperature: float | None = None
+    max_answer_tokens: int | None = None
     system_instructions: str = ""
     system_context_template: str = ""
     planner_instructions: str = ""

@@ -23,6 +23,7 @@ def main() -> int:
     from intergrax.runtime.long_running.recurrence import RecurrenceMaterializer
     from intergrax.runtime.long_running.scheduler import LongRunningScheduler
     from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+    from tests.qualification.pdc_x.d7._support import RecordingNotificationAdapter
 
     store = SQLiteTaskCheckpointStore(db_path=Path(args.db))
 
@@ -36,6 +37,7 @@ def main() -> int:
         schedule_store=store,
         ledger=store,  # type: ignore[arg-type]
         owner_id="proc-dying",
+        notification_adapter=RecordingNotificationAdapter(),
         recurrence=RecurrenceMaterializer(store),
     )
     asyncio.run(scheduler.tick(now=datetime.fromisoformat(args.now)))

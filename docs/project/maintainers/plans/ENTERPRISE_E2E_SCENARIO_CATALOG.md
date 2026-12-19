@@ -213,7 +213,7 @@ Design or template packages that are **not** portfolio v1 selections (do not del
 | Record | Relationship |
 |--------|----------------|
 | [`PRODUCT_PORTFOLIO_SELECTION.md`](../product-portfolio/PRODUCT_PORTFOLIO_SELECTION.md) | Commercial **product** portfolio—orthogonal to this **scenario** portfolio |
-| [`ENTERPRISE_RELIABILITY_LAYER_IMPLEMENTATION_PLAN.md`](ENTERPRISE_RELIABILITY_LAYER_IMPLEMENTATION_PLAN.md) | ERL program; catalog #4 is the flagship ERL qualification scenario instance (ERL-QUAL-004) |
+| [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md) | ERL program; catalog #4 is the flagship ERL qualification scenario instance (ERL-QUAL-004) |
 | [`platform_proofs/README.md`](../../../../platform_proofs/README.md) | Proof Library gateway and authoring workflow |
 
 ---

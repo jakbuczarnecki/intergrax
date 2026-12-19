@@ -19,8 +19,8 @@ class GoldenDatasetAsset(BaseModel):
     version: str
     storage_ref: str
     scenario_ids: list[str] = Field(default_factory=list)
-    # Optional for backward compatibility; when set, the version is bound to content.
-    content_digest: str | None = None
+    # Optional while authoring; asset-bundle admission requires it bound to content.
+    content_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
 
     def bind_content(self, content: bytes) -> GoldenDatasetAsset:
         """Return a copy whose version is bound to the content digest of ``content``."""

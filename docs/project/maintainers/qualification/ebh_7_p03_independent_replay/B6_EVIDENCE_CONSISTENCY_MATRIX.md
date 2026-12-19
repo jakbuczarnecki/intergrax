@@ -9,7 +9,11 @@
 | --- | --- |
 | EBH7_CLOSURE_IMPLEMENTATION_SHA (pre-B6 terminal closure) | `d4937889fc0b07515649dbdddf602df2a4415489` |
 | EBH7_B6_CORRECTIVE_IMPLEMENTATION_SHA | `8afff322cb2525f0106c2bbccf2d44f682d3e0df` |
-| TEST_EXECUTION_SHA (= replay tree; PDC-X P7 final re-pin, T-IGX-041-J) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` |
+| TEST_EXECUTION_SHA (= replay tree; AFS-W6-11 re-pin to M3' after AFS-W7-02 correction #2198, product tree = G2) | `4ca3faaa6c935424ecfb4ac027ae6222317cb412` |
+| Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49549403947` PASS) | `c8a23ad9edbd186088d5b327c199b8bb560aec48` |
+| Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49533191999`) | `6751dafefa564812cd8720680385490ee3d5c224` |
+| Previous TEST_EXECUTION_SHA (AFS-W3-22-P3 re-pin, historical, run `49525869595`) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` |
+| Previous TEST_EXECUTION_SHA (P7 re-pin, historical, run `43738431866`) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` |
 | Previous TEST_EXECUTION_SHA (historical, run `41238620036`) | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` |
 | EBH7_B6_F10_TEST_EXECUTION_SHA (historical, run `41231430749`) | `496016c0cf6cc5cf1f9a29d885677605dd0415d3` |
 | EBH7_B5_TEST_EXECUTION_SHA (historical) | `4eb7eb1a89f82215d5356aa7d000198e432777b0` |
@@ -29,7 +33,17 @@
 
 ## L3 replay (MANIFEST `pytest_profile.last_replay`)
 
-**Re-pin replay: FAILED.** TEST_EXECUTION_SHA was re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e` (PDC-X P7, T-IGX-041-J). The one L3 replay at this pin, GitHub Actions run `43738431866`, ended `2 failed / 720 passed / 9 skipped`, with the strict JUnit summary FAIL (duplicate testcase). It is not a B6 PASS and not evidence of a green L3; the two failures are test defects fixed by T-IGX-041-Q (PR #593) and there is no re-run and no new pin (Operator condition). The independent acceptance (scoped) stays bound to `INDEPENDENT_ACCEPTANCE_BASELINE_SHA` `dc18e36d9…`; the re-pinned tree is not independently accepted.
+**Re-pin replay at `4ca3faaa6` (AFS-W6-11 after AFS-W7-02 correction #2198; M3', product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`): PASS (replay). Independent B6 verdict at M3': PASS WITH CONDITIONS (`../arch_freeze_program/w6_audits/AFS_W6_11_B6_AUDIT_VERDICT_M3PRIME.md`); conditions (a) and (c) met, (b') met by this record, (d) is the Operator decision for AFS-W6-12.** GHA run `50340215596` (workflow_dispatch profile `ebh7_p3_l3`, ref development, replay head `151951fdf63656ed4284ad35933b50484560b327`, AFS-W6-11 MANIFEST re-pin #2199; TEST = EVIDENCE `4ca3faaa6c935424ecfb4ac027ae6222317cb412`; conclusion success): `RESULT=PASS (B5-F01)`; manifest_pins, immutable_git_objects, immutable_working_tree, executable_tree_identity, git_status_clean PASS; f10_attestation PASS nodes=71 problems=0; `junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0`; skip_disposition PASS skipped=9 registered=9 problems=0. The older counts below belong to previous pins.
+
+**Previous pin, re-pin replay at `26e8fa20c` (AFS-W6-11, M3 candidate; historical; product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`): PASS (replay). Independent B6 verdict: PASS WITH CONDITIONS (`../arch_freeze_program/w6_audits/AFS_W6_11_B6_INDEPENDENT_AUDIT.md`); conditions (a) and (b) are met, (c) is open for AFS-W6-12.** GHA run `50301552995` (replay head `e3d934be70669dfabcdd59e0f67120f329d92a98`, AFS-W6-11 MANIFEST re-pin #2191; TEST = EVIDENCE `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`): `RESULT=PASS (B5-F01)`; manifest_pins, immutable_git_objects, immutable_working_tree, executable_tree_identity, git_status_clean PASS; f10_attestation PASS nodes=71 problems=0; `junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0`; skip_disposition PASS skipped=9 registered=9 problems=0. The older counts below belong to previous pins.
+
+**Re-pin replay at `c8a23ad9e` (historical): PASS.** GitHub Actions run `49549403947` @ `540e7c50e5583e517553d113e751054807c972ce` ended `756 passed / 9 skipped / 0 failed` (JUnit 765 tests, F10 attestation 71 nodes, skip disposition 9/9); it belongs to the previous pin, not to the current one.
+
+**Re-pin replay at `6751dafef` (historical): FAILED.** run `49533191999` FAILED: failed at B5-F02 executable tree identity; pytest not executed; #2086 changed tests/unit/qualification/test_eder_p27_register_edits.py between S and the replay head. Not a B6 PASS.
+
+**Re-pin replay at `2c8ca9263` (historical): FAILED.** run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef). Not a B6 PASS.
+
+**P7 re-pin replay at `d39a520dd` (historical): FAILED.** TEST_EXECUTION_SHA was re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e` (PDC-X P7, T-IGX-041-J). The one L3 replay at this pin, GitHub Actions run `43738431866`, ended `2 failed / 720 passed / 9 skipped`, with the strict JUnit summary FAIL (duplicate testcase). It is not a B6 PASS and not evidence of a green L3; the two failures are test defects fixed by T-IGX-041-Q (PR #593) and there is no re-run and no new pin (Operator condition). The independent acceptance (scoped) stays bound to `INDEPENDENT_ACCEPTANCE_BASELINE_SHA` `dc18e36d9…`; the re-pinned tree is not independently accepted.
 
 Previous authoritative replay (historical, kept in `MANIFEST.json` → `pytest_profile.historical_replays`): final reconciliation GitHub Actions run `41238620036` @ `73965c2ea…` (TEST `dc18e36d9…`; JUnit 634 tests; recorded in `EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md`). Older historical (superseded): B6-F10 run `41231430749` @ `e6ff57b13…` (TEST `496016c0c…`, JUnit 590 tests: 581 passed / 9 skipped). Skipped tests: nine individual dispositions in [`EBH_7_SKIP_DISPOSITION_REGISTER.md`](EBH_7_SKIP_DISPOSITION_REGISTER.md). The historical B5 run (`4eb7eb1a…`, 195 passed) shadowed the `ebh_7` directory (F10-P03-PROFILE-SHADOW).
 

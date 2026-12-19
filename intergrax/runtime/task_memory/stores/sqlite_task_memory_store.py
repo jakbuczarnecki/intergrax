@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
-from typing import List, Optional
 
 from intergrax.runtime.task_memory.models import (
     SCHEMA_TASK_MEMORY_RECORD_V1,
@@ -16,6 +15,12 @@ from intergrax.runtime.task_memory.models import (
 )
 from intergrax.runtime.task_memory.persistence_contract import TaskMemoryPersistence
 from intergrax.runtime.task_memory.sqlite_row_legacy import task_memory_record_from_sqlite_row
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
+
+
+def _escape_like(value: str) -> str:
+    """Escape LIKE wildcards and the backslash escape character itself."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 class SQLiteTaskMemoryStore(TaskMemoryPersistence):
@@ -30,7 +35,7 @@ class SQLiteTaskMemoryStore(TaskMemoryPersistence):
         return conn
 
     def _ensure_schema(self) -> None:
-        with self._connection() as conn:
+        with locked_schema_migration(self._connection()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS task_memory (
@@ -49,10 +54,7 @@ class SQLiteTaskMemoryStore(TaskMemoryPersistence):
                 );
                 """
             )
-            columns = {
-                row[1]
-                for row in conn.execute("PRAGMA table_info(task_memory)").fetchall()
-            }
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(task_memory)").fetchall()}
             if "schema_version" not in columns:
                 conn.execute("ALTER TABLE task_memory ADD COLUMN schema_version TEXT")
             conn.execute(
@@ -101,7 +103,7 @@ class SQLiteTaskMemoryStore(TaskMemoryPersistence):
         task_id: str,
         namespace: str,
         key: str,
-    ) -> Optional[TaskMemoryRecord]:
+    ) -> TaskMemoryRecord | None:
         with self._connection() as conn:
             row = conn.execute(
                 """
@@ -145,7 +147,7 @@ class SQLiteTaskMemoryStore(TaskMemoryPersistence):
         namespace: str,
         prefix: str = "",
         limit: int = 100,
-    ) -> List[TaskMemoryRecord]:
+    ) -> list[TaskMemoryRecord]:
         with self._connection() as conn:
             rows = conn.execute(
                 """
@@ -154,11 +156,11 @@ class SQLiteTaskMemoryStore(TaskMemoryPersistence):
                        schema_version
                 FROM task_memory
                 WHERE tenant_id = ? AND task_id = ? AND namespace = ?
-                  AND key LIKE ?
+                  AND key LIKE ? ESCAPE '\\'
                 ORDER BY key ASC
                 LIMIT ?
                 """,
-                (tenant_id, task_id, namespace, f"{prefix}%", limit),
+                (tenant_id, task_id, namespace, f"{_escape_like(prefix)}%", limit),
             ).fetchall()
             records = [self._row_to_record(row, conn=conn) for row in rows]
             conn.commit()
@@ -204,4 +206,3 @@ class SQLiteTaskMemoryStore(TaskMemoryPersistence):
                 ),
             )
         return record
-

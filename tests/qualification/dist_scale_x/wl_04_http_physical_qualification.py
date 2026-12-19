@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from tests.qualification.dist_scale_x._p3_support import (
     WL4_SCENARIO_SECONDS,
     new_run_id,
@@ -49,11 +48,8 @@ def _run_scenario(
             tenants=("tenant-a", "tenant-b"),
             concurrency=concurrency,
         )
-        amp = (
-            stats.physical_attempts / stats.logical_success
-            if stats.logical_success > 0
-            else 0.0
-        )
+        amp = stats.physical_attempts / stats.logical_success if stats.logical_success > 0 else 0.0
+        assert stats.logical_success > 0 or stats.logical_failure > 0
         topology = (
             f"P3 WL-4 HTTP; fault_mode={fault_mode}; duration_s={duration_s}; "
             f"invoker=RuntimeToolInvoker+declarative; loopback=127.0.0.1"
@@ -78,7 +74,6 @@ def _run_scenario(
             ),
         )
         write_p3_manifest(run_id=run_id, records=(record,), topology_description=topology)
-        assert stats.logical_success > 0 or stats.logical_failure > 0
     finally:
         stack.close()
 

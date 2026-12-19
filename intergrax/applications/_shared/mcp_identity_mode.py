@@ -46,8 +46,8 @@ def is_loopback_client(request: Request | None) -> bool:
     """True for in-process calls (no HTTP request) and loopback HTTP clients."""
     if request is None:
         return True
-    client = getattr(request, "client", None)
-    host = getattr(client, "host", None)
+    client = request.client
+    host = client.host if client is not None else None
     if not host:
         return False
     host = str(host).strip().lower()

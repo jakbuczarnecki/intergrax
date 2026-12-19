@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import subprocess
 import time
+from pathlib import Path
 
 from tests.qualification.dist_scale_x._p2_support import pg_port_open, resolve_pg_dsn
 from tests.qualification.dist_scale_x._p3_support import (
@@ -16,10 +17,7 @@ from tests.qualification.dist_scale_x._p3_support import (
 )
 
 P4_ENVELOPE_RECORD_ID = "DIST-SCALE-X-ENVELOPE-P4-v1"
-P4_ENV_DEFINITION = (
-    "PostgreSQL M; 90/10 write/read; ENVELOPE_ONLY; NOT_LOCKED; "
-    f"envelope {P4_ENVELOPE_RECORD_ID}"
-)
+P4_ENV_DEFINITION = f"PostgreSQL M; 90/10 write/read; ENVELOPE_ONLY; NOT_LOCKED; envelope {P4_ENVELOPE_RECORD_ID}"
 
 WL5_WARMUP_SECONDS = int(os.environ.get("DIST_SCALE_X_P4_WL5_WARMUP_SECONDS", "60"))
 WL5_MEASURE_SECONDS = int(os.environ.get("DIST_SCALE_X_P4_WL5_MEASURE_SECONDS", "120"))
@@ -100,15 +98,16 @@ def ensure_qual_pg_schema(dsn: str, schema: str) -> None:
             conn.rollback()
 
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
 def write_p4_manifest(**kwargs):  # type: ignore[no-untyped-def]
     from tests.qualification.dist_scale_x.evidence_manifest import (
         DistScaleXEvidenceManifest,
         catalog_integrity_digest,
         write_manifest,
     )
-    from pathlib import Path
 
-    repo = Path(__file__).resolve().parents[3]
     manifest = DistScaleXEvidenceManifest(
         schema_version=1,
         run_id=kwargs["run_id"],
@@ -119,7 +118,37 @@ def write_p4_manifest(**kwargs):  # type: ignore[no-untyped-def]
         qualification_phase="P4",
         records=kwargs["records"],
     )
-    return write_manifest(repo, manifest)
+    return write_manifest(_REPO_ROOT, manifest)
+
+
+def write_p4_crash_manifest(
+    *,
+    dimension_id: str,
+    label: str,
+    topology: str,
+    duration_seconds: float,
+):  # type: ignore[no-untyped-def]
+    """F02 manifest for a G/H crash run; call only after the run's assertions held."""
+    from tests.qualification.dist_scale_x.evidence_schema import (
+        DistScaleXEvidenceRecord,
+        DistScaleXMetricsSnapshot,
+        EvidenceDisposition,
+    )
+
+    run_id = new_run_id(f"p4-{label}")
+    record = DistScaleXEvidenceRecord(
+        record_id=f"{run_id}-crash",
+        code_sha=code_sha(),
+        topology_description=topology,
+        environment_definition=P4_ENV_DEFINITION,
+        workload_id="WL-5",
+        dimension_ids=(dimension_id,),
+        duration_seconds=duration_seconds,
+        metrics=DistScaleXMetricsSnapshot(),
+        fault_description="worker process kill",
+        disposition=EvidenceDisposition.PASS,
+    )
+    return write_p4_manifest(run_id=run_id, records=(record,), topology_description=topology)
 
 
 def docker_pause_pg(container: str | None = None) -> None:
@@ -161,5 +190,6 @@ __all__ = [
     "require_p4_pg_infra",
     "resolve_pg_dsn",
     "write_p3_manifest",
+    "write_p4_crash_manifest",
     "write_p4_manifest",
 ]

@@ -53,6 +53,7 @@ from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.execution.boundary import ExecutionIdentityBinding
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from testing_support.uca6c_process_restart_durable_document_store import ProcessRestartQualificationDocumentStore
 from tests.fixtures.g09_tenant_evaluation_registry import CI_SMOKE_PRODUCT_TENANT
 from tests.unit.applications.scenario_runtime_test_support import (
     MinimalProductionScenarioTestConfig,
@@ -65,6 +66,8 @@ from echo.echo_agent import EchoAgent
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _TENANT = CI_SMOKE_PRODUCT_TENANT
+_DF5_QUALIFICATION_OTLP_ENDPOINT = "http://127.0.0.1:0/v1/logs"
+_DF5_QUALIFICATION_SANDBOX_ROOT = Path("build/df5_qualification/sandbox")
 
 
 @pytest.fixture(autouse=True)
@@ -73,6 +76,10 @@ def _df5_close_host_owned_runtime_resources(
 ) -> Generator[None, None, None]:
     """Release dependency-admission threads so pytest and CI smoke can exit cleanly."""
     monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
+    monkeypatch.setattr(
+        "intergrax.applications._shared.runtime_event_delivery_wiring.require_otlp_observability_dependency_profile",
+        lambda **_: None,
+    )
     from intergrax.applications._shared import declarative_tool_wiring as declarative_tool_wiring_module
     from intergrax.applications._shared import harness_host_runtime as harness_host_runtime_module
     from intergrax.applications._shared.declarative_tool_wiring import (
@@ -145,8 +152,19 @@ def _echo_registry() -> AgentRegistry:
 def _product_manifest(profile_id: str = "df5.product.host") -> ApplicationManifest:
     environment = ApplicationEnvironmentProfile.product_defaults(profile_id=profile_id)
     environment.execution_mode = ExecutionMode.BALANCED
+    if environment.sandbox is not None:
+        environment = environment.model_copy(
+            update={
+                "sandbox": environment.sandbox.model_copy(
+                    update={"root": _DF5_QUALIFICATION_SANDBOX_ROOT},
+                ),
+            },
+        )
     environment.observability_profile = environment.observability_profile.model_copy(
-        update={"otel_enabled": False},
+        update={
+            "otel_enabled": False,
+            "otlp_export_endpoint": _DF5_QUALIFICATION_OTLP_ENDPOINT,
+        },
     )
     return ApplicationManifest.lab(
         app_id="df5_product_host",
@@ -266,7 +284,6 @@ def test_df5_case_d_production_scenario_without_diagnostics_fails(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     _stub_llm: None,
-    df5_production_memory_tenant_binding: None,
 ) -> None:
     monkeypatch.setattr(
         "intergrax.applications._shared.diagnostic_runtime_wiring.try_build_terminal_execution_diagnostic_port",
@@ -279,7 +296,7 @@ def test_df5_case_d_production_scenario_without_diagnostics_fails(
                 tenant_id=_TENANT,
                 profile_id="df5.case.d",
                 app_id="df5_prod_no_diag",
-                document_store=InMemoryDocumentStore(),
+                document_store=ProcessRestartQualificationDocumentStore(),
             ),
         )
 
@@ -287,7 +304,6 @@ def test_df5_case_d_production_scenario_without_diagnostics_fails(
 def test_df5_case_d_production_scenario_with_diagnostics_attaches(
     tmp_path: Path,
     _stub_llm: None,
-    df5_production_memory_tenant_binding: None,
 ) -> None:
     composition = build_valid_minimal_production_scenario_fixture(
         tmp_path,
@@ -295,7 +311,7 @@ def test_df5_case_d_production_scenario_with_diagnostics_attaches(
             tenant_id=_TENANT,
             profile_id="df5.case.d.ok",
             app_id="df5_prod_ok",
-            document_store=InMemoryDocumentStore(),
+            document_store=ProcessRestartQualificationDocumentStore(),
         ),
     )
     assert composition.diagnostic_wiring.required is True

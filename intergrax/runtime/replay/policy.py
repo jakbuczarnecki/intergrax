@@ -2,9 +2,9 @@
 # Intergrax framework – proprietary and confidential.
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 from enum import Enum
-from typing import List
 
 from intergrax.runtime.replay.metrics import ExecutionMetrics
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
@@ -12,7 +12,7 @@ from intergrax.runtime.replay.regression import RegressionSignals
 from intergrax.runtime.replay.run_diff import RunDiff
 
 
-class PolicyDecisionType(str, Enum):
+class PolicyDecisionType(str, Enum):  # noqa: UP042 - StrEnum would change str()
     ALLOW = "allow"
     WARN = "warn"
     BLOCK = "block"
@@ -21,7 +21,7 @@ class PolicyDecisionType(str, Enum):
 @dataclass(slots=True)
 class PolicyDecision:
     decision: PolicyDecisionType
-    reasons: List[str]
+    reasons: list[str]
 
 
 class ExecutionPolicyEngine:
@@ -39,7 +39,7 @@ class ExecutionPolicyEngine:
         diff: RunDiff | None = None,
     ) -> PolicyDecision:
 
-        reasons: List[str] = []
+        reasons: list[str] = []
 
         if self._config.max_total_tokens is not None:
             if metrics.total_tokens > self._config.max_total_tokens:
@@ -62,4 +62,6 @@ class ExecutionPolicyEngine:
         if not reasons:
             return PolicyDecision(PolicyDecisionType.ALLOW, [])
 
+        if self._config.block_on_breach:
+            return PolicyDecision(PolicyDecisionType.BLOCK, reasons)
         return PolicyDecision(PolicyDecisionType.WARN, reasons)

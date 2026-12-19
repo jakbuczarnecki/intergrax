@@ -4,11 +4,10 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
 import json
 import sqlite3
+from dataclasses import asdict
 from pathlib import Path
-from typing import List, Optional
 
 from intergrax.contracts.persisted_run_trace import (
     PersistedRun,
@@ -49,7 +48,6 @@ class SQLiteRunTraceStore(RunTraceStore):
         conn.execute("PRAGMA foreign_keys = ON;")
         return conn
 
-
     def _ensure_schema(self) -> None:
         with self._get_connection() as conn:
             conn.execute(
@@ -77,8 +75,6 @@ class SQLiteRunTraceStore(RunTraceStore):
                 );
                 """
             )
-
-
 
     def append_event(self, event: TraceEvent) -> None:
         """
@@ -128,7 +124,7 @@ class SQLiteRunTraceStore(RunTraceStore):
 
         stats_json: str = json.dumps(run_stats_to_storage_dict(metadata.stats))
 
-        error_json: Optional[str] = None
+        error_json: str | None = None
         if metadata.error is not None:
             error_json = json.dumps(run_error_to_storage_dict(metadata.error))
 
@@ -157,7 +153,6 @@ class SQLiteRunTraceStore(RunTraceStore):
                 ),
             )
 
-
     def read_run(self, run_id: str, tenant_id: str) -> PersistedRun:
         """
         Reconstruct PersistedRun from SQLite storage.
@@ -177,7 +172,10 @@ class SQLiteRunTraceStore(RunTraceStore):
                 WHERE run_id = ?
                 AND tenant_id = ?
                 """,
-                (run_id, tenant_id,),
+                (
+                    run_id,
+                    tenant_id,
+                ),
             ).fetchone()
 
             if run_row is None:
@@ -221,13 +219,11 @@ class SQLiteRunTraceStore(RunTraceStore):
                 (run_id,),
             ).fetchall()
 
-            events: List[PersistedTraceEvent] = [
-                decode_persisted_trace_event(json.loads(row[0])) for row in event_rows
-            ]
+            events: list[PersistedTraceEvent] = [decode_persisted_trace_event(json.loads(row[0])) for row in event_rows]
 
         return PersistedRun(metadata=metadata, events=events)
 
-    def list_runs(self, tenant_id: str, *, limit: int = 50) -> List[RunSummary]:
+    def list_runs(self, tenant_id: str, *, limit: int = 50) -> list[RunSummary]:
         with self._get_connection() as conn:
             rows = conn.execute(
                 """
@@ -251,7 +247,7 @@ class SQLiteRunTraceStore(RunTraceStore):
                 (tenant_id, limit),
             ).fetchall()
 
-        summaries: List[RunSummary] = []
+        summaries: list[RunSummary] = []
         for row in rows:
             stats_dict = json.loads(row[5])
             summaries.append(
@@ -266,5 +262,3 @@ class SQLiteRunTraceStore(RunTraceStore):
                 )
             )
         return summaries
-
-

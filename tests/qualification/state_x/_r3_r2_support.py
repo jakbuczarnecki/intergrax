@@ -10,8 +10,6 @@ from pathlib import Path
 from typing import Protocol
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.agents.persistence.compensation_enqueue import build_compensation_idempotency_key
 from intergrax.agents.persistence.compensation_queue_store import (
     CompensationJob,
@@ -50,11 +48,12 @@ from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
+from intergrax.tools.contracts.tool_profile import ToolProfile
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
-from intergrax.tools.contracts.tool_profile import ToolProfile
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel
 from tests.qualification.state_x.inventory import STATE_X_FAMILY_INVENTORY
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -116,7 +115,16 @@ class _LabPolicyCatalogDeclarativeToolInvoker(CatalogDeclarativeToolInvoker):
         )
         env = ApplicationEnvironmentProfile.lab_defaults(profile_id="qual.r3r2.comp")
         env.policy_rules = PolicyRulesProfile(
-            inline_rules=[],
+            # OPD-16a: with no authorization port a side-effecting tool needs an applicable rule.
+            inline_rules=[
+                {
+                    "rule_id": "qual.r3r2.comp.allow_recall",
+                    "handler_id": "deny_tool",
+                    "resource_kind": "tool",
+                    "resource_id": _COMPENSATION_TOOL_ID,
+                    "action": "allow",
+                }
+            ],
             policy_enforcement_mode=PolicyEnforcementMode.ENFORCE,
         )
         state.context.config.policy_bundle = wire_policy_bundle(env)
@@ -276,9 +284,8 @@ def _sample_compensation_job(
 
 def _redis_store_or_skip() -> object:
     pytest.importorskip("redis")
-    from redis import Redis
-
     from intergrax.distributed.providers.redis_idempotency_store import RedisIdempotencyStore
+    from redis import Redis
 
     client = Redis(
         host="localhost",
@@ -292,4 +299,3 @@ def _redis_store_or_skip() -> object:
     except Exception as exc:  # noqa: BLE001
         pytest.skip(f"Redis unavailable for R3-R2 qualification: {exc}")
     return RedisIdempotencyStore(redis_client=client)
-

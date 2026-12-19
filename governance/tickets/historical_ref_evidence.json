@@ -1,0 +1,45 @@
+{
+  "schema": "intergrax.historical_ref_evidence.v1",
+  "kind": "historical_ref_evidence",
+  "purpose": "Evidence only, grants no authority. Exact full SHAs of six historical commits on development that the commit Ref gate (scripts/governance/verify_commit_ticket_refs.py) reported for PR #866 (development -> main). The gate skips only these exact commits and reads this file from a trusted ref only (origin/development when it is an ancestor of or equal to HEAD, else the merge-base), never from the working tree or the PR head; a prefix, range or wildcard entry makes the whole file invalid. Every other commit stays strict. Agent merge never reads this file. It is never extended to excuse a new commit.",
+  "decision_ref": "EXEC-ENV wave 1 D-2 option A (governance/tickets/plans/PLAN_T-IGX-170-A.md)",
+  "ticket": "governance/tickets/T-IGX-172-A.md",
+  "entries": [
+    {
+      "sha": "ab45c6d15ff15a1c197ee6668ca58ffd66b722a1",
+      "subject": "Integrate File Exchange v1.4.1 runtime and report publication correction",
+      "author_date": "2026-12-01T17:36:43+01:00",
+      "gate_error": "missing or invalid Ref line"
+    },
+    {
+      "sha": "5ef37c42f60050fa8ee83435ec52bc9b58afbac1",
+      "subject": "Enable canonical missing-seam reporting on the seam ledger.",
+      "author_date": "2026-11-24T18:24:16+01:00",
+      "gate_error": "Ref to untracked governance/tickets/T-IGX-046-I.md"
+    },
+    {
+      "sha": "8d8276c998d2fbe00f4c438997f016acff7f560e",
+      "subject": "Correct closed-world tier classification and seam ledger gates on train.",
+      "author_date": "2026-11-24T18:15:10+01:00",
+      "gate_error": "Ref to untracked governance/tickets/T-IGX-046-I.md"
+    },
+    {
+      "sha": "5a4ad47cc07f5f8284970ad8ebf9ab2be511c604",
+      "subject": "fix(cursor): retain legacy guard invariants and harden candidate validation",
+      "author_date": "2026-11-24T11:51:25+01:00",
+      "gate_error": "missing or invalid Ref line"
+    },
+    {
+      "sha": "3bf51b1b1b99763273b9f0d29cd991add6ade878",
+      "subject": "fix(cursor): allow scoped draft publication for direct execution",
+      "author_date": "2026-11-24T11:50:25+01:00",
+      "gate_error": "missing or invalid Ref line"
+    },
+    {
+      "sha": "3f225b62699ac3897dec6e019cd5daad072c00eb",
+      "subject": "Bump pytest from 8.4.2 to 9.0.3",
+      "author_date": "2026-11-24T08:17:05Z",
+      "gate_error": "missing or invalid Ref line"
+    }
+  ]
+}

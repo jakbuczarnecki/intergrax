@@ -1,0 +1,19 @@
+id: ops.log_tail.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ops.log_tail: Live log tailing with search and error capture for incident response.
+        Tools of this skill: logs.tail, logs.search, errors.capture. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ops
+  description: "Pinned instruction of skill ops.log_tail"

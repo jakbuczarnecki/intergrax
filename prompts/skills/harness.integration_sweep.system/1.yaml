@@ -1,0 +1,19 @@
+id: harness.integration_sweep.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill harness.integration_sweep: Integration sweep with catalog introspection and skill resolve.
+        Tools of this skill: health.check_integration, catalog.list_tools, skill.resolve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - harness
+  description: "Pinned instruction of skill harness.integration_sweep"

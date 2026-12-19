@@ -1,6 +1,6 @@
 # Intergrax - Development Strategy
 
-**Status:** Canonical (2026-06-06) - default queue: §6.1 maintenance; Band 2ad (FAUDIT-32) **Done**  
+**Status:** Canonical (2026-06-06) - maintenance queue (reference; ordered work takes its scope from [`delivery-specifications/`](../../maintainers/delivery-specifications/README.md)): §6.1 maintenance; Band 2ad (FAUDIT-32) **Done**  
 **Audience:** Maintainers, architects, implementation agents, Cursor AI  
 **Related:** [intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) (hub) · [SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md) (cross-domain never-violate index) · [LAYER_COMPLETION_MODE.md](LAYER_COMPLETION_MODE.md) (deep layer closeout) · [architecture/](../../architecture) · [plan/](../../maintainers/plans) · [features/](../../capabilities/README.md) · [DOCUMENTATION_MAP.md](../DOCUMENTATION_MAP.md)
 
@@ -111,7 +111,7 @@ ANALYSIS
 
 Think as a **Harness AI architect** first, then as an engineer.
 
-**Deep layer closeout** (audit → maturity, multiple sprints on one domain pair): follow [LAYER_COMPLETION_MODE.md](LAYER_COMPLETION_MODE.md). Default Cursor iterations remain single plan items per [`agent-env/rules/intergrax-iteration.md`](../../../../agent-env/rules/intergrax-iteration.md). Multi-layer features follow their feature pair, then implement the smallest domain-owned plan item.
+**Deep layer closeout** (audit → maturity, multiple sprints on one domain pair): follow [LAYER_COMPLETION_MODE.md](LAYER_COMPLETION_MODE.md). Default Cursor iterations are single explicitly ordered unit tasks per [`agent-env/rules/intergrax-iteration.md`](../../../../agent-env/rules/intergrax-iteration.md); a named campaign, roadmap, layer or module is scoped by its delivery specification, and feature and domain pairs are reference.
 
 ---
 

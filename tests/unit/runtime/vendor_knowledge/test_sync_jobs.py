@@ -10,8 +10,6 @@ import hashlib
 import json
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskHandle
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
@@ -25,6 +23,7 @@ from intergrax.runtime.vendor_knowledge.sync_jobs import (
     vendor_knowledge_sync_idempotency_key,
 )
 from intergrax.runtime.vendor_knowledge.sync_models import KnowledgeSyncMode
+from pydantic import ValidationError
 
 
 def _sha(value: str) -> str:
@@ -40,6 +39,7 @@ def _job_from_handle(queue: DocumentStoreTaskQueue, handle: TaskHandle) -> Vendo
 @pytest.mark.unit
 def test_job_strict_frozen_and_json_round_trip() -> None:
     job = VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-1",
@@ -70,6 +70,7 @@ def test_job_strict_frozen_and_json_round_trip() -> None:
 def test_job_mode_restart_rules_and_delivery_validation() -> None:
     with pytest.raises(ValidationError):
         VendorKnowledgeSyncJob(
+            origin_principal_id="user-1",
             tenant_id="t",
             binding_id="b",
             operation_id="o",
@@ -80,6 +81,7 @@ def test_job_mode_restart_rules_and_delivery_validation() -> None:
         )
     with pytest.raises(ValidationError):
         VendorKnowledgeSyncJob(
+            origin_principal_id="user-1",
             tenant_id="t",
             binding_id="b",
             operation_id="o",
@@ -91,6 +93,7 @@ def test_job_mode_restart_rules_and_delivery_validation() -> None:
     delivery = _sha("page-1")
     with pytest.raises(ValidationError):
         VendorKnowledgeSyncJob(
+            origin_principal_id="user-1",
             tenant_id="t",
             binding_id="b",
             operation_id="o",
@@ -102,6 +105,7 @@ def test_job_mode_restart_rules_and_delivery_validation() -> None:
         )
     with pytest.raises(ValidationError):
         VendorKnowledgeSyncJob(
+            origin_principal_id="user-1",
             tenant_id="t",
             binding_id="b",
             operation_id="o",
@@ -112,6 +116,7 @@ def test_job_mode_restart_rules_and_delivery_validation() -> None:
             recovery_attempt=0,
         )
     continuation = VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="t",
         binding_id="b",
         operation_id="o",
@@ -130,6 +135,7 @@ def test_scheduler_start_continuation_recovery_and_idempotency() -> None:
     scheduler = VendorKnowledgeSyncScheduler(task_queue=queue)
 
     incremental = scheduler.enqueue_incremental(
+        principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-1",
@@ -142,6 +148,7 @@ def test_scheduler_start_continuation_recovery_and_idempotency() -> None:
     assert "cursor" not in json.loads(encode_vendor_knowledge_sync_job(job).decode("utf-8"))
 
     recon = scheduler.enqueue_reconciliation(
+        principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-2",
@@ -188,9 +195,7 @@ def test_scheduler_start_continuation_recovery_and_idempotency() -> None:
     assert recovery_job.restart is False
     assert vendor_knowledge_sync_idempotency_key(recovery_job) != cont_key
     assert recovery.task_id != cont.task_id
-    assert vendor_knowledge_sync_idempotency_key(recovery_job).startswith(
-        f"{VENDOR_KNOWLEDGE_SYNC_TASK_NAME}:"
-    )
+    assert vendor_knowledge_sync_idempotency_key(recovery_job).startswith(f"{VENDOR_KNOWLEDGE_SYNC_TASK_NAME}:")
 
 
 @pytest.mark.unit
@@ -207,9 +212,7 @@ def test_idempotency_key_collision_resistant() -> None:
     )
     start = VendorKnowledgeSyncJob(**base)
     start_key = vendor_knowledge_sync_idempotency_key(start)
-    assert start_key == vendor_knowledge_sync_idempotency_key(
-        VendorKnowledgeSyncJob(**base)
-    )
+    assert start_key == vendor_knowledge_sync_idempotency_key(VendorKnowledgeSyncJob(**base))
     assert start_key.startswith(f"{VENDOR_KNOWLEDGE_SYNC_TASK_NAME}:")
     digest = start_key.split(":", 1)[1]
     assert len(digest) == 64
@@ -219,6 +222,7 @@ def test_idempotency_key_collision_resistant() -> None:
 
     delivery = _sha("page-cont")
     continuation = VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-1",
@@ -233,13 +237,10 @@ def test_idempotency_key_collision_resistant() -> None:
     assert delivery not in cont_key
     assert len(cont_key.split(":", 1)[1]) == 64
 
-    assert vendor_knowledge_sync_idempotency_key(
-        start.model_copy(update={"operation_id": "op-2"})
-    ) != start_key
-    assert vendor_knowledge_sync_idempotency_key(
-        start.model_copy(update={"binding_id": "binding-2"})
-    ) != start_key
+    assert vendor_knowledge_sync_idempotency_key(start.model_copy(update={"operation_id": "op-2"})) != start_key
+    assert vendor_knowledge_sync_idempotency_key(start.model_copy(update={"binding_id": "binding-2"})) != start_key
     recon = VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-1",
@@ -250,14 +251,14 @@ def test_idempotency_key_collision_resistant() -> None:
         recovery_attempt=0,
     )
     assert vendor_knowledge_sync_idempotency_key(recon) != start_key
-    assert vendor_knowledge_sync_idempotency_key(
-        start.model_copy(update={"recovery_attempt": 1})
-    ) != start_key
-    assert vendor_knowledge_sync_idempotency_key(
-        continuation.model_copy(update={"trigger_delivery_id": _sha("other")})
-    ) != cont_key
+    assert vendor_knowledge_sync_idempotency_key(start.model_copy(update={"recovery_attempt": 1})) != start_key
+    assert (
+        vendor_knowledge_sync_idempotency_key(continuation.model_copy(update={"trigger_delivery_id": _sha("other")}))
+        != cont_key
+    )
 
     job_a = VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="c",
         operation_id="a:b",
@@ -267,6 +268,7 @@ def test_idempotency_key_collision_resistant() -> None:
         recovery_attempt=0,
     )
     job_b = VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="b:c",
         operation_id="a",
@@ -275,9 +277,7 @@ def test_idempotency_key_collision_resistant() -> None:
         page_size=10,
         recovery_attempt=0,
     )
-    assert vendor_knowledge_sync_idempotency_key(job_a) != vendor_knowledge_sync_idempotency_key(
-        job_b
-    )
+    assert vendor_knowledge_sync_idempotency_key(job_a) != vendor_knowledge_sync_idempotency_key(job_b)
 
 
 @pytest.mark.unit
@@ -285,6 +285,7 @@ def test_recovery_preserves_reconciliation_restart() -> None:
     queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
     scheduler = VendorKnowledgeSyncScheduler(task_queue=queue)
     handle = scheduler.enqueue_reconciliation(
+        principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-9",

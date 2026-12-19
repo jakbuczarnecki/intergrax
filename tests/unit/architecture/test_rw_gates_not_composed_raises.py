@@ -13,7 +13,7 @@ from intergrax.applications._shared.deploy_activate_pipeline import (
     assert_composed_revision_trust_admission,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 def test_not_composed_trust_admission_raises_when_enforced() -> None:

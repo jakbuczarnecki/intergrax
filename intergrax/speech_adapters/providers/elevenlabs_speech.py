@@ -4,8 +4,7 @@
 
 from __future__ import annotations
 
-import httpx
-
+import httpx  # noqa: F401 - module attribute patched by tests
 from intergrax.speech_adapters.contracts.io import (
     SpeechSynthesizeInput,
     SpeechSynthesizeOutput,
@@ -13,6 +12,7 @@ from intergrax.speech_adapters.contracts.io import (
     SpeechTranscribeOutput,
 )
 from intergrax.speech_adapters.contracts.speech_adapter import SpeechAdapter
+from intergrax.utils.egress_http_clients import build_egress_client
 
 
 class ElevenLabsSpeechAdapter(SpeechAdapter):
@@ -43,7 +43,7 @@ class ElevenLabsSpeechAdapter(SpeechAdapter):
         url = f"{self._base_url}/text-to-speech/{voice_id}"
         headers = {"xi-api-key": self._api_key, "accept": "audio/mpeg"}
         body = {"text": payload.text, "model_id": "eleven_multilingual_v2"}
-        with httpx.Client(timeout=30.0) as client:
+        with build_egress_client(timeout=30.0) as client:
             response = client.post(url, headers=headers, json=body)
             response.raise_for_status()
         return SpeechSynthesizeOutput(

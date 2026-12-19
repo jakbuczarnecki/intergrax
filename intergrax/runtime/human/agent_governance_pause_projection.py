@@ -79,8 +79,7 @@ class TaskAgentGovernancePauseProjectionAdapter:
         current = snapshot.pending
         if current is not None:
             if (
-                current.agent_governance_invocation_scope_id
-                == pending.agent_governance_invocation_scope_id
+                current.agent_governance_invocation_scope_id == pending.agent_governance_invocation_scope_id
                 and current.pause_id == pending.pause_id
             ):
                 return AgentGovernancePauseProjectionResult(
@@ -105,6 +104,8 @@ class TaskAgentGovernancePauseProjectionAdapter:
         )
         self._task.runtime.governance = restored.runtime.governance
         self._task.state = restored.state
+        # The next save must carry the canonical runtime identity forward.
+        self._task.runtime.orchestration.runtime_checkpoint = checkpoint.runtime
         self._task.runtime.orchestration.checkpoint_id = checkpoint.checkpoint_id
         self._task.runtime.orchestration.checkpoint_revision = checkpoint.revision
         self._task.runtime.orchestration.resume_token = checkpoint.resume_token

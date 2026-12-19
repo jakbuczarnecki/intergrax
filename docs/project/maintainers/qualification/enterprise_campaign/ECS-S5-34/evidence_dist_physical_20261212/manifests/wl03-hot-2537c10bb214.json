@@ -1,0 +1,42 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN postgresql://intergrax:intergrax@localhost:5434/intergrax; ACTUAL RUN ENVIRONMENT (out of locked profile): native PostgreSQL 17.6 on Windows, 127.0.0.1:5434, no Docker, no RabbitMQ; PG-only targets; P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+  "qualification_phase": "P3",
+  "records": [
+    {
+      "code_sha": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "D"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 150.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN postgresql://intergrax:intergrax@localhost:5434/intergrax; ACTUAL RUN ENVIRONMENT (out of locked profile): native PostgreSQL 17.6 on Windows, 127.0.0.1:5434, no Docker, no RabbitMQ; PG-only targets; P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+      "fault_description": "none",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "logical_effects": 1.0,
+          "submitted": 451.0,
+          "unique_task_ids": 1.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl03-hot-2537c10bb214-wl03",
+      "topology_description": "P3 WL-3; workers=4; in_flight_cap=2; idempotency_key=dist-scale-x-p3-wl3-hot-key; effect_db=effect_counter.db",
+      "workload_id": "WL-3"
+    }
+  ],
+  "run_id": "wl03-hot-2537c10bb214",
+  "schema_version": 1,
+  "topology_description": "P3 WL-3; workers=4; in_flight_cap=2; idempotency_key=dist-scale-x-p3-wl3-hot-key; effect_db=effect_counter.db"
+}

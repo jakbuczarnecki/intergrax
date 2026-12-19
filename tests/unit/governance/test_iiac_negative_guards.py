@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from scripts.governance import iiac_common
 
 REPO = Path(__file__).resolve().parents[3]
 SCRIPTS = REPO / "scripts/governance"
@@ -291,3 +292,53 @@ def test_n12_policy_is_in_force_only_with_valid_activation_evidence(tmp_path: Pa
 def test_example_manifest_validates() -> None:
     assert EXAMPLE.is_file()
     assert _run("verify_iiac_audit_manifest.py", str(EXAMPLE)) == 0
+
+
+def _git(repo: Path, *args: str) -> str:
+    proc = subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return proc.stdout.strip()
+
+
+def _two_commits(repo: Path, before: dict[str, str], after_rename: dict[str, str] | None = None) -> tuple[str, str]:
+    _git(repo, "init", "-q", "-b", "main")
+    for rel, text in before.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text, encoding="utf-8", newline="\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "base")
+    base = _git(repo, "rev-parse", "HEAD")
+    for old, new in (after_rename or {}).items():
+        (repo / new).parent.mkdir(parents=True, exist_ok=True)
+        _git(repo, "mv", old, new)
+    _git(repo, "commit", "-q", "-m", "head", "--allow-empty")
+    return base, _git(repo, "rev-parse", "HEAD")
+
+
+def test_f1_rename_out_of_product_tree_reports_the_old_path(tmp_path: Path) -> None:
+    body = "".join(f"line {i}\n" for i in range(40))
+    base, head = _two_commits(tmp_path, {"intergrax/x.py": body}, {"intergrax/x.py": "docs/x.py"})
+    assert iiac_common.product_paths_changed_between(base, head, repo=tmp_path) == ["intergrax/x.py"]
+
+
+def test_f1_non_ascii_product_path_is_unquoted_and_matched(tmp_path: Path) -> None:
+    base, head = _two_commits(tmp_path, {"README.md": "x\n"})
+    (tmp_path / "intergrax").mkdir()
+    (tmp_path / "intergrax" / "zażółć.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "add")
+    head = _git(tmp_path, "rev-parse", "HEAD")
+    assert iiac_common.product_paths_changed_between(base, head, repo=tmp_path) == ["intergrax/zażółć.py"]
+
+
+def test_f1_git_failure_raises_instead_of_reporting_no_change(tmp_path: Path) -> None:
+    _, head = _two_commits(tmp_path, {"README.md": "x\n"})
+    with pytest.raises(RuntimeError):
+        iiac_common.product_paths_changed_between("1" * 40, head, repo=tmp_path)
+    with pytest.raises(RuntimeError):
+        iiac_common.paths_changed_between("1" * 40, head, ("docs/",), repo=tmp_path)

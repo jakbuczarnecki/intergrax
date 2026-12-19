@@ -49,7 +49,7 @@ class PromotionDecision(BaseModel):
 
 def evaluate_agent_promotion(bundle: PromotionEvidenceBundle) -> PromotionDecision:
     governance_reasons: list[str] = []
-    if not _is_allowed_stage_transition(bundle.source_stage, bundle.target_stage):
+    if not is_allowed_stage_transition(bundle.source_stage, bundle.target_stage):
         governance_reasons.append(
             f"Unsupported promotion path: {bundle.source_stage.value} -> {bundle.target_stage.value}"
         )
@@ -88,7 +88,7 @@ def evaluate_agent_promotion(bundle: PromotionEvidenceBundle) -> PromotionDecisi
     )
 
 
-def _is_allowed_stage_transition(source: PromotionStage, target: PromotionStage) -> bool:
+def is_allowed_stage_transition(source: PromotionStage, target: PromotionStage) -> bool:
     allowed_paths: set[tuple[PromotionStage, PromotionStage]] = {
         (PromotionStage.DEV, PromotionStage.STAGING),
         (PromotionStage.STAGING, PromotionStage.PRODUCTION),

@@ -8,8 +8,15 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from pydantic import BaseModel
-
+from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+from intergrax.applications.contracts.environment_profile import (
+    ApplicationEnvironmentProfile,
+    PolicyRulesProfile,
+)
+from intergrax.contracts.runtime_sandbox_isolation_authority import (
+    RuntimeSandboxIsolationAuthority,
+)
+from intergrax.contracts.sandbox_profile import SandboxProfile as ContractSandboxProfile
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.runtime.sandbox.isolation_errors import (
@@ -43,7 +50,31 @@ from intergrax.tools.providers.sandbox.extended_service import (
 from intergrax.tools.providers.sandbox.service import SANDBOX_EXEC_TOOL_ID
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from testing_support.builder import build_runtime_state_for_tests, canonical_execution_identity_scope
+from pydantic import BaseModel
+from testing_support.builder import (
+    build_runtime_state_for_tests,
+    canonical_execution_identity_scope,
+    canonical_governed_execution_scope,
+)
+
+
+def _allow_all_policy_bundle() -> object:
+    """An enforcing rule pack with a wildcard allow: a side-effecting tool needs an applicable rule."""
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="p0.sandbox.allow")
+    env.policy_rules = PolicyRulesProfile(
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
+        policy_enforcement_mode="enforce",
+    )
+    return wire_policy_bundle(env)
+
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -133,14 +164,8 @@ def test_name_is_not_isolation_authority() -> None:
         CountingExecutor(),
     )
 
-    assert (
-        registry.get("plugin.safe_api").contract.isolation_requirement
-        is ToolIsolationRequirement.SANDBOX
-    )
-    assert (
-        registry.get("sandbox.named_but_nonisolated").contract.isolation_requirement
-        is ToolIsolationRequirement.NONE
-    )
+    assert registry.get("plugin.safe_api").contract.isolation_requirement is ToolIsolationRequirement.SANDBOX
+    assert registry.get("sandbox.named_but_nonisolated").contract.isolation_requirement is ToolIsolationRequirement.NONE
 
 
 def test_registry_preserves_isolation_requirement() -> None:
@@ -276,7 +301,12 @@ def test_unhealthy_provider_fails_before_executor() -> None:
 
 def test_valid_sandbox_reaches_provider(sandbox_session: SandboxSession) -> None:
     registry = ToolRegistry()
-    ctx = ToolWiringContext(sandbox_session=sandbox_session)
+    ctx = ToolWiringContext(
+        sandbox_session=sandbox_session,
+        sandbox_isolation_authority=RuntimeSandboxIsolationAuthority(
+            sandbox=ContractSandboxProfile(enable_exec_tool=True),
+        ),
+    )
     register_sandbox_tools(registry, ctx)
     invoker = RuntimeToolInvoker(
         registry=registry,
@@ -284,6 +314,7 @@ def test_valid_sandbox_reaches_provider(sandbox_session: SandboxSession) -> None
         sandbox_availability=sandbox_availability_provider(ctx),
     )
     state = build_runtime_state_for_tests(run_id=_RUN_ID)
+    state.context.config.policy_bundle = _allow_all_policy_bundle()
     request = ToolExecutionRequest(
         run_id=state.run_id,
         step_id="step/1",
@@ -291,7 +322,9 @@ def test_valid_sandbox_reaches_provider(sandbox_session: SandboxSession) -> None
         input=SandboxExecInput(operation="echo", payload={"message": "ok"}),
     )
 
-    with canonical_execution_identity_scope(_RUN_ID):
+    with canonical_governed_execution_scope(
+        _RUN_ID, governance_tenant_id="tenant-p0", governance_principal_id="principal-p0"
+    ):
         with patch(
             "intergrax.runtime.nexus.tools.invoker.require_meaningful_side_effect_authorization",
         ):
@@ -358,7 +391,6 @@ def test_plugin_isolated_tool_continues_with_valid_sandbox(sandbox_session: Sand
         _isolated_plugin_contract(tool_id="plugin.python_exec"),
         executor,
     )
-    ctx = ToolWiringContext(sandbox_session=sandbox_session)
 
     def _healthy() -> SandboxIsolationAvailability:
         return SandboxIsolationAvailability(
@@ -373,6 +405,7 @@ def test_plugin_isolated_tool_continues_with_valid_sandbox(sandbox_session: Sand
         sandbox_availability=_healthy,
     )
     state = build_runtime_state_for_tests(run_id=_RUN_ID)
+    state.context.config.policy_bundle = _allow_all_policy_bundle()
     request = ToolExecutionRequest(
         run_id=_RUN_ID,
         step_id="step/1",
@@ -380,7 +413,9 @@ def test_plugin_isolated_tool_continues_with_valid_sandbox(sandbox_session: Sand
         input=CodeExecInput(code="print(1)", language="python"),
     )
 
-    with canonical_execution_identity_scope(_RUN_ID):
+    with canonical_governed_execution_scope(
+        _RUN_ID, governance_tenant_id="tenant-p0", governance_principal_id="principal-p0"
+    ):
         with patch(
             "intergrax.runtime.nexus.tools.invoker.require_meaningful_side_effect_authorization",
         ):

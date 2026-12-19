@@ -12,16 +12,19 @@ via an injected policy boundary before provider-bound side effects.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable, Mapping
 from datetime import datetime
-from typing import Any, Callable, Mapping, NamedTuple, TypeVar
+from typing import Any, NamedTuple, TypeVar
 
-from intergrax.runtime.execution.decision_governed_side_effect import (
-    DecisionGovernedSideEffectInputs,
-    authorize_and_execute_decision_bound_side_effect,
+from intergrax.contracts.collaborative_work import (
+    CollaborativeWorkEnforcementRequest,
+    MembershipResolutionMode,
 )
-
+from intergrax.contracts.enterprise_reliability.provider_invocation_reliability_evidence import (
+    ProviderInvocationReliabilityEvidenceObserver,
+)
 from intergrax.contracts.external_work import (
-    CommercialQuote,
     ExternalDeliverableRef,
     ExternalProviderEvidenceRef,
     ExternalTaskCorrelation,
@@ -34,6 +37,9 @@ from intergrax.contracts.external_work import (
     ExternalWorkTimelineEvent,
     QuoteAcceptanceEvidence,
     quote_acceptance_side_effect_scope_digest,
+)
+from intergrax.contracts.external_work_provider_capabilities import (
+    ExternalWorkProviderCapabilities,
 )
 from intergrax.contracts.governed_continuation import (
     ContinuationReason,
@@ -50,27 +56,11 @@ from intergrax.contracts.meaningful_side_effect import (
     MeaningfulSideEffectRequest,
     resolve_meaningful_side_effect_execution_identity,
 )
-from intergrax.contracts.collaborative_work import (
-    CollaborativeWorkEnforcementRequest,
-    MembershipResolutionMode,
-)
 from intergrax.contracts.money import MoneyAmount
-from intergrax.contracts.enterprise_reliability.provider_invocation_reliability_evidence import (
-    ProviderInvocationReliabilityEvidenceObserver,
-)
-from intergrax.contracts.external_work_provider_capabilities import (
-    ExternalWorkProviderCapabilities,
-)
 from intergrax.contracts.provider_invocation import ProviderInvocation
 from intergrax.contracts.provider_invocation_dispatch import ProviderInvocationDispatchPort
 from intergrax.contracts.provider_invocation_store import ProviderInvocationPersistenceError
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
-from intergrax.runtime.governance.mse_governance_evidence_projection import (
-    mse_governance_evidence_ref_from_persisted_outcome,
-)
-from intergrax.runtime.policy.meaningful_side_effect_authorization import (
-    canonical_runtime_policy_decision,
-)
 from intergrax.integrations.contracts.external_work import (
     ExternalWorkError,
     ExternalWorkIntegration,
@@ -84,15 +74,24 @@ from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_di
 from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_early_lifecycle import (
     emit_governance_authorized,
 )
+from intergrax.runtime.execution.decision_governed_side_effect import (
+    DecisionGovernedSideEffectInputs,
+    authorize_and_execute_decision_bound_side_effect,
+)
+from intergrax.runtime.governance.mse_governance_evidence_projection import (
+    mse_governance_evidence_ref_from_persisted_outcome,
+)
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
     MeaningfulSideEffectAuthorizationResult,
-)
-from external_contractor_adapter.external_effect_contracts import (
-    external_work_effect_contract_for_action,
+    canonical_runtime_policy_decision,
 )
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+
+from external_contractor_adapter.external_effect_contracts import (
+    external_work_effect_contract_for_action,
+)
 from external_contractor_adapter.schemas.adapt_result import ExternalWorkAdapterResult
 from external_contractor_adapter.side_effect_actions import (
     ACTION_ACCEPT_QUOTE,
@@ -145,8 +144,7 @@ _OBSERVATIONAL_PROVIDER_METHODS: frozenset[str] = frozenset(
 )
 
 _PROOF_INVARIANT_MESSAGE = (
-    "A governed side effect completed without the metadata required to "
-    "compose its proof profile."
+    "A governed side effect completed without the metadata required to compose its proof profile."
 )
 
 
@@ -170,6 +168,9 @@ PROVIDER_METHOD_SIDE_EFFECT_CLASS: dict[str, str] = {
 }
 
 
+_LOGGER = logging.getLogger(__name__)
+
+
 class ExternalWorkAdapter:
     """Translator: Intergrax intent → ExternalWorkIntegration → canonical view."""
 
@@ -179,9 +180,7 @@ class ExternalWorkAdapter:
         *,
         authorization_boundary: MeaningfulSideEffectAuthorizationBoundary | None = None,
         invocation_dispatch: ProviderInvocationDispatchPort | None = None,
-        reliability_aware_invocation_dispatch: (
-            ProviderInvocationReliabilityAwareDispatchPort | None
-        ) = None,
+        reliability_aware_invocation_dispatch: (ProviderInvocationReliabilityAwareDispatchPort | None) = None,
         reliability_evidence_observer: ProviderInvocationReliabilityEvidenceObserver | None = None,
         provider_capabilities: ExternalWorkProviderCapabilities | None = None,
         clock: Callable[[], datetime] | None = None,
@@ -267,16 +266,10 @@ class ExternalWorkAdapter:
         Forwards existing idempotency material; never invents retry policy or new ids.
         """
         provider_id = _require_meta_str(metadata, META_PROVIDER_ID, field="provider_id")
-        scope_description = str(
-            metadata.get(META_SCOPE_DESCRIPTION) or message or "external work"
-        ).strip()
+        scope_description = str(metadata.get(META_SCOPE_DESCRIPTION) or message or "external work").strip()
         scope_digest = _require_meta_str(metadata, META_SCOPE_DIGEST, field="scope_digest")
-        idempotency_key = _require_meta_str(
-            metadata, META_IDEMPOTENCY_KEY, field="idempotency_key"
-        )
-        requested = str(
-            metadata.get(META_REQUESTED_CAPABILITY) or _DEFAULT_CAPABILITY
-        ).strip()
+        idempotency_key = _require_meta_str(metadata, META_IDEMPOTENCY_KEY, field="idempotency_key")
+        requested = str(metadata.get(META_REQUESTED_CAPABILITY) or _DEFAULT_CAPABILITY).strip()
         budget_limit = _coerce_meta_budget_limit(metadata.get(META_BUDGET_LIMIT))
         return ExternalWorkCreateRequest(
             provider_id=provider_id,
@@ -289,11 +282,7 @@ class ExternalWorkAdapter:
             idempotency_key=idempotency_key,
             workspace_ref=_optional_meta_str(metadata, META_WORKSPACE_REF),
             budget_limit=budget_limit,
-            metadata={
-                k: v
-                for k, v in metadata.items()
-                if isinstance(k, str) and k.startswith("external_work.ext.")
-            },
+            metadata={k: v for k, v in metadata.items() if isinstance(k, str) and k.startswith("external_work.ext.")},
         )
 
     def create_and_map(
@@ -354,9 +343,7 @@ class ExternalWorkAdapter:
                         used=False,
                         reason="acceptance_idempotency_key_required",
                         error_code=ExternalWorkErrorCode.INVALID_REQUEST,
-                        error_message=(
-                            "quote acceptance forward requires acceptance_idempotency_key"
-                        ),
+                        error_message=("quote acceptance forward requires acceptance_idempotency_key"),
                         error_retryable=False,
                         provider=provider,
                         snapshot=snapshot,
@@ -390,7 +377,7 @@ class ExternalWorkAdapter:
                     provider=provider,
                 )
             else:
-                mapped = self._enrich(snapshot, provider=provider)
+                mapped = self._enrich(snapshot, provider=provider, best_effort=True)
             # Proof uses the same validated identities as policy (pre-provider).
             return self._with_proof(
                 mapped,
@@ -403,8 +390,7 @@ class ExternalWorkAdapter:
                 provider_id=request.provider_id,
                 resource=request.scope_digest,
                 idempotency_key=request.idempotency_key,
-                correlation_id=request.correlation_id
-                or snapshot.correlation.correlation_id,
+                correlation_id=request.correlation_id or snapshot.correlation.correlation_id,
                 governance_evidence=authorized.governance_evidence,
                 provider_mutation_dispatched=True,
             )
@@ -455,12 +441,8 @@ class ExternalWorkAdapter:
         """
         try:
             provider = self._integration.discover()
-            resolved_principal = (
-                (principal_id or "").strip() or acceptance.actor.actor_id
-            )
-            resolved_tenant = (
-                (tenant_id or "").strip() or acceptance.actor.tenant_id
-            )
+            resolved_principal = (principal_id or "").strip() or acceptance.actor.actor_id
+            resolved_tenant = (tenant_id or "").strip() or acceptance.actor.tenant_id
             canonical_scope_digest = quote_acceptance_side_effect_scope_digest(acceptance)
             gate = self._run_meaningful_side_effect(
                 action=ACTION_ACCEPT_QUOTE,
@@ -519,7 +501,7 @@ class ExternalWorkAdapter:
                     provider=provider,
                 )
             else:
-                mapped = self._enrich(snapshot, provider=provider)
+                mapped = self._enrich(snapshot, provider=provider, best_effort=True)
             return self._with_proof(
                 mapped,
                 decision=authorized.decision,
@@ -607,7 +589,7 @@ class ExternalWorkAdapter:
                     provider=provider,
                 )
             else:
-                mapped = self._enrich(snapshot, provider=provider)
+                mapped = self._enrich(snapshot, provider=provider, best_effort=True)
             return self._with_proof(
                 mapped,
                 decision=authorized.decision,
@@ -687,11 +669,9 @@ class ExternalWorkAdapter:
         if not resolved_run_id:
             return None
         correlation = result.snapshot.correlation
-        canonical_task, canonical_run, attempt_id, execution_id = (
-            resolve_meaningful_side_effect_execution_identity(
-                task_id=correlation.task_id,
-                run_id=resolved_run_id,
-            )
+        canonical_task, canonical_run, attempt_id, execution_id = resolve_meaningful_side_effect_execution_identity(
+            task_id=correlation.task_id,
+            run_id=resolved_run_id,
         )
         return GovernedContinuationRequest(
             reason=ContinuationReason.QUOTE,
@@ -716,9 +696,7 @@ class ExternalWorkAdapter:
                 "quote_id": result.quote.quote_id,
                 "quote_version": result.quote.version,
                 "scope_digest": result.quote.scope_digest,
-                "external_work_status": (
-                    result.status.value if result.status is not None else None
-                ),
+                "external_work_status": (result.status.value if result.status is not None else None),
             },
         )
 
@@ -745,10 +723,7 @@ class ExternalWorkAdapter:
                     "reason": "continuation_correlation_failed",
                     "continuation": None,
                     "error_code": ExternalWorkErrorCode.INVALID_REQUEST,
-                    "error_message": (
-                        "A governed continuation blocker requires a real "
-                        "Nexus run identity."
-                    ),
+                    "error_message": ("A governed continuation blocker requires a real Nexus run identity."),
                     "error_retryable": False,
                 }
             )
@@ -766,10 +741,7 @@ class ExternalWorkAdapter:
                     "reason": "continuation_correlation_failed",
                     "continuation": None,
                     "error_code": ExternalWorkErrorCode.INVALID_REQUEST,
-                    "error_message": (
-                        "A governed continuation blocker requires canonical "
-                        "active execution identity."
-                    ),
+                    "error_message": ("A governed continuation blocker requires canonical active execution identity."),
                     "error_retryable": False,
                 }
             )
@@ -806,12 +778,7 @@ class ExternalWorkAdapter:
         never best-effort. Composes metadata only — no persistence, signing, or
         receipt generation.
         """
-        if (
-            not result.used
-            or not principal_id.strip()
-            or not run_id.strip()
-            or not task_id.strip()
-        ):
+        if not result.used or not principal_id.strip() or not run_id.strip() or not task_id.strip():
             return self._proof_invariant_failure(
                 result,
                 decision=decision,
@@ -904,10 +871,7 @@ class ExternalWorkAdapter:
                 used=False,
                 reason="side_effect_authorization_boundary_missing",
                 error_code=ExternalWorkErrorCode.INVALID_REQUEST,
-                error_message=(
-                    "meaningful side effect requires an injected "
-                    "MeaningfulSideEffectAuthorizationBoundary"
-                ),
+                error_message=("meaningful side effect requires an injected MeaningfulSideEffectAuthorizationBoundary"),
                 error_retryable=False,
                 policy_decision=PolicyDecision(
                     action=PolicyAction.DENY,
@@ -999,11 +963,9 @@ class ExternalWorkAdapter:
 
         provider_mutation_dispatched = False
         try:
-            task_id, run_id, attempt_id, execution_id = (
-                resolve_meaningful_side_effect_execution_identity(
-                    task_id=resolved_task,
-                    run_id=resolved_run,
-                )
+            task_id, run_id, attempt_id, execution_id = resolve_meaningful_side_effect_execution_identity(
+                task_id=resolved_task,
+                run_id=resolved_run,
             )
             side_effect_request = MeaningfulSideEffectRequest(
                 action=action,
@@ -1050,10 +1012,7 @@ class ExternalWorkAdapter:
                         raise ProviderInvocationPersistenceError(
                             "provider_invocation_required_for_durable_dispatch",
                         )
-                    if (
-                        reliability_dispatch is not None
-                        and self._reliability_aware_invocation_dispatch is not None
-                    ):
+                    if reliability_dispatch is not None and self._reliability_aware_invocation_dispatch is not None:
                         return self._reliability_aware_invocation_dispatch.dispatch_after_intent_persisted(
                             provider_invocation,
                             _dispatch_provider,
@@ -1106,16 +1065,6 @@ class ExternalWorkAdapter:
                     on_authorization=_capture_authorization,
                     on_execution_authorized=_emit_governance_authorized,
                 )
-        except ProviderInvocationPersistenceError as exc:
-            return ExternalWorkAdapterResult(
-                used=False,
-                reason="provider_invocation_intent_persistence_failed",
-                error_code=ExternalWorkErrorCode.INVALID_REQUEST,
-                error_message=str(exc),
-                error_retryable=False,
-                policy_decision=None,
-                metadata={"side_effect_action": action},
-            )
         except ExternalWorkError as exc:
             if provider_mutation_dispatched:
                 return _error_result(
@@ -1125,6 +1074,28 @@ class ExternalWorkAdapter:
                 )
             raise
         except Exception as exc:  # noqa: BLE001 — fail closed on authorization faults
+            if provider_mutation_dispatched:
+                # The provider call started: the effect may exist, so never report it
+                # as an authorization failure and never invite a blind retry.
+                return _error_result(
+                    ExternalWorkError(
+                        f"provider mutation dispatched, outcome uncertain: {exc}",
+                        code=ExternalWorkErrorCode.PROVIDER_OUTCOME_UNCERTAIN,
+                        retryable=False,
+                    ),
+                    provider=None,
+                    provider_mutation_dispatched=True,
+                )
+            if isinstance(exc, ProviderInvocationPersistenceError):
+                return ExternalWorkAdapterResult(
+                    used=False,
+                    reason="provider_invocation_intent_persistence_failed",
+                    error_code=ExternalWorkErrorCode.INVALID_REQUEST,
+                    error_message=str(exc),
+                    error_retryable=False,
+                    policy_decision=None,
+                    metadata={"side_effect_action": action},
+                )
             return ExternalWorkAdapterResult(
                 used=False,
                 reason="side_effect_authorization_failed",
@@ -1156,6 +1127,7 @@ class ExternalWorkAdapter:
         if authorized_snapshot is None:
             return ExternalWorkAdapterResult(
                 used=False,
+                provider_mutation_dispatched=provider_mutation_dispatched,
                 reason="side_effect_authorization_failed",
                 error_code=ExternalWorkErrorCode.INVALID_REQUEST,
                 error_message="side-effect authorization missing pre-execute snapshot",
@@ -1168,13 +1140,10 @@ class ExternalWorkAdapter:
                 metadata={"side_effect_action": action},
             )
 
-        decision = authorized_snapshot.decision
-        evidence_decision = canonical_runtime_policy_decision(
+        decision = canonical_runtime_policy_decision(
             authorized_snapshot.enforcement_result,
         )
-        runtime_decision = authorized_snapshot.enforcement_result.composition.runtime_policy
-        if isinstance(runtime_decision, PolicyDecision):
-            decision = runtime_decision
+        evidence_decision = decision
         governance_evidence = mse_governance_evidence_ref_from_persisted_outcome(
             enforcement_request,
             evidence_decision,
@@ -1203,21 +1172,16 @@ class ExternalWorkAdapter:
         correlation: Mapping[str, Any],
         context: Mapping[str, Any],
     ) -> ExternalWorkAdapterResult:
-        decision = authorization.decision
-        runtime_decision = authorization.enforcement_result.composition.runtime_policy
-        if isinstance(runtime_decision, PolicyDecision):
-            decision = runtime_decision
+        decision = canonical_runtime_policy_decision(authorization.enforcement_result)
 
         if authorization.requires_governed_continuation:
             blocker = authorization.governed_continuation_request
             if blocker is not None:
                 blocker = blocker.model_copy(update={"reason": continuation_reason})
             else:
-                task_id, run_id, attempt_id, execution_id = (
-                    resolve_meaningful_side_effect_execution_identity(
-                        task_id=resolved_task,
-                        run_id=resolved_run,
-                    )
+                task_id, run_id, attempt_id, execution_id = resolve_meaningful_side_effect_execution_identity(
+                    task_id=resolved_task,
+                    run_id=resolved_run,
                 )
                 blocker = GovernedContinuationRequest(
                     reason=continuation_reason,
@@ -1267,13 +1231,35 @@ class ExternalWorkAdapter:
         snapshot: ExternalWorkSnapshot,
         *,
         provider: ExternalWorkProviderDescriptor,
+        best_effort: bool = False,
     ) -> ExternalWorkAdapterResult:
+        """Read quote, timeline, deliverables and evidence for ``snapshot``.
+
+        ``best_effort`` is set after a dispatched provider mutation: the mutation
+        already succeeded, so a failed follow-up read must not turn the result into
+        an error. Whatever was read is kept and each failure is reported in
+        ``metadata["enrichment_failures"]`` (``<operation>:<code>``) and logged.
+        """
         correlation = snapshot.correlation
         unsupported: list[ExternalWorkCapability] = []
+        failures: list[str] = []
         quote = snapshot.quote
         timeline: tuple[ExternalWorkTimelineEvent, ...] = ()
         deliverables: tuple[ExternalDeliverableRef, ...] = ()
         evidence: tuple[ExternalProviderEvidenceRef, ...] = ()
+
+        def _record_failure(operation: str, exc: Exception) -> None:
+            code = exc.code.value if isinstance(exc, ExternalWorkError) else "unexpected_error"
+            failures.append(f"{operation}:{code}")
+            _LOGGER.warning(
+                "external work enrichment read failed after provider mutation: "
+                "operation=%s code=%s external_task_id=%s provider_id=%s",
+                operation,
+                code,
+                correlation.external_task_id,
+                correlation.provider_id,
+                exc_info=not isinstance(exc, ExternalWorkError),
+            )
 
         if provider.supports(ExternalWorkCapability.QUOTE_FIRST):
             if quote is None:
@@ -1281,25 +1267,53 @@ class ExternalWorkAdapter:
                     quote = self._integration.get_quote(correlation)
                 except ExternalWorkError as exc:
                     if exc.code != ExternalWorkErrorCode.QUOTE_UNAVAILABLE:
-                        return _error_result(exc, provider=provider)
+                        if not best_effort:
+                            return _error_result(exc, provider=provider)
+                        _record_failure("get_quote", exc)
+                except Exception as exc:  # noqa: BLE001 — best-effort after dispatched mutation
+                    if not best_effort:
+                        raise
+                    _record_failure("get_quote", exc)
         else:
             unsupported.append(ExternalWorkCapability.QUOTE_FIRST)
 
         if provider.supports(ExternalWorkCapability.TIMELINE):
-            timeline = tuple(self._integration.get_timeline(correlation))
+            try:
+                timeline = tuple(self._integration.get_timeline(correlation))
+            except Exception as exc:  # noqa: BLE001 — re-raised unless best-effort
+                if not best_effort:
+                    raise
+                _record_failure("get_timeline", exc)
         else:
             unsupported.append(ExternalWorkCapability.TIMELINE)
 
         if provider.supports(ExternalWorkCapability.DELIVERABLES):
-            deliverables = tuple(self._integration.get_deliverables(correlation))
+            try:
+                deliverables = tuple(self._integration.get_deliverables(correlation))
+            except Exception as exc:  # noqa: BLE001 — re-raised unless best-effort
+                if not best_effort:
+                    raise
+                _record_failure("get_deliverables", exc)
         else:
             unsupported.append(ExternalWorkCapability.DELIVERABLES)
 
         if provider.supports(ExternalWorkCapability.EVIDENCE_REFS):
-            evidence = tuple(self._integration.get_evidence(correlation))
+            try:
+                evidence = tuple(self._integration.get_evidence(correlation))
+            except Exception as exc:  # noqa: BLE001 — re-raised unless best-effort
+                if not best_effort:
+                    raise
+                _record_failure("get_evidence", exc)
         else:
             unsupported.append(ExternalWorkCapability.EVIDENCE_REFS)
 
+        metadata: dict[str, Any] = {
+            "external_task_id": correlation.external_task_id,
+            "provider_id": correlation.provider_id,
+            "idempotency_key": correlation.idempotency_key,
+        }
+        if failures:
+            metadata["enrichment_failures"] = list(failures)
         return ExternalWorkAdapterResult(
             used=True,
             reason="mapped",
@@ -1311,11 +1325,7 @@ class ExternalWorkAdapter:
             evidence=evidence,
             provider=provider,
             unsupported_capabilities=tuple(unsupported),
-            metadata={
-                "external_task_id": correlation.external_task_id,
-                "provider_id": correlation.provider_id,
-                "idempotency_key": correlation.idempotency_key,
-            },
+            metadata=metadata,
         )
 
 

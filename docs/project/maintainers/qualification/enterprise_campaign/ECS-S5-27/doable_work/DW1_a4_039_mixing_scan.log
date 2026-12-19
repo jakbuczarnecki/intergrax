@@ -1,0 +1,8 @@
+files importing ProofReceipt from both modules: []
+attribute-style uses: [('ProofReceipt', 'tests/unit/applications/local_workspace_application/test_lkw_file_watcher_e2e_proof.py', 123)]
+string literals: 99
+PAIR intergrax/proofs/receipts/__init__.py [('ProofReceipt', 'intergrax.proofs.receipts.contracts'), ('ProofReceiptStore', 'intergrax.proofs.receipts.store')]
+PAIR intergrax/proofs/receipts/recording.py [('ProofReceipt', 'intergrax.proofs.receipts.contracts'), ('ProofReceiptStore', 'intergrax.proofs.receipts.store')]
+PAIR intergrax/proofs/receipts/store.py [('ProofReceipt', 'intergrax.proofs.receipts.contracts'), ('ProofReceiptStore', 'DEF')]
+PAIR tests/unit/proofs/receipts/test_proof_receipt_recording.py [('ProofReceipt', 'intergrax.proofs.receipts.contracts'), ('ProofReceiptStore', 'intergrax.proofs.receipts.store')]
+PAIR tests/unit/proofs/receipts/test_proof_receipts_contract.py [('ProofReceipt', 'intergrax.proofs.receipts.contracts'), ('ProofReceiptStore', 'intergrax.proofs.receipts.store')]

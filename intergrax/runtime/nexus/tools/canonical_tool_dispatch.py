@@ -25,17 +25,14 @@ def _validate_raw_wire_tool_schema(
 ) -> Mapping[str, JsonValue]:
     if not isinstance(tool, Mapping):
         raise TypeError(
-            f"tools[{index}] must be CanonicalFunctionToolDefinition or wire schema mapping, "
-            f"got {type(tool).__name__}"
+            f"tools[{index}] must be CanonicalFunctionToolDefinition or wire schema mapping, got {type(tool).__name__}"
         )
     try:
         validated = validate_json_value_structure(tool, field_name=f"tools[{index}]")
     except ValueError as exc:
         raise ValueError(str(exc)) from exc
     if not isinstance(validated, dict):
-        raise ValueError(
-            f"tools[{index}] must be a JSON object, got {type(validated).__name__}"
-        )
+        raise ValueError(f"tools[{index}] must be a JSON object, got {type(validated).__name__}")
     return validated
 
 

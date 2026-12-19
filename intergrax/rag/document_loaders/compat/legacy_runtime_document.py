@@ -39,7 +39,9 @@ def to_legacy_rag_document(document: KnowledgeDocument) -> object:
 def from_legacy_rag_hit(
     hit: object,
     *,
-    bound_tenant_id: str | None = None,
+    bound_tenant_id: str,
+    bound_namespace: str | None = None,
+    bound_workspace_id: str | None = None,
 ) -> KnowledgeDocument:
     """Reconstruct a native document from a legacy provider hit."""
     try:
@@ -74,4 +76,6 @@ def from_legacy_rag_hit(
     return from_langchain_document(
         legacy_document,
         bound_tenant_id=bound_tenant_id,
+        bound_namespace=bound_namespace,
+        bound_workspace_id=bound_workspace_id,
     )

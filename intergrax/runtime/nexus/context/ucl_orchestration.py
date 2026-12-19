@@ -6,13 +6,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
+from intergrax.context.assembly_runtime import (
+    ContextAssemblyUCLRuntime,
+    validate_context_assembly_ucl_runtime,
+)
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextFragment,
@@ -23,6 +26,7 @@ from intergrax.context.planning import (
     artifact_lookup_key_kwargs_from_context_inputs,
 )
 from intergrax.context.session_history import SessionHistoryMessage, SessionHistorySnapshot
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.context_lifecycle.contracts import (
     ArtifactCreationCoordinationStatus,
@@ -31,13 +35,20 @@ from intergrax.runtime.context_lifecycle.contracts import (
     ContextOptimizationMode,
     ContextOptimizationPolicy,
     ContextOptimizationReasonCode,
-    OptimizationArtifactType,
     EphemeralArtifactPersistencePolicy,
     ModelCallExecutionScope,
+    OptimizationArtifactType,
     OptimizationExecutionGuard,
     ReusableOptimizationArtifact,
     UclArtifactOwnership,
     UclArtifactOwnershipScope,
+)
+from intergrax.runtime.context_lifecycle.message_sequence_execution_contract import (
+    MessageSequenceArtifactExecutionRequest,
+    MessageSequenceArtifactSourceGroupProof,
+)
+from intergrax.runtime.context_lifecycle.message_sequence_execution_port import (
+    MessageSequenceArtifactExecutionPort,
 )
 from intergrax.runtime.context_lifecycle.repository import (
     OptimizationArtifactReference,
@@ -46,17 +57,6 @@ from intergrax.runtime.context_lifecycle.repository import (
     build_optimization_artifact_reference,
 )
 from intergrax.runtime.context_lifecycle.serialization import compute_artifact_lookup_key_hash
-from intergrax.context.assembly_runtime import (
-    ContextAssemblyUCLRuntime,
-    validate_context_assembly_ucl_runtime,
-)
-from intergrax.runtime.context_lifecycle.message_sequence_execution_port import (
-    MessageSequenceArtifactExecutionPort,
-)
-from intergrax.runtime.context_lifecycle.message_sequence_execution_contract import (
-    MessageSequenceArtifactExecutionRequest,
-    MessageSequenceArtifactSourceGroupProof,
-)
 from intergrax.runtime.token_optimization.durable_compaction_candidate import (
     MessageSequenceArtifactValidationError,
     validate_message_sequence_payload,
@@ -361,9 +361,7 @@ async def resolve_ucl_context_plan(
             ownership=artifact_ownership,
         )
         if stored_artifact is None:
-            raise NexusUCLExecutionError(
-                ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value
-            )
+            raise NexusUCLExecutionError(ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value)
         summary, artifact_content_hash = _validate_stored_artifact_payload(
             stored_artifact,
             lookup_key=lookup_key,
@@ -406,9 +404,7 @@ async def resolve_ucl_context_plan(
             ownership=artifact_ownership,
         )
         if stored_artifact is None:
-            raise NexusUCLExecutionError(
-                ContextOptimizationReasonCode.ARTIFACT_CREATION_IN_PROGRESS.value
-            )
+            raise NexusUCLExecutionError(ContextOptimizationReasonCode.ARTIFACT_CREATION_IN_PROGRESS.value)
         summary, artifact_content_hash = _validate_stored_artifact_payload(
             stored_artifact,
             lookup_key=lookup_key,
@@ -438,14 +434,10 @@ async def resolve_ucl_context_plan(
         )
 
     if coordination.status is ArtifactCreationCoordinationStatus.RESERVATION_EXPIRED:
-        raise NexusUCLExecutionError(
-            ContextOptimizationReasonCode.ARTIFACT_CREATION_LEASE_EXPIRED.value
-        )
+        raise NexusUCLExecutionError(ContextOptimizationReasonCode.ARTIFACT_CREATION_LEASE_EXPIRED.value)
 
     if coordination.status is ArtifactCreationCoordinationStatus.RESERVATION_CONFLICT:
-        raise NexusUCLExecutionError(
-            ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value
-        )
+        raise NexusUCLExecutionError(ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value)
 
     if coordination.status is not ArtifactCreationCoordinationStatus.ACQUIRED:
         raise NexusUCLExecutionError(NexusUCLExecutionReason.PLAN_MATERIALIZATION_FAILED)
@@ -536,9 +528,7 @@ async def resolve_ucl_context_plan(
                 reservation=coordination.reservation,
             )
             if released is not True:
-                raise NexusUCLExecutionError(
-                    ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value
-                )
+                raise NexusUCLExecutionError(ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value)
             artifact_reference = None
     except NexusUCLExecutionError:
         await _release_reservation_on_failure(repository, coordination.reservation)
@@ -644,9 +634,7 @@ def _materialize_plan_mapping(
                 raise NexusUCLExecutionError(NexusUCLExecutionReason.PLAN_MATERIALIZATION_FAILED)
             group_id_by_source_ref[source_ref] = group.group_id
 
-    fragment_index_by_entry_id = {
-        message.entry_id: index for index, message in enumerate(fragment_messages)
-    }
+    fragment_index_by_entry_id = {message.entry_id: index for index, message in enumerate(fragment_messages)}
     plan_group_ids = {group.group_id for group in context_plan.source_groups}
     message_group_ids: list[str] = []
     present_source_refs_by_group_id: dict[str, list[str]] = {}
@@ -842,11 +830,7 @@ def _prepare_artifact_materialization(
         if group_id not in filtered_group_ids:
             raise NexusUCLExecutionError(NexusUCLExecutionReason.PLAN_MATERIALIZATION_FAILED)
 
-    target_indices = [
-        index
-        for index, group_id in enumerate(filtered_group_ids)
-        if group_id in target_group_ids_set
-    ]
+    target_indices = [index for index, group_id in enumerate(filtered_group_ids) if group_id in target_group_ids_set]
     if not target_indices:
         raise NexusUCLExecutionError(NexusUCLExecutionReason.PLAN_MATERIALIZATION_FAILED)
     first_target = min(target_indices)
@@ -900,8 +884,8 @@ def _materialize_artifact_messages(
         replacement_metadata["artifact_id"] = artifact_id
 
     replacement_message = ChatMessage(
-        role="system",
-        content=summary,
+        role="user",
+        content=f"[context:{ContextFragmentSource.SESSION_HISTORY.value}:{artifact_id or lookup_hash}] {summary}",
         entry_id=f"ucl-artifact-{lookup_hash}",
         metadata=replacement_metadata,
     )
@@ -935,6 +919,7 @@ def _materialize_artifact_messages(
         confidence_score=0.0,
         mandatory=False,
         metadata=synthetic_metadata,
+        sensitivity=DataClassification.INTERNAL,
     )
     fragments_included = (*prepared.fragments_included, synthetic_fragment)
 
@@ -996,6 +981,4 @@ def _validate_execution_payload(
             lookup_key=lookup_key,
         )
     except MessageSequenceArtifactValidationError:
-        raise NexusUCLExecutionError(
-            NexusUCLExecutionReason.ARTIFACT_PAYLOAD_INVALID
-        ) from None
+        raise NexusUCLExecutionError(NexusUCLExecutionReason.ARTIFACT_PAYLOAD_INVALID) from None

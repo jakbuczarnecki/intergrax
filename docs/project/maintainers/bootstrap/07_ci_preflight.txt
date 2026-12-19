@@ -56,7 +56,8 @@ Job gate-tests (nightly):
 uv run pytest tests/unit -m "gate and not no_ci" -n auto -q --tb=line
 
 Job gate-governance-tier (nightly):
-Set INTERGRAX_CI_TEST_MARKER=gate and not no_ci, then run every script listed in unit-tests.yml under that job (23 checks).
+Set INTERGRAX_CI_TEST_MARKER=gate and not no_ci, then run every script listed in unit-tests.yml under that job (23 checks),
+except check_ci_gate_test_purity.py, which runs with INTERGRAX_CI_TEST_MARKER=ci_smoke (the fast PR gate scope).
 
 Job gate-governance-wiring (nightly):
 Run every script listed in unit-tests.yml under that job, then:

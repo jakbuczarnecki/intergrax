@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
@@ -16,6 +15,8 @@ from intergrax.context.contracts import (
 )
 from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.context.registry import ContextPluginRegistry
+from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -24,14 +25,12 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
     reset_active_execution_identity,
 )
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEventType
-from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
-from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.runtime.nexus.context.assembly_runtime_deps import (
     build_context_assembly_runtime_dependencies,
 )
@@ -129,6 +128,7 @@ class _CollectOnceProvider:
                 confidence_score=0.8,
                 mandatory=False,
                 content_hash="same-hash",
+                sensitivity=DataClassification.INTERNAL,
             ),
             ContextFragment(
                 fragment_id="frag-b",
@@ -141,6 +141,7 @@ class _CollectOnceProvider:
                 confidence_score=0.8,
                 mandatory=False,
                 content_hash="same-hash",
+                sensitivity=DataClassification.INTERNAL,
             ),
         ]
 

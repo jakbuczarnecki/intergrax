@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.collaborative_work.authority import CollaborativeWorkAuthorityResolver
 from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
 from intergrax.collaborative_work.in_memory_repository import (
@@ -228,12 +228,7 @@ class _FakeContinuationPort:
                     code=ExecutionContinuationErrorCode.NOT_FOUND,
                 ) from exc
         else:
-            matches = [
-                p
-                for p in self._store.values()
-                if lookup.identity is not None
-                and p.identity == lookup.identity
-            ]
+            matches = [p for p in self._store.values() if lookup.identity is not None and p.identity == lookup.identity]
             if len(matches) != 1:
                 raise ExecutionContinuationError(
                     "continuation not found",
@@ -248,17 +243,13 @@ class _FakeContinuationPort:
         self,
         command: ExecutionContinuationResolutionCommand,
     ) -> PendingExecutionContinuation:
-        pending = self.get_pending(
-            ExecutionContinuationLookup(continuation_id=command.continuation_id)
-        )
+        pending = self.get_pending(ExecutionContinuationLookup(continuation_id=command.continuation_id))
         updated = apply_resolution_to_pending(pending, command)
         self._store[command.continuation_id] = updated
         return updated
 
     def resume(self, command: ExecutionContinuationResumeCommand) -> PendingExecutionContinuation:
-        pending = self.get_pending(
-            ExecutionContinuationLookup(continuation_id=command.continuation_id)
-        )
+        pending = self.get_pending(ExecutionContinuationLookup(continuation_id=command.continuation_id))
         updated = apply_resume_to_pending(pending, command)
         self._store[command.continuation_id] = updated
         return updated
@@ -480,20 +471,20 @@ def test_scenario_k_wrong_continuation_id_blocks() -> None:
 
 
 @pytest.mark.parametrize(
-    ("field", "value"),
+    ("field", "mint"),
     [
-        ("task_id", mint_task_id()),
-        ("run_id", mint_run_id()),
-        ("attempt_id", mint_attempt_id()),
-        ("execution_id", mint_execution_id()),
+        pytest.param("task_id", mint_task_id, id="task_id"),
+        pytest.param("run_id", mint_run_id, id="run_id"),
+        pytest.param("attempt_id", mint_attempt_id, id="attempt_id"),
+        pytest.param("execution_id", mint_execution_id, id="execution_id"),
     ],
 )
-def test_scenario_l_lineage_mismatch_blocks(field: str, value: str) -> None:
+def test_scenario_l_lineage_mismatch_blocks(field: str, mint: Callable[[], str]) -> None:
     port = _FakeContinuationPort()
     port.seed(state=ExecutionContinuationLifecycleState.RESUMED)
     disposition, _, _ = _eval_gate(
         action=PolicyAction.ALLOW,
-        grant=_grant(**{field: value}),
+        grant=_grant(**{field: mint()}),
         port=port,
     )
     assert disposition is MseHitlEffectGateDisposition.BLOCK

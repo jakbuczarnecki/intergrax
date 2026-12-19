@@ -9,8 +9,8 @@ from typing import Any
 from intergrax.agents.persistence.idempotency_keys import build_default_idempotency_key
 from intergrax.agents.persistence.idempotency_ledger_bridge import should_skip_side_effect_replay
 from intergrax.agents.persistence.side_effect_ledger import SideEffectLedger
-from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.agent_run_enums import SideEffectMode
+from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.side_effect import SideEffectKind
 from intergrax.tools.tool_execution_profile import ToolExecutionProfile, ToolMutability
 
@@ -32,13 +32,15 @@ def validate_requested_actions(
     step_index: int,
     ledger: SideEffectLedger | None,
     idempotency_store: IdempotencyStore | None = None,
-    tenant_id: str = "default",
+    tenant_id: str,
 ) -> list[dict[str, Any]]:
     """
     Validate declarative actions and return normalized actions.
 
     Raises ``ToolActionValidationError`` when mutating tools lack idempotency keys.
     """
+    if not tenant_id.strip():
+        raise ValueError("tenant_id must be non-empty")
     if not requested_actions:
         return []
     if side_effect_mode != SideEffectMode.DECLARATIVE:

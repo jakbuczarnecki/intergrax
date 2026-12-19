@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Dict, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from intergrax.llm_adapters.registry.failover_adapter import (
     FailoverLLMAdapter,
@@ -45,7 +45,7 @@ class LLMRoutingRuleDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.engine.core_llm.routing_rule"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "matched_rule_id": self.matched_rule_id,
             "routing_reason": self.routing_reason,
@@ -56,7 +56,7 @@ class LLMRoutingRuleDiagV1(DiagnosticPayload):
         }
 
 
-def routing_evaluation_to_diag(evaluation: "RoutingEvaluation") -> LLMRoutingRuleDiagV1:
+def routing_evaluation_to_diag(evaluation: RoutingEvaluation) -> LLMRoutingRuleDiagV1:
     from intergrax.llm_adapters.routing.evaluator import profile_identity
 
     profile = evaluation.selected_profile
@@ -72,7 +72,7 @@ def routing_evaluation_to_diag(evaluation: "RoutingEvaluation") -> LLMRoutingRul
 
 def emit_llm_routing_rule_diag(
     trace_event: TraceEmitFn,
-    evaluation: "RoutingEvaluation",
+    evaluation: RoutingEvaluation,
 ) -> None:
     payload = routing_evaluation_to_diag(evaluation)
     trace_event(
@@ -101,7 +101,7 @@ class LLMRoutingAllowlistViolationDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.engine.core_llm.routing_allowlist_violation"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "rule_id": self.rule_id,
             "profile_id": self.profile_id,
@@ -114,7 +114,7 @@ class LLMRoutingAllowlistViolationDiagV1(DiagnosticPayload):
 def emit_llm_routing_allowlist_violation_diag(
     trace_event: TraceEmitFn,
     error: AllowlistViolationError,
-    context: "RoutingContext",
+    context: RoutingContext,
 ) -> None:
     payload = LLMRoutingAllowlistViolationDiagV1(
         rule_id=None,
@@ -149,7 +149,7 @@ class LLMRoutingAttemptDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.engine.core_llm.routing_attempt"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "profile_id": self.profile_id,
             "provider": self.provider,
@@ -170,7 +170,7 @@ def routing_attempt_to_diag(record: LLMRoutingAttemptRecord) -> LLMRoutingAttemp
 
 
 def attach_failover_routing_trace_observer(
-    adapter: "LLMAdapter",
+    adapter: LLMAdapter,
     trace_event: TraceEmitFn,
 ) -> None:
     """

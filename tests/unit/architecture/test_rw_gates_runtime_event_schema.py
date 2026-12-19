@@ -17,7 +17,7 @@ from intergrax.runtime.events.payload_registry import (
 )
 from intergrax.runtime.events.payloads.canonical import ToolPayloadV1
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 def _minimal_event_dict() -> dict[str, object]:

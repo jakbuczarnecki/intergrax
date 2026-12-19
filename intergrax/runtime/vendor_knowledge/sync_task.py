@@ -14,8 +14,6 @@ from dataclasses import dataclass
 from threading import RLock
 from typing import cast
 
-from pydantic import BaseModel
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskQueue
 from intergrax.queueing.worker.registry import BackgroundTaskHandler, TaskExecutionRegistry
@@ -40,7 +38,6 @@ from intergrax.runtime.vendor_knowledge.sync_worker import (
     VendorKnowledgeSyncWorkerOutput,
     make_vendor_knowledge_sync_worker_handler,
 )
-from intergrax.tools.execution_models import ToolExecutionResult
 
 CoordinatorFactory = Callable[[str, str], VendorKnowledgeSyncCoordinator]
 VendorKnowledgeSyncHandlerKey = tuple[str, IntegrationCategory, str, str]
@@ -170,8 +167,7 @@ class VendorKnowledgeSyncHandlerRegistry:
             if self._registered_task_handler() is not registration.handler:
                 raise ValueError("sync_handler_registration_executable_mismatch")
             if self._executable_registration_token is not None and (
-                self._executable_registration_token
-                != registration.registration_token
+                self._executable_registration_token != registration.registration_token
             ):
                 raise ValueError("sync_handler_registration_configuration_mismatch")
             self._executable_registration_token = registration.registration_token
@@ -214,11 +210,7 @@ class VendorKnowledgeSyncHandlerRegistry:
             raise ValueError("sync_handler_registration_active_invalid")
         if not callable(handler):
             raise ValueError("sync_handler_registration_handler_not_executable")
-        normalized_version = (
-            "legacy"
-            if registration_version is None
-            else registration_version.strip()
-        )
+        normalized_version = "legacy" if registration_version is None else registration_version.strip()
         key = (provider_id.strip(), integration_kind, source_kind.strip(), handler_ref.strip())
         registration = VendorKnowledgeSyncHandlerRegistration(
             provider_id=key[0],
@@ -259,9 +251,7 @@ class VendorKnowledgeSyncHandlerRegistry:
         handler_ref: str,
     ) -> IndexedSourceSyncHandlerRegistrationView | None:
         with self._lock:
-            registration = self._registrations.get(
-                (provider_id, integration_kind, source_kind, handler_ref)
-            )
+            registration = self._registrations.get((provider_id, integration_kind, source_kind, handler_ref))
             if registration is None:
                 return None
             task_handler = self._registered_task_handler()
@@ -401,6 +391,7 @@ class VendorKnowledgeSyncHandlerRegistry:
     ) -> None:
         self._registrations[key] = registration
 
+
 __all__ = [
     "VENDOR_KNOWLEDGE_SYNC_JOB_SCHEMA",
     "VENDOR_KNOWLEDGE_SYNC_TASK_NAME",
@@ -464,6 +455,8 @@ class VendorKnowledgeSyncDispatcher:
         binding_id: str,
         operation_id: str,
         run_id: str,
+        principal_id: str,
+        trace_id: str | None = None,
         page_size: int = 100,
     ) -> TaskHandle:
         return self._scheduler.enqueue_incremental(
@@ -471,6 +464,8 @@ class VendorKnowledgeSyncDispatcher:
             binding_id=binding_id,
             operation_id=operation_id,
             run_id=run_id,
+            principal_id=principal_id,
+            trace_id=trace_id,
             page_size=page_size,
         )
 
@@ -481,6 +476,8 @@ class VendorKnowledgeSyncDispatcher:
         binding_id: str,
         operation_id: str,
         run_id: str,
+        principal_id: str,
+        trace_id: str | None = None,
         page_size: int = 100,
     ) -> TaskHandle:
         return self._scheduler.enqueue_reconciliation(
@@ -488,6 +485,8 @@ class VendorKnowledgeSyncDispatcher:
             binding_id=binding_id,
             operation_id=operation_id,
             run_id=run_id,
+            principal_id=principal_id,
+            trace_id=trace_id,
             page_size=page_size,
         )
 
@@ -530,9 +529,7 @@ def register_vendor_knowledge_sync_executable(
     if published_registration is not None:
         if not isinstance(published_registration, VendorKnowledgeSyncExecutableRegistration):
             raise ValueError("sync_handler_registration_token_invalid")
-        if registration_token is not None and (
-            published_registration.registration_token != normalized_token
-        ):
+        if registration_token is not None and (published_registration.registration_token != normalized_token):
             raise ValueError("sync_handler_registration_configuration_mismatch")
         registration = published_registration
     else:
@@ -612,9 +609,7 @@ def register_vendor_knowledge_sync_handler(
     dimensions = (provider_id, integration_kind, source_kind, handler_ref)
     if any(value is not None for value in dimensions) and handler_registry is None:
         raise ValueError("sync_handler_registration_metadata_boundary_required")
-    if handler_registry is not None and (
-        handler_registry.task_registry is not effective_task_registry
-    ):
+    if handler_registry is not None and (handler_registry.task_registry is not effective_task_registry):
         raise ValueError("sync_handler_registration_registry_mismatch")
     if not any(value is not None for value in dimensions) and executable_registration is None:
         if coordinator_factory is None or dispatcher is None:
@@ -653,12 +648,15 @@ def register_vendor_knowledge_sync_handler(
             registration_version=registration_version,
             active=active,
         )
-        if handler_registry.resolve_registration(
-            provider_id=provider_id,
-            integration_kind=integration_kind,
-            source_kind=source_kind,
-            handler_ref=handler_ref,
-        ) is not None:
+        if (
+            handler_registry.resolve_registration(
+                provider_id=provider_id,
+                integration_kind=integration_kind,
+                source_kind=source_kind,
+                handler_ref=handler_ref,
+            )
+            is not None
+        ):
             raise ValueError("sync_handler_registration_already_registered")
     try:
         effective_task_registry.get_handler(VENDOR_KNOWLEDGE_SYNC_TASK_NAME)

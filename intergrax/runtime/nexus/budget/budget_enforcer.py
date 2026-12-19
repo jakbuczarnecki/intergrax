@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from intergrax.runtime.nexus.budget.budget_models import RunBudget, BudgetPolicy, BudgetEnforcementMode
 from intergrax.runtime.nexus.budget.budget_diagnostics import BudgetExceededDiagV1
+from intergrax.runtime.nexus.budget.budget_models import BudgetEnforcementMode, BudgetPolicy, RunBudget
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 
@@ -44,7 +44,6 @@ class BudgetEnforcer:
 
         if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
             raise BudgetExceededError(f"Budget exceeded: max_llm_calls ({llm_calls} > {limit})")
-
 
     def check_tool_calls(self, *, run_id: str, tool_calls: int, state: RuntimeState) -> None:
         limit = self._budget.max_tool_calls
@@ -98,9 +97,7 @@ class BudgetEnforcer:
         )
 
         if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
-            raise BudgetExceededError(
-                f"Budget exceeded: max_planner_iterations ({planner_iterations} > {limit})"
-            )
+            raise BudgetExceededError(f"Budget exceeded: max_planner_iterations ({planner_iterations} > {limit})")
 
     def check_rag_invocations(
         self,
@@ -130,9 +127,7 @@ class BudgetEnforcer:
         )
 
         if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
-            raise BudgetExceededError(
-                f"Budget exceeded: max_rag_invocations ({rag_invocations} > {limit})"
-            )
+            raise BudgetExceededError(f"Budget exceeded: max_rag_invocations ({rag_invocations} > {limit})")
 
     def check_websearch_invocations(
         self,
@@ -162,9 +157,7 @@ class BudgetEnforcer:
         )
 
         if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
-            raise BudgetExceededError(
-                f"Budget exceeded: max_websearch_invocations ({websearch_invocations} > {limit})"
-            )
+            raise BudgetExceededError(f"Budget exceeded: max_websearch_invocations ({websearch_invocations} > {limit})")
 
     def check_total_tokens(self, *, run_id: str, total_tokens: int, state: RuntimeState) -> None:
         limit = self._budget.max_total_tokens
@@ -188,9 +181,46 @@ class BudgetEnforcer:
         )
 
         if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
-            raise BudgetExceededError(
-                f"Budget exceeded: max_total_tokens ({total_tokens} > {limit})"
+            raise BudgetExceededError(f"Budget exceeded: max_total_tokens ({total_tokens} > {limit})")
+
+    def check_call_worst_case(
+        self,
+        *,
+        run_id: str,
+        consumed_tokens: int,
+        worst_case_tokens: int,
+        state: RuntimeState | None = None,
+    ) -> None:
+        """Pre-call bound: refuse a model call whose worst case would cross the token grant.
+
+        ``consumed_tokens`` is what the canonical ledger already charged; ``worst_case_tokens`` is
+        the declared per-call ceiling. A call is admitted only when both fit in ``max_total_tokens``.
+        Same enforcement-mode semantics as ``check_total_tokens``: ABORT raises, HITL only traces.
+        """
+        limit = self._budget.max_total_tokens
+        if limit is None:
+            return
+        projected = consumed_tokens + worst_case_tokens
+        if projected <= limit:
+            return
+
+        if state is not None:
+            state.trace_event(
+                component=TraceComponent.POLICY,
+                step="budget_exceeded",
+                level=TraceLevel.ERROR,
+                message="Budget exceeded: max_total_tokens (pre-call worst case)",
+                payload=BudgetExceededDiagV1(
+                    run_id=run_id,
+                    budget_name="max_total_tokens",
+                    limit=limit,
+                    actual=projected,
+                    enforcement_mode=self._policy.enforcement_mode.value,
+                ),
             )
+
+        if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
+            raise BudgetExceededError(f"Budget exceeded: pre-call max_total_tokens ({projected} > {limit})")
 
     def check_wall_time(self, *, run_id: str, elapsed_seconds: float, state: RuntimeState) -> None:
         """Emit trace and abort after canonical wall-time authority reports exhaustion.
@@ -220,8 +250,7 @@ class BudgetEnforcer:
 
         if self._policy.enforcement_mode is BudgetEnforcementMode.ABORT:
             raise BudgetExceededError(
-                "Budget exceeded: max_wall_time_seconds "
-                f"({reported_actual:.3f} > {reported_limit})"
+                f"Budget exceeded: max_wall_time_seconds ({reported_actual:.3f} > {reported_limit})"
             )
 
     def check_replans(self, *, run_id: str, replans: int, state: RuntimeState) -> None:

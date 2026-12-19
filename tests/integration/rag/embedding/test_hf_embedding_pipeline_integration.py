@@ -14,7 +14,7 @@ from intergrax.rag.embedding.embedding_manager import EmbeddingManager
 from intergrax.rag.embedding.engine.embedding_engine import EmbeddingEngine
 from intergrax.rag.embedding.pipeline.embedding_pipeline import EmbeddingPipeline
 from intergrax.rag.embedding.providers.hf_embedding_provider import HFEmbeddingProvider
-from langchain_core.documents import Document
+from tests.unit.rag.graph.fixtures import knowledge_document
 
 pytestmark = pytest.mark.integration
 
@@ -32,8 +32,8 @@ def test_hf_embedding_documents() -> None:
     manager = create_manager()
 
     docs = [
-        Document(page_content="Artificial intelligence transforms software."),
-        Document(page_content="Machine learning enables pattern discovery."),
+        knowledge_document("Artificial intelligence transforms software.", document_id="doc-1"),
+        knowledge_document("Machine learning enables pattern discovery.", document_id="doc-2"),
     ]
 
     result = manager.embed_documents(docs)
@@ -53,5 +53,5 @@ def test_hf_embedding_documents() -> None:
 
     assert not np.allclose(vector_0, vector_1)
 
-    assert EmbeddingMetadataKey.EMBEDDING not in docs[0].metadata
-    assert EmbeddingMetadataKey.EMBEDDING not in docs[1].metadata
+    assert EmbeddingMetadataKey.VECTOR not in docs[0].metadata
+    assert EmbeddingMetadataKey.VECTOR not in docs[1].metadata

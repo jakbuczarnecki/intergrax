@@ -1,0 +1,61 @@
+{
+  "head": "304ed8bb2d6249375f4818154d8a60c694e5df06",
+  "instance": "ECS-S5-22",
+  "results": [
+    {
+      "finding": "WB08",
+      "observed": {
+        "per_prefix": {
+          "intergrax.context": {
+            "modules": 61,
+            "unreachable": 2
+          },
+          "intergrax.memory": {
+            "modules": 124,
+            "unreachable": 18
+          },
+          "intergrax.runtime.context": {
+            "modules": 3,
+            "unreachable": 3
+          },
+          "intergrax.runtime.context_lifecycle": {
+            "modules": 9,
+            "unreachable": 1
+          }
+        },
+        "reachable": 173,
+        "roots": 670,
+        "scope_modules": 197,
+        "unreachable": 24,
+        "unreachable_modules": [
+          "intergrax.context.dedup",
+          "intergrax.context.providers.legacy_bridge",
+          "intergrax.memory.canonical_memory_governance_source_authority",
+          "intergrax.memory.cognitive_store_mapping",
+          "intergrax.memory.contracts.memory_reference_read",
+          "intergrax.memory.conversational_memory_persistence",
+          "intergrax.memory.conversational_store",
+          "intergrax.memory.default_memory_reference_reader",
+          "intergrax.memory.entity_graph_service",
+          "intergrax.memory.entity_temporal_noop",
+          "intergrax.memory.org_memory_maturity",
+          "intergrax.memory.procedural_memory_indexing",
+          "intergrax.memory.procedural_memory_noop",
+          "intergrax.memory.retention_sweep",
+          "intergrax.memory.stores.in_memory_conversational_store",
+          "intergrax.memory.stores.in_memory_session_turn_index_store",
+          "intergrax.memory.stores.postgres_memory_backend_rfc",
+          "intergrax.memory.stores.sqlite_conversational_memory_store",
+          "intergrax.memory.user_profile_dedup",
+          "intergrax.memory.workspace_index_spike",
+          "intergrax.runtime.context.citation_chain",
+          "intergrax.runtime.context.context_drift_monitor",
+          "intergrax.runtime.context.context_golden_harness",
+          "intergrax.runtime.context_lifecycle.default_ucl_reference_reader"
+        ]
+      },
+      "probe": "static transitive import reachability of memory and context modules from production roots",
+      "verdict": "PARTIAL_UNREACHABLE"
+    }
+  ]
+}

@@ -28,8 +28,8 @@ from tests.qualification.tenant_x._r4_matrices import (
     CONTEXT_MODEL_CONTINUITY_MATRIX,
     CONTEXT_VIEW_ISOLATION_MATRIX,
     CROSS_TENANT_R4_MATRIX,
-    EVIDENCE_TENANT_CONTINUITY_MATRIX,
     EVENT_TRACE_CONTINUITY_MATRIX,
+    EVIDENCE_TENANT_CONTINUITY_MATRIX,
     EXTENSION_SCOPE_MATRIX,
     MISSING_DEFAULT_GLOBAL_MATRIX,
     MODEL_ATTRIBUTION_OPTIONAL_TENANT_MATRIX,
@@ -119,9 +119,9 @@ def _verdict_counts(
 ) -> tuple[int, int, int]:
     missing = missing or set()
     invalid = invalid or set()
-    p = sum(1 for r in rows if getattr(r, "verdict") in proven)
-    m = sum(1 for r in rows if getattr(r, "verdict") in missing)
-    i = sum(1 for r in rows if getattr(r, "verdict") in invalid)
+    p = sum(1 for r in rows if r.verdict in proven)
+    m = sum(1 for r in rows if r.verdict in missing)
+    i = sum(1 for r in rows if r.verdict in invalid)
     return p, m, i
 
 
@@ -155,15 +155,9 @@ def build_r4_qualification_report() -> TenantXR4QualificationReport:
         invalid={R4ChainVerdict.INVALID},
     )
     et_obs = {R4ObservabilityRole.CARRIER, R4ObservabilityRole.VALIDATOR, R4ObservabilityRole.DERIVED_OBSERVATION}
-    et_p = sum(
-        1
-        for r in EVENT_TRACE_CONTINUITY_MATRIX
-        if r.verdict in et_obs or r.verdict.value.endswith("EXECUTION")
-    )
+    et_p = sum(1 for r in EVENT_TRACE_CONTINUITY_MATRIX if r.verdict in et_obs or r.verdict.value.endswith("EXECUTION"))
     et_m = sum(1 for r in EVENT_TRACE_CONTINUITY_MATRIX if r.verdict == R4ObservabilityRole.UNKNOWN)
-    et_i = sum(
-        1 for r in EVENT_TRACE_CONTINUITY_MATRIX if r.verdict == R4ObservabilityRole.ILLEGAL_AUTHORITY
-    )
+    et_i = sum(1 for r in EVENT_TRACE_CONTINUITY_MATRIX if r.verdict == R4ObservabilityRole.ILLEGAL_AUTHORITY)
 
     bg_p, bg_m, bg_i = _verdict_counts(
         BACKGROUND_EXECUTION_IDENTITY_MATRIX,
@@ -247,9 +241,7 @@ def build_r4_qualification_report() -> TenantXR4QualificationReport:
     if optional_row.verdict == R4AttributionTenantOptionalClass.TENANT_REQUIRED_BUT_OPTIONAL:
         remediation.append("TENANT-X-R4-R9 - ModelContextAttributionEvidence tenant optionality blocker")
     if not r4_production_ast_scan_closed():
-        remediation.append(
-            "TENANT-X-R4-R1-R1-R1 - production AST scan completeness / unresolved protected call-site"
-        )
+        remediation.append("TENANT-X-R4-R1-R1-R1 - production AST scan completeness / unresolved protected call-site")
 
     ready = (
         r4_production_ast_scan_closed()

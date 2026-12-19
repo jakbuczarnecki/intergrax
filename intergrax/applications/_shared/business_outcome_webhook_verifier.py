@@ -8,7 +8,7 @@ import hashlib
 import hmac
 import os
 import time
-from typing import Mapping
+from collections.abc import Mapping
 
 from intergrax.applications.contracts.business_outcome_webhook import (
     BusinessOutcomeWebhookConfig,
@@ -55,7 +55,10 @@ class BusinessOutcomeWebhookVerifier:
             hashlib.sha256,
         ).hexdigest()
         expected = f"sha256={digest}"
-        if not hmac.compare_digest(expected, signature):
+        if not hmac.compare_digest(
+            expected.encode("utf-8", "surrogatepass"),
+            signature.encode("utf-8", "surrogatepass"),
+        ):
             raise ValueError("invalid business outcome webhook signature")
 
 

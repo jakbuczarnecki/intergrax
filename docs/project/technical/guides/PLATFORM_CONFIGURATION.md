@@ -63,10 +63,10 @@ connection/auth keys follow in the detailed sections.
 
 | Variable | Purpose | Default | Required |
 |----------|---------|---------|----------|
-| `INTERGRAX_DEFAULT_LANGUAGE` | Default language for prompts and extracted content | Platform profile: `pl` | No |
-| `INTERGRAX_DEFAULT_LOCALE` | Default locale fallback | Platform profile: `pl-PL` | No |
-| `INTERGRAX_DEFAULT_REGION` | Default region/market fallback | Platform profile: `pl-PL` | No |
-| `INTERGRAX_DEFAULT_TIMEZONE` | Default timezone fallback | Platform profile: `Europe/Warsaw` | No |
+| `INTERGRAX_DEFAULT_LANGUAGE` | Default language for prompts and extracted content | Platform profile: `en` | No |
+| `INTERGRAX_DEFAULT_LOCALE` | Default locale fallback | Platform profile: `en-US` | No |
+| `INTERGRAX_DEFAULT_REGION` | Default region/market fallback | Platform profile: `en-US` | No |
+| `INTERGRAX_DEFAULT_TIMEZONE` | Default timezone fallback | Platform profile: `UTC` | No |
 | `INTERGRAX_DEFAULT_USER_TURNS_CONSOLIDATION_INTERVAL` | Session memory consolidation interval (user turns) | Platform profile: none | No |
 | `INTERGRAX_DEFAULT_CONSOLIDATION_COOLDOWN_SECONDS` | Consolidation cooldown | Platform profile: none | No |
 | `INTERGRAX_LLM_PROVIDER` | Generation LLM adapter/provider | Platform profile: `ollama` | No (has default) |
@@ -107,7 +107,7 @@ Purpose: Default language for prompts, instructions, and extracted content.
 
 Owner: Platform.
 
-Default: Platform profile default: `pl`.
+Default: Platform profile default: `en`.
 
 Required: No.
 
@@ -129,7 +129,7 @@ Purpose: Default locale when no user or organisation override is available.
 
 Owner: Platform.
 
-Default: Platform profile default: `pl-PL`.
+Default: Platform profile default: `en-US`.
 
 Required: No.
 
@@ -145,7 +145,7 @@ Purpose: Default country/market context. Fallback only.
 
 Owner: Platform.
 
-Default: Platform profile default: `pl-PL`.
+Default: Platform profile default: `en-US`.
 
 Required: No.
 
@@ -161,7 +161,7 @@ Purpose: Default timezone when no user or organisation value is configured.
 
 Owner: Platform.
 
-Default: Platform profile default: `Europe/Warsaw`.
+Default: Platform profile default: `UTC`.
 
 Required: No.
 

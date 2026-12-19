@@ -9,12 +9,10 @@ import ast
 import inspect
 import sys
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import cast
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.agent_distribution.control_plane_governance import (
     StaticApplicationEnvironmentTenantResolver,
 )
@@ -64,8 +62,8 @@ from intergrax.runtime.governance.continuity_providers.credentials import (
     OfflineProviderRefusal,
 )
 from intergrax.runtime.governance.continuity_providers.errors import (
-    map_transport_exception,
     ProviderFault,
+    map_transport_exception,
 )
 from intergrax.runtime.governance.continuity_providers.primary_register import (
     InMemoryPrimaryDatabase,
@@ -113,6 +111,8 @@ from intergrax.runtime.governance.offline_history_continuity import (
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import (
     RuntimePolicyBundleEvaluator,
 )
+from intergrax.utils.attribute_access import optional as optional_attr
+from pydantic import ValidationError
 
 _ISSUER = "continuity-owner"
 _APP = "app-1"
@@ -134,7 +134,7 @@ def _boundary() -> ControlPlaneMutationAuthorizationBoundary:
         bundle_id="d03a.offline.history_continuity",
         version="1.0.0",
         rules=rules,
-        issued_at=datetime(2026, 10, 19, tzinfo=timezone.utc),
+        issued_at=datetime(2026, 10, 19, tzinfo=UTC),
     )
     return ControlPlaneMutationAuthorizationBoundary(
         evaluator=bundle_backed_control_plane_mutation_evaluator(
@@ -196,9 +196,7 @@ def _grant(permission: ContinuityPermission) -> ContinuityPermissionGrant:
 
 
 def _binding_record(
-    mode: HistoryContinuityRuntimeCredentialMode = (
-        HistoryContinuityRuntimeCredentialMode.WORKLOAD_FEDERATION
-    ),
+    mode: HistoryContinuityRuntimeCredentialMode = (HistoryContinuityRuntimeCredentialMode.WORKLOAD_FEDERATION),
 ) -> HistoryContinuityIdentityBinding:
     return HistoryContinuityIdentityBinding(
         binding_id="offline-binding-1",
@@ -317,9 +315,7 @@ def test_spanner_azure_name_does_not_admit_cloud_activation() -> None:
                     primary_administrator_id="primary-admin",
                     witness_administrator_id="witness-admin",
                 ),
-                runtime_credential_mode=(
-                    HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL
-                ),
+                runtime_credential_mode=(HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL),
                 separated_capabilities=tuple(ContinuityPermission),
             ),
         )
@@ -335,20 +331,21 @@ def test_spanner_azure_name_does_not_admit_cloud_activation() -> None:
                 primary_administrator_id="primary-admin",
                 witness_administrator_id="witness-admin",
             ),
-            runtime_credential_mode=(
-                HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL
-            ),
+            runtime_credential_mode=(HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL),
             separated_capabilities=tuple(ContinuityPermission),
         ),
     )
     assert history_continuity_activation_is_admitted(bypassed) is False
     inactive = compose_history_continuity_authority(_governance(), bypassed)
     assert isinstance(inactive, InactiveHistoryContinuityAuthority)
-    assert inactive.initialize(
-        _grant(ContinuityPermission.INITIALIZE),
-        _scope(),
-        _binding(),
-    ).denial is ContinuityDenialCode.ACTIVATION_ABSENT
+    assert (
+        inactive.initialize(
+            _grant(ContinuityPermission.INITIALIZE),
+            _scope(),
+            _binding(),
+        ).denial
+        is ContinuityDenialCode.ACTIVATION_ABSENT
+    )
 
 
 def test_missing_binding_and_unqualified_selection_deny() -> None:
@@ -391,9 +388,7 @@ def test_missing_binding_and_unqualified_selection_deny() -> None:
                     primary_administrator_id="primary-admin",
                     witness_administrator_id="witness-admin",
                 ),
-                runtime_credential_mode=(
-                    HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL
-                ),
+                runtime_credential_mode=(HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL),
                 separated_capabilities=tuple(ContinuityPermission),
             ),
         ),
@@ -455,7 +450,7 @@ def test_sanctioned_composition_selects_local_or_offline_pair() -> None:
     assert "google.cloud" not in source
     assert "azure.storage" not in source
     assert source.count("def compose_history_continuity_authority") == 1
-    assert "getattr(" not in source
+    assert "optional_attr(" not in source
     assert "offline_contract_transport" not in source
     local = compose_history_continuity_authority(
         _governance(),
@@ -471,9 +466,7 @@ def test_sanctioned_composition_selects_local_or_offline_pair() -> None:
                     primary_administrator_id="primary-admin",
                     witness_administrator_id="witness-admin",
                 ),
-                runtime_credential_mode=(
-                    HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL
-                ),
+                runtime_credential_mode=(HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL),
                 separated_capabilities=tuple(ContinuityPermission),
             ),
         ),
@@ -491,8 +484,8 @@ def test_sanctioned_composition_selects_local_or_offline_pair() -> None:
         "attempt_retention_change",
         "sealed_retention",
     ):
-        assert callable(getattr(local, name))
-        assert callable(getattr(offline, name))
+        assert callable(optional_attr(local, name))
+        assert callable(optional_attr(offline, name))
     with pytest.raises(RuntimeError, match="sanctioned composition"):
         OfflineSpannerAzureHistoryContinuity(
             tenant_resolver=StaticApplicationEnvironmentTenantResolver(tenant_id="tenant-a"),
@@ -554,15 +547,9 @@ def test_concurrent_cas_and_stale_fence() -> None:
         thread.start()
     for thread in threads:
         thread.join()
-    committed = [
-        result
-        for result in results
-        if getattr(result, "outcome", None) is ContinuityOutcome.COMMITTED
-    ]
+    committed = [result for result in results if optional_attr(result, "outcome", None) is ContinuityOutcome.COMMITTED]
     stale = [
-        result
-        for result in results
-        if getattr(result, "denial", None) is ContinuityDenialCode.REVISION_STALE
+        result for result in results if optional_attr(result, "denial", None) is ContinuityDenialCode.REVISION_STALE
     ]
     assert len(committed) == 1
     assert len(stale) == 7
@@ -729,9 +716,7 @@ def test_rollback_corrupt_witness_and_missing_prefix_do_not_promote() -> None:
     bundle.witness.testing_cut_prefix(0, _BLOCK)
     missing = authority.read_head(_grant(ContinuityPermission.WRITE), _scope())
     assert missing.denial is ContinuityDenialCode.WITNESS_MISMATCH
-    assert authority.recover(_grant(ContinuityPermission.RECOVER), _scope()).outcome is (
-        ContinuityOutcome.DENIED
-    )
+    assert authority.recover(_grant(ContinuityPermission.RECOVER), _scope()).outcome is (ContinuityOutcome.DENIED)
     cut = bundle.primary.read_head(_APP, _ENV, "tenant-a")
     assert cut is not None and cut.revision == 2
 
@@ -746,16 +731,22 @@ def test_scope_isolation_and_bounded_recovery() -> None:
         _bundle(primary=primary),
         selection=_selection(environment_id="env-right"),
     )
-    assert left.initialize(
-        _grant(ContinuityPermission.INITIALIZE),
-        _scope(environment_id="env-left"),
-        _binding(),
-    ).outcome is ContinuityOutcome.COMMITTED
-    assert right.initialize(
-        _grant(ContinuityPermission.INITIALIZE),
-        _scope(environment_id="env-right"),
-        _binding(),
-    ).outcome is ContinuityOutcome.COMMITTED
+    assert (
+        left.initialize(
+            _grant(ContinuityPermission.INITIALIZE),
+            _scope(environment_id="env-left"),
+            _binding(),
+        ).outcome
+        is ContinuityOutcome.COMMITTED
+    )
+    assert (
+        right.initialize(
+            _grant(ContinuityPermission.INITIALIZE),
+            _scope(environment_id="env-right"),
+            _binding(),
+        ).outcome
+        is ContinuityOutcome.COMMITTED
+    )
     assert primary.read_head(_APP, "env-left", "tenant-b") is None
     right_head = primary.read_head(_APP, "env-right", "tenant-a")
     assert right_head is not None and right_head.revision == 1
@@ -765,13 +756,16 @@ def test_scope_isolation_and_bounded_recovery() -> None:
         _binding(),
     )
     assert denied.denial is ContinuityDenialCode.TENANT_MISMATCH
-    assert left.advance(
-        _grant(ContinuityPermission.WRITE),
-        _scope(environment_id="env-other"),
-        expected_revision=1,
-        expected_fencing_token="1",
-        binding=_binding(2, 2),
-    ).denial is ContinuityDenialCode.ENVIRONMENT_MISMATCH
+    assert (
+        left.advance(
+            _grant(ContinuityPermission.WRITE),
+            _scope(environment_id="env-other"),
+            expected_revision=1,
+            expected_fencing_token="1",
+            binding=_binding(2, 2),
+        ).denial
+        is ContinuityDenialCode.ENVIRONMENT_MISMATCH
+    )
 
     bounded = _authority(_bundle(recovery_block_bound=2))
     head = _initialize(bounded)

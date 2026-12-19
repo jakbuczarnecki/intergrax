@@ -54,9 +54,7 @@ def test_npsc3g_tier3_factories_have_no_legacy_run_execution_adapters() -> None:
     violations: list[str] = []
     for path in _factory_paths():
         violations.extend(_token_violations(path, _FORBIDDEN_FACTORY_TOKENS))
-    assert violations == [], "Tier-3 factories still reference legacy run execution:\n" + "\n".join(
-        violations
-    )
+    assert violations == [], "Tier-3 factories still reference legacy run execution:\n" + "\n".join(violations)
 
 
 def test_npsc3g_queue_worker_wiring_routes_through_host_execution() -> None:
@@ -85,9 +83,14 @@ def test_npsc3g_legacy_nexus_run_adapters_retired() -> None:
 
 
 def test_npsc3g_worker_runtime_uses_host_execution() -> None:
-    source = (
-        _REPO_ROOT / "intergrax" / "runtime" / "task" / "nexus_worker_execution.py"
+    source = (_REPO_ROOT / "intergrax" / "runtime" / "task" / "nexus_worker_execution.py").read_text(encoding="utf-8")
+    # c6f97c22b: construction moved to the runtime/execution composition; the
+    # worker must delegate to it and the composition must build host execution.
+    composition = (
+        _REPO_ROOT / "intergrax" / "runtime" / "execution" / "worker_host_task_execution_composition.py"
     ).read_text(encoding="utf-8")
     assert "HostTaskExecutionPort" in source
-    assert "build_host_task_execution" in source
+    assert "build_worker_host_task_execution_from_registry(" in source
+    assert "return build_host_task_execution(" in composition
     assert "UnifiedTaskRunner" not in source
+    assert "UnifiedTaskRunner" not in composition

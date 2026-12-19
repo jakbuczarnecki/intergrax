@@ -9,7 +9,6 @@ import logging
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from intergrax.integrations.contracts.document_store import DocumentStore
 
 from intergrax.applications._shared.diagnostic_read_wiring import (
     resolve_host_diagnostic_read_dependencies,
@@ -29,17 +28,22 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
     create_reference_production_process_composition,
 )
-from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
-from intergrax.applications._shared.registry_projection_input_bundle import (
-    reference_admission_mutation_id,
-)
 from intergrax.applications._shared.reference_production_governance_wiring import (
     wire_governed_reference_production_launcher,
 )
 from intergrax.applications._shared.reference_runtime_materialization import (
     prepare_reference_runtime_materialization,
 )
+from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.registry_projection_input_bundle import (
+    reference_admission_mutation_id,
+)
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
+from intergrax.applications._shared.startup_resource_release import (
+    releases_resources_on_startup_failure,
+)
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.hosting import (
     BootstrapIdentitySnapshot,
     BootstrapReadinessLevel,
@@ -53,6 +57,8 @@ from intergrax.hosting import (
     run_guarded_hosted_process_bootstrap,
 )
 from intergrax.hosting.contracts.context import HostedApplicationEventPublisher
+from intergrax.integrations.contracts.document_store import DocumentStore
+
 from local_workspace_application.host.background_worker_constructor import (
     BackgroundWorkerConstructor,
     BlockingBackgroundWorker,
@@ -61,11 +67,16 @@ from local_workspace_application.host.background_worker_factory import (
     LocalWorkspaceBackgroundWorkerWiring,
     build_local_workspace_background_worker_wiring,
 )
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
 from local_workspace_application.host.host_runtime_composition import (
     build_local_workspace_harness_host_runtime,
+    resolve_local_workspace_agent_contract_authority,
     resolve_local_workspace_host_tenant_binding,
 )
 from local_workspace_application.host.message_bus_wiring import local_workspace_message_bus_enabled
@@ -94,6 +105,7 @@ _BOOTSTRAP_FAILURE_PRODUCER = HostedBootstrapFailureProducer(
 class LocalWorkspaceWorkerBootstrapDiagnostics:
     event_publisher: HostedApplicationEventPublisher
     diagnostic_tenant: HostedDiagnosticTenantBinding
+    runtime: HarnessHostRuntime | None = None
 
 
 def _resolve_settings(
@@ -129,9 +141,7 @@ def activate_local_workspace_reference_production_authority(
         projection_input,
         activation_request,
         principal=governance.principal,
-        admission_mutation_id=reference_admission_mutation_id(
-            projection_input.runtime_revision.runtime_revision_id
-        ),
+        admission_mutation_id=reference_admission_mutation_id(projection_input.runtime_revision.runtime_revision_id),
     )
     registry_projection = bootstrap_production_registry_projection(
         application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
@@ -147,6 +157,8 @@ def _build_worker_diagnostic_runtime(
     settings: LocalWorkspaceBackendSettings,
     document_store: DocumentStore,
     environment_profile: ApplicationEnvironmentProfile,
+    agent_contract_authority: ContractAuthority | None,
+    execution_continuation_state_store: ExecutionContinuationStateStore,
 ) -> HarnessHostRuntime:
     return build_local_workspace_harness_host_runtime(
         settings=settings,
@@ -155,6 +167,8 @@ def _build_worker_diagnostic_runtime(
         environment=environment_profile,
         document_store=document_store,
         idempotency_db_path=Path(settings.idempotency_db_path),
+        agent_contract_authority=agent_contract_authority,
+        execution_continuation_state_store=execution_continuation_state_store,
     ).runtime
 
 
@@ -164,6 +178,8 @@ def build_local_workspace_worker_bootstrap_diagnostics(
     settings: LocalWorkspaceBackendSettings,
     environment_profile: ApplicationEnvironmentProfile,
     document_store: DocumentStore,
+    agent_contract_authority: ContractAuthority | None = None,
+    execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
 ) -> LocalWorkspaceWorkerBootstrapDiagnostics:
     host_tenant_binding = resolve_local_workspace_host_tenant_binding(settings)
     tenant_binding = HostedDiagnosticTenantBinding(
@@ -174,6 +190,9 @@ def build_local_workspace_worker_bootstrap_diagnostics(
         settings=settings,
         document_store=document_store,
         environment_profile=environment_profile,
+        agent_contract_authority=agent_contract_authority,
+        execution_continuation_state_store=execution_continuation_state_store
+        or open_local_workspace_continuation_state_store(settings, LocalWorkspaceContinuationRole.WORKER),
     )
     dependencies = resolve_host_diagnostic_read_dependencies(runtime)
     orchestrator = build_diagnostic_orchestrator(dependencies)
@@ -186,6 +205,7 @@ def build_local_workspace_worker_bootstrap_diagnostics(
     return LocalWorkspaceWorkerBootstrapDiagnostics(
         event_publisher=event_publisher,
         diagnostic_tenant=tenant_binding,
+        runtime=runtime,
     )
 
 
@@ -197,6 +217,8 @@ async def _run_guarded_worker_bootstrap(
     registry_projection: MaterializedRegistryProjection,
     document_store: DocumentStore,
     worker_constructor: BackgroundWorkerConstructor | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
+    execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
 ) -> LocalWorkspaceBackgroundWorkerWiring:
     wiring = await run_guarded_hosted_process_bootstrap(
         context=bootstrap_context,
@@ -208,21 +230,33 @@ async def _run_guarded_worker_bootstrap(
             settings=settings,
             document_store=document_store,
             worker_constructor=worker_constructor,
+            agent_contract_authority=agent_contract_authority,
+            execution_continuation_state_store=execution_continuation_state_store,
         ),
     )
     logger.info("Starting LKW Kafka background worker for lkw.background_ingest.v1")
     worker = wiring.worker
     if not isinstance(worker, BlockingBackgroundWorker):
         raise TypeError("background worker wiring returned an invalid worker type")
+
+    def _start_worker() -> None:
+        # worker.start() blocks while the worker consumes; retention is scheduled for that lifetime.
+        try:
+            wiring.retention_schedule.start()
+            worker.start()
+        finally:
+            wiring.retention_schedule.close()
+
     await run_guarded_hosted_process_bootstrap(
         context=bootstrap_context,
         phase=HostedProcessBootstrapPhase.STARTUP,
         event_publisher=event_publisher,
-        bootstrap=worker.start,
+        bootstrap=_start_worker,
     )
     return wiring
 
 
+@releases_resources_on_startup_failure
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if not local_workspace_message_bus_enabled():
@@ -233,11 +267,19 @@ def main() -> int:
     settings = _resolve_settings(None)
     settings.validate_for_runtime()
     environment_profile = build_local_workspace_environment_profile(settings)
-    _, registry_projection = activate_local_workspace_reference_production_authority(
+    composition, registry_projection = activate_local_workspace_reference_production_authority(
         settings,
         environment_profile=environment_profile,
     )
+    agent_contract_authority = resolve_local_workspace_agent_contract_authority(
+        process_composition=composition,
+        registry_projection=registry_projection,
+        environment=environment_profile,
+    )
     document_store = resolve_lkw_runtime_document_store(settings)
+    continuation_state_store = open_local_workspace_continuation_state_store(
+        settings, LocalWorkspaceContinuationRole.WORKER
+    )
     bootstrap_identity = BootstrapIdentitySnapshot(
         bootstrap_attempt_id=bootstrap_attempt_id,
         application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
@@ -254,21 +296,32 @@ def main() -> int:
             settings=settings,
             environment_profile=environment_profile,
             document_store=document_store,
+            agent_contract_authority=agent_contract_authority,
+            execution_continuation_state_store=continuation_state_store,
         ),
     )
     bootstrap_context = HostedProcessBootstrapContext.create(
         application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
         process_role=_BACKGROUND_WORKER_PROCESS_ROLE,
     )
-    asyncio.run(
-        _run_guarded_worker_bootstrap(
-            bootstrap_context=bootstrap_context,
-            event_publisher=bootstrap_diagnostics.event_publisher,
-            settings=settings,
-            registry_projection=registry_projection,
-            document_store=document_store,
-        ),
-    )
+    try:
+        wiring = asyncio.run(
+            _run_guarded_worker_bootstrap(
+                bootstrap_context=bootstrap_context,
+                event_publisher=bootstrap_diagnostics.event_publisher,
+                settings=settings,
+                registry_projection=registry_projection,
+                document_store=document_store,
+                agent_contract_authority=agent_contract_authority,
+                execution_continuation_state_store=continuation_state_store,
+            ),
+        )
+        wiring.runtime.close()
+    finally:
+        # Runtimes own non-daemon admission threads; without close() the stopped worker never exits.
+        if bootstrap_diagnostics.runtime is not None:
+            bootstrap_diagnostics.runtime.close()
+        continuation_state_store.close()
     return 0
 
 

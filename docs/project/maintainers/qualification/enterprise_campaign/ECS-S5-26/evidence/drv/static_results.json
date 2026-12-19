@@ -1,0 +1,124 @@
+{
+  "head": "3dcc92246b65297677a344e031f88b5c46322008",
+  "instance": "ECS-S5-26",
+  "results": [
+    {
+      "finding": "EQOA-A3-019",
+      "observed": {
+        "distinct_bound_shas": 7,
+        "pass_rows": 47,
+        "rows_bound_sha_behind_product_head": 28,
+        "rows_without_bound_sha": 19
+      },
+      "probe": "PASS rows of FRZ-EXE/GOV/CTL/REC/HRN: bound evidence SHA present, product commits since that SHA",
+      "verdict": "CONFIRMED_STALE_OR_UNBOUND_ROW_EVIDENCE"
+    },
+    {
+      "finding": "EQOA-A4-039",
+      "observed": {
+        "definitions": {
+          "ProofReceipt": [
+            "intergrax/contracts/execution_evidence/receipt.py",
+            "intergrax/proofs/receipts/contracts.py"
+          ],
+          "ProofReceiptStore": [
+            "intergrax/proofs/receipts/store.py",
+            "applications/governed_contractor_application/host/stores.py"
+          ]
+        }
+      },
+      "probe": "definitions of classes named ProofReceipt and ProofReceiptStore across intergrax, agents, applications",
+      "verdict": "CONFIRMED_NAME_COLLISION"
+    },
+    {
+      "finding": "EQOA-A4-047",
+      "observed": {
+        "group_count": 12,
+        "groups": [
+          "intergrax/applications/_shared",
+          "intergrax/runtime/adaptive",
+          "intergrax/runtime/architecture",
+          "intergrax/runtime/evidence",
+          "scripts/dev/agent_env_shadow_scenarios.py",
+          "scripts/maintenance/check_eval_scenario_library.py",
+          "scripts/maintenance/check_tier3_scenario_matrix.py",
+          "scripts/proof/create_scenario_proof.py",
+          "scripts/proof/init_scenario_implementation.py",
+          "scripts/proof/scenario_architecture_conformance.py",
+          "scripts/proof/scenario_lifecycle.py",
+          "scripts/qualification/ahe_w8"
+        ],
+        "owner_docs": [],
+        "scenario_module_count": 15
+      },
+      "probe": "scenario-named python modules grouped by three path components; architecture owner document for scenario readiness",
+      "verdict": "CONFIRMED_NO_OWNER_DOC"
+    },
+    {
+      "finding": "EQOA-A5-010",
+      "observed": {
+        "added_product_modules": 168,
+        "colliding_class_names": 3,
+        "collision_sample": {
+          "GraphEdge": [
+            "intergrax/contracts/application_graph_topology.py",
+            "intergrax/rag/graph/contracts/graph_store.py"
+          ],
+          "GraphNode": [
+            "intergrax/contracts/application_graph_topology.py",
+            "intergrax/rag/graph/contracts/graph_store.py"
+          ],
+          "PromotionStage": [
+            "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py",
+            "intergrax/runtime/architecture/agent_promotion.py"
+          ]
+        }
+      },
+      "probe": "product modules added since the DUP-X acceptance pin; public class names that also exist in another product file",
+      "verdict": "CONFIRMED_CANDIDATE_DUPLICATES"
+    },
+    {
+      "finding": "EQOA-A8-020",
+      "observed": {
+        "from_langchain_document_params": [
+          "document",
+          "document_id",
+          "bound_tenant_id",
+          "bound_namespace",
+          "bound_workspace_id"
+        ],
+        "from_legacy_rag_hit_params": [
+          "hit",
+          "bound_tenant_id",
+          "bound_namespace",
+          "bound_workspace_id"
+        ],
+        "receipt_classes_without_tenant_field": [
+          "CompressionReceiptRef",
+          "ContextPackingReceiptMetadata",
+          "CompressionReceiptValidationStatus",
+          "CompressionReceiptValidationResult",
+          "CompressionReceipt"
+        ],
+        "roadmap_or_frz_tracking_mentions": 0,
+        "token_optimization_receipt_classes": 6,
+        "trusted_tenant_param_in_both": true
+      },
+      "probe": "trusted-scope parameters of the two LCI adapters; tenant field on token-optimization receipt classes; roadmap/FRZ tracking mentions",
+      "verdict": "CONFIRMED"
+    },
+    {
+      "finding": "EQOA-A2-031",
+      "observed": {
+        "fail_text_line_count": 3,
+        "fail_text_lines": [
+          "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:542",
+          "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:618",
+          "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:679"
+        ]
+      },
+      "probe": "roadmap lines that still record NPSC-4.2 as FAIL",
+      "verdict": "FAIL_TEXT_PRESENT"
+    }
+  ]
+}

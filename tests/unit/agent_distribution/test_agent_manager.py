@@ -9,7 +9,6 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from intergrax.agent_distribution.admin_models import (
     ActivateRuntimeRevisionRequest,
     AgentPlatformAdminGovernanceBlockedError,
@@ -36,16 +35,16 @@ from intergrax.agent_distribution.catalog import (
 from intergrax.agent_distribution.control_plane_governance import (
     StaticApplicationEnvironmentTenantResolver,
 )
+from intergrax.agent_distribution.effective_roster import EffectiveRosterBuilder
+from intergrax.agent_distribution.federated_catalog import FederatedCatalogSourceProvider
 from intergrax.agent_distribution.in_memory_stores import (
     InMemoryAgentInstallationStore,
     InMemoryApplicationAgentBindingStore,
     InMemoryApplicationEnvironmentServingStore,
     InMemoryRuntimeRevisionStore,
 )
-from intergrax.agent_distribution.effective_roster import EffectiveRosterBuilder
-from intergrax.agent_distribution.federated_catalog import FederatedCatalogSourceProvider
 from intergrax.applications._shared.agent_manager_routes import mount_agent_manager_routes
-from intergrax.applications._shared.harness_auth import HarnessAuthState
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.architecture.capability_graph import (
     CapabilityEdge,
     CapabilityEdgeType,
@@ -58,12 +57,11 @@ from intergrax.runtime.architecture.capability_graph_applications import (
 )
 from intergrax.runtime.architecture.capability_graph_query import CapabilityGraphQuery
 from tests.unit.agent_distribution.test_agent_platform_admin_service import (
-    AdminStack,
-    _ARTIFACT,
     _APP,
-    _DIGEST,
+    _ARTIFACT,
     _ENV,
     _PACKAGE_ID,
+    AdminStack,
     _activate_request,
     _bind_request,
     _build_revision,
@@ -131,9 +129,7 @@ def _query_service(
         revision_store=InMemoryRuntimeRevisionStore(state),
         serving_store=InMemoryApplicationEnvironmentServingStore(state),
         roster_builder=EffectiveRosterBuilder(InMemoryAgentInstallationStore(state)),
-        capability_graph_query=(
-            CapabilityGraphQuery(capability_graph) if capability_graph else None
-        ),
+        capability_graph_query=(CapabilityGraphQuery(capability_graph) if capability_graph else None),
     )
 
 
@@ -211,10 +207,14 @@ def test_catalog_only_agent_is_discoverable() -> None:
 def test_installed_but_unbound() -> None:
     stack = build_admin_stack()
     _install_only(stack)
-    entry = _query_service(stack).list_agents(
-        application_id=_APP,
-        application_environment_id=_ENV,
-    ).items[0]
+    entry = (
+        _query_service(stack)
+        .list_agents(
+            application_id=_APP,
+            application_environment_id=_ENV,
+        )
+        .items[0]
+    )
     assert entry.derived_status is AgentManagerDerivedStatus.INSTALLED
     assert entry.lifecycle.installed is True
     assert entry.lifecycle.bound is False
@@ -224,10 +224,14 @@ def test_installed_but_unbound() -> None:
 def test_bound_disabled() -> None:
     stack = build_admin_stack()
     _install_bind(stack)
-    entry = _query_service(stack).list_agents(
-        application_id=_APP,
-        application_environment_id=_ENV,
-    ).items[0]
+    entry = (
+        _query_service(stack)
+        .list_agents(
+            application_id=_APP,
+            application_environment_id=_ENV,
+        )
+        .items[0]
+    )
     assert entry.derived_status is AgentManagerDerivedStatus.BOUND
     assert entry.lifecycle.bound is True
     assert entry.lifecycle.enabled_in_desired_state is False
@@ -246,10 +250,14 @@ def test_bound_enabled() -> None:
         ),
         principal=admin_test_principal(),
     )
-    entry = _query_service(stack).list_agents(
-        application_id=_APP,
-        application_environment_id=_ENV,
-    ).items[0]
+    entry = (
+        _query_service(stack)
+        .list_agents(
+            application_id=_APP,
+            application_environment_id=_ENV,
+        )
+        .items[0]
+    )
     assert entry.derived_status is AgentManagerDerivedStatus.ENABLED
     assert entry.lifecycle.enabled_in_desired_state is True
     assert entry.runtime.serving is False
@@ -269,10 +277,14 @@ def test_desired_but_not_serving() -> None:
         principal=admin_test_principal(),
     )
     _build_revision(stack, "rev-candidate")
-    entry = _query_service(stack).list_agents(
-        application_id=_APP,
-        application_environment_id=_ENV,
-    ).items[0]
+    entry = (
+        _query_service(stack)
+        .list_agents(
+            application_id=_APP,
+            application_environment_id=_ENV,
+        )
+        .items[0]
+    )
     assert entry.derived_status is AgentManagerDerivedStatus.READY_FOR_REVISION
     assert entry.runtime.included_in_candidate_revision is True
     assert entry.runtime.serving is False
@@ -302,10 +314,14 @@ def test_serving() -> None:
             expected_artifact_digest=built.materialization_artifact_digest or _ARTIFACT,
         ),
     )
-    entry = _query_service(stack).list_agents(
-        application_id=_APP,
-        application_environment_id=_ENV,
-    ).items[0]
+    entry = (
+        _query_service(stack)
+        .list_agents(
+            application_id=_APP,
+            application_environment_id=_ENV,
+        )
+        .items[0]
+    )
     assert entry.derived_status is AgentManagerDerivedStatus.SERVING
     assert entry.runtime.serving is True
 
@@ -619,30 +635,27 @@ def test_ambiguous_lifecycle_match_is_degraded() -> None:
     )
     entry = next(
         item
-        for item in _query_service(stack).list_agents(
+        for item in _query_service(stack)
+        .list_agents(
             application_id=_APP,
             application_environment_id=_ENV,
-        ).items
+        )
+        .items
         if item.identity.manager_entry_id.startswith("catalog:")
     )
     assert entry.lifecycle.match_resolution is LifecycleMatchResolution.AMBIGUOUS
     assert entry.derived_status is AgentManagerDerivedStatus.DEGRADED
 
 
-
 def test_manager_http_list_and_inspect() -> None:
     stack = build_admin_stack()
     client = _manager_client(stack)
-    listed = client.get(
-        f"/v1/agent-platform/manager/applications/{_APP}/environments/{_ENV}/agents"
-    )
+    listed = client.get(f"/v1/agent-platform/manager/applications/{_APP}/environments/{_ENV}/agents")
     assert listed.status_code == 200
     payload = listed.json()
     assert payload["total"] == 1
     entry_id = payload["items"][0]["identity"]["manager_entry_id"]
-    inspected = client.get(
-        f"/v1/agent-platform/manager/applications/{_APP}/environments/{_ENV}/agents/{entry_id}"
-    )
+    inspected = client.get(f"/v1/agent-platform/manager/applications/{_APP}/environments/{_ENV}/agents/{entry_id}")
     assert inspected.status_code == 200
     assert inspected.json()["identity"]["manager_entry_id"] == entry_id
 
@@ -704,7 +717,6 @@ def test_enable_disable_delegate_to_admin_service() -> None:
     )
     admin_spy.enable_binding.assert_called_once()
     admin_spy.disable_binding.assert_called_once()
-
 
 
 def test_build_revision_delegates_to_admin_service() -> None:

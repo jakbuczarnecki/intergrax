@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
-import pytest
+from collections.abc import Callable
 
+import pytest
+from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY
 from intergrax.agents.authoring.base import IntergraxAgent
 from intergrax.agents.authoring.step_outcome import StepOutcome
-from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY
-from tests.unit.agents.conftest import make_acp_host_context
 from intergrax.agents.run_environment import merge_environment
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
@@ -30,6 +30,7 @@ from testing_support.builder import (
     canonical_run_id_for_tests,
     canonical_task_id_for_tests,
 )
+from tests.unit.agents.conftest import make_acp_host_context
 
 
 def _stub_build_context(_agent: IntergraxAgent, _request: RuntimeRequest) -> RuntimeContext:
@@ -64,8 +65,7 @@ class _LlmMeterAgent(IntergraxAgent):
         if (
             usage is not None
             and usage.environment.tokens_limit is not None
-            and usage.environment.tokens_total
-            >= int(usage.environment.tokens_limit * 0.5)
+            and usage.environment.tokens_total >= int(usage.environment.tokens_limit * 0.5)
         ):
             model_hint = "economy"
         llm_result = await step_ctx.llm_router.complete("ping", model_hint=model_hint)
@@ -81,7 +81,7 @@ class _LlmMeterAgent(IntergraxAgent):
 @pytest.mark.unit
 @pytest.mark.gate
 def test_merge_environment_materializes_token_limits() -> None:
-    manifest = ApplicationManifest.lab(
+    ApplicationManifest.lab(
         app_id="tok_merge_test",
         name="Tok Merge",
         route_prefix="/v1/tok_merge",
@@ -132,7 +132,8 @@ async def test_kernel_increments_budget_after_llm_drain() -> None:
         default_model="frontier",
     )
     await router.complete("one two three four", model_hint="balanced")
-    step_ctx = AgentStepContext(tenant_id="tenant-test", 
+    step_ctx = AgentStepContext(
+        tenant_id="tenant-test",
         step_index=0,
         metadata={},
         llm_router=router,
@@ -180,9 +181,12 @@ async def test_kernel_increments_budget_after_llm_drain() -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 @pytest.mark.no_ci
-async def test_acp_run_persists_usage_metadata_and_budget_state() -> None:
+async def test_acp_run_persists_usage_metadata_and_budget_state(
+    bound_governance_identity: Callable[..., None],
+) -> None:
+    bound_governance_identity(tenant_id="tenant-1", principal_id="user-1")
     _LlmMeterAgent.models_used = []
-    manifest = ApplicationManifest.lab(
+    ApplicationManifest.lab(
         app_id="tok_run_test",
         name="Tok Run",
         route_prefix="/v1/tok_run",
@@ -221,7 +225,10 @@ async def test_acp_run_persists_usage_metadata_and_budget_state() -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 @pytest.mark.no_ci
-async def test_second_step_sees_invocation_usage_from_prior_llm_call() -> None:
+async def test_second_step_sees_invocation_usage_from_prior_llm_call(
+    bound_governance_identity: Callable[..., None],
+) -> None:
+    bound_governance_identity(tenant_id="tenant-1", principal_id="user-1")
     seen_totals: list[int] = []
 
     class _UsageObserverAgent(_LlmMeterAgent):

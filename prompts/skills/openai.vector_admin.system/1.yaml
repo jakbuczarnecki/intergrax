@@ -1,0 +1,19 @@
+id: openai.vector_admin.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill openai.vector_admin: OpenAI vector store admin: upload, clear, and file_search query.
+        Tools of this skill: openai.vector_store.upload, openai.vector_store.clear, openai.file_search.query. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - openai
+  description: "Pinned instruction of skill openai.vector_admin"

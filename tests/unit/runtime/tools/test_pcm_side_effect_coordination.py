@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import threading
 import time
-
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from pydantic import BaseModel
-
+from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+from intergrax.applications.contracts.environment_profile import (
+    ApplicationEnvironmentProfile,
+    PolicyRulesProfile,
+)
 from intergrax.contracts.idempotency_store import (
     ActiveInvocationClaimError,
     ClaimOutcome,
@@ -22,23 +24,20 @@ from intergrax.contracts.idempotency_store import (
 from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.contracts.persistence_topology import PersistenceTopology
 from intergrax.distributed.providers.redis_idempotency_store import RedisIdempotencyStore
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.tools.idempotency_pre_effect_coordinator import (
     IdempotencyPreEffectCoordinator,
 )
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+from intergrax.runtime.tools.operation_identity import compute_invocation_operation_identity
 from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.registry import ToolRegistry
-from intergrax.applications._shared.policy_wiring import wire_policy_bundle
-from intergrax.applications.contracts.environment_profile import (
-    ApplicationEnvironmentProfile,
-    PolicyRulesProfile,
-)
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from pydantic import BaseModel
 from testing_support.builder import (
     build_runtime_state_for_tests,
-    canonical_execution_identity_scope,
+    canonical_governed_execution_scope,
     canonical_run_id_for_tests,
 )
 
@@ -73,10 +72,27 @@ class DummyHandler:
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="tools.se.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)
+
+
+def _governed_scope(state):
+    """Bind the execution and governance identity the host binds before a tool invocation (tool policy evidence)."""
+    return canonical_governed_execution_scope(
+        _RUN_SEED,
+        governance_tenant_id=state.tenant_id,
+        governance_principal_id="test-user",
+    )
 
 
 def _state_with_enforce_allow():
@@ -150,8 +166,16 @@ def test_a2_active_claim_blocks_second_execution() -> None:
     state = _state_with_enforce_allow()
     request = _request()
 
-    store.claim(state.tenant_id, "key-123", "owner-a", lease_seconds=30)
-    with canonical_execution_identity_scope(_RUN_SEED):
+    # The holder is the same logical operation (same tool and input) under another owner. A holder bound to a
+    # different operation now fails closed with IdempotencyOperationConflictError in every store (ECS-S5-42-P32).
+    store.claim(
+        state.tenant_id,
+        "key-123",
+        "owner-a",
+        lease_seconds=30,
+        operation_identity=compute_invocation_operation_identity("double", request.input),
+    )
+    with _governed_scope(state):
         with pytest.raises(ActiveInvocationClaimError):
             invoker.invoke(state=state, agent_id="agent-a", request=request)
     assert executor.calls == 0
@@ -164,7 +188,7 @@ def test_a3_completed_replays_result() -> None:
     state = _state_with_enforce_allow()
     request = _request()
 
-    with canonical_execution_identity_scope(_RUN_SEED):
+    with _governed_scope(state):
         r1 = invoker.invoke(state=state, agent_id="agent-a", request=request)
         r2 = invoker.invoke(state=state, agent_id="agent-a", request=request)
     assert r1.success and r2.success
@@ -184,7 +208,7 @@ def test_a4_crash_after_effect_becomes_uncertain() -> None:
     executor.execute(request)
     time.sleep(1.2)
 
-    with canonical_execution_identity_scope(_RUN_SEED):
+    with _governed_scope(state):
         with pytest.raises(InvocationUncertaintyError):
             invoker.invoke(state=state, agent_id="agent-a", request=request)
     assert executor.calls == 1
@@ -277,14 +301,10 @@ def test_a7_false_exactly_once_claim_removed() -> None:
 
 def test_a8_topology_regression() -> None:
     assert InMemoryIdempotencyStore().persistence_topology is PersistenceTopology.PROCESS_LOCAL
-    assert SQLiteIdempotencyStore(":memory:").persistence_topology is (
-        PersistenceTopology.DURABLE_SINGLE_HOST
-    )
+    assert SQLiteIdempotencyStore(":memory:").persistence_topology is (PersistenceTopology.DURABLE_SINGLE_HOST)
 
     class _FakeRedis:
         def register_script(self, _script: str) -> object:
             return object()
 
-    assert RedisIdempotencyStore(_FakeRedis()).persistence_topology is (
-        PersistenceTopology.SHARED_MULTI_HOST
-    )
+    assert RedisIdempotencyStore(_FakeRedis()).persistence_topology is (PersistenceTopology.SHARED_MULTI_HOST)

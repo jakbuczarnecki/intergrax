@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Proposed** (T-IGX-037-C, SFX-P2-01; **not Accepted** - acceptance is OD-SFX-06, a separate operator review) |
+| **Status** | **Accepted as amended** on 2026-12-13 by the Operator ([OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)); proposed in T-IGX-037-C. Authorizes no implementation before GATE-SFX-ENTRY |
 | **Date** | 2026-11-12 |
 | **Deciders** | Operator (OD-SFX-01, OD-SFX-06); C-ECAP-01 and ME-1 are confirmed in the OD-SFX-06 review |
 | **Code reference SHA** | `eadb1c2116fe` (no file under `intergrax/`, `agents/`, `applications/`, `scripts/` or `tests/` differs between this SHA and the T-IGX-037-C branch base) |
@@ -45,7 +45,7 @@ Code anchors are `path:line` at `eadb1c2116fe`.
 
 | SFX need | Existing owner (reuse) | Forbidden duplicate | Principles |
 |----------|------------------------|---------------------|------------|
-| Scenario execution | `execute_scenario_task` (`intergrax/applications/_shared/scenario_runtime_baseline.py:569`) → `NexusLoop` (`intergrax/runtime/nexus/nexus_loop.py:215`) → `PolicyEngine` (`intergrax/runtime/policy/policy_engine.py:46`) → `ToolRuntime` (`intergrax/runtime/nexus/tools/tool_runtime.py:134`) | SFX engine, loop, planner runtime or tool invoker | PLATFORM-INV-003, PLATFORM-INV-010, PLATFORM-INV-011 |
+| Scenario execution | `execute_scenario_task` (`intergrax/applications/_shared/scenario_runtime_baseline.py:569` at `eadb1c2116fe`; `:592` at `646e63953`) → `HostTaskExecutionPort` (`intergrax/runtime/execution/host_task.py:344`) → `NexusLoop` (`intergrax/runtime/nexus/nexus_loop.py:215`) → `PolicyEngine` (`intergrax/runtime/policy/policy_engine.py:46`) → `ToolRuntime` (`intergrax/runtime/nexus/tools/tool_runtime.py:134`) | SFX engine, loop, planner runtime or tool invoker | PLATFORM-INV-003, PLATFORM-INV-010, PLATFORM-INV-011 |
 | Tool availability | Runtime `ToolRegistry` (`intergrax/tools/registry/runtime.py:28`) read through `ToolRegistryRead` (`intergrax/tools/registry/read.py:14`) | SFX tool registry; any use of the deprecated `intergrax/tools/tools_base.py:110` registry | PLATFORM-INV-003, PLATFORM-INV-010; "global registry with mutable ownership" is forbidden (`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md:317`) |
 | Capability resolution and gap acquisition | `FederatedCapabilityCatalog` (`intergrax/capability_catalog/federation.py:74`); UCA Governed Capability Fulfillment | SFX capability index or acquisition flow | PLATFORM-INV-001, PLATFORM-INV-010 |
 | Agent binding | `AgentRegistry` (`intergrax/runtime/registry/agent_registry.py:39`) | SFX agent registry | PLATFORM-INV-003 |
@@ -62,6 +62,7 @@ Code anchors are `path:line` at `eadb1c2116fe`.
 | HTTP host and MCP | `create_app` (`intergrax/fastapi_core/app_factory.py:29`); `compose_application_mcp_server` (`intergrax/applications/_shared/mcp_application_server.py:45`) | SFX web framework or MCP server stack | PLATFORM-INV-008, PLATFORM-INV-004 |
 | IDE rules and skills | `agent-env/` + `scripts/governance/sync_agent_env.py` | Second rule SSOT under `.claude/` or `.cursor/` | PLATFORM-INV-003 |
 | Hooks | Existing hook points only | Private engines inside hooks | PLATFORM-INV-015 |
+| Tenant isolation | `verify_tenant_security` / `TenantIsolationCheck` (`intergrax/runtime/architecture/tenant_security.py:35`, `SFX-CAP-17`); `RequestIdentity` spine | SFX tenant store or cross-tenant child widening | PLATFORM-INV-003, FRZ-TEN |
 
 Other principles: PLATFORM-INV-002 Architecture Before Adoption (these ADRs precede any SFX code, which waits for ARCH-FREEZE CLOSED); PLATFORM-INV-005 Proof Follows Implementation (no performance or quality value without a run artifact); PLATFORM-INV-006 Deployment Transparency and PLATFORM-INV-012 Applications Remain Semantically Portable (generated scenarios are ordinary Tier-3 packages and carry no SFX runtime dependency).
 
@@ -127,6 +128,7 @@ ECAP-§16 requires a protocol update for, among other triggers, a "new platform 
 ## Compliance
 
 - Tier boundaries preserved: SFX imports downward only, and `intergrax/` gains no SFX code.
+- Tenant isolation: strict tenant child-scope containment (`tenant_child_scope <= tenant_parent_scope`, fail-closed on mismatch, `SFX-CAP-17`) across all SFX artifacts, sessions, jobs, and doors.
 - Policy and security: all SFX side effects go through PolicyEngine/ToolRuntime. SFX holds no L3 authority (ADR-SFX-006).
 - This ADR stays **Proposed** until OD-SFX-06. It authorizes no code: implementation requires ARCH-FREEZE CLOSED and GATE-SFX-ENTRY.
 
@@ -135,3 +137,10 @@ ECAP-§16 requires a protocol update for, among other triggers, a "new platform 
 - **Not in scope at Proposed:** any file under `agents/scenario_factory/` or `applications/scenario_studio_application/`, and any IIAC re-bind.
 - **Revision triggers:** any SFX mechanism proposed for `intergrax/`; any door holding semantics; any Class B/C classification of an SFX wave; reappearance of a `tools_base` production importer.
 - **Verification (when implemented):** boundary scans, the DUP-X `tools_base` gate, the SFX door-thinness conformance rule, and `check_harness_adr.py` after the index row is added.
+
+## Amendment 2026-12-13 (accepted with this ADR)
+
+- **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
+- **IDE toolkit (decision D1, [decision register](../../../../maintainers/qualification/SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md) section 2.1).** In Option B and in Decision item 3, "agent-env toolkit" is replaced: the IDE toolkit is an isolated SFX product component, made of the `sfx` CLI, the MCP surface and a product extension that the user installs and invokes explicitly, over the shared SFX service layer. SFX makes no default change to `agent-env/`, `sync_agent_env.py`, the role registry or the generated client folders. SFX-U28 decides where the product extension is placed, outside those paths. The ownership row "IDE rules and skills" then describes only the pre-freeze toolkit v0.
+- **R2 records (source: [R2 proposal](../../../../maintainers/qualification/scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).** Mission, envelope, iteration and verdict records remain Tier-2 product records. C-ECAP-01 is decided with the acceptance of this ADR.
+- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled the open questions listed in that record. Statements above that the ADR is or stays Proposed, or that one of those questions is open, are history. Every other open item of this ADR stays open. The text above is read together with this section.

@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Callable
+from collections.abc import Callable
+from datetime import UTC, datetime
 
 from intergrax.contracts.delegated_execution_continuation import (
     DelegatedExecutionContinuationOutcome,
@@ -40,17 +40,11 @@ from intergrax.runtime.execution.delegated_execution.correlation_service import 
 
 _UNSUPPORTED_MESSAGE = "provider does not advertise reattachment capability"
 _BINDING_MISMATCH_MESSAGE = "resolved provider does not match bound provider_id"
-_CONTRACT_MESSAGE = (
-    "provider advertises reattachment without implementing reattachment contract"
-)
+_CONTRACT_MESSAGE = "provider advertises reattachment without implementing reattachment contract"
 _TRANSPORT_MESSAGE = "delegated execution reattachment transport failed"
-_OUTCOME_MISMATCH_MESSAGE = (
-    "delegated reattachment observation failed platform correlation checks"
-)
+_OUTCOME_MISMATCH_MESSAGE = "delegated reattachment observation failed platform correlation checks"
 _PROVIDER_FAILURE_MESSAGE = "delegated execution provider reattachment failed"
-_UNKNOWN_OUTCOME_MESSAGE = (
-    "delegated execution reattachment outcome could not be determined"
-)
+_UNKNOWN_OUTCOME_MESSAGE = "delegated execution reattachment outcome could not be determined"
 
 
 class DelegatedExecutionContinuationService:
@@ -71,15 +65,17 @@ class DelegatedExecutionContinuationService:
     ) -> None:
         self._correlation_lookup = correlation_lookup
         self._resolver = resolver
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
 
     async def reattach_by_execution_id(
         self,
         execution_id: ExecutionId,
+        *,
+        tenant_id: str,
     ) -> DelegatedExecutionContinuationOutcome:
         normalized = validate_execution_id(execution_id)
         try:
-            binding = self._correlation_lookup.load_binding_by_execution_id(normalized)
+            binding = self._correlation_lookup.load_binding_by_execution_id(normalized, tenant_id=tenant_id)
         except DelegatedInvocationCorrelationNotFoundError:
             return _continuation_failure(
                 category=DelegatedExecutionContinuationOutcomeCategory.CORRELATION_NOT_FOUND,
@@ -96,9 +92,7 @@ class DelegatedExecutionContinuationService:
             )
         except DelegatedInvocationCorrelationPersistenceError:
             return _continuation_failure(
-                category=(
-                    DelegatedExecutionContinuationOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
-                ),
+                category=(DelegatedExecutionContinuationOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE),
                 execution_id=normalized,
                 failure_code="CORRELATION_PERSISTENCE_UNAVAILABLE",
                 failure_message=DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE,
@@ -215,9 +209,7 @@ def _finalize_reattachment_observation(
         bound_provider_id=bound_provider_id,
     ):
         return _continuation_failure(
-            category=(
-                DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
-            ),
+            category=(DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH),
             execution_id=binding.execution_id,
             run_id=binding.run_id,
             provider_id=bound_provider_id,

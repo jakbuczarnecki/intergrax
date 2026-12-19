@@ -130,14 +130,11 @@ def _resolve_host_mongodb_uri() -> str | None:
 
     username = os.environ.get("LKW_MONGODB_ROOT_USERNAME", "intergrax").strip() or "intergrax"
     password = (
-        os.environ.get("LKW_MONGODB_ROOT_PASSWORD", "intergrax-local-dev-only").strip()
-        or "intergrax-local-dev-only"
+        os.environ.get("LKW_MONGODB_ROOT_PASSWORD", "intergrax-local-dev-only").strip() or "intergrax-local-dev-only"
     )
     database = os.environ.get("LKW_MONGODB_DATABASE", "intergrax_proofs").strip() or "intergrax_proofs"
     host_port = os.environ.get("LKW_MONGODB_HOST_PORT", "27018").strip() or "27018"
-    return (
-        f"mongodb://{username}:{password}@127.0.0.1:{host_port}/{database}?authSource=admin"
-    )
+    return f"mongodb://{username}:{password}@127.0.0.1:{host_port}/{database}?authSource=admin"
 
 
 def ensure_mongodb_env() -> None:
@@ -240,6 +237,9 @@ def _request_json(
 ) -> dict[str, object]:
     data = None
     headers = {"Accept": "application/json"}
+    api_key = os.environ.get("LOCAL_WORKSPACE_PROOF_API_KEY", "").strip()
+    if api_key:
+        headers["X-API-Key"] = api_key
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"

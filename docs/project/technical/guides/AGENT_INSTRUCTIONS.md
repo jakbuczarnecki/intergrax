@@ -1,7 +1,7 @@
 # Intergrax - Instructions for AI Coding Agents (full reference)
 
 > **Audience:** Cursor, Claude Code, Codex, Gemini, and other LLM agents working in this repository.
-> **Cursor auto-load:** root [`AGENTS.md`](../../../../AGENTS.md) is a **stub** (~400 tokens). Load **this file** with `@docs/project/technical/guides/AGENT_INSTRUCTIONS.md` when you need routing, verification, ADR workflow, or anti-patterns.
+> **Cursor auto-load:** root [`AGENTS.md`](../../../../AGENTS.md) is a **stub** (31 lines, about 2.2 KB; CI caps it at 45 lines). Load **this file** with `@docs/project/technical/guides/AGENT_INSTRUCTIONS.md` when you need routing, verification, ADR workflow, or anti-patterns.
 > **Canonical docs:** `docs/project/` - always prefer linking over duplicating.
 
 ---
@@ -23,11 +23,13 @@ Tier-3  applications/        Deployable product environments
 
 **Documentation boundary:** `docs/project/architecture/intergrax_runtime_architecture.md` is the architecture hub indexing the **primary domain-pair baseline plus additional canonical domain pairs**: `docs/project/architecture/<DOMAIN>.md` ↔ `docs/project/maintainers/plans/<DOMAIN>.md` (1:1 filenames). **Multi-layer feature pairs** live under `docs/project/capabilities/architecture/<FEATURE>.md` ↔ `docs/project/capabilities/plan/<FEATURE>.md` - see [`capabilities/README.md`](../../capabilities/README.md). Feature docs coordinate cross-layer capabilities; domain docs remain authoritative for domain-owned architecture and plan rows. Strategy, ideal model, and audit live in `docs/project/technical/guides/`. Each **business environment** (`applications/<product>/`) and **business agent** (`agents/<name>/`) has its own architecture and implementation plan - do not treat platform canon as the product deployment plan.
 
-**Per-iteration reading rule:** when implementing a harness layer, read **only** the matching architecture + plan pair (e.g. `MEMORY.md` in both folders) plus `docs/project/technical/guides/` as needed - do not load unrelated domain docs.
+**Execution scope:** a named campaign, roadmap, layer or module starts from its delivery specification (core, Delivery specifications); the pairs below are reference for it, never scope.
 
-**Cursor context budget:** respect `.cursorignore`. **I1/O1:** always-on `agent-env/rules/intergrax-token-budget.md`. Plan hubs + [`../plan/satellites/`](../../maintainers/plans/satellites) satellites. Platform audits: follow [`docs/audit_results/AUDIT_PROTOCOL.md`](../../../audit_results/AUDIT_PROTOCOL.md). **F2:** root `AGENTS.md` is a stub; full reference is this file - see [`CURSOR_TOKEN_SETUP.md`](CURSOR_TOKEN_SETUP.md). **F3:** one domain = one new chat; HEP → [`../bootstrap/hep_step.txt`](../../maintainers/bootstrap/hep_step.txt). **O1:** terse operator replies by default - see § Operator communication below.
+**Per-iteration reading rule:** scope comes first from the Operator's order: an explicit unit task is its own scope; a named campaign, roadmap, layer or module is scoped only by its delivery specification. Then, as reference, read **only** the matching architecture + plan pair (e.g. `MEMORY.md` in both folders) plus `docs/project/technical/guides/` as needed - do not load unrelated domain docs.
 
-**Delivery DevOS (ticket-first batches):** product-path commits require `Ref: governance/tickets/T-IGX-<NN>-<L>.md`; run `uv run python -m scripts.governance.igx_gov ticket` before push; roles/skills SSOT under `governance/agent-control-plane/`; hub [`../devos/README.md`](../devos/README.md).
+**Cursor context budget:** respect `.cursorignore`. **I1/O1:** always-on `agent-env/rules/intergrax-core.md`, section "Token use" (the former `intergrax-token-budget` rule is a retired tombstone). Plan hubs + [`../plan/satellites/`](../../maintainers/plans/satellites) satellites. Platform audits: follow [`docs/audit_results/AUDIT_PROTOCOL.md`](../../../audit_results/AUDIT_PROTOCOL.md). **F2:** root `AGENTS.md` is a stub; full reference is this file - see [`CURSOR_TOKEN_SETUP.md`](CURSOR_TOKEN_SETUP.md). **F3:** one domain = one new chat; HEP → [`../bootstrap/hep_step.txt`](../../maintainers/bootstrap/hep_step.txt). **O1:** terse operator replies by default - see § Operator communication below.
+
+**Delivery DevOS (product-first packages):** the Operator's order authorizes under one global policy (no mandate, ticket or `Ref:`); one coherent package is one PR; a campaign, roadmap, layer or module is executed only from its delivery specification in `docs/project/maintainers/delivery-specifications/` (canonical rule: `agent-env/rules/intergrax-core.md`, Delivery specifications); other roadmaps and plans are reference; layer A decides execution ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md)); run `uv run python -m scripts.governance.igx_gov ticket` before push; roles/skills SSOT under `governance/agent-control-plane/`; hub [`../devos/README.md`](../devos/README.md). Architecture of the whole delivery system (agent operating layer and delivery layer): [`../devos/ARCHITECTURE.md`](../devos/ARCHITECTURE.md).
 
 ---
 
@@ -69,7 +71,7 @@ Include **only**:
 8. Remaining risks
 9. Out-of-scope findings
 10. Suggested next step (one line)
-11. One-line commit message (English); commit inside ticket scope, push/PR/merge only as pre-authorized
+11. One-line commit message (English); commit inside the task scope; publication per core Delivery
 
 ---
 
@@ -79,10 +81,11 @@ Include **only**:
 
 **Full onboarding** - only for new domain implementation, architecture-changing work, public behavior changes, ADR/milestone work, or full audit/closeout:
 
+0. Campaign, roadmap, layer or module work: take its delivery specification in `docs/project/maintainers/delivery-specifications/` first (core, Delivery specifications); the steps below are reference
 1. Read [README.md - Start here](../../../../README.md#start-here) for documentation navigation
-2. Read [docs/project/architecture/intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) - pick your domain pair from the table
+2. Read [docs/project/architecture/intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) - find the reference domain pair for the scope you already have
 3. Skim [docs/project/technical/guides/SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md) - cross-domain rules you must not break (P2-ARCH-01)
-4. Read **both** `docs/project/architecture/<DOMAIN>.md` and `docs/project/maintainers/plans/<DOMAIN>.md` for that domain only
+4. Read **both** `docs/project/architecture/<DOMAIN>.md` and `docs/project/maintainers/plans/<DOMAIN>.md` for that domain only (reference; plan rows never add scope)
 5. Follow the work cycle in [docs/project/technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md](INTERGRAX_DEVELOPMENT_STRATEGY.md):
 
 ```text
@@ -118,14 +121,15 @@ applications/    MAY import from agents/ and intergrax/
 - Architecture hub → `docs/project/architecture/intergrax_runtime_architecture.md`
 - Domain-layer pairs → `docs/project/architecture/<DOMAIN>.md` ↔ `docs/project/maintainers/plans/<DOMAIN>.md` (**1:1**, same filename)
 - Multi-layer feature pairs → `docs/project/capabilities/architecture/<FEATURE>.md` ↔ `docs/project/capabilities/plan/<FEATURE>.md` (**1:1**; do not create `docs/project/maintainers/plans/<FEATURE>.md` for cross-layer features)
-- Global ladder, DoD, product backlog → `docs/project/maintainers/plans/PLATFORM_FOUNDATION.md`
+- Execution scope of a campaign, roadmap, layer or module → its delivery specification in `docs/project/maintainers/delivery-specifications/` (core, Delivery specifications)
+- Global ladder, DoD, product backlog (reference) → `docs/project/maintainers/plans/PLATFORM_FOUNDATION.md`
 - Agent workflow → `docs/project/technical/guides/AGENT_CREATION_GUIDE.md`
 - Harness AI terms → `docs/project/architecture/PLATFORM_FOUNDATION.md` §5.3 only
 - Nexus execution flow → `docs/project/architecture/NEXUS_EXECUTION_FLOW.md` + `docs/project/maintainers/plans/NEXUS_EXECUTION_FLOW.md` · ADR → `docs/project/technical/adr/entries/2026-06-07/ADR-FLOW-001.md`
 
 ### Harness platform
 
-- Default queue is **gate maintenance** in `docs/project/maintainers/plans/PLATFORM_FOUNDATION.md` unless another domain plan item is selected
+- Work comes from the Operator's order; a campaign, roadmap, layer or module order is executed from its delivery specification (core, Delivery specifications); `docs/project/maintainers/plans/PLATFORM_FOUNDATION.md` is reference
 - Business agents (Phase K) are **end of plan** - `docs/project/maintainers/plans/PLATFORM_FOUNDATION.md` §6.3; do not start without explicit product decision
 - Tier-1/2/3 work is **composition and wiring** of existing Tier-0 modules - no parallel universal mechanisms
 
@@ -133,7 +137,9 @@ applications/    MAY import from agents/ and intergrax/
 
 ## Task routing - what to read
 
-| Task | Read first (architecture + plan pair) |
+Reference reading for a scope you already have (explicit unit task, or the delivery specification of a named campaign, roadmap, layer or module). These pairs never select or add work.
+
+| Task | Reference (architecture + plan pair) |
 |------|---------------------------------------|
 | Conduct platform audit | [docs/audit_results/AUDIT_PROTOCOL.md](../../../audit_results/AUDIT_PROTOCOL.md) |
 | Remediate accepted audit findings | [docs/audit_results/AUDIT_REMEDIATION_PROTOCOL.md](../../../audit_results/AUDIT_REMEDIATION_PROTOCOL.md) |
@@ -184,7 +190,7 @@ uv run intergrax doctor
 
 **CI/test hotfix:** run only the failing command from GitHub, the exact failing test file, or `uv run python scripts/ci/run_ci_smoke_pytest.py`. Do **not** run the full checklist below unless the operator explicitly requests full harness verification.
 
-**Full harness verification** (domain implementation, architecture changes, milestone closeout):
+**Full harness verification** (Operator mode only; CI runs the same gates on the head SHA - agents run targeted test files once per package, core Test budget) for domain implementation, architecture changes, milestone closeout:
 
 ```bash
 uv run pytest -m "gate and not no_ci" -q
@@ -240,7 +246,8 @@ Full local suite: `scripts\ci\test.bat unit` (Windows) or equivalent `uv run pyt
 |------|----------|
 | `docs/project/architecture/intergrax_runtime_architecture.md` | Architecture hub indexing primary domain-pair baseline plus additional canonical domain pairs + feature doc index |
 | `docs/project/architecture/` | Domain architecture canon (one file per canonical DOMAIN) |
-| `docs/project/maintainers/plans/` | Domain implementation plans (1:1 with architecture DOMAIN pairs) |
+| `docs/project/maintainers/delivery-specifications/` | Active delivery specifications - the only execution scope of a campaign, roadmap, layer or module (core, Delivery specifications) |
+| `docs/project/maintainers/plans/` | Domain implementation plans (1:1 with architecture DOMAIN pairs; reference) |
 | `docs/project/capabilities/` | Multi-layer feature architecture + plan pairs (1:1 under `architecture/` and `plan/`) |
 | `docs/project/technical/guides/` | Strategy, ideal model, audit map, authoring guides |
 | `../../intergrax/runtime/nexus/` | Nexus Agent OS core |

@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Final
 
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES
 from tests.qualification.ebh_6._closed_world_discovery import (
     EBH6_AUDIT_LAYERS,
     discover_application_wiring_paths,
@@ -259,7 +260,7 @@ def _layer_paths(layer: str) -> tuple[str, ...]:
     mapping: dict[str, tuple[str, ...]] = {
         "contracts": _glob_paths("intergrax/contracts") + _glob_paths("intergrax/integrations/contracts"),
         "semantic_core": _glob_paths("intergrax/runtime/nexus"),
-        "application_services": _glob_paths("intergrax/applications/_shared"),
+        "application_services": _glob_paths("intergrax/applications/_shared") + RELOCATED_APPLICATION_MODULES,
         "composition_roots": tuple(sorted(discover_composition_root_paths())),
         "governance": _glob_paths("intergrax/runtime/governance"),
         "execution": _glob_paths("intergrax/runtime/execution"),
@@ -269,6 +270,7 @@ def _layer_paths(layer: str) -> tuple[str, ...]:
         "reliability_recovery": _glob_paths("intergrax/runtime/resilience"),
         "observability_diagnostics": _glob_paths("intergrax/runtime/observability"),
         "events_traceability": _glob_paths("intergrax/applications/_shared")
+        + RELOCATED_APPLICATION_MODULES
         + _glob_paths("tests/qualification/trace_x"),
         "agent_distribution": _glob_paths("agents"),
         "rag_memory": _glob_paths("intergrax/rag") + _glob_paths("intergrax/memory"),

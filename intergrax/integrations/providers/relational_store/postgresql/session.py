@@ -23,14 +23,14 @@ from intergrax.integrations.providers.relational_store.postgresql.config import 
     PostgreSQLIntegrationConfig,
     validate_schema_identifier,
 )
+from intergrax.utils import attribute_access
 
 _PSYCOPG_INSTALL_GUIDANCE = (
-    "PostgreSQL integration requires psycopg. "
-    "Install with: uv sync --extra integrations-postgresql"
+    "PostgreSQL integration requires psycopg. Install with: uv sync --extra integrations-postgresql"
 )
 
 
-class PostgreSQLIsolationLevel(str, Enum):
+class PostgreSQLIsolationLevel(str, Enum):  # noqa: UP042
     """Bounded PostgreSQL transaction isolation levels."""
 
     READ_COMMITTED = "READ COMMITTED"
@@ -81,7 +81,7 @@ class PostgreSQLExecutionResult:
         return self._cursor.rowcount
 
 
-class PostgreSQLBoundedFetchTransactionScope(str, Enum):
+class PostgreSQLBoundedFetchTransactionScope(str, Enum):  # noqa: UP042
     """How bounded fetch may use the connection transaction boundary."""
 
     ADAPTER_OWNED_READONLY = "adapter_owned_readonly"
@@ -107,7 +107,7 @@ def classify_postgresql_bounded_fetch_transaction_scope(
     """
     from psycopg import pq
 
-    if getattr(connection, "closed", False):
+    if attribute_access.optional_bool(connection, "closed"):
         raise PostgreSQLBoundedFetchSafetyError(
             "PostgreSQL connection is closed; bounded fetch cannot proceed.",
             transaction_status="closed",

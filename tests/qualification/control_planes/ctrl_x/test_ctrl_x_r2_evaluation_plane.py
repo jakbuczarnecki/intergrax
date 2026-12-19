@@ -20,6 +20,7 @@ from intergrax.runtime.decision_verification_composition import (
     DecisionVerificationPipelineBuildSpec,
     build_decision_verification_pipeline,
 )
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -102,7 +103,7 @@ def test_r2_eval_05_base_observation_tenant_id_contract() -> None:
         tenant_id="tenant-ctrl",
     )
     assert all(obs.run_id == "run-a" for obs in registry.list_observations())
-    assert all(getattr(obs, "tenant_id", None) == "tenant-ctrl" for obs in registry.list_observations())
+    assert all(optional(obs, "tenant_id", None) == "tenant-ctrl" for obs in registry.list_observations())
 
 
 def test_r2_eval_06_shadow_mode_remains_non_authoritative() -> None:

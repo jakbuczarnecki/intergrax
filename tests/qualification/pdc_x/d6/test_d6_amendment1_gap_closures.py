@@ -30,6 +30,7 @@ from intergrax.core.security.security_configuration import (
 from intergrax.rag.retrieval.retrieval_result import RetrievalChunk
 from intergrax.runtime.attestation import host_attestation
 from intergrax.runtime.nexus.tools import plan_context_invocation as plan_module
+from intergrax.utils.attribute_access import optional
 
 from ._support import REPO_ROOT, lab_env, product_env
 
@@ -73,10 +74,10 @@ class _SeedSpy:
 
 def test_d6_r027_seed_is_not_a_module_global_but_stays_available_to_lab_paths() -> None:
     assert _SEED_CONSTANT not in vars(host_attestation)
-    seed = getattr(host_attestation, _SEED_CONSTANT)
+    seed = optional(host_attestation, _SEED_CONSTANT)
     assert isinstance(seed, bytes) and len(seed) == 32
     with pytest.raises(AttributeError):
-        getattr(host_attestation, "NOT_A_REAL_ATTRIBUTE")
+        host_attestation.NOT_A_REAL_ATTRIBUTE
 
 
 def test_d6_r027_resolver_has_no_implicit_demo_seed_fallback() -> None:

@@ -167,7 +167,7 @@ Capabilities are declared per adapter via `KnowledgeAdapterCapabilities`. Live c
 
 | Rule | Verified behavior |
 |------|-------------------|
-| Tenant resolution | Auth context > `X-Tenant-Id` > body > `"default"` |
+| Tenant resolution | API key tenant, else strict host tenant; `X-Tenant-Id`/body may only agree; laboratory host uses the named tenant; no default |
 | Cross-tenant | **404** `not_found`, never 403 for workspace/resource existence |
 | Validation errors | HTTP 400/422 with stable string `detail` |
 | Pagination | List endpoints use repository `limit` (typically 500-2000); no cursor pagination on workspace lists today |

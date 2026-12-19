@@ -2,8 +2,9 @@
 
 """T-IGX-051-B Part F: the fail-open set (NT-RW-SUP-10, NT-RW-SUP-12b, NT-RW-SUP-13a).
 
-NT-RW-SUP-11, NT-RW-SUP-12a and NT-RW-SUP-13b are written in the ticket's draft folder and are held
-out of the merge set (their fixer paths are outside the write set of this ticket).
+NT-RW-SUP-13b (the id-existence oracle) is delivered by ECS-S5-13-RES. NT-RW-SUP-11 and
+NT-RW-SUP-12a are written in the ticket's draft folder and are held out of the merge set (their
+fixer paths are outside the write set of this ticket).
 """
 
 from __future__ import annotations
@@ -19,7 +20,11 @@ from intergrax.runtime.architecture.online_evaluation_models import (
     OnlineEvaluationMode,
     OnlineEvaluationObservation,
 )
-from intergrax.runtime.architecture.online_evaluation_registry import FileOnlineEvaluationRegistry
+from intergrax.runtime.architecture.online_evaluation_registry import (
+    FileOnlineEvaluationRegistry,
+    InMemoryOnlineEvaluationRegistry,
+    OnlineEvaluationRegistry,
+)
 
 pytestmark = [pytest.mark.unit]
 
@@ -98,3 +103,25 @@ def test_sup_13a_foreign_release_keeps_lock(tmp_path: Path, monkeypatch: pytest.
 
     assert lock_path.is_file()
     assert lock_path.read_text(encoding="ascii") == foreign_token
+
+
+# --------------------------------------------------------------------- NT-RW-SUP-13b (F-D5-12)
+
+
+def _read_failure(registry: Any, observation_id: str) -> tuple[type[BaseException], str]:
+    with pytest.raises((KeyError, PermissionError)) as excinfo:
+        registry.get_observation(observation_id, tenant_id="tenant-b")
+    return type(excinfo.value), str(excinfo.value).replace(observation_id, "<id>")
+
+
+@pytest.mark.parametrize("backend", ["memory", "file"])
+def test_sup_13b_existence_oracle_closed(tmp_path: Path, backend: str) -> None:
+    """Another tenant's id and an absent id get the same response."""
+    registry: OnlineEvaluationRegistry = (
+        InMemoryOnlineEvaluationRegistry()
+        if backend == "memory"
+        else FileOnlineEvaluationRegistry(tmp_path / "registry.json")
+    )
+    registry.append_for_tenant(_observation("obs-of-a"), "tenant-a")
+
+    assert _read_failure(registry, "obs-of-a") == _read_failure(registry, "obs-absent")

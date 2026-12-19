@@ -12,10 +12,11 @@ import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from local_workspace_application.workspaces.knowledge_inspection_operations_service import (
     KnowledgeOperationV1,
 )
-from pydantic import BaseModel, ConfigDict, Field
 
 
 class DestructiveActionKindV1:
@@ -51,9 +52,7 @@ def _urlsafe_decode(value: str) -> bytes:
 
 
 def _sign_payload(secret: bytes, payload: dict[str, object]) -> str:
-    encoded_payload = _urlsafe_encode(
-        json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    )
+    encoded_payload = _urlsafe_encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
     signature = hmac.new(
         secret,
         encoded_payload.encode("ascii"),
@@ -75,8 +74,8 @@ def _verify_signed_payload(
             encoded_payload.encode("ascii"),
             hashlib.sha256,
         ).digest()
-        actual_signature = _urlsafe_decode(encoded_signature)
-        if not hmac.compare_digest(actual_signature, expected_signature):
+        # Compare the encoded form: decoding ignores the unused bits of the last character.
+        if not hmac.compare_digest(encoded_signature, _urlsafe_encode(expected_signature)):
             raise DestructiveActionConfirmationError("destructive_confirmation_invalid")
         payload = json.loads(_urlsafe_decode(encoded_payload))
         if payload.get("v") != expected_version:

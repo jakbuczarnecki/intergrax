@@ -1,0 +1,33 @@
+{
+  "stage_id": "IIAC-GOV-1",
+  "certification_profile": "iiac-v1",
+  "policy_version": "IIAC-2026-11-05.1",
+  "implementation_session_id": "ad1349dc4ad83d331",
+  "implementation_agent_id": "implementer",
+  "auditor_session_id": "a0262fe2c163adf02",
+  "auditor_agent_id": "independent-quality-auditor",
+  "certifier_session_id": "a2389111d356b3535",
+  "certifier_agent_id": "certification-governance-agent",
+  "audited_implementation_sha": "bcb445293091656b47c22d6589b23398c0c23666",
+  "test_execution_sha": "bcb445293091656b47c22d6589b23398c0c23666",
+  "evidence_publication_sha": "baa52e66a758adda389c92635dca17e8fd3b7c7c",
+  "audit_execution_sha": "c9a9fd0620bbcdd31400d5ca6e7ae9228ac2fa1a",
+  "audit_report_digest": "67dbec6933cd89cf6ab79b151402accb625943c20b88c7429e9c6cd608edbbd8",
+  "audit_scope_manifest_digest": "8d955c9043d5dd7e90f6e1a8eca7c859607f18697666e9673171c4625eda8702",
+  "test_matrix_digest": "68f9330907bf3313c02dc7b59e8c98a24de778083ab31f1166269b53db4c3df7",
+  "findings_digest": "d9b14eb1f0736959b6c9b97c556aa5bf48fa5b31b190ec95ae1ed13cb0623984",
+  "verdict": "PASS",
+  "limitations": [
+    "LIM-scope: IIAC-GOV-1 RB-2 qualification at G2 bcb445293091656b47c22d6589b23398c0c23666",
+    "LIM-ladder: sets no ARCH-FREEZE ladder rung beyond G2 (R/FCS/M3) and performs no activation",
+    "LIM-activation: the activation delegate is named in the OD-AF-12 record and must differ from the certifier"
+  ],
+  "certification_publication_sha": "baa52e66a758adda389c92635dca17e8fd3b7c7c",
+  "assurance_level": "process_enforced",
+  "product_qualification_sha": "bcb445293091656b47c22d6589b23398c0c23666",
+  "handoff_record_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g2/IIAC_SESSION_HANDOFF_RECORD_ARCH_FREEZE_RB2_G2.md",
+  "audit_report_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g2/IIAC_ARCH_FREEZE_RB2_G2_SESSION_B_DOSSIER.md",
+  "findings_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g2/IIAC_ARCH_FREEZE_RB2_G2_SESSION_B_FINDINGS.json",
+  "audit_scope_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g2/audit_scope.json",
+  "test_matrix_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g2/test_matrix.txt"
+}

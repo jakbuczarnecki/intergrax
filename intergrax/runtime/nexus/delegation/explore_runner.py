@@ -4,14 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import List, Sequence
 
 from intergrax.contracts.delegation import DelegationSpec, ExploreDelegationProfile
 from intergrax.runtime.architecture.hybrid_retrieval import (
     ChannelRetrievalHit,
     HybridRetrievalRequest,
-    RetrievalChannel,
     execute_hybrid_retrieval,
 )
 
@@ -25,7 +24,7 @@ class ExploreFinding:
 
 @dataclass(frozen=True, slots=True)
 class ExploreDelegationResult:
-    findings: List[ExploreFinding] = field(default_factory=list)
+    findings: list[ExploreFinding] = field(default_factory=list)
     synthesis_text: str = ""
     memory_namespace: str = ""
 
@@ -64,7 +63,7 @@ class ExploreDelegationRunner:
             )
             merged_ids = list(hybrid.merged_document_ids)
 
-        findings: List[ExploreFinding] = []
+        findings: list[ExploreFinding] = []
         for index, document_id in enumerate(merged_ids[: profile.parallel_search_budget]):
             findings.append(
                 ExploreFinding(
@@ -74,9 +73,7 @@ class ExploreDelegationRunner:
                 )
             )
 
-        synthesis_lines = [
-            f"- [{finding.source}] {finding.summary}" for finding in findings
-        ]
+        synthesis_lines = [f"- [{finding.source}] {finding.summary}" for finding in findings]
         synthesis = "Explore synthesis:\n" + "\n".join(synthesis_lines) if synthesis_lines else spec.objective
 
         if profile.synthesis_only_return and len(synthesis) > profile.max_child_context_tokens * 4:

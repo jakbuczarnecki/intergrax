@@ -4,37 +4,39 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from collections.abc import Mapping
 
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.runtime_event_identity import runtime_event_identity_kwargs
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
-from intergrax.runtime.execution.runtime_state import RuntimeState
 
 
 def record_plan_failed(
-    bus: Optional[RuntimeEventBus],
+    bus: RuntimeEventBus | None,
     *,
     config: RuntimeConfig,
-    state: RuntimeState,
+    tenant_id: str,
+    run_id: str | None,
+    request_metadata: Mapping[str, object] | None,
     error: Exception,
     failure_kind: str,
-    raw_hash: Optional[str] = None,
+    raw_hash: str | None = None,
 ) -> None:
     """Emit ``PLAN_FAILED`` when planner parse or PlanSource fails (narrow, sync ``record``)."""
     resolved = bus if bus is not None else config.runtime_event_bus
     if resolved is None:
         return
 
-    run_id = state.run_id or ""
-    meta = state.request.metadata or {}
-    task_id = meta.get("task_id") if isinstance(meta.get("task_id"), str) else run_id
+    run_id = run_id or ""
+    meta = request_metadata or {}
+    raw_task_id = meta.get("task_id")
+    task_id = raw_task_id if isinstance(raw_task_id, str) else run_id
 
     resolved.record(
         RuntimeEvent(
-            tenant_id=state.request.tenant_id,
+            tenant_id=tenant_id,
             event_type=RuntimeEventType.PLAN_FAILED,
             phase=ExecutionPhase.PLANNING,
             correlation_id=run_id or task_id or "planner",

@@ -1,4 +1,6 @@
+# ruff: noqa: E501 - literal markdown table rows
 """Uncommitted LCI-0A inventory validator (not part of LCI-0A commit)."""
+
 from __future__ import annotations
 
 import sys
@@ -63,14 +65,14 @@ REMOVED_LCI_5B_INVENTORY_IDS = {
 def _fix_mojibake(text: str) -> str:
     return (
         text.replace("Â©", "©")
-        .replace(""“", "–")
-        .replace("—", "—")
-        .replace(""˜", "'")
-        .replace("'", "'")
-        .replace(""", '"')
-        .replace(""\x9d", '"')
-        .replace(""¦", "…")
-        .replace(""", "")
+        .replace("â€“", "–")
+        .replace("â€”", "—")
+        .replace("â€˜", "'")
+        .replace("â€™", "'")
+        .replace("â€œ", '"')
+        .replace("â€\x9d", '"')
+        .replace("â€¦", "…")
+        .replace("â€", "")
         .replace("Â", "")
     )
 
@@ -176,37 +178,55 @@ def apply_inventory_fixes(text: str) -> str:
             raise SystemExit(f"Missing expected inventory row fragment: {old[:80]}...")
         text = text.replace(old, new, 1)
 
-    old_register_header = (
-        "| Leaked type | Contract signature / location | Producers | Consumers | Future native contract | Migration task | Migration risk |"
-    )
-    new_register_header = (
-        "| Leaked type | Contract signature / location | Producers | Consumers | Future native contract | Architecture prerequisite | Implementation migration | Migration risk |"
-    )
+    old_register_header = "| Leaked type | Contract signature / location | Producers | Consumers | Future native contract | Migration task | Migration risk |"
+    new_register_header = "| Leaked type | Contract signature / location | Producers | Consumers | Future native contract | Architecture prerequisite | Implementation migration | Migration risk |"
     text = text.replace(old_register_header, new_register_header)
 
     register_replacements = [
-        ("| `langchain_core.documents.Document` | `BaseDocumentParser.parse` | RAG parsers | Ingest/chunk/embed/index | Native knowledge document | LCI-1A / LCI-2A | High |",
-         "| `langchain_core.documents.Document` | `BaseDocumentParser.parse` | RAG parsers | Ingest/chunk/embed/index | Native knowledge document | LCI-1A | LCI-2A | High |"),
-        ("| `langchain_core.documents.Document` | `BaseDocumentLoader` / handler contracts | Loaders/handlers | Parser pipelines | Native loader contract | LCI-1A / LCI-2B | High |",
-         "| `langchain_core.documents.Document` | `BaseDocumentLoader` / handler contracts | Loaders/handlers | Parser pipelines | Native loader contract | LCI-1A | LCI-2B | High |"),
-        ("| `langchain_core.documents.Document` | Normalizer/metadata contracts | Normalizers | Parser/metadata pipelines | Native normalization contract | LCI-1A / LCI-2C | High |",
-         "| `langchain_core.documents.Document` | Normalizer/metadata contracts | Normalizers | Parser/metadata pipelines | Native normalization contract | LCI-1A | LCI-2C | High |"),
-        ("| `langchain_core.documents.Document` | `BaseChunkingStrategy` / splitter contracts | Chunking strategies | Indexing | Native chunking contract | LCI-1A / LCI-2D | High |",
-         "| `langchain_core.documents.Document` | `BaseChunkingStrategy` / splitter contracts | Chunking strategies | Indexing | Native chunking contract | LCI-1A | LCI-2D | High |"),
-        ("| `langchain_core.documents.Document` | `BaseEmbeddingManager.embed_documents` | Embedding layer | Indexing | Native embedding contract | LCI-1A / LCI-3A | High |",
-         "| `langchain_core.documents.Document` | `BaseEmbeddingManager.embed_documents` | Embedding layer | Indexing | Native embedding contract | LCI-1A | LCI-3A | High |"),
-        ("| `langchain_core.documents.Document` | `IndexStrategy` | Indexing strategies | Ingest | Native indexing contract | LCI-1A / LCI-3B | High |",
-         "| `langchain_core.documents.Document` | `IndexStrategy` | Indexing strategies | Ingest | Native indexing contract | LCI-1A | LCI-3B | High |"),
-        ("| `langchain_core.documents.Document` | `VectorStore` CRUD/search | Vector providers | Retrieval/tools | Native vector contract | LCI-1A / LCI-3C | High |",
-         "| `langchain_core.documents.Document` | `VectorStore` CRUD/search | Vector providers | Retrieval/tools | Native vector contract | LCI-1A | LCI-3C | High |"),
-        ("| `langchain_core.documents.Document` | `TenantIsolationContract` / graph isolation | Vector/graph layers | Retrieval | Native tenant-safe records | LCI-1A / LCI-3C | High |",
-         "| `langchain_core.documents.Document` | `TenantIsolationContract` / graph isolation | Vector/graph layers | Retrieval | Native tenant-safe records | LCI-1A | LCI-3C | High |"),
-        ("| `langchain_core.documents.Document` | `RerankerInput` / rerank contracts | Rerankers | Hybrid retrieval | Native rerank candidate | LCI-1A / LCI-4B | Medium |",
-         "| `langchain_core.documents.Document` | `RerankerInput` / rerank contracts | Rerankers | Hybrid retrieval | Native rerank candidate | LCI-1A | LCI-4B | Medium |"),
-        ("| `langchain_core.documents.Document` | `RerankProviderContract` | Integration rerank | RAG rerank | Native integration boundary | LCI-1A / LCI-4B | Medium |",
-         "| `langchain_core.documents.Document` | `RerankProviderContract` | Integration rerank | RAG rerank | Native integration boundary | LCI-1A | LCI-4B | Medium |"),
-        ("| `langchain_core.documents.Document` | Graph indexer contracts | Graph indexers | Graph retrieval | Native graph document | LCI-1A / LCI-4C | High |",
-         "| `langchain_core.documents.Document` | Graph indexer contracts | Graph indexers | Graph retrieval | Native graph document | LCI-1A | LCI-4C | High |"),
+        (
+            "| `langchain_core.documents.Document` | `BaseDocumentParser.parse` | RAG parsers | Ingest/chunk/embed/index | Native knowledge document | LCI-1A / LCI-2A | High |",
+            "| `langchain_core.documents.Document` | `BaseDocumentParser.parse` | RAG parsers | Ingest/chunk/embed/index | Native knowledge document | LCI-1A | LCI-2A | High |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | `BaseDocumentLoader` / handler contracts | Loaders/handlers | Parser pipelines | Native loader contract | LCI-1A / LCI-2B | High |",
+            "| `langchain_core.documents.Document` | `BaseDocumentLoader` / handler contracts | Loaders/handlers | Parser pipelines | Native loader contract | LCI-1A | LCI-2B | High |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | Normalizer/metadata contracts | Normalizers | Parser/metadata pipelines | Native normalization contract | LCI-1A / LCI-2C | High |",
+            "| `langchain_core.documents.Document` | Normalizer/metadata contracts | Normalizers | Parser/metadata pipelines | Native normalization contract | LCI-1A | LCI-2C | High |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | `BaseChunkingStrategy` / splitter contracts | Chunking strategies | Indexing | Native chunking contract | LCI-1A / LCI-2D | High |",
+            "| `langchain_core.documents.Document` | `BaseChunkingStrategy` / splitter contracts | Chunking strategies | Indexing | Native chunking contract | LCI-1A | LCI-2D | High |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | `BaseEmbeddingManager.embed_documents` | Embedding layer | Indexing | Native embedding contract | LCI-1A / LCI-3A | High |",
+            "| `langchain_core.documents.Document` | `BaseEmbeddingManager.embed_documents` | Embedding layer | Indexing | Native embedding contract | LCI-1A | LCI-3A | High |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | `IndexStrategy` | Indexing strategies | Ingest | Native indexing contract | LCI-1A / LCI-3B | High |",
+            "| `langchain_core.documents.Document` | `IndexStrategy` | Indexing strategies | Ingest | Native indexing contract | LCI-1A | LCI-3B | High |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | `VectorStore` CRUD/search | Vector providers | Retrieval/tools | Native vector contract | LCI-1A / LCI-3C | High |",
+            "| `langchain_core.documents.Document` | `VectorStore` CRUD/search | Vector providers | Retrieval/tools | Native vector contract | LCI-1A | LCI-3C | High |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | `TenantIsolationContract` / graph isolation | Vector/graph layers | Retrieval | Native tenant-safe records | LCI-1A / LCI-3C | High |",
+            "| `langchain_core.documents.Document` | `TenantIsolationContract` / graph isolation | Vector/graph layers | Retrieval | Native tenant-safe records | LCI-1A | LCI-3C | High |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | `RerankerInput` / rerank contracts | Rerankers | Hybrid retrieval | Native rerank candidate | LCI-1A / LCI-4B | Medium |",
+            "| `langchain_core.documents.Document` | `RerankerInput` / rerank contracts | Rerankers | Hybrid retrieval | Native rerank candidate | LCI-1A | LCI-4B | Medium |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | `RerankProviderContract` | Integration rerank | RAG rerank | Native integration boundary | LCI-1A / LCI-4B | Medium |",
+            "| `langchain_core.documents.Document` | `RerankProviderContract` | Integration rerank | RAG rerank | Native integration boundary | LCI-1A | LCI-4B | Medium |",
+        ),
+        (
+            "| `langchain_core.documents.Document` | Graph indexer contracts | Graph indexers | Graph retrieval | Native graph document | LCI-1A / LCI-4C | High |",
+            "| `langchain_core.documents.Document` | Graph indexer contracts | Graph indexers | Graph retrieval | Native graph document | LCI-1A | LCI-4C | High |",
+        ),
     ]
     for old, new in register_replacements:
         if old not in text:
@@ -262,8 +282,7 @@ def validate(text: str) -> None:
     assert "LCI-INV-0075" in ids, "unrelated Ollama embedding row removed"
     assert "LCI-INV-0054" not in ids
     assert not any(
-        row["path"] == "intergrax/rag/document_loaders/parsers/text_smart_parser.py"
-        and row["symbol"] == "TextLoader"
+        row["path"] == "intergrax/rag/document_loaders/parsers/text_smart_parser.py" and row["symbol"] == "TextLoader"
         for row in rows
     ), "closed LCI-5A TextLoader row reintroduced"
     assert len(ids) == 69, f"expected 69 unique inventory IDs, got {len(ids)}"
@@ -301,7 +320,7 @@ def validate(text: str) -> None:
     assert classification_counts(rows)["LEGACY_OPTIONAL"] == summary.get("legacy optional imports")
     assert classification_counts(rows)["TEST_ONLY"] == summary.get("test-only")
 
-  # all tasks exist
+    # all tasks exist
     plan_text = PLAN.read_text(encoding="utf-8")
     for row in rows:
         task = row["migration_task"]

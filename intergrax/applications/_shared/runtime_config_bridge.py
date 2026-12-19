@@ -68,6 +68,7 @@ from intergrax.applications._shared.reliability_wiring import wire_application_r
 from intergrax.applications._shared.security_runtime_bridge import (
     apply_security_profiles_from_environment,
 )
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
@@ -77,6 +78,7 @@ from intergrax.llm_adapters.routing.context_bridge import build_routing_context_
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
+from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.policy.execution_mode_defaults import runtime_policies_for_execution_mode
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
@@ -136,6 +138,7 @@ def materialize_runtime_config(
         enable_rag=ctx_profile.enable_rag,
         enable_websearch=ctx_profile.enable_websearch,
         production_mode=strict or env.execution_mode.value == "strict",
+        tool_access_fail_closed=wiring_fails_closed(env),
         tenant_id=request.tenant_id,
         workspace_id=request.workspace_id,
         trace_db_path=trace_path,
@@ -267,8 +270,13 @@ def build_runtime_context_from_environment(
     *,
     llm_adapter: LLMAdapter | None = None,
     composition: ApplicationCompositionContext | None = None,
+    governance_service: GovernanceService | None = None,
 ) -> RuntimeContext:
-    """Build ``RuntimeContext`` from environment profile with resolved memory backends."""
+    """Build ``RuntimeContext`` from environment profile with resolved memory backends.
+
+    ``governance_service`` is forwarded unchanged to ``RuntimeContext.build``; omission
+    keeps ``production_mode`` fail-closed there.
+    """
     from dataclasses import replace
 
     config = materialize_runtime_config(
@@ -282,6 +290,7 @@ def build_runtime_context_from_environment(
     memory_wiring = resolve_memory_platform_wiring(
         env,
         integration_profile=integration_profile,
+        tenant_id=config.tenant_id,
     )
     rag_stack = resolve_rag_stack_for_memory_wiring(
         env,
@@ -314,4 +323,5 @@ def build_runtime_context_from_environment(
         config=config,
         session_manager=session_manager,
         prompt_registry=prompt_registry,
+        governance_service=governance_service,
     )

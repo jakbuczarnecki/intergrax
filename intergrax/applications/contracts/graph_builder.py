@@ -4,13 +4,13 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.tier2_agent import Tier2Agent
 from intergrax.applications.contracts.graph_spec import (
     ApplicationGraphSpec,
     GraphEdge,
     GraphEdgeKind,
     GraphNode,
 )
+from intergrax.contracts.tier2_agent import Tier2Agent
 
 
 class AgentGraph:
@@ -22,15 +22,26 @@ class AgentGraph:
         self._default_agent_id: str | None = None
         self._retry_on_error: int | None = None
 
-    def add(self, agent_type: type[Tier2Agent], *, agent_id: str | None = None) -> AgentGraph:
-        resolved_id = agent_id or agent_type.__name__
+    @staticmethod
+    def _declared_contract_id(agent_type: type[Tier2Agent]) -> str | None:
         raw_contract = agent_type.__dict__.get("contract_id")
-        contract_id = raw_contract if isinstance(raw_contract, str) else None
-        self._nodes.append(GraphNode(agent_id=resolved_id, contract_id=contract_id))
+        return raw_contract if isinstance(raw_contract, str) else None
+
+    def _node_id(self, agent_type: type[Tier2Agent], agent_id: str | None) -> str:
+        # Planning and execution look nodes up in the agent registry, which is keyed by contract id.
+        return agent_id or self._declared_contract_id(agent_type) or agent_type.__name__
+
+    def add(self, agent_type: type[Tier2Agent], *, agent_id: str | None = None) -> AgentGraph:
+        self._nodes.append(
+            GraphNode(
+                agent_id=self._node_id(agent_type, agent_id),
+                contract_id=self._declared_contract_id(agent_type),
+            )
+        )
         return self
 
     def default(self, agent_type: type[Tier2Agent], *, agent_id: str | None = None) -> AgentGraph:
-        resolved_id = agent_id or agent_type.__name__
+        resolved_id = self._node_id(agent_type, agent_id)
         self._default_agent_id = resolved_id
         if not any(node.agent_id == resolved_id for node in self._nodes):
             self.add(agent_type, agent_id=resolved_id)

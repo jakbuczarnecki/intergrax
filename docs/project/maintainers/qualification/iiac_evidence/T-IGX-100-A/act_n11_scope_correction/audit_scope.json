@@ -1,0 +1,39 @@
+{
+  "stage_id": "IIAC-GOV-1",
+  "session_designation": "IIAC-W33-ACT-N11-SESSION-B-2026-12-02",
+  "certification_profile": "iiac-v1",
+  "policy_version": "IIAC-2026-11-05.1",
+  "campaign": "T-IGX-100-A W3.3 supplemental ACT-N11 scope correction (E-1..E-4)",
+  "ticket_anchors": [
+    "governance/tickets/T-IGX-100-A.md",
+    "governance/tickets/plans/PLAN_T-IGX-100-A.md",
+    "docs/project/maintainers/qualification/IIAC_ACT_N11_SCOPE_CORRECTION.md"
+  ],
+  "audited_implementation_sha": "84a481e5bd995e4da8437a27c72934baa5c0866d",
+  "audited_implementation_tree": "8aa1e097b4306abfb8196e8d282e89fb7d982dc5",
+  "w32_branch_commit_sha": "a9477144465eca6049eee5141330dce112bacfdd",
+  "governance_implementation_sha_baseline": "2ae1014116d353bc7742985e62f2bccc2bfac798",
+  "product_qualification_sha_pinned_e1": "6d88e7e381a9254ba2290d228ff741745fff3fec",
+  "w32_audited_write_set": [
+    "docs/project/maintainers/qualification/IIAC_ACT_N11_SCOPE_CORRECTION.md",
+    "scripts/governance/iiac_activation_gate.py",
+    "scripts/governance/iiac_common.py",
+    "scripts/governance/verify_iiac_policy_activation.py",
+    "scripts/qualification/evol_x_closure_publication_preflight.py",
+    "tests/unit/governance/test_iiac_activation_gate.py",
+    "tests/unit/qualification/test_evol_x_closure_preflight_b4.py"
+  ],
+  "operator_decisions_bound": {
+    "E-1": "new field product_qualification_sha = 6d88e7e381a9254ba2290d228ff741745fff3fec; absent = NOT_CERTIFIED",
+    "E-2": "W3.2 real-HEAD failures limited to ACT-N11 on W3.2 material files; integration order deviation (merged at 84a481e5b before W3.3) accounted for",
+    "E-3": "supplemental activation; no G2/R/FCS/M3 ladder rung; not RB-2; historical manifests untouched",
+    "E-4": "stale prose in iiac_baseline_promotion.py:5-7 and pdc_x_wbs.py:1325 deferred"
+  },
+  "exclusions": [
+    "IIAC_POLICY_ACTIVATION_RECORD.json edit by auditor or implementer",
+    "Operator activation signature line authoring by auditor or implementer",
+    "ARCH-FREEZE ladder promotion (G2/R/FCS/M3)",
+    "EVOL-X B4 residuals (OD-EVOL-12, A-18, A-19)"
+  ],
+  "role_separation_requirement": "verify_iiac_role_separation.py unchanged; N-03 product_paths_changed_between preserved; auditor != implementer; product_qualification_sha protected by BINDING_KEYS."
+}

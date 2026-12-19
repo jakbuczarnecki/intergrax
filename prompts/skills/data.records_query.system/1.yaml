@@ -1,0 +1,19 @@
+id: data.records_query.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill data.records_query: Document store query: search records, fetch by id, and describe collections.
+        Tools of this skill: records.query, records.get, records.describe_collection. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - data
+  description: "Pinned instruction of skill data.records_query"

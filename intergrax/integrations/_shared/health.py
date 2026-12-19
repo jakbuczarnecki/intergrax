@@ -5,15 +5,16 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable, Iterable, Optional
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING
 
-from intergrax.integrations.contracts.circuit_breaker import IntegrationCircuitBreakerConfig
 from intergrax.integrations._shared.circuit_breaker_registry import get_breaker_for_slug
 from intergrax.integrations.contracts.base import (
     HealthStatus,
     IntegrationDependencyError,
     IntegrationEntry,
 )
+from intergrax.integrations.contracts.circuit_breaker import IntegrationCircuitBreakerConfig
 from intergrax.integrations.contracts.health_probe import IntegrationHealthProbe
 
 if TYPE_CHECKING:
@@ -47,7 +48,10 @@ def probe_client_health(client: object, *, slug: str, default_detail: str = "") 
 
 def health_check(instance: object, *, slug: str) -> HealthStatus:
     if isinstance(instance, IntegrationHealthProbe):
-        result = instance.health()
+        try:
+            result = instance.health()
+        except Exception as exc:  # noqa: BLE001 — health probe surface
+            return HealthStatus(slug=slug, healthy=False, detail=str(exc))
         if isinstance(result, HealthStatus):
             return result
         return HealthStatus(slug=slug, healthy=bool(result))
@@ -74,7 +78,7 @@ def _resolve_with_breaker(
 def health_check_all(
     profile: IntegrationProfile,
     *,
-    categories: Optional[Iterable[str]] = None,
+    categories: Iterable[str] | None = None,
     use_circuit_breaker: bool = True,
     circuit_breaker_config: IntegrationCircuitBreakerConfig | None = None,
 ) -> list[HealthStatus]:

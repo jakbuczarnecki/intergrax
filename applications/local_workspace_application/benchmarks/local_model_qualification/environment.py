@@ -7,16 +7,17 @@ from __future__ import annotations
 import platform
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
+from local_workspace_application.benchmarks.local_model_qualification.config import OllamaConfig
 from local_workspace_application.benchmarks.local_model_qualification.contracts import (
     HostMetadata,
     ModelMetadata,
     ObservedExecutionMode,
     OllamaEnvironment,
 )
-from local_workspace_application.benchmarks.local_model_qualification.config import OllamaConfig
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,11 +39,7 @@ def collect_host_metadata() -> HostMetadata:
                 text=True,
                 timeout=5,
             )
-            lines = [
-                line.strip()
-                for line in output.splitlines()
-                if line.strip() and line.strip() != "Name"
-            ]
+            lines = [line.strip() for line in output.splitlines() if line.strip() and line.strip() != "Name"]
             if lines:
                 cpu_description = lines[0]
         except (OSError, subprocess.SubprocessError):
@@ -105,11 +102,9 @@ def collect_host_metadata() -> HostMetadata:
 
 
 def _client_factory(host: str, timeout: float | None = None) -> Any:
-    from ollama import Client
+    from intergrax.llm_adapters.providers.ollama_client import create_ollama_client
 
-    if timeout is not None:
-        return Client(host=host, timeout=timeout)
-    return Client(host=host)
+    return create_ollama_client(host, timeout)
 
 
 def _normalize_models_list(response: Any) -> list[Any]:
@@ -216,9 +211,7 @@ def pull_model(
     *,
     client_factory: Callable[[str], Any] | None = None,
 ) -> None:
-    factory = client_factory or (
-        lambda host: _client_factory(host, timeout=float(config.model_pull_timeout_seconds))
-    )
+    factory = client_factory or (lambda host: _client_factory(host, timeout=float(config.model_pull_timeout_seconds)))
     client = factory(config.host)
     client.pull(model=model_name, stream=False)
 

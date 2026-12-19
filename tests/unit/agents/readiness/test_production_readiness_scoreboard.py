@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from intergrax.agents.readiness.scoreboard import (
     build_agent_readiness_report,
     build_roster_readiness_report,
@@ -85,3 +84,17 @@ def test_mutating_agent_checkpoint_and_idempotency_dimensions_are_100() -> None:
 def test_roster_mutating_checkpoint_idempotency_gate() -> None:
     roster = build_roster_readiness_report()
     assert mutating_checkpoint_idempotency_at_100(roster) is True
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+def test_scoreboard_scanned_test_files_are_utf8() -> None:
+    """The evaluation scorer reads every test_*.py as UTF-8; none may be mis-encoded."""
+    bad: list[str] = []
+    for root in (REPO_ROOT / "tests", REPO_ROOT / "agents"):
+        for path in root.rglob("test_*.py"):
+            try:
+                path.read_bytes().decode("utf-8")
+            except UnicodeDecodeError as exc:
+                bad.append(f"{path.relative_to(REPO_ROOT).as_posix()}@{exc.start}")
+    assert bad == []

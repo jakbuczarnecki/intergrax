@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, is_dataclass
 
 from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
     trace_reader_from_composition,
@@ -17,13 +17,14 @@ from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle
     FixtureRuntimeBundle,
     build_fixture_runtime_bundle,
 )
+
 from testing_support.decision_e2e.controlled_alignment.evidence import (
     ControlledAlignmentRepairEvidence,
     extract_repair_evidence,
 )
 from testing_support.decision_e2e.controlled_alignment.scenario import (
-    ControlledAlignmentScenario,
     MODEL_OVERCOMMIT_SCENARIO,
+    ControlledAlignmentScenario,
 )
 from testing_support.decision_e2e.controlled_alignment.stimulus_llm import (
     ModelOvercommitStimulusLLM,
@@ -53,17 +54,19 @@ def _trace_events_for_execution(
         str(provenance.platform_run_id),
         provenance.execution_tenant_id,
     )
-    return tuple(dict(item) for item in persisted.events if isinstance(item, dict))
+    # Persisted events are PersistedTraceEvent dataclasses since the trace store contract typed them
+    # (79279df90 fixed the same reader in completion_alignment_producer_reachability).
+    return tuple(
+        asdict(item) if is_dataclass(item) and not isinstance(item, type) else dict(item)
+        for item in persisted.events
+        if (is_dataclass(item) and not isinstance(item, type)) or isinstance(item, dict)
+    )
 
 
 def _revision_system_contents(
     llm: ModelOvercommitStimulusLLM,
 ) -> tuple[str, ...]:
-    return tuple(
-        message.content or ""
-        for message in llm.revision_messages
-        if message.role == "system"
-    )
+    return tuple(message.content or "" for message in llm.revision_messages if message.role == "system")
 
 
 async def run_controlled_alignment_scenario(

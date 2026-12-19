@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -38,11 +38,10 @@ class LLMUsageFinalizeDiag(DiagnosticPayload):
     def schema_version(cls) -> int:
         return 1
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "run_id": self.run_id,
             "session_id": self.session_id,
             "user_id": self.user_id,
             "aborted": self.aborted,
         }
-

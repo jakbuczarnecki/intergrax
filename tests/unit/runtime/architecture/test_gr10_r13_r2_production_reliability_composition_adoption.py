@@ -63,6 +63,9 @@ from intergrax.runtime.execution.active_execution_budget import (
 )
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
+from intergrax.runtime.execution.environment_orchestration_materialization import (
+    EnvironmentOrchestrationMaterialization,
+)
 from intergrax.runtime.execution.orchestration_topology_production_composition import (
     build_orchestration_reliability_composition,
     build_strict_production_orchestration_topology_submission_port,
@@ -309,7 +312,7 @@ async def test_real_host_success_persists_succeeded(_identity_ctx) -> None:
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id="tenant-strict")
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.SUCCEEDED
 
@@ -364,7 +367,7 @@ async def test_real_host_generic_error_unknown_no_second_physical_call(_identity
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id="tenant-strict")
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.UNKNOWN
 
@@ -419,7 +422,7 @@ async def test_real_host_definitive_failure_records_failed(_identity_ctx) -> Non
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id="tenant-strict")
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.FAILED
 
@@ -457,8 +460,8 @@ async def test_restart_visibility_across_reconstructed_store() -> None:
         slot_id="slot-a",
         idempotency_key="op-restart",
     )
-    snapshot_invocation = store_a.get_invocation(invocation_id)
-    snapshot_outcome = store_a.get_outcome(invocation_id)
+    snapshot_invocation = store_a.get_invocation(invocation_id, tenant_id="tenant-restart")
+    snapshot_outcome = store_a.get_outcome(invocation_id, tenant_id="tenant-restart")
     assert snapshot_invocation is not None
     assert snapshot_outcome is not None
     assert snapshot_outcome.status is ProviderInvocationStatus.SUCCEEDED
@@ -466,14 +469,14 @@ async def test_restart_visibility_across_reconstructed_store() -> None:
     store_b = DurableTestProviderInvocationStore()
     store_b.put_invocation(snapshot_invocation)
     store_b.put_outcome(snapshot_outcome)
-    assert store_b.get_invocation(invocation_id) == snapshot_invocation
-    assert store_b.get_outcome(invocation_id) == snapshot_outcome
+    assert store_b.get_invocation(invocation_id, tenant_id="tenant-restart") == snapshot_invocation
+    assert store_b.get_outcome(invocation_id, tenant_id="tenant-restart") == snapshot_outcome
 
 
 def test_governed_contractor_host_factory_accepts_durable_store() -> None:
     store = DurableTestProviderInvocationStore()
     port = build_governed_contractor_production_orchestration_topology_submission_port(
-        NexusLoop(AgentRegistry(), production_mode=False),
+        EnvironmentOrchestrationMaterialization(_backend=NexusLoop(AgentRegistry(), production_mode=False)),
         provider_invocation_store=store,
         tenant_id="governed-contractor-tenant",
         clock=lambda: _T0,
@@ -516,8 +519,8 @@ async def test_topology_unknown_gr7_repeat_eligibility_requires_reconciliation()
         slot_id="slot-a",
         idempotency_key="op-unknown",
     )
-    invocation = store.get_invocation(invocation_id)
-    outcome = store.get_outcome(invocation_id)
+    invocation = store.get_invocation(invocation_id, tenant_id="tenant-gr7")
+    outcome = store.get_outcome(invocation_id, tenant_id="tenant-gr7")
     assert invocation is not None
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.UNKNOWN

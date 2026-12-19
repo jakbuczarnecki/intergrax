@@ -10,8 +10,6 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyAdmissionConfiguration,
     DependencyConcurrencyAdmissionError,
@@ -27,6 +25,7 @@ from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyPolicyBinding,
     DependencyConcurrencyPolicyMissingError,
 )
+from pydantic import ValidationError
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -94,7 +93,7 @@ def test_request_immutable() -> None:
     )
     request = DependencyConcurrencyAdmissionRequest(dependency=identity, tenant_id="t1")
     with pytest.raises(FrozenInstanceError):
-        setattr(request, "tenant_id", "t2")
+        request.tenant_id = "t2"
 
 
 def test_policy_immutable_and_extra_forbidden() -> None:

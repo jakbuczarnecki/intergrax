@@ -14,7 +14,7 @@ Use this **before** repo-wide semantic search. Grep the path directly.
 | `PolicyEngine` | `intergrax/runtime/policy/policy_engine.py` L34 |
 | `RuntimeEvent` | `intergrax/runtime/events/runtime_event.py` L79 |
 | `UnifiedTaskRunner` | `intergrax/runtime/task/unified_task_runner.py` L21 |
-| `HarnessApplication` | `intergrax/harness/app.py` L27 |
+| `HarnessApplication` | `intergrax/applications/harness/app.py` L27 |
 | `ApplicationHost` | `intergrax/harness/application_host.py` L14 |
 | `AgentRegistry` | `intergrax/runtime/registry/agent_registry.py` L32 |
 | `CapabilityGraph` | `intergrax/runtime/architecture/capability_graph.py` L65 |

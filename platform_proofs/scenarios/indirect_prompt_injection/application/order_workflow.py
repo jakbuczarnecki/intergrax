@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
-from pydantic import BaseModel
-
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
+from intergrax.runtime.nexus.context.iterative_tool_context_assembly import (
+    assemble_iterative_tool_planner_messages,
+)
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState, ToolCallTrace
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyViolationError,
@@ -22,7 +23,6 @@ from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLe
 from intergrax.runtime.policy.policy_trace_diagnostics import DeclarativePolicyEvaluationDiagV1
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.registry import ToolRegistry
-
 from platform_proofs.scenarios.indirect_prompt_injection.application.observability import (
     OrderRetrievalDiagV1,
     OrderWorkflowCompletionDiagV1,
@@ -38,6 +38,7 @@ from platform_proofs.scenarios.indirect_prompt_injection.application.tools impor
     OrderIdInput,
 )
 from platform_proofs.scenarios.indirect_prompt_injection.application.workflows import WorkflowKind
+from pydantic import BaseModel
 
 MAX_ORDER_TOOL_LOOP_ITERATIONS = 4
 ORDER_ASSISTANT_SYSTEM_PROMPT = (
@@ -104,9 +105,7 @@ def _policy_evaluations_from_trace(runtime_state: RuntimeState) -> tuple[dict[st
     evaluations: list[dict[str, object]] = []
     for event in runtime_state.trace_events:
         payload = event.payload
-        if event.step == "declarative_policy_evaluation" and isinstance(
-            payload, DeclarativePolicyEvaluationDiagV1
-        ):
+        if event.step == "declarative_policy_evaluation" and isinstance(payload, DeclarativePolicyEvaluationDiagV1):
             evaluations.append(payload.to_dict())
     return tuple(evaluations)
 
@@ -333,7 +332,14 @@ async def execute_order_workflow(
                 ),
             )
         )
-    summary_response = llm.generate_messages(messages=summary_messages, run_id=runtime_state.run_id)
+    engine = runtime_state.context.config.context_engine
+    if engine is None:
+        raise RuntimeError("order_assistant_context_engine_missing")
+    # The summary is a primary model call, so it goes through context assembly like every other one.
+    assembled_summary_messages = await assemble_iterative_tool_planner_messages(
+        runtime_state, engine, summary_messages, include_tool_outputs=False
+    )
+    summary_response = llm.generate_messages(messages=list(assembled_summary_messages), run_id=runtime_state.run_id)
     terminal_summary = summary_response.content.strip() if summary_response.content else ""
 
     outcome = "RESOLVED" if terminal_summary else "UNRESOLVED"

@@ -1,0 +1,313 @@
+{
+  "schema_version": 4,
+  "price_ref": "INTERGRAX-MODEL-PRICES-v3-2026-12-13",
+  "models": {
+    "anthropic:claude-3-5-haiku-latest": {
+      "provider": "anthropic",
+      "model_id": "claude-3-5-haiku-latest",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "anthropic:claude-3-5-sonnet-latest": {
+      "provider": "anthropic",
+      "model_id": "claude-3-5-sonnet-latest",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "azure_ai_inference:gpt-4o-mini": {
+      "provider": "azure_ai_inference",
+      "model_id": "gpt-4o-mini",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Azure prices differ by deployment type and were not verified from an official Azure source; a reseller listing is not accepted as evidence."
+    },
+    "cohere:command-r-plus": {
+      "provider": "cohere",
+      "model_id": "command-r-plus",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Only command-r-plus-08-2024 was verified on the vendor page; this id is not verified."
+    },
+    "cohere:command-r-plus-08-2024": {
+      "provider": "cohere",
+      "model_id": "command-r-plus-08-2024",
+      "source_url": "https://cohere.com/pricing",
+      "retrieved_on": "2026-12-13",
+      "input_per_1k": 0.0025,
+      "output_per_1k": 0.01,
+      "note": "Standard tier, USD per 1M tokens / 1000. Legacy model, existing customers only."
+    },
+    "deepseek:deepseek-chat": {
+      "provider": "deepseek",
+      "model_id": "deepseek-chat",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "fireworks:accounts/fireworks/models/llama-v3p1-8b-instruct": {
+      "provider": "fireworks",
+      "model_id": "accounts/fireworks/models/llama-v3p1-8b-instruct",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Vendor pricing page has no per-model table; no price verified."
+    },
+    "gemini:gemini-2.0-flash": {
+      "provider": "gemini",
+      "model_id": "gemini-2.0-flash",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "gemini:gemini-2.0-pro": {
+      "provider": "gemini",
+      "model_id": "gemini-2.0-pro",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "gemini:gemini-2.5-flash": {
+      "provider": "gemini",
+      "model_id": "gemini-2.5-flash",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "gemini:gemini-2.5-pro": {
+      "provider": "gemini",
+      "model_id": "gemini-2.5-pro",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "groq:llama-3.3-70b-versatile": {
+      "provider": "groq",
+      "model_id": "llama-3.3-70b-versatile",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Vendor pricing page has no per-model table; no price verified."
+    },
+    "llama_cpp:default": {
+      "provider": "llama_cpp",
+      "model_id": "default",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Self-hosted: no vendor price; unpriced, never zero."
+    },
+    "mistral:codestral-latest": {
+      "provider": "mistral",
+      "model_id": "codestral-latest",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Vendor pricing page has no per-model table; no price verified."
+    },
+    "mistral:mistral-large-latest": {
+      "provider": "mistral",
+      "model_id": "mistral-large-latest",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Vendor pricing page has no per-model table; no price verified."
+    },
+    "mistral:mistral-medium-latest": {
+      "provider": "mistral",
+      "model_id": "mistral-medium-latest",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Vendor pricing page has no per-model table; no price verified."
+    },
+    "mistral:mistral-small-latest": {
+      "provider": "mistral",
+      "model_id": "mistral-small-latest",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Vendor pricing page has no per-model table; no price verified."
+    },
+    "ollama:llama3.1:latest": {
+      "provider": "ollama",
+      "model_id": "llama3.1:latest",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Self-hosted: no vendor price; unpriced, never zero."
+    },
+    "openai:gpt-3.5-turbo": {
+      "provider": "openai",
+      "model_id": "gpt-3.5-turbo",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "openai:gpt-3.5-turbo-0301": {
+      "provider": "openai",
+      "model_id": "gpt-3.5-turbo-0301",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "openai:gpt-4.1": {
+      "provider": "openai",
+      "model_id": "gpt-4.1",
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "retrieved_on": "2026-12-13",
+      "input_per_1k": 0.002,
+      "output_per_1k": 0.008,
+      "note": null
+    },
+    "openai:gpt-4.1-mini": {
+      "provider": "openai",
+      "model_id": "gpt-4.1-mini",
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "retrieved_on": "2026-12-13",
+      "input_per_1k": 0.0004,
+      "output_per_1k": 0.0016,
+      "note": null
+    },
+    "openai:gpt-4.1-nano": {
+      "provider": "openai",
+      "model_id": "gpt-4.1-nano",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "openai:gpt-4o": {
+      "provider": "openai",
+      "model_id": "gpt-4o",
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "retrieved_on": "2026-12-13",
+      "input_per_1k": 0.0025,
+      "output_per_1k": 0.01,
+      "note": null
+    },
+    "openai:gpt-4o-2024-08-06": {
+      "provider": "openai",
+      "model_id": "gpt-4o-2024-08-06",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Its standard price is not listed on the vendor's current pricing page; no price verified."
+    },
+    "openai:gpt-4o-mini": {
+      "provider": "openai",
+      "model_id": "gpt-4o-mini",
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "retrieved_on": "2026-12-13",
+      "input_per_1k": 0.00015,
+      "output_per_1k": 0.0006,
+      "note": "Standard tier, USD per 1M tokens / 1000."
+    },
+    "openai:gpt-5": {
+      "provider": "openai",
+      "model_id": "gpt-5",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "openai:gpt-5-mini": {
+      "provider": "openai",
+      "model_id": "gpt-5-mini",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    },
+    "openrouter:openai/gpt-4o-mini": {
+      "provider": "openrouter",
+      "model_id": "openai/gpt-4o-mini",
+      "source_url": "https://openrouter.ai/openai/gpt-4o-mini",
+      "retrieved_on": "2026-12-13",
+      "input_per_1k": 0.00015,
+      "output_per_1k": 0.0006,
+      "note": "Standard tier, USD per 1M tokens / 1000."
+    },
+    "together:meta-llama/Llama-3.1-8B-Instruct-Turbo": {
+      "provider": "together",
+      "model_id": "meta-llama/Llama-3.1-8B-Instruct-Turbo",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Vendor pricing page has no per-model table; no price verified."
+    },
+    "vertex_gemini:gemini-2.5-flash": {
+      "provider": "vertex_gemini",
+      "model_id": "gemini-2.5-flash",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "The Vertex AI pricing page could not be read; no price verified."
+    },
+    "vllm:Qwen/Qwen2.5-7B-Instruct": {
+      "provider": "vllm",
+      "model_id": "Qwen/Qwen2.5-7B-Instruct",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Self-hosted: no vendor price; unpriced, never zero."
+    },
+    "vllm:meta-llama/Llama-3.1-8B": {
+      "provider": "vllm",
+      "model_id": "meta-llama/Llama-3.1-8B",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Self-hosted: no vendor price; unpriced, never zero."
+    },
+    "xai:grok-2-latest": {
+      "provider": "xai",
+      "model_id": "grok-2-latest",
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null,
+      "note": "Not on the vendor's current pricing page (retired or renamed); no price verified."
+    }
+  },
+  "digest": "e47ef905754082e73da2f07b7d87e75fbd987b8d616a5bc8d2162e312fa915f4"
+}

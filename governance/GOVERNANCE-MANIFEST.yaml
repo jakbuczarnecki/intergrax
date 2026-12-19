@@ -3,7 +3,6 @@
 
 program: intergrax-delivery-devos
 version: "1.0.0"
-ticket_ssot: governance/tickets/T-IGX-{nn}-{batch}.md
 
 phases:
   GOV-00:
@@ -22,7 +21,7 @@ phases:
       igx_gov sync-adapters regenerates MATRIX.md (Cursor) plus advisory Claude/Codex fragments
       under governance/agent-control-plane/adapters/ (manual merge; not certification evidence).
   GOV-03:
-    name: plan-approval
+    name: plan-execution
     status: implemented
     certification_ready: false
   GOV-04:
@@ -62,5 +61,5 @@ references:
   policy_registry: governance/policy-registry.yaml
   closure_backlog: governance/DCP-CLOSURE-BACKLOG.md
   agent_control_plane: governance/agent-control-plane/
-  tickets: governance/tickets/
+  tickets_archive: governance/tickets/
   devos_hub: docs/project/technical/devos/README.md

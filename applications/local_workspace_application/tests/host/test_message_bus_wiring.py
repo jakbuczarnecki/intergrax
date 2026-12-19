@@ -5,13 +5,13 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.integrations.registry.catalog_manifests import REDIS
+
+from local_workspace_application.host.environment_profile import build_local_workspace_integration_profile
 from local_workspace_application.host.message_bus_wiring import (
     local_workspace_message_bus_enabled,
     materialize_local_workspace_message_bus_profile,
 )
-from local_workspace_application.host.environment_profile import build_local_workspace_integration_profile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -63,6 +63,10 @@ def test_kafka_enabled_integration_profile_is_package_serializable(
     monkeypatch.setenv("INTERGRAX_KAFKA_BOOTSTRAP_SERVERS", "localhost:9094")
 
     from intergrax.applications._shared.package_wiring import build_application_package
+    from intergrax.applications._shared.roster_agent_contract_authority import (
+        materialize_manifest_contract_authority_lab_compat,
+    )
+
     from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 
     profile = build_local_workspace_integration_profile()
@@ -70,6 +74,10 @@ def test_kafka_enabled_integration_profile_is_package_serializable(
         update={"integration_profile": profile},
     )
 
-    package = build_application_package(LOCAL_WORKSPACE_APPLICATION_MANIFEST, env)
+    package = build_application_package(
+        LOCAL_WORKSPACE_APPLICATION_MANIFEST,
+        env,
+        contract_authority=materialize_manifest_contract_authority_lab_compat(LOCAL_WORKSPACE_APPLICATION_MANIFEST),
+    )
 
     assert package.distribution.checksum

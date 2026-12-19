@@ -11,50 +11,6 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from local_workspace_application.host.environment_profile import (
-    build_local_workspace_environment_profile,
-)
-from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
-from local_workspace_application.host.lkw_task_enricher import (
-    build_lkw_combined_task_enricher,
-)
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from tests.fixtures.harness_host_task_execution import (
-    build_harness_environment_host_task_execution,
-)
-from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
-from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
-from local_workspace_application.serving import workspace_routes
-from local_workspace_application.serving.workspace_routes import (
-    mount_managed_workspace_routes,
-)
-from local_workspace_application.workspaces.document_indexing import (
-    WorkspaceDocumentIndexingService,
-)
-from local_workspace_application.workspaces.knowledge_configuration_models import (
-    WorkspaceConnectionAttachment,
-    WorkspaceConnectionAttachmentStatusV1,
-)
-from local_workspace_application.workspaces.models import (
-    Workspace,
-    WorkspaceStatus,
-)
-from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-
-from intergrax.applications._shared.harness_host_runtime import (
-    build_harness_host_runtime,
-)
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.conversation_channel.slack.integration import (
     SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
@@ -71,26 +27,65 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnectionAdministrativeStatus,
     TenantConnectionService,
 )
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
+
+from local_workspace_application.host.environment_profile import (
+    build_local_workspace_environment_profile,
+)
+from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostTenantBinding,
+    build_local_workspace_harness_host_runtime,
+)
+from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
+from local_workspace_application.host.lkw_task_enricher import (
+    build_lkw_combined_task_enricher,
+)
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
+from local_workspace_application.serving import workspace_routes
+from local_workspace_application.serving.workspace_routes import (
+    mount_managed_workspace_routes,
+)
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_lkw_ingest_governance_seed,
+    use_offline_lexical_embedding,
+)
+from local_workspace_application.tests.lkw_test_composition import use_lkw_strict_composition
+from local_workspace_application.workspaces.document_indexing import (
+    WorkspaceDocumentIndexingService,
+)
+from local_workspace_application.workspaces.knowledge_configuration_models import (
+    WorkspaceConnectionAttachment,
+    WorkspaceConnectionAttachmentStatusV1,
+)
+from local_workspace_application.workspaces.models import (
+    Workspace,
+    WorkspaceStatus,
+)
+from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 
 from .workspaces.rag_e2e_support import (
     _CONNECTION,
     _GRAPH_MAILBOX,
     _GRAPH_TEAM_ID,
     _MARKER_ROOT,
+    _NOW,
     _SIGNING_KEY,
     _TENANT,
     _WORKSPACE,
     _RecordingFakeLLM,
     _RecordingSecretsStore,
     _SlackFakeBackend,
-    _NOW,
 )
 
 
 @pytest.fixture
-def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopback_endpoint: str):
     """Build an isolated application/RAG environment for each provider E2E."""
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     data_home = tmp_path / "lkw-data"
     sqlite_dir = tmp_path / "sqlite"
     shadow_dir = tmp_path / "shadow"
@@ -98,7 +93,14 @@ def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     for path in (data_home, sqlite_dir, shadow_dir, user_docs):
         path.mkdir(parents=True, exist_ok=True)
 
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", _TENANT)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
+    # The fixture provisions ingest governance itself, for its one tenant and workspace; no shipped LKW
+    # deployment does.
+    use_lkw_ingest_governance_seed(monkeypatch, tenant_id=_TENANT, workspace_ids=(_WORKSPACE,))
+    use_offline_lexical_embedding(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
     monkeypatch.setenv("INTERGRAX_RAG_CHUNKING_STRATEGY", "recursive")
@@ -123,12 +125,14 @@ def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         connected_source_slack_connection_ref=_CONNECTION,
     )
     env = build_local_workspace_environment_profile(settings)
-    harness_runtime = build_harness_host_runtime(
-        LOCAL_WORKSPACE_APPLICATION_MANIFEST,
-        env,
+    harness_runtime = build_local_workspace_harness_host_runtime(
+        own_indexing_governance=True,
         settings=settings,
-        tenant_id=_TENANT,
-    )
+        environment=env,
+        tenant_binding=LocalWorkspaceHostTenantBinding(tenant_id=_TENANT),
+        document_store=store,
+        registry_projection=build_lkw_test_registry_projection(settings),
+    ).runtime
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
@@ -139,9 +143,8 @@ def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         compensation_queue_store=harness_runtime.compensation_queue_store,
         idempotency_store=harness_runtime.reliability.idempotency_store,
     )
-    nexus_loop = harness_runtime._internal_composition._orchestration_backend  # noqa: SLF001
     task_executor = LocalWorkspaceTaskExecutor(
-        build_harness_environment_host_task_execution(nexus_loop, env),
+        harness_runtime.execution,
         task_enricher=task_enricher,
         readiness=lifecycle,
     )

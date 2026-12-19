@@ -10,7 +10,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.agent_distribution.admin_models import (
     ActivateRuntimeRevisionRequest,
     RollbackRuntimeRevisionRequest,
@@ -40,9 +39,12 @@ from intergrax.applications._shared.wiring import (
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.contracts.agent_contract_meta import AgentContract
+from tests.unit.agent_distribution.test_agent_platform_admin_service import (
+    AdminStack,
+    admin_test_principal,
+)
 from tests.unit.applications.test_historical_projection_isolation_phase4e import (
     _APP,
-    _BINDING_ID,
     _DIGEST_A,
     _DIGEST_B,
     _ENV,
@@ -50,26 +52,21 @@ from tests.unit.applications.test_historical_projection_isolation_phase4e import
     _SCENARIO_A,
     _SCENARIO_B,
     _SLOT_ID,
-    _contract_for_scenario,
     _authority_resolver,
-    _bind_agent,
     _build_phase4e_stack,
     _build_revision,
+    _contract_for_scenario,
     _enabled_entry,
     _manifest,
     _mutate_to_state_b,
     _setup_state_a,
-)
-from tests.unit.agent_distribution.test_agent_platform_admin_service import (
-    AdminStack,
-    admin_test_principal,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _CONTRACT_ID = _LOGICAL_AGENT_ID
 _VERSION_A = "1.0.0"
-_VERSION_B = "2.0.0"
+_VERSION_B = "1.1.0"
 _REV_A = "rev-ar1-a"
 _REV_B = "rev-ar1-b"
 
@@ -176,9 +173,7 @@ def _production_authority_scan_paths() -> list[Path]:
 
 
 def test_historical_phase4e_install_has_no_direct_authority_store_persist() -> None:
-    source = Path(
-        "tests/unit/applications/test_historical_projection_isolation_phase4e.py"
-    ).read_text(encoding="utf-8")
+    source = Path("tests/unit/applications/test_historical_projection_isolation_phase4e.py").read_text(encoding="utf-8")
     assert "persist_package_contract_authority" not in source
 
 
@@ -335,11 +330,7 @@ def test_canonical_install_to_rollback_contract_authority(tmp_path: Path) -> Non
     assert record_a_after.metadata_digest == digest_a_before_b
     assert record_a_after.metadata_digest == contract_metadata_content_digest(contract_a)
 
-    entry_a = next(
-        entry
-        for entry in bundle_after_rollback.effective_roster.entries
-        if entry.effective_enablement
-    )
+    entry_a = next(entry for entry in bundle_after_rollback.effective_roster.entries if entry.effective_enablement)
     assert entry_a.package_digest == _DIGEST_A
     assert entry_a.active_installation_id == _SCENARIO_A.installation_id
 
@@ -358,4 +349,3 @@ def test_canonical_install_to_rollback_contract_authority(tmp_path: Path) -> Non
         _index_manifest_bindings(bundle_after_rollback.manifest),
     )
     assert roster_authority.contract_for_binding(binding).version == _VERSION_A
-

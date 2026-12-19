@@ -97,7 +97,16 @@ class _CountingHandler:
 def _state_with_enforce_allow() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="rel.decl.idem")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        # ENFORCE refuses a side effect without a rule (OPD-16a): allow only the tool this test invokes.
+        inline_rules=[
+            {
+                "rule_id": "rel.decl.idem.double.allow",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "double",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state = build_runtime_state_for_tests(run_id=_RUN_SEED)

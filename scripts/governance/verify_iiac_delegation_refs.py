@@ -13,6 +13,9 @@ WP-7 V3/V4). Two forms of the delegate line exist and both are read:
 
       Approved: operator-delegate <label> @ <ISO-8601 with offset> | Delegation: <repo path>@<40-hex sha>
 
+A parenthesised ``(Delegation: ...)`` annotation on the Approved line is neither form: it is read only to name the
+defect precisely (and to catch it on a personal line), and it never satisfies the delegation requirement.
+
 The delegate label is optional in both forms. A label, when present, is checked against the record and
 the implementer. When there is no label the delegate identity is not on the line and is not machine-readable in
 the record, so ``delegate != implementer`` cannot be proven: that is reported as DELEGATE_IDENTITY_UNKNOWN
@@ -27,6 +30,7 @@ Findings (error unless marked warn):
   DELEGATION_NOT_A_PATH     the reference is free text (for example a chat remark)
   DELEGATION_UNPINNED       a path without ``@<sha>``
   DELEGATION_UNTRACKED_PATH the path lies under ``.tmp/`` (never tracked, cannot be resolved later)
+  DELEGATION_FORM_UNSUPPORTED the reference is only in a parenthesised annotation, which is not a documented form
   DELEGATION_UNRESOLVED     the sha is not a commit, or the path does not exist at that commit
   DELEGATION_NOT_ANCESTOR   the referenced commit is not an ancestor of HEAD (never published in the checked history)
   DELEGATION_OUTSIDE_APPROVAL_HISTORY warn: an ancestor of HEAD but not of the commit that added the line (the
@@ -85,6 +89,7 @@ _DELEGATE = re.compile(
 _PERSONAL = re.compile(
     r"^operator(?:\s+[A-Za-z][\w -]*?)?\s*@\s*(?P<ts>\S+)(?:\s*\|\s*Delegation:\s*(?P<ref>.+?))?(?:\s+\(.*\))?\s*$"
 )
+_PARENTHESISED = re.compile(r"\(\s*Delegation:\s*(?P<ref>[^;)]+)")
 _ISO_OFFSET = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$")
 _IMPLEMENTER = re.compile(r"^\s*(?:[-*]\s*)?Implementer session:\s*(?P<id>\S.*?)\s*$", re.IGNORECASE)
 _ID_SPLIT = re.compile(r"[+,;|\s]+")
@@ -100,6 +105,10 @@ def _timestamp_ok(value: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def _under_tmp(reference: str) -> bool:
+    return reference.strip().replace("\\", "/").startswith((".tmp/", "./.tmp/"))
 
 
 def _has_token(text: str, token: str) -> bool:
@@ -187,9 +196,11 @@ def check_ticket(
             continue
         rest = approved.group("rest")
         next_ref, later_exists = _delegation_after(lines, index)
+        annotation = _PARENTHESISED.search(rest)
+        parenthesised = annotation.group("ref").strip() if annotation else ""
         personal = _PERSONAL.match(rest)
         if personal and not rest.startswith("operator-delegate"):
-            ref = personal.group("ref") or next_ref
+            ref = personal.group("ref") or next_ref or parenthesised
             if ref:
                 out.append(
                     Finding("PERSONAL_WITH_DELEGATION", f"{ticket_rel}: operator line points at a delegation: {ref}")
@@ -208,6 +219,7 @@ def check_ticket(
             delegate.group("label"),
             delegate.group("ts"),
             ref,
+            parenthesised,
             later_exists and not inline and not next_ref,
             impl,
             require_implementer,
@@ -224,6 +236,7 @@ def _check_delegate_line(
     label: str | None,
     timestamp: str,
     ref: str,
+    parenthesised: str,
     delegation_not_adjacent: bool,
     implementer: str | None,
     require_implementer: bool,
@@ -232,6 +245,12 @@ def _check_delegate_line(
     out: list[Finding] = []
     if not _timestamp_ok(timestamp):
         out.append(Finding("APPROVAL_TIMESTAMP", f"{where}: {timestamp!r} is not ISO-8601 with an offset"))
+    if not ref and parenthesised:
+        untracked = _under_tmp(parenthesised)
+        kind = "DELEGATION_UNTRACKED_PATH" if untracked else "DELEGATION_FORM_UNSUPPORTED"
+        detail = "lies under .tmp/ and is never tracked" if untracked else "is not in a documented form"
+        out.append(Finding(kind, f"{where}: parenthesised reference {parenthesised!r} {detail}"))
+        return out
     if not ref:
         kind = "DELEGATION_NOT_ADJACENT" if delegation_not_adjacent else "DELEGATION_MISSING"
         detail = (
@@ -248,7 +267,7 @@ def _check_delegate_line(
         out.append(Finding(kind, f"{where}: reference {ref!r} is not <repo path>@<40-hex sha>"))
         return out
     path = path.strip().replace("\\", "/")
-    if path.startswith((".tmp/", "./.tmp/")):
+    if _under_tmp(path):
         out.append(Finding("DELEGATION_UNTRACKED_PATH", f"{where}: {path} lies under .tmp/ and is never tracked"))
         return out
     if not commit_exists(repo, sha):

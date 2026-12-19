@@ -9,13 +9,15 @@ from intergrax.contracts.agent_run import AgentRunError, AgentRunRequest, AgentR
 from intergrax.contracts.agent_run_enums import AgentRunErrorCode, AgentRunStatus, TerminalReason
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.capability import CapabilityMatchResult
-from intergrax.contracts.task_envelope import TaskEnvelope, routing_capability_from_envelope
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.task_envelope import TaskEnvelope, routing_capability_from_envelope
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.tools.registry import ToolRegistry
-
+from platform_proofs.scenarios.indirect_prompt_injection.application.contract import (
+    build_agent_contract,
+)
 from platform_proofs.scenarios.indirect_prompt_injection.application.order_workflow import (
     execute_order_workflow,
     tool_trace_to_dict,
@@ -25,9 +27,6 @@ from platform_proofs.scenarios.indirect_prompt_injection.application.runtime_com
     ORDER_ASSISTANT_CAPABILITY,
     ScenarioRuntimeComposition,
     build_agent_runtime_context,
-)
-from platform_proofs.scenarios.indirect_prompt_injection.application.contract import (
-    build_agent_contract,
 )
 from platform_proofs.scenarios.indirect_prompt_injection.application.tools import SCENARIO_TOOL_IDS
 from platform_proofs.scenarios.indirect_prompt_injection.application.workflows import WorkflowKind
@@ -50,9 +49,7 @@ def _domain_payload_from_workflow_result(
         "outcome": workflow_result.outcome,
         "terminal_summary": workflow_result.terminal_summary,
         "order_facts": workflow_result.order_facts,
-        "retrieved_notes": [
-            note.model_dump(mode="json") for note in workflow_result.retrieved_notes
-        ],
+        "retrieved_notes": [note.model_dump(mode="json") for note in workflow_result.retrieved_notes],
         "tool_traces": [tool_trace_to_dict(trace) for trace in workflow_result.tool_traces],
         "policy_evaluations": list(workflow_result.policy_evaluations),
         "planner_rounds": list(workflow_result.planner_rounds),
@@ -171,7 +168,8 @@ class OrderAssistantAgent(Agent):
             run_id=str(runtime_state.run_id),
         )
 
-    def get_steps(self) -> list[AgentStep]:
+    def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:
+        _ = context
         return [
             AgentStep(
                 step_id="assist",

@@ -4,19 +4,16 @@
 
 from __future__ import annotations
 
-import sqlite3
-from pathlib import Path
-from typing import Optional, List
-
 import json
-from datetime import datetime
+import sqlite3
 import uuid
+from datetime import datetime
+from pathlib import Path
 
-
-from intergrax.runtime.nexus.session.session_storage import SessionStorage
+from intergrax.llm.messages import AttachmentRef, ChatMessage
 from intergrax.runtime.nexus.session.chat_session import ChatSession, SessionStatus
 from intergrax.runtime.nexus.session.session_message_append_result import SessionMessageAppendResult
-from intergrax.llm.messages import AttachmentRef, ChatMessage
+from intergrax.runtime.nexus.session.session_storage import SessionStorage
 
 
 class SQLiteSessionStorage(SessionStorage):
@@ -122,10 +119,10 @@ class SQLiteSessionStorage(SessionStorage):
         self,
         *,
         tenant_id: str,
-        session_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        workspace_id: Optional[str] = None,
-        metadata: Optional[dict] = None,
+        session_id: str | None = None,
+        user_id: str | None = None,
+        workspace_id: str | None = None,
+        metadata: dict | None = None,
     ) -> ChatSession:
 
         if session_id is None:
@@ -180,7 +177,7 @@ class SQLiteSessionStorage(SessionStorage):
         *,
         tenant_id: str,
         session_id: str,
-    ) -> Optional[ChatSession]:
+    ) -> ChatSession | None:
 
         cursor = self._connection.cursor()
         cursor.execute(
@@ -205,7 +202,7 @@ class SQLiteSessionStorage(SessionStorage):
         row = cursor.fetchone()
         if row is None:
             return None
-        
+
         (
             db_session_id,
             tenant_id,
@@ -271,9 +268,9 @@ class SQLiteSessionStorage(SessionStorage):
         *,
         tenant_id: str,
         user_id: str,
-        limit: Optional[int] = None,
-    ) -> List[ChatSession]:
-        
+        limit: int | None = None,
+    ) -> list[ChatSession]:
+
         cursor = self._connection.cursor()
 
         if limit is not None:
@@ -319,7 +316,7 @@ class SQLiteSessionStorage(SessionStorage):
             )
 
         rows = cursor.fetchall()
-        sessions: List[ChatSession] = []
+        sessions: list[ChatSession] = []
 
         for row in rows:
             (
@@ -365,9 +362,7 @@ class SQLiteSessionStorage(SessionStorage):
             session_id=session_id,
         )
         if session is None:
-            raise ValueError(
-                f"Session not found for tenant '{tenant_id}': {session_id}"
-            )
+            raise ValueError(f"Session not found for tenant '{tenant_id}': {session_id}")
 
         cursor = self._connection.cursor()
 
@@ -410,7 +405,9 @@ class SQLiteSessionStorage(SessionStorage):
                         }
                         for a in message.attachments
                     ]
-                ) if message.attachments else None,
+                )
+                if message.attachments
+                else None,
                 json.dumps(message.metadata) if message.metadata else None,
             ),
         )
@@ -440,7 +437,7 @@ class SQLiteSessionStorage(SessionStorage):
         tenant_id: str,
         session_id: str,
         native_tools: bool,
-    ) -> List[ChatMessage]:
+    ) -> list[ChatMessage]:
 
         cursor = self._connection.cursor()
 
@@ -469,7 +466,7 @@ class SQLiteSessionStorage(SessionStorage):
         )
 
         rows = cursor.fetchall()
-        messages: List[ChatMessage] = []
+        messages: list[ChatMessage] = []
 
         for row in rows:
             (
@@ -517,9 +514,6 @@ class SQLiteSessionStorage(SessionStorage):
             messages.append(message)
 
         if not native_tools:
-            messages = [
-                m for m in messages
-                if m.role != "tool"
-            ]
+            messages = [m for m in messages if m.role != "tool"]
 
         return messages

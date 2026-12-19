@@ -4,29 +4,33 @@
 
 from __future__ import annotations
 
-from typing import Optional
 from unittest.mock import patch
 
 import pytest
 from celery import Celery
-from pydantic import BaseModel
-
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import (
     BackgroundExecutionIdentity,
     bootstrap_background_execution,
 )
 from intergrax.runtime.background_execution.identity_persistence import (
     KvBackgroundExecutionIdentityPersistence,
-    wire_background_execution_identity_persistence,
+)
+from intergrax.runtime.background_execution.reentry_admission import (
+    admit_background_execution_reentry,
 )
 from intergrax.runtime.background_execution.transport_ref import (
     BackgroundTransportExecutionRef,
 )
 from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
 from tests.unit.queueing.worker.dispatcher_test_kv import (
     DispatcherTestKVStore,
+    dispatcher_test_admission,
     dispatcher_test_causal_persistence,
 )
 
@@ -67,36 +71,38 @@ def test_celery_dispatcher_bootstrap_receives_celery_transport_ref() -> None:
 
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str],
+        idempotency_key: str | None,
         execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[_Output]:
         _ = tenant_id, run_id, payload, idempotency_key, execution_identity
         return ToolExecutionResult.ok(_Output())
 
     registry.register("demo.task.v1", handler)
+    admission = dispatcher_test_admission()
     register_dispatcher_task(
         app=app,
         registry=registry,
-        identity_persistence=wire_background_execution_identity_persistence(
-            kv_store=DispatcherTestKVStore(),
-        ),
+        identity_persistence=admission.identity_persistence,
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
         causal_evidence_persistence=dispatcher_test_causal_persistence(),
     )
 
     captured: list[BackgroundTransportExecutionRef] = []
 
-    def _capture_bootstrap(**kwargs):
+    def _capture_admission(**kwargs):
         captured.append(kwargs["transport_ref"])
-        return bootstrap_background_execution(**kwargs)
+        return admit_background_execution_reentry(**kwargs)
 
     with patch(
-        "intergrax.queueing.worker.dispatcher.bootstrap_background_execution",
-        side_effect=_capture_bootstrap,
+        "intergrax.queueing.worker.dispatcher.admit_background_execution_reentry",
+        side_effect=_capture_admission,
     ):
         app.tasks["intergrax.execute"].apply(
             kwargs={

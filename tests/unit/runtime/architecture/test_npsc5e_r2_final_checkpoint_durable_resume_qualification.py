@@ -13,7 +13,6 @@ from contextvars import copy_context
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -496,9 +495,7 @@ def test_final_retry_interop_attempt_lifecycle_owned() -> None:
 
 
 def test_final_hitl_interop_no_checkpoint_self_approval() -> None:
-    coordinator_source = (
-        _REPO_ROOT / "intergrax/runtime/long_running/coordinator.py"
-    ).read_text(encoding="utf-8-sig")
+    coordinator_source = (_REPO_ROOT / "intergrax/runtime/long_running/coordinator.py").read_text(encoding="utf-8-sig")
     assert "approve_human" not in coordinator_source
     assert "self_approve" not in coordinator_source
     proc = _run_pytest(
@@ -508,17 +505,15 @@ def test_final_hitl_interop_no_checkpoint_self_approval() -> None:
 
 
 def test_final_child_interop_no_checkpoint_bypass() -> None:
-    coordinator_source = (
-        _REPO_ROOT / "intergrax/runtime/long_running/coordinator.py"
-    ).read_text(encoding="utf-8-sig")
-    validation_source = (
-        _REPO_ROOT / "intergrax/runtime/long_running/checkpoint_resume_validation.py"
-    ).read_text(encoding="utf-8-sig")
+    coordinator_source = (_REPO_ROOT / "intergrax/runtime/long_running/coordinator.py").read_text(encoding="utf-8-sig")
+    validation_source = (_REPO_ROOT / "intergrax/runtime/long_running/checkpoint_resume_validation.py").read_text(
+        encoding="utf-8-sig"
+    )
     assert "ChildExecutionPort" not in coordinator_source
     assert "ChildExecutionPort" not in validation_source
-    child_port = (
-        _REPO_ROOT / "intergrax/runtime/execution/delegated_subtask_child_port.py"
-    ).read_text(encoding="utf-8-sig")
+    child_port = (_REPO_ROOT / "intergrax/runtime/execution/delegated_subtask_child_port.py").read_text(
+        encoding="utf-8-sig"
+    )
     assert "ChildExecutionPort" in child_port
 
 

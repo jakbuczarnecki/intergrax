@@ -1,0 +1,8 @@
+AFS-W2-03-P30 PR A gate runs (origin/development merged after the CI finding; severity edits deferred)
+build_eder_agent_edits_p30.py --write: 118 rows, 219 fields; 26 severity edits not built (severity_source is an enum with no value true for an agent rating); audit-need fills limited to classes Y1/Y2/N1/N2/N3 (155 audit-need edits left tbd)
+apply_eder_agent_edits_p30.py: 118 rows changed
+check_enterprise_debt_register.py (uv run --frozen, the CI command): OK, rc 0
+ec_register_triage.py (apply) then --check: rc 0 (rows 1073; INGESTED 499, TRIAGED 340 (measured again at 562056a8d, the register unchanged since PR A; before PR A: INGESTED 502, TRIAGED 337, so three rows moved INGESTED to TRIAGED); needs_independent_audit no 474, yes 215, tbd 384, EXCEPTION_ACCEPTED 156, CLOSED 78)
+eder_freeze_counters.py before/after: identical (UNDISPOSED 830, FIXED 78, ACCEPTED-RESIDUAL 156, DEFERRED 9); no state of an open row moved to an Operator-tier state (three rows moved INGESTED to TRIAGED by the triage tool)
+pytest tests/unit/qualification/test_eder_p30_agent_edits.py test_ec_register_triage.py test_eder_p18_register_edits.py test_eder_p27_register_edits.py test_eder_p28_second_operator_package.py: 69 passed
+ruff format and check on the new files: clean

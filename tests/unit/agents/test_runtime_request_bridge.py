@@ -1,22 +1,21 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
-from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.agents.authoring.base import IntergraxAgent
 from intergrax.agents.authoring.step_outcome import StepOutcome
+from intergrax.contracts.agent_contract_meta import AgentRiskLevel
+from intergrax.contracts.agent_run_enums import TerminalReason
+from intergrax.contracts.agent_step_context import AgentStepContext
+from intergrax.llm.messages import (
+    MODEL_INPUT_MESSAGES_METADATA_KEY,
+    ChatMessage,
+    build_model_input_messages_envelope,
+)
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.agents.runtime_request_bridge import (
     acp_session_enabled,
     runtime_request_to_agent_run,
 )
-from intergrax.llm.messages import (
-    build_model_input_messages_envelope,
-    MODEL_INPUT_MESSAGES_METADATA_KEY,
-)
-from intergrax.contracts.agent_contract_meta import AgentRiskLevel
-from intergrax.contracts.agent_run_enums import TerminalReason
-from intergrax.contracts.agent_step_context import AgentStepContext
-from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
@@ -85,7 +84,8 @@ def test_acp_session_enabled_reads_metadata_flag() -> None:
 
 @pytest.mark.unit
 @pytest.mark.gate
-async def test_agent_engine_acp_session_bridge() -> None:
+async def test_agent_engine_acp_session_bridge(bound_governance_identity) -> None:
+    bound_governance_identity(tenant_id="tenant-a", principal_id="user-1")
     agent = _BridgeAgent()
     request = build_runtime_request_for_tests(
         seed="acp-bridge",
@@ -151,7 +151,8 @@ def test_runtime_request_malformed_model_envelope_fails_before_execution() -> No
 
 @pytest.mark.unit
 @pytest.mark.gate
-async def test_acp_run_parses_model_envelope_before_on_run_start() -> None:
+async def test_acp_run_parses_model_envelope_before_on_run_start(bound_governance_identity) -> None:
+    bound_governance_identity(tenant_id="tenant-a", principal_id="user-1")
     from unittest.mock import AsyncMock, patch
 
     from intergrax.agents.authoring.acp_run import run_acp_session

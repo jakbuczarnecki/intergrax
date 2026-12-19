@@ -1,0 +1,97 @@
+{
+  "schema_version": "evol_x_pcd_findings.v1",
+  "stage_id": "EVOL-X",
+  "ticket": "T-IGX-101-A",
+  "delta_id": "PCD-01",
+  "audited_implementation_sha": "ae71b803f41bec84353cf9e8a2b776b3cfdb7224",
+  "base_sha": "3c4a641b3e48a13f437e830a0562e2a80b03aabb",
+  "auditor_session_id": "subagent:independent-quality-auditor:PCD-01",
+  "auditor_agent_id": "independent-quality-auditor",
+  "not_certification": true,
+  "overall_verdict": "PASS_SCOPED",
+  "summary": {
+    "PROVEN_ARCHITECTURAL_DEFECT": 0,
+    "IN_SCOPE_BLOCKER": 0,
+    "blocking_for_scoped_pass": 0
+  },
+  "s1_checks": {
+    "a_cw12_baseline_equals_base_accepted_ids": "HOLDS: baseline accepted_exclusion_ids [X-01..X-05] == ACCEPTED ids of tests/qualification/evol_x/data/exclusion_register.v1.json at 3c4a641b (X-06, X-07 are IN_SCOPE_CLASSIFIED); the live register is byte-unchanged 3c4a641b..X",
+    "b_only_stricter": "HOLDS relative to the audited base: net delta is additive (git diff --ignore-cr-at-eol: 241 insertions, 1 deletion = an import line); CW-11/CW-12 and the tier report did not exist at 3c4a641b; no pre-existing function body changed",
+    "c_lim_and_frz_hold": "HOLDS: LIM-01..10 text and FRZ-EVOL-01..10 dispositions unchanged; LIM-06 fail-safe UNCLASSIFIED lives in testing_support/change_safety/assess/extension_safety.py, unchanged 3c4a641b..X",
+    "d_inventory_construction_touched": false
+  },
+  "findings": [
+    {
+      "id": "PCD-F01",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "S1",
+      "title": "Net path delta is additive; closed_world_gates.py also changes line endings (CRLF to LF)",
+      "summary": "closed_world.py appends TIER_BOUNDARY_RULESET, classify_package_tier, CW-12 baseline loader, tier report builders after build_closed_world_inventory; closed_world_gates.py adds run_cw11/run_cw12/run_tier_closed_world_gates and three imports. build_closed_world_inventory, node/edge/digest and extractor code are untouched. The new tier gate is called only by scripts/maintenance/check_closed_world_tier_gate.py and tests/unit/architecture/test_closed_world_tier_gate.py, not by run_closed_world_gates or any FRZ-EVOL metric.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD-F02",
+      "severity": "LOW",
+      "class": "SCOPED_LIMITATION",
+      "area": "S1 CW-12",
+      "title": "CW-12 detects new ACCEPTED exclusion ids, not widened patterns of an existing ACCEPTED id",
+      "summary": "detect_forbidden_exclusion_expansion compares ids only. Editing the patterns of X-01..X-05 would pass CW-12. Not a regression: CW-12 did not exist at the audited base, and the exclusion register is byte-unchanged 3c4a641b..X. The baseline file's source_commit_sha be0ce70d39b0 is not an ancestor of 3c4a641b (provenance text only, not read by the gate); its register carries the same ACCEPTED ids.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD-F03",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "S1 tier classification history",
+      "title": "Intermediate states 8d8276c99/1de7e69ea classified top-level intergrax modules or intergrax/unscoped/ as UNCLASSIFIED; final state maps intergrax/ to tier0",
+      "summary": "Compared to the intermediate commits, an UNCLASSIFIED_MODULE finding is replaced by tier0 classification with forbidden-import enforcement (and the test-only intergrax/unscoped/ placebo prefix is removed, per PLAN_T-IGX-077-B). Consistent with AGENTS.md (Tier-0 intergrax/). This tier UNCLASSIFIED is a different concept from LIM-06 (frozen-core registry fail-safe in extension_safety.py), which is unchanged. Relative to the audited base the whole tier gate is new.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD-F04",
+      "severity": "LOW",
+      "class": "ROBUSTNESS",
+      "area": "S2 lane",
+      "title": "A NUL byte in covered_paths reaches subprocess and yields A-99 instead of an A-11 lane message",
+      "summary": "_path_rejected does not reject NUL; _pcd_covered_paths passes the path to git ls-tree, subprocess raises ValueError, evaluate() maps it to A-99 INVALID. Fail-closed (nothing is cleared, gate fails), not a bypass; only the diagnostic differs.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD-F05",
+      "severity": "INFO",
+      "class": "RESIDUAL",
+      "area": "S2 lane",
+      "title": "A symlink (mode 120000) counts as a file in covered_paths",
+      "summary": "git ls-tree reports symlinks as blob; the lane clears the link blob, not its target. Same semantics as the pre-existing A-11 prefix diff; a target inside the audited scope still shows as its own change. Not a lane bypass.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD-F06",
+      "severity": "INFO",
+      "class": "RESIDUAL",
+      "area": "S2 independence",
+      "title": "Session identities are process_enforced; this auditor audits the gate that admits its own audit (OD-PCD-2)",
+      "summary": "The lane checks three distinct session strings, distinct agent ids and the fixed auditor/certifier agent ids; it cannot prove who wrote them (LIM-10 analogue). The OD-PCD-2 self-admission concern from the design risks applies and is disclosed here.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD-F07",
+      "severity": "LOW",
+      "class": "PROCESS",
+      "area": "S2 publication",
+      "title": "The handoff record must carry the Operator attestation and approval line before audit_publication_sha; the certifier must use the pre-designated session id",
+      "summary": "The lane requires every indexed auditor file at HEAD to equal its bytes at audit_publication_sha and the handoff to have no unchecked boxes and an 'Approved handoff: operator @ <ts>' line. The auditor cannot sign for the Operator, so the handoff is delivered with the Operator section open; until it is completed before publication the lane fails closed. The manifest names certifier_session_id subagent:certification-governance-agent:PCD-01; certifier_disposition.certifier_session_id must equal it.",
+      "disposition": "OPEN_PROCESS_STEP"
+    },
+    {
+      "id": "PCD-F08",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "S2 lane",
+      "title": "test_matrix_digest is not bound by the lane",
+      "summary": "Like the B-4 re-audit route, the lane binds report, findings, audit_scope and handoff by digest and every indexed file by publication bytes, but does not compare test_matrix_digest with test_matrix.txt (the legacy companion reports it only as a warning). The matrix is still bound through the evidence index and the publication-bytes check.",
+      "disposition": "NO_ACTION"
+    }
+  ]
+}

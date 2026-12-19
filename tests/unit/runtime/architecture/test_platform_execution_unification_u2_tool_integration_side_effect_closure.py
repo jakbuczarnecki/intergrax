@@ -12,39 +12,16 @@ import pytest
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_COMPENSATION_WORKER = (
-    _REPO_ROOT / "intergrax" / "agents" / "persistence" / "compensation_queue_worker.py"
-)
-_COMPENSATION_TOOL_SESSION = (
-    _REPO_ROOT
-    / "intergrax"
-    / "agents"
-    / "persistence"
-    / "compensation_tool_invoke_session.py"
-)
+_COMPENSATION_WORKER = _REPO_ROOT / "intergrax" / "agents" / "persistence" / "compensation_queue_worker.py"
+_COMPENSATION_TOOL_SESSION = _REPO_ROOT / "intergrax" / "agents" / "persistence" / "compensation_tool_invoke_session.py"
 _EXECUTION_BOUND_INVOKER_CONTRACT = (
-    _REPO_ROOT
-    / "intergrax"
-    / "contracts"
-    / "execution_bound_declarative_tool_invocation.py"
+    _REPO_ROOT / "intergrax" / "contracts" / "execution_bound_declarative_tool_invocation.py"
 )
 _COMPENSATION_SIDE_EFFECT_WIRING = (
-    _REPO_ROOT
-    / "intergrax"
-    / "applications"
-    / "_shared"
-    / "compensation_side_effect_wiring.py"
+    _REPO_ROOT / "intergrax" / "applications" / "_shared" / "compensation_side_effect_wiring.py"
 )
-_CALLABLE_DECLARATIVE_INVOKER = (
-    _REPO_ROOT
-    / "intergrax"
-    / "agents"
-    / "persistence"
-    / "declarative_tool_executor.py"
-)
-_U2_COMPENSATION_CONTRACT = (
-    _REPO_ROOT / "intergrax" / "contracts" / "compensation_side_effect_execution.py"
-)
+_CALLABLE_DECLARATIVE_INVOKER = _REPO_ROOT / "intergrax" / "agents" / "persistence" / "declarative_tool_executor.py"
+_U2_COMPENSATION_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "compensation_side_effect_execution.py"
 _U2_QUALIFICATION = (
     _REPO_ROOT
     / "docs"
@@ -65,7 +42,7 @@ def test_u2_compensation_worker_uses_admitted_side_effect_port() -> None:
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
-        and isinstance(getattr(node.func, "attr", None), str)
+        and isinstance((node.func.attr if isinstance(node.func, ast.Attribute) else None), str)
         and node.func.attr == "invoke"
     ]
     assert invoke_calls == [], "compensation worker must not call tool invoker.invoke directly"
@@ -129,11 +106,7 @@ def test_u2_compensation_wiring_requires_execution_bound_invoker() -> None:
 def _class_method_names(tree: ast.Module, class_name: str) -> set[str]:
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and node.name == class_name:
-            return {
-                child.name
-                for child in node.body
-                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
-            }
+            return {child.name for child in node.body if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))}
     return set()
 
 

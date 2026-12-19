@@ -708,3 +708,39 @@ def test_cli_exits_2_on_integrity_failure_and_0_on_success(tmp_path: Path) -> No
         check=False,
     )
     assert failed.returncode == 2 and "tampered" in failed.stderr
+
+
+def test_p03_git_reader_enables_long_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[list[str]] = []
+
+    def _capture(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 0, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(p03.subprocess, "run", _capture)
+    p03.show_bytes(tmp_path, "HEAD", "a.txt")
+    assert seen[0][:3] == ["git", "-c", "core.longpaths=true"]
+
+
+def test_p03_show_bytes_reads_blob_beyond_max_path(tmp_path: Path) -> None:
+    """Root plus path stays near 240 (writable everywhere); root plus ``<sha>:<path>`` exceeds MAX_PATH."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    segments: list[str] = []
+    remaining = 240 - len(str(repo)) - len("/blob.bin")
+    while remaining > 1:
+        size = min(remaining - 1, 40)
+        segments.append("d" * size)
+        remaining -= size + 1
+    rel = "/".join([*segments, "blob.bin"])
+    payload = b"committed bytes beyond max path\n"
+    target = repo / rel
+    target.parent.mkdir(parents=True)
+    target.write_bytes(payload)
+    _git(repo, "init", "-q")
+    _git(repo, "config", "core.autocrlf", "false")
+    _git(repo, "add", "--", rel)
+    _git(repo, "commit", "-q", "-m", "long path")
+    sha = _git(repo, "rev-parse", "HEAD")
+    assert len(f"{repo}/{sha}:{rel}") > 270
+    assert p03.show_bytes(repo, sha, rel) == payload

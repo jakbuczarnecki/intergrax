@@ -1,0 +1,19 @@
+id: research.report_compiler.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill research.report_compiler: Compile citation-backed reports from retrieval and web evidence.
+        Tools of this skill: rag.retrieve, websearch.query, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - research
+  description: "Pinned instruction of skill research.report_compiler"

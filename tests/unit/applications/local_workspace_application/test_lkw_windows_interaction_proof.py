@@ -23,16 +23,9 @@ _PROOF_BAT = _SCRIPTS_DIR / "run-lkw-windows-interaction-proof.bat"
 _ADAPTER_SCRIPT = _SCRIPTS_DIR / "invoke-lkw-interaction.ps1"
 _SHARED_CLIENT = _SCRIPTS_DIR / "invoke-lkw-interaction.py"
 _PUBLIC_PLATFORM_PROOF = (
-    _PROJECT_ROOT
-    / "applications"
-    / "local_workspace_application"
-    / "docs"
-    / "proof"
-    / "LKW_PLATFORM_PROOF.md"
+    _PROJECT_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
 )
-_LIVE_TEST = (
-    _LKW_ROOT / "tests" / "interactions" / "test_windows_powershell_interaction_live.py"
-)
+_LIVE_TEST = _LKW_ROOT / "tests" / "interactions" / "test_windows_powershell_interaction_live.py"
 
 _LIVE_NODE = (
     "applications/local_workspace_application/tests/interactions/"
@@ -133,10 +126,7 @@ def _capture_ps1_argv(tmp_path: Path, *ps_args: str) -> list[str]:
         shell=False,
     )
     assert dump_path.is_file(), (
-        f"ps1 did not dump argv\n"
-        f"exit={completed.returncode}\n"
-        f"stdout:\n{completed.stdout}\n"
-        f"stderr:\n{completed.stderr}"
+        f"ps1 did not dump argv\nexit={completed.returncode}\nstdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
     )
     payload = json.loads(dump_path.read_text(encoding="utf-8-sig"))
     assert isinstance(payload, list)
@@ -283,9 +273,7 @@ def test_windows_proof_identity_and_receipt_compatibility() -> None:
         evidence=evidence,
         mongo_express_url="http://127.0.0.1:8086",
     )
-    assert (
-        receipt.proof_id == "local_workspace:platform_windows_interaction:run-windows-1"
-    )
+    assert receipt.proof_id == "local_workspace:platform_windows_interaction:run-windows-1"
     assert receipt.proof_kind == "platform_windows_interaction"
     assert receipt.provider_evidence["os_adapter"] == "lkw.windows_powershell"
     assert receipt.provider_evidence["intake_endpoint"] == "/v1/interactions/intake"
@@ -327,14 +315,8 @@ def test_live_test_emits_required_evidence_keys() -> None:
 def test_public_reviewer_document_contains_windows_interaction_steps() -> None:
     text = _read(_PUBLIC_PLATFORM_PROOF)
     assert "# Optional operating-system interaction proofs" in text
-    assert (
-        "## Windows users — Optional W1: Run the Windows PowerShell interaction proof"
-        in text
-    )
-    assert (
-        "## Windows users — Optional W2: Inspect the Windows Interaction ProofReceipt"
-        in text
-    )
+    assert "## Windows users - Optional W1: Run the Windows PowerShell interaction proof" in text
+    assert "## Windows users - Optional W2: Inspect the Windows Interaction ProofReceipt" in text
     assert "run-lkw-windows-interaction-proof.bat" in text
     assert "proof_kind=platform_windows_interaction" in text
     assert "os_family=windows" in text

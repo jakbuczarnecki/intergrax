@@ -6,25 +6,12 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from applications.governed_contractor_application.host.stores import InMemoryProviderInvocationStore
-from governed_contractor_application.host.agent_builders import (
-    build_governed_contractor_agent_builders,
-)
-from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
-    GovernedContractorHostRuntimeComposition,
-    compose_governed_contractor_host_runtime,
-)
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.manifest import build_governed_contractor_manifest
+from intergrax.agent_distribution.runtime_revision import MaterializationTopology
 from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_orchestration_topology_submission_port,
 )
@@ -32,14 +19,36 @@ from intergrax.applications._shared.harness_host_orchestration_topology_wiring i
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
     resolve_harness_host_orchestration_topology_wiring,
 )
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.production_agent_platform_runtime import (
     build_production_agent_platform_runtime,
+)
+from intergrax.applications._shared.production_host_composition import (
+    bootstrap_production_registry_projection,
 )
 from intergrax.applications._shared.production_platform_persistence import (
     build_reference_production_platform_persistence,
 )
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
+)
+from intergrax.applications._shared.profile_resolution.execution_pinning import (
+    pin_effective_profile_revision_for_execution,
+)
+from intergrax.applications._shared.reference_production_governance_wiring import (
+    wire_governed_reference_production_launcher,
+)
+from intergrax.applications._shared.reference_runtime_materialization import (
+    prepare_reference_runtime_materialization,
+)
+from intergrax.applications._shared.registry_projection_input_bundle import (
+    build_reference_activation_request,
+    build_reference_registry_projection_input_bundle,
+    reference_admission_mutation_id,
+)
+from intergrax.applications._shared.serving_runtime_handoff import (
+    ServingRuntimeHandoff,
+    ServingUnitIdentity,
 )
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
@@ -63,6 +72,7 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationStatus,
 )
 from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     peek_active_execution_budget,
@@ -70,6 +80,11 @@ from intergrax.runtime.execution.active_execution_budget import (
 )
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
+from intergrax.runtime.execution.continuation.persistence import (
+    ExecutionContinuationDurableBacking,
+    execution_continuation_state_store_from_durable_export,
+    export_durable_continuation_state,
+)
 from intergrax.runtime.execution.orchestration_topology_submission import (
     build_orchestration_topology_host_task,
 )
@@ -86,17 +101,42 @@ from intergrax.runtime.governance.orchestration_consequential_effect_reliability
     OrchestrationConsequentialEffectUncertaintyError,
     orchestration_slot_invocation_id,
 )
-from intergrax.runtime.execution.continuation.persistence import (
-    ExecutionContinuationDurableBacking,
-    export_durable_continuation_state,
-    execution_continuation_state_store_from_durable_export,
-)
-from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.registry.agent_registry import AgentRegistry
-from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+from intergrax.runtime.observability.exporters.otlp import otlp_transport
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
+from testing_support.mcp_ac3_strict_product_memory_test_wiring import apply_strict_product_memory_test_patches
 from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
     DurableTestProviderInvocationStore,
 )
+from tests.qualification.ebh_5.test_ebh_5_behavioral_proofs import _Ebh5RecordingOtlpTransport
+from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
+    with_qualified_strict_external_work_provider_pin,
+)
+from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+from tests.unit.applications.strict_host_loopback_otlp_test_support import (
+    governed_contractor_environment_with_loopback_otlp,
+    install_loopback_otlp_for_governed_contractor_factory,
+)
+from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
+    _governance,
+)
+
+from governed_contractor_application.host.agent_builders import (
+    build_governed_contractor_agent_builders,
+)
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
+)
+from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    GovernedContractorHostRuntimeComposition,
+    compose_governed_contractor_host_runtime,
+)
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_gca_production_process_composition import (
+    open_owned_sqlite_governed_external_work_host_stores,
+)
+from governed_contractor_application.manifest import build_governed_contractor_manifest
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -123,15 +163,31 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+_OWNED_GCA_HOST_STORES: list[object] = []
+
+
+@pytest.fixture(autouse=True)
+def _close_owned_gca_host_stores():
+    yield
+    while _OWNED_GCA_HOST_STORES:
+        _OWNED_GCA_HOST_STORES.pop().close()  # type: ignore[attr-defined]
+
+
+@pytest.fixture(autouse=True)
+def _strict_host_loopback_otlp(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Strict host wiring refuses OTLP export without an endpoint; supply a loopback one."""
+    install_loopback_otlp_for_governed_contractor_factory(monkeypatch, tmp_path)
+    # No collector runs here: record exports instead of sending them.
+    recording = _Ebh5RecordingOtlpTransport()
+    monkeypatch.setattr(otlp_transport, "OtlpTransport", lambda _config: recording)
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "r13r3-synthetic-test-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
+
+
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_FACTORY = (
-    _REPO_ROOT
-    / "applications"
-    / "governed_contractor_application"
-    / "host"
-    / "factory.py"
-)
-_T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+_FACTORY = _REPO_ROOT / "applications" / "governed_contractor_application" / "host" / "factory.py"
+_T0 = datetime(2026, 1, 1, tzinfo=UTC)
 _SLOT_IDEMPOTENCY_KEY = "orchestration.graph_slot:slot:slot-a"
 _TOPOLOGY_CANONICAL_OPERATION_ID = _SLOT_IDEMPOTENCY_KEY
 _TENANT_MANIFEST = "governed_contractor"
@@ -189,14 +245,30 @@ class ReconstructableDurableProviderInvocationStore:
             return
         self._backing.invocations[invocation.invocation_id] = invocation
 
-    def get_invocation(self, invocation_id: str) -> ProviderInvocation | None:
-        return self._backing.invocations.get(invocation_id)
+    def get_invocation(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocation | None:
+        record = self._backing.invocations.get(invocation_id)
+        if record is None or record.tenant_id != tenant_id:
+            return None
+        return record
 
     def put_outcome(self, outcome: ProviderInvocationOutcome) -> None:
         self._backing.outcomes[outcome.invocation_id] = outcome
 
-    def get_outcome(self, invocation_id: str) -> ProviderInvocationOutcome | None:
-        return self._backing.outcomes.get(invocation_id)
+    def get_outcome(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocationOutcome | None:
+        record = self._backing.outcomes.get(invocation_id)
+        if record is None or record.tenant_id != tenant_id:
+            return None
+        return record
 
 
 def _seed_active_registry_projection(
@@ -225,13 +297,6 @@ def _topology_collaborative_work_repositories(
     workspace_id: str,
     principal_id: str,
 ) -> object:
-    from governed_contractor_application.host.collaborative_work_local_fixture import (
-        build_in_memory_collaborative_work_repositories,
-    )
-    from external_contractor_adapter.side_effect_actions import (
-        ACTION_ACCEPT_QUOTE,
-        ACTION_CREATE_EXTERNAL_WORK,
-    )
     from intergrax.collaborative_work.repository import (
         CreateCollaborativeOperationPolicyProfileCommand,
         CreateCollaborativePolicyRuleCommand,
@@ -248,7 +313,14 @@ def _topology_collaborative_work_repositories(
         PolicyLayerApplicability,
         WorkspaceMembershipRole,
     )
-    from intergrax.contracts.runtime_policy import PolicyAction
+
+    from external_contractor_adapter.side_effect_actions import (
+        ACTION_ACCEPT_QUOTE,
+        ACTION_CREATE_EXTERNAL_WORK,
+    )
+    from governed_contractor_application.host.collaborative_work_local_fixture import (
+        build_in_memory_collaborative_work_repositories,
+    )
 
     external_scope = "external_work.mutate"
     topology_scope = "orchestration/topology/slot/slot-a"
@@ -290,11 +362,7 @@ def _topology_collaborative_work_repositories(
         ACTION_ACCEPT_QUOTE,
         "orchestration.graph_slot:slot:slot-a",
     ):
-        scope = (
-            topology_scope
-            if operation_id == "orchestration.graph_slot:slot:slot-a"
-            else external_scope
-        )
+        scope = topology_scope if operation_id == "orchestration.graph_slot:slot:slot-a" else external_scope
         repositories.operation_profile.create(
             CreateCollaborativeOperationPolicyProfileCommand(
                 tenant_id=tenant_id,
@@ -342,10 +410,11 @@ def _default_production_host_fixture() -> tuple[
     GovernedContractorBackendSettings,
     GovernedContractorHostRuntimeComposition,
 ]:
+    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
+
     from external_contractor_adapter.tests.fakes.deterministic_external_work import (
         DeterministicExternalWorkFake,
     )
-    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
 
     fake = DeterministicExternalWorkFake()
     cw = _topology_collaborative_work_repositories(
@@ -420,38 +489,106 @@ def _strict_host_app(
     platform_persistence = build_reference_production_platform_persistence(
         db_path=tmp_path / "platform-kv.db",
     )
-    composition = ProductionProcessComposition(
-        agent_platform_runtime=build_production_agent_platform_runtime(
-            platform_persistence=platform_persistence,
-        ),
-        provider_invocation_store=store,
-    )
     if settings is None:
         resolved_settings, resolved_runtime = _default_production_host_fixture()
     else:
         resolved_settings = settings
         resolved_runtime = host_runtime or GovernedContractorHostRuntimeComposition()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(
+    # Strict serving needs an explicit, qualified external-work provider pin and an authenticated
+    # context-only HTTP ingress (the strict serving tenant binding is derived from the handoff).
+    resolved_settings = with_qualified_strict_external_work_provider_pin(resolved_settings)
+    # Strict external work composes post-run governance from explicit on-disk inputs; the trace
+    # database must be the one handed to the factory below.
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    resolved_settings = replace(
+        resolved_settings,
+        **strict_post_run_governance_settings_fields(tmp_path),  # type: ignore[arg-type]
+    )
+    resolved_settings = replace(
+        resolved_settings,
+        post_run_governance_trace_db_path=tmp_path / "trace.db",
+        identity_source="context_only",
+        include_task_control=False,
+        include_interaction_routes=False,
+        include_mcp=False,
+        api_keys_map={
+            "r13r3-strict-key": ApiKeyIdentity(
+                tenant_id=manifest.app_id,
+                user_id="r13r3-operator",
+                scopes=("*",),
+            ),
+        },
+    )
+    env = manifest.environment or governed_contractor_environment_with_loopback_otlp(
         resolved_settings,
     )
-    projection = build_test_registry_projection(
-        manifest,
+    # Strict external work re-projects the registry from the handoff's projection inputs, and
+    # package closure resolves contract authority from the activated revision records.
+    with pytest.MonkeyPatch.context() as memory_patcher:
+        apply_strict_product_memory_test_patches(memory_patcher)
+        projection_input = build_reference_registry_projection_input_bundle(
+            manifest,
+            env,
+            builders=build_governed_contractor_agent_builders(resolved_runtime),
+            runtime_revision_id="rev-r13r3-strict-host",
+            settings=resolved_settings,
+            tenant_id=manifest.app_id,
+            memory_admission_evidence=package_gate_memory_admission_evidence(),
+        )
+    owned_gca_stores = open_owned_sqlite_governed_external_work_host_stores(
+        tmp_path / "gca-host-stores.db",
+    )
+    _OWNED_GCA_HOST_STORES.append(owned_gca_stores)
+    handoff = ServingRuntimeHandoff(
+        identity=ServingUnitIdentity(
+            application_id=manifest.app_id,
+            application_environment_id=env.profile_id,
+            runtime_revision_id=projection_input.runtime_revision.runtime_revision_id,
+            serving_unit_ref="unit-r13r3",
+            materialization_artifact_digest=projection_input.materialization_artifact_digest,
+            materialization_topology=MaterializationTopology.VENV_BUNDLE,
+        ),
+        runtime_agent_factory_resolver=projection_input.factory_resolver,
+        registry_projection_input_bundle=projection_input,
+    )
+    composition = ProductionProcessComposition(
+        agent_platform_runtime=build_production_agent_platform_runtime(
+            platform_persistence=platform_persistence,
+        ),
+        provider_invocation_store=store,
+        governed_external_work_host_store_bundle=owned_gca_stores.bundle,
+        serving_runtime_handoff=handoff,
+    )
+    launcher, governance = wire_governed_reference_production_launcher(
+        with_admitting_trust_admission(composition),
         env,
-        builders=build_governed_contractor_agent_builders(resolved_runtime),
-        revision_id="rev-r13r3-strict-host",
-        settings=resolved_settings,
+        tenant_id=env.profile_id,
     )
-    _seed_active_registry_projection(
-        composition,
-        application_id=manifest.app_id,
-        application_environment_id=env.profile_id,
-        projection=projection,
+    activation_request = build_reference_activation_request(projection_input)
+    prepare_reference_runtime_materialization(
+        composition.agent_platform_runtime.stores,
+        projection_input,
+        artifact_locator=activation_request.artifact_locator,
     )
+    with pytest.MonkeyPatch.context() as memory_patcher:
+        apply_strict_product_memory_test_patches(memory_patcher)
+        launcher.deploy_and_activate(
+            projection_input,
+            activation_request,
+            principal=governance.principal,
+            admission_mutation_id=reference_admission_mutation_id("rev-r13r3-strict-host"),
+        )
+        projection = bootstrap_production_registry_projection(
+            application_id=manifest.app_id,
+            application_environment_id=env.profile_id,
+            stores=composition.agent_platform_runtime.stores,
+        )
     platform = composition.agent_platform_runtime.platform_persistence
     return create_governed_contractor_backend_app(
         registry_projection=projection,
         process_composition=composition,
+        production_governance=_governance(env),
         settings=resolved_settings,
         host_runtime=resolved_runtime,
         document_store=platform.document_store,
@@ -519,7 +656,14 @@ def _resolved_topology_port(runtime: object):
     return port
 
 
-async def _run_submission(delegate: object, root_execution_id: str) -> object:
+async def _run_submission(runtime: object, delegate: object, root_execution_id: str) -> object:
+    # Canonical host execution pins the root to the active profile revision; children inherit it.
+    pin_effective_profile_revision_for_execution(
+        revision=runtime.effective_profile_revision,
+        tenant_id=runtime.effective_profile_revision.scope.tenant_id,
+        execution_id=root_execution_id,
+        pinning_store=runtime.effective_profile_pinning_store,
+    )
     budget_token = None
     if peek_active_execution_budget() is None:
         budget_token = bind_root_execution_budget(
@@ -549,9 +693,7 @@ def test_static_gate_factory_wires_governed_topology_builder_and_store() -> None
     assert "provider_invocation_store" in source
     assert "InMemoryProviderInvocationStore" not in source
     assert any(
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "build_harness_host_runtime"
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "build_harness_host_runtime"
         for node in ast.walk(tree)
     )
 
@@ -568,7 +710,7 @@ def test_strict_process_app_missing_store_fails_at_factory(tmp_path: Path) -> No
     settings = _default_settings()
     host_runtime = _default_host_runtime()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(settings)
+    env = manifest.environment or governed_contractor_environment_with_loopback_otlp(settings)
     projection = build_test_registry_projection(
         manifest,
         env,
@@ -608,7 +750,7 @@ def test_strict_process_app_non_durable_store_fails(tmp_path: Path) -> None:
     settings = _default_settings()
     host_runtime = _default_host_runtime()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(settings)
+    env = manifest.environment or governed_contractor_environment_with_loopback_otlp(settings)
     projection = build_test_registry_projection(
         manifest,
         env,
@@ -678,10 +820,8 @@ async def test_real_host_success_e2e_via_runtime_port(_identity_ctx, tmp_path: P
             finally:
                 governed.reset(token)
 
-    result = await _run_submission(_Delegate(), mint_execution_id())
-    assert result.outcomes[0].status is OrchestrationSlotStatus.SUCCESS, (
-        result.outcomes[0].failure
-    )
+    result = await _run_submission(runtime, _Delegate(), mint_execution_id())
+    assert result.outcomes[0].status is OrchestrationSlotStatus.SUCCESS, result.outcomes[0].failure
     assert inner.calls == 1
     invocation_id = orchestration_slot_invocation_id(
         tenant_id=runtime.tenant_id,
@@ -689,7 +829,7 @@ async def test_real_host_success_e2e_via_runtime_port(_identity_ctx, tmp_path: P
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id=runtime.tenant_id)
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.SUCCEEDED
 
@@ -736,7 +876,7 @@ async def test_real_host_unknown_e2e_via_runtime_port(_identity_ctx, tmp_path: P
                 governed.reset(token)
 
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
-        await _run_submission(_Delegate(), mint_execution_id())
+        await _run_submission(runtime, _Delegate(), mint_execution_id())
     assert inner.calls == 1
     invocation_id = orchestration_slot_invocation_id(
         tenant_id=runtime.tenant_id,
@@ -744,10 +884,10 @@ async def test_real_host_unknown_e2e_via_runtime_port(_identity_ctx, tmp_path: P
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    assert store.get_outcome(invocation_id).status is ProviderInvocationStatus.UNKNOWN  # type: ignore[union-attr]
+    assert store.get_outcome(invocation_id, tenant_id=runtime.tenant_id).status is ProviderInvocationStatus.UNKNOWN  # type: ignore[union-attr]
 
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
-        await _run_submission(_Delegate(), mint_execution_id())
+        await _run_submission(runtime, _Delegate(), mint_execution_id())
     assert inner.calls == 1
 
 
@@ -791,14 +931,14 @@ async def test_real_host_definitive_failure_e2e_via_runtime_port(
                 governed.reset(token)
 
     with pytest.raises(OrchestrationConsequentialEffectDefinitiveFailureError):
-        await _run_submission(_Delegate(), mint_execution_id())
+        await _run_submission(runtime, _Delegate(), mint_execution_id())
     invocation_id = orchestration_slot_invocation_id(
         tenant_id=runtime.tenant_id,
         provider_id="platform.orchestration.topology_slot",
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    assert store.get_outcome(invocation_id).status is ProviderInvocationStatus.FAILED  # type: ignore[union-attr]
+    assert store.get_outcome(invocation_id, tenant_id=runtime.tenant_id).status is ProviderInvocationStatus.FAILED  # type: ignore[union-attr]
 
 
 @pytest.mark.asyncio
@@ -843,7 +983,7 @@ async def test_restart_visibility_via_shared_backing_and_rebuilt_host(
                 governed.reset(token)
 
     try:
-        await _run_submission(_Delegate(), mint_execution_id())
+        await _run_submission(runtime_a, _Delegate(), mint_execution_id())
     finally:
         reset_active_execution_governance_identity(governance_token)
         reset_active_execution_identity(identity_token)
@@ -861,7 +1001,7 @@ async def test_restart_visibility_via_shared_backing_and_rebuilt_host(
     runtime_b = app_b.state.harness_runtime
     assert runtime_b.orchestration_topology is not None
     assert runtime_b.orchestration_topology.provider_invocation_store is store_b
-    assert store_b.get_outcome(invocation_id) is not None
+    assert store_b.get_outcome(invocation_id, tenant_id=runtime_b.tenant_id) is not None
 
 
 def test_lab_factory_without_process_composition_does_not_require_store() -> None:

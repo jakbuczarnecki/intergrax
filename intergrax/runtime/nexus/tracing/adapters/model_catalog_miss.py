@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.llm_adapters.registry.catalog_miss_diag import ModelCatalogMissDiagV1
 from intergrax.llm_adapters.tracking.metrics import record_catalog_miss
@@ -36,7 +36,7 @@ class ModelCatalogMissTraceDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return ModelCatalogMissDiagV1.schema_id
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "provider_slug": self.provider_slug,
             "model_id": self.model_id,

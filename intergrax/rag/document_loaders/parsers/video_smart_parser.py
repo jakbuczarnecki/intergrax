@@ -4,16 +4,18 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
 from intergrax.multimedia.video_smart_loader import VideoSmartLoader
 from intergrax.rag.document_loaders.contracts.base_document_parser import BaseDocumentParser
 from intergrax.rag.document_loaders.contracts.metadata_contract import build_loader_metadata
 
+# The parser keeps only text and metadata of the loader documents; the document scope is never persisted or served.
+_PARSE_ONLY_SCOPE_TENANT_ID = "parse-only"
+
 
 class VideoSmartParser(BaseDocumentParser):
-
     def __init__(
         self,
         *,
@@ -52,6 +54,7 @@ class VideoSmartParser(BaseDocumentParser):
             whisper_model_size=self._whisper_model_size,
             whisper_language=self._whisper_language,
             frame_target_height=self._frame_target_height,
+            tenant_id=_PARSE_ONLY_SCOPE_TENANT_ID,
         )
 
         docs = loader.load()
@@ -59,7 +62,6 @@ class VideoSmartParser(BaseDocumentParser):
         result: list[ParsedDocumentFragment] = []
 
         for i, d in enumerate(docs):
-
             metadata = build_loader_metadata(
                 source=source,
                 parser=self.parser_id(),

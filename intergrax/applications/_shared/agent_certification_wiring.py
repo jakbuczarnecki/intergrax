@@ -7,6 +7,11 @@ from __future__ import annotations
 from intergrax.applications._shared.capability_graph_deploy_gate import (
     STRICT_DEPLOY_BLOCKED_AGENT_LIFECYCLES,
 )
+from intergrax.applications._shared.import_policy import registered_agent_prefixes
+from intergrax.applications._shared.roster_agent_contract_authority import (
+    ContractAuthority,
+    resolve_roster_agent_contract,
+)
 from intergrax.applications.contracts.agent_governance import (
     AgentCertificationRecord,
     AgentGovernanceProfile,
@@ -14,10 +19,6 @@ from intergrax.applications.contracts.agent_governance import (
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
-from intergrax.applications._shared.roster_agent_contract_authority import (
-    ContractAuthority,
-    resolve_roster_agent_contract,
-)
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState
@@ -38,7 +39,11 @@ def materialize_roster_certifications_for_agents(
     app_id: str,
     certified_by: str = "platform-reference-host",
 ) -> AgentGovernanceProfile:
-    """Build staging certification records for a reference product roster."""
+    """Build staging certification records for a reference product roster.
+
+    A serialized binding (no ``agent_type``) is imported fail-closed: only a package named by a
+    registered product manifest may be certified (A4-007). Typed bindings import nothing by path.
+    """
     records: list[AgentCertificationRecord] = []
     certified_at = SystemTimeProvider.utc_now().isoformat()
     for binding in agents:
@@ -48,6 +53,9 @@ def materialize_roster_certifications_for_agents(
             binding,
             contract_authority=None,
             allow_compatibility_resolver=True,
+            # Read the registry only for a serialized path: manifests call this while being built.
+            allowed_prefixes=registered_agent_prefixes() if binding.agent_type is None else None,
+            fail_closed=binding.agent_type is None,
         )
         records.append(
             AgentCertificationRecord(
@@ -136,8 +144,7 @@ def validate_strict_roster_agent_certification(
 
         if lifecycle not in allowed_states:
             violations.append(
-                f"roster agent {contract_id} lifecycle {lifecycle.value} not in "
-                f"allowed_states_for_strict",
+                f"roster agent {contract_id} lifecycle {lifecycle.value} not in allowed_states_for_strict",
             )
             continue
 

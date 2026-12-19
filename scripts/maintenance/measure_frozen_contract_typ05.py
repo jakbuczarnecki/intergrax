@@ -16,12 +16,24 @@ from scripts.maintenance.measure_frozen_contract_typ import DEFAULT_SURFACE, REP
 _DISPATCH_HINTS = ("dispatch", "registry", "plugin", "handler_map", "by_name")
 
 
+def _is_string_keyed_dispatch_table(node: ast.Dict) -> bool:
+    """Dict literal of two or more string keys mapped to names, attributes or lambdas."""
+    if len(node.keys) < 2:
+        return False
+    if not all(isinstance(key, ast.Constant) and isinstance(key.value, str) for key in node.keys):
+        return False
+    return all(isinstance(value, (ast.Name, ast.Attribute, ast.Lambda)) for value in node.values)
+
+
 def _reflection_dispatch_hits(path: Path) -> dict[str, int]:
     text = path.read_text(encoding="utf-8")
     source = ast.parse(text)
     string_keys = 0
     getattr_dyn = 0
+    tables = 0
     for node in ast.walk(source):
+        if isinstance(node, ast.Dict) and _is_string_keyed_dispatch_table(node):
+            tables += 1
         if isinstance(node, ast.Subscript):
             if isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
                 string_keys += 1
@@ -32,7 +44,12 @@ def _reflection_dispatch_hits(path: Path) -> dict[str, int]:
                     getattr_dyn += 1
     lowered = text.lower()
     hint_hits = sum(1 for h in _DISPATCH_HINTS if h in lowered)
-    return {"string_key_subscripts": string_keys, "getattr_string_key": getattr_dyn, "dispatch_hint_tokens": hint_hits}
+    return {
+        "string_key_subscripts": string_keys,
+        "getattr_string_key": getattr_dyn,
+        "dispatch_hint_tokens": hint_hits,
+        "string_keyed_dispatch_tables": tables,
+    }
 
 
 def measure_typ05(surface_root: Path = DEFAULT_SURFACE) -> dict[str, Any]:
@@ -42,6 +59,7 @@ def measure_typ05(surface_root: Path = DEFAULT_SURFACE) -> dict[str, Any]:
             "string_key_subscripts": 0,
             "getattr_string_key": 0,
             "dispatch_hint_tokens": 0,
+            "string_keyed_dispatch_tables": 0,
         },
     }
     for path in sorted(surface_root.rglob("*.py")):

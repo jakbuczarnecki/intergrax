@@ -3,7 +3,6 @@
 from dataclasses import FrozenInstanceError, dataclass
 
 import pytest
-
 from intergrax.contracts.decision_strategy import (
     DecisionStrategy,
     DecisionStrategyAlreadyRegisteredError,
@@ -267,7 +266,7 @@ def test_registry_immutable() -> None:
     registration = _registration("alpha", AlphaStrategy())
     registry = decision_strategy_registry((registration,))
     with pytest.raises((AttributeError, FrozenInstanceError)):
-        setattr(registry, "registrations", ())
+        registry.registrations = ()
 
 
 @pytest.mark.unit
@@ -365,8 +364,7 @@ class ReferencedTestStrategy:
     ) -> None:
         if not is_decision_strategy_registered(registry, self.required_kind):
             raise DecisionStrategyNotRegisteredError(
-                "ReferencedTestStrategy requires unregistered "
-                f"DecisionStrategyKind: {self.required_kind!r}",
+                f"ReferencedTestStrategy requires unregistered DecisionStrategyKind: {self.required_kind!r}",
             )
 
 

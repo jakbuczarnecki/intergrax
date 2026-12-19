@@ -11,10 +11,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from intergrax.llm.messages import ChatMessage
-from intergrax.runtime.context_lifecycle.contracts import ContextOptimizationPolicy
 from intergrax.context.assembly_runtime import validate_context_assembly_ucl_runtime
 from intergrax.contracts.runtime_event_recording import RuntimeEventRecorderPort
+from intergrax.llm.messages import ChatMessage
+from intergrax.runtime.context_lifecycle.contracts import ContextOptimizationPolicy
 from intergrax.runtime.nexus.context.assembly_runtime_deps import (
     ContextAssemblyRuntimeDependencies,
 )

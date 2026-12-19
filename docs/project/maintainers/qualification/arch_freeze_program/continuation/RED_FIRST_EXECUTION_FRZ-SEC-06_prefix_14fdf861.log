@@ -1,0 +1,36 @@
+commit_sha: 14fdf861f02296ee1dac19832a1603c5291561dc
+test_node: tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance
+test_blob_sha: 147f6428ba9dec9992a13490b72a916f32c4f169
+command: uv run --no-sync pytest tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance -v --tb=short
+---
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\af-a3-051b\.venv\Scripts\python.exe
+cachedir: build\pytest\59624-bdcc8027\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\af-a3-051b
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance FAILED [100%]
+
+================================== FAILURES ===================================
+________ test_sec_06_1b_strict_environment_wiring_requires_provenance _________
+tests\unit\runtime\security\test_rw_supply_defense_plugin_provenance_required.py:106: in test_sec_06_1b_strict_environment_wiring_requires_provenance
+    assert loaded == [], "strict root loaded an unattested security-defense entry point (FRZ-SEC-06)"
+E   AssertionError: strict root loaded an unattested security-defense entry point (FRZ-SEC-06)
+E   assert ['intergrax.s...ity_defenses'] == []
+E     
+E     Left contains one more item: 'intergrax.security_defenses'
+E     
+E     Full diff:
+E     - []
+E     + [
+E     +     'intergrax.security_defenses',
+E     + ]
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+=========================== short test summary info ===========================
+FAILED tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance
+============================= 1 failed in 40.87s ==============================
+exit_code: 1

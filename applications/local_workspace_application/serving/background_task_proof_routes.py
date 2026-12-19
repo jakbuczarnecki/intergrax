@@ -6,13 +6,11 @@ from __future__ import annotations
 
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, FastAPI, HTTPException, status
-from pydantic import BaseModel
-
+from fastapi import APIRouter, FastAPI, HTTPException, Request, status
 from intergrax.fastapi_core.config import ApiEnvironment
 from intergrax.queueing.contracts.task_queue import TaskStatus
 from intergrax.tools.providers.message_bus.contracts import (
@@ -21,14 +19,19 @@ from intergrax.tools.providers.message_bus.contracts import (
 )
 from intergrax.tools.providers.message_bus.service import message_bus_get_result, message_bus_get_status
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
+    LKW_BACKGROUND_PROOF_TENANT_ID,
     LkwBackgroundIngestJob,
 )
 from local_workspace_application.background_ingest.enqueue import enqueue_background_ingest_job
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.serving.tenant_authority import resolve_lkw_request_tenant
+from local_workspace_application.workspaces.request_principal import current_request_principal_id
 
-_PROOF_TENANT_ID = "lkw-background-proof"
+_PROOF_TENANT_ID = LKW_BACKGROUND_PROOF_TENANT_ID
 _PROOF_WORKSPACE_ID = "lkw-background-proof"
 _PROOF_COLLECTION_ID = "local_workspace"
 _DEFAULT_MARKER_PREFIX = "LKW_BACKGROUND_TASK_PROOF"
@@ -106,7 +109,7 @@ def _proof_docs_root() -> Path:
 
 def _write_proof_document(marker: str) -> tuple[str, Path]:
     docs_root = _proof_docs_root()
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    timestamp = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
     file_name = f"lkw_background_task_proof_{timestamp}.txt"
     path = docs_root / file_name
     path.write_text(
@@ -130,11 +133,13 @@ async def enqueue_local_workspace_background_task_proof(
     run_id: str,
     correlation_id: str,
     marker: str,
+    principal_id: str,
+    tenant_id: str,
 ) -> LocalWorkspaceBackgroundTaskProofEnqueueResponseV1:
     ctx, provider = _require_message_bus(wiring_context)
     source_path, _ = _write_proof_document(marker)
     job = LkwBackgroundIngestJob(
-        tenant_id=_PROOF_TENANT_ID,
+        tenant_id=tenant_id,
         workspace_id=_PROOF_WORKSPACE_ID,
         collection_id=_PROOF_COLLECTION_ID,
         source_paths=(source_path,),
@@ -145,7 +150,7 @@ async def enqueue_local_workspace_background_task_proof(
     )
     started = time.perf_counter()
     try:
-        output = enqueue_background_ingest_job(ctx, job, run_id=run_id)
+        output = enqueue_background_ingest_job(ctx, job, run_id=run_id, principal_id=principal_id)
     except Exception as exc:  # noqa: BLE001 - proof endpoint surfaces operator-safe failure
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -171,6 +176,7 @@ async def enqueue_local_workspace_background_task_proof(
         collection_id=_PROOF_COLLECTION_ID,
         task_id=output.task_id,
         provider=output.provider,
+        tenant_id=output.tenant_id,
         initial_task_status=status_output.status.value,
         enqueue_latency_ms=elapsed_ms,
     )
@@ -221,20 +227,27 @@ def mount_local_workspace_background_task_proof_routes(
         response_model=LocalWorkspaceBackgroundTaskProofEnqueueResponseV1,
     )
     async def background_task_enqueue_proof(
+        http_request: Request,
         body: LocalWorkspaceBackgroundTaskProofEnqueueRequestV1 | None = None,
     ) -> LocalWorkspaceBackgroundTaskProofEnqueueResponseV1:
+        principal_id = current_request_principal_id() or ""
+        if not principal_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="background_task_proof_principal_required",
+            )
         request = body or LocalWorkspaceBackgroundTaskProofEnqueueRequestV1()
         run_id = request.run_id.strip() or f"lkw-bg-proof-{uuid.uuid4().hex[:12]}"
         correlation_id = request.correlation_id.strip() or f"corr-{uuid.uuid4().hex[:12]}"
-        marker = request.marker.strip() or (
-            f"{_DEFAULT_MARKER_PREFIX}_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
-        )
+        marker = request.marker.strip() or (f"{_DEFAULT_MARKER_PREFIX}_{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}")
         return await enqueue_local_workspace_background_task_proof(
             settings=settings,
             wiring_context=wiring_context,
             run_id=run_id,
             correlation_id=correlation_id,
             marker=marker,
+            principal_id=principal_id,
+            tenant_id=resolve_lkw_request_tenant(http_request, laboratory_default=_PROOF_TENANT_ID),
         )
 
     @router.get(
@@ -242,15 +255,16 @@ def mount_local_workspace_background_task_proof_routes(
         response_model=LocalWorkspaceBackgroundTaskProofStatusResponseV1,
     )
     async def background_task_status_proof(
+        http_request: Request,
         provider: str,
         task_id: str,
-        tenant_id: str = _PROOF_TENANT_ID,
+        tenant_id: str | None = None,
     ) -> LocalWorkspaceBackgroundTaskProofStatusResponseV1:
         return inspect_local_workspace_background_task_status(
             wiring_context=wiring_context,
             task_id=task_id,
             provider=provider,
-            tenant_id=tenant_id,
+            tenant_id=resolve_lkw_request_tenant(http_request, tenant_id, laboratory_default=_PROOF_TENANT_ID),
         )
 
     app.include_router(router)

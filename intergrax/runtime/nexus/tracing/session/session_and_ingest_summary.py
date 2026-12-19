@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -14,7 +14,7 @@ from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, 
 class SessionAndIngestSummaryDiagV1(DiagnosticPayload):
     session_id: str
     user_id: str
-    tenant_id: Optional[str]
+    tenant_id: str | None
 
     attachments_count: int
     ingestion_results_count: int
@@ -46,13 +46,13 @@ class SessionAndIngestSummaryDiagV1(DiagnosticPayload):
         )
 
     # Keep this small and stable (optional)
-    ingestion_preview: List[IngestionPreviewItemV1]
+    ingestion_preview: list[IngestionPreviewItemV1]
 
     @classmethod
     def schema_id(cls) -> str:
         return "intergrax.diag.session_and_ingest.summary"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "session_id": self.session_id,
             "user_id": self.user_id,
@@ -62,6 +62,7 @@ class SessionAndIngestSummaryDiagV1(DiagnosticPayload):
             "ingestion_preview": [p.to_dict() for p in self.ingestion_preview],
         }
 
+
 @dataclass(frozen=True)
 class IngestionPreviewItemV1:
     attachment_id: str
@@ -69,7 +70,7 @@ class IngestionPreviewItemV1:
     num_chunks: int
     vector_ids_count: int
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "attachment_id": self.attachment_id,
             "attachment_type": self.attachment_type,

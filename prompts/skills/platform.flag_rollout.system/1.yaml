@@ -1,0 +1,19 @@
+id: platform.flag_rollout.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill platform.flag_rollout: Feature-flag rollout with metrics probe and notify.
+        Tools of this skill: platform.evaluate_feature_flag, notify.send, metrics.query_instant. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - platform
+  description: "Pinned instruction of skill platform.flag_rollout"

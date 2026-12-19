@@ -12,9 +12,58 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from intergrax.integrations._shared.in_memory_document_store import (
+    InMemoryDocumentStore,
+)
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.runtime.vendor_knowledge.binding_document_store import (
+    DocumentStoreKnowledgeSourceBindingRepository,
+)
+from intergrax.runtime.vendor_knowledge.bindings import (
+    KnowledgeSourceBinding,
+    KnowledgeSourceBindingService,
+    KnowledgeSourceBindingStatus,
+    KnowledgeSourceScope,
+)
+from intergrax.runtime.vendor_knowledge.connections import (
+    ConnectionAwareVendorResolver,
+    KnowledgeConnectionRegistry,
+)
+from intergrax.runtime.vendor_knowledge.errors import (
+    VendorKnowledgeError,
+    VendorKnowledgeErrorCode,
+)
+from intergrax.runtime.vendor_knowledge.facade import VendorKnowledgeFacadeService
+from intergrax.runtime.vendor_knowledge.models import KnowledgeSourceRef
+from intergrax.runtime.vendor_knowledge.models import (
+    KnowledgeSourceScope as FacadeScope,
+)
+from intergrax.runtime.vendor_knowledge.registry import KnowledgeAdapterRegistry
+from intergrax.runtime.vendor_knowledge.tenant_connection_capabilities import (
+    CapabilityEffectV1,
+    LiveCapabilityDescriptorV1,
+    RepositoryTenantConnectionPort,
+    TenantLiveCapabilityCatalog,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
+    DocumentStoreTenantConnectionRepository,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
+    TenantConnectionRehydrationStatus,
+    TenantConnectionRehydrator,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connections import (
+    SafeTenantConnectionV1,
+    TenantConnection,
+    TenantConnectionAdministrativeStatus,
+    TenantConnectionService,
+)
+from tests.unit.runtime.vendor_knowledge._fakes import FakeAdapter, FakeIntegration
+
 from local_workspace_application.serving.knowledge_live_access_routes import (
     mount_knowledge_live_access_routes,
 )
+from local_workspace_application.tests.lkw_test_composition import ResolvedMaterialTestFactory
 from local_workspace_application.workspaces.connected_source_ids import (
     connected_source_id,
     indexed_source_binding_id,
@@ -68,54 +117,6 @@ from local_workspace_application.workspaces.models import (
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.service import ManagedWorkspaceService
-
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
-from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.runtime.vendor_knowledge.binding_document_store import (
-    DocumentStoreKnowledgeSourceBindingRepository,
-)
-from intergrax.runtime.vendor_knowledge.bindings import (
-    KnowledgeSourceBinding,
-    KnowledgeSourceBindingService,
-    KnowledgeSourceBindingStatus,
-    KnowledgeSourceScope,
-)
-from intergrax.runtime.vendor_knowledge.connections import (
-    ConnectionAwareVendorResolver,
-    KnowledgeConnectionRegistry,
-)
-from intergrax.runtime.vendor_knowledge.errors import (
-    VendorKnowledgeError,
-    VendorKnowledgeErrorCode,
-)
-from intergrax.runtime.vendor_knowledge.facade import VendorKnowledgeFacadeService
-from intergrax.runtime.vendor_knowledge.models import KnowledgeSourceRef
-from intergrax.runtime.vendor_knowledge.models import (
-    KnowledgeSourceScope as FacadeScope,
-)
-from intergrax.runtime.vendor_knowledge.registry import KnowledgeAdapterRegistry
-from intergrax.runtime.vendor_knowledge.tenant_connection_capabilities import (
-    CapabilityEffectV1,
-    LiveCapabilityDescriptorV1,
-    RepositoryTenantConnectionPort,
-    TenantLiveCapabilityCatalog,
-)
-from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
-    DocumentStoreTenantConnectionRepository,
-)
-from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
-    TenantConnectionRehydrationStatus,
-    TenantConnectionRehydrator,
-)
-from intergrax.runtime.vendor_knowledge.tenant_connections import (
-    SafeTenantConnectionV1,
-    TenantConnection,
-    TenantConnectionAdministrativeStatus,
-    TenantConnectionService,
-)
-from tests.unit.runtime.vendor_knowledge._fakes import FakeAdapter, FakeIntegration
 
 pytestmark = pytest.mark.integration
 
@@ -186,12 +187,12 @@ class _RecordingSecretsStore:
         return None
 
 
-class _CountingFactory:
+class _CountingFactory(ResolvedMaterialTestFactory):
     def __init__(self) -> None:
         self.calls: list[dict[str, object]] = []
         self.instances: list[object] = []
 
-    def create_integration(
+    def create_integration_with_resolved_credential(
         self,
         *,
         tenant_id: str,
@@ -199,7 +200,7 @@ class _CountingFactory:
         provider_id: str,
         integration_kind: IntegrationCategory,
         credential_ref: str,
-        credential: str,
+        resolved_credential: str,
         secret_free_config,
     ) -> object:
         self.calls.append(
@@ -209,7 +210,7 @@ class _CountingFactory:
                 "provider_id": provider_id,
                 "integration_kind": integration_kind,
                 "credential_ref": credential_ref,
-                "credential": credential,
+                "credential": resolved_credential,
                 "secret_free_config": secret_free_config,
             }
         )
@@ -630,9 +631,7 @@ def _run_live_probe(ctx: ProofContext) -> object:
     configuration = ctx.config_service.get_configuration(tenant_id=_TENANT, workspace_id=_WORKSPACE)
     assert configuration is not None
     active = [
-        binding
-        for binding in configuration.live_access_bindings
-        if binding.status is LiveAccessBindingStatusV1.ACTIVE
+        binding for binding in configuration.live_access_bindings if binding.status is LiveAccessBindingStatusV1.ACTIVE
     ]
     assert len(active) == 1
     return _LiveResolverProbe(ctx.connection_resolver).resolve_integration(binding=active[0])
@@ -650,15 +649,9 @@ def _assert_cardinality(ctx: ProofContext, *, configuration_revision: int) -> No
         if item.status is WorkspaceConnectionAttachmentStatusV1.ATTACHED
     ]
     indexed = [
-        item
-        for item in configuration.indexed_sources
-        if item.status is WorkspaceIndexedSourceBindingStatusV1.ACTIVE
+        item for item in configuration.indexed_sources if item.status is WorkspaceIndexedSourceBindingStatusV1.ACTIVE
     ]
-    live = [
-        item
-        for item in configuration.live_access_bindings
-        if item.status is LiveAccessBindingStatusV1.ACTIVE
-    ]
+    live = [item for item in configuration.live_access_bindings if item.status is LiveAccessBindingStatusV1.ACTIVE]
     assert len(attached) == 1
     assert len(indexed) == 1
     assert len(live) == 1
@@ -813,16 +806,12 @@ async def test_disabling_indexed_source_does_not_disable_live_access() -> None:
     assert configuration is not None
     assert configuration.configuration_revision == revision + 1
     indexed_bindings = [
-        binding
-        for binding in configuration.indexed_sources
-        if binding.indexed_source_binding_id == _INDEXED_BINDING_ID
+        binding for binding in configuration.indexed_sources if binding.indexed_source_binding_id == _INDEXED_BINDING_ID
     ]
     assert len(indexed_bindings) == 1
     assert indexed_bindings[0].status is WorkspaceIndexedSourceBindingStatusV1.DISABLED
     live_bindings = [
-        binding
-        for binding in configuration.live_access_bindings
-        if binding.live_access_binding_id == _LIVE_BINDING_ID
+        binding for binding in configuration.live_access_bindings if binding.live_access_binding_id == _LIVE_BINDING_ID
     ]
     assert len(live_bindings) == 1
     assert live_bindings[0].status is LiveAccessBindingStatusV1.ACTIVE
@@ -855,16 +844,12 @@ async def test_disabling_live_access_does_not_disable_indexed_source() -> None:
     assert configuration is not None
     assert configuration.configuration_revision == revision + 1
     live_bindings = [
-        binding
-        for binding in configuration.live_access_bindings
-        if binding.live_access_binding_id == _LIVE_BINDING_ID
+        binding for binding in configuration.live_access_bindings if binding.live_access_binding_id == _LIVE_BINDING_ID
     ]
     assert len(live_bindings) == 1
     assert live_bindings[0].status is LiveAccessBindingStatusV1.DISABLED
     indexed_bindings = [
-        binding
-        for binding in configuration.indexed_sources
-        if binding.indexed_source_binding_id == _INDEXED_BINDING_ID
+        binding for binding in configuration.indexed_sources if binding.indexed_source_binding_id == _INDEXED_BINDING_ID
     ]
     assert len(indexed_bindings) == 1
     assert indexed_bindings[0].status is WorkspaceIndexedSourceBindingStatusV1.ACTIVE

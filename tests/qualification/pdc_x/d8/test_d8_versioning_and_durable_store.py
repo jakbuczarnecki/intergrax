@@ -22,7 +22,7 @@ from intergrax.runtime.nexus.artifacts.store_base import (
     ArtifactVersionNotFound,
 )
 
-from ._d8_support import TENANT_A, TENANT_B, make_artifact, sqlite_store
+from ._d8_support import DEFAULT_D8_RUN_ID, TENANT_A, TENANT_B, make_artifact, sqlite_store
 
 pytestmark = pytest.mark.unit
 
@@ -46,7 +46,7 @@ def test_put_appends_a_new_version_instead_of_overwriting(store: ArtifactStore) 
     assert store.get_version(TENANT_A, "art-1", 1).data == b"v-one"  # history is intact
     assert store.get_version(TENANT_A, "art-1", 2).data == b"v-two"
     assert [a.version for a in store.list_versions(TENANT_A, "art-1")] == [1, 2, 3]
-    assert [a.artifact_id for a in store.list_for_run(TENANT_A, "run-1")] == ["art-1"]
+    assert [a.artifact_id for a in store.list_for_run(TENANT_A, str(DEFAULT_D8_RUN_ID))] == ["art-1"]
 
 
 def test_unknown_version_is_reported_not_invented(store: ArtifactStore) -> None:
@@ -87,7 +87,7 @@ def test_artifacts_survive_a_restart(tmp_path: Path) -> None:
     latest = reopened.get(TENANT_A, "keep")
     assert latest.data == b"v2" and latest.version == 2
     assert reopened.get_version(TENANT_A, "keep", 1).data == b"v1"
-    assert {a.artifact_id for a in reopened.list_for_run(TENANT_A, "run-1")} == {"keep", "other"}
+    assert {a.artifact_id for a in reopened.list_for_run(TENANT_A, str(DEFAULT_D8_RUN_ID))} == {"keep", "other"}
     # content, digest, producer and lineage come back intact
     ref = latest.to_durable_ref()
     assert ref.content_digest == compute_artifact_digest(b"v2")

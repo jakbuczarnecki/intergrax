@@ -10,20 +10,14 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _CONTRACTS_ROOT = _REPO_ROOT / "intergrax" / "contracts"
 _DECISION_IDENTITY_PATH = _CONTRACTS_ROOT / "decision_identity.py"
 _LEGACY_DECISION_MODULE = _CONTRACTS_ROOT / "decision.py"
 _DECISION_PACKAGE_INIT = _CONTRACTS_ROOT / "decision" / "__init__.py"
-_LIFECYCLE_ADAPTER_PATH = (
-    _CONTRACTS_ROOT
-    / "decision"
-    / "integration"
-    / "lifecycle"
-    / "default_adapter.py"
-)
+_LIFECYCLE_ADAPTER_PATH = _CONTRACTS_ROOT / "decision" / "integration" / "lifecycle" / "default_adapter.py"
 _DECISION_ID_NEWTYPE = re.compile(
     r'DecisionId\s*=\s*NewType\s*\(\s*["\']DecisionId["\']',
 )
@@ -80,7 +74,7 @@ def test_mp4r1_no_legacy_mp4b_lifecycle_enum_in_contracts() -> None:
     package_sources = list((_CONTRACTS_ROOT / "decision").rglob("*.py"))
     for path in package_sources:
         source = path.read_text(encoding="utf-8")
-        assert "DRAFT = \"draft\"" not in source
+        assert 'DRAFT = "draft"' not in source
         assert "class DecisionLifecycleState" not in source or "decision_lifecycle" in str(path)
 
 

@@ -205,6 +205,7 @@ def test_notify_schedule() -> None:
     out = notify_schedule(
         ctx,
         NotifyScheduleInput(
+            tenant_id="tenant-a",
             subject="maintenance",
             body="window starts",
             deliver_at_utc="2026-06-08T00:00:00Z",

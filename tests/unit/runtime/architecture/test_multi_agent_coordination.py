@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.multi_agent_coordination import (
     CoordinationPattern,
     PlanningConstraints,
@@ -7,6 +8,8 @@ from intergrax.runtime.architecture.multi_agent_coordination import (
     build_default_coordination_catalog,
     select_coordination_pattern,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_coordination_catalog_contains_core_patterns() -> None:

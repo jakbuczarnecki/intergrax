@@ -26,6 +26,7 @@ import pytest
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.stream_event import LLMStreamEventKind
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -263,7 +264,7 @@ def test_the_reported_model_is_on_the_response_and_in_the_accounting(case: str) 
     recorded = _spy_accounting(adapter)
     response = adapter.generate_messages(_USER)
     assert response.model == requested, "``model`` keeps its meaning: the requested model"
-    assert getattr(response, "served_model", None) == _SERVED
+    assert optional(response, "served_model", None) == _SERVED
     assert recorded == [_SERVED]
 
 
@@ -334,7 +335,7 @@ def test_a_stream_reports_the_served_model_of_its_chunks() -> None:
     adapter = OpenAIChatCompletionsAdapter(client=client, model="gpt-4o", provider=LLMProvider.OPENAI)
     recorded = _spy_accounting(adapter)
     response = _final(list(adapter.stream_messages(_USER)))
-    assert getattr(response, "served_model", None) == _SERVED
+    assert optional(response, "served_model", None) == _SERVED
     assert recorded == [_SERVED]
 
 
@@ -353,7 +354,7 @@ def test_a_native_ollama_stream_reports_the_served_model_of_its_last_chunk() -> 
     adapter = NativeOllamaAdapter(client=client, model="qwen2.5", capability_resolver=resolver)
     recorded = _spy_accounting(adapter)
     response = _final(list(adapter.stream_messages(_USER)))
-    assert getattr(response, "served_model", None) == _SERVED
+    assert optional(response, "served_model", None) == _SERVED
     assert recorded == [_SERVED]
 
 

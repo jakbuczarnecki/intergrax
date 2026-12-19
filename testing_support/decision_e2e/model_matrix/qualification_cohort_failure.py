@@ -31,7 +31,7 @@ def failure_kind_for_exception(exc: BaseException) -> CohortFailureKind:
     """Classify isolated executor exceptions; never default unknown to provider."""
     if isinstance(exc, (ConnectionError, TimeoutError)):
         return CohortFailureKind.PROVIDER_FAILURE
-    if isinstance(exc, OSError) and getattr(exc, "errno", None) is not None:
+    if isinstance(exc, OSError) and exc.errno is not None:
         return CohortFailureKind.PROVIDER_FAILURE
     return CohortFailureKind.UNKNOWN_FAILURE
 

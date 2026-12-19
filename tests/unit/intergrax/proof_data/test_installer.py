@@ -9,14 +9,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
-
 from intergrax.proof_data import (
     DataPackageCache,
     DataPackageInstaller,
     DataPackageInstallRequest,
-    DataPackageIntegrityError,
     HttpDataPackageTransport,
     LocalFileDataPackageTransport,
+    dump_proof_data_package_descriptor,
     load_proof_data_package_descriptor,
 )
 from intergrax.proof_data.descriptor import (
@@ -30,22 +29,42 @@ from tests.unit.intergrax.proof_data.test_http_transport import (
     _range_response,
 )
 
+_PACKAGE_FILES = {
+    "provenance.json": b'{"source": "installer-test"}\n',
+    "dataset/selected_offers.parquet": b"selected-offers\n",
+}
 
-def _fixture_root() -> Path:
-    return (
-        Path(__file__).resolve().parents[4]
-        / "platform_proofs"
-        / "scenarios"
-        / "verified_product_identification"
-        / "data_package"
-        / "fixtures"
-        / "tiny_v1"
+
+@pytest.fixture
+def package_root(tmp_path: Path) -> Path:
+    """A package written byte for byte, so checksums never depend on checkout line endings."""
+    root = tmp_path / "package"
+    files = []
+    for relative_path, content in _PACKAGE_FILES.items():
+        path = root / relative_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        files.append(
+            DataPackageFileDescriptor(
+                relative_path=relative_path,
+                size_bytes=len(content),
+                sha256=hashlib.sha256(content).hexdigest(),
+                role="DATA",
+            )
+        )
+    descriptor = ProofDataPackageDescriptor(
+        package_id="installer-test",
+        package_version="1",
+        description="installer test package",
+        files=tuple(files),
+        redistribution_status=PublicationStatus.INTERNAL_BUILD,
     )
+    dump_proof_data_package_descriptor(descriptor, root / "package.json")
+    return root
 
 
-def test_local_mirror_install(tmp_path: Path) -> None:
-    fixture = _fixture_root()
-    descriptor = load_proof_data_package_descriptor(fixture / "package.json")
+def test_local_mirror_install(tmp_path: Path, package_root: Path) -> None:
+    descriptor = load_proof_data_package_descriptor(package_root / "package.json")
     cache = DataPackageCache(tmp_path / "cache")
     install_root = tmp_path / "install"
     transport = LocalFileDataPackageTransport()
@@ -56,7 +75,7 @@ def test_local_mirror_install(tmp_path: Path) -> None:
             install_root=install_root,
             cache=cache,
             transport=transport,
-            base_uri=fixture.as_uri() + "/",
+            base_uri=package_root.as_uri() + "/",
         )
     )
     assert report.files_total == len(descriptor.files)
@@ -64,9 +83,8 @@ def test_local_mirror_install(tmp_path: Path) -> None:
     assert (install_root / "dataset" / "selected_offers.parquet").is_file()
 
 
-def test_cache_hit_on_second_install(tmp_path: Path) -> None:
-    fixture = _fixture_root()
-    descriptor = load_proof_data_package_descriptor(fixture / "package.json")
+def test_cache_hit_on_second_install(tmp_path: Path, package_root: Path) -> None:
+    descriptor = load_proof_data_package_descriptor(package_root / "package.json")
     cache = DataPackageCache(tmp_path / "cache")
     transport = LocalFileDataPackageTransport()
     installer = DataPackageInstaller()
@@ -76,7 +94,7 @@ def test_cache_hit_on_second_install(tmp_path: Path) -> None:
             install_root=tmp_path / "install1",
             cache=cache,
             transport=transport,
-            base_uri=fixture.as_uri() + "/",
+            base_uri=package_root.as_uri() + "/",
         )
     )
     second = installer.install(
@@ -85,7 +103,7 @@ def test_cache_hit_on_second_install(tmp_path: Path) -> None:
             install_root=tmp_path / "install2",
             cache=cache,
             transport=transport,
-            base_uri=fixture.as_uri() + "/",
+            base_uri=package_root.as_uri() + "/",
         )
     )
     assert first.files_downloaded >= 1
@@ -93,9 +111,8 @@ def test_cache_hit_on_second_install(tmp_path: Path) -> None:
     assert second.files_reused_from_cache >= 1
 
 
-def test_checksum_mismatch_fails_closed(tmp_path: Path) -> None:
-    fixture = _fixture_root()
-    descriptor = load_proof_data_package_descriptor(fixture / "package.json")
+def test_checksum_mismatch_fails_closed(tmp_path: Path, package_root: Path) -> None:
+    descriptor = load_proof_data_package_descriptor(package_root / "package.json")
     cache = DataPackageCache(tmp_path / "cache")
     bad_file = descriptor.files[0]
     cache_path = cache.object_path(bad_file.sha256)
@@ -107,13 +124,12 @@ def test_checksum_mismatch_fails_closed(tmp_path: Path) -> None:
 
 
 class _RangeFileHandler(BaseHTTPRequestHandler):
-    payload = b"0123456789"
+    root: Path
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         rel = parsed.path.lstrip("/")
-        root = _fixture_root()
-        file_path = root / rel
+        file_path = self.root / rel
         if not file_path.is_file():
             self.send_response(404)
             self.end_headers()
@@ -123,7 +139,7 @@ class _RangeFileHandler(BaseHTTPRequestHandler):
             start = int(self.headers["Range"].split("=")[1].split("-")[0])
             chunk = data[start:]
             self.send_response(206)
-            self.send_header("Content-Range", f"bytes {start}-{len(data)-1}/{len(data)}")
+            self.send_header("Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}")
         else:
             chunk = data
             self.send_response(200)
@@ -135,11 +151,11 @@ class _RangeFileHandler(BaseHTTPRequestHandler):
         return
 
 
-def test_http_range_resume(tmp_path: Path) -> None:
-    fixture = _fixture_root()
-    descriptor = load_proof_data_package_descriptor(fixture / "package.json")
+def test_http_range_resume(tmp_path: Path, package_root: Path) -> None:
+    descriptor = load_proof_data_package_descriptor(package_root / "package.json")
     target = descriptor.files[0]
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _RangeFileHandler)
+    handler = type("_PackageHandler", (_RangeFileHandler,), {"root": package_root})
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base_uri = f"http://127.0.0.1:{server.server_address[1]}/"
@@ -147,7 +163,7 @@ def test_http_range_resume(tmp_path: Path) -> None:
     transport = HttpDataPackageTransport(max_retries=1)
     partial = cache.partial_path(target.sha256)
     partial.parent.mkdir(parents=True, exist_ok=True)
-    source_path = fixture / target.relative_path
+    source_path = package_root / target.relative_path
     data = source_path.read_bytes()
     partial.write_bytes(data[:5])
     transport.download_file(

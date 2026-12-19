@@ -1,0 +1,19 @@
+id: identity.access_checker.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill identity.access_checker: Identity and tenancy checks: verify tokens, resolve users, and list tenants.
+        Tools of this skill: identity.verify_token, identity.get_user, identity.list_tenants. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - identity
+  description: "Pinned instruction of skill identity.access_checker"

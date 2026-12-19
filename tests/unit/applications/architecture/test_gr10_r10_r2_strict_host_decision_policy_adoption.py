@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.collaborative_work.in_memory_repository import (
@@ -30,12 +29,12 @@ from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from testing_support.orchestration_governance_evidence_wiring import (
     default_test_orchestration_evidence_persistence,
 )
+from tests.qualification.governance.strategy.catalog import (
+    GR10_ORCHESTRATION_STRICT_HOST_DECISION_POLICY_INVENTORY,
+)
 from tests.unit.runtime.governance.gr3_test_support import (
     default_gr3_identity_bundle,
     default_gr3_inner_guard,
-)
-from tests.qualification.governance.strategy.catalog import (
-    GR10_ORCHESTRATION_STRICT_HOST_DECISION_POLICY_INVENTORY,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -61,11 +60,7 @@ _STRICT_HOST_RUNTIME_CALL_SITES: tuple[tuple[str, Path], ...] = (
     ),
     (
         "local_workspace_application",
-        _REPO
-        / "applications"
-        / "local_workspace_application"
-        / "host"
-        / "host_runtime_composition.py",
+        _REPO / "applications" / "local_workspace_application" / "host" / "host_runtime_composition.py",
     ),
 )
 
@@ -148,6 +143,8 @@ def test_gr10_r10_r2_missing_generic_production_policy_still_fail_closed() -> No
             decision_requirement_policy=None,
             inner_execution_guard=default_gr3_inner_guard(default_gr3_identity_bundle()[0]),
             production_mode=True,
+            # Supplied so the refusal is for the missing policy, not the missing evidence store.
+            governance_evidence_persistence=default_test_orchestration_evidence_persistence(),
         )
 
 

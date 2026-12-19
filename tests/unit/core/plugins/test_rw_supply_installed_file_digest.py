@@ -31,6 +31,7 @@ from intergrax.core.plugins.admission import (
     PluginProvenanceAttestation,
 )
 from intergrax.core.plugins.discovery import EP_TOOLS, EntryPointSpec
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit]
 
@@ -65,7 +66,7 @@ def _write_distribution(site: Path, *, record_files: tuple[str, ...] = (_MODULE,
 
 
 def _tree_digest_fn() -> Callable[..., str | None]:
-    digest_fn = getattr(admission_module, "installed_tree_digest", None)
+    digest_fn = optional(admission_module, "installed_tree_digest", None)
     assert digest_fn is not None, "no installed-tree digest function exists (EX-D6-03)"
     return digest_fn
 
@@ -204,6 +205,33 @@ def test_sup_06g_package_directory_shadowing_a_single_module_refused(tmp_path: P
     planted.write_bytes(b"VALUE = 2\n")
     with pytest.raises(ValueError, match="RECORD does not list"):
         digest_fn("solo", search_path=[str(tmp_path)])
+
+
+def test_sup_06i_unlisted_file_in_nested_subpackage_without_init_refused(tmp_path: Path) -> None:
+    """Part D integrity: a nested directory without its own ``__init__`` still belongs to the regular package."""
+    nested = "acme_tool_plugin/subtools/helper.py"
+    nested_content = b"def helper() -> int:\n    return 1\n"
+    files = {
+        _MODULE: b"VALUE = 1\n",
+        _EXTRA: b"def tool() -> int:\n    return 1\n",
+        nested: nested_content,
+        f"{_DIST_INFO}/METADATA": f"Metadata-Version: 2.1\nName: {_DIST}\nVersion: {_VERSION}\n".encode(),
+    }
+    for relative, content in files.items():
+        target = tmp_path / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+    lines = [f"{relative},{_record_hash(content)},{len(content)}" for relative, content in files.items()]
+    lines.append(f"{_DIST_INFO}/RECORD,,")
+    (tmp_path / _DIST_INFO / "RECORD").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    attested = _intact_digest(tmp_path)
+    (tmp_path / "acme_tool_plugin" / "subtools" / "planted.py").write_bytes(b"SECRET = 1\n")
+    rejection = _admission(tmp_path, attested).evaluate(_spec())
+    assert rejection is not None
+    assert rejection.reason_code is PluginAdmissionReasonCode.PLUGIN_PROVENANCE_INVALID
+    assert rejection.fail_closed is True
+    with pytest.raises(ValueError, match="RECORD does not list"):
+        _tree_digest_fn()(_DIST, search_path=[str(tmp_path)])
 
 
 def test_sup_06h_shared_namespace_distributions_resolve(tmp_path: Path) -> None:

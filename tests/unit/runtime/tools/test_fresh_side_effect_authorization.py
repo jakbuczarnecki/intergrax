@@ -7,26 +7,15 @@ from __future__ import annotations
 from contextlib import contextmanager
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
-from testing_support.builder import (
-    canonical_governed_execution_scope,
-    canonical_run_id_for_tests,
-    canonical_task_id_for_tests,
-)
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyHitlRequiredError,
     DeclarativePolicyViolationError,
-)
-from intergrax.runtime.policy.side_effect_authorization_errors import (
-    MeaningfulSideEffectAuthorizationRequiredError,
-    SideEffectAuthorizationFailureReason,
 )
 from intergrax.runtime.nexus.errors.tool_scope_violation_error import ToolScopeViolationError
 from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
@@ -35,6 +24,10 @@ from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
     maybe_assign_declarative_hitl_scope,
 )
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.policy.side_effect_authorization_errors import (
+    MeaningfulSideEffectAuthorizationRequiredError,
+    SideEffectAuthorizationFailureReason,
+)
 from intergrax.runtime.tools.idempotency_pre_effect_coordinator import (
     IdempotencyPreEffectCoordinator,
     PreEffectClaimContext,
@@ -44,6 +37,12 @@ from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempote
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
+from testing_support.builder import (
+    canonical_governed_execution_scope,
+    canonical_run_id_for_tests,
+    canonical_task_id_for_tests,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -128,6 +127,9 @@ class RecordingPreEffectCoordinator:
         self._order.record("idempotency_before_external_effect")
         return self._inner.before_external_effect(**kwargs)  # type: ignore[arg-type]
 
+    def start_claim_renewal(self, **kwargs: object) -> object:
+        return self._inner.start_claim_renewal(**kwargs)  # type: ignore[arg-type]
+
     def after_external_effect(
         self,
         *,
@@ -203,10 +205,7 @@ class GovernanceDummyState:
     def trace_event(self, *args: object, **kwargs: object) -> None:
         if self._order is not None and kwargs.get("step") == "declarative_policy_evaluation":
             self._order.record("declarative_policy_authorization")
-        if (
-            self._order is not None
-            and kwargs.get("step") == "meaningful_side_effect_authorization_required"
-        ):
+        if self._order is not None and kwargs.get("step") == "meaningful_side_effect_authorization_required":
             self._order.record("meaningful_side_effect_authorization_required")
 
 
@@ -239,7 +238,15 @@ def _register_side_effect_tool(
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="p0.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)
@@ -549,7 +556,15 @@ def test_pre_effect_gate_ordering_is_authorization_before_idempotency_before_han
     state = GovernanceDummyState(order=order)
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="p0.order")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state.context.config.policy_bundle = wire_policy_bundle(allow_env)

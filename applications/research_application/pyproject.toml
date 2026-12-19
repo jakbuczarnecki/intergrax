@@ -9,7 +9,7 @@ version = "0.1.0"
 description = "Research Tier-3 application"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "Intergrax-ai",
+  "Intergrax-ai[vector-qdrant]",
   "intergrax-research-agent",
 ]
 

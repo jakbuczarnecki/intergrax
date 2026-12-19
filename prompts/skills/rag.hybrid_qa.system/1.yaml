@@ -1,0 +1,19 @@
+id: rag.hybrid_qa.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill rag.hybrid_qa: Hybrid Q&A over vector index with document fetch and session memory read.
+        Tools of this skill: rag.retrieve, rag.get_document, memory.read. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - rag
+  description: "Pinned instruction of skill rag.hybrid_qa"

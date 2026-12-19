@@ -137,6 +137,10 @@ def materialize_manifest_contract_authority_lab_compat(
     policy = import_policy_for_manifest(manifest)
     contracts: dict[str, AgentContract] = {}
     for binding in manifest.enabled_agents():
+        # A contract-id-only reference names no agent code, so there is no contract to snapshot;
+        # ``contract_for_binding`` stays fail-closed for it.
+        if binding.agent_type is None and binding.import_path is None:
+            continue
         contract_id = resolve_binding_contract_id(binding)
         contracts[contract_id] = resolve_agent_contract_from_binding(
             binding,

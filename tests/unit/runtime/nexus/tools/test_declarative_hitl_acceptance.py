@@ -5,18 +5,16 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
-from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
-from intergrax.runtime.human.declarative_hitl_grant import DeclarativeHitlGrantCoordinator
+from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.human_approver import local_development_approver_evidence
+from intergrax.runtime.human.declarative_hitl_grant import DeclarativeHitlGrantCoordinator
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import HumanPauseCoordinator
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
@@ -36,9 +34,10 @@ from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_contract import TaskPauseRecord
 from intergrax.tools.execution_models import ToolExecutionRequest
+from pydantic import BaseModel
 from testing_support.builder import (
     build_runtime_state_for_tests,
-    canonical_execution_identity_scope,
+    canonical_governed_execution_scope,
 )
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 
@@ -389,7 +388,11 @@ def test_j_approved_target_executes_once_via_invoker() -> None:
         unique_candidate=UniqueDeclarativeHitlCandidate(candidate_index=0),
         request_index=0,
     )
-    with canonical_execution_identity_scope(state.run_id):
+    with canonical_governed_execution_scope(
+        state.run_id,
+        governance_tenant_id=state.tenant_id,
+        governance_principal_id=state.request.user_id,
+    ):
         invoker.invoke(state=state, agent_id="agent-1", request=req)
     assert executor.calls == 1
 
@@ -536,7 +539,11 @@ def test_invoker_blocks_without_scope_when_hitl_required() -> None:
     state = build_runtime_state_for_tests(run_id=_ACCEPT_RUN_ID)
     state.request.task_id = _ACCEPT_TASK_ID
     state.context.config.policy_bundle = bundle
-    with canonical_execution_identity_scope(state.run_id):
+    with canonical_governed_execution_scope(
+        state.run_id,
+        governance_tenant_id=state.tenant_id,
+        governance_principal_id=state.request.user_id,
+    ):
         with pytest.raises(DeclarativePolicyHitlRequiredError):
             invoker.invoke(
                 state=state,

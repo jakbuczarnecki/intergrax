@@ -183,8 +183,9 @@ def test_help_mentions_powershell(capsys) -> None:
 def test_cli_json_is_valid_and_allows_guarded_push() -> None:
     cfg = json.loads((ROOT / ".cursor/cli.json").read_text(encoding="utf-8"))
     assert "Shell(git push)" in cfg["permissions"]["allow"]
-    for token in ("Shell(git reset)", "Shell(gh)", "Shell(curl)"):
+    for token in ("Shell(git reset)", "Shell(gh pr merge)", "Shell(gh api)", "Shell(curl)"):
         assert token in cfg["permissions"]["deny"]
+    assert "Shell(gh)" not in cfg["permissions"]["deny"] and "Shell(gh pr create)" in cfg["permissions"]["allow"]
     assert "Shell(git push)" not in cfg["permissions"]["deny"]
 
 
@@ -201,7 +202,9 @@ def test_cli_json_allows_worktree_git_and_keeps_shared_state_commands_denied() -
     assert "Shell(git stash)" in perms["deny"]  # the stash stack is shared by every worktree
     assert not set(perms["allow"]) & set(perms["deny"])
     for entry in perms["allow"]:
-        assert not any(word in entry for word in ("reset", "stash", "Shell(gh", "curl"))
+        assert not any(word in entry for word in ("reset", "stash", "curl"))
+        assert not entry.startswith("Shell(gh") or entry.startswith("Shell(gh pr ")
+        assert not any(word in entry for word in ("merge", "close", "api")) or entry == "Shell(git merge)"
 
 
 def test_prompts_are_single_line_without_cmd_metacharacters(tmp_path: Path) -> None:

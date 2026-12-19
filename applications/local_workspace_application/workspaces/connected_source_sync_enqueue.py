@@ -8,6 +8,12 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus
+from intergrax.queueing.providers.document_store.document_store_task_queue import (
+    DocumentStoreTaskQueue,
+)
+from intergrax.tools.registry.wiring import ToolWiringContext
+
 from local_workspace_application.workspaces.connected_source_models import (
     ConnectedSourceSyncEnqueueIntent,
 )
@@ -23,12 +29,6 @@ from local_workspace_application.workspaces.sync_enqueue import (
     enqueue_managed_workspace_sync,
 )
 from local_workspace_application.workspaces.sync_jobs import ManagedWorkspaceSyncJob
-
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus
-from intergrax.queueing.providers.document_store.document_store_task_queue import (
-    DocumentStoreTaskQueue,
-)
-from intergrax.tools.registry.wiring import ToolWiringContext
 
 logger = logging.getLogger(__name__)
 
@@ -116,9 +116,7 @@ def _should_allocate_next_generation(
     active = _latest_task_is_active(wiring_context=wiring_context, intent=intent)
     if active is True:
         return False
-    return not (
-        active is None and intent.last_enqueued_generation == intent.enqueue_generation
-    )
+    return not (active is None and intent.last_enqueued_generation == intent.enqueue_generation)
 
 
 def try_enqueue_connected_source_sync(
@@ -183,6 +181,7 @@ def try_enqueue_connected_source_sync(
         enqueue_output = enqueue_managed_workspace_sync(
             wiring_context,
             job,
+            principal_id=operation.originating_principal_id,
             enqueue_generation=resolved_intent.enqueue_generation,
         )
     except Exception as exc:  # noqa: BLE001 - observable enqueue failure
@@ -207,9 +206,7 @@ def try_enqueue_connected_source_sync(
             tenant_id=operation.tenant_id,
             operation_id=operation.operation_id,
         )
-        generation = (
-            reloaded.enqueue_generation if reloaded is not None else resolved_intent.enqueue_generation
-        )
+        generation = reloaded.enqueue_generation if reloaded is not None else resolved_intent.enqueue_generation
         return ConnectedSourceEnqueueResult(enqueued=False, enqueue_generation=generation)
     return ConnectedSourceEnqueueResult(
         enqueued=True,
@@ -297,9 +294,7 @@ def repair_connected_source_pending_enqueue(
                     )
                     repository.put_operation(working)
                     if source.status is WorkspaceSourceStatus.ERROR:
-                        repository.put_source(
-                            source.model_copy(update={"status": WorkspaceSourceStatus.SYNCING})
-                        )
+                        repository.put_source(source.model_copy(update={"status": WorkspaceSourceStatus.SYNCING}))
                 intent = repository.get_connected_source_sync_enqueue_intent(
                     tenant_id=working.tenant_id,
                     operation_id=working.operation_id,

@@ -311,6 +311,7 @@ Target request:
 curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
   -H "Content-Type: application/json" \
   -d '{
+    "tenant_id": "default",
     "message": "Index this project document",
     "capability": "local.workspace.index",
     "metadata": {
@@ -341,6 +342,7 @@ The user should not need to understand internal RAG wiring to use this.
 curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
   -H "Content-Type: application/json" \
   -d '{
+    "tenant_id": "default",
     "message": "What does the document say about project risks?",
     "capability": "local.workspace.search",
     "metadata": {
@@ -369,6 +371,7 @@ The answer should explain what was found and where it came from.
 curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
   -H "Content-Type: application/json" \
   -d '{
+    "tenant_id": "default",
     "message": "Prepare a short report based on the retrieved project risks.",
     "capability": "local.workspace.synthesize",
     "metadata": {

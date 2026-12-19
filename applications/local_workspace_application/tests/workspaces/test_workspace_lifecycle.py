@@ -5,20 +5,29 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
 from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+
+from local_workspace_application.host import host_runtime_composition
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (
+    LKW_TEST_HOST_TENANT_ID,
+    durable_runtime_document_store_resolver,
+    lkw_strict_host,  # noqa: F401
+    use_lkw_strict_composition,
+)
 from local_workspace_application.workspaces.ask_models import AskRunStatus, WorkspaceAskRun
 from local_workspace_application.workspaces.ask_repository import WorkspaceAskRepository
 from local_workspace_application.workspaces.models import (
@@ -30,7 +39,7 @@ from local_workspace_application.workspaces.vector_cleanup import (
     VectorstoreManagerWorkspaceCleanup,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 
@@ -48,13 +57,14 @@ def workspace_root(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def api_client(workspace_root: Path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    # One durable store shared by every host a test opens (file-backed, as strict composition requires).
+    store = durable_runtime_document_store_resolver()()
     data_home = workspace_root.parent / "lkw-data"
     sqlite_dir = workspace_root.parent / "sqlite"
     shadow_dir = workspace_root.parent / "shadow"
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -65,16 +75,35 @@ def api_client(workspace_root: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
     monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda document_store=None: store,
+        host_runtime_composition,
+        "resolve_lkw_runtime_document_store",
+        lambda settings=None: store,
     )
+    with _open_host(monkeypatch, LKW_TEST_HOST_TENANT_ID) as client:
+        yield client, store, workspace_root
+
+
+@contextmanager
+def _open_host(monkeypatch: pytest.MonkeyPatch, tenant_id: str) -> Iterator[TestClient]:
+    """One LKW host bound to ``tenant_id``; hosts opened in one test share the patched managed store."""
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", tenant_id)
     settings = LocalWorkspaceBackendSettings.from_env()
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
     # Avoid live Qdrant from the application manifest in unit API tests.
     # Vector-scoped cleanup is covered by the service-level lifecycle test.
     app.state.lkw_managed_workspace_service._vector_cleanup = None  # noqa: SLF001
     with TestClient(app) as client:
-        yield client, store, workspace_root
+        yield client
+
+
+@pytest.fixture
+def other_tenant_host(api_client, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, TestClient]]:
+    """A second host, bound to its own tenant, over the same shared managed store as ``api_client``."""
+    other_tenant = _unique_tenant("other")
+    with _open_host(monkeypatch, other_tenant) as other_client:
+        yield other_tenant, other_client
 
 
 def _headers(tenant_id: str) -> dict[str, str]:
@@ -83,7 +112,7 @@ def _headers(tenant_id: str) -> dict[str, str]:
 
 def test_same_tenant_create(api_client) -> None:
     client, _, _ = api_client
-    tenant = _unique_tenant()
+    tenant = LKW_TEST_HOST_TENANT_ID
     created = client.post(
         f"{_PREFIX}/workspaces",
         headers=_headers(tenant),
@@ -94,29 +123,55 @@ def test_same_tenant_create(api_client) -> None:
     assert created.json()["name"] == "Alpha Case"
 
 
-def test_cross_tenant_isolation(api_client) -> None:
-    client, _, _ = api_client
-    tenant_a = _unique_tenant("a")
-    tenant_b = _unique_tenant("b")
-    created = client.post(
+def test_host_refuses_foreign_tenant_header(api_client) -> None:
+    """A host serves its one bound tenant: a request naming another tenant is refused, nothing is written."""
+    client, store, _ = api_client
+    foreign = _unique_tenant("foreign")
+    refused = client.post(
+        f"{_PREFIX}/workspaces",
+        headers=_headers(foreign),
+        json={"name": "Foreign"},
+    )
+    assert refused.status_code == 400, refused.text
+    own = client.get(f"{_PREFIX}/workspaces", headers=_headers(LKW_TEST_HOST_TENANT_ID))
+    assert own.status_code == 200
+    assert own.json()["workspaces"] == []
+    assert ManagedWorkspaceRepository(store).list_workspaces(tenant_id=foreign) == []
+
+
+def test_cross_tenant_isolation(api_client, other_tenant_host) -> None:
+    client_a, store, _ = api_client
+    tenant_a = LKW_TEST_HOST_TENANT_ID
+    tenant_b, client_b = other_tenant_host
+    created = client_a.post(
         f"{_PREFIX}/workspaces",
         headers=_headers(tenant_a),
         json={"name": "Private"},
     )
+    assert created.status_code == 201, created.text
     workspace_id = created.json()["workspace_id"]
-    listed_b = client.get(f"{_PREFIX}/workspaces", headers=_headers(tenant_b))
+    # Both hosts read the same store, so the empty view of host B is isolation, not separate storage.
+    shared = ManagedWorkspaceRepository(store)
+    assert [w.workspace_id for w in shared.list_workspaces(tenant_id=tenant_a)] == [workspace_id]
+    listed_b = client_b.get(f"{_PREFIX}/workspaces", headers=_headers(tenant_b))
     assert listed_b.status_code == 200
     assert listed_b.json()["workspaces"] == []
-    fetched = client.get(
+    fetched = client_b.get(
         f"{_PREFIX}/workspaces/{workspace_id}",
         headers=_headers(tenant_b),
     )
     assert fetched.status_code == 404
+    # Host B cannot be steered into tenant A's data by naming tenant A.
+    steered = client_b.get(
+        f"{_PREFIX}/workspaces/{workspace_id}",
+        headers=_headers(tenant_a),
+    )
+    assert steered.status_code == 400, steered.text
 
 
 def test_same_tenant_delete_and_list_gone(api_client) -> None:
     client, _, _ = api_client
-    tenant = _unique_tenant()
+    tenant = LKW_TEST_HOST_TENANT_ID
     created = client.post(
         f"{_PREFIX}/workspaces",
         headers=_headers(tenant),
@@ -136,7 +191,7 @@ def test_same_tenant_delete_and_list_gone(api_client) -> None:
 
 def test_unknown_delete_404(api_client) -> None:
     client, _, _ = api_client
-    tenant = _unique_tenant()
+    tenant = LKW_TEST_HOST_TENANT_ID
     response = client.delete(
         f"{_PREFIX}/workspaces/{uuid.uuid4()}",
         headers=_headers(tenant),
@@ -145,22 +200,28 @@ def test_unknown_delete_404(api_client) -> None:
     assert response.json()["detail"] == "not_found"
 
 
-def test_cross_tenant_delete_404(api_client) -> None:
-    client, _, _ = api_client
-    tenant_a = _unique_tenant("a")
-    tenant_b = _unique_tenant("b")
-    created = client.post(
+def test_cross_tenant_delete_404(api_client, other_tenant_host) -> None:
+    client_a, _, _ = api_client
+    tenant_a = LKW_TEST_HOST_TENANT_ID
+    tenant_b, client_b = other_tenant_host
+    created = client_a.post(
         f"{_PREFIX}/workspaces",
         headers=_headers(tenant_a),
         json={"name": "Owned"},
     )
     workspace_id = created.json()["workspace_id"]
-    response = client.delete(
+    response = client_b.delete(
         f"{_PREFIX}/workspaces/{workspace_id}",
         headers=_headers(tenant_b),
     )
     assert response.status_code == 404
-    still = client.get(
+    # Naming the owner tenant on host B is refused, not honoured.
+    steered = client_b.delete(
+        f"{_PREFIX}/workspaces/{workspace_id}",
+        headers=_headers(tenant_a),
+    )
+    assert steered.status_code == 400, steered.text
+    still = client_a.get(
         f"{_PREFIX}/workspaces/{workspace_id}",
         headers=_headers(tenant_a),
     )
@@ -320,9 +381,7 @@ def test_delete_cleans_sources_docs_ops_ask_vectors_and_preserves_files(
         tenant_id="t-life",
         workspace_id=target.workspace_id,
     )
-    assert delete_scopes == [
-        VectorStoreScope(tenant_id="t-life", workspace_id=target.workspace_id)
-    ]
+    assert delete_scopes == [VectorStoreScope(tenant_id="t-life", workspace_id=target.workspace_id)]
     assert service.get_workspace(tenant_id="t-life", workspace_id=target.workspace_id) is None
     assert repo.list_sources(tenant_id="t-life", workspace_id=target.workspace_id) == []
     assert repo.list_document_refs(tenant_id="t-life", workspace_id=target.workspace_id) == []
@@ -402,8 +461,8 @@ def test_vector_cleanup_absent_qdrant_collection_is_empty_not_error() -> None:
 
         def search_by_metadata(self, *, conditions: dict, limit: int = 50) -> list[dict]:
             raise _UnexpectedResponse(
-                'Unexpected Response: 404 (Not Found)\n'
-                'Raw response content:\n'
+                "Unexpected Response: 404 (Not Found)\n"
+                "Raw response content:\n"
                 'b\'{"status":{"error":"Not found: Collection '
                 "`local_workspace__tenant__default` doesn't exist!"
                 '},"time":2.496e-6}\''

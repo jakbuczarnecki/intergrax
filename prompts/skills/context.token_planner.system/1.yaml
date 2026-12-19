@@ -1,0 +1,19 @@
+id: context.token_planner.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill context.token_planner: Context budget planning: estimate tokens, summarize overflow, and read session memory.
+        Tools of this skill: context.estimate_tokens, context.summarize, memory.read. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - context
+  description: "Pinned instruction of skill context.token_planner"

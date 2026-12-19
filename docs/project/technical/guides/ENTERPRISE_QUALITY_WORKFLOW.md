@@ -1,6 +1,6 @@
 # Enterprise quality workflow (mechanical gates)
 
-Operator-facing map of **automated** quality enforcement. Semantic **FRZ-*** freeze acceptance remains in [PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md](../../../maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md); mechanical gate inventory in [QUAL-X](../../../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
+Operator-facing map of **automated** quality enforcement. Semantic **FRZ-*** freeze acceptance remains in [PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md](../../maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md); mechanical gate inventory in [QUAL-X](../../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
 
 ## Layers
 
@@ -34,8 +34,8 @@ uv run python scripts/dev/verify_push_gate_readiness.py
 
 ## Server enforcement
 
-1. CI on `development` / `main` (workflow in repo).
-2. Branch protection (operator, admin): `scripts/dev/apply_github_branch_protection.ps1` after `gh auth login`.
+1. Rulesets (the only server-side enforcement): `development` requires no status checks (the merge guard gates `ci-smoke` and `boundary-gates`); `main` requires `governance-fast`. Slow jobs run only on PRs into `main`. Apply or change them as operator/admin: `scripts/dev/apply_github_branch_protection.ps1` after `gh auth login`.
+2. Merge into `development` by an agent goes through `uv run python -m scripts.governance.igx_gov merge` under the global policy (checks C2-C8); operator-tier paths need an Operator merge. See [ARCHITECTURE.md](../devos/ARCHITECTURE.md).
 
 ## Bypass (emergency only)
 
@@ -46,12 +46,12 @@ See also [LOCAL_PUSH_GATE.md](LOCAL_PUSH_GATE.md).
 
 ## Delivery DevOS (agent batches)
 
-For ticket-scoped product work, use the unified CLI (hooks unchanged; `igx_gov ticket` adds Ref verification and documents the recommended sequence):
+Agents use the unified CLI; the single local pre-push gate is `igx_gov prepush` (alias `ticket`). The rules are in [`intergrax-core.md`](../../../../agent-env/rules/intergrax-core.md) (Delivery, Test budget) and `/igx-autonomy`; the `enterprise` and `full` profiles are Operator mode only, CI runs them:
 
 ```bash
 uv run python -m scripts.governance.igx_gov bootstrap   # once per clone
-uv run python -m scripts.governance.igx_gov ticket      # before risky push / batch close
+uv run python -m scripts.governance.igx_gov prepush      # before risky push / batch close
 uv run python -m scripts.governance.igx_gov doctor      # hooks + control-plane sanity
 ```
 
-Hub: [Delivery DevOS docs](../devos/README.md) · tickets: [`governance/tickets/`](../../../../governance/tickets/).
+Hub: [Delivery DevOS docs](../devos/README.md).

@@ -21,7 +21,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.credential import (
     CredentialRef,
     CredentialScopeAdmissionDecision,
@@ -36,7 +35,7 @@ from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, Tas
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.execution import RetryableHandlerError
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import TaskExecutionRegistry, mark_background_task_without_external_side_effects
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
@@ -47,6 +46,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 from tests.qualification.pdc_x.d6._support import CountingSecretsStore, generated_secret
 
 pytestmark = [pytest.mark.integration]
@@ -136,7 +138,7 @@ class _Harness:
             resolver=SecretsStoreCredentialResolver(self.secrets),
             admission=self.admission,
         )
-        self.store = InMemoryDocumentStore()
+        self.store = ProcessRestartQualificationDocumentStore()
         self.queue = DocumentStoreTaskQueue(self.store)
         registry = TaskExecutionRegistry()
         registry.register(TASK, self._handler)
@@ -160,6 +162,7 @@ class _Harness:
         )
         self.on_attempt: dict[int, object] = {}
 
+    @mark_background_task_without_external_side_effects
     def _handler(self, *, tenant_id, run_id, payload, idempotency_key, execution_identity):  # type: ignore[no-untyped-def]
         _ = run_id, idempotency_key, execution_identity
         request = json.loads(payload.decode("utf-8"))

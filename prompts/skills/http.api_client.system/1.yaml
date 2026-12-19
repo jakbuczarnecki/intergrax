@@ -1,0 +1,19 @@
+id: http.api_client.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill http.api_client: HTTP API client: outbound requests with error capture and log correlation.
+        Tools of this skill: http.request, errors.capture, logs.search. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - http
+  description: "Pinned instruction of skill http.api_client"

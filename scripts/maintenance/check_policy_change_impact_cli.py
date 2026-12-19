@@ -10,11 +10,16 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+_CI_DIR = REPO_ROOT / "scripts" / "ci"
+if str(_CI_DIR) not in sys.path:
+    sys.path.insert(0, str(_CI_DIR))
+from script_paths import resolve_script  # noqa: E402
+
 PYTHON = sys.executable
 
 
 def main() -> int:
-    cli = REPO_ROOT / "scripts" / "policy_change_impact_cli.py"
+    cli = resolve_script("policy_change_impact_cli.py")
     for cmd in (
         ["uv", "run", "python", str(cli), "--top", "3"],
         [PYTHON, str(cli), "--top", "3"],

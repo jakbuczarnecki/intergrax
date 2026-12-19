@@ -1,0 +1,19 @@
+id: modality.audio_transcript.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill modality.audio_transcript: Audio transcript pipeline with parse preview and workspace export.
+        Tools of this skill: speech.transcribe, document.parse_preview, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - modality
+  description: "Pinned instruction of skill modality.audio_transcript"

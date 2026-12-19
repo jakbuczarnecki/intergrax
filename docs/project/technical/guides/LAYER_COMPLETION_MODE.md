@@ -22,7 +22,7 @@ The goal is not merely to implement existing architecture. The goal is to bring 
 
 | Instruction | Granularity | When |
 |-------------|-------------|------|
-| [`agent-env/rules/intergrax-iteration.md`](../../../../agent-env/rules/intergrax-iteration.md) | One coherent plan item | Default Cursor sessions |
+| [`agent-env/rules/intergrax-iteration.md`](../../../../agent-env/rules/intergrax-iteration.md) | One explicitly ordered unit task | Default Cursor sessions |
 | **This guide (Layer Completion Mode)** | Full domain layer → maturity | Deep layer closeout (journal: “Layer Completion Mode”) |
 | [audit_results/AUDIT_REMEDIATION_PROTOCOL.md](../../../audit_results/AUDIT_REMEDIATION_PROTOCOL.md) | Remediate accepted audit findings after platform audit | Ad-hoc closeout without audit evidence |
 | [SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md) | Cross-domain never-violate rules | Skim **before every** Step 1 and Step 6 |
@@ -42,17 +42,17 @@ Read **only** documents required for the designated layer - do **not** load all 
 | 1 | [INTERGRAX_DEVELOPMENT_STRATEGY.md](INTERGRAX_DEVELOPMENT_STRATEGY.md) | Strategic goal, decision hierarchy, work cycle |
 | 2 | [SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md) | `SYS-INV-*` never-violate index (P2-ARCH-01) - mandatory skim |
 | 3 | [intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) | Hub - domain pair picker |
-| 4 | `docs/project/architecture/<DOMAIN>.md` + `docs/project/maintainers/plans/<DOMAIN>.md` | Canon + plan for **this layer only** (1:1 basename) |
-| 4b | [`capabilities/README.md`](../../capabilities/README.md) + matching feature pair | When closing a **multi-layer feature** - feature architecture + feature plan, then smallest domain-owned slice |
+| 4 | `docs/project/architecture/<DOMAIN>.md` + `docs/project/maintainers/plans/<DOMAIN>.md` | Canon + plan for **this layer only** (1:1 basename; reference - layer scope is its delivery specification (core, Delivery specifications)) |
+| 4b | [`capabilities/README.md`](../../capabilities/README.md) + matching feature pair | When closing a **multi-layer feature** - feature architecture + feature plan as reference; scope is the delivery specification |
 | 5 | [audit_results/AUDIT_PROTOCOL.md](../../../audit_results/AUDIT_PROTOCOL.md) | Adversarial layer audit procedure and campaign model |
 | 6 | [AGENT_INSTRUCTIONS.md](AGENT_INSTRUCTIONS.md) | Tier imports, scope, verification commands |
 | 7 | [IDEAL_HARNESS_AI_ARCHITECTURE.md](IDEAL_HARNESS_AI_ARCHITECTURE.md) | North star for Step 1A strategic review |
 
-**Reading rule:** one `architecture/<DOMAIN>.md` ↔ `plan/<DOMAIN>.md` pair per iteration. No monolithic implementation plan file.
+**Reading rule:** the layer's delivery specification is the sole scope; one `architecture/<DOMAIN>.md` ↔ `plan/<DOMAIN>.md` pair per iteration is reference for it, never a source of tasks.
 
 **Architectural safety fuse:** if domain plan, domain architecture, and ideal architecture conflict - **STOP**, explain to the operator, propose doc updates **before** touching code.
 
-**Strategic frame:** the Harness is the product; agents are replaceable. Default platform queue is gate maintenance ([`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.1) unless the operator selects otherwise. Phase K and §6.3 - **do not start** without explicit reprioritization.
+**Strategic frame:** the Harness is the product; agents are replaceable. Work comes from the Operator's order; a layer is executed from its delivery specification in `docs/project/maintainers/delivery-specifications/` (core, Delivery specifications); [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) is reference. Phase K and §6.3 - **do not start** without explicit reprioritization.
 
 **Language:** repository artifacts (code, docs, tests, commits) - **English**. Operator-facing session communication - operator session language.
 
@@ -209,10 +209,10 @@ Ideas not required to declare the layer complete.
 
 Compare:
 
-- target state in architecture,
+- target state in the layer's delivery specification (architecture as reference),
 - current implementation state.
 
-Prepare sprints needed to reach alignment. Each sprint must include:
+Prepare sprints needed to reach it, inside the specification's scope. Each sprint must include:
 
 - scope,
 - goal,
@@ -232,7 +232,7 @@ After each sprint:
 
 - update documentation (**affected domain pair only**),
 - update tests,
-- run verification (minimum: `uv run pytest -m "gate and not no_ci" -q` plus scripts from [AGENT_INSTRUCTIONS.md](AGENT_INSTRUCTIONS.md) and [SYSTEM_INVARIANTS.md §7](SYSTEM_INVARIANTS.md#7-ci-enforcement-map-selected) relevant to the layer),
+- run verification (minimum: the targeted tests of the changed paths plus scripts from [AGENT_INSTRUCTIONS.md](AGENT_INSTRUCTIONS.md) and [SYSTEM_INVARIANTS.md §7](SYSTEM_INVARIANTS.md#7-ci-enforcement-map-selected) relevant to the layer; the full `uv run pytest -m "gate and not no_ci" -q` gate is Operator mode, CI runs it on the head SHA),
 - verify alignment with architecture **and** [SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md),
 - commit **only when the operator explicitly requests**.
 
@@ -251,7 +251,7 @@ After all sprints:
 3. Verify implementation alignment.
 4. Verify documentation alignment.
 5. Verify contract alignment.
-6. Verify implementation plan alignment.
+6. Verify alignment with the delivery specification.
 
 If new **P0 or P1** issues appear → return to Step 2 and iterate.
 

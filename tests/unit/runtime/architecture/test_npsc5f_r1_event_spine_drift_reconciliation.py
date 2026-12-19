@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.event_delivery import EventPriority
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.event_bus import RuntimeEventBus
@@ -64,21 +63,10 @@ def test_npsc5f_r1_event_spine_drift_classification_recorded() -> None:
 def test_npsc5f_r1_event_spine_persist_before_optional_sink_on_record() -> None:
     order: list[str] = []
 
-    class _TrackingPersistence(RuntimeEventPersistence):
+    class _TrackingPersistence(InMemoryRuntimeEventStore):
         def append(self, event, *, tenant_id: str):
             order.append("persist")
-
-        def list_positioned_for_run(self, run_id, *, tenant_id: str, limit: int = 1000, through=None, after=None):
-            return []
-
-        def list_for_task(self, task_id, *, tenant_id: str, limit: int = 1000):
-            return []
-
-        def list_positioned_for_task_grouped_by_run(self, task_id, *, tenant_id: str, limit: int = 1000):
-            return TaskRuntimeEventRuns(runs=())
-
-        def get_by_event_id(self, *, tenant_id: str, event_id):
-            return None
+            return super().append(event, tenant_id=tenant_id)
 
     sink = InMemoryEventSink()
     original_publish = sink.publish
@@ -149,10 +137,13 @@ def test_npsc5f_r1_event_spine_drift_window_captured_before_baseline_advancement
 
 
 def test_npsc5f_r1_event_spine_sentinel_clean_since_qualified_baseline() -> None:
-    assert collect_r1_protected_production_drift(
-        _REPO_ROOT,
-        from_sha=R1_POST_R2_QUALIFIED_BASELINE_SHA,
-    ) == []
+    assert (
+        collect_r1_protected_production_drift(
+            _REPO_ROOT,
+            from_sha=R1_POST_R2_QUALIFIED_BASELINE_SHA,
+        )
+        == []
+    )
 
 
 def test_npsc5f_r1_event_spine_pre_qualification_baseline_immutable() -> None:

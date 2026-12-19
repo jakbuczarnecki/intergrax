@@ -61,6 +61,7 @@ from intergrax.runtime.events.payloads.spine_families import (
     PauseLifecyclePayloadV1,
     PlanLifecyclePayloadV1,
     PolicyDecisionSpinePayloadV1,
+    PolicyEnforcementAuditPayloadV1,
     RetryLifecyclePayloadV1,
     TaskProgressPayloadV1,
     TracePersistedPayloadV1,
@@ -76,6 +77,7 @@ from intergrax.runtime.events.stores.validating_runtime_event_store import (
     ValidatingRuntimeEventPersistence,
 )
 from intergrax.runtime.schema.registry import RUNTIME_SCHEMA_REGISTRY, validate_schema_version
+from intergrax.utils.attribute_access import optional
 
 _QUALIFICATION_PREFIX: Final = "tests/qualification/compat_x/"
 _COMPAT_X_ARCH_POLICY: Final = "docs/project/capabilities/architecture/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION.md"
@@ -120,6 +122,7 @@ class RuntimeEventCallSiteClassificationEvidence(str, Enum):
     PERSISTENCE_CONFORMANCE_LAB_HARNESS = "persistence_conformance_lab_harness"
     LAB_OR_POC_APPLICATION_SCOPE = "lab_or_poc_application_scope"
     AGENT_DISTRIBUTION_LIFECYCLE_EVIDENCE_SINK = "agent_distribution_lifecycle_evidence_sink"
+    SKILL_HOST_LIFECYCLE_EVIDENCE_SINK = "skill_host_lifecycle_evidence_sink"
 
 
 _NON_EVENT_APPEND_EVIDENCE: Final = frozenset(
@@ -128,6 +131,7 @@ _NON_EVENT_APPEND_EVIDENCE: Final = frozenset(
         RuntimeEventCallSiteClassificationEvidence.SECURITY_AUDIT_TRAIL_INNER_PRIMARY_DELEGATE,
         RuntimeEventCallSiteClassificationEvidence.PLATFORM_RUNTIME_EVENT_HISTORY_BUFFER,
         RuntimeEventCallSiteClassificationEvidence.AGENT_DISTRIBUTION_LIFECYCLE_EVIDENCE_SINK,
+        RuntimeEventCallSiteClassificationEvidence.SKILL_HOST_LIFECYCLE_EVIDENCE_SINK,
     }
 )
 
@@ -317,6 +321,7 @@ _PAYLOAD_CLASS_TO_FAMILY: dict[type[RuntimeEventPayload], str] = {
     OperationalAlertPayloadV1: "operational_alert",
     HumanTimeoutPayloadV1: "human_timeout",
     PolicyDecisionSpinePayloadV1: "policy_decision_spine",
+    PolicyEnforcementAuditPayloadV1: "policy_enforcement_audit",
     BudgetSignalPayloadV1: "budget_signal",
     IntegrationConfigurationProvenanceRequirementPayloadV1: ("integration_configuration_provenance_requirement"),
     GraphBackpressurePayloadV1: "graph_backpressure",
@@ -484,13 +489,13 @@ def _enclosing_qualname(tree: ast.Module, lineno: int) -> str:
     best: tuple[int, str] | None = None
     for node in ast.walk(tree):
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            if node.lineno <= lineno <= getattr(node, "end_lineno", node.lineno):
+            if node.lineno <= lineno <= (node.end_lineno or node.lineno):
                 if best is None or node.lineno >= best[0]:
                     best = (node.lineno, node.name)
         if isinstance(node, ast.ClassDef):
             for item in node.body:
                 if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
-                    if item.lineno <= lineno <= getattr(item, "end_lineno", item.lineno):
+                    if item.lineno <= lineno <= (item.end_lineno or item.lineno):
                         qual = f"{node.name}.{item.name}"
                         if best is None or item.lineno >= best[0]:
                             best = (item.lineno, qual)
@@ -616,6 +621,16 @@ def classify_runtime_event_append_call_site(
         return RuntimeEventAppendCallSiteClassification(
             RuntimeEventWritePathDisposition.NON_EVENT_APPEND,
             RuntimeEventCallSiteClassificationEvidence.AGENT_DISTRIBUTION_LIFECYCLE_EVIDENCE_SINK,
+        )
+    # ECS-S2-01 F1 (PDC-D1-R017/R018, #1608): the skill host lifecycle evidence consumer delegates to an
+    # injected SecurityAuditSink. Every shipped sink either is the in-memory trail (no persistence) or
+    # the evidence-plane trail, whose ``append`` is classified above and normalizes its port through
+    # ``as_evidence_persistence_port``; the consumer opens no store of its own. Bound to exact path,
+    # qualname and callee (same shape as the agent distribution lifecycle row).
+    if path.endswith("skills/host_lifecycle.py") and qualname == "record" and callee_expr == "self.trail.append":
+        return RuntimeEventAppendCallSiteClassification(
+            RuntimeEventWritePathDisposition.NON_EVENT_APPEND,
+            RuntimeEventCallSiteClassificationEvidence.SKILL_HOST_LIFECYCLE_EVIDENCE_SINK,
         )
     return RuntimeEventAppendCallSiteClassification(
         RuntimeEventWritePathDisposition.UNCLASSIFIED,
@@ -822,7 +837,7 @@ def detect_raw_runtime_event_persistence_without_validator(
         return ()
     if isinstance(persistence, ValidatingRuntimeEventPersistence):
         return ()
-    append = getattr(persistence, "append", None)
+    append = optional(persistence, "append", None)
     if callable(append):
         return ("raw RuntimeEventPersistence without ValidatingRuntimeEventPersistence",)
     return ()
@@ -903,9 +918,9 @@ def validate_payload_version_inventory_consistency(
     for family in inv.payload_families:
         for version in family.versions:
             payload_type = version.payload_type
-            if not getattr(payload_type, "schema_id", None):
+            if not optional(payload_type, "schema_id", None):
                 violations.append(f"missing schema_id on {payload_type.__name__}")
-            class_version = getattr(payload_type, "schema_version", None)
+            class_version = optional(payload_type, "schema_version", None)
             if type(class_version) is not int:
                 violations.append(f"missing or non-int schema_version on {payload_type.__name__}")
             elif version.payload_schema_version != class_version:
@@ -1018,8 +1033,9 @@ def inventory_payload_schema_ids(inventory: EventEvolutionInventory) -> frozense
 
 
 def registered_canonical_payload_schema_ids() -> frozenset[str]:
+    """Canonical payload schema ids from the closed-world tuple, not the mutable registry."""
     bootstrap_canonical_payload_registry()
-    return frozenset(list_registered_payload_schema_ids(include_extensions=False))
+    return frozenset(schema_cls.schema_id for schema_cls in CANONICAL_PAYLOAD_TYPES)
 
 
 def envelope_fail_closed_probes() -> tuple[str, ...]:

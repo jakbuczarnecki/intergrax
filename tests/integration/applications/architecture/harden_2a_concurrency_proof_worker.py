@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 from enum import Enum
@@ -16,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
+from intergrax.contracts.execution_identity import RunId, TaskId
 from intergrax.integrations._shared.conformance import assert_conditional_document_store
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationConfigurationError
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
@@ -25,13 +27,11 @@ from intergrax.runtime.diagnostics.deterministic_problem_grouping import (
     STRATEGY_ID,
     STRATEGY_VERSION,
 )
-from intergrax.runtime.diagnostics.document_store_problem_persistence import (
-    DocumentStoreProblemPersistence,
-)
-from intergrax.contracts.execution_identity import RunId, TaskId
-from intergrax.runtime.diagnostics.persistence_conformance import query_all_problems_for_tenant, (
+from intergrax.runtime.diagnostics.persistence_conformance import (
     _sample_signature,
     _sample_subject_ref,
+    query_all_problems_for_tenant,
+    sample_occurrences,
     sample_problem,
 )
 from intergrax.runtime.diagnostics.problem_grouping import (
@@ -51,9 +51,14 @@ from intergrax.runtime.diagnostics.problem_lifecycle import (
     ProblemStatus,
 )
 from intergrax.runtime.diagnostics.problem_persistence import (
-from testing_support.runtime.diagnostics.problem_persistence_test_support import document_store_problem_persistence_for_tests
     ProblemPersistence,
     ProblemPersistenceConflictError,
+)
+from intergrax.tools.registry.wiring import document_store_surface
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    document_store_occurrence_persistence_for_tests,
+    document_store_problem_persistence_for_tests,
+    query_all_occurrences_for_problem,
 )
 
 _EXIT_OK = 0
@@ -104,7 +109,7 @@ def _resolve_platform_document_store() -> ConditionalDocumentStore:
         IntegrationCategory.DOCUMENT_STORE,
         profile=integration_profile,
     )
-    return assert_conditional_document_store(store)
+    return assert_conditional_document_store(document_store_surface(store))
 
 
 def _document_partition(tenant_id: str) -> str:
@@ -134,8 +139,14 @@ def _wait_for_start(start_path: Path) -> None:
 class ObservingProblemPersistence:
     """Test-only delegate that counts CAS conflicts without changing semantics."""
 
-    def __init__(self, delegate: ProblemPersistence) -> None:
+    def __init__(
+        self,
+        delegate: ProblemPersistence,
+        *,
+        before_first_create: Callable[[], None] | None = None,
+    ) -> None:
         self._delegate = delegate
+        self._before_first_create = before_first_create
         self.conflicts_observed = 0
 
     def get(self, *, tenant_id: str, problem_id: ProblemId) -> Problem | None:
@@ -166,16 +177,37 @@ class ObservingProblemPersistence:
             subject_ref=subject_ref,
         )
 
-    def create(self, record: Problem) -> Problem:
+    def create(
+        self,
+        record: Problem,
+        *,
+        indexed_subject_refs: tuple[ProblemGroupingSubjectRef, ...] = (),
+    ) -> Problem:
+        if self._before_first_create is not None:
+            rendezvous, self._before_first_create = self._before_first_create, None
+            rendezvous()
         try:
-            return self._delegate.create(record)
+            return self._delegate.create(
+                record,
+                indexed_subject_refs=indexed_subject_refs,
+            )
         except ProblemPersistenceConflictError:
             self.conflicts_observed += 1
             raise
 
-    def update(self, record: Problem, *, expected_version: int) -> Problem:
+    def update(
+        self,
+        record: Problem,
+        *,
+        expected_version: int,
+        indexed_subject_refs: tuple[ProblemGroupingSubjectRef, ...] = (),
+    ) -> Problem:
         try:
-            return self._delegate.update(record, expected_version=expected_version)
+            return self._delegate.update(
+                record,
+                expected_version=expected_version,
+                indexed_subject_refs=indexed_subject_refs,
+            )
         except ProblemPersistenceConflictError:
             self.conflicts_observed += 1
             raise
@@ -231,7 +263,7 @@ def _append_occurrence(
     *,
     subject_ref,
     observed_at: datetime,
-) -> Problem:
+) -> tuple[Problem, ProblemOccurrence]:
     new_occurrence = ProblemOccurrence(
         subject_ref=subject_ref,
         observed_at=observed_at,
@@ -239,22 +271,17 @@ def _append_occurrence(
         strategy_version=STRATEGY_VERSION,
         method=ProblemGroupingMethod.DETERMINISTIC,
     )
-    merged_occurrences = base.occurrences + (new_occurrence,)
-    merged_subject_refs = base.current_subject_refs
-    if subject_ref not in merged_subject_refs:
-        merged_subject_refs = base.current_subject_refs + (subject_ref,)
-    return Problem(
+    candidate = Problem(
         problem_id=base.problem_id,
         tenant_id=base.tenant_id,
         status=ProblemStatus.OPEN,
         first_seen_at=min(base.first_seen_at, observed_at),
         last_seen_at=max(base.last_seen_at, observed_at),
         occurrence_count=base.occurrence_count + 1,
-        current_subject_refs=merged_subject_refs,
-        occurrences=merged_occurrences,
         provenance=base.provenance,
         record_version=base.record_version + 1,
     )
+    return candidate, new_occurrence
 
 
 def _run_probe() -> None:
@@ -274,10 +301,18 @@ def _run_probe() -> None:
 def _run_seed_baseline(*, tenant_id: str, other_tenant_id: str) -> None:
     store = _resolve_platform_document_store()
     persistence = document_store_problem_persistence_for_tests(store)
+    occurrence_persistence = document_store_occurrence_persistence_for_tests(store)
     _purge_tenant_documents(store, tenant_id)
     _purge_tenant_documents(store, other_tenant_id)
-    baseline = sample_problem(tenant_id=tenant_id)
+    baseline_subject_refs = (_sample_subject_ref(tenant_id=tenant_id),)
+    baseline = sample_problem(tenant_id=tenant_id, subject_refs=baseline_subject_refs)
     created = persistence.create(baseline)
+    for baseline_occurrence in sample_occurrences(subject_refs=baseline_subject_refs):
+        occurrence_persistence.append_if_absent(
+            tenant_id=tenant_id,
+            problem_id=created.problem_id,
+            occurrence=baseline_occurrence,
+        )
     payload = {
         "ok": True,
         "pid": os.getpid(),
@@ -287,7 +322,7 @@ def _run_seed_baseline(*, tenant_id: str, other_tenant_id: str) -> None:
         "problem_id": str(created.problem_id),
         "baseline_occurrence_count": created.occurrence_count,
         "baseline_record_version": created.record_version,
-        "baseline_subject_refs": created.current_subject_refs,
+        "baseline_subject_refs": baseline_subject_refs,
         "reconciliation_key": created.provenance.reconciliation_key,
     }
     persistence.close()
@@ -308,6 +343,7 @@ def _run_concurrent_update(
     _wait_for_start(start_path)
     store = _resolve_platform_document_store()
     persistence = document_store_problem_persistence_for_tests(store)
+    occurrence_persistence = document_store_occurrence_persistence_for_tests(store)
     validated_id = ProblemId(problem_id)
     baseline = persistence.get(tenant_id=tenant_id, problem_id=validated_id)
     if baseline is None:
@@ -329,7 +365,7 @@ def _run_concurrent_update(
 
     observed_at = datetime(2026, 8, 29, 12, worker_label.count("a") + 1, tzinfo=UTC)
     new_subject = _sample_subject_ref(tenant_id=tenant_id)
-    candidate = _append_occurrence(
+    candidate, new_occurrence = _append_occurrence(
         baseline,
         subject_ref=new_subject,
         observed_at=observed_at,
@@ -340,6 +376,11 @@ def _run_concurrent_update(
         updated = persistence.update(
             candidate,
             expected_version=baseline.record_version,
+        )
+        occurrence_persistence.append_if_absent(
+            tenant_id=tenant_id,
+            problem_id=validated_id,
+            occurrence=new_occurrence,
         )
         outcome = {
             "status": "updated",
@@ -385,12 +426,26 @@ def _run_concurrent_lifecycle_reconcile(
     update_path: Path,
     read_snapshot_path: Path | None,
     done_path: Path,
+    create_ready_path: Path | None,
+    peer_create_ready_path: Path | None,
 ) -> None:
     _wait_for_start(start_path)
     store = _resolve_platform_document_store()
     delegate = document_store_problem_persistence_for_tests(store)
-    persistence = ObservingProblemPersistence(delegate)
-    lifecycle = ProblemLifecycleEngine(persistence)
+
+    before_first_create: Callable[[], None] | None = None
+    if create_ready_path is not None and peer_create_ready_path is not None:
+
+        def before_first_create() -> None:
+            # Both writers have looked up "no Problem yet" before either one creates it.
+            create_ready_path.write_text("ready\n", encoding="utf-8")
+            _wait_for_start(peer_create_ready_path)
+
+    persistence = ObservingProblemPersistence(delegate, before_first_create=before_first_create)
+    lifecycle = ProblemLifecycleEngine(
+        persistence,
+        document_store_occurrence_persistence_for_tests(store),
+    )
 
     snapshot_record_version: int | None = None
     snapshot_occurrence_count: int | None = None
@@ -507,7 +562,10 @@ def _run_concurrent_lifecycle_resolve(
     store = _resolve_platform_document_store()
     delegate = document_store_problem_persistence_for_tests(store)
     persistence = ObservingProblemPersistence(delegate)
-    lifecycle = ProblemLifecycleEngine(persistence)
+    lifecycle = ProblemLifecycleEngine(
+        persistence,
+        document_store_occurrence_persistence_for_tests(store),
+    )
 
     validated_id = ProblemId(problem_id)
     baseline = persistence.get(tenant_id=tenant_id, problem_id=validated_id)
@@ -582,6 +640,7 @@ def _run_concurrent_lifecycle_resolve(
 def _run_read_final(*, tenant_id: str, problem_id: str, other_tenant_id: str) -> None:
     store = _resolve_platform_document_store()
     persistence = document_store_problem_persistence_for_tests(store)
+    occurrence_persistence = document_store_occurrence_persistence_for_tests(store)
     validated_id = ProblemId(problem_id)
     final = persistence.get(tenant_id=tenant_id, problem_id=validated_id)
     if final is None:
@@ -590,6 +649,11 @@ def _run_read_final(*, tenant_id: str, problem_id: str, other_tenant_id: str) ->
     by_key = persistence.find_by_reconciliation_key(
         tenant_id=tenant_id,
         reconciliation_key=final.provenance.reconciliation_key,
+    )
+    final_occurrences = query_all_occurrences_for_problem(
+        occurrence_persistence,
+        tenant_id=tenant_id,
+        problem_id=validated_id,
     )
     listed = query_all_problems_for_tenant(persistence, tenant_id)
     other_listed = query_all_problems_for_tenant(persistence, other_tenant_id)
@@ -602,11 +666,9 @@ def _run_read_final(*, tenant_id: str, problem_id: str, other_tenant_id: str) ->
         "problem_id": problem_id,
         "occurrence_count": final.occurrence_count,
         "record_version": final.record_version,
-        "occurrence_subject_refs": [item.subject_ref for item in final.occurrences],
+        "occurrence_subject_refs": [item.subject_ref for item in final_occurrences],
         "listed_problem_ids": [str(item.problem_id) for item in listed],
-        "reconciliation_lookup_problem_id": (
-            None if by_key is None else str(by_key.problem_id)
-        ),
+        "reconciliation_lookup_problem_id": (None if by_key is None else str(by_key.problem_id)),
         "other_tenant_problem_count": len(other_listed),
     }
     persistence.close()
@@ -662,6 +724,8 @@ def _build_parser() -> argparse.ArgumentParser:
     lifecycle.add_argument("--update-path", type=Path, required=True)
     lifecycle.add_argument("--read-snapshot-path", type=Path, default=None)
     lifecycle.add_argument("--done-path", type=Path, required=True)
+    lifecycle.add_argument("--create-ready-path", type=Path, default=None)
+    lifecycle.add_argument("--peer-create-ready-path", type=Path, default=None)
 
     lifecycle_resolve = subparsers.add_parser(
         "concurrent-lifecycle-resolve",
@@ -714,6 +778,8 @@ def main(argv: list[str] | None = None) -> None:
             update_path=args.update_path,
             read_snapshot_path=args.read_snapshot_path,
             done_path=args.done_path,
+            create_ready_path=args.create_ready_path,
+            peer_create_ready_path=args.peer_create_ready_path,
         )
         return
     if args.command == "concurrent-lifecycle-resolve":

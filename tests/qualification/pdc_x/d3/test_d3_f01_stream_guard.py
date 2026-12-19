@@ -22,6 +22,7 @@ import pytest
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.provider_stream_transport_registry import ProviderStreamTransportRegistry
 from intergrax.runtime.external_operations.llm_external_operation_attempt import LlmExternalOperationAttempt
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -75,7 +76,7 @@ class _SdkStream:
         return response
 
     def _items_text(self) -> list[str]:
-        return [getattr(item, "delta", "") or "" for item in self._items]
+        return [optional(item, "delta", "") or "" for item in self._items]
 
 
 class _Boundary:

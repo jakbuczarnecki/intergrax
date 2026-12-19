@@ -34,8 +34,8 @@ from intergrax.applications._shared.import_allowlist import ImportPrefixAllowlis
 from intergrax.applications._shared.import_policy import (
     UNRESTRICTED,
     ImportPolicy,
-    import_policy_for_environment,
     import_policy_for_manifest,
+    registered_agent_prefixes,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.errors import (
@@ -95,10 +95,8 @@ def load_callable(
 
 
 def _import_policy_for_context(ctx: ApplicationBuildContext) -> ImportPolicy:
-    """Import policy of a build context: its environment when set, else the manifest's resolved one."""
-    if ctx.environment is not None:
-        return import_policy_for_environment(ctx.environment)
-    return import_policy_for_manifest(ctx.manifest)
+    """Import policy of a build context: the stricter of the manifest profile and its environment."""
+    return import_policy_for_manifest(ctx.manifest, ctx.environment)
 
 
 def resolve_builder(
@@ -642,7 +640,16 @@ def load_agent_from_binding(
 
 
 def load_agent_class(import_path: str) -> type[Agent]:
-    """Resolve serialized class path (prefer :meth:`AgentBinding.mount` in application code)."""
+    """Resolve serialized class path (prefer :meth:`AgentBinding.mount` in application code).
+
+    This helper has no environment to derive a posture from, so it always fails closed: only a
+    package named by a registered product manifest is imported (A4-007).
+    """
     from intergrax.applications._shared.agent_resolution import resolve_agent_type
 
-    return resolve_agent_type(agent_type=None, import_path=import_path)
+    return resolve_agent_type(
+        agent_type=None,
+        import_path=import_path,
+        allowed_prefixes=registered_agent_prefixes(),
+        fail_closed=True,
+    )

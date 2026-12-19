@@ -7,12 +7,13 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
-import pytest
 
-from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
+import pytest
 from intergrax.agents.persistence.tool_invoker_wiring import (
     resolve_declarative_tool_invoker_from_metadata,
 )
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -22,6 +23,7 @@ _PRODUCTION_ROOTS = (
     _REPO / "intergrax" / "runtime",
     _REPO / "intergrax" / "agents",
     _REPO / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO),
 )
 
 _DECLARATIVE_FLOW_PATHS = (
@@ -55,7 +57,9 @@ _DIRECT_CONSUMER_MODULES = (
     _REPO / "intergrax" / "runtime" / "nexus" / "nexus_loop.py",
     _REPO / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py",
     _REPO / "intergrax" / "runtime" / "execution" / "host_task.py",
-    _REPO / "intergrax" / "applications" / "_shared" / "nexus_factory.py",
+    _REPO / "intergrax" / "applications" / "_shared" / "host_orchestration_backend_spec_builder.py",
+    # nexus_factory.py was deleted in c6f97c22b; NexusLoop construction is now owned here.
+    _REPO / "intergrax" / "runtime" / "execution" / "environment_orchestration_materialization.py",
     _REPO / "intergrax" / "agents" / "authoring" / "acp_run.py",
     _REPO / "intergrax" / "agents" / "persistence" / "compensation_enqueue.py",
     _REPO / "applications" / "local_workspace_application" / "host" / "lkw_task_enricher.py",
@@ -77,7 +81,7 @@ ADR3_QUALIFICATION_TEST_PATHS: tuple[str, ...] = (
 def _production_py_files() -> list[Path]:
     paths: list[Path] = []
     for root in _PRODUCTION_ROOTS:
-        paths.extend(root.rglob("*.py"))
+        paths.extend(python_files(root))
     return paths
 
 
@@ -151,15 +155,11 @@ def test_adr3_imp_05_declarative_run_binding_extends_canonical_without_invoke() 
         if not isinstance(node, ast.ClassDef) or node.name != "DeclarativeToolInvokerWithRunBinding":
             continue
         base_names = [
-            base.id if isinstance(base, ast.Name) else getattr(base, "attr", "")
+            base.id if isinstance(base, ast.Name) else (base.attr if isinstance(base, ast.Attribute) else "")
             for base in node.bases
         ]
         assert "ExecutionBoundDeclarativeToolInvoker" in base_names
-        method_names = {
-            child.name
-            for child in node.body
-            if isinstance(child, (ast.AsyncFunctionDef, ast.FunctionDef))
-        }
+        method_names = {child.name for child in node.body if isinstance(child, (ast.AsyncFunctionDef, ast.FunctionDef))}
         assert "invoke" not in method_names
         assert "bind_run" in method_names
         return

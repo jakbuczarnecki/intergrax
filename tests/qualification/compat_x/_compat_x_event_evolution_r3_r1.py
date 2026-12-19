@@ -83,6 +83,7 @@ class RuntimeEventReaderClassificationEvidence(str, Enum):  # noqa: UP042 - keep
     RUNTIME_INGESTION_EVENT_FACTORY = "runtime_ingestion_event_factory"
     RUNTIME_LLM_CALL_EVENT_FACTORY = "runtime_llm_call_event_factory"
     RUNTIME_PLANNER_EVENT_FACTORY = "runtime_planner_event_factory"
+    RUNTIME_QUEUE_LIFECYCLE_EVENT_RECORDER = "runtime_queue_lifecycle_event_recorder"
     PLATFORM_SIGNAL_EVENT_FACTORY = "platform_signal_event_factory"
     PLATFORM_SPINE_SIGNAL_EVENT_FACTORY = "platform_spine_signal_event_factory"
     TRACE_BRIDGE_RUNTIME_EVENT_FACTORY = "trace_bridge_runtime_event_factory"
@@ -99,6 +100,7 @@ class RuntimeEventReaderClassificationEvidence(str, Enum):  # noqa: UP042 - keep
     OBSERVABILITY_TRACE_SCOPE_EVENT_EMISSION = "observability_trace_scope_event_emission"
     TASK_MEMORY_VIEW_EVENT_EMISSION = "task_memory_view_event_emission"
     SECURITY_AUDIT_TRAIL_EVENT_RECORDER = "security_audit_trail_event_recorder"
+    ADAS_STAGE_LIFECYCLE_BUS_SINK_EVENT_EMISSION = "adas_stage_lifecycle_bus_sink_event_emission"
 
 
 _NON_PERSISTED_CONSTRUCTION_EVIDENCE: Final = frozenset(
@@ -109,6 +111,7 @@ _NON_PERSISTED_CONSTRUCTION_EVIDENCE: Final = frozenset(
         RuntimeEventReaderClassificationEvidence.RUNTIME_INGESTION_EVENT_FACTORY,
         RuntimeEventReaderClassificationEvidence.RUNTIME_LLM_CALL_EVENT_FACTORY,
         RuntimeEventReaderClassificationEvidence.RUNTIME_PLANNER_EVENT_FACTORY,
+        RuntimeEventReaderClassificationEvidence.RUNTIME_QUEUE_LIFECYCLE_EVENT_RECORDER,
         RuntimeEventReaderClassificationEvidence.PLATFORM_SIGNAL_EVENT_FACTORY,
         RuntimeEventReaderClassificationEvidence.PLATFORM_SPINE_SIGNAL_EVENT_FACTORY,
         RuntimeEventReaderClassificationEvidence.TRACE_BRIDGE_RUNTIME_EVENT_FACTORY,
@@ -125,6 +128,7 @@ _NON_PERSISTED_CONSTRUCTION_EVIDENCE: Final = frozenset(
         RuntimeEventReaderClassificationEvidence.OBSERVABILITY_TRACE_SCOPE_EVENT_EMISSION,
         RuntimeEventReaderClassificationEvidence.TASK_MEMORY_VIEW_EVENT_EMISSION,
         RuntimeEventReaderClassificationEvidence.SECURITY_AUDIT_TRAIL_EVENT_RECORDER,
+        RuntimeEventReaderClassificationEvidence.ADAS_STAGE_LIFECYCLE_BUS_SINK_EVENT_EMISSION,
     }
 )
 
@@ -200,6 +204,11 @@ _CONSTRUCTOR_POSITIVE_EVIDENCE_RULES: Final = (
         "runtime/events/planner_events.py",
         "record_plan_failed",
         RuntimeEventReaderClassificationEvidence.RUNTIME_PLANNER_EVENT_FACTORY,
+    ),
+    (
+        "runtime/events/queue_lifecycle.py",
+        "record_queue_lifecycle_event",
+        RuntimeEventReaderClassificationEvidence.RUNTIME_QUEUE_LIFECYCLE_EVENT_RECORDER,
     ),
     (
         "runtime/events/signals.py",
@@ -300,6 +309,11 @@ _CONSTRUCTOR_POSITIVE_EVIDENCE_RULES: Final = (
         "runtime/security/security_audit_trail.py",
         "append",
         RuntimeEventReaderClassificationEvidence.SECURITY_AUDIT_TRAIL_EVENT_RECORDER,
+    ),
+    (
+        "runtime/adaptive/agent_design_search/stage_lifecycle.py",
+        "emit",
+        RuntimeEventReaderClassificationEvidence.ADAS_STAGE_LIFECYCLE_BUS_SINK_EVENT_EMISSION,
     ),
 )
 

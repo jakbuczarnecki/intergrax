@@ -10,7 +10,6 @@ import sys
 from importlib import import_module
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.embedding_provider.register_all import (
     EMBEDDING_PROVIDER_SLUGS,
@@ -33,6 +32,7 @@ from intergrax.runtime.integrations.registry_v2 import (
     build_contract_registry_snapshot,
     build_integration_registration,
 )
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -61,9 +61,7 @@ def test_expected_first_party_embedding_provider_set() -> None:
 def test_embedding_provider_catalog_entry_has_explicit_contract_spec(slug: str) -> None:
     entry = get_entry(slug)
     assert IntegrationCategory.EMBEDDING_PROVIDER in entry.categories
-    embedding_specs = [
-        spec for spec in entry.contract_specs if spec.category == "embedding_provider"
-    ]
+    embedding_specs = [spec for spec in entry.contract_specs if spec.category == "embedding_provider"]
     assert len(embedding_specs) == 1
     spec = embedding_specs[0]
     assert spec.provider_id == slug
@@ -109,7 +107,7 @@ def test_provider_manifest_slug_matches_runtime_provider_id(slug: str) -> None:
     provider_id = None
     for name in dir(module):
         if name.endswith("_EMBEDDING_PROVIDER_ID"):
-            provider_id = getattr(module, name)
+            provider_id = optional(module, name)
             break
     assert provider_id == slug
 
@@ -135,8 +133,7 @@ def test_embedding_provider_package_has_explicit_public_exports() -> None:
     assert "def __getattr__" not in source
     assert embedding_provider_package.EMBEDDING_PROVIDER_SLUGS == EMBEDDING_PROVIDER_SLUGS
     assert (
-        embedding_provider_package.register_embedding_provider_integrations
-        is register_embedding_provider_integrations
+        embedding_provider_package.register_embedding_provider_integrations is register_embedding_provider_integrations
     )
 
     for name in blocked:

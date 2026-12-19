@@ -6,55 +6,11 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
-from applications.governed_contractor_application.host.production_external_work_composition import (
-    build_governed_external_work_production_runtime,
-)
-from applications.governed_contractor_application.tests.host.gr6_collaborative_work_test_support import (
-    gr6_fixture_authority_clock,
-    gr6_seeded_collaborative_work_repositories,
-)
-from external_contractor_adapter.external_work_adapter import (
-    META_CORRELATION_ID,
-    META_IDEMPOTENCY_KEY,
-    META_PROVIDER_ID,
-    META_SCOPE_DESCRIPTION,
-    META_SCOPE_DIGEST,
-    META_WORKSPACE_REF,
-    ExternalWorkAdapter,
-)
-from external_contractor_adapter.side_effect_actions import (
-    ACTION_ACCEPT_QUOTE,
-    ACTION_CREATE_EXTERNAL_WORK,
-)
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from external_contractor_adapter.tests.fakes.deterministic_side_effect_policy import (
-    DeterministicMeaningfulSideEffectPolicy,
-)
-from governed_contractor_application.host.collaborative_work_boundary import (
-    build_external_work_authorization_boundary,
-)
-from governed_contractor_application.host.collaborative_work_local_fixture import (
-    build_in_memory_collaborative_work_repositories,
-    seed_external_work_collaborative_governance_state,
-)
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from applications.governed_contractor_application.tests.host.durable_provider_invocation_test_store import (
-    DurableTestProviderInvocationStore,
-)
-from governed_contractor_application.host.stores import (
-    InMemoryContinuationStateStore,
-    InMemoryGovernedExecutionStore,
-    InMemoryPolicyBundleArtifactStore,
-    InMemoryProofReceiptStore,
-)
 from intergrax.collaborative_work.in_memory_repository import (
     InMemoryAuthorityDelegationRepository,
     InMemoryCollaborativeOperationPolicyProfileRepository,
@@ -71,7 +27,6 @@ from intergrax.collaborative_work.repository import (
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
 from intergrax.contracts.collaborative_work import (
     WorkspaceMembership,
-    WorkspaceMembershipRole,
 )
 from intergrax.contracts.decision_authorization import (
     DecisionGovernanceDecision,
@@ -124,13 +79,55 @@ from tests.unit.runtime.governance.gr3_test_support import (
     default_gr3_identity_bundle,
 )
 
+from applications.governed_contractor_application.host.production_external_work_composition import (
+    build_governed_external_work_production_runtime,
+)
+from applications.governed_contractor_application.tests.host.durable_provider_invocation_test_store import (
+    DurableTestProviderInvocationStore,
+)
+from applications.governed_contractor_application.tests.host.gr6_collaborative_work_test_support import (
+    gr6_fixture_authority_clock,
+    gr6_seeded_collaborative_work_repositories,
+)
+from external_contractor_adapter.external_work_adapter import (
+    META_CORRELATION_ID,
+    META_IDEMPOTENCY_KEY,
+    META_PROVIDER_ID,
+    META_SCOPE_DESCRIPTION,
+    META_SCOPE_DIGEST,
+    META_WORKSPACE_REF,
+    ExternalWorkAdapter,
+)
+from external_contractor_adapter.side_effect_actions import (
+    ACTION_ACCEPT_QUOTE,
+    ACTION_CREATE_EXTERNAL_WORK,
+)
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+from external_contractor_adapter.tests.fakes.deterministic_side_effect_policy import (
+    DeterministicMeaningfulSideEffectPolicy,
+)
+from governed_contractor_application.host.collaborative_work_boundary import (
+    build_external_work_authorization_boundary,
+)
+from governed_contractor_application.host.collaborative_work_local_fixture import (
+    build_in_memory_collaborative_work_repositories,
+    seed_external_work_collaborative_governance_state,
+)
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.stores import (
+    InMemoryContinuationStateStore,
+    InMemoryGovernedExecutionStore,
+    InMemoryPolicyBundleArtifactStore,
+    InMemoryProofReceiptStore,
+)
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_BOUNDARY_MODULE = (
-    Path(__file__).resolve().parents[2] / "host" / "collaborative_work_boundary.py"
-)
+_BOUNDARY_MODULE = Path(__file__).resolve().parents[2] / "host" / "collaborative_work_boundary.py"
 _DIGEST = "sha256:" + ("ef" * 32)
-_T0 = datetime(2026, 9, 16, 10, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 16, 10, 0, 0, tzinfo=UTC)
 _TENANT = "gr6cw1-tenant"
 _WORKSPACE = "workspace-a"
 _PRINCIPAL = "gr6cw1-user"
@@ -420,7 +417,8 @@ def test_custom_membership_repository_is_pluggable() -> None:
     )
     assert plugin_membership.create_calls >= 1
     assert isinstance(repositories.membership, WorkspaceMembershipRepository)
-    assert getattr(repositories.membership, "plugin_marker") == "gr6cw1-custom-membership"
+    assert repositories.membership is plugin_membership
+    assert plugin_membership.plugin_marker == "gr6cw1-custom-membership"
 
 
 def _accepted_decision(
@@ -485,9 +483,7 @@ def test_gr6_decision_flow_regression_on_injected_composition() -> None:
         workspace_id=_WORKSPACE,
         principal_id=_PRINCIPAL,
     )
-    execution_store, receipt_store, bundle_store, continuation_store, invocation_store = (
-        _in_memory_stores()
-    )
+    execution_store, receipt_store, bundle_store, continuation_store, invocation_store = _in_memory_stores()
     runtime = build_governed_external_work_production_runtime(
         fake,
         tenant_id=_TENANT,

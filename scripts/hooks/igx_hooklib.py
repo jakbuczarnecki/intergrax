@@ -39,6 +39,18 @@ def deny(reason: str) -> int:
     return 0
 
 
+def ask(reason: str) -> int:
+    out = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": reason,
+        }
+    }
+    sys.stdout.write(json.dumps(out))
+    return 0
+
+
 def state_path(session_id: str) -> Path:
     safe = "".join(c for c in (session_id or "nosession") if c.isalnum() or c in "-_")[:64] or "nosession"
     base = Path(os.environ.get("IGX_HOOK_STATE_DIR") or Path(tempfile.gettempdir()) / "igx-read-guard")

@@ -9,11 +9,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.admin_models import (
+    ActivateRuntimeRevisionRequest,
     AgentPlatformAdminBlockedError,
     AgentPlatformAdminGovernanceBlockedError,
-    ActivateRuntimeRevisionRequest,
     CompleteRevisionDrainRequest,
     HandlePostCutoverFailureRequest,
     SetAgentEnablementRequest,
@@ -45,6 +44,7 @@ from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 from tests.unit.agent_distribution.test_agent_platform_admin_service import (
     _APP,
     _ARTIFACT,
@@ -81,21 +81,18 @@ _CONTROL_PLANE_GOVERNANCE_SLICE_FILES = (
     "intergrax/agent_distribution/activation.py",
 )
 
-_FORBIDDEN_DYNAMIC_PATTERNS = re.compile(
-    r"getattr\s*\(|setattr\s*\(|hasattr\s*\(|__dict__|eval\s*\(|exec\s*\("
-)
+_FORBIDDEN_DYNAMIC_PATTERNS = re.compile(r"getattr\s*\(|setattr\s*\(|hasattr\s*\(|__dict__|eval\s*\(|exec\s*\(")
 
 _PRODUCTION_SCAN_PATHS = (
     _REPO_ROOT / "intergrax" / "agent_distribution",
     _REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
 )
 
 
 @dataclass
 class _RecordingEvaluator:
-    decision: PolicyDecision = field(
-        default_factory=lambda: PolicyDecision(action=PolicyAction.ALLOW, reason="ok")
-    )
+    decision: PolicyDecision = field(default_factory=lambda: PolicyDecision(action=PolicyAction.ALLOW, reason="ok"))
     calls: list[ControlPlaneMutationRequest] = field(default_factory=list)
     raise_error: bool = False
 
@@ -250,9 +247,7 @@ def test_dr1_complete_drain_allow_stops_once() -> None:
 
 
 def test_dr2_complete_drain_deny_zero_effects() -> None:
-    evaluator = _RecordingEvaluator(
-        decision=PolicyDecision(action=PolicyAction.DENY, reason="deny")
-    )
+    evaluator = _RecordingEvaluator(decision=PolicyDecision(action=PolicyAction.DENY, reason="deny"))
     stack = _stack_with_evaluator(evaluator)
     prior = _activate_pair(stack)
     _complete_adapter_drain(stack, prior.serving_unit_ref or "")
@@ -275,9 +270,7 @@ def test_dr2_complete_drain_deny_zero_effects() -> None:
 
 
 def test_dr3_complete_drain_require_human_zero_effects() -> None:
-    evaluator = _RecordingEvaluator(
-        decision=PolicyDecision(action=PolicyAction.REQUIRE_HUMAN, reason="hitl")
-    )
+    evaluator = _RecordingEvaluator(decision=PolicyDecision(action=PolicyAction.REQUIRE_HUMAN, reason="hitl"))
     stack = _stack_with_evaluator(evaluator)
     prior = _activate_pair(stack)
     with pytest.raises(AgentPlatformAdminGovernanceBlockedError) as exc:
@@ -391,9 +384,7 @@ def test_dr8_drain_policy_identity_changes_digest() -> None:
         policy=policy_b,
     )
     assert drain_policy_digest(policy_a) != drain_policy_digest(policy_b)
-    assert control_plane_mutation_request_digest(request_a) != control_plane_mutation_request_digest(
-        request_b
-    )
+    assert control_plane_mutation_request_digest(request_a) != control_plane_mutation_request_digest(request_b)
 
 
 def test_dr9_drain_timeout_mark_failed_after_authorization() -> None:
@@ -417,9 +408,7 @@ def test_dr9_drain_timeout_mark_failed_after_authorization() -> None:
             ),
         )
     assert len(evaluator.calls) == 1
-    drain_calls = [
-        call for call in evaluator.calls if call.mutation_type == MUTATION_TYPE_COMPLETE_DRAIN
-    ]
+    drain_calls = [call for call in evaluator.calls if call.mutation_type == MUTATION_TYPE_COMPLETE_DRAIN]
     assert len(drain_calls) == 1
     instance = stack.service._deployment_instance_store.get_instance(  # type: ignore[attr-defined]
         _APP, _ENV, "rev-1"
@@ -471,9 +460,7 @@ def test_dr12_failure_mark_wrong_tenant_denies() -> None:
 
 
 def test_dr13_recovery_rollback_requires_governance() -> None:
-    evaluator = _RecordingEvaluator(
-        decision=PolicyDecision(action=PolicyAction.DENY, reason="deny")
-    )
+    evaluator = _RecordingEvaluator(decision=PolicyDecision(action=PolicyAction.DENY, reason="deny"))
     stack = _stack_with_evaluator(evaluator)
     _activate_pair(stack, rev_a="rev-n", rev_b="rev-n1")
     with pytest.raises(AgentPlatformAdminGovernanceBlockedError):
@@ -525,9 +512,7 @@ def test_dr14_recovery_current_deny_leaves_traffic() -> None:
 def test_dr15_recovery_allow_rolls_back() -> None:
     stack = _stack_with_evaluator(_RecordingEvaluator())
     _activate_pair(stack, rev_a="rev-n", rev_b="rev-n1")
-    serving_before = stack.service.inspect_serving(
-        application_id=_APP, application_environment_id=_ENV
-    )
+    serving_before = stack.service.inspect_serving(application_id=_APP, application_environment_id=_ENV)
     assert serving_before.prior_traffic_revision_id == "rev-n"
     result = stack.service.handle_post_cutover_failure(
         application_id=_APP,
@@ -563,9 +548,7 @@ def test_dr16_recovery_target_binding_changes_identity() -> None:
         current_serving_pointer_revision=2,
         target_runtime_revision_id="rev-z",
     )
-    assert control_plane_mutation_request_digest(first) != control_plane_mutation_request_digest(
-        second
-    )
+    assert control_plane_mutation_request_digest(first) != control_plane_mutation_request_digest(second)
 
 
 def test_dr17_recovery_pointer_binding_rejects_stale_pointer() -> None:
@@ -607,9 +590,7 @@ def test_dr18_failure_evidence_ref_not_authority() -> None:
         record_revision=2,
         current_instance_state="serving",
     )
-    assert control_plane_mutation_request_digest(first) == control_plane_mutation_request_digest(
-        second
-    )
+    assert control_plane_mutation_request_digest(first) == control_plane_mutation_request_digest(second)
 
 
 def test_dr19_service_principal_for_automated_recovery() -> None:
@@ -684,9 +665,7 @@ def test_dr22_no_double_governance_on_recovery() -> None:
     evaluator = _RecordingEvaluator()
     stack = _stack_with_evaluator(evaluator)
     _activate_pair(stack, rev_a="rev-n", rev_b="rev-n1")
-    serving_before = stack.service.inspect_serving(
-        application_id=_APP, application_environment_id=_ENV
-    )
+    serving_before = stack.service.inspect_serving(application_id=_APP, application_environment_id=_ENV)
     assert serving_before.prior_traffic_revision_id == "rev-n"
     stack.service.handle_post_cutover_failure(
         application_id=_APP,
@@ -699,9 +678,7 @@ def test_dr22_no_double_governance_on_recovery() -> None:
             failure_evidence_ref="health:failed",
         ),
     )
-    rollback_calls = [
-        call for call in evaluator.calls if call.mutation_type == MUTATION_TYPE_ROLLBACK_RUNTIME_REVISION
-    ]
+    rollback_calls = [call for call in evaluator.calls if call.mutation_type == MUTATION_TYPE_ROLLBACK_RUNTIME_REVISION]
     assert len(rollback_calls) == 1
     assert serving_before.prior_traffic_revision_id in rollback_calls[0].target_revision
 
@@ -735,9 +712,7 @@ def test_dr22b_recovery_require_human_zero_effects() -> None:
     assert exc.value.policy_action == PolicyAction.REQUIRE_HUMAN.value
     serving = stack.service.inspect_serving(application_id=_APP, application_environment_id=_ENV)
     assert serving.traffic_serving_revision_id == "rev-n1"
-    rollback_calls = [
-        call for call in evaluator.calls if call.mutation_type == MUTATION_TYPE_ROLLBACK_RUNTIME_REVISION
-    ]
+    rollback_calls = [call for call in evaluator.calls if call.mutation_type == MUTATION_TYPE_ROLLBACK_RUNTIME_REVISION]
     assert len(rollback_calls) == 1
 
 
@@ -758,7 +733,7 @@ def test_dr23_production_bypass_inventory() -> None:
     for root in _PRODUCTION_SCAN_PATHS:
         if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if path.name in allowed_suffixes:
                 continue
             if "test_" in path.name:

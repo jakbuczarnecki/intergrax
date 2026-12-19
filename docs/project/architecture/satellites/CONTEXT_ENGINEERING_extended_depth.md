@@ -4,7 +4,7 @@
 
 ## 8. Plugin system architecture
 
-CE follows the same **catalog pattern** as Integration / Tool / Skill libraries ([`EXTENSION_AUTHOR_GUIDE.md`](../guides/EXTENSION_AUTHOR_GUIDE.md)).
+CE follows the same **catalog pattern** as Integration / Tool / Skill libraries ([`EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md)).
 
 ### 8.1 Catalog surface (shipped)
 
@@ -114,7 +114,7 @@ Legacy `runtime_steps` pipeline (`HistoryLayer` → `CompileContextStep`) was **
 | `builtin.policy_overlay` | POLICY_OVERLAY | `builtin.py` + `legacy_bridge.py` | **live (handle-gated)** | CE-PROV-11 **Done** |
 | `builtin.workspace` | WORKSPACE | `workspace.py` | **live** (`workspace_files` handle) | - (CE-7.2) |
 
-**Plan:** [`plan/CONTEXT_ENGINEERING.md`](../plan/CONTEXT_ENGINEERING.md) phase **CE-PROV-WIRE** · sprints B1–B4. Handle key contract documented in plan §CE-PROV-WIRE (2026-06-14).
+**Plan:** [`plan/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) phase **CE-PROV-WIRE** · sprints B1–B4. Handle key contract documented in plan §CE-PROV-WIRE (2026-06-14).
 
 ### 8.5 Engine presets (Tier-3)
 
@@ -227,7 +227,7 @@ ACP agents still collect context inside `on_next_step` via catalog context tools
 
 ## 10. Degradation ladder (normative)
 
-Apply until `assembled_tokens <= budget_tokens` ([`ADR-MEM-001`](../adr/entries/2026-06-08/ADR-MEM-001.md)):
+Apply until `assembled_tokens <= budget_tokens` ([`ADR-MEM-001`](../../technical/adr/entries/2026-06-08/ADR-MEM-001.md)):
 
 ```text
 1. FULL fidelity
@@ -267,7 +267,7 @@ Each step **MUST** emit diagnostics: `degradation_step`, `bytes_removed`, `fragm
 
 Parallel ad-hoc paths - agent-local prompt building, UAEP/session prompt assembly without compiler, direct history concatenation, raw messages passed directly to `LLMAdapter`, test/lab shortcuts, tool/agent-specific prompt fragments - create drift risk: production LLM calls may bypass `MemoryView`, RAG provenance, policy, budget and observability.
 
-**Cross-refs:** [`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) §5 · [`AGENT_AUTHOR_MINIMAL_PATH.md`](../guides/AGENT_AUTHOR_MINIMAL_PATH.md) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §17 · [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) · [`MEMORY.md`](MEMORY.md) · [`RAG.md`](RAG.md) · [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) (L4 adaptive ranking - observe/propose only by default)
+**Cross-refs:** [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §5 · [`AGENT_AUTHOR_MINIMAL_PATH.md`](../../technical/guides/AGENT_AUTHOR_MINIMAL_PATH.md) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) §17 · [`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md) · [`MEMORY.md`](../MEMORY.md) · [`RAG.md`](../RAG.md) · [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) (L4 adaptive ranking - observe/propose only by default)
 
 ### 12.1 Approved context paths
 
@@ -308,7 +308,7 @@ Any such path **SHOULD** have:
 |-------|-------------|
 | **Owner** | Team or domain responsible |
 | **Reason** | Why the path exists |
-| **Maturity status** | Per [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md) |
+| **Maturity status** | Per [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) |
 | **Migration target** | Canonical CE path or approved equivalent |
 | **Known risks** | Budget, provenance, policy bypass, etc. |
 
@@ -459,7 +459,7 @@ ContextOrchestrator (max_hops=3, latency_budget_ms)
 
 ### 14.2 Long session support
 
-- **Episodic semantic recall** (when `MemoryProfile.enable_session_vector_index`) - retrieve relevant past turns from the session turn vector index before assembling chronological history; see [`MEMORY.md`](MEMORY.md) §7.1.1 (MEM-VEC-2.*)
+- **Episodic semantic recall** (when `MemoryProfile.enable_session_vector_index`) - retrieve relevant past turns from the session turn vector index before assembling chronological history; see [`MEMORY.md`](../MEMORY.md) §7.1.1 (MEM-VEC-2.*)
 - `HistoryLayer` SUMMARIZE_OLDEST on the **remaining** chronological tail when episodic + budget still overflow
 - CE drops lowest-scored optional fragments (`SESSION_HISTORY_SEMANTIC` before mandatory user turn) per degradation ladder
 
@@ -489,7 +489,7 @@ ContextOrchestrator (max_hops=3, latency_budget_ms)
 
 ## 15. Author extension guide (summary)
 
-Full detail: [`EXTENSION_AUTHOR_GUIDE.md`](../guides/EXTENSION_AUTHOR_GUIDE.md) §Context (CE-12.1 deferred) · [`AGENT_CREATION_GUIDE.md`](../guides/AGENT_CREATION_GUIDE.md) Appendix L · `intergrax/context/plugin.py`.
+Full detail: [`EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md) §Context (CE-12.1 deferred) · [`AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix L · `intergrax/context/plugin.py`.
 
 ```python
 class MyCodebaseContextPlugin:
@@ -542,7 +542,7 @@ profile = ApplicationEnvironmentProfile(
 | GAP-CTX-19 | **Closed** | Registry formatter unused | `BuiltinContextPlugin` sets `DefaultContextFormatter` |
 | GAP-CTX-20 | **Closed** | 8 builtin stub `collect()` returned `[]` on engine path | **CE-PROV-WIRE** B1–B4 Done (2026-06-14) |
 
-**Traceability:** [`plan/CONTEXT_ENGINEERING.md`](../plan/CONTEXT_ENGINEERING.md) · **CE-ALIGN** Done · **CE-PROV-WIRE** Done.
+**Traceability:** [`plan/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) · **CE-ALIGN** Done · **CE-PROV-WIRE** Done.
 
 ---
 
@@ -588,7 +588,7 @@ profile = ApplicationEnvironmentProfile(
 | `intergrax/applications/_shared/context_runtime_bridge.py` | 3 | Profile → RuntimeConfig |
 | `intergrax/applications/_shared/context_wiring.py` | 3 | Engine + manager resolution |
 | `intergrax/agents/authoring/context_assembly_bridge.py` | 2 | ACP `ContextAssemblyRequest` builder |
-| `intergrax/agents/uaep.py` | 2 bridge | UAEP hooks + `CONTEXT_ASSEMBLED` v2 |
+| `intergrax/runtime/nexus/uaep/uaep_executor.py` | 2 bridge | UAEP hooks + `CONTEXT_ASSEMBLED` v2 |
 | `intergrax/runtime/nexus/context/runtime_state_handle_bridge.py` | 1 | RuntimeState → CE provider metadata sync (CE-HANDLE-FILL) |
 | `scripts/maintenance/check_context_engine_wiring.py` | - | CI preset resolution gate |
 | `scripts/maintenance/check_context_builtin_providers.py` | - | CI builtin collect wiring gate (CE-PROV-GATE) |
@@ -613,12 +613,12 @@ profile = ApplicationEnvironmentProfile(
 
 | Document | Relationship |
 |----------|--------------|
-| [`architecture/MEMORY.md`](MEMORY.md) | Stores + lifecycle - CE consumes via providers |
-| [`architecture/RAG.md`](RAG.md) | Retrieval - CE consumes chunks |
-| [`plan/CONTEXT_ENGINEERING.md`](../plan/CONTEXT_ENGINEERING.md) | Implementation register |
-| [`guides/AGENT_CREATION_GUIDE.md`](../guides/AGENT_CREATION_GUIDE.md) Appendix L | Author control plane |
-| [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §16 | Target vision |
-| [`ADR-CTX-001`](../adr/entries/2026-06-12/ADR-CTX-001.md) | Domain split decision |
+| [`architecture/MEMORY.md`](../MEMORY.md) | Stores + lifecycle - CE consumes via providers |
+| [`architecture/RAG.md`](../RAG.md) | Retrieval - CE consumes chunks |
+| [`plan/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) | Implementation register |
+| [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix L | Author control plane |
+| [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §16 | Target vision |
+| [`ADR-CTX-001`](../../technical/adr/entries/2026-06-12/ADR-CTX-001.md) | Domain split decision |
 
 ---
 

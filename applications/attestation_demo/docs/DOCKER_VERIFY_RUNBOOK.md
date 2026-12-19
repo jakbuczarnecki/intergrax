@@ -345,7 +345,7 @@ Skip if `INTERGRAX_HARNESS_API_KEY` is not set in `.env`.
    curl -s -o /dev/null -w "%{http_code}" -X POST \
      "http://127.0.0.1:8097/v1/attestation_demo/poc/run" \
      -H "Content-Type: application/json" \
-     -d '{"message":"x","capability":"attestation.demo"}'
+     -d '{"tenant_id":"default","message":"x","capability":"attestation.demo"}'
    ```
 
 4. Request **with** key → expect **200**:

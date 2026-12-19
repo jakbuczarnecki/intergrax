@@ -30,10 +30,10 @@ Fresh ``REQUIRE_HUMAN`` is never ``PROCEED`` — matching grants cannot override
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum, auto
-from typing import TypeVar
 
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.collaborative_work import CollaborativeWorkEnforcementRequest
 from intergrax.contracts.execution_continuation import (
     ExecutionContinuationError,
@@ -44,7 +44,10 @@ from intergrax.contracts.execution_continuation import (
     ExecutionContinuationPort,
     PendingExecutionContinuation,
 )
-from intergrax.contracts.governed_continuation import GovernedContinuationRequest
+from intergrax.contracts.governed_continuation import (
+    ContinuationReason,
+    GovernedContinuationRequest,
+)
 from intergrax.contracts.governed_continuation_correlation import (
     GovernedContinuationCorrelation,
 )
@@ -53,6 +56,7 @@ from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectReque
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationResult,
 )
+from intergrax.contracts.orchestration_graph_slot_mse_operation import legacy_bare_operation_ids
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.execution.active_execution_continuation_store import (
     peek_active_execution_continuation_state_store,
@@ -60,8 +64,12 @@ from intergrax.runtime.execution.active_execution_continuation_store import (
 from intergrax.runtime.execution.continuation.composition import (
     wire_execution_continuation_port,
 )
+from intergrax.runtime.human.governed_continuation_bridge import (
+    compose_governed_continuation_from_enforcement,
+)
 from intergrax.runtime.human.governed_continuation_grant import (
     GovernedContinuationGrantCoordinator,
+    grant_belongs_to_same_or_legacy_proposal_scope,
     grant_belongs_to_same_proposal_scope,
 )
 from intergrax.runtime.task.task import Task
@@ -113,10 +121,6 @@ _ORDINARY_ALLOW_CLASSIFICATIONS: frozenset[EffectContinuationClassification] = f
 )
 
 
-
-_TIdentityField = TypeVar("_TIdentityField")
-
-
 class OptionalIdentityFieldRelation(Enum):
     """Symmetric exact-match result for one optional proposal identity field.
 
@@ -134,11 +138,17 @@ class GovernedProposalCorrelationMatch(Enum):
     MATCHED = auto()
     EXPLICIT_MISMATCH = auto()
     INSUFFICIENT = auto()
+    # Continuation persisted with the bare operation id (the canonical tool id, or the bare
+    # slot operation of a graph slot) before the enforcement request carried the per-tool /
+    # per-slot action. Same execution and scope as the current proposal: it is that
+    # proposal's pause, but no grant can cover the new id, so it is treated as
+    # human-governed and the effect needs a new approval.
+    LEGACY_BARE_OPERATION_ID = auto()
 
 
-def compare_optional_identity_field(
-    left: _TIdentityField | None,
-    right: _TIdentityField | None,
+def compare_optional_identity_field[T](
+    left: T | None,
+    right: T | None,
 ) -> OptionalIdentityFieldRelation:
     """Compare optional proposal identity fields with fail-closed symmetric semantics."""
     if left is None and right is None:
@@ -150,15 +160,12 @@ def compare_optional_identity_field(
     return OptionalIdentityFieldRelation.MISMATCH
 
 
-def optional_identity_field_matches_exactly(
-    left: _TIdentityField | None,
-    right: _TIdentityField | None,
+def optional_identity_field_matches_exactly[T](
+    left: T | None,
+    right: T | None,
 ) -> bool:
     """True only when optional identity fields are symmetrically exact-compatible."""
-    return (
-        compare_optional_identity_field(left, right)
-        is OptionalIdentityFieldRelation.COMPATIBLE
-    )
+    return compare_optional_identity_field(left, right) is OptionalIdentityFieldRelation.COMPATIBLE
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,7 +258,11 @@ def _compare_governed_correlation_to_current_proposal(
     ):
         return GovernedProposalCorrelationMatch.EXPLICIT_MISMATCH
     normalized_operation = operation_id.strip()
-    if not normalized_operation or correlation.operation_id != normalized_operation:
+    legacy_bare_id = correlation.operation_id in legacy_bare_operation_ids(
+        operation_id=normalized_operation,
+        side_effect_action=side_effect.action,
+    )
+    if not legacy_bare_id and (not normalized_operation or correlation.operation_id != normalized_operation):
         return GovernedProposalCorrelationMatch.EXPLICIT_MISMATCH
 
     saw_insufficient = False
@@ -270,6 +281,9 @@ def _compare_governed_correlation_to_current_proposal(
             return GovernedProposalCorrelationMatch.EXPLICIT_MISMATCH
         if relation is OptionalIdentityFieldRelation.INSUFFICIENT:
             saw_insufficient = True
+    if legacy_bare_id:
+        # Missing optional fields stay on the blocking side for this legacy case only.
+        return GovernedProposalCorrelationMatch.LEGACY_BARE_OPERATION_ID
     if saw_insufficient:
         return GovernedProposalCorrelationMatch.INSUFFICIENT
     return GovernedProposalCorrelationMatch.MATCHED
@@ -318,7 +332,10 @@ def classify_human_governed_proposal_relation(
             operation_id=operation_id,
             resource_scope=resource_scope,
         )
-        if match is GovernedProposalCorrelationMatch.MATCHED:
+        if match in (
+            GovernedProposalCorrelationMatch.MATCHED,
+            GovernedProposalCorrelationMatch.LEGACY_BARE_OPERATION_ID,
+        ):
             return HumanGovernedProposalRelation.MATCHED_HITL_PROPOSAL
         if match is GovernedProposalCorrelationMatch.INSUFFICIENT:
             return HumanGovernedProposalRelation.CORRELATION_INSUFFICIENT
@@ -472,14 +489,25 @@ def resolve_canonical_continuation_authority(
     *,
     side_effect: MeaningfulSideEffectRequest,
     grant: GovernedContinuationApprovalGrant | None,
-    operation_id: str = "",
+    operation_id: str,
     resource_scope: str | None = None,
 ) -> CanonicalContinuationAuthorityView | None:
-    """Return RESUMED human-governed authority for the current proposal, or None."""
-    if not operation_id and grant is not None:
-        operation_id = grant.operation_id
+    """Return RESUMED human-governed authority for the current proposal, or None.
+
+    ``operation_id`` is the current enforcement operation id and is required: taking it from the
+    grant would let a leftover grant (for example one with a legacy bare id) match itself
+    (AFS-W3-22-P9).
+    """
     if resource_scope is None and grant is not None:
         resource_scope = grant.resource_scope
+    if grant is not None and not grant_belongs_to_same_proposal_scope(
+        grant,
+        side_effect=side_effect,
+        operation_id=operation_id,
+        resource_scope=resource_scope,
+    ):
+        # Includes a grant stored with the bare legacy operation id: it never authorizes.
+        return None
     # Classification is always proposal/identity based — never grant-keyed.
     context = resolve_effect_continuation_context(
         port,
@@ -492,6 +520,13 @@ def resolve_canonical_continuation_authority(
         return None
     pending = context.pending
     if pending is None:
+        return None
+    correlation = pending.governed_correlation
+    if correlation is not None and correlation.operation_id in legacy_bare_operation_ids(
+        operation_id=operation_id.strip(),
+        side_effect_action=side_effect.action,
+    ):
+        # A continuation persisted under the legacy bare id is a pause, not authority.
         return None
     if grant is not None and pending.continuation_id != grant.continuation_request_id:
         return None
@@ -508,15 +543,22 @@ def evaluate_mse_hitl_effect_gate(
     enforcement_request: CollaborativeWorkEnforcementRequest,
     task: Task | None = None,
     continuation_port: ExecutionContinuationPort | None = None,
+    autonomy_human_required: AutonomyHumanRequirement | None = None,
+    source_agent_id: str = "platform.orchestration.tool_invocation",
+    source_step_id: str | None = None,
 ) -> MseHitlEffectGateOutcome:
+    """Fresh policy outcome first; ``autonomy_human_required`` only ever adds a human step.
+
+    The autonomy requirement is an ADDITIONAL condition on a fresh ``ALLOW``: DENY, MODIFY,
+    REQUIRE_HUMAN and ESCALATE are decided exactly as without it, and a grant never turns
+    any policy outcome into ALLOW (AFS-W3-22-P23).
+    """
     action = authorization.decision.action
     enforcement = authorization.enforcement_result
     side_effect = enforcement_request.meaningful_side_effect_request
     resource_scope = enforcement_request.resource_scope or enforcement.authority_scope
     operation_id = enforcement.operation_id
-    stored_grant = (
-        task.runtime.governance.governed_continuation_grant if task is not None else None
-    )
+    stored_grant = task.runtime.governance.governed_continuation_grant if task is not None else None
 
     if action is PolicyAction.DENY or action is PolicyAction.MODIFY:
         if task is not None and side_effect is not None:
@@ -548,6 +590,21 @@ def evaluate_mse_hitl_effect_gate(
         return MseHitlEffectGateOutcome(
             disposition=MseHitlEffectGateDisposition.REQUIRE_HITL,
             authorization=authorization,
+        )
+
+    if action is PolicyAction.ALLOW and authorization.permitted and autonomy_human_required is not None:
+        return _evaluate_autonomy_allow_for_effect(
+            authorization,
+            enforcement_request=enforcement_request,
+            task=task,
+            side_effect=side_effect,
+            operation_id=operation_id,
+            resource_scope=resource_scope,
+            stored_grant=stored_grant,
+            continuation_port=continuation_port,
+            requirement=autonomy_human_required,
+            source_agent_id=source_agent_id,
+            source_step_id=source_step_id,
         )
 
     if action is PolicyAction.ALLOW and authorization.permitted:
@@ -582,6 +639,155 @@ def _block(
     return MseHitlEffectGateOutcome(
         disposition=MseHitlEffectGateDisposition.BLOCK,
         authorization=authorization,
+    )
+
+
+def _autonomy_grant_bundle_matches_decision(
+    grant: GovernedContinuationApprovalGrant,
+    decision: PolicyDecision,
+) -> bool:
+    """Bundle equality for an autonomy-driven pause: absent on both sides is equal.
+
+    The pause request copies the fresh decision's bundle refs, so a decision without attested
+    refs yields a grant without them. A partial or different bundle never matches.
+    """
+    effective = _effective_attested_policy_bundle(decision)
+    if not grant.has_attested_policy_bundle_refs():
+        return effective is None and not (
+            grant.policy_bundle_id or grant.policy_bundle_version or grant.policy_bundle_digest
+        )
+    return _grant_policy_bundle_matches_decision(grant, decision)
+
+
+def _paused_execution_side_effect(
+    task: Task,
+    side_effect: MeaningfulSideEffectRequest,
+) -> MeaningfulSideEffectRequest:
+    """Address the paused execution when the active node execution is its recorded resumption.
+
+    A checkpoint resume mints fresh execution ids, so the pending continuation and the grant stay
+    keyed by the paused node execution. The runtime records that link as ``resumed_from_execution_id``
+    on the active execution-tree entry (same task and run, validated tree). Only that recorded link is
+    used; task, run, attempt, operation, scope and argument digest still have to match exactly, and
+    without a recorded link the active execution identity is used unchanged.
+    """
+    checkpoint = task.runtime.orchestration.runtime_checkpoint
+    if checkpoint is None:
+        return side_effect
+    tree = checkpoint.execution_tree
+    if str(tree.task_id) != str(side_effect.task_id) or str(tree.run_id) != str(side_effect.run_id):
+        return side_effect
+    entry = tree.entry_by_execution_id(side_effect.execution_id)
+    if entry is None or entry.resumed_from_execution_id is None:
+        return side_effect
+    return side_effect.model_copy(update={"execution_id": entry.resumed_from_execution_id})
+
+
+def _evaluate_autonomy_allow_for_effect(
+    authorization: MeaningfulSideEffectAuthorizationResult,
+    *,
+    enforcement_request: CollaborativeWorkEnforcementRequest,
+    task: Task | None,
+    side_effect: MeaningfulSideEffectRequest | None,
+    operation_id: str,
+    resource_scope: str | None,
+    stored_grant: GovernedContinuationApprovalGrant | None,
+    continuation_port: ExecutionContinuationPort | None,
+    requirement: AutonomyHumanRequirement,
+    source_agent_id: str,
+    source_step_id: str | None,
+) -> MseHitlEffectGateOutcome:
+    """Fresh ALLOW plus an autonomy human requirement.
+
+    Proceeds only for a RESUMED human-governed continuation of exactly this proposal (full
+    correlation including the argument digest) with a matching single-use grant. Without a
+    continuation port, task, or argument digest the effect is blocked (fail-closed). Otherwise
+    the effect is parked behind a governed continuation (REQUIRE_HITL).
+    """
+    if continuation_port is None or side_effect is None or task is None or side_effect.side_effect_scope_digest is None:
+        return _block(authorization)
+
+    side_effect = _paused_execution_side_effect(task, side_effect)
+    context = resolve_effect_continuation_context(
+        continuation_port,
+        side_effect=side_effect,
+        operation_id=operation_id,
+        resource_scope=resource_scope,
+        grant=None,
+    )
+    classification = context.classification
+
+    if classification is EffectContinuationClassification.POST_HITL_NOT_RESUMED:
+        return _block(authorization)
+
+    if classification is EffectContinuationClassification.POST_HITL_RESUMED:
+        if stored_grant is None:
+            return _block(authorization)
+        if not grant_belongs_to_same_proposal_scope(
+            stored_grant,
+            side_effect=side_effect,
+            operation_id=operation_id,
+            resource_scope=resource_scope,
+        ) or not _autonomy_grant_bundle_matches_decision(stored_grant, authorization.decision):
+            GovernedContinuationGrantCoordinator.clear_obsolete_grant_for_proposal(
+                task,
+                side_effect=side_effect,
+                operation_id=operation_id,
+                resource_scope=resource_scope,
+            )
+            return _block(authorization)
+        pending = context.pending
+        if pending is None or pending.continuation_id != stored_grant.continuation_request_id:
+            return _block(authorization)
+        consumed = GovernedContinuationGrantCoordinator.consume_matching_grant(
+            task,
+            expected_grant_id=stored_grant.grant_id,
+        )
+        if consumed is None:
+            return _block(authorization)
+        return _proceed(authorization)
+
+    # No canonical continuation for this proposal (or an unrelated one): ask a human.
+    if stored_grant is not None:
+        GovernedContinuationGrantCoordinator.clear_obsolete_grant_for_proposal(
+            task,
+            side_effect=side_effect,
+            operation_id=operation_id,
+            resource_scope=resource_scope,
+        )
+    continuation = compose_governed_continuation_from_enforcement(
+        enforcement_request,
+        decision=authorization.decision,
+        enforcement_operation_id=operation_id,
+        enforcement_authority_scope=resource_scope,
+        requires_governed_continuation=True,
+        source_agent_id=source_agent_id,
+        source_step_id=source_step_id,
+        reason=ContinuationReason.COMPLIANCE,
+    )
+    if continuation is None:
+        return _block(authorization)
+    pause_update: dict[str, object] = {
+        "policy_action": PolicyAction.REQUIRE_HUMAN,
+        "prompt": (
+            f"Autonomy level {requirement.effective_autonomy.value} requires human approval "
+            f"for tool {requirement.tool_id} ({requirement.reason})"
+        ),
+    }
+    effective_bundle = _effective_attested_policy_bundle(authorization.decision)
+    if effective_bundle is not None and not continuation.has_attested_policy_bundle_refs():
+        # Bind the grant to the bundle that produced the fresh ALLOW (resume re-checks it exactly).
+        pause_update["policy_bundle_id"] = effective_bundle[0]
+        pause_update["policy_bundle_version"] = effective_bundle[1]
+        pause_update["policy_bundle_digest"] = effective_bundle[2]
+    continuation = continuation.model_copy(update=pause_update)
+    return MseHitlEffectGateOutcome(
+        disposition=MseHitlEffectGateDisposition.REQUIRE_HITL,
+        authorization=replace(
+            authorization,
+            requires_governed_continuation=True,
+            governed_continuation_request=continuation,
+        ),
     )
 
 
@@ -621,7 +827,8 @@ def _evaluate_allow_for_effect(
                 )
             return _proceed(authorization)
         # Unrelated stale grant must not block ordinary ALLOW for a different proposal.
-        if not grant_belongs_to_same_proposal_scope(
+        # A grant stored with the bare legacy operation id is this proposal's leftover approval.
+        if not grant_belongs_to_same_or_legacy_proposal_scope(
             stored_grant,
             side_effect=side_effect,
             operation_id=operation_id,
@@ -642,7 +849,7 @@ def _evaluate_allow_for_effect(
         # Legacy human_request_id without proposal correlation must not force post-HITL.
         # Unrelated stale grant must neither authorize nor block this effect.
         if stored_grant is not None and task is not None:
-            if grant_belongs_to_same_proposal_scope(
+            if grant_belongs_to_same_or_legacy_proposal_scope(
                 stored_grant,
                 side_effect=side_effect,
                 operation_id=operation_id,
@@ -662,6 +869,11 @@ def _evaluate_allow_for_effect(
         return _block(authorization)
 
     # POST_HITL_RESUMED — matching human approval evidence required.
+    # A continuation resumed under a legacy bare operation id lands here too, and no grant
+    # covers the per-tool / per-slot id: the gate blocks. Recovery is a new per-proposal approval
+    # (policy REQUIRE_HUMAN opens a successor episode on the terminal one). When policy returns
+    # ALLOW there is no pause to open, so this execution stays blocked and a new execution
+    # identity is needed (fail-closed; AFS-W3-22-P9).
     if stored_grant is None or task is None:
         return _block(authorization)
 

@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from tests.qualification.dist_scale_x._p3_support import (
     WL6_DRAIN_CAP_SECONDS,
     WL6_FAULT_SECONDS,
@@ -49,9 +48,11 @@ def test_p3_wl06_retry_storm_http_invoker_supplementary() -> None:
         submissions = max(logical_ok, 1)
         amp = total_attempts / float(submissions)
         assert amp < 50.0, f"retry amplification excessive: {amp}"
+        assert stats_fault.logical_success + stats_fault.logical_failure > 0
         topology = (
             f"P3 WL-6; fault_window_s={WL6_FAULT_SECONDS}; drain_cap_s={WL6_DRAIN_CAP_SECONDS}; "
-            f"fault_mix=20% class via HTTP mix handler; supplementary HTTP slice (RabbitMQ M in wl_06_rabbit_broker_storm)"
+            "fault_mix=20% class via HTTP mix handler; supplementary HTTP slice "
+            "(RabbitMQ M in wl_06_rabbit_broker_storm)"
         )
         record = p3_record(
             run_id=run_id,
@@ -73,6 +74,5 @@ def test_p3_wl06_retry_storm_http_invoker_supplementary() -> None:
             ),
         )
         write_p3_manifest(run_id=run_id, records=(record,), topology_description=topology)
-        assert stats_fault.logical_success + stats_fault.logical_failure > 0
     finally:
         stack.close()

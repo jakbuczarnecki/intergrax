@@ -7,14 +7,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.agent_selection import (
-    AgentSelectionContext,
     AgentSelectionRequest,
     AgentSelectionStrategy,
     DeterministicIdentitySelectionStrategy,
     require_selected_identity,
 )
+from intergrax.agent_distribution.bounded_multi_agent_fanout import FanOutItemFailure
+from intergrax.agent_distribution.capability_matching import build_agent_capability_requirement
 from intergrax.agent_distribution.delegated_subtasks import (
     DelegatedSubtaskDelegate,
     DelegatedSubtaskGovernanceDenied,
@@ -23,7 +23,6 @@ from intergrax.agent_distribution.delegated_subtasks import (
     DelegatedSubtaskService,
     SpecialistInvocationPort,
 )
-from intergrax.agent_distribution.bounded_multi_agent_fanout import FanOutItemFailure
 from intergrax.agent_distribution.multi_agent_coordination import (
     CoordinationDelegation,
     CoordinationFailureCode,
@@ -33,7 +32,7 @@ from intergrax.agent_distribution.multi_agent_coordination import (
 from intergrax.agent_distribution.task_capability_resolution import (
     resolved_agent_distribution_capability_need,
 )
-from intergrax.agent_distribution.capability_matching import build_agent_capability_requirement
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.physical_delegation_governance import (
     PhysicalDelegationGovernancePort,
     PhysicalDelegationGovernanceRequest,
@@ -41,7 +40,6 @@ from intergrax.contracts.physical_delegation_governance import (
     PhysicalDelegationGovernedContinuation,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.runtime.execution.boundary import ExecutionBoundary
 from intergrax.runtime.governance.physical_delegation_governance import (
     DenyingPhysicalDelegationGovernance,
@@ -50,6 +48,7 @@ from intergrax.runtime.governance.physical_delegation_governance import (
     RuntimePhysicalDelegationGovernance,
 )
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
+from intergrax.utils.attribute_access import optional
 from testing_support.agent_distribution.coordination_governance import (
     allowing_physical_delegation_governance,
     denying_physical_delegation_governance,
@@ -57,10 +56,10 @@ from testing_support.agent_distribution.coordination_governance import (
     unavailable_physical_delegation_governance,
 )
 from tests.unit.agent_distribution.test_delegated_subtasks import (
-    OcrRequest,
-    OcrResult,
     _LEGAL_PACKAGE,
     _OCR_PACKAGE,
+    OcrRequest,
+    OcrResult,
     _delegated_request,
     _discovery_candidate,
     _root_identity,
@@ -106,7 +105,7 @@ class _CountingTaskScopedAgents:
         return self._inner.release(*args, **kwargs)
 
     def __getattr__(self, name: str):
-        return getattr(self._inner, name)
+        return optional(self._inner, name)
 
 
 class _CountingSpecialistInvocation(SpecialistInvocationPort[OcrRequest, OcrResult]):
@@ -152,10 +151,7 @@ class _PackageDenyingGovernance(PhysicalDelegationGovernancePort):
         self,
         request: PhysicalDelegationGovernanceRequest,
     ) -> PhysicalDelegationGovernanceResult:
-        if (
-            request.selected_identity.distribution_package_id
-            == self._denied_package_id
-        ):
+        if request.selected_identity.distribution_package_id == self._denied_package_id:
             return DenyingPhysicalDelegationGovernance().evaluate(request)
         return allowing_physical_delegation_governance().evaluate(request)
 
@@ -251,9 +247,7 @@ def _build_instrumented_harness(
 @pytest.mark.asyncio
 async def test_single_allow_acquires_and_executes_once() -> None:
     harness, _, task_scoped, specialist, child, _ = _build_instrumented_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         governance=allowing_physical_delegation_governance(),
     )
     task_scope = harness.task_scope_authority.task_scope_id
@@ -270,9 +264,7 @@ async def test_single_allow_acquires_and_executes_once() -> None:
 @pytest.mark.asyncio
 async def test_single_deny_blocks_before_acquisition() -> None:
     harness, _, task_scoped, specialist, child, governance = _build_instrumented_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         governance=denying_physical_delegation_governance(),
     )
     task_scope = harness.task_scope_authority.task_scope_id
@@ -283,10 +275,7 @@ async def test_single_deny_blocks_before_acquisition() -> None:
         )
     assert governance.call_count == 1
     assert governance.last_request is not None
-    assert (
-        governance.last_request.selected_identity.distribution_package_id
-        == _OCR_PACKAGE
-    )
+    assert governance.last_request.selected_identity.distribution_package_id == _OCR_PACKAGE
     assert task_scoped.acquire_count == 0
     assert specialist.call_count == 0
     assert child.call_count == 0
@@ -327,9 +316,7 @@ async def test_no_fallback_selection_after_deny() -> None:
 @pytest.mark.asyncio
 async def test_governance_request_binds_capability_requirement() -> None:
     harness, _, _, _, _, governance = _build_instrumented_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         governance=allowing_physical_delegation_governance(),
     )
     task_scope = harness.task_scope_authority.task_scope_id
@@ -354,9 +341,7 @@ async def test_pre_resolved_capability_does_not_rerun_resolver() -> None:
     from tests.unit.agent_distribution.test_delegated_subtasks import _FailingResolver
 
     harness = build_delegated_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         capability_resolver=_FailingResolver(),
         physical_delegation_governance=allowing_physical_delegation_governance(),
     )
@@ -393,9 +378,7 @@ async def test_pre_resolved_capability_does_not_rerun_resolver() -> None:
 @pytest.mark.asyncio
 async def test_policy_unavailable_fail_closed() -> None:
     harness, _, task_scoped, specialist, child, _ = _build_instrumented_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         governance=unavailable_physical_delegation_governance(),
     )
     task_scope = harness.task_scope_authority.task_scope_id
@@ -412,9 +395,7 @@ async def test_policy_unavailable_fail_closed() -> None:
 @pytest.mark.asyncio
 async def test_modify_fail_closed_without_acquisition() -> None:
     harness, _, task_scoped, specialist, child, _ = _build_instrumented_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         governance=_ModifyGovernance(),
     )
     task_scope = harness.task_scope_authority.task_scope_id
@@ -431,9 +412,7 @@ async def test_modify_fail_closed_without_acquisition() -> None:
 @pytest.mark.asyncio
 async def test_require_human_blocks_before_acquisition() -> None:
     harness, _, task_scoped, specialist, child, _ = _build_instrumented_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         governance=require_human_physical_delegation_governance(),
     )
     task_scope = harness.task_scope_authority.task_scope_id
@@ -451,9 +430,7 @@ async def test_require_human_blocks_before_acquisition() -> None:
 @pytest.mark.asyncio
 async def test_coordination_maps_governance_denied() -> None:
     harness = build_delegated_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         physical_delegation_governance=denying_physical_delegation_governance(),
     )
     coordination = _build_coordination_service(harness)
@@ -481,9 +458,7 @@ async def test_coordination_maps_governance_denied() -> None:
 @pytest.mark.asyncio
 async def test_coordination_maps_governance_requires_human() -> None:
     harness = build_delegated_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         physical_delegation_governance=require_human_physical_delegation_governance(),
     )
     coordination = _build_coordination_service(harness)
@@ -516,9 +491,7 @@ async def test_coordination_maps_governance_requires_human() -> None:
 @pytest.mark.asyncio
 async def test_coordination_continuation_no_cause_walk() -> None:
     harness = build_delegated_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         physical_delegation_governance=require_human_physical_delegation_governance(),
     )
     coordination = _build_coordination_service(harness)
@@ -579,9 +552,7 @@ async def test_require_human_preserves_exact_selected_identity() -> None:
 @pytest.mark.asyncio
 async def test_deny_has_no_continuation_on_coordination_boundary() -> None:
     harness = build_delegated_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         physical_delegation_governance=denying_physical_delegation_governance(),
     )
     coordination = _build_coordination_service(harness)
@@ -655,14 +626,12 @@ def test_fan_out_item_failure_rejects_inconsistent_contract() -> None:
 @pytest.mark.asyncio
 async def test_fan_out_mixed_allow_require_human_allow_preserves_siblings() -> None:
     from intergrax.agent_distribution.bounded_multi_agent_fanout import (
-        FanOutId,
         FanOutItemId,
         FanOutItemStatus,
-        FanOutRequest,
     )
     from tests.unit.agent_distribution.test_bounded_multi_agent_fanout import (
-        _FanOutAcquisitionPlanFactory,
         _fan_out_item,
+        _FanOutAcquisitionPlanFactory,
         _run_fan_out,
     )
 
@@ -720,10 +689,7 @@ async def test_fan_out_mixed_allow_require_human_allow_preserves_siblings() -> N
     assert result.items[0].status is FanOutItemStatus.SUCCESS
     assert result.items[1].status is FanOutItemStatus.FAILURE
     assert result.items[1].failure is not None
-    assert (
-        result.items[1].failure.failure_code
-        is CoordinationFailureCode.GOVERNANCE_REQUIRES_HUMAN
-    )
+    assert result.items[1].failure.failure_code is CoordinationFailureCode.GOVERNANCE_REQUIRES_HUMAN
     continuation = result.items[1].failure.continuation
     assert continuation is not None
     assert continuation.delegation_id == "delegation-b"
@@ -756,14 +722,12 @@ async def test_decision_backed_coordination_preserves_r2_continuation() -> None:
         bound_governed_host_task,
     )
     from tests.unit.agent_distribution.test_coordination_intent_executor import (
-        _StaticOrchestrationPort,
         _binding,
+        _StaticOrchestrationPort,
     )
 
     harness = build_delegated_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         physical_delegation_governance=require_human_physical_delegation_governance(),
     )
     coordination = _build_coordination_service(harness)
@@ -821,30 +785,20 @@ async def test_decision_backed_coordination_preserves_r2_continuation() -> None:
 def test_architecture_gate_selection_before_governance_before_acquire() -> None:
     source = _DELEGATED_SOURCE.read_text(encoding="utf-8-sig")
     source_lines = source.splitlines()
-    select_idx = next(
-        i for i, line in enumerate(source_lines) if "self._selector.select" in line
-    )
-    governance_idx = next(
-        i
-        for i, line in enumerate(source_lines)
-        if "_enforce_physical_delegation_governance" in line
-    )
-    acquire_idx = next(
-        i for i, line in enumerate(source_lines) if "self._task_scoped_agents.acquire" in line
-    )
+    select_idx = next(i for i, line in enumerate(source_lines) if "self._selector.select" in line)
+    governance_idx = next(i for i, line in enumerate(source_lines) if "_enforce_physical_delegation_governance" in line)
+    acquire_idx = next(i for i, line in enumerate(source_lines) if "self._task_scoped_agents.acquire" in line)
     assert select_idx < governance_idx < acquire_idx
 
 
 @pytest.mark.asyncio
 async def test_fan_out_mixed_allow_deny_preserves_sibling_isolation() -> None:
     from intergrax.agent_distribution.bounded_multi_agent_fanout import (
-        FanOutId,
         FanOutItemStatus,
-        FanOutRequest,
     )
     from tests.unit.agent_distribution.test_bounded_multi_agent_fanout import (
-        _FanOutAcquisitionPlanFactory,
         _fan_out_item,
+        _FanOutAcquisitionPlanFactory,
         _run_fan_out,
     )
 
@@ -905,9 +859,7 @@ async def test_fan_out_mixed_allow_deny_preserves_sibling_isolation() -> None:
 async def test_runtime_evaluator_unconfigured_fail_closed() -> None:
     governance = RuntimePhysicalDelegationGovernance(policy_engine=RuntimePolicyEngine())
     harness, _, task_scoped, _, _, _ = _build_instrumented_harness(
-        candidates=(
-            _discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),
-        ),
+        candidates=(_discovery_candidate(_OCR_PACKAGE, capability_ids=("document.ocr",)),),
         governance=governance,
     )
     task_scope = harness.task_scope_authority.task_scope_id

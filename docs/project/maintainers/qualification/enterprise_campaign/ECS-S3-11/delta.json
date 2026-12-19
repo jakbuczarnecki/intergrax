@@ -1,0 +1,70 @@
+{
+  "classification": {
+    "after": {
+      "ARCH_RISK": 22,
+      "CERT_DRIFT": 32,
+      "DEBT": 354,
+      "DECISION_PENDING": 60,
+      "DEFECT": 9,
+      "EVIDENCE_GAP": 157,
+      "EXCEPTION_CANDIDATE": 332,
+      "GOVERNANCE_DEBT": 79,
+      "NA_DECISION": 1,
+      "SKIP_CATEGORY": 4,
+      "UNKNOWN": 4,
+      "UNVERIFIED": 19
+    },
+    "before": {
+      "None": 1073
+    },
+    "changed_rows": 1073
+  },
+  "closed_by_derivation": 0,
+  "register_sha256": "2e836568af97e4f5d88cf6b7bf32b42663a2a82f9ef586ffcf79ca9a21ad484a",
+  "rows": 1073,
+  "severity": {
+    "after": {
+      "BLOCKER": 6,
+      "HIGH": 14,
+      "INFO": 324,
+      "LOW": 403,
+      "MEDIUM": 289,
+      "UNKNOWN": 37
+    },
+    "before": {
+      "BLOCKER": 6,
+      "HIGH": 14,
+      "INFO": 324,
+      "LOW": 403,
+      "MEDIUM": 289,
+      "UNRATED": 37
+    },
+    "changed_rows": 37
+  },
+  "track": {
+    "after": {
+      "ACCEPTED_LIMITATION": 199,
+      "CODE_FIX": 31,
+      "DECISION": 133,
+      "DOC_PATCH": 222,
+      "REQUALIFY": 20,
+      "UNKNOWN": 423,
+      "VERIFY_TEST": 45
+    },
+    "before": {
+      "ACCEPTED_LIMITATION": 199,
+      "CODE_FIX": 31,
+      "DECISION": 133,
+      "DOC_PATCH": 222,
+      "REQUALIFY": 20,
+      "UNCLASSIFIED": 423,
+      "VERIFY_TEST": 45
+    },
+    "changed_rows": 423
+  },
+  "unknown_rows": {
+    "classification": 4,
+    "severity": 37,
+    "track": 423
+  }
+}

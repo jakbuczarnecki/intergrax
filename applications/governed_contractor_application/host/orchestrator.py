@@ -14,44 +14,22 @@ Invariants:
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Callable, Mapping
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
-from external_contractor_adapter.external_work_adapter import (
-    META_CORRELATION_ID,
-    META_IDEMPOTENCY_KEY,
-    META_PROVIDER_ID,
-    META_SCOPE_DIGEST,
-    META_WORKSPACE_REF,
-    ExternalWorkAdapter,
-)
-from external_contractor_adapter.external_effect_outcome_projection import (
-    ExternalWorkSideEffectObservation,
-    external_work_provider_mutation_attempted,
-)
-from external_contractor_adapter.schemas.adapt_result import ExternalWorkAdapterResult
-from external_contractor_adapter.side_effect_actions import (
-    ACTION_ACCEPT_QUOTE,
-    ACTION_CANCEL_EXTERNAL_WORK,
-    ACTION_CREATE_EXTERNAL_WORK,
-)
-from external_contractor_adapter.external_effect_contracts import (
-    external_work_effect_contract_for_action,
-)
 from intergrax.contracts.enterprise_reliability.outcome import ExternalEffectOutcome
 from intergrax.contracts.enterprise_reliability.provider_invocation_reliability_evidence import (
     ProviderInvocationReliabilityEvidenceObserver,
 )
 from intergrax.contracts.execution_evidence.attestation import HostAttestor
 from intergrax.contracts.execution_evidence.boundary_event import (
-    ExecutionBoundaryEvent,
     parse_governed_execution_boundary_event_json,
 )
 from intergrax.contracts.execution_evidence.receipt import (
     ExecutionEvidenceProofReceipt,
-    ProofReceipt,
 )
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -65,16 +43,12 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
     validate_task_id,
 )
-from intergrax.runtime.governance.active_execution_governance_identity import (
-    require_active_execution_governance_identity,
-)
 from intergrax.contracts.external_work import QuoteAcceptanceEvidence
 from intergrax.contracts.external_work_provider_capabilities import (
     ExternalWorkProviderCapabilities,
 )
 from intergrax.contracts.governed_execution_result import (
     AnyGovernedExecutionResult,
-    GovernedExecutionResult,
     GovernedExecutionResultV2,
     external_work_provider_operation_for_decision_action,
 )
@@ -98,34 +72,59 @@ from intergrax.contracts.provider_invocation_store import (
 from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.runtime.attestation.canonical_json import stable_payload_hash
+from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_early_lifecycle import (
+    emit_outcome_persisted,
+    emit_outcome_persistence_failed,
+)
+from intergrax.runtime.execution.decision_governed_side_effect import (
+    DecisionGovernedSideEffectInputs,
+)
 from intergrax.runtime.execution_evidence.compose import (
     AttestationOutcome,
     attest_governed_execution_result,
     compose_execution_boundary_event_v2_from_result,
 )
-from intergrax.runtime.execution.decision_governed_side_effect import (
-    DecisionGovernedSideEffectInputs,
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    require_active_execution_governance_identity,
 )
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import (
     RuntimePolicyBundleEvaluator,
+)
+
+from external_contractor_adapter.external_effect_contracts import (
+    external_work_effect_contract_for_action,
+)
+from external_contractor_adapter.external_effect_outcome_projection import (
+    ExternalWorkSideEffectObservation,
+    external_work_provider_mutation_attempted,
+)
+from external_contractor_adapter.external_work_adapter import (
+    META_CORRELATION_ID,
+    META_IDEMPOTENCY_KEY,
+    META_PROVIDER_ID,
+    META_SCOPE_DIGEST,
+    META_WORKSPACE_REF,
+    ExternalWorkAdapter,
+)
+from external_contractor_adapter.schemas.adapt_result import ExternalWorkAdapterResult
+from external_contractor_adapter.side_effect_actions import (
+    ACTION_ACCEPT_QUOTE,
+    ACTION_CANCEL_EXTERNAL_WORK,
+    ACTION_CREATE_EXTERNAL_WORK,
 )
 from governed_contractor_application.host.external_work_enterprise_reliability_bridge import (
     ExternalWorkReliabilityAdmissionOutcome,
     GovernedExternalWorkEnterpriseReliabilityBridge,
 )
-from governed_contractor_application.host.provider_invocation_lifecycle import (
-    build_provider_invocation_outcome,
-    classify_provider_invocation_status,
-    persist_provider_invocation_outcome,
-)
-from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_early_lifecycle import (
-    emit_outcome_persisted,
-    emit_outcome_persistence_failed,
-)
 from governed_contractor_application.host.lifecycle_states import (
     GovernedExternalWorkHostState,
     map_provider_invocation_outcome_status_to_host_state,
     map_provider_status_to_host_state,
+)
+from governed_contractor_application.host.provider_invocation_lifecycle import (
+    build_provider_invocation_outcome,
+    classify_provider_invocation_status,
+    persist_provider_invocation_outcome,
 )
 from governed_contractor_application.host.stores import (
     ContinuationStateStore,
@@ -216,7 +215,7 @@ class GovernedExternalWorkOrchestrator:
         self._bundle_store = bundle_store
         self._continuation_store = continuation_store
         self._provider_invocation_store = provider_invocation_store
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
         self._actor = actor
         self._reliability_bridge = reliability_bridge
         self._reliability_evidence_observer = reliability_evidence_observer
@@ -319,9 +318,7 @@ class GovernedExternalWorkOrchestrator:
         redispatch_block = self._prohibit_ordinary_create_redispatch(exec_id)
         if redispatch_block is not None:
             return redispatch_block
-        self._execution_store.put_state(
-            exec_id, GovernedExternalWorkHostState.REQUESTED
-        )
+        self._execution_store.put_state(exec_id, GovernedExternalWorkHostState.REQUESTED)
         started = self._clock()
         invocation = self._new_invocation(
             action=ACTION_CREATE_EXTERNAL_WORK,
@@ -335,9 +332,7 @@ class GovernedExternalWorkOrchestrator:
         )
         meta = dict(metadata)
         meta[META_PROVIDER_INVOCATION_ID] = invocation.invocation_id
-        self._execution_store.put_state(
-            exec_id, GovernedExternalWorkHostState.CREATE_IN_PROGRESS
-        )
+        self._execution_store.put_state(exec_id, GovernedExternalWorkHostState.CREATE_IN_PROGRESS)
         request = self._adapter.build_create_request(
             task_id=task_id,
             run_id=run_id,
@@ -383,17 +378,13 @@ class GovernedExternalWorkOrchestrator:
         run_id: str,
     ) -> OrchestratorStepResult:
         """Surface quote continuation — zero provider calls."""
-        surfaced = self._adapter.with_continuation_surface(
-            adapter_result, run_id=run_id
-        )
+        surfaced = self._adapter.with_continuation_surface(adapter_result, run_id=run_id)
         if surfaced.continuation is not None and surfaced.snapshot is not None:
             self._continuation_store.put_continuation(
                 surfaced.snapshot.correlation.task_id,
                 surfaced.continuation,
             )
-            self._execution_store.put_state(
-                execution_id, GovernedExternalWorkHostState.AWAITING_HUMAN
-            )
+            self._execution_store.put_state(execution_id, GovernedExternalWorkHostState.AWAITING_HUMAN)
             return OrchestratorStepResult(
                 state=GovernedExternalWorkHostState.AWAITING_HUMAN,
                 execution_id=execution_id,
@@ -447,23 +438,17 @@ class GovernedExternalWorkOrchestrator:
         # Correlation may not have provider_id — use snapshot / prior meta.
         provider_id = str(
             meta.get(META_PROVIDER_ID)
-            or (
-                create_result.provider.provider_id
-                if create_result.provider is not None
-                else "unknown"
-            )
+            or (create_result.provider.provider_id if create_result.provider is not None else "unknown")
         )
         meta[META_PROVIDER_ID] = provider_id
         meta[META_IDEMPOTENCY_KEY] = idempotency_key
         if create_result.snapshot.correlation.correlation_id:
-            meta[META_CORRELATION_ID] = (
-                create_result.snapshot.correlation.correlation_id
-            )
+            meta[META_CORRELATION_ID] = create_result.snapshot.correlation.correlation_id
         accept_run_id = create_result.snapshot.correlation.run_id
         if not accept_run_id or not str(accept_run_id).strip():
             raise ValueError("accept_requires_run_id")
         try:
-            self._require_canonical_execution_identity(
+            identity = self._require_canonical_execution_identity(
                 task_id=create_result.snapshot.correlation.task_id,
                 run_id=str(accept_run_id),
                 execution_id=execution_id,
@@ -481,11 +466,10 @@ class GovernedExternalWorkOrchestrator:
             metadata=meta,
             started_at=started,
             external_task_id=create_result.snapshot.correlation.external_task_id,
+            tenant_id=identity.tenant_id,
         )
         meta[META_PROVIDER_INVOCATION_ID] = invocation.invocation_id
-        self._execution_store.put_state(
-            execution_id, GovernedExternalWorkHostState.EXECUTION_IN_PROGRESS
-        )
+        self._execution_store.put_state(execution_id, GovernedExternalWorkHostState.EXECUTION_IN_PROGRESS)
         adapter_result = self._adapter.forward_quote_acceptance(
             create_result.snapshot.correlation,
             acceptance,
@@ -544,18 +528,14 @@ class GovernedExternalWorkOrchestrator:
         meta[META_IDEMPOTENCY_KEY] = idempotency_key
         provider_id = str(
             meta.get(META_PROVIDER_ID)
-            or (
-                create_result.provider.provider_id
-                if create_result.provider is not None
-                else "unknown"
-            )
+            or (create_result.provider.provider_id if create_result.provider is not None else "unknown")
         )
         meta[META_PROVIDER_ID] = provider_id
         cancel_run_id = create_result.snapshot.correlation.run_id
         if not cancel_run_id or not str(cancel_run_id).strip():
             raise ValueError("cancel_requires_run_id")
         try:
-            self._require_canonical_execution_identity(
+            identity = self._require_canonical_execution_identity(
                 task_id=create_result.snapshot.correlation.task_id,
                 run_id=str(cancel_run_id),
                 execution_id=execution_id,
@@ -573,6 +553,7 @@ class GovernedExternalWorkOrchestrator:
             metadata=meta,
             started_at=started,
             external_task_id=create_result.snapshot.correlation.external_task_id,
+            tenant_id=identity.tenant_id,
         )
         meta[META_PROVIDER_INVOCATION_ID] = invocation.invocation_id
         cancel_scope_digest: str | None = None
@@ -617,9 +598,7 @@ class GovernedExternalWorkOrchestrator:
             after_create=False,
         )
         if step.attestation and step.attestation.attestation_succeeded:
-            self._execution_store.put_state(
-                execution_id, GovernedExternalWorkHostState.CANCELLED
-            )
+            self._execution_store.put_state(execution_id, GovernedExternalWorkHostState.CANCELLED)
             return OrchestratorStepResult(
                 state=GovernedExternalWorkHostState.CANCELLED,
                 execution_id=step.execution_id,
@@ -681,9 +660,7 @@ class GovernedExternalWorkOrchestrator:
             policy_bundle_artifact=self._bundle,
             attestation_required=True,
             actor=self._actor,
-            event_id=event_id or (
-                stored_parsed.event_id if stored_parsed is not None else None
-            ),
+            event_id=event_id or (stored_parsed.event_id if stored_parsed is not None else None),
             receipt_id=receipt_id,
             occurred_at=result.execution_completed_at,
             require_first_class_invocation=True,
@@ -691,9 +668,7 @@ class GovernedExternalWorkOrchestrator:
         if outcome.attestation_succeeded and outcome.receipt is not None:
             self._receipt_store.put_receipt(execution_id, outcome.receipt)
             if outcome.event is not None:
-                self._execution_store.put_event_json(
-                    execution_id, outcome.event.model_dump_json()
-                )
+                self._execution_store.put_event_json(execution_id, outcome.event.model_dump_json())
             self._execution_store.put_state(
                 execution_id,
                 GovernedExternalWorkHostState.EXECUTION_SUCCEEDED_ATTESTED,
@@ -829,10 +804,12 @@ class GovernedExternalWorkOrchestrator:
                 state=state,
                 execution_id=execution_id,
                 adapter_result=None,
-                governed_result=existing_result if isinstance(
+                governed_result=existing_result
+                if isinstance(
                     existing_result,
                     GovernedExecutionResultV2,
-                ) else None,
+                )
+                else None,
                 attestation=None,
                 receipt=None,
                 reason="create_redispatch_prohibited",
@@ -867,8 +844,7 @@ class GovernedExternalWorkOrchestrator:
             if existing_ger.action == ACTION_CREATE_EXTERNAL_WORK:
                 host_state = self._execution_store.get_state(execution_id)
                 return OrchestratorStepResult(
-                    state=host_state
-                    or GovernedExternalWorkHostState.EXECUTION_SUCCEEDED_ATTESTED,
+                    state=host_state or GovernedExternalWorkHostState.EXECUTION_SUCCEEDED_ATTESTED,
                     execution_id=execution_id,
                     adapter_result=adapter_result,
                     governed_result=existing_ger,
@@ -876,7 +852,10 @@ class GovernedExternalWorkOrchestrator:
                     receipt=None,
                     reason="create_redispatch_prohibited",
                 )
-        outcome = self._provider_invocation_store.get_outcome(invocation.invocation_id)
+        outcome = self._provider_invocation_store.get_outcome(
+            invocation.invocation_id,
+            tenant_id=invocation.tenant_id,
+        )
         if outcome is not None:
             projected_host_state = map_provider_invocation_outcome_status_to_host_state(
                 outcome.status,
@@ -884,8 +863,7 @@ class GovernedExternalWorkOrchestrator:
             if projected_host_state is not None:
                 self._execution_store.put_state(execution_id, projected_host_state)
             return OrchestratorStepResult(
-                state=projected_host_state
-                or GovernedExternalWorkHostState.EXECUTION_OUTCOME_UNKNOWN,
+                state=projected_host_state or GovernedExternalWorkHostState.EXECUTION_OUTCOME_UNKNOWN,
                 execution_id=execution_id,
                 adapter_result=adapter_result,
                 governed_result=None,
@@ -993,9 +971,7 @@ class GovernedExternalWorkOrchestrator:
         if isinstance(persist_result, OrchestratorStepResult):
             return persist_result
         persisted_outcome: ProviderInvocationOutcome | None = (
-            persist_result
-            if isinstance(persist_result, ProviderInvocationOutcome)
-            else None
+            persist_result if isinstance(persist_result, ProviderInvocationOutcome) else None
         )
         if persisted_outcome is not None:
             projected_host_state = map_provider_invocation_outcome_status_to_host_state(
@@ -1010,10 +986,7 @@ class GovernedExternalWorkOrchestrator:
                     policy_denied=False,
                 )
                 self._execution_store.put_state(execution_id, projected_host_state)
-                if (
-                    projected_host_state
-                    is GovernedExternalWorkHostState.EXECUTION_OUTCOME_UNKNOWN
-                ):
+                if projected_host_state is GovernedExternalWorkHostState.EXECUTION_OUTCOME_UNKNOWN:
                     reason = adapter_result.reason or "execution_outcome_unknown"
                 else:
                     reason = adapter_result.reason or "execution_failed"
@@ -1025,9 +998,7 @@ class GovernedExternalWorkOrchestrator:
                     attestation=None,
                     receipt=None,
                     reason=reason,
-                    external_effect_outcome=(
-                        reliability.effect_outcome if reliability is not None else None
-                    ),
+                    external_effect_outcome=(reliability.effect_outcome if reliability is not None else None),
                     reliability_admission=reliability,
                 )
         if _adapter_result_is_governance_policy_denial(adapter_result):
@@ -1064,9 +1035,7 @@ class GovernedExternalWorkOrchestrator:
                 attestation=None,
                 receipt=None,
                 reason=adapter_result.reason or "execution_failed",
-                external_effect_outcome=(
-                    reliability.effect_outcome if reliability is not None else None
-                ),
+                external_effect_outcome=(reliability.effect_outcome if reliability is not None else None),
                 reliability_admission=reliability,
             )
 
@@ -1082,11 +1051,7 @@ class GovernedExternalWorkOrchestrator:
                 or stable_payload_hash({"action": action, "task_id": task_id})
             )
             evaluated_at_raw = decision.audit_payload.get("evaluated_at")
-            evaluated_at = (
-                datetime.fromisoformat(str(evaluated_at_raw))
-                if evaluated_at_raw
-                else completed
-            )
+            evaluated_at = datetime.fromisoformat(str(evaluated_at_raw)) if evaluated_at_raw else completed
             evaluated = EvaluatedPolicyDecision(
                 decision=decision,
                 bundle_id=decision.policy_bundle_id,
@@ -1103,10 +1068,7 @@ class GovernedExternalWorkOrchestrator:
         external_task_id = invocation.external_task_id
         if adapter_result.snapshot is not None:
             corr = adapter_result.snapshot.correlation.correlation_id
-            external_task_id = (
-                external_task_id
-                or adapter_result.snapshot.correlation.external_task_id
-            )
+            external_task_id = external_task_id or adapter_result.snapshot.correlation.external_task_id
         if adapter_result.proof is not None:
             idem = adapter_result.proof.idempotency_key
             corr = corr or adapter_result.proof.correlation_id
@@ -1130,6 +1092,7 @@ class GovernedExternalWorkOrchestrator:
             if persisted_outcome is not None
             else build_provider_invocation_outcome(
                 invocation_id=inv.invocation_id,
+                tenant_id=inv.tenant_id,
                 status=ProviderInvocationStatus.SUCCEEDED,
                 completed_at=completed,
                 adapter_result=adapter_result,
@@ -1190,17 +1153,11 @@ class GovernedExternalWorkOrchestrator:
                     attestation=None,
                     receipt=None,
                     reason="ger_persistence_failed",
-                    external_effect_outcome=(
-                        reliability.effect_outcome if reliability is not None else None
-                    ),
+                    external_effect_outcome=(reliability.effect_outcome if reliability is not None else None),
                     reliability_admission=reliability,
                 )
             raise exc
-        if (
-            after_create
-            and action == ACTION_CREATE_EXTERNAL_WORK
-            and adapter_result.snapshot is not None
-        ):
+        if after_create and action == ACTION_CREATE_EXTERNAL_WORK and adapter_result.snapshot is not None:
             try:
                 self._write_create_follow_on_record(
                     ger=ger,
@@ -1223,9 +1180,7 @@ class GovernedExternalWorkOrchestrator:
                     attestation=None,
                     receipt=None,
                     reason="create_follow_on_record_persistence_failed",
-                    external_effect_outcome=(
-                        reliability.effect_outcome if reliability is not None else None
-                    ),
+                    external_effect_outcome=(reliability.effect_outcome if reliability is not None else None),
                     reliability_admission=reliability,
                 )
         self._execution_store.put_state(
@@ -1240,9 +1195,7 @@ class GovernedExternalWorkOrchestrator:
                 occurred_at=completed,
                 actor=self._actor,
             )
-            self._execution_store.put_event_json(
-                execution_id, event.model_dump_json()
-            )
+            self._execution_store.put_event_json(execution_id, event.model_dump_json())
         except ValueError:
             event = None
 
@@ -1266,9 +1219,7 @@ class GovernedExternalWorkOrchestrator:
             host_state = GovernedExternalWorkHostState.EXECUTION_SUCCEEDED_ATTESTED
             # After CREATE, prefer quote/awaiting mapping for UX while attested.
             if after_create and action == ACTION_CREATE_EXTERNAL_WORK:
-                mapped = map_provider_status_to_host_state(
-                    adapter_result.status, after_create=True
-                )
+                mapped = map_provider_status_to_host_state(adapter_result.status, after_create=True)
                 if mapped in {
                     GovernedExternalWorkHostState.QUOTE_RECEIVED,
                     GovernedExternalWorkHostState.AWAITING_HUMAN,
@@ -1283,9 +1234,7 @@ class GovernedExternalWorkOrchestrator:
                 attestation=attestation,
                 receipt=attestation.receipt,
                 reason="attested",
-                external_effect_outcome=(
-                    reliability.effect_outcome if reliability is not None else None
-                ),
+                external_effect_outcome=(reliability.effect_outcome if reliability is not None else None),
                 reliability_admission=reliability,
             )
         self._execution_store.put_state(
@@ -1300,9 +1249,7 @@ class GovernedExternalWorkOrchestrator:
             attestation=attestation,
             receipt=None,
             reason=attestation.reason,
-            external_effect_outcome=(
-                reliability.effect_outcome if reliability is not None else None
-            ),
+            external_effect_outcome=(reliability.effect_outcome if reliability is not None else None),
             reliability_admission=reliability,
         )
 
@@ -1328,6 +1275,7 @@ class GovernedExternalWorkOrchestrator:
             return None
         outcome = build_provider_invocation_outcome(
             invocation_id=invocation.invocation_id,
+            tenant_id=invocation.tenant_id,
             status=status,
             completed_at=completed_at,
             adapter_result=adapter_result,
@@ -1416,7 +1364,7 @@ class GovernedExternalWorkOrchestrator:
         started_at: datetime,
         external_task_id: str | None = None,
         execution_id: str | None = None,
-        tenant_id: str | None = None,
+        tenant_id: str,
         principal_id: str | None = None,
     ) -> ProviderInvocation:
         operation = external_work_provider_operation_for_decision_action(action)
@@ -1440,7 +1388,7 @@ class GovernedExternalWorkOrchestrator:
             }
         )
         if action == ACTION_CREATE_EXTERNAL_WORK:
-            if execution_id is None or tenant_id is None or principal_id is None:
+            if execution_id is None or principal_id is None:
                 raise ValueError("canonical_create_identity_required_for_invocation")
             if idem_str is None:
                 raise ValueError("idempotency_key_required_for_create_invocation")
@@ -1459,6 +1407,7 @@ class GovernedExternalWorkOrchestrator:
             invocation_id = f"inv-{uuid4().hex}"
         return ProviderInvocation(
             invocation_id=invocation_id,
+            tenant_id=tenant_id,
             provider_id=provider_id,
             operation=operation,
             task_id=task_id,

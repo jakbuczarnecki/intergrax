@@ -1,0 +1,24 @@
+{
+  "stage_id": "EVOL-X",
+  "ticket": "T-IGX-101-A",
+  "delta_id": "PCD-01",
+  "subject": "EVOL-X post-closure scope delta 3c4a641b3e48a13f437e830a0562e2a80b03aabb..ae71b803f41bec84353cf9e8a2b776b3cfdb7224 (S1) and the A-11 post-closure delta lane 9629ba5b3fee4b453a604dd0ed31d85697eb0626..ae71b803f41bec84353cf9e8a2b776b3cfdb7224 (S2)",
+  "base_key": "audited_implementation_sha",
+  "base_sha": "3c4a641b3e48a13f437e830a0562e2a80b03aabb",
+  "delta_audited_sha": "ae71b803f41bec84353cf9e8a2b776b3cfdb7224",
+  "in_scope": [
+    "testing_support/change_safety/discovery/closed_world.py",
+    "testing_support/change_safety/discovery/closed_world_gates.py",
+    "tests/qualification/evol_x/data/exclusion_register_cw12_baseline.v1.json"
+  ],
+  "lane_scope_s2": [
+    "scripts/qualification/evol_x_closure_publication_preflight.py (diff 9629ba5b3..ae71b803f)",
+    "tests/unit/qualification/test_evol_x_closure_preflight_b4.py (lane tests, diff 9629ba5b3..ae71b803f)"
+  ],
+  "out_of_scope": [
+    "any other path below EVOL_X_AUDITED_SCOPE (stays A-11 if changed)",
+    "full EVOL-X re-certification, P2, ladder, certification record, FRZ promotion",
+    "tests/qualification/evol_x full suite (not run: S1 diff does not touch closed-world inventory construction)",
+    "attacker tier T4 and a tampered object database (W402-04 residual)"
+  ]
+}

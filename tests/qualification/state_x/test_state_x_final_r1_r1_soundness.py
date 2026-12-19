@@ -8,7 +8,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
+from tests.qualification.state_x._state_x_closed_world_durable_state_support import (
+    STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY,
+    DurableStateClassification,
+)
+from tests.qualification.state_x._state_x_final_r1_closed_world_tests import (
+    test_sxf_r1_q35_backup_restore_current_complete,
+    test_sxf_r1_q36_atomicity_matrix_current,
+)
 from tests.qualification.state_x._state_x_final_r1_r1_soundness_tests import (
     ORIGINAL_FOUR_FAILURE_NODEIDS,
     assert_all_discovered_candidates_explicitly_classified,
@@ -33,10 +40,6 @@ from tests.qualification.state_x._state_x_final_r1_r1_soundness_tests import (
     family_classification_complete,
 )
 from tests.qualification.state_x._state_x_final_support import assert_state_x_final_mechanical_gate
-from tests.qualification.state_x._state_x_final_r1_closed_world_tests import (
-    test_sxf_r1_q35_backup_restore_current_complete,
-    test_sxf_r1_q36_atomicity_matrix_current,
-)
 from tests.qualification.state_x.inventory import (
     CURRENT_STATE_X_FAMILY_IDS,
     STATE_X_FINAL_R1_R1_START_HEAD,
@@ -206,3 +209,13 @@ def test_r1r1_q43_current_family_registry() -> None:
 
 def test_r1r1_q50_final_closure_readiness() -> None:
     assert_r1r1_final_closure_readiness()
+
+
+def test_r1r1_adas_durable_mechanisms_discovered_and_classified() -> None:
+    """A rename or scanner change must not silently drop the ADAS SQLite mechanisms."""
+    base = "intergrax/runtime/adaptive/agent_design_search"
+    records = {r.mechanism_id: r.classification for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY}
+    assert records[f"path:{base}/sqlite_experience_store.py"] is DurableStateClassification.NON_AUTHORITATIVE_PROJECTION
+    accounting = f"class:{base}/sqlite_aggregate_accounting.py::SQLiteAdasAggregateAccounting"
+    assert records[accounting] is DurableStateClassification.OUTSIDE_STATE_X
+    assert records[f"path:{base}/w2_store.py"] is DurableStateClassification.OUTSIDE_STATE_X

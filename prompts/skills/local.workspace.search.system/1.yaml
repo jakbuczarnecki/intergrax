@@ -1,0 +1,19 @@
+id: local.workspace.search.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill local.workspace.search: Semantic search and tenant-scoped evidence retrieval over locally indexed documents.
+        Tools of this skill: rag.retrieve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - local
+  description: "Pinned instruction of skill local.workspace.search"

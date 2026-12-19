@@ -1,7 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.applications._shared.async_task_dispatch import InMemoryAsyncTaskIndex, run_async
 from intergrax.applications._shared.reliability_wiring import apply_reliability_task_defaults
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
@@ -9,10 +8,10 @@ from intergrax.contracts.agent_contract_meta import AgentExecutionMode
 from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -31,7 +30,7 @@ async def test_run_async_returns_pending_handle() -> None:
     index = InMemoryAsyncTaskIndex()
     payload = await run_async(
         _Runner(),
-        Task(task_id="t1", tenant_id="t", user_id="u", message="hi"),
+        Task(task_id=mint_task_id(), tenant_id="t", user_id="u", message="hi"),
         index=index,
     )
     assert payload["status"] == "pending"
@@ -49,7 +48,7 @@ def test_apply_reliability_task_defaults_sets_autonomy() -> None:
     env.reliability_profile.default_autonomy_level = AutonomyLevel.MANUAL
     task = apply_reliability_task_defaults(
         Task(
-            task_id="t",
+            task_id=mint_task_id(),
             tenant_id="t",
             user_id="u",
             message="m",

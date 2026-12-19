@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
 from intergrax.runtime.adaptive.adaptation_models import (
@@ -23,13 +22,13 @@ from intergrax.runtime.adaptive.profile_lifecycle import (
     ProfileVersionLifecycleManager,
     validate_profile_transition,
 )
+from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
+from intergrax.runtime.adaptive.profile_pointer_store import InMemoryProfileActivePointerStore
 from intergrax.runtime.adaptive.profile_promotion import (
     ProfilePromotionEvidenceBundle,
     evaluate_profile_promotion,
 )
 from intergrax.runtime.adaptive.profile_rag_router import ProfileAwareQueryRouter
-from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
-from intergrax.runtime.adaptive.profile_pointer_store import InMemoryProfileActivePointerStore
 from intergrax.runtime.adaptive.profile_version_store import (
     InMemoryProfileVersionStore,
     SQLiteProfileVersionStore,
@@ -43,6 +42,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
 )
 from intergrax.runtime.architecture.online_evaluation_registry import InMemoryOnlineEvaluationRegistry
 from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -75,14 +75,18 @@ def _sample_package(*, passed: bool = True) -> AdaptationProposalPackage:
         ),
         profile_draft=_sample_draft(),
     )
-    return AdaptationProposalPackage(
-        candidate=candidate,
-        envelope_gate=AdaptiveLoopGateResult(
-            loop_id=envelope.loop_id,
-            passed=True,
-            reasons=[],
-        ),
-        passed_all_gates=passed,
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            candidate=candidate,
+            envelope_gate=AdaptiveLoopGateResult(
+                loop_id=envelope.loop_id,
+                passed=True,
+                reasons=[],
+            ),
+            passed_all_gates=passed,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -150,6 +154,8 @@ def test_adaptation_executor_shadow_allocates_candidate_version() -> None:
         pointer_store=pointer_store,
     )
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,
@@ -173,6 +179,8 @@ def test_adaptation_executor_shadow_rejects_failed_gate() -> None:
         pointer_store=pointer_store,
     )
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,
@@ -203,6 +211,8 @@ def test_profile_promotion_approves_with_full_evidence() -> None:
             evaluation_report_refs=["eval/report.json"],
             rollback_plan_ref="runbooks/rollback-routing.md",
             change_ticket_ref="AHIA-123",
+            security_adversarial_ref="evidence/security.json",
+            shadow_evaluation_ref="evidence/shadow.json",
         )
     )
     assert decision.approved is True

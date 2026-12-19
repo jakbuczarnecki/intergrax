@@ -5,35 +5,22 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Optional
 
+from intergrax.contracts.execution.suspended_operation.reentry import (
+    ExecutionSuspendedWorkReentryDisposition,
+)
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
-from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.contracts.structured_json_value import normalize_structured_json_object
-from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
-from intergrax.runtime.events.trace_bridge import runtime_event_from_task_notification
-from intergrax.runtime.human.hitl_hooks import HumanApprovalHookCoordinator
-from intergrax.runtime.human.agent_governance_human_approval_grant import (
-    AgentGovernanceHumanApprovalGrantCoordinator,
-)
-from intergrax.runtime.human.declarative_hitl_grant import (
-    DeclarativeHitlGrantCoordinator,
-)
-from intergrax.runtime.long_running.persistence_contract import (
-    TaskCheckpointPersistence,
-)
-from intergrax.runtime.human.governed_continuation_grant import (
-    GovernedContinuationGrantCoordinator,
-)
 from intergrax.contracts.human_approver import (
     HumanApproverEvidence,
     human_approval_event_payload,
 )
-from intergrax.runtime.human.models import HumanResponseVerdict
-from intergrax.runtime.human.pause import HumanPauseCoordinator
-from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
+from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
+from intergrax.contracts.structured_json_value import normalize_structured_json_object
+from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.events.trace_bridge import runtime_event_from_task_notification
 from intergrax.runtime.execution.suspended_operation.authorized_resume_reentry import (
     SuspendedOperationClaimAuthorityResumeTelemetry,
     resume_authorized_continuation_with_suspended_work_reentry,
@@ -49,11 +36,21 @@ from intergrax.runtime.execution.suspended_operation.resume_authority_transport 
     ExecutionSuspendedWorkResumeAuthorityTransport,
     ProductionSuspendedWorkAuthorityTelemetry,
 )
-from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
-    InternalOrchestrationContinuation,
-    canonical_execution_is_resumed,
-    execution_continuation_identity_for_task,
-    require_internal_hitl_continuation,
+from intergrax.runtime.human.agent_governance_human_approval_grant import (
+    AgentGovernanceHumanApprovalGrantCoordinator,
+)
+from intergrax.runtime.human.declarative_hitl_grant import (
+    DeclarativeHitlGrantCoordinator,
+)
+from intergrax.runtime.human.governed_continuation_grant import (
+    GovernedContinuationGrantCoordinator,
+)
+from intergrax.runtime.human.hitl_hooks import HumanApprovalHookCoordinator
+from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.pause import HumanPauseCoordinator
+from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
+from intergrax.runtime.long_running.persistence_contract import (
+    TaskCheckpointPersistence,
 )
 from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
 from intergrax.runtime.nexus.orchestration.human_response import (
@@ -62,8 +59,11 @@ from intergrax.runtime.nexus.orchestration.human_response import (
     normalize_human_response,
     prepare_hitl_resume_after_checkpoint_restore,
 )
-from intergrax.contracts.execution.suspended_operation.reentry import (
-    ExecutionSuspendedWorkReentryDisposition,
+from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
+    InternalOrchestrationContinuation,
+    canonical_execution_is_resumed,
+    execution_continuation_identity_for_task,
+    require_internal_hitl_continuation,
 )
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
@@ -75,7 +75,7 @@ RestoreFn = Callable[[Task], Awaitable[None]]
 
 @dataclass(slots=True)
 class IntakePhaseOutcome:
-    early_result: Optional[TaskResult] = None
+    early_result: TaskResult | None = None
 
 
 @dataclass
@@ -87,15 +87,9 @@ class NexusIntakeRunner:
     execution_identity: ActiveExecutionIdentity | None = None
     hitl_continuation: InternalOrchestrationContinuation | None = None
     task_checkpoint_store: TaskCheckpointPersistence | None = None
-    suspended_work_claim_lifecycle: (
-        ExecutionSuspendedWorkClaimLifecycleCoordinator | None
-    ) = None
-    suspended_work_resume_authority_transport: (
-        ExecutionSuspendedWorkResumeAuthorityTransport | None
-    ) = None
-    suspended_work_authority_telemetry: (
-        ProductionSuspendedWorkAuthorityTelemetry | None
-    ) = None
+    suspended_work_claim_lifecycle: ExecutionSuspendedWorkClaimLifecycleCoordinator | None = None
+    suspended_work_resume_authority_transport: ExecutionSuspendedWorkResumeAuthorityTransport | None = None
+    suspended_work_authority_telemetry: ProductionSuspendedWorkAuthorityTelemetry | None = None
 
     async def run(
         self,
@@ -148,9 +142,7 @@ class NexusIntakeRunner:
             HumanResponseVerdict.APPROVE,
         }:
             if approver is None:
-                raise HitlCheckpointRestoreError(
-                    "approver evidence missing during HITL checkpoint restore"
-                )
+                raise HitlCheckpointRestoreError("approver evidence missing during HITL checkpoint restore")
         hitl_run_id: str | None = None
         hitl_attempt_id: str | None = None
         if verdict in {
@@ -159,15 +151,11 @@ class NexusIntakeRunner:
             HumanResponseVerdict.APPROVE,
         }:
             if self.execution_identity is None:
-                raise RuntimeError(
-                    "active execution identity required for intake emission"
-                )
+                raise RuntimeError("active execution identity required for intake emission")
             hitl_run_id, hitl_attempt_id = self.execution_identity.require()
         if verdict == HumanResponseVerdict.REJECT:
             if approver is None:
-                raise HitlCheckpointRestoreError(
-                    "approver evidence missing during HITL intake"
-                )
+                raise HitlCheckpointRestoreError("approver evidence missing during HITL intake")
             reject_approver: HumanApproverEvidence = approver
             discard_prepared_suspended_work_resume_authority(
                 task,
@@ -206,9 +194,7 @@ class NexusIntakeRunner:
             return IntakePhaseOutcome(early_result=result)
         if verdict == HumanResponseVerdict.ESCALATE:
             if approver is None:
-                raise HitlCheckpointRestoreError(
-                    "approver evidence missing during HITL intake"
-                )
+                raise HitlCheckpointRestoreError("approver evidence missing during HITL intake")
             escalate_approver: HumanApproverEvidence = approver
             discard_prepared_suspended_work_resume_authority(
                 task,
@@ -248,33 +234,25 @@ class NexusIntakeRunner:
 
         if verdict == HumanResponseVerdict.APPROVE:
             if approver is None:
-                raise HitlCheckpointRestoreError(
-                    "approver evidence missing during HITL intake"
-                )
+                raise HitlCheckpointRestoreError("approver evidence missing during HITL intake")
             approve_approver: HumanApproverEvidence = approver
             run_id = hitl_run_id
             attempt_id = hitl_attempt_id
             if run_id is None or attempt_id is None:
-                raise RuntimeError(
-                    "active execution identity required for intake emission"
-                )
+                raise RuntimeError("active execution identity required for intake emission")
             hitl = require_internal_hitl_continuation(self.hitl_continuation)
-            authorized = (
-                HumanPauseCoordinator.resolve_human_response_and_apply_canonical(
-                    task,
-                    HumanResponseVerdict.APPROVE,
-                    approver=approve_approver,
-                    continuation=hitl.port,
-                    projection_sink=hitl.projection_sink,
-                    pause_id=response_pause_id,
-                    human_request_id=response_request_id,
-                    run_id=run_id,
-                    attempt_id=attempt_id,
-                    execution_id=self.execution_identity.execution_id
-                    if self.execution_identity
-                    else None,
-                    response_text=task.options.human.response_text,
-                )
+            authorized = HumanPauseCoordinator.resolve_human_response_and_apply_canonical(
+                task,
+                HumanResponseVerdict.APPROVE,
+                approver=approve_approver,
+                continuation=hitl.port,
+                projection_sink=hitl.projection_sink,
+                pause_id=response_pause_id,
+                human_request_id=response_request_id,
+                run_id=run_id,
+                attempt_id=attempt_id,
+                execution_id=self.execution_identity.execution_id if self.execution_identity else None,
+                response_text=task.options.human.response_text,
             )
             resolution = task.runtime.governance.hitl_resolution
             assert resolution is not None
@@ -319,43 +297,31 @@ class NexusIntakeRunner:
                 else:
                     continuation_id_for_authority = f"gcr_hr_{human_request.request_id}"
             claim_authority = None
-            if (
-                continuation_id_for_authority is not None
-                and self.suspended_work_resume_authority_transport is not None
-            ):
+            if continuation_id_for_authority is not None and self.suspended_work_resume_authority_transport is not None:
                 claim_authority = self.suspended_work_resume_authority_transport.take_for_continuation(
                     continuation_id_for_authority,
                 )
             resume_telemetry = SuspendedOperationClaimAuthorityResumeTelemetry()
             if self.suspended_work_authority_telemetry is not None:
                 self.suspended_work_authority_telemetry.production_resume_attempts += 1
-            resumed_continuation, reentry = (
-                resume_authorized_continuation_with_suspended_work_reentry(
-                    task,
-                    authorized,
-                    capability=hitl,
-                    reentry_coordinator=hitl.suspended_work_reentry_coordinator,
-                    claim_authority=claim_authority,
-                    authority_telemetry=resume_telemetry,
-                )
+            resumed_continuation, reentry = resume_authorized_continuation_with_suspended_work_reentry(
+                task,
+                authorized,
+                capability=hitl,
+                reentry_coordinator=hitl.suspended_work_reentry_coordinator,
+                claim_authority=claim_authority,
+                authority_telemetry=resume_telemetry,
             )
             if self.suspended_work_authority_telemetry is not None:
                 prod = self.suspended_work_authority_telemetry
-                prod.authority_refreshes_from_store += (
-                    resume_telemetry.authority_refreshes_from_store
-                )
+                prod.authority_refreshes_from_store += resume_telemetry.authority_refreshes_from_store
                 if reentry is not None and reentry.tool_result is not None:
                     prod.toolruntime_calls += 1
-                if (
-                    reentry is not None
-                    and reentry.disposition
-                    is ExecutionSuspendedWorkReentryDisposition.COMPLETED
-                ):
+                if reentry is not None and reentry.disposition is ExecutionSuspendedWorkReentryDisposition.COMPLETED:
                     prod.terminal_writes += 1
             if (
                 reentry is not None
-                and reentry.disposition
-                is ExecutionSuspendedWorkReentryDisposition.PAUSED_FOR_NEXT_AUTHORITY
+                and reentry.disposition is ExecutionSuspendedWorkReentryDisposition.PAUSED_FOR_NEXT_AUTHORITY
             ):
                 task.state = TaskState.WAITING_FOR_HUMAN
                 task.sync_metadata()

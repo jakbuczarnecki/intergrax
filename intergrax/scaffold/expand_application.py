@@ -8,10 +8,10 @@ import argparse
 import sys
 from pathlib import Path
 
-from intergrax.applications._shared.build_deploy_doc import render_build_deploy_doc
-from intergrax.applications._shared.docker_templates import write_application_docker
 from intergrax.scaffold.agent_catalog import resolve_agent_specs
 from intergrax.scaffold.application_names import ScaffoldApplicationNames, app_slug
+from intergrax.scaffold.build_deploy_doc import render_build_deploy_doc
+from intergrax.scaffold.docker_templates import write_application_docker
 from intergrax.scaffold.new_application import (
     _agent_dirs,
     _factory_py,

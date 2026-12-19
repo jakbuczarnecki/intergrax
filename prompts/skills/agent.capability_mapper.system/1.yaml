@@ -1,0 +1,19 @@
+id: agent.capability_mapper.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill agent.capability_mapper: Map agent contracts to catalog tools and skill packs.
+        Tools of this skill: agent.get_contract, skill.resolve, catalog.describe_tool. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - agent
+  description: "Pinned instruction of skill agent.capability_mapper"

@@ -6,10 +6,13 @@ from dataclasses import dataclass, field
 from unittest.mock import AsyncMock
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
+
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.lkw_task_enricher import build_lkw_application_task_enricher
 from local_workspace_application.host.readiness import (
@@ -52,6 +55,7 @@ async def test_executor_applies_application_enrichment(lifecycle: LocalWorkspace
         execute_result=TaskResult(
             task_id="task-1",
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="ok",
         ),
     )
@@ -81,7 +85,11 @@ async def test_executor_applies_application_enrichment(lifecycle: LocalWorkspace
 @pytest.mark.asyncio
 async def test_executor_rejects_unsupported_capability(lifecycle: LocalWorkspaceHostLifecycle) -> None:
     host_execution = _host_execution_mock(
-        execute_result=TaskResult(task_id="task-1", state=TaskState.COMPLETED),
+        execute_result=TaskResult(
+            task_id="task-1",
+            state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+        ),
     )
     env = LOCAL_WORKSPACE_APPLICATION_MANIFEST.environment
     assert env is not None
@@ -113,7 +121,11 @@ async def test_executor_rejects_when_host_not_ready() -> None:
     lifecycle.transition_to_ready()
     lifecycle.transition_to_stopping()
     host_execution = _host_execution_mock(
-        execute_result=TaskResult(task_id="t1", state=TaskState.COMPLETED),
+        execute_result=TaskResult(
+            task_id="t1",
+            state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+        ),
     )
     executor = LocalWorkspaceTaskExecutor(
         host_execution,
@@ -134,6 +146,7 @@ async def test_executor_delegates_to_host_execution_once(
         execute_result=TaskResult(
             task_id="task-1",
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="ok",
         ),
     )
@@ -176,6 +189,7 @@ async def test_executor_uses_readiness_provider_snapshot() -> None:
         execute_result=TaskResult(
             task_id="task-1",
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="ok",
         ),
     )

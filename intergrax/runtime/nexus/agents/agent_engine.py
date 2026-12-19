@@ -4,33 +4,34 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Union
+from typing import Any
 
 from intergrax.agents.authoring.acp_run import run_acp_session
 from intergrax.agents.authoring.base import IntergraxAgent
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
+from intergrax.agents.uaep_protocol import supports_uaep
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.agent_run import AgentRunResult
 from intergrax.contracts.tier2_agent import Tier2Agent
+from intergrax.contracts.validation import ValidationResult
+from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.interrupts.handler import GovernanceResolution
+from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
+from intergrax.runtime.nexus.agents.runtime_answer_mapping import runtime_answer_to_agent_result
 from intergrax.runtime.nexus.agents.runtime_request_bridge import (
     acp_session_enabled,
     agent_run_result_to_runtime_answer,
     runtime_request_to_agent_run,
 )
-from intergrax.runtime.nexus.uaep import UAEPBlockedError, UAEPExecutor
-from intergrax.agents.uaep_protocol import supports_uaep
-from intergrax.contracts.agent_run import AgentRunResult
-from intergrax.contracts.validation import ValidationResult
-from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
-from intergrax.runtime.nexus.agents.runtime_answer_mapping import runtime_answer_to_agent_result
-from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
+from intergrax.runtime.nexus.posture_contract import declared_production_mode
 from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeRequest
+from intergrax.runtime.nexus.uaep import UAEPBlockedError, UAEPExecutor
 from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_engine
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
-from intergrax.runtime.interrupts.handler import GovernanceResolution
-from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.task_memory.persistence_contract import TaskMemoryPersistence
+from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 
 _DEFAULT_UAEP = UAEPExecutor()
 
@@ -45,15 +46,15 @@ class AgentEngine:
 
     def __init__(
         self,
-        agents: Union[Dict[str, Tier2Agent], AgentRegistryRead],
+        agents: dict[str, Tier2Agent] | AgentRegistryRead,
         *,
-        event_bus: Optional[RuntimeEventBus] = None,
-        middleware: Optional[MiddlewarePipeline] = None,
-        uaep_executor: Optional[UAEPExecutor] = None,
+        event_bus: RuntimeEventBus | None = None,
+        middleware: MiddlewarePipeline | None = None,
+        uaep_executor: UAEPExecutor | None = None,
         policy_engine: PolicyEngine | RuntimePolicyEngine | None = None,
-        shadow_manager: Optional[ShadowWorkspaceManager] = None,
-        sandbox_manager: Optional[SandboxSessionManager] = None,
-        task_memory_store: Optional[TaskMemoryPersistence] = None,
+        shadow_manager: ShadowWorkspaceManager | None = None,
+        sandbox_manager: SandboxSessionManager | None = None,
+        task_memory_store: TaskMemoryPersistence | None = None,
         production_mode: bool = False,
         agent_checkpoint_store: AgentCheckpointStore | None = None,
     ) -> None:
@@ -65,6 +66,11 @@ class AgentEngine:
             self._agents = None
         self._production_mode = production_mode
         self._agent_checkpoint_store = agent_checkpoint_store
+        executor_posture = declared_production_mode(uaep_executor)
+        if uaep_executor is not None and production_mode and executor_posture is not True:
+            raise ValueError(
+                "production_mode requires a UAEP executor built with production_mode=True.",
+            )
         self._uaep = uaep_executor or UAEPExecutor(
             middleware=middleware,
             event_bus=event_bus,
@@ -72,7 +78,13 @@ class AgentEngine:
             shadow_manager=shadow_manager,
             sandbox_manager=sandbox_manager,
             task_memory_store=task_memory_store,
+            production_mode=production_mode,
         )
+
+    @property
+    def production_mode(self) -> bool:
+        """The posture the engine was built with (the UAEP executor it uses is checked separately)."""
+        return self._production_mode
 
     @property
     def registry(self) -> AgentRegistryRead | None:
@@ -105,14 +117,12 @@ class AgentEngine:
         contract = self._resolve_agent_contract(agent)
         run_id = request.run_id
         try:
-            answer, validation, governance, structured_data = (
-                await self._execute_agent_impl(
-                    agent,
-                    request,
-                    self._uaep,
-                    registry=self._registry,
-                    agent_checkpoint_store=self._agent_checkpoint_store,
-                )
+            answer, validation, governance, structured_data = await self._execute_agent_impl(
+                agent,
+                request,
+                self._uaep,
+                registry=self._registry,
+                agent_checkpoint_store=self._agent_checkpoint_store,
             )
         except UAEPBlockedError as exc:
             return AgentExecutionResult(
@@ -157,8 +167,8 @@ class AgentEngine:
 
     @staticmethod
     def _resolve_static_executor(
-        uaep_executor: Optional[UAEPExecutor],
-        event_bus: Optional[RuntimeEventBus],
+        uaep_executor: UAEPExecutor | None,
+        event_bus: RuntimeEventBus | None,
     ) -> UAEPExecutor:
         if uaep_executor is not None:
             return uaep_executor
@@ -171,8 +181,8 @@ class AgentEngine:
         agent: Tier2Agent,
         request: RuntimeRequest,
         *,
-        uaep_executor: Optional[UAEPExecutor] = None,
-        event_bus: Optional[RuntimeEventBus] = None,
+        uaep_executor: UAEPExecutor | None = None,
+        event_bus: RuntimeEventBus | None = None,
         registry: AgentRegistryRead | None = None,
     ) -> RuntimeAnswer:
         executor = AgentEngine._resolve_static_executor(uaep_executor, event_bus)
@@ -189,8 +199,8 @@ class AgentEngine:
         agent: Tier2Agent,
         request: RuntimeRequest,
         *,
-        uaep_executor: Optional[UAEPExecutor] = None,
-        event_bus: Optional[RuntimeEventBus] = None,
+        uaep_executor: UAEPExecutor | None = None,
+        event_bus: RuntimeEventBus | None = None,
         registry: AgentRegistryRead | None = None,
     ) -> AgentExecutionResult:
         executor = AgentEngine._resolve_static_executor(uaep_executor, event_bus)
@@ -199,13 +209,11 @@ class AgentEngine:
             contract = registry.get_contract(contract.id)
         run_id = request.run_id
         try:
-            answer, validation, governance, structured_data = (
-                await AgentEngine._execute_agent_impl(
-                    agent,
-                    request,
-                    executor,
-                    registry=registry,
-                )
+            answer, validation, governance, structured_data = await AgentEngine._execute_agent_impl(
+                agent,
+                request,
+                executor,
+                registry=registry,
             )
         except UAEPBlockedError as exc:
             return AgentExecutionResult(
@@ -237,7 +245,7 @@ class AgentEngine:
     ) -> tuple[
         RuntimeAnswer,
         ValidationResult,
-        Optional[GovernanceResolution],
+        GovernanceResolution | None,
         dict[str, Any],
     ]:
         if isinstance(agent, IntergraxAgent) and acp_session_enabled(request):
@@ -259,9 +267,9 @@ class AgentEngine:
 
         if supports_uaep(agent):
             from intergrax.llm.messages import (
+                STRUCTURED_MODEL_INPUT_REQUIRED_REASON,
                 model_input_messages_from_metadata,
                 requires_structured_model_input,
-                STRUCTURED_MODEL_INPUT_REQUIRED_REASON,
             )
 
             model_messages = model_input_messages_from_metadata(request.metadata)

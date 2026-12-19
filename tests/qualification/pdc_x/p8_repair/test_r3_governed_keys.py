@@ -184,7 +184,8 @@ def _unordered_guard_calls(source: str) -> list[str]:
                 index
                 for index, stmt in enumerate(fn.body)
                 if any(
-                    isinstance(n, ast.Call) and getattr(n.func, "id", "") == "refuse_governed_content_key"
+                    isinstance(n, ast.Call)
+                    and (n.func.id if isinstance(n.func, ast.Name) else "") == "refuse_governed_content_key"
                     for n in ast.walk(stmt)
                 )
             ),

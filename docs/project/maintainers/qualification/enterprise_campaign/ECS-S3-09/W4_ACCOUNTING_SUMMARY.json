@@ -1,0 +1,219 @@
+{
+  "findings_total": 186,
+  "findings_unique": 186,
+  "w4_routed": 174,
+  "w4_routed_without_disposition": [],
+  "listed_for_s5": 12,
+  "listed_for_s5_by_task": {
+    "ECS-S5-03": 2,
+    "ECS-S5-34": 2,
+    "ECS-S5-35": 1,
+    "ECS-S5-36": 1,
+    "ECS-S5-37": 1,
+    "ECS-S5-40": 5
+  },
+  "by_owning_task": {
+    "ECS-S3-01": 1,
+    "ECS-S3-02": 1,
+    "ECS-S3-03": 1,
+    "ECS-S3-04": 1,
+    "ECS-S3-05": 91,
+    "ECS-S3-06": 69,
+    "ECS-S3-07": 5,
+    "ECS-S3-08": 5,
+    "ECS-S5-03": 2,
+    "ECS-S5-34": 2,
+    "ECS-S5-35": 1,
+    "ECS-S5-36": 1,
+    "ECS-S5-37": 1,
+    "ECS-S5-40": 5
+  },
+  "by_disposition": {
+    "BLOCKED": 7,
+    "CLOSED_WITH_EVIDENCE": 3,
+    "CORRECTED_NOW": 15,
+    "DEFECT_RECORD_D_S3_07_A": 1,
+    "DEFECT_RECORD_D_S3_07_B": 2,
+    "DELIVERED_EARLIER": 70,
+    "DELIVERED_FIX": 4,
+    "EXACT_BLOCKER": 17,
+    "JUSTIFIED_NO_ACTION": 5,
+    "LISTED_FOR_OWNING_S5_TASK": 12,
+    "OPERATOR_ACCEPTED_LIMITATION": 1,
+    "REQUALIFICATION_RUN_PASS": 2,
+    "SETTLING_OWNER_DECISION": 47
+  },
+  "earlier_dispositions": 34,
+  "earlier_dispositions_by_current_disposition": {
+    "DELIVERED_EARLIER": 29,
+    "EXACT_BLOCKER": 4,
+    "OPERATOR_ACCEPTED_LIMITATION": 1
+  },
+  "obligation_patches": 77,
+  "obligation_patch_files_with_later_delta": 1,
+  "corrections_missing_authorization": 57,
+  "corrections_by_current_disposition": {
+    "BLOCKED": 7,
+    "CLOSED_WITH_EVIDENCE": 3,
+    "CORRECTED_NOW": 14,
+    "DELIVERED_EARLIER": 30,
+    "DELIVERED_FIX": 2,
+    "REQUALIFICATION_RUN_PASS": 1
+  },
+  "impact": {
+    "BLOCKS_ARCH_FREEZE": 8,
+    "CONDITIONS_ARCH_FREEZE": 91,
+    "IMPACT_UNKNOWN": 15,
+    "NON_BLOCKING_WITH_EVIDENCE": 72
+  },
+  "blocks_findings": [
+    "EQOA-A1-017",
+    "EQOA-A2-001",
+    "EQOA-A2-002",
+    "EQOA-A2-017",
+    "EQOA-A3-021",
+    "EQOA-A4-003",
+    "EQOA-A7-005",
+    "EQOA-A7-029"
+  ],
+  "w4_with_spec_1_8_disposition": 150,
+  "w4_exact_blockers": 24,
+  "earlier_dispositions_unchanged": 29,
+  "earlier_dispositions_untouched": 27,
+  "w4_acceptance_all_rows_with_disposition": "NOT_MET",
+  "earlier_dispositions_literally_unchanged": "NOT_MET",
+  "verdict_8_ingested": [
+    "EQOA-A3-001",
+    "EQOA-A7-033"
+  ],
+  "verdict_9_ingested": [
+    "EQOA-A1-011",
+    "EQOA-A2-015",
+    "EQOA-A2-029",
+    "EQOA-A2-044",
+    "EQOA-A2-046",
+    "EQOA-A3-017",
+    "EQOA-A4-011",
+    "EQOA-A5-006",
+    "EQOA-A7-008",
+    "EQOA-A7-010",
+    "EQOA-A7-014",
+    "EQOA-A7-015",
+    "EQOA-A7-018",
+    "EQOA-A7-023",
+    "EQOA-A7-034",
+    "EQOA-A8-014"
+  ],
+  "verdict_9_scoped": [
+    "EQOA-A3-017",
+    "EQOA-A4-011",
+    "EQOA-A5-006",
+    "EQOA-A7-008",
+    "EQOA-A7-010",
+    "EQOA-A7-014",
+    "EQOA-A7-015",
+    "EQOA-A7-018",
+    "EQOA-A7-023",
+    "EQOA-A8-014"
+  ],
+  "verdict_8_confirmed_exact_blockers": [
+    "EQOA-A3-001",
+    "EQOA-A7-034"
+  ],
+  "earlier_dispositions_superseded": [
+    "EQOA-A2-033",
+    "EQOA-A2-036",
+    "EQOA-A2-044",
+    "EQOA-A2-046",
+    "EQOA-A3-017"
+  ],
+  "earlier_dispositions_unchanged_with_evidence_only_correction": [
+    "EQOA-A8-005",
+    "EQOA-A8-008"
+  ],
+  "blocker_check_by_input_class": {
+    "EXTERNAL_INPUT": 6,
+    "OWNER_DECISION": 11,
+    "OWNER_DOCUMENT_CHANGE": 1,
+    "RESERVED_DECISION": 16
+  },
+  "blocker_check_by_consumer": {
+    "ECS-S3-14": 3,
+    "ECS-S7-07": 31
+  },
+  "closure_corrections": 14,
+  "closure_corrections_pending_reverification": [],
+  "closure_corrections_by_disposition": {
+    "CLOSED_WITH_EVIDENCE": 1,
+    "CORRECTED_NOW": 2,
+    "DELIVERED_EARLIER": 2,
+    "DELIVERED_FIX": 3,
+    "EXACT_BLOCKER": 4,
+    "OPERATOR_ACCEPTED_LIMITATION": 1,
+    "REQUALIFICATION_RUN_PASS": 1
+  },
+  "s5_listed_for_owning_task": 12,
+  "route_blocker_checks": 10,
+  "rows_exact_blocker_listed_separately": [
+    "EQOA-A1-011",
+    "EQOA-A2-015",
+    "EQOA-A2-029",
+    "EQOA-A2-033",
+    "EQOA-A2-036",
+    "EQOA-A2-044",
+    "EQOA-A2-046",
+    "EQOA-A3-001",
+    "EQOA-A3-002",
+    "EQOA-A3-014",
+    "EQOA-A3-030",
+    "EQOA-A4-011",
+    "EQOA-A6-001",
+    "EQOA-A7-008",
+    "EQOA-A7-010",
+    "EQOA-A7-014",
+    "EQOA-A7-015",
+    "EQOA-A7-017",
+    "EQOA-A7-018",
+    "EQOA-A7-020",
+    "EQOA-A7-023",
+    "EQOA-A7-027",
+    "EQOA-A7-034",
+    "EQOA-A7-035"
+  ],
+  "blockers_total": 34,
+  "blockers_by_task": {
+    "ECS-S3-05": 11,
+    "ECS-S3-06": 22,
+    "ECS-S3-07": 1
+  },
+  "independent_verdicts": {
+    "CONFIRMED": 129,
+    "CONFIRMED_SCOPED": 45
+  },
+  "w4_routed_without_independent_verdict": 0,
+  "w4_routed_without_independent_verdict_by_task": {},
+  "decided_consequences_without_named_ecs_task": [],
+  "consequence_routes_by_state": {
+    "EXACT_BLOCKER": 10,
+    "EXECUTED": 30,
+    "ROUTED": 2
+  },
+  "operator_decisions_applied": {
+    "EQOA-A1-011": "OPD-03: LIMITATION_ACCEPTED_CONDITION_OPEN",
+    "EQOA-A2-015": "OPD-06: AUDIT_DELIVERED_FACT_OPEN",
+    "EQOA-A2-029": "OPD-06: AUDIT_DELIVERED_FACT_OPEN",
+    "EQOA-A2-044": "OPD-03: LIMITATION_ACCEPTED_CONDITION_OPEN",
+    "EQOA-A2-046": "OPD-03: LIMITATION_ACCEPTED_CONDITION_OPEN",
+    "EQOA-A3-017": "OPD-03: ACCEPTED_LIMITATION",
+    "EQOA-A4-011": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A5-006": "OPD-11: DECISION_SETTLED_DOCUMENT_CHANGE_OPEN",
+    "EQOA-A7-008": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-010": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-014": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-015": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-018": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-023": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
+    "EQOA-A7-034": "OPD-05: SEVERITY_CONFIRMED_ASSESSMENT_ORDERED",
+    "EQOA-A8-014": "OPD-11: DECISION_SETTLED_DOCUMENT_CHANGE_OPEN"
+  }
+}

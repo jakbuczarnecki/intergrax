@@ -6,11 +6,12 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any
 
 import httpx
 
 from intergrax.runtime.notifications.delivery_contract import NotificationDelivery
+from intergrax.utils.egress_http_clients import build_egress_async_client
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +22,7 @@ class HttpWebhookDelivery(NotificationDelivery):
     def __init__(
         self,
         *,
-        client: Optional[httpx.AsyncClient] = None,
+        client: httpx.AsyncClient | None = None,
         timeout_seconds: float = 10.0,
     ) -> None:
         self._client = client
@@ -31,13 +32,13 @@ class HttpWebhookDelivery(NotificationDelivery):
         self,
         *,
         destination: str,
-        payload: Dict[str, Any],
-        headers: Optional[Dict[str, str]] = None,
+        payload: dict[str, Any],
+        headers: dict[str, str] | None = None,
     ) -> None:
         if not destination:
             return
         owns_client = self._client is None
-        client = self._client or httpx.AsyncClient(timeout=self._timeout_seconds)
+        client = self._client or build_egress_async_client(timeout=self._timeout_seconds)
         try:
             response = await client.post(
                 destination,

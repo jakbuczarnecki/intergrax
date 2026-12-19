@@ -1,0 +1,5 @@
+s.................................................                       [100%]
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-afab6f7bf27daa67a\.tmp\proof\ECS-S5-26\run1\junit.xml -
+=========================== short test summary info ===========================
+SKIPPED [1] tests\qualification\ent_audit_x\acceptance\test_ent_a_ent_a_dup_01.py:13: semantic gate matrix requires ENT_AUDIT_X_SEMANTIC=1
+49 passed, 1 skipped in 69.25s (0:01:09)

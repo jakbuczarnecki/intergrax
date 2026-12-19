@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from intergrax.integrations.contracts.vector_store import VectorStore
 from intergrax.integrations.providers.vector_store.vespa.adapter import _VespaVectorStore
@@ -15,17 +16,17 @@ from intergrax.integrations.providers.vector_store.vespa.integration import Vesp
 
 
 def _create_http_client(config: VespaIntegrationConfig) -> Any:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     timeout = float(config.timeout_seconds or 30.0)
-    return httpx.Client(base_url=config.require_url(), timeout=timeout)
+    return build_egress_client(base_url=config.require_url(), timeout=timeout)
 
 
 def open_vespa_rest_client(
     config: VespaIntegrationConfig,
     *,
-    http_client: Optional[Any] = None,
-    http_client_factory: Optional[Callable[[VespaIntegrationConfig], Any]] = None,
+    http_client: Any | None = None,
+    http_client_factory: Callable[[VespaIntegrationConfig], Any] | None = None,
 ) -> VespaRestClient:
     config.require_url()
     config.require_tenant_id()
@@ -38,12 +39,12 @@ def open_vespa_rest_client(
 def open_vespa_vector_store(
     config: VespaIntegrationConfig,
     *,
-    implementation: Optional[VectorStore] = None,
-    store: Optional[VectorStore] = None,
-    store_factory: Optional[Callable[[], VectorStore]] = None,
-    client: Optional[VespaRestClient] = None,
-    http_client: Optional[Any] = None,
-    http_client_factory: Optional[Callable[[VespaIntegrationConfig], Any]] = None,
+    implementation: VectorStore | None = None,
+    store: VectorStore | None = None,
+    store_factory: Callable[[], VectorStore] | None = None,
+    client: VespaRestClient | None = None,
+    http_client: Any | None = None,
+    http_client_factory: Callable[[VespaIntegrationConfig], Any] | None = None,
 ) -> VectorStore:
     if implementation is not None:
         return implementation

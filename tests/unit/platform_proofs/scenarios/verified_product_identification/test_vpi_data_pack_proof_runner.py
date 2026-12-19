@@ -6,7 +6,6 @@ import math
 from dataclasses import dataclass
 
 import pytest
-
 from platform_proofs.scenarios.verified_product_identification.application.contracts.queries import (
     ExactIdentifierQuery,
     LexicalSearchQuery,
@@ -33,7 +32,7 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
     StructuredChannelScore,
     VectorChannelScore,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.proof_runner import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.proof_50_pipeline import (
     _evaluate_query_case,
 )
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.query_set import (
@@ -82,46 +81,35 @@ def _candidate(channel: RetrievalChannel, offer_id: str, rank: int) -> ProductCa
 
 
 def _candidates_for_channel(channel: RetrievalChannel) -> tuple[ProductCandidate, ...]:
-    return tuple(
-        _candidate(channel, offer_id, rank)
-        for rank, offer_id in enumerate(RANKED_AT_4)
-    )
+    return tuple(_candidate(channel, offer_id, rank) for rank, offer_id in enumerate(RANKED_AT_4))
 
 
 @dataclass(frozen=True, slots=True)
 class Rank4ExactLookup:
     def lookup(self, query: ExactIdentifierQuery) -> ExactIdentifierLookupResult:
         del query
-        return ExactIdentifierLookupResult(
-            candidates=_candidates_for_channel(RetrievalChannel.EXACT)
-        )
+        return ExactIdentifierLookupResult(candidates=_candidates_for_channel(RetrievalChannel.EXACT))
 
 
 @dataclass(frozen=True, slots=True)
 class Rank4LexicalSearch:
     def search(self, query: LexicalSearchQuery) -> LexicalSearchResult:
         del query
-        return LexicalSearchResult(
-            candidates=_candidates_for_channel(RetrievalChannel.LEXICAL)
-        )
+        return LexicalSearchResult(candidates=_candidates_for_channel(RetrievalChannel.LEXICAL))
 
 
 @dataclass(frozen=True, slots=True)
 class Rank4StructuredSearch:
     def search(self, query: StructuredSearchQuery) -> StructuredSearchResult:
         del query
-        return StructuredSearchResult(
-            candidates=_candidates_for_channel(RetrievalChannel.STRUCTURED)
-        )
+        return StructuredSearchResult(candidates=_candidates_for_channel(RetrievalChannel.STRUCTURED))
 
 
 @dataclass(frozen=True, slots=True)
 class Rank4VectorSearch:
     def search(self, query: VectorSearchQuery) -> VectorSearchResult:
         del query
-        return VectorSearchResult(
-            candidates=_candidates_for_channel(RetrievalChannel.VECTOR)
-        )
+        return VectorSearchResult(candidates=_candidates_for_channel(RetrievalChannel.VECTOR))
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,11 +128,7 @@ class Rank1ExactLookup:
 class NegativeLexicalSearch:
     def search(self, query: LexicalSearchQuery) -> LexicalSearchResult:
         del query
-        return LexicalSearchResult(
-            candidates=(
-                _candidate(RetrievalChannel.LEXICAL, "offer-unrelated", 0),
-            )
-        )
+        return LexicalSearchResult(candidates=(_candidate(RetrievalChannel.LEXICAL, "offer-unrelated", 0),))
 
 
 def _rank4_case(channel: str) -> ProofQueryCase:

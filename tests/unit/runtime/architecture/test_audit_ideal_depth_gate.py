@@ -597,10 +597,26 @@ def test_audit_ideal_6_2_live_model_routing() -> None:
     from intergrax.applications._shared.llm_routing_wiring import (
         resolve_live_model_routing_wiring,
     )
+    from intergrax.llm_adapters.contracts.routing_profile import RoutingContext
 
-    wiring = resolve_live_model_routing_wiring(ApplicationEnvironmentProfile.product_defaults())
+    wiring = resolve_live_model_routing_wiring(
+        ApplicationEnvironmentProfile.product_defaults(),
+        routing_context=RoutingContext(tenant_id="audit-ideal-tenant"),
+    )
     assert wiring.enabled is True
     assert wiring.routing_decision is not None
+
+
+def test_audit_ideal_6_2_live_model_routing_refuses_missing_tenant() -> None:
+    from intergrax.applications._shared.llm_routing_wiring import (
+        resolve_live_model_routing_wiring,
+    )
+    from intergrax.llm_adapters.contracts.routing_profile import RoutingContext
+
+    env = ApplicationEnvironmentProfile.product_defaults()
+    for context in (None, RoutingContext(), RoutingContext(tenant_id="   ")):
+        with pytest.raises(ValueError, match="tenant_id is required"):
+            resolve_live_model_routing_wiring(env, routing_context=context)
 
 
 def test_audit_ideal_24_3_tenant_fairness_quotas() -> None:
@@ -608,7 +624,12 @@ def test_audit_ideal_24_3_tenant_fairness_quotas() -> None:
         resolve_tenant_quota_wiring,
     )
 
-    wiring = resolve_tenant_quota_wiring(ApplicationEnvironmentProfile.product_defaults())
+    env = ApplicationEnvironmentProfile.product_defaults()
+    # NT-13 / Q-WB-03: no production module calls this wiring, so the shipped preset keeps the neutral value and a
+    # host that composes the quota wiring declares it explicitly.
+    assert env.cost_profile.tenant_fairness_quotas_enabled is False
+    env.cost_profile = env.cost_profile.model_copy(update={"tenant_fairness_quotas_enabled": True})
+    wiring = resolve_tenant_quota_wiring(env)
     assert wiring.enabled is True
     assert wiring.plan is not None
 

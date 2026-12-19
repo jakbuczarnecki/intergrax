@@ -1,0 +1,31 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W4-01-R1",
+  "audit_type": "afs_w4_01_f1_diff_helper_fix",
+  "auditor_role": "independent-quality-auditor",
+  "verdict": "PASS",
+  "candidate": {
+    "branch": "afs-w4-01/w3-fix-g2",
+    "audited_implementation_sha": "d3423efbbb2de211c3a1efa07d08d4d98019dfc9",
+    "audited_tree": "4371880f47750ea6974eedeea739de946acb20d8",
+    "compare_base_sha": "ff53bf92701d929eac99d813ae75608bf332cbc2"
+  },
+  "proofs": [
+    {"id": "P1", "title": "ASCII behaviour equivalence", "result": "PASS", "evidence": "paths_changed_between filters changed_paths_strict by startswith(prefixes); old code applied the same prefix filter with backslash normalisation (kept). Only differences: no .strip() of names and no rename collapsing, both intended."},
+    {"id": "P2", "title": "Fail-closed on git failure", "result": "PASS", "evidence": "changed_paths_strict raises RuntimeError on non-zero git exit; unknown-base test passes; verify_iiac_role_separation catches RuntimeError and appends an error."},
+    {"id": "P3", "title": "Rename reports old path", "result": "PASS", "evidence": "--no-renames in git diff; rename test in test_iiac_negative_guards.py passes."},
+    {"id": "P4", "title": "Non-ASCII path matched", "result": "PASS", "evidence": "core.quotePath=false and -z; test for intergrax/zażółć.py passes."},
+    {"id": "P5", "title": "Callers and signatures unchanged", "result": "PASS", "evidence": "Both helpers keep signature and list[str] return. scripts/ caller: verify_iiac_role_separation.py (2 call sites, RuntimeError handled). Other callers are historical evidence scripts under docs/ using the same signature."},
+    {"id": "P6", "title": "Nothing else changed", "result": "PASS", "evidence": "git diff --stat ff53bf927 d3423efbb: exactly 3 files (iiac_common.py, test_iiac_negative_guards.py, test_iiac_new_verifiers.py)."},
+    {"id": "P7", "title": "Test matrix", "result": "PASS", "evidence": "(a) 115 passed, 1 skipped, 2 failed (both only ACT-N11 on iiac_common.py, expected); (b) 82 passed. See test_matrix.txt."},
+    {"id": "P8", "title": "N1 mutation killed", "result": "PASS", "evidence": "elif False: makes test_delegation_in_head_history_but_not_in_approval_history_is_reported fail; restored, worktree clean."}
+  ],
+  "commands": [
+    {"command": "pytest (a) four governance files", "exit_code": 1, "passed": 115, "failed": 2, "skipped": 1, "expected_failures": ["test_n12_policy_is_in_force_only_with_valid_activation_evidence", "test_canonical_policy_is_in_force_and_verifies"]},
+    {"command": "pytest (b) test_iiac_new_verifiers.py", "exit_code": 0, "passed": 82},
+    {"command": "pytest -k approval_history under mutation", "exit_code": 1, "failed": 1, "expected": true},
+    {"command": "verify_iiac_policy_activation --require-in-force", "exit_code": 1, "expected_pre_rebind": true, "summary": "ACT-N11 stale audit after material governance change: scripts/governance/iiac_common.py"}
+  ],
+  "findings": []
+}

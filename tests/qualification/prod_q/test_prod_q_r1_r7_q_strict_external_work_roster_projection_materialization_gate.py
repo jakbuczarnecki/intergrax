@@ -8,17 +8,6 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
-from echo.echo_agent import EchoAgent
-from external_contractor_adapter.external_contractor_adapter_agent import (
-    ExternalContractorAdapterAgent,
-)
-from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
-    GovernedContractorHostRuntimeComposition,
-)
-from governed_contractor_application.host.strict_sanctioned_external_work_registry_projection import (
-    reproject_registry_with_strict_sanctioned_external_work,
-)
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
 from intergrax.applications._shared.registry_projection import (
     RegistryProjectionError,
@@ -31,6 +20,11 @@ from intergrax.applications.contracts.build_context import ApplicationBuildConte
 from intergrax.applications.contracts.factory import AgentFactory
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
+from tests.unit.applications.governed_contractor.strict_host_authority_test_support import (
+    strict_host_authorization_boundary,
+    strict_host_environment,
+    strict_host_policy_bundle,
+)
 from tests.unit.applications.test_production_registry_startup_ac3_final import (
     _APP,
     _DIGEST_A,
@@ -43,6 +37,17 @@ from tests.unit.applications.test_production_registry_startup_ac3_final import (
     _roster_with_strict_external_work,
 )
 
+from echo.echo_agent import EchoAgent
+from external_contractor_adapter.external_contractor_adapter_agent import (
+    ExternalContractorAdapterAgent,
+)
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    GovernedContractorHostRuntimeComposition,
+)
+from governed_contractor_application.host.strict_sanctioned_external_work_registry_projection import (
+    reproject_registry_with_strict_sanctioned_external_work,
+)
+
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 
 _ROSTER_ERROR = "revision-bound 'external_contractor_adapter' roster entry"
@@ -53,6 +58,7 @@ def _host_runtime() -> GovernedContractorHostRuntimeComposition:
         external_work_integration=MagicMock(spec=ExternalWorkIntegration),
         sanctioned_external_work_operation_port=MagicMock(),
         require_sanctioned_external_work_mutations=True,
+        meaningful_side_effect_authorization_boundary=strict_host_authorization_boundary(),
     )
 
 
@@ -125,6 +131,8 @@ def _project(bundle: RegistryProjectionInputBundle):
         bundle.factory_resolver,  # type: ignore[arg-type]
         host_runtime=host_runtime,
         manifest=bundle.manifest,
+        environment=strict_host_environment(),
+        immutable_policy_bundle=strict_host_policy_bundle(),
     )
 
 
@@ -274,7 +282,7 @@ def test_e2e_unauthorized_factory_substitution_fail_closed(tmp_path: Path) -> No
         factory_reference=_EXTERNAL_CONTRACTOR_FACTORY_REF,
         factory=_echo_substitute,
     )
-    with pytest.raises(RegistryProjectionError, match="ExternalContractorAdapterAgent"):
+    with pytest.raises(RegistryProjectionError, match="got EchoAgent"):
         _project(
             _bundle(
                 roster=roster,

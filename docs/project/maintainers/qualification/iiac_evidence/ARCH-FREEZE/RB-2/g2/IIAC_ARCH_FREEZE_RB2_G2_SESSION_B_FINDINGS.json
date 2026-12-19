@@ -1,0 +1,26 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W4-02",
+  "audit_type": "arch_freeze_rb2_g2_audit_scope",
+  "auditor_role": "independent-quality-auditor",
+  "auditor_session_id": "a0262fe2c163adf02",
+  "policy_version": "IIAC-2026-11-05.1",
+  "verdict": "PASS",
+  "candidate": {
+    "audited_implementation_sha": "bcb445293091656b47c22d6589b23398c0c23666",
+    "audited_tree": "bd817062afc0ebf386374893b38ecc1d179f96b0",
+    "compare_base_sha": "6d88e7e381a9254ba2290d228ff741745fff3fec"
+  },
+  "proofs": [
+    {"id": "P1", "title": "Product paths audited by PT-Q02", "result": "PASS", "evidence": "PT_Q02_W4_01_AUDIT_35fbfa7ff.md, delta re-audit 35fbfa7ff..bcb445293 and closure confirmation at G2; git diff --stat 35fbfa7ff bcb445293 -- intergrax agents applications is empty."},
+    {"id": "P2", "title": "IIAC material paths unchanged since last Session B audit", "result": "PASS", "evidence": "git diff d3423efbb bcb445293 on iiac_activation_gate.py, iiac_common.py, verify_iiac_policy_activation.py (and all of scripts/) is empty; no guard weakened."},
+    {"id": "P3", "title": "Replay (a)", "result": "PASS", "evidence": "117 passed, 1 skipped (symlink unavailable on Windows), exit 0."},
+    {"id": "P4", "title": "Replay (b)", "result": "PASS", "evidence": "82 passed, exit 0."}
+  ],
+  "commands": [
+    {"command": "pytest (a) four governance files", "exit_code": 0, "passed": 117, "failed": 0, "skipped": 1},
+    {"command": "pytest (b) test_iiac_new_verifiers.py", "exit_code": 0, "passed": 82, "failed": 0}
+  ],
+  "findings": []
+}

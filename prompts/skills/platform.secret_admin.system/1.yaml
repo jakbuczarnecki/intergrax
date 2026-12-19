@@ -1,0 +1,19 @@
+id: platform.secret_admin.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill platform.secret_admin: Secret lifecycle admin: put, delete, and get runtime secrets.
+        Tools of this skill: platform.put_secret, platform.delete_secret, platform.get_secret. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - platform
+  description: "Pinned instruction of skill platform.secret_admin"

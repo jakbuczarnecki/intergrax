@@ -3,9 +3,16 @@
 
 from __future__ import annotations
 
+from intergrax.memory.contracts.memory_control import (
+    MemoryControlRecallRequest,
+    user_memory_scope,
+)
 from intergrax.runtime.task_memory.models import TaskMemoryRecord
-from intergrax.tools.registry.runtime_bindings import TaskMemoryViewBinding
 from intergrax.tools._shared.async_dispatch import run_async
+from intergrax.tools.providers.ltm.service import (
+    _assert_tool_user_matches_identity,
+    _require_memory_control_context,
+)
 from intergrax.tools.providers.memory.contracts import (
     MemoryDeleteKeyInput,
     MemoryDeleteKeyOutput,
@@ -23,22 +30,16 @@ from intergrax.tools.providers.memory.contracts import (
     MemoryWriteInput,
     MemoryWriteOutput,
 )
-from intergrax.memory.contracts.memory_control import (
-    MemoryControlRecallRequest,
-    user_memory_scope,
-)
-from intergrax.tools.providers.ltm.service import (
-    _assert_tool_user_matches_identity,
-    _require_memory_control_context,
-)
 from intergrax.tools.providers.memory.tool_ids import (
-    MEMORY_DELETE_KEY_TOOL_ID,
-    MEMORY_LIST_KEYS_TOOL_ID,
-    MEMORY_READ_TOOL_ID,
-    MEMORY_SEARCH_TOOL_ID,
-    MEMORY_SEMANTIC_SEARCH_TOOL_ID,
-    MEMORY_WRITE_TOOL_ID,
+    MEMORY_DELETE_KEY_TOOL_ID,  # noqa: F401 - re-exported for bundle.py
+    MEMORY_LIST_KEYS_TOOL_ID,  # noqa: F401
+    MEMORY_READ_TOOL_ID,  # noqa: F401
+    MEMORY_SEARCH_TOOL_ID,  # noqa: F401
+    MEMORY_SEMANTIC_SEARCH_TOOL_ID,  # noqa: F401
+    MEMORY_WRITE_TOOL_ID,  # noqa: F401
 )
+from intergrax.tools.registry.runtime_bindings import TaskMemoryViewBinding
+from intergrax.tools.registry.tenant_binding import bound_tenant_id
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 
@@ -204,7 +205,7 @@ def memory_semantic_search(
         session_manager = _session_manager_from_context(ctx)
         episodic = run_async(
             session_manager.search_session_semantic_recall(
-                tenant_id=params.tenant_id.strip() or "default",
+                tenant_id=bound_tenant_id(ctx, params.tenant_id),
                 session_id=params.session_id.strip(),
                 user_id=user_id,
                 query=query,

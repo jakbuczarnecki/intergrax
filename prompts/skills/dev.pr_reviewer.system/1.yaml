@@ -1,0 +1,19 @@
+id: dev.pr_reviewer.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill dev.pr_reviewer: PR/issue review with search, fetch, and mail notification.
+        Tools of this skill: issues.search, issues.get_issue, collaboration.send_mail. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - dev
+  description: "Pinned instruction of skill dev.pr_reviewer"

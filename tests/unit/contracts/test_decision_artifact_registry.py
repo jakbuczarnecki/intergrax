@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 
 import pytest
-
 from intergrax.contracts.decision_artifact_registry import (
     DecisionArtifactKindAlreadyRegisteredError,
     DecisionArtifactKindNotRegisteredError,
@@ -247,7 +246,7 @@ def test_registry_immutable() -> None:
     kind = validate_decision_artifact_kind("alpha")
     registry = decision_artifact_kind_registry((kind,))
     with pytest.raises(AttributeError):
-        setattr(registry, "kinds", ())
+        registry.kinds = ()
 
 
 @pytest.mark.unit

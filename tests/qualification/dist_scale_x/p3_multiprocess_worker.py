@@ -14,7 +14,10 @@ from intergrax.integrations.providers.document_store.postgresql.bundle import (
 )
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
@@ -23,6 +26,7 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from tests.qualification.dist_scale_x._worker_dsn import require_worker_dsn
 
 
 class _Out(BaseModel):
@@ -32,9 +36,7 @@ class _Out(BaseModel):
 def _record_semantic_effect(db_path: Path, idempotency_key: str) -> None:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(db_path) as conn:
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS semantic_effects (idempotency_key TEXT PRIMARY KEY)"
-        )
+        conn.execute("CREATE TABLE IF NOT EXISTS semantic_effects (idempotency_key TEXT PRIMARY KEY)")
         conn.execute(
             "INSERT OR IGNORE INTO semantic_effects(idempotency_key) VALUES(?)",
             (idempotency_key,),
@@ -54,6 +56,7 @@ def _build_worker(
     registry = TaskExecutionRegistry()
     effect_path = Path(effect_db)
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -119,13 +122,12 @@ def read_effect_count(effect_db: str) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dsn", required=True)
     parser.add_argument("--schema", required=True)
     parser.add_argument("--task-name", default="dist_scale_x.p3.wl3")
     parser.add_argument("--stop-idle-s", type=float, default=2.0)
     parser.add_argument("--effect-db", required=True)
     args = parser.parse_args()
-    drain_loop(args.dsn, args.schema, args.task_name, args.stop_idle_s, args.effect_db)
+    drain_loop(require_worker_dsn(), args.schema, args.task_name, args.stop_idle_s, args.effect_db)
 
 
 if __name__ == "__main__":

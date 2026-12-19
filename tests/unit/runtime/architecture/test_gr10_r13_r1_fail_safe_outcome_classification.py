@@ -5,11 +5,10 @@
 from __future__ import annotations
 
 import ast
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.enterprise_reliability.repeat_eligibility import (
     evaluate_external_effect_repeat_eligibility,
 )
@@ -36,14 +35,10 @@ from testing_support.orchestration.orchestration_consequential_effect_reliabilit
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+_T0 = datetime(2026, 1, 1, tzinfo=UTC)
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _BOUNDARY_SOURCE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "governance"
-    / "orchestration_consequential_effect_reliability_boundary.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "governance" / "orchestration_consequential_effect_reliability_boundary.py"
 )
 
 
@@ -97,7 +92,7 @@ async def test_scenario_a_success_persists_succeeded() -> None:
         slot_id="slot-a",
         idempotency_key="op-success",
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id="platform")
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.SUCCEEDED
 
@@ -132,7 +127,7 @@ async def test_scenario_b_definitive_failure_persists_failed() -> None:
         slot_id="slot-a",
         idempotency_key="op-fail",
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id="platform")
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.FAILED
 
@@ -167,7 +162,7 @@ async def test_scenario_d_connection_error_unknown_not_failed() -> None:
         slot_id="slot-a",
         idempotency_key="op-conn",
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id="platform")
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.UNKNOWN
 
@@ -242,7 +237,7 @@ async def test_scenario_h_crash_intent_without_outcome_no_replay() -> None:
         reset_active_execution_identity(token)
 
     assert calls == 0
-    assert store.get_outcome(invocation_id) is None
+    assert store.get_outcome(invocation_id, tenant_id="platform") is None
 
 
 def test_scenario_j_cross_tenant_invocation_identity() -> None:
@@ -321,8 +316,8 @@ def test_static_gate_definitive_failure_has_typed_handler() -> None:
 
 def test_unknown_repeat_eligibility_requires_reconciliation() -> None:
     from intergrax.contracts.enterprise_reliability.effect_contract import (
-        ExternalEffectCategory,
         ExternalEffectCapabilitySupport,
+        ExternalEffectCategory,
         ExternalEffectContract,
         ExternalEffectSafetyCapabilities,
         UnknownUncertaintyPosture,
@@ -349,9 +344,7 @@ def test_unknown_repeat_eligibility_requires_reconciliation() -> None:
         ),
         reconciliation_probe_refs=("probe",),
     )
-    assert evaluate_unknown_uncertainty_posture(contract) is (
-        UnknownUncertaintyPosture.RECONCILE_ONLY
-    )
+    assert evaluate_unknown_uncertainty_posture(contract) is (UnknownUncertaintyPosture.RECONCILE_ONLY)
     invocation = ProviderInvocation(
         invocation_id="orch-slot:test",
         provider_id="platform.orchestration.topology_slot",
@@ -361,12 +354,14 @@ def test_unknown_repeat_eligibility_requires_reconciliation() -> None:
         idempotency_key="key",
         request_digest="digest",
         started_at=_T0,
+        tenant_id="platform",
     )
     outcome = ProviderInvocationOutcome(
         invocation_id=invocation.invocation_id,
         status=ProviderInvocationStatus.UNKNOWN,
         completed_at=_T0,
         response_digest="out",
+        tenant_id="platform",
     )
     decision = evaluate_external_effect_repeat_eligibility(
         ExternalEffectRepeatEligibilityRequest(

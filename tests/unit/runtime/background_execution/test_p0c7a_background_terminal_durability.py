@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+import itertools
+import sqlite3
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
 from intergrax.contracts.execution_terminal import (
     ExecutionTerminalError,
@@ -15,7 +17,7 @@ from intergrax.contracts.execution_terminal import (
     ExecutionTerminalRecord,
     ExecutionTerminalStore,
 )
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.runtime.background_execution.admission_wiring import (
     validate_background_execution_admission_durability,
     wire_background_execution_admission_dependencies,
@@ -37,16 +39,29 @@ from intergrax.runtime.execution.execution_terminal.persistence import (
     encode_terminal_record,
     normalize_terminal_record,
 )
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 from tests.unit.runtime.background_execution.reentry_admission_doubles import (
-    InMemoryKVStore,
-    make_document_store_admission_dependencies,
     make_kv_admission_dependencies,
 )
-
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _TENANT = "tenant-a"
+
+_KV_DIR: list[Path] = []
+_KV_SEQ = itertools.count()
+
+
+@pytest.fixture(autouse=True)
+def _durable_kv_dir(tmp_path: Path) -> None:
+    _KV_DIR[:] = [tmp_path]
+
+
+def _durable_kv() -> SqliteDistributedKVStore:
+    """Genuinely durable KV backend (file-backed SQLite) for strict admission compositions."""
+    return SqliteDistributedKVStore(_KV_DIR[0] / f"kv_{next(_KV_SEQ)}.db")
 
 
 def _transport(task_id: str = "transport-1") -> BackgroundTransportExecutionRef:
@@ -73,8 +88,8 @@ def _sample_record(**overrides: object) -> ExecutionTerminalRecord:
 @pytest.mark.parametrize(
     "store_factory",
     [
-        lambda: KvExecutionTerminalStore(InMemoryKVStore()),
-        lambda: DocumentStoreExecutionTerminalStore(InMemoryDocumentStore()),
+        lambda: KvExecutionTerminalStore(_durable_kv()),
+        lambda: DocumentStoreExecutionTerminalStore(ProcessRestartQualificationDocumentStore()),
     ],
     ids=["kv", "document_store"],
 )
@@ -87,7 +102,7 @@ def test_terminal_store_put_if_absent_winner_and_duplicate(store_factory) -> Non
 
 
 def test_terminal_store_conflict_write_returns_false() -> None:
-    store = KvExecutionTerminalStore(InMemoryKVStore())
+    store = KvExecutionTerminalStore(_durable_kv())
     first = normalize_terminal_record(_sample_record(outcome=ExecutionTerminalOutcome.COMPLETED))
     second = normalize_terminal_record(_sample_record(outcome=ExecutionTerminalOutcome.FAILED))
     assert store.put_if_absent(first) is True
@@ -98,7 +113,7 @@ def test_terminal_store_conflict_write_returns_false() -> None:
 
 
 def test_terminal_store_tenant_isolation() -> None:
-    kv = InMemoryKVStore()
+    kv = _durable_kv()
     store = KvExecutionTerminalStore(kv)
     record_a = normalize_terminal_record(_sample_record(tenant_id="tenant-a", task_id="shared"))
     record_b = normalize_terminal_record(_sample_record(tenant_id="tenant-b", task_id="shared"))
@@ -109,7 +124,7 @@ def test_terminal_store_tenant_isolation() -> None:
 
 
 def test_terminal_store_corrupt_record_fails_closed() -> None:
-    kv = InMemoryKVStore()
+    kv = _durable_kv()
     kv.set(_TENANT, "execution_terminal:task-1", b"not-json")
     store = KvExecutionTerminalStore(kv)
     with pytest.raises(ExecutionTerminalError):
@@ -117,7 +132,7 @@ def test_terminal_store_corrupt_record_fails_closed() -> None:
 
 
 def test_terminal_store_restart_via_new_adapter_instance() -> None:
-    kv = InMemoryKVStore()
+    kv = _durable_kv()
     store_a = KvExecutionTerminalStore(kv)
     record = normalize_terminal_record(_sample_record())
     store_a.put_if_absent(record)
@@ -140,7 +155,7 @@ def test_terminal_codec_round_trip() -> None:
     ],
 )
 def test_terminal_restart_matrix_denies_redelivery(outcome: ExecutionTerminalOutcome) -> None:
-    kv = InMemoryKVStore()
+    kv = _durable_kv()
     deps_a = make_kv_admission_dependencies(kv)
     transport = _transport(task_id=f"restart-{outcome.value}")
     first = admit_background_execution_reentry(
@@ -166,7 +181,7 @@ def test_terminal_restart_matrix_denies_redelivery(outcome: ExecutionTerminalOut
 
 
 def test_no_terminal_record_allows_execute_after_restart() -> None:
-    kv = InMemoryKVStore()
+    kv = _durable_kv()
     deps_a = make_kv_admission_dependencies(kv)
     transport = _transport(task_id="no-terminal")
     first = admit_background_execution_reentry(
@@ -188,7 +203,7 @@ def test_no_terminal_record_allows_execute_after_restart() -> None:
 
 
 def test_a2_active_with_cancelled_terminal_blocks_without_a3() -> None:
-    kv = InMemoryKVStore()
+    kv = _durable_kv()
     deps = make_kv_admission_dependencies(kv)
     transport = _transport(task_id="a2-cancelled")
     first = admit_background_execution_reentry(
@@ -243,7 +258,7 @@ def test_store_unavailable_fails_closed_on_redelivery() -> None:
 
 
 def test_production_wiring_uses_durable_terminal_authorities() -> None:
-    kv = InMemoryKVStore()
+    kv = _durable_kv()
     admission = wire_background_execution_admission_dependencies(kv_store=kv)
     assert admission.attempt_lifecycle.store.is_durable is True
     assert admission.execution_terminal.store.is_durable is True
@@ -251,7 +266,7 @@ def test_production_wiring_uses_durable_terminal_authorities() -> None:
 
 
 def test_document_store_production_wiring_uses_durable_terminal() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     admission = wire_background_execution_admission_dependencies(document_store=store)
     assert admission.execution_terminal.store.is_durable is True
     assert isinstance(admission.execution_terminal.store, DocumentStoreExecutionTerminalStore)
@@ -260,7 +275,7 @@ def test_document_store_production_wiring_uses_durable_terminal() -> None:
 def test_production_wiring_rejects_in_memory_terminal_override() -> None:
     with pytest.raises(ExecutionTerminalError, match="durable execution terminal"):
         wire_background_execution_admission_dependencies(
-            kv_store=InMemoryKVStore(),
+            kv_store=_durable_kv(),
             execution_terminal_store=InMemoryExecutionTerminalStore(),
         )
 
@@ -287,7 +302,7 @@ class _CustomDurableTerminalStore(ExecutionTerminalStore):
 def test_custom_durable_terminal_store_plugs_into_admission_dependencies() -> None:
     custom = _CustomDurableTerminalStore()
     admission = wire_background_execution_admission_dependencies(
-        kv_store=InMemoryKVStore(),
+        kv_store=_durable_kv(),
         execution_terminal_store=custom,
     )
     assert admission.execution_terminal.store is custom
@@ -295,21 +310,21 @@ def test_custom_durable_terminal_store_plugs_into_admission_dependencies() -> No
 
 
 def test_wire_never_returns_in_memory_terminal_for_kv_platform_store() -> None:
-    admission = wire_background_execution_admission_dependencies(kv_store=InMemoryKVStore())
+    admission = wire_background_execution_admission_dependencies(kv_store=_durable_kv())
     assert isinstance(admission.execution_terminal.store, KvExecutionTerminalStore)
     assert not isinstance(admission.execution_terminal.store, InMemoryExecutionTerminalStore)
 
 
 def test_wire_never_returns_in_memory_terminal_for_document_platform_store() -> None:
     admission = wire_background_execution_admission_dependencies(
-        document_store=InMemoryDocumentStore(),
+        document_store=ProcessRestartQualificationDocumentStore(),
     )
     assert isinstance(admission.execution_terminal.store, DocumentStoreExecutionTerminalStore)
     assert not isinstance(admission.execution_terminal.store, InMemoryExecutionTerminalStore)
 
 
 def test_kv_admission_dependencies_use_separate_key_namespaces() -> None:
-    kv = InMemoryKVStore()
+    kv = _durable_kv()
     deps = make_kv_admission_dependencies(kv)
     transport = _transport(task_id="namespace-proof")
     admitted = admit_background_execution_reentry(
@@ -324,7 +339,8 @@ def test_kv_admission_dependencies_use_separate_key_namespaces() -> None:
         run_id=admitted.identity.run_id,
         outcome=ExecutionTerminalOutcome.COMPLETED,
     )
-    keys = {key for (_tenant, key) in kv._data}
+    with sqlite3.connect(kv._db_path) as conn:  # noqa: SLF001
+        keys = {row[0] for row in conn.execute("SELECT key FROM distributed_kv_entries")}
     assert any(key.startswith("bg_exec_identity:") for key in keys)
     assert any(key.startswith("attempt_lifecycle:") for key in keys)
     assert any(key.startswith("execution_terminal:") for key in keys)

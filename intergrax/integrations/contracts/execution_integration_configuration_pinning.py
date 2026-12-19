@@ -119,10 +119,17 @@ class ExecutionIntegrationConfigurationPinningStore(Protocol):
         *,
         subject: IntegrationConfigurationSubject,
         provenance: ExecutionIntegrationConfigurationProvenance,
-        requirement_recovery_staging: (
-            ExecutionIntegrationConfigurationRequirementRecoveryStaging | None
-        ) = None,
-    ) -> None:
+        requirement_recovery_staging: (ExecutionIntegrationConfigurationRequirementRecoveryStaging | None) = None,
+    ) -> None: ...
+
+    def read_pin_record(
+        self,
+        *,
+        tenant_id: str,
+        execution_id: ExecutionId,
+        subject: IntegrationConfigurationSubject,
+    ) -> ExecutionIntegrationConfigurationPinRecord | None:
+        """Read one subject row; ``None`` when that row was never written."""
         ...
 
     def read_pin_records(
@@ -130,16 +137,14 @@ class ExecutionIntegrationConfigurationPinningStore(Protocol):
         *,
         tenant_id: str,
         execution_id: ExecutionId,
-    ) -> tuple[ExecutionIntegrationConfigurationPinRecord, ...]:
-        ...
+    ) -> tuple[ExecutionIntegrationConfigurationPinRecord, ...]: ...
 
     def read_all(
         self,
         *,
         tenant_id: str,
         execution_id: ExecutionId,
-    ) -> tuple[ExecutionIntegrationConfigurationProvenance, ...]:
-        ...
+    ) -> tuple[ExecutionIntegrationConfigurationProvenance, ...]: ...
 
 
 __all__ = [

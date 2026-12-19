@@ -302,9 +302,9 @@ Uniform CE path for all agentic model iterations; Execution-boundary context req
 
 ## Current maturity
 
-Architecture maturity: **A4**  
-Implementation maturity: **I3**  
-Production readiness: **P2**  
+Architecture maturity: **A4**
+Implementation maturity: **I3**
+Production readiness: **P2**
 Evidence maturity: **E3**
 
 - **A4** - Canonical domain pair with normative contracts (`ContextFragment`, `ContextAssemblyRequest`, assembly pipeline), [ADR-CTX-001](../technical/adr/entries/2026-06-12/ADR-CTX-001.md), mapped boundaries to Memory, RAG, and UCL; CE-EXT and CE-ALIGN closeouts ([plan](../maintainers/plans/CONTEXT_ENGINEERING.md)).
@@ -365,16 +365,16 @@ Retry, failure classification, recovery and HITL semantics beyond what this docu
 
 ## Maintainer and Cursor context
 
-**Status:** Canonical architecture (domain pair 1:1); UCL **EPHEMERAL_ASSEMBLY** integrated per **CTX-UCL-CLOSEOUT-1**; **CTX-UCL-3** CE milestone historical - see [CE vs UCL](#context-engineering-vs-unified-context-lifecycle) chronology; **`DURABLE_COMPACTION` not implemented**  
-**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)  
-**Plan (1:1):** [`plan/CONTEXT_ENGINEERING.md`](../maintainers/plans/CONTEXT_ENGINEERING.md)  
-**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §16  
-**Audit layer:** 16 (Context Engineering)  
-**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)  
-**ADR:** [`ADR-CTX-001`](../technical/adr/entries/2026-06-12/ADR-CTX-001.md) · [`ADR-MEM-001`](../technical/adr/entries/2026-06-08/ADR-MEM-001.md) (Context Compiler budget semantics)  
-**Related:** [`architecture/MEMORY.md`](MEMORY.md) (stores + lifecycle) · [`architecture/UNIFIED_CONTEXT_LIFECYCLE.md`](UNIFIED_CONTEXT_LIFECYCLE.md) (single budget authority + lifecycle) · [`architecture/RAG.md`](RAG.md) (retrieval) · [`architecture/TOOLS.md`](TOOLS.md) (tool outputs) · [`architecture/NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) (turn narrative) · [`architecture/OBSERVABILITY.md`](OBSERVABILITY.md) (event spine) · [`guides/AGENT_CREATION_GUIDE.md`](../technical/guides/AGENT_CREATION_GUIDE.md) Appendix L  
-**Third-party extension / developer guide:** [`guides/CONTEXT_PLUGIN_AUTHOR_GUIDE.md`](../technical/guides/CONTEXT_PLUGIN_AUTHOR_GUIDE.md) (implementation workflow) · [`guides/EXTENSION_AUTHOR_GUIDE.md`](../technical/guides/EXTENSION_AUTHOR_GUIDE.md) (catalog routing)  
-**Implementation (as-built):** `intergrax/context` · `intergrax/runtime/nexus/context` · `intergrax/runtime/architecture/context_engineering.py` · `intergrax/contracts/context_assembly.py` · `applications/_shared/context_*`  
+**Status:** Canonical architecture (domain pair 1:1); UCL **EPHEMERAL_ASSEMBLY** integrated per **CTX-UCL-CLOSEOUT-1**; **CTX-UCL-3** CE milestone historical - see [CE vs UCL](#context-engineering-vs-unified-context-lifecycle) chronology; **`DURABLE_COMPACTION` not implemented**
+**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
+**Plan (1:1):** [`plan/CONTEXT_ENGINEERING.md`](../maintainers/plans/CONTEXT_ENGINEERING.md)
+**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §16
+**Audit layer:** 16 (Context Engineering)
+**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
+**ADR:** [`ADR-CTX-001`](../technical/adr/entries/2026-06-12/ADR-CTX-001.md) · [`ADR-MEM-001`](../technical/adr/entries/2026-06-08/ADR-MEM-001.md) (Context Compiler budget semantics)
+**Related:** [`architecture/MEMORY.md`](MEMORY.md) (stores + lifecycle) · [`architecture/UNIFIED_CONTEXT_LIFECYCLE.md`](UNIFIED_CONTEXT_LIFECYCLE.md) (single budget authority + lifecycle) · [`architecture/RAG.md`](RAG.md) (retrieval) · [`architecture/TOOLS.md`](TOOLS.md) (tool outputs) · [`architecture/NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) (turn narrative) · [`architecture/OBSERVABILITY.md`](OBSERVABILITY.md) (event spine) · [`guides/AGENT_CREATION_GUIDE.md`](../technical/guides/AGENT_CREATION_GUIDE.md) Appendix L
+**Third-party extension / developer guide:** [`guides/CONTEXT_PLUGIN_AUTHOR_GUIDE.md`](../technical/guides/CONTEXT_PLUGIN_AUTHOR_GUIDE.md) (implementation workflow) · [`guides/EXTENSION_AUTHOR_GUIDE.md`](../technical/guides/EXTENSION_AUTHOR_GUIDE.md) (catalog routing)
+**Implementation (as-built):** `intergrax/context` · `intergrax/runtime/nexus/context` · `intergrax/runtime/architecture/context_engineering.py` · `intergrax/contracts/context_assembly.py` · `applications/_shared/context_*`
 **Last architecture pass:** 2026-08-26 - **UE-DOC-0.8** iterative tool feedback alignment with frozen UEA
 
 ### Cursor read scope (token budget)
@@ -509,6 +509,14 @@ Tier-3 ContextProfile + ContextEnginePreset + context_plugins[]
 | **Compose LLM window** | **CONTEXT_ENGINEERING** | **Owns entire read-path orchestration** |
 
 **Anti-pattern:** documenting CE inside MEMORY Layer C long-term - Layer C spec lives **here**; MEMORY links to this doc for read-path.
+
+**Module ownership (OPD-04).** Basis: Operator decision OPD-04 ("Owner: ARCH-FREEZE", the four WB08 modules) in [`OPERATOR_DECISIONS_2026-12-14.md`](../maintainers/qualification/enterprise_campaign/OPERATOR_DECISIONS_2026-12-14.md). ARCH-FREEZE, as the owner named there, assigned the following modules to the Context Engineering domain; the assignment records ownership only and claims no maturity. Facts read from the code at this commit:
+
+- `intergrax/runtime/context/citation_chain.py` (28 lines): pydantic models `CitationChainLink` and `CitationChain` that link an output reference to a fragment id and a source id (IDEAL-16.3). No product code in `intergrax/`, `agents/` or `applications/` uses it.
+- `intergrax/runtime/context/context_drift_monitor.py` (48 lines): `evaluate_context_drift` compares a context token estimate with a baseline and returns a `ContextDriftReport` with an alert flag (AUDIT-IDEAL-16.1). No product code uses it; `context_runtime_bridge.py` only writes a metadata key named `context_drift_monitoring.v1`. Only `tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py` imports it.
+- `intergrax/runtime/context/context_golden_harness.py` (18 lines): `load_context_golden_cases` reads `tests/fixtures/context_golden/cases.json` (IDEAL-16.1). No product code uses it; only a test imports it.
+
+(`MEMORY.md` points to "§11" of this page for AUDIT-IDEAL-16.1/16.2; this page has no section numbered 11, so the ownership record is placed in section 5, Domain boundaries.)
 
 ---
 
@@ -682,3 +690,7 @@ Accepted Protocol v2 audit layer [`CONTEXT_ENGINEERING`](../../audit_results/202
 Remediation tracked as **CE-POLICY-SOURCE-INTEGRITY** (findings 01–03), **CE-EXTENSION-RUNTIME-INTEGRITY** (finding 04), and **CE-CONTRACT-ACCOUNTING-INTEGRITY** (findings 05–06) in [plan](../maintainers/plans/CONTEXT_ENGINEERING.md#protocol-v2-context-engineering-remediation-2026-08-18). **Not implemented** by audit persistence.
 
 ---
+
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+
+> **Tenant and security:** the cross-cutting tenant and security rules are not stated in this hub. Tenant/scope enters governance with every Execution (see [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md)); cross-platform tenant isolation is certified (TENANT-X scope) in [`TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`](../maintainers/qualification/TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md).

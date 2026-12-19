@@ -18,12 +18,7 @@ _MONGODB_OVERLAY = _DOCKER_DIR / "docker-compose.mongodb.yml"
 _VERIFY_SCRIPT = _SCRIPTS_DIR / "verify_lkw_mongodb_stack.py"
 _RUNNER_BAT = _SCRIPTS_DIR / "run-lkw-mongodb-proof-stack.bat"
 _PUBLIC_PLATFORM_PROOF = (
-    _PROJECT_ROOT
-    / "applications"
-    / "local_workspace_application"
-    / "docs"
-    / "proof"
-    / "LKW_PLATFORM_PROOF.md"
+    _PROJECT_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
 )
 
 
@@ -74,9 +69,7 @@ def test_mongo_express_depends_on_mongodb_and_exposes_reviewer_port() -> None:
 
 
 def test_mongodb_overlay_does_not_make_local_workspace_depend_on_mongo_express() -> None:
-    local_workspace_block = _read(_MONGODB_OVERLAY).split("local_workspace:", 1)[1].split(
-        "lkw-mongodb:", 1
-    )[0]
+    local_workspace_block = _read(_MONGODB_OVERLAY).split("local_workspace:", 1)[1].split("lkw-mongodb:", 1)[0]
     assert "lkw-mongo-express" not in local_workspace_block
 
 
@@ -123,7 +116,7 @@ def test_runner_does_not_use_mongosh_writes_or_proof_receipt_store() -> None:
 def test_public_step_9_documents_receipt_inspection() -> None:
     assert _PUBLIC_PLATFORM_PROOF.exists()
     text = _read(_PUBLIC_PLATFORM_PROOF)
-    assert "## Step 9 — Inspect the structured ProofReceipt in Mongo Express" in text
+    assert "## Step 9 - Inspect the structured ProofReceipt in Mongo Express" in text
     assert "proof_receipts/local_workspace" in text
 
 

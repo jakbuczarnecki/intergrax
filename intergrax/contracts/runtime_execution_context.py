@@ -5,10 +5,11 @@
 
 from __future__ import annotations
 
+import builtins
 import hashlib
 import json
 import time
-from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -21,18 +22,16 @@ from intergrax.contracts.execution_identity import (
     ExecutionId,
     RunId,
     TaskId,
-    require_active_execution_id,
-    require_active_execution_identity,
     validate_attempt_id,
     validate_execution_id,
     validate_run_id,
     validate_task_id,
 )
-from intergrax.contracts.memory_write_policy import MemoryWritePolicy
-from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.memory_write_policy import MemoryWritePolicy
 from intergrax.contracts.runtime_event import RuntimeEvent
 from intergrax.contracts.runtime_event_type import RuntimeEventType
+from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
 
 _PENDING_TOOL_CALLS_KEY = "_pending_tool_call_records"
 _PENDING_RAG_CALLS_KEY = "_pending_rag_call_records"
@@ -43,7 +42,7 @@ WORKSPACE_WRITE_FILE_TOOL_ID = "workspace.write_file"
 
 @runtime_checkable
 class MetadataCarrier(Protocol):
-    metadata: Dict[str, Any]
+    metadata: dict[str, Any]
 
 
 @runtime_checkable
@@ -58,18 +57,18 @@ class EventEmitter(Protocol):
 
 @runtime_checkable
 class MemoryView(Protocol):
-    async def read(self, namespace: str, key: str) -> Optional[Dict[str, Any]]: ...
+    async def read(self, namespace: str, key: str) -> dict[str, Any] | None: ...
 
     async def write(
         self,
         namespace: str,
         key: str,
-        value: Dict[str, Any],
+        value: dict[str, Any],
         *,
         policy: MemoryWritePolicy = MemoryWritePolicy.REPLACE,
     ) -> None: ...
 
-    async def list(self, namespace: str, prefix: str = "") -> List[Any]: ...
+    async def list(self, namespace: str, prefix: str = "") -> builtins.list[Any]: ...
 
 
 class RuntimeExecutionContext(BaseModel):
@@ -83,14 +82,14 @@ class RuntimeExecutionContext(BaseModel):
     run_id: RunId
     attempt_id: AttemptId
     execution_id: ExecutionId
-    node_id: Optional[str] = None
+    node_id: str | None = None
     agent_id: str
     correlation_id: str = ""
     workspace_id: str | None = None
     phase: ExecutionPhase = ExecutionPhase.STEP_EXECUTION
-    contract: Optional[AgentContract] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
-    canonical_request_identity: Optional[RequestIdentity] = None
+    contract: AgentContract | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    canonical_request_identity: RequestIdentity | None = None
 
     model_config = {"arbitrary_types_allowed": True}
 
@@ -152,11 +151,7 @@ class RuntimeExecutionContext(BaseModel):
             )
         else:
             response = await self.tool_gateway.invoke(request)
-        latency_ms = (
-            response.duration_ms
-            if response.duration_ms > 0
-            else int((time.perf_counter() - started) * 1000)
-        )
+        latency_ms = response.duration_ms if response.duration_ms > 0 else int((time.perf_counter() - started) * 1000)
         self._record_tool_call(request, response, latency_ms=latency_ms)
         await self._emit_immediate_tool_event(
             _immediate_tool_outcome_event_type(response.status),
@@ -191,7 +186,9 @@ class RuntimeExecutionContext(BaseModel):
             payload["latency_ms"] = latency_ms
         if error_code:
             payload["error_code"] = error_code
+        identity = self.canonical_request_identity
         event = RuntimeEvent(
+            tenant_id=identity.tenant_id if identity is not None else None,
             event_type=event_type,
             phase=self.phase,
             payload=payload,

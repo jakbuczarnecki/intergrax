@@ -24,15 +24,16 @@ from intergrax.tools.providers.harness.contracts import (
     HarnessRunMetadataOutput,
     HarnessRunSummaryOutput,
 )
-from intergrax.tools.registry.runtime_bindings import RunTraceReaderBinding
 from intergrax.tools.providers.harness.tool_ids import (
-    HARNESS_COMPARE_RUNS_TOOL_ID,
-    HARNESS_EXPORT_RUN_BUNDLE_TOOL_ID,
-    HARNESS_GET_RUN_COST_TOOL_ID,
-    HARNESS_GET_RUN_EVENTS_TOOL_ID,
-    HARNESS_GET_RUN_TOOL_ID,
-    HARNESS_LIST_RUNS_TOOL_ID,
+    HARNESS_COMPARE_RUNS_TOOL_ID,  # noqa: F401 - re-exported for bundle.py
+    HARNESS_EXPORT_RUN_BUNDLE_TOOL_ID,  # noqa: F401 - re-exported for bundle.py
+    HARNESS_GET_RUN_COST_TOOL_ID,  # noqa: F401 - re-exported for bundle.py
+    HARNESS_GET_RUN_EVENTS_TOOL_ID,  # noqa: F401 - re-exported for bundle.py
+    HARNESS_GET_RUN_TOOL_ID,  # noqa: F401 - re-exported for bundle.py
+    HARNESS_LIST_RUNS_TOOL_ID,  # noqa: F401 - re-exported for bundle.py
 )
+from intergrax.tools.registry.runtime_bindings import RunTraceReaderBinding
+from intergrax.tools.registry.tenant_binding import bound_tenant_id
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 
@@ -73,7 +74,7 @@ def harness_get_run(ctx: ToolWiringContext, params: HarnessGetRunInput) -> Harne
     persisted = _read_persisted(
         _require_trace_reader(ctx),
         params.run_id.strip(),
-        params.tenant_id.strip(),
+        bound_tenant_id(ctx, params.tenant_id),
     )
     events = [dict(persisted_trace_event_to_wire(item)) for item in persisted.events]
     return HarnessGetRunOutput(
@@ -84,7 +85,7 @@ def harness_get_run(ctx: ToolWiringContext, params: HarnessGetRunInput) -> Harne
 
 
 def harness_list_runs(ctx: ToolWiringContext, params: HarnessListRunsInput) -> HarnessListRunsOutput:
-    raw = _require_trace_reader(ctx).list_runs(params.tenant_id.strip(), limit=params.limit)
+    raw = _require_trace_reader(ctx).list_runs(bound_tenant_id(ctx, params.tenant_id), limit=params.limit)
     runs: list[HarnessRunSummaryOutput] = []
     for item in raw:
         if not isinstance(item, RunSummary):
@@ -107,7 +108,7 @@ def harness_get_run_cost(ctx: ToolWiringContext, params: HarnessGetRunCostInput)
     persisted = _read_persisted(
         _require_trace_reader(ctx),
         params.run_id.strip(),
-        params.tenant_id.strip(),
+        bound_tenant_id(ctx, params.tenant_id),
     )
     meta_out = _metadata_output(persisted.metadata)
     return HarnessGetRunCostOutput(
@@ -134,7 +135,7 @@ def harness_get_run_events(ctx: ToolWiringContext, params: HarnessGetRunEventsIn
     persisted = _read_persisted(
         _require_trace_reader(ctx),
         params.run_id.strip(),
-        params.tenant_id.strip(),
+        bound_tenant_id(ctx, params.tenant_id),
     )
     step_filter = params.step.strip()
     level_filter = params.level.strip().upper()
@@ -168,8 +169,8 @@ def _comparison_output(persisted: PersistedRun) -> HarnessRunComparisonOutput:
 
 def harness_compare_runs(ctx: ToolWiringContext, params: HarnessCompareRunsInput) -> HarnessCompareRunsOutput:
     reader = _require_trace_reader(ctx)
-    baseline = _read_persisted(reader, params.baseline_run_id.strip(), params.tenant_id.strip())
-    candidate = _read_persisted(reader, params.candidate_run_id.strip(), params.tenant_id.strip())
+    baseline = _read_persisted(reader, params.baseline_run_id.strip(), bound_tenant_id(ctx, params.tenant_id))
+    candidate = _read_persisted(reader, params.candidate_run_id.strip(), bound_tenant_id(ctx, params.tenant_id))
     baseline_out = _comparison_output(baseline)
     candidate_out = _comparison_output(candidate)
     return HarnessCompareRunsOutput(
@@ -187,11 +188,9 @@ def harness_export_run_bundle(
     persisted = _read_persisted(
         _require_trace_reader(ctx),
         params.run_id.strip(),
-        params.tenant_id.strip(),
+        bound_tenant_id(ctx, params.tenant_id),
     )
-    events = [
-        dict(persisted_trace_event_to_wire(item)) for item in persisted.events[: params.max_events]
-    ]
+    events = [dict(persisted_trace_event_to_wire(item)) for item in persisted.events[: params.max_events]]
     payload = {
         "metadata": _metadata_output(persisted.metadata).model_dump(),
         "events": events,

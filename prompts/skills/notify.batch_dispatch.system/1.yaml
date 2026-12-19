@@ -1,0 +1,19 @@
+id: notify.batch_dispatch.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill notify.batch_dispatch: Batch notification dispatch with due scheduling and pending list.
+        Tools of this skill: notify.send_batch, notify.dispatch_due, notify.list_scheduled. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - notify
+  description: "Pinned instruction of skill notify.batch_dispatch"

@@ -4,14 +4,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Any, Mapping
+from typing import Any
 
 from fastapi import APIRouter, FastAPI, Header, HTTPException, Query, Request, status
+from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionAdministrativeStatus
 from pydantic import BaseModel, ConfigDict, Field
 
-from intergrax.fastapi_core.context import get_request_context
-from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionAdministrativeStatus
+from local_workspace_application.serving.tenant_authority import resolve_lkw_request_tenant
 from local_workspace_application.workspaces.tenant_connection_product_errors import (
     TenantConnectionProductError,
 )
@@ -82,18 +83,7 @@ class CompleteAuthorizationResponseV1(BaseModel):
 
 
 def _resolve_tenant_id(request: Request, *, header_tenant_id: str | None) -> str:
-    try:
-        context = get_request_context(request)
-    except RuntimeError:
-        context = None
-    if context is not None and context.tenant_id:
-        return str(context.tenant_id)
-    if header_tenant_id and header_tenant_id.strip():
-        return header_tenant_id.strip()
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail="tenant_id_required",
-    )
+    return resolve_lkw_request_tenant(request, header_tenant_id)
 
 
 def _map_product_error(exc: TenantConnectionProductError) -> HTTPException:

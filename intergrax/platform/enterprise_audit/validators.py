@@ -204,13 +204,16 @@ def validate_b5_handoff_bundle(bundle_dir: Path) -> tuple[str, ...]:
     return tuple(errors)
 
 
+_B5_TREE_DIR_PREFIXES = ("qualification_at_", "freeze_normal_at_")
+
+
 def verify_b5_publication_tree(
     repo_root: Path,
     qualification_dir: Path,
     *,
     expected_qualification_sha: str | None = None,
 ) -> tuple[str, ...]:
-    """Strict closed-world verification of a published B5 qualification_at_<TES> tree."""
+    """Strict closed-world verification of a published B5 qualification or freeze-normal tree."""
     repo_root = repo_root.resolve()
     qualification_dir = qualification_dir.resolve()
     errors: list[str] = []
@@ -233,9 +236,10 @@ def verify_b5_publication_tree(
     qual_sha = str(payload.get("qualification_sha", ""))
     if expected_qualification_sha and qual_sha != expected_qualification_sha:
         errors.append("qualification_sha mismatch vs expected pin")
-    dir_suffix = qualification_dir.name.removeprefix("qualification_at_")
-    if qual_sha != dir_suffix:
-        errors.append("qualification_sha inconsistent with qualification_at_<TES> directory name")
+    if qualification_dir.name not in {f"{prefix}{qual_sha}" for prefix in _B5_TREE_DIR_PREFIXES}:
+        errors.append(
+            "qualification_sha inconsistent with qualification_at_<TES> / freeze_normal_at_<TES> directory name"
+        )
 
     l3_relpath = str(payload.get("l3_bundle_relpath", ""))
     l3_path = _safe_repo_relative_path(repo_root, l3_relpath)

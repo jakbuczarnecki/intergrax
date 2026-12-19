@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from intergrax.utils.attribute_access import optional
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     EMBEDDING_CONFIGURATION_VERSION,
 )
@@ -75,9 +76,7 @@ def build_ready_manifest(
 ) -> EmbeddingArtifactManifest:
     effective_shard_size = shard_size or len(records)
     committed_shards: list[EmbeddingArtifactShardDescriptor] = []
-    for shard_ordinal, start in enumerate(
-        range(0, len(records), effective_shard_size)
-    ):
+    for shard_ordinal, start in enumerate(range(0, len(records), effective_shard_size)):
         shard_records = records[start : start + effective_shard_size]
         committed_shards.append(
             EmbeddingArtifactShardDescriptor(
@@ -113,7 +112,7 @@ def build_ready_manifest(
         return base
     from dataclasses import fields
 
-    values = {item.name: getattr(base, item.name) for item in fields(base)}
+    values = {item.name: optional(base, item.name) for item in fields(base)}
     values.update(overrides)
     return EmbeddingArtifactManifest(**values)
 
@@ -121,9 +120,7 @@ def build_ready_manifest(
 @dataclass
 class FakeArtifactReader:
     manifest: EmbeddingArtifactManifest
-    shard_records: dict[int, tuple[EmbeddingArtifactRecord, ...]] = field(
-        default_factory=dict
-    )
+    shard_records: dict[int, tuple[EmbeddingArtifactRecord, ...]] = field(default_factory=dict)
     identity_should_pass: bool = True
 
     def read_manifest(self) -> EmbeddingArtifactManifest:

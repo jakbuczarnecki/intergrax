@@ -25,6 +25,7 @@ def test_attestation_demo_poc_run_returns_boundary_events():
     response = client.post(
         f"{_PREFIX}/poc/run",
         json={
+            "tenant_id": "default",
             "message": "Partner PoC sample",
             "capability": "attestation.demo",
             "partition_key": "attestation_demo",
@@ -72,11 +73,7 @@ def test_attestation_demo_poc_run_full_boundary_event_contract():
     )
     assert response.status_code == 200
     body = response.json()
-    tool_event = next(
-        event
-        for event in body["boundary_events"]
-        if event.get("boundary_type") == "tool_execution"
-    )
+    tool_event = next(event for event in body["boundary_events"] if event.get("boundary_type") == "tool_execution")
 
     assert tool_event["schema_id"] == "execution_boundary_event.v1"
     assert tool_event["boundary_type"] == "tool_execution"
@@ -91,11 +88,7 @@ def test_attestation_demo_poc_run_full_boundary_event_contract():
     assert tool_event["runtime_ref"]["platform"] == "intergrax"
     assert tool_event["input_hash"] and tool_event["input_hash"].startswith("sha256:")
     assert tool_event["output_hash"] and tool_event["output_hash"].startswith("sha256:")
-    harness_event = next(
-        event
-        for event in body["boundary_events"]
-        if event.get("boundary_type") == "harness_step"
-    )
+    harness_event = next(event for event in body["boundary_events"] if event.get("boundary_type") == "harness_step")
     assert harness_event["event_sequence"] == 2
     assert harness_event["action_status"] == "completed"
 
@@ -106,11 +99,7 @@ def test_attestation_demo_poc_run_full_boundary_event_contract():
     trace_events = trace_payload.get("trace_events") or []
     assert len(trace_events) >= 1
     trace_blob = str(trace_events)
-    assert (
-        "records.put" in trace_blob
-        or "store_demo_record" in trace_blob
-        or "boundary_demo_agent" in trace_blob
-    )
+    assert "records.put" in trace_blob or "store_demo_record" in trace_blob or "boundary_demo_agent" in trace_blob
 
 
 def test_attestation_demo_poc_run_rejects_missing_api_key_when_configured(monkeypatch):
@@ -118,13 +107,13 @@ def test_attestation_demo_poc_run_rejects_missing_api_key_when_configured(monkey
     client = TestClient(create_attestation_demo_application())
     response = client.post(
         f"{_PREFIX}/poc/run",
-        json={"message": "auth check", "capability": "attestation.demo"},
+        json={"tenant_id": "default", "message": "auth check", "capability": "attestation.demo"},
     )
     assert response.status_code == 401
 
     authorized = client.post(
         f"{_PREFIX}/poc/run",
         headers={"X-Api-Key": "partner-secret"},
-        json={"message": "auth check", "capability": "attestation.demo"},
+        json={"tenant_id": "default", "message": "auth check", "capability": "attestation.demo"},
     )
     assert authorized.status_code == 200

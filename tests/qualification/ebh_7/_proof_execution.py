@@ -8,10 +8,12 @@ import importlib
 from collections.abc import Callable
 from typing import Any
 
+from intergrax.utils.attribute_access import optional
+
 
 def load_proof_callable(module_path: str, function_name: str) -> Callable[..., Any]:
     module = importlib.import_module(module_path)
-    fn = getattr(module, function_name, None)
+    fn = optional(module, function_name, None)
     if fn is None or not callable(fn):
         raise AssertionError(f"missing proof callable: {module_path}::{function_name}")
     return fn

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -84,18 +85,51 @@ def test_launcher_04_changed_since_missing_since_nonzero() -> None:
     assert proc.returncode != 0
 
 
+def _isolated_root_without_accepted_baseline(root: Path, target: Path) -> Path:
+    """Clean git repository holding only the launcher, so no accepted baseline is visible to it."""
+    scripts = target / "scripts" / "enterprise_audit"
+    scripts.mkdir(parents=True)
+    for name in ("audit.bat", "run_enterprise_audit.py"):
+        shutil.copyfile(root / "scripts" / "enterprise_audit" / name, scripts / name)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    commit = ["-c", "user.name=ent-audit-test", "-c", "user.email=ent-audit-test@example.invalid"]
+    commit += ["-c", "commit.gpgsign=false", "-c", f"core.hooksPath={os.devnull}", "commit", "-q", "-m", "fixture"]
+    for args in (
+        ["init", "-q"],
+        ["remote", "add", "origin", "https://example.invalid/fixture.git"],
+        ["add", "scripts"],
+        commit,
+    ):
+        subprocess.run(["git", *args], cwd=target, env=env, check=True, capture_output=True)
+    return target
+
+
+def _run_killing_tree_on_timeout(cmd: list[str], *, cwd: Path, timeout: float) -> int:
+    """Windows: subprocess timeouts kill only the direct child, so take down the whole tree."""
+    with subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
+        try:
+            return proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], check=False, capture_output=True)
+            raise
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="C4-E #5 Windows BAT FREEZE")
-def test_launcher_05_freeze_without_accepted_blocked() -> None:
+def test_launcher_05_freeze_without_accepted_blocked(tmp_path_factory: pytest.TempPathFactory) -> None:
     root = _root()
-    proc = subprocess.run(
-        ["cmd", "/c", str(root / "scripts/enterprise_audit/audit.bat"), "freeze"],
+    isolated = _isolated_root_without_accepted_baseline(root, tmp_path_factory.mktemp("frz"))
+    # cwd stays in the real repository so `uv run` resolves the project environment;
+    # the launcher derives the audited root from its own location.
+    returncode = _run_killing_tree_on_timeout(
+        ["cmd", "/c", str(isolated / "scripts/enterprise_audit/audit.bat"), "freeze"],
         cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
         timeout=120,
     )
-    assert proc.returncode != 0
+    assert returncode != 0
+    reports = list(isolated.glob(".tmp/proof/ent-audit-x/local-*/enterprise_audit_report.json"))
+    assert len(reports) == 1
+    payload = json.loads(reports[0].read_text(encoding="utf-8"))
+    assert [f["finding_id"] for f in payload["findings"]] == ["FREEZE:NO_BASELINE"]
 
 
 def test_launcher_06_bat_sh_reference_uv() -> None:

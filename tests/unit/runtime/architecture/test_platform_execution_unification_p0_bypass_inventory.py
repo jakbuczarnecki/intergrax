@@ -16,12 +16,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _INTERGRAX_ROOT = _REPO_ROOT / "intergrax"
 _ARCH_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "PLATFORM_EXECUTION_UNIFICATION_ARCHITECTURE.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "PLATFORM_EXECUTION_UNIFICATION_ARCHITECTURE.md"
 )
 _INVENTORY_DOC = (
     _REPO_ROOT
@@ -34,6 +29,9 @@ _INVENTORY_DOC = (
 
 _FROZEN_CHILD_RUNNER_IMPORTS = frozenset(
     {
+        # ADR_TLX_TL11_MCP_CATALOG_CHILD_EXECUTION_OWNERSHIP section 12:
+        # strict adapter to the existing Execution authority (b8bd51556).
+        "intergrax/runtime/execution/catalog_tool_child_work_port.py",
         "intergrax/runtime/execution/delegated_subtask_child_port.py",
         "intergrax/runtime/execution/execution_work_port.py",
         "intergrax/runtime/nexus/execution/graph_executor.py",
@@ -179,7 +177,12 @@ def test_p0_compensation_worker_routes_through_admitted_execution_port() -> None
 def test_p0_scenario_entry_uses_host_task_execution() -> None:
     source = _SCENARIO_BASELINE.read_text(encoding="utf-8")
     assert "async def execute_scenario_task" in source
-    assert "build_environment_host_task_execution" in source
+    # 1a83ff33c: host execution is built by the runtime/execution composition.
+    composition = (
+        _INTERGRAX_ROOT / "runtime" / "execution" / "application_host_orchestration_composition.py"
+    ).read_text(encoding="utf-8")
+    assert "compose_application_host_orchestration_session(" in source
+    assert "build_environment_host_task_execution(" in composition
     assert "host_execution.execute" in source
 
 
@@ -226,8 +229,7 @@ def test_p0_central_inventory_metrics_and_bypass_consistency() -> None:
 
     ambiguous_rows = [row for row in rows if row["verdict"] == "AMBIGUOUS"]
     assert ambiguous_rows == [], (
-        "U5 requires zero ambiguous production execution entrypoints; "
-        f"found {[row['id'] for row in ambiguous_rows]}"
+        f"U5 requires zero ambiguous production execution entrypoints; found {[row['id'] for row in ambiguous_rows]}"
     )
 
     p0_bypasses = sum(1 for row in bypass_rows if row["severity"] == "P0")
@@ -235,16 +237,10 @@ def test_p0_central_inventory_metrics_and_bypass_consistency() -> None:
     p2_gaps = sum(1 for row in rows if row["verdict"] == "CANONICAL WITH GAP")
     p3_legacy = sum(1 for row in rows if row["verdict"] == "LEGACY BUT NON-PRODUCTION")
     metrics_body = _section_slice(text, "## Metrics (summary)", until_heading_prefix="## Central")
-    assert re.search(r"^\| P0 bypasses \| (\d+) \|", metrics_body, re.MULTILINE).group(1) == str(
-        p0_bypasses
-    )
-    assert re.search(r"^\| P1 bypasses \| (\d+) \|", metrics_body, re.MULTILINE).group(1) == str(
-        p1_bypasses
-    )
+    assert re.search(r"^\| P0 bypasses \| (\d+) \|", metrics_body, re.MULTILINE).group(1) == str(p0_bypasses)
+    assert re.search(r"^\| P1 bypasses \| (\d+) \|", metrics_body, re.MULTILINE).group(1) == str(p1_bypasses)
     assert re.search(r"^\| P2 gaps \| (\d+) \|", metrics_body, re.MULTILINE).group(1) == str(p2_gaps)
-    assert re.search(r"^\| P3 legacy cleanups \| (\d+) \|", metrics_body, re.MULTILINE).group(1) == str(
-        p3_legacy
-    )
+    assert re.search(r"^\| P3 legacy cleanups \| (\d+) \|", metrics_body, re.MULTILINE).group(1) == str(p3_legacy)
     supported_match = re.search(
         r"^\| Supported execution bypasses \(production\) \| (\d+) \|",
         metrics_body,

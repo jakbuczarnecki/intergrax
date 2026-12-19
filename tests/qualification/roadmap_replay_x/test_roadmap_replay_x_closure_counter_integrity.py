@@ -7,6 +7,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+
+# Bind the real registers before any test patches them: this module copies them by value (`from ... import
+# REPLAY_BLOCKER_REGISTER`) and count_unresolved_replay_blockers() imports it lazily. Imported for the first time
+# inside a patched test, it would keep the negative-control row (RX-BLK-NEG-01) for the rest of the process.
+import tests.qualification.roadmap_replay_x._replay_bidirectional_reconciliation  # noqa: F401
 from tests.qualification.roadmap_replay_x._closure_counters import (
     compute_historical_evidence_invalidated,
     compute_reopened_historical_stages,

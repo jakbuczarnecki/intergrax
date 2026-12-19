@@ -7,16 +7,23 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 from pathlib import Path
+from secrets import token_bytes
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 import pytest
-
+from intergrax.applications._shared.host_queue_execution_wiring import HostQueueExecutionDependencies
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.applications._shared.host_queue_execution_wiring import HostQueueExecutionDependencies
 from intergrax.hosting import HostedProcessBootstrapContext
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
+from scripts.proof.dg001b_r5_qualification_contracts import (
+    ControlledFailingBackgroundWorkerConstructor,
+    qualification_secret_sentinel,
+)
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
+
 from local_workspace_application.host.background_worker_constructor import (
     BackgroundWorkerConstructor,
     BlockingBackgroundWorker,
@@ -34,15 +41,35 @@ from local_workspace_application.host.environment_profile import (
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_test_composition import (
+    lkw_admitting_trust_admission,  # noqa: F401
+    lkw_strict_host,  # noqa: F401
+)
+from local_workspace_application.workspaces import document_store_factory
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
-from scripts.proof.dg001b_r5_qualification_contracts import (
-    ControlledFailingBackgroundWorkerConstructor,
-    qualification_secret_sentinel,
-)
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate]
+pytestmark = [
+    pytest.mark.unit,
+    pytest.mark.gate,
+    pytest.mark.usefixtures("lkw_strict_host", "lkw_admitting_trust_admission"),
+]
+
+
+@pytest.fixture(autouse=True)
+def _durable_lkw_document_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Strict hosts derive profile revision and pinning durability from the real document store backend.
+
+    The LKW factory resolves the in-memory reference store without MongoDB, which strict production
+    composition correctly refuses; the tests hand a file-backed store through the same factory seam.
+    """
+
+    def _durable_store(*_args: object, **_kwargs: object) -> SqliteFileDocumentStore:
+        return SqliteFileDocumentStore(tmp_path / f"documents-{uuid4().hex}.sqlite", cursor_secret=token_bytes(32))
+
+    monkeypatch.setattr(document_store_factory, "resolve_managed_workspace_document_store", _durable_store)
+
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _PRODUCTION_GUARD_PATHS = (

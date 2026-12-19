@@ -1,0 +1,19 @@
+id: browser.interactive_run.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill browser.interactive_run: Interactive browser automation: run browser, fetch page, parse preview.
+        Tools of this skill: browser.run, browser.fetch_page, document.parse_preview. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - browser
+  description: "Pinned instruction of skill browser.interactive_run"

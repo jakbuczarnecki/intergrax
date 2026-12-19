@@ -15,6 +15,7 @@ from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifa
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 from intergrax.runtime.persistence.sqlite_composition import create_sqlite_runtime_persistence
 from intergrax.runtime.persistence.sqlite_opens import open_artifact_store_at
+from intergrax.utils.attribute_access import optional
 from tests.qualification.ebh_5._sqlite_touchpoint_registry import (
     SqliteTouchpointClassification,
     sqlite_touchpoint_by_path,
@@ -46,7 +47,7 @@ def test_open_artifact_store_at_creates_the_parent_and_a_durable_store(tmp_path:
 
 def test_the_sqlite_persistence_bundle_composes_an_artifact_store(tmp_path: Path) -> None:
     bundle = create_sqlite_runtime_persistence(data_dir=tmp_path / "sqlite")
-    stores = [f.name for f in fields(bundle) if isinstance(getattr(bundle, f.name), ArtifactStore)]
+    stores = [f.name for f in fields(bundle) if isinstance(optional(bundle, f.name), ArtifactStore)]
     assert stores == ["artifact_store"]
     assert (tmp_path / "sqlite" / "artifacts.sqlite3").exists()
 
@@ -57,7 +58,7 @@ def test_the_sqlite_persistence_bundle_composes_an_artifact_store(tmp_path: Path
 def test_the_reference_fragment_is_a_valid_provider_observation() -> None:
     from tests.qualification.pdc_x.xd.test_xd_09_artifacts_context import _ReferenceProvider as provider_type
 
-    fragment = reference_fragment(_token(), fragment_id="ref-1")
+    fragment = reference_fragment(_token(), fragment_id="ref-1", tool_call_id="call-1")
     assert isinstance(fragment.metadata.get("tool_call_id"), str) and fragment.metadata["tool_call_id"].strip()
     assert isinstance(fragment.metadata.get("tool_name"), str) and fragment.metadata["tool_name"].strip()
     assert fragment.metadata["artifact_ref"]["artifact_id"] == "spill_1"
@@ -74,10 +75,9 @@ def test_the_originating_call_can_be_named_explicitly() -> None:
     assert fragment.metadata["tool_name"] == "sql.query"
 
 
-def test_the_default_call_link_is_stable_per_artifact() -> None:
-    first = reference_fragment(_token(), fragment_id="a")
-    second = reference_fragment(_token(), fragment_id="b")
-    assert first.metadata["tool_call_id"] == second.metadata["tool_call_id"]
+def test_a_reference_without_a_call_id_is_refused() -> None:
+    with pytest.raises(TypeError, match="tool_call_id"):
+        reference_fragment(_token(), fragment_id="a")
 
 
 # ----------------------------------------------------------------------- item 14: touchpoint registry

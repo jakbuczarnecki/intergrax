@@ -29,6 +29,13 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
     extra_enabled_tool_ids: tuple[str, ...] = ()
     llm_provider: str | None = None
     llm_model: str | None = None
+    host_tenant_id: str = ""
+    vector_store: str = "qdrant"
+    continuation_state_file: str = ""
+    observability_otlp_endpoint: str = ""
+    observability_otlp_timeout_seconds: float = 30.0
+    # STRICT persistence path named by the deployment; the ambient process environment never supplies it.
+    runtime_events_db_path: str | None = None
 
     @property
     def enabled_tool_ids(self) -> list[str]:
@@ -51,6 +58,7 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
         extra_tools_raw = env.optional_str("ENABLED_TOOLS")
         extra_tools = tuple(part.strip() for part in (extra_tools_raw or "").split(",") if part.strip())
         return {
+            "runtime_events_db_path": env.optional_str("RUNTIME_EVENTS_DB_PATH"),
             "use_nexus_loop": env.bool("USE_NEXUS_LOOP", default=True),
             "interaction_execute_default": env.bool("INTERACTION_EXECUTE_DEFAULT", default=True),
             "enable_websearch": env.bool("ENABLE_WEBSEARCH", default=True),
@@ -59,4 +67,9 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
             "extra_enabled_tool_ids": extra_tools,
             "llm_provider": env.optional_str("LLM_PROVIDER"),
             "llm_model": env.optional_str("LLM_MODEL"),
+            "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
+            "vector_store": (env.optional_str("VECTOR_STORE") or "qdrant").strip().lower(),
+            "continuation_state_file": (env.optional_str("CONTINUATION_STATE_FILE") or "").strip(),
+            "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
+            "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
         }

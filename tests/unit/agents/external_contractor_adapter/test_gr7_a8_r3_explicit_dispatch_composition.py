@@ -6,15 +6,26 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
 from applications.governed_contractor_application.host.provider_invocation_lifecycle import (
     GovernedProviderInvocationDispatchGate,
 )
-from decimal import Decimal
+from intergrax.contracts.enterprise_reliability.provider_invocation_reliability_evidence import (
+    ProviderInvocationReliabilityFact,
+    ProviderInvocationReliabilityTracePhase,
+)
+from intergrax.contracts.external_work_provider_capabilities import (
+    quote_first_partner_capability_fixture,
+)
+from intergrax.contracts.money import MoneyAmount
+from intergrax.contracts.provider_invocation import ProviderInvocation
+from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_dispatch_context import (
+    ProviderInvocationReliabilityDispatchContext,
+)
 
 from external_contractor_adapter.external_work_adapter import (
     META_IDEMPOTENCY_KEY,
@@ -23,7 +34,6 @@ from external_contractor_adapter.external_work_adapter import (
     META_SCOPE_DIGEST,
     ExternalWorkAdapter,
 )
-from intergrax.contracts.money import MoneyAmount
 from external_contractor_adapter.tests.fakes.adapter_test_wiring import (
     EXTERNAL_WORK_TEST_RUN_ID,
     EXTERNAL_WORK_TEST_TASK_ID,
@@ -34,22 +44,13 @@ from external_contractor_adapter.tests.fakes.adapter_test_wiring import (
 from external_contractor_adapter.tests.fakes.deterministic_external_work import (
     DeterministicExternalWorkFake,
 )
-from intergrax.contracts.enterprise_reliability.provider_invocation_reliability_evidence import (
-    ProviderInvocationReliabilityFact,
-    ProviderInvocationReliabilityTracePhase,
-)
-from intergrax.contracts.external_work_provider_capabilities import (
-    quote_first_partner_capability_fixture,
-)
-from intergrax.contracts.provider_invocation import ProviderInvocation
-from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_dispatch_context import (
-    ProviderInvocationReliabilityDispatchContext,
-)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_ADAPTER_PY = Path(__file__).resolve().parents[4] / "agents" / "external_contractor_adapter" / "external_work_adapter.py"
-_T0 = datetime(2026, 9, 17, 14, 0, 0, tzinfo=timezone.utc)
+_ADAPTER_PY = (
+    Path(__file__).resolve().parents[4] / "agents" / "external_contractor_adapter" / "external_work_adapter.py"
+)
+_T0 = datetime(2026, 9, 17, 14, 0, 0, tzinfo=UTC)
 _PROVIDER = "partner-demo"
 _TENANT = "tenant-a"
 _PRINCIPAL = "u1"
@@ -78,6 +79,7 @@ def _invocation() -> ProviderInvocation:
         run_id=EXTERNAL_WORK_TEST_RUN_ID,
         request_digest="sha256:" + ("cd" * 32),
         started_at=_T0,
+        tenant_id=_TENANT,
     )
 
 

@@ -13,6 +13,7 @@ import httpx
 
 from intergrax.proof_data.errors import DataPackageTransportError
 from intergrax.proof_data.transport.port import TransportDownloadResult
+from intergrax.utils.egress_http_clients import build_egress_client
 
 DEFAULT_CHUNK_SIZE_BYTES = 1024 * 1024
 DEFAULT_MAX_RETRIES = 3
@@ -90,13 +91,10 @@ class HttpDataPackageTransport:
         parsed = urlparse(source_uri)
         if parsed.scheme not in ALLOWED_SCHEMES:
             raise DataPackageTransportError(
-                "unsupported URI scheme for HTTP transport: "
-                f"{parsed.scheme or '<missing>'}"
+                f"unsupported URI scheme for HTTP transport: {parsed.scheme or '<missing>'}"
             )
         if not parsed.netloc:
-            raise DataPackageTransportError(
-                f"URI missing host: {_sanitize_uri_for_diagnostics(source_uri)}"
-            )
+            raise DataPackageTransportError(f"URI missing host: {_sanitize_uri_for_diagnostics(source_uri)}")
         if resume_from_byte < 0:
             raise DataPackageTransportError("resume_from_byte must be >= 0")
 
@@ -143,9 +141,7 @@ class HttpDataPackageTransport:
                 accounting.discard_invocation_contribution()
                 reset_on_416_used = True
                 if attempt >= self._max_retries:
-                    last_error = DataPackageTransportError(
-                        "range restart required but retry budget exhausted"
-                    )
+                    last_error = DataPackageTransportError("range restart required but retry budget exhausted")
                     break
                 time.sleep(self._retry_backoff_seconds * attempt)
                 continue
@@ -168,8 +164,7 @@ class HttpDataPackageTransport:
 
         sanitized = _sanitize_uri_for_diagnostics(source_uri)
         raise DataPackageTransportError(
-            f"download failed after {self._max_retries} attempts for {sanitized}: "
-            f"{last_error}"
+            f"download failed after {self._max_retries} attempts for {sanitized}: {last_error}"
         )
 
     def _stream_attempt(
@@ -189,7 +184,7 @@ class HttpDataPackageTransport:
         attempt_resumed = plan.resumed
         partial_reset = False
 
-        with httpx.Client(
+        with build_egress_client(
             timeout=self._timeout_seconds,
             follow_redirects=True,
             event_hooks={"response": [_reject_unsafe_redirect_scheme]},
@@ -202,26 +197,15 @@ class HttpDataPackageTransport:
                     if response.status_code == 416:
                         if plan.offset > 0:
                             if reset_on_416_used:
-                                raise _PermanentTransportFailure(
-                                    f"HTTP 416 for {sanitized} after partial reset"
-                                )
+                                raise _PermanentTransportFailure(f"HTTP 416 for {sanitized} after partial reset")
                             destination_partial.unlink(missing_ok=True)
                             return None, False, False, final_uri, False
-                        raise _PermanentTransportFailure(
-                            f"HTTP 416 for {sanitized}"
-                        )
+                        raise _PermanentTransportFailure(f"HTTP 416 for {sanitized}")
 
-                    if (
-                        plan.offset > 0
-                        and response.status_code not in {206, 200}
-                    ):
+                    if plan.offset > 0 and response.status_code not in {206, 200}:
                         if response.status_code in NON_RETRYABLE_HTTP_STATUSES:
-                            raise _PermanentTransportFailure(
-                                f"HTTP {response.status_code} for {sanitized}"
-                            )
-                        raise DataPackageTransportError(
-                            f"HTTP {response.status_code} for {sanitized}"
-                        )
+                            raise _PermanentTransportFailure(f"HTTP {response.status_code} for {sanitized}")
+                        raise DataPackageTransportError(f"HTTP {response.status_code} for {sanitized}")
 
                     write_mode = plan.mode
                     if plan.offset > 0 and response.status_code == 206:
@@ -239,12 +223,8 @@ class HttpDataPackageTransport:
 
                     if response.status_code >= 400:
                         if response.status_code in NON_RETRYABLE_HTTP_STATUSES:
-                            raise _PermanentTransportFailure(
-                                f"HTTP {response.status_code} for {sanitized}"
-                            )
-                        raise DataPackageTransportError(
-                            f"HTTP {response.status_code} for {sanitized}"
-                        )
+                            raise _PermanentTransportFailure(f"HTTP {response.status_code} for {sanitized}")
+                        raise DataPackageTransportError(f"HTTP {response.status_code} for {sanitized}")
 
                     bytes_written = 0
                     with destination_partial.open(write_mode) as handle:
@@ -299,19 +279,14 @@ def _validate_range_response(
     sanitized_uri: str,
 ) -> None:
     if content_range is None:
-        raise _PermanentTransportFailure(
-            f"HTTP 206 missing Content-Range for {sanitized_uri}"
-        )
+        raise _PermanentTransportFailure(f"HTTP 206 missing Content-Range for {sanitized_uri}")
     parsed = _parse_content_range(content_range)
     if parsed is None:
-        raise _PermanentTransportFailure(
-            f"malformed Content-Range for {sanitized_uri}: {content_range}"
-        )
+        raise _PermanentTransportFailure(f"malformed Content-Range for {sanitized_uri}: {content_range}")
     start, _end, _total = parsed
     if start != requested_offset:
         raise _PermanentTransportFailure(
-            f"Content-Range start {start} does not match requested offset "
-            f"{requested_offset} for {sanitized_uri}"
+            f"Content-Range start {start} does not match requested offset {requested_offset} for {sanitized_uri}"
         )
 
 
@@ -335,6 +310,4 @@ def _sanitize_uri_for_diagnostics(uri: str) -> str:
 def _reject_unsafe_redirect_scheme(response: httpx.Response) -> None:
     parsed = urlparse(str(response.url))
     if parsed.scheme not in ALLOWED_SCHEMES:
-        raise DataPackageTransportError(
-            f"redirect target uses unsupported scheme: {parsed.scheme or '<missing>'}"
-        )
+        raise DataPackageTransportError(f"redirect target uses unsupported scheme: {parsed.scheme or '<missing>'}")

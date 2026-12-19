@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.experiments.composition import resolve_experiment_persistence
 from intergrax.experiments.models import (
     ExperimentDecision,
@@ -46,15 +45,20 @@ class FakeExperimentStore:
         *,
         limit: int = 50,
         decision: ExperimentDecision | None = None,
+        tenant_id: str | None = None,
     ) -> list[ExperimentRecord]:
         rows = list(self._records.values())
         if decision is not None:
             rows = [row for row in rows if row.decision == decision]
+        if tenant_id is not None:
+            rows = [row for row in rows if row.tenant_id == tenant_id]
         return rows[:limit]
 
-    def get(self, experiment_id: str) -> ExperimentRecord:
+    def get(self, experiment_id: str, *, tenant_id: str | None = None) -> ExperimentRecord:
         record = self._records.get(experiment_id)
         if record is None:
+            raise ValueError(f"Experiment not found: {experiment_id}")
+        if tenant_id is not None and record.tenant_id != tenant_id:
             raise ValueError(f"Experiment not found: {experiment_id}")
         return record
 
@@ -64,9 +68,10 @@ class FakeExperimentStore:
         decision: ExperimentDecision,
         *,
         notes: str | None = None,
+        tenant_id: str | None = None,
     ) -> ExperimentRecord:
         self.decision_calls.append((experiment_id, decision, notes))
-        record = self.get(experiment_id)
+        record = self.get(experiment_id, tenant_id=tenant_id)
         updated = record.model_copy(
             update={
                 "decision": decision,
@@ -77,9 +82,15 @@ class FakeExperimentStore:
         self._records[experiment_id] = updated
         return updated
 
-    def link_run(self, experiment_id: str, run_id: str) -> ExperimentRecord:
+    def link_run(
+        self,
+        experiment_id: str,
+        run_id: str,
+        *,
+        tenant_id: str | None = None,
+    ) -> ExperimentRecord:
         self.link_calls.append((experiment_id, run_id))
-        record = self.get(experiment_id)
+        record = self.get(experiment_id, tenant_id=tenant_id)
         run_ids = list(record.run_ids)
         if run_id not in run_ids:
             run_ids.append(run_id)
@@ -125,9 +136,7 @@ def test_experiment_session_uses_fake_store_without_sqlite():
         ExperimentDecision.KEEP,
         notes="port proof",
     )
-    assert fake.decision_calls == [
-        (record.experiment_id, ExperimentDecision.KEEP, "port proof")
-    ]
+    assert fake.decision_calls == [(record.experiment_id, ExperimentDecision.KEEP, "port proof")]
     assert decided.decision == ExperimentDecision.KEEP
 
 
@@ -157,3 +166,25 @@ def test_resolve_experiment_persistence_prefers_injected_store(tmp_path: Path):
         experiments_db=tmp_path / "unused.db",
     )
     assert resolved is fake
+
+
+def test_fake_store_rejects_foreign_tenant_record_access() -> None:
+    fake = FakeExperimentStore()
+    tenant_a = fake.register(
+        RegisterExperimentRequest(
+            hypothesis="Tenant A",
+            capability="echo.basic",
+            tenant_id="tenant-a",
+        )
+    )
+    tenant_b = fake.register(
+        RegisterExperimentRequest(
+            hypothesis="Tenant B",
+            capability="echo.basic",
+            tenant_id="tenant-b",
+        )
+    )
+    assert fake.list_experiments(tenant_id="tenant-a") == [tenant_a]
+    assert fake.get(tenant_b.experiment_id, tenant_id="tenant-b") == tenant_b
+    with pytest.raises(ValueError, match="Experiment not found"):
+        fake.get(tenant_b.experiment_id, tenant_id="tenant-a")

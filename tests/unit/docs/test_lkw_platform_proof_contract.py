@@ -19,63 +19,40 @@ _MD_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
 def _github_heading_slug(title: str) -> str:
-    normalized = (
-        unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
-    )
+    normalized = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
     normalized = re.sub(r"[^\w\s-]", "", normalized.lower().strip())
     normalized = re.sub(r"[\s_-]+", "-", normalized)
     return re.sub(r"^-+|-+$", "", normalized)
 
 
 def _lkw_heading_slugs(text: str) -> set[str]:
-    return {
-        _github_heading_slug(match.group(1))
-        for match in re.finditer(r"^#{1,6}\s+(.+)$", text, re.MULTILINE)
-    }
+    return {_github_heading_slug(match.group(1)) for match in re.finditer(r"^#{1,6}\s+(.+)$", text, re.MULTILINE)}
 
 
 def test_lkw_platform_proof_step_4_is_self_contained() -> None:
     text = _LKW_PLATFORM_PROOF.read_text(encoding="utf-8")
-    assert "## Step 4 — Open the generated Sentry issue" in text
+    assert "## Step 4 - Open the generated Sentry issue" in text
     assert "Use this local proof login:" in text
     assert "admin@intergrax.local" in text
     assert "proof-local-only" in text
-    assert (
-        "http://127.0.0.1:9000/organizations/intergrax-local/issues/?project=2" in text
-    )
+    assert "http://127.0.0.1:9000/organizations/intergrax-local/issues/?project=2" in text
     assert (
         "Use the local proof credentials from "
-        "`applications/local_workspace_application/docs/SENTRY_OBSERVABILITY.md`"
-        not in text
+        "`applications/local_workspace_application/docs/SENTRY_OBSERVABILITY.md`" not in text
     )
 
 
 def test_lkw_platform_proof_uses_canonical_reviewer_commands() -> None:
     text = _LKW_PLATFORM_PROOF.read_text(encoding="utf-8")
+    assert r"applications\local_workspace_application\scripts\hard-reset-local-docker-all.bat" in text
+    assert r"applications\local_workspace_application\scripts\check-lkw-platform-proof-status.bat" in text
     assert (
-        r"applications\local_workspace_application\scripts\hard-reset-local-docker-all.bat"
-        in text
+        r"applications\local_workspace_application\scripts\run-sentry-observability-proof.bat"
+        r" --run-id lkw-sentry-live-001 --correlation-id lkw-sentry-live-001" in text
     )
-    assert (
-        r"applications\local_workspace_application\scripts\check-lkw-platform-proof-status.bat"
-        in text
-    )
-    assert (
-        r"applications\local_workspace_application\scripts\run-sentry-observability-proof.bat --run-id lkw-sentry-live-001 --correlation-id lkw-sentry-live-001"
-        in text
-    )
-    assert (
-        r"applications\local_workspace_application\scripts\run-lkw-elasticsearch-proof.bat"
-        in text
-    )
-    assert (
-        r"applications\local_workspace_application\scripts\run-lkw-persistence-proof.bat"
-        in text
-    )
-    assert (
-        r"applications\local_workspace_application\scripts\run-lkw-background-task-proof.bat"
-        in text
-    )
+    assert r"applications\local_workspace_application\scripts\run-lkw-elasticsearch-proof.bat" in text
+    assert r"applications\local_workspace_application\scripts\run-lkw-persistence-proof.bat" in text
+    assert r"applications\local_workspace_application\scripts\run-lkw-background-task-proof.bat" in text
 
 
 def test_lkw_platform_proof_documents_persistent_storage_step() -> None:
@@ -85,9 +62,7 @@ def test_lkw_platform_proof_documents_persistent_storage_step() -> None:
     assert "volumes_removed=false" in text
     assert "reindexed_after_restart=false" in text
     assert "Do not use hard-reset-local-docker-all" in text
-    assert (
-        "LKW persists indexed local knowledge across a non-destructive restart." in text
-    )
+    assert "LKW persists indexed local knowledge across a non-destructive restart." in text
     assert "LKW_5_PERSISTENCE_VERIFICATION.md" in text
 
 
@@ -133,9 +108,7 @@ def test_windows_hard_reset_launcher_delegates_to_powershell() -> None:
 
 
 def test_windows_status_checker_delegates_to_powershell() -> None:
-    text = (_SCRIPTS / "check-lkw-platform-proof-status.bat").read_text(
-        encoding="utf-8"
-    )
+    text = (_SCRIPTS / "check-lkw-platform-proof-status.bat").read_text(encoding="utf-8")
     assert "check-lkw-platform-proof-status.ps1" in text
     assert "-NoProfile" in text
     assert "-ExecutionPolicy Bypass" in text
@@ -168,10 +141,7 @@ def test_elasticsearch_overlay_configures_policy_safe_backend() -> None:
     text = (_DOCKER / "docker-compose.elasticsearch.yml").read_text(encoding="utf-8")
     assert 'LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_ENABLED: "true"' in text
     assert "LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_BACKEND: elasticsearch" in text
-    assert (
-        "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX: intergrax-lkw-observability"
-        in text
-    )
+    assert "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX: intergrax-lkw-observability" in text
     assert 'LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_CONTENT: "false"' in text
 
 
@@ -188,16 +158,11 @@ def test_sentry_events_consumer_waits_for_kafka_topics() -> None:
     assert "condition: service_completed_successfully" in consumer_block
 
 
-_IMPL_PLAN = (
-    _REPO_ROOT / "applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md"
-)
+_IMPL_PLAN = _REPO_ROOT / "applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md"
 _IMPL_PLAN_HISTORICAL = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/docs/archive/IMPLEMENTATION_PLAN_2026-07-22.md"
+    _REPO_ROOT / "applications/local_workspace_application/docs/archive/IMPLEMENTATION_PLAN_2026-07-22.md"
 )
-_LKW_ARCHITECTURE = (
-    _REPO_ROOT / "applications/local_workspace_application/docs/ARCHITECTURE.md"
-)
+_LKW_ARCHITECTURE = _REPO_ROOT / "applications/local_workspace_application/docs/ARCHITECTURE.md"
 _PROOF_RECEIPTS = _REPO_ROOT / "docs/project/architecture/PROOF_RECEIPTS.md"
 _RUNTIME_ARCHITECTURE = _REPO_ROOT / "docs/project/architecture/intergrax_runtime_architecture.md"
 _FILE_WATCHER_SYNC_DOCS = (
@@ -209,15 +174,15 @@ _FILE_WATCHER_SYNC_DOCS = (
 _STALE_FILE_WATCHER_STEP_REFS = (
     "Public reviewer Steps 14–15",
     "File Watcher Steps 14–15",
-    "Step 14 — Run the File Watcher E2E proof",
-    "Step 15 — Inspect the File Watcher ProofReceipt",
+    "Step 14 - Run the File Watcher E2E proof",
+    "Step 15 - Inspect the File Watcher ProofReceipt",
     "Steps 14–15",
     "Public Steps:** 14–15",
     " / 14–15",
 )
 _CURRENT_FILE_WATCHER_STEP_HEADINGS = (
-    "Step 12 — Run the File Watcher E2E proof",
-    "Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express",
+    "Step 12 - Run the File Watcher E2E proof",
+    "Step 13 - Inspect the File Watcher ProofReceipt in Mongo Express",
 )
 
 
@@ -270,9 +235,7 @@ def test_proofs_doc_core_platform_proof_deep_link_resolves() -> None:
     heading_slugs = _lkw_heading_slugs(lkw_text)
 
     fragments = [
-        target.split("#", 1)[1]
-        for target in _MD_LINK.findall(proofs_text)
-        if "LKW_PLATFORM_PROOF.md#" in target
+        target.split("#", 1)[1] for target in _MD_LINK.findall(proofs_text) if "LKW_PLATFORM_PROOF.md#" in target
     ]
     assert fragments, "PROOFS.md must link to anchored LKW Platform Proof sections"
     assert all(fragment in heading_slugs for fragment in fragments), fragments
@@ -315,8 +278,8 @@ def test_lkw_platform_proof_core_prerequisites_exclude_powershell_on_windows() -
 
 def test_lkw_platform_proof_windows_optional_contract() -> None:
     text = _proof_text()
-    assert "Windows users — Optional W1" in text
-    assert "Windows users — Optional W2" in text
+    assert "Windows users - Optional W1" in text
+    assert "Windows users - Optional W2" in text
     assert "This section is optional" in text
     assert "Its omission does not invalidate the Core Platform Proof" in text
     assert "run-lkw-windows-interaction-proof.bat" in text
@@ -324,8 +287,8 @@ def test_lkw_platform_proof_windows_optional_contract() -> None:
 
 def test_lkw_platform_proof_linux_honesty() -> None:
     text = _proof_text()
-    start = text.index("## Linux users — Optional interaction proof")
-    end = text.index("## macOS users — Optional interaction proof")
+    start = text.index("## Linux users - Optional interaction proof")
+    end = text.index("## macOS users - Optional interaction proof")
     linux_section = text[start:end]
     assert "live-certified in Linux Docker runtime" in linux_section
     assert "not separately certified" in linux_section
@@ -334,15 +297,13 @@ def test_lkw_platform_proof_linux_honesty() -> None:
     assert "LKW_LINUX_DOCKER_CERTIFICATION.json" in linux_section
     assert "proof_kind=platform_linux_interaction" in linux_section
     assert "lkw.linux_shell" in linux_section
-    assert "native Linux host" in linux_section.lower() or (
-        "Native Linux host" in linux_section
-    )
+    assert "native Linux host" in linux_section.lower() or ("Native Linux host" in linux_section)
     assert "every Linux distribution" in linux_section
 
 
 def test_lkw_platform_proof_macos_honesty() -> None:
     text = _proof_text()
-    start = text.index("## macOS users — Optional interaction proof")
+    start = text.index("## macOS users - Optional interaction proof")
     end = text.index("## Core reviewer shortcuts")
     macos_section = text[start:end]
     assert "Status: implemented, not live-certified" in macos_section
@@ -367,14 +328,10 @@ def test_lkw_platform_proof_certification_matrix() -> None:
     linux_row_idx = text.index("| Linux")
     macos_row_idx = text.index("| macOS")
     windows_row = text[windows_row_idx : windows_row_idx + 320]
-    assert "Application hosting + interaction live-certified on native Windows" in (
-        windows_row
-    )
+    assert "Application hosting + interaction live-certified on native Windows" in (windows_row)
     assert "windows_native_runtime" in windows_row
     linux_row = text[linux_row_idx : linux_row_idx + 420]
-    assert "Application hosting + interaction live-certified in Linux Docker runtime" in (
-        linux_row
-    )
+    assert "Application hosting + interaction live-certified in Linux Docker runtime" in (linux_row)
     assert "full multi-phase Core Platform Proof not separately certified" in linux_row
     assert "Implemented, not certified" in text[macos_row_idx : macos_row_idx + 220]
     assert "Shared Python runner through Windows BAT" in text
@@ -384,25 +341,15 @@ def test_lkw_platform_proof_certification_matrix() -> None:
     assert "PROOF-PORTABILITY-1C" in text
     assert "native Linux host" in text.lower() or "Native Linux host" in text
     assert "LKW_WINDOWS_NATIVE_CERTIFICATION.json" in text
-    assert (
-        _SCRIPTS / "run-lkw-windows-native-certification.py"
-    ).is_file()
-    assert (
-        _SCRIPTS / "run-lkw-windows-native-certification.bat"
-    ).is_file()
-    assert (
-        _SCRIPTS / "generate-lkw-platform-certification-matrix.py"
-    ).is_file()
-    matrix_md = (
-        _REPO_ROOT / "applications/local_workspace_application/docs/proof/LKW_PLATFORM_CERTIFICATION_MATRIX.md"
-    )
+    assert (_SCRIPTS / "run-lkw-windows-native-certification.py").is_file()
+    assert (_SCRIPTS / "run-lkw-windows-native-certification.bat").is_file()
+    assert (_SCRIPTS / "generate-lkw-platform-certification-matrix.py").is_file()
+    matrix_md = _REPO_ROOT / "applications/local_workspace_application/docs/proof/LKW_PLATFORM_CERTIFICATION_MATRIX.md"
     assert matrix_md.is_file()
     matrix_text = matrix_md.read_text(encoding="utf-8")
     assert "live-certified" in matrix_text
     assert "not live-certified" in matrix_text
-    assert "Application Hosting certification is not the same as complete" in (
-        matrix_text
-    )
+    assert "Application Hosting certification is not the same as complete" in (matrix_text)
 
 
 def _proof_portability_section(text: str, task_id: str) -> str:
@@ -436,9 +383,7 @@ def test_lkw_platform_proof_plan_portability_contract() -> None:
     assert "LKW_PLATFORM_CERTIFICATION_MATRIX.md" in section_matrix
     assert "live-certified on native Windows through current shared runner" in text
     assert "live-certified in Linux Docker runtime" in text
-    assert "implemented, not live-certified" in text or (
-        "implemented, not live-certified" in text.lower()
-    )
+    assert "implemented, not live-certified" in text or ("implemented, not live-certified" in text.lower())
     assert "not separately certified" in text
     assert "Linux Application Hosting Proof" in text
     assert "Windows Application Hosting Proof" in text
@@ -464,29 +409,15 @@ def test_lkw_platform_proof_shared_os_interaction_architecture() -> None:
     assert "platform_linux_interaction" in text
     assert "platform_macos_interaction" in text
     assert (
-        "Windows Application Hosting Proof:\n"
-        "  live-certified on native Windows through current shared runner"
-        in text
+        "Windows Application Hosting Proof:\n  live-certified on native Windows through current shared runner" in text
     )
     assert (
         "Windows Optional OS Interaction Proof:\n"
-        "  live-certified on native Windows through shared Python client/proof runner"
-        in text
+        "  live-certified on native Windows through shared Python client/proof runner" in text
     )
-    assert (
-        "Linux Application Hosting Proof:\n  live-certified in Linux Docker runtime"
-        in text
-    )
-    assert (
-        "Linux Optional OS Interaction Proof:\n"
-        "  live-certified in Linux Docker runtime"
-        in text
-    )
-    assert (
-        "Linux full multi-phase Core Platform Proof:\n"
-        "  not separately certified by Linux Docker profile"
-        in text
-    )
+    assert "Linux Application Hosting Proof:\n  live-certified in Linux Docker runtime" in text
+    assert "Linux Optional OS Interaction Proof:\n  live-certified in Linux Docker runtime" in text
+    assert "Linux full multi-phase Core Platform Proof:\n  not separately certified by Linux Docker profile" in text
     assert "macOS:\n  implemented, not live-certified" in text
     assert "Linux native-host deployment:\n  not separately certified" in text
     assert "planned, not implemented, not certified" not in text
@@ -496,9 +427,7 @@ def test_lkw_platform_proof_shared_os_interaction_architecture() -> None:
     assert (_SCRIPTS / "run-lkw-linux-container-certification.bat").is_file()
     assert (_SCRIPTS / "run-lkw-windows-native-certification.py").is_file()
     assert (_SCRIPTS / "run-lkw-windows-native-certification.bat").is_file()
-    assert (
-        _DOCKER / "Dockerfile.linux-certification"
-    ).is_file()
+    assert (_DOCKER / "Dockerfile.linux-certification").is_file()
     assert (_DOCKER / "linux-certification.compose.yml").is_file()
     compose = (_DOCKER / "linux-certification.compose.yml").read_text(encoding="utf-8")
     assert "docker.sock" not in compose
@@ -535,10 +464,10 @@ def test_lkw_linux_docker_certification_docs_do_not_overclaim() -> None:
 
 def test_lkw_platform_proof_core_numbering() -> None:
     text = _proof_text()
-    assert "Step 12 — Run the File Watcher E2E proof" in text
-    assert "Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express" in text
-    assert "Step 12 — Run the Windows PowerShell interaction proof" not in text
-    assert "Step 13 — Inspect the Windows Interaction ProofReceipt" not in text
+    assert "Step 12 - Run the File Watcher E2E proof" in text
+    assert "Step 13 - Inspect the File Watcher ProofReceipt in Mongo Express" in text
+    assert "Step 12 - Run the Windows PowerShell interaction proof" not in text
+    assert "Step 13 - Inspect the Windows Interaction ProofReceipt" not in text
 
 
 def test_lkw_platform_proof_document_ordering() -> None:
@@ -547,13 +476,13 @@ def test_lkw_platform_proof_document_ordering() -> None:
         "## Core Platform Proof",
         "## Core prerequisites",
         "## Recommended one-command Core Platform Proof",
-        "## Step 1 — Start a clean local proof stack",
-        "## Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express",
+        "## Step 1 - Start a clean local proof stack",
+        "## Step 13 - Inspect the File Watcher ProofReceipt in Mongo Express",
         "## Core Platform Proof completion",
         "# Optional operating-system interaction proofs",
-        "## Windows users — Optional W1",
-        "## Linux users — Optional interaction proof",
-        "## macOS users — Optional interaction proof",
+        "## Windows users - Optional W1",
+        "## Linux users - Optional interaction proof",
+        "## macOS users - Optional interaction proof",
     ]
     positions = [text.index(marker) for marker in markers]
     assert positions == sorted(positions)
@@ -561,30 +490,16 @@ def test_lkw_platform_proof_document_ordering() -> None:
 
 def test_lkw_platform_proof_core_independence() -> None:
     text = _proof_text()
-    assert (
-        "Skipping an OS-specific interaction proof does not invalidate\n"
-        "the Core Platform Proof."
-    ) in text
-    assert (
-        "No operating-system interaction proof is required for core\ncompletion."
-    ) in text
+    assert ("Skipping an OS-specific interaction proof does not invalidate\nthe Core Platform Proof.") in text
+    assert ("No operating-system interaction proof is required for core\ncompletion.") in text
 
 
 def test_lkw_platform_proof_shared_core_entrypoint_commands() -> None:
     text = _proof_text()
     assert "## Recommended one-command Core Platform Proof" in text
-    assert (
-        r"applications\local_workspace_application\scripts\run-lkw-core-platform-proof-windows.bat"
-        in text
-    )
-    assert (
-        "./applications/local_workspace_application/scripts/"
-        "run-lkw-core-platform-proof-linux.sh"
-    ) in text
-    assert (
-        "./applications/local_workspace_application/scripts/"
-        "run-lkw-core-platform-proof-macos.sh"
-    ) in text
+    assert r"applications\local_workspace_application\scripts\run-lkw-core-platform-proof-windows.bat" in text
+    assert ("./applications/local_workspace_application/scripts/run-lkw-core-platform-proof-linux.sh") in text
+    assert ("./applications/local_workspace_application/scripts/run-lkw-core-platform-proof-macos.sh") in text
     assert "All three launchers invoke the same Python implementation." in text
     assert "The launchers contain no proof workload or acceptance logic." in text
     assert (_SCRIPTS / "run-lkw-core-platform-proof.py").is_file()
@@ -598,9 +513,7 @@ def test_lkw_platform_proof_powershell_optional_only() -> None:
     commands_start = text.index("## Current reviewer-command requirements")
     commands_end = text.index("## Recommended one-command Core Platform Proof")
     commands_section = text[commands_start:commands_end]
-    assert (
-        "Windows PowerShell required only for the optional Windows" in commands_section
-    )
+    assert "Windows PowerShell required only for the optional Windows" in commands_section
     assert "PowerShell required only for the optional" in commands_section
     core_start = text.index("## Core prerequisites")
     core_section = text[core_start:commands_start]
@@ -624,12 +537,12 @@ def test_lkw_platform_proof_indexed_hybrid_ask_web_url_claim_boundary() -> None:
     assert "real RAG ingest" in text
     assert "exact tenant/workspace vector scope" in text
     assert "production Hybrid Ask composition" in text
-    assert (
-        "test_web_url_end_to_end_real_rag_ask_proof" in text
-    ), "Must reference accepted Web URL / real-RAG verification path"
-    assert (
-        "test_count_exact_workspace_scope_does_not_masquerade_as_tenant_only" in text
-    ), "Must reference exact workspace-scope verification path"
+    assert "test_web_url_end_to_end_real_rag_ask_proof" in text, (
+        "Must reference accepted Web URL / real-RAG verification path"
+    )
+    assert "test_count_exact_workspace_scope_does_not_masquerade_as_tenant_only" in text, (
+        "Must reference exact workspace-scope verification path"
+    )
     assert (
         "This proof does not establish combined indexed + live evidence, "
         "complete live-provider behavior, or complete Hybrid Ask."

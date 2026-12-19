@@ -5,41 +5,8 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-import pytest
 
-from applications.governed_contractor_application.host.governed_external_work_recovery_ports import (
-    GovernedExternalWorkProviderRecoveryHitlPort,
-    GovernedExternalWorkProviderRecoveryRepeatPort,
-)
-from applications.governed_contractor_application.host.provider_invocation_recovery import (
-    GovernedExternalWorkProviderRecovery,
-)
-from applications.governed_contractor_application.host.provider_invocation_reconciliation import (
-    GovernedExternalWorkProviderReconciliation,
-)
-from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
-    _FAIL_IDEMP,
-    _PRINCIPAL,
-    _TENANT,
-    _build_runtime,
-    _create_meta,
-    _create_step,
-)
-from applications.governed_contractor_application.tests.host.test_gr7_a7_provider_recovery import (
-    _AllowRepeatPolicy,
-    _RecordingRepeatPort,
-    _invocation,
-    _outcome,
-    _repeat_eligibility,
-)
-from external_contractor_adapter.external_effect_contracts import (
-    external_work_effect_contract_for_action,
-)
-from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from governed_contractor_application.host.stores import InMemoryContinuationStateStore
+import pytest
 from intergrax.contracts.enterprise_reliability.effect_contract import (
     ExternalEffectCapabilitySupport,
     ExternalEffectCategory,
@@ -60,9 +27,6 @@ from intergrax.contracts.enterprise_reliability.provider_invocation_recovery imp
     ProviderInvocationRecoveryReason,
     ProviderInvocationRecoveryRequest,
 )
-from intergrax.runtime.enterprise_reliability.provider_invocation_recovery import (
-    decide_provider_invocation_recovery,
-)
 from intergrax.contracts.enterprise_reliability.repeat_eligibility import (
     ExternalEffectRepeatEligibilityReason,
     ExternalEffectRepeatEligibilityResult,
@@ -74,15 +38,49 @@ from intergrax.contracts.external_work_provider_capabilities import (
 )
 from intergrax.contracts.provider_invocation import ProviderInvocationStatus
 from intergrax.runtime.enterprise_reliability.provider_invocation_recovery import (
-    ProviderInvocationRecoveryExecutionBlockReason,
     ProviderInvocationRecoveryExecutionDisposition,
     ProviderInvocationRecoveryExecutionPorts,
+    decide_provider_invocation_recovery,
     execute_provider_invocation_recovery,
 )
 from tests.unit.runtime.governance.gr3_test_support import (
     bound_gr3_active_execution,
     default_gr3_identity_bundle,
 )
+
+from applications.governed_contractor_application.host.governed_external_work_recovery_ports import (
+    GovernedExternalWorkProviderRecoveryHitlPort,
+    GovernedExternalWorkProviderRecoveryRepeatPort,
+)
+from applications.governed_contractor_application.host.provider_invocation_reconciliation import (
+    GovernedExternalWorkProviderReconciliation,
+)
+from applications.governed_contractor_application.host.provider_invocation_recovery import (
+    GovernedExternalWorkProviderRecovery,
+)
+from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
+    _FAIL_IDEMP,
+    _PRINCIPAL,
+    _TENANT,
+    _build_runtime,
+    _create_meta,
+    _create_step,
+)
+from applications.governed_contractor_application.tests.host.test_gr7_a7_provider_recovery import (
+    _AllowRepeatPolicy,
+    _invocation,
+    _outcome,
+    _RecordingRepeatPort,
+    _repeat_eligibility,
+)
+from external_contractor_adapter.external_effect_contracts import (
+    external_work_effect_contract_for_action,
+)
+from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+from governed_contractor_application.host.stores import InMemoryContinuationStateStore
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -377,10 +375,11 @@ def test_governed_repeat_lifecycle_fresh_authorization_and_durable_ordering() ->
     assert fake.create_calls == 1
     assert step.governed_result is None
     inv_id = str(step.adapter_result.metadata.get("provider_invocation_id", ""))
-    original_inv = runtime.orchestrator._provider_invocation_store.get_invocation(inv_id)
+    original_inv = runtime.orchestrator._provider_invocation_store.get_invocation(inv_id, tenant_id=_TENANT)
     assert original_inv is not None
     original_outcome = runtime.orchestrator._provider_invocation_store.get_outcome(
         original_inv.invocation_id,
+        tenant_id=_TENANT,
     )
     assert original_outcome is not None
     assert original_outcome.status is ProviderInvocationStatus.FAILED
@@ -443,9 +442,11 @@ def test_governed_repeat_lifecycle_fresh_authorization_and_durable_ordering() ->
 
     repeat_inv = runtime.orchestrator._provider_invocation_store.get_invocation(
         result.repeat.repeat_invocation_id,
+        tenant_id=_TENANT,
     )
     repeat_outcome = runtime.orchestrator._provider_invocation_store.get_outcome(
         result.repeat.repeat_invocation_id,
+        tenant_id=_TENANT,
     )
     assert repeat_inv is not None
     assert repeat_outcome is not None
@@ -453,5 +454,20 @@ def test_governed_repeat_lifecycle_fresh_authorization_and_durable_ordering() ->
     assert repeat_inv.operation == original_inv.operation
     unchanged = runtime.orchestrator._provider_invocation_store.get_invocation(
         original_inv.invocation_id,
+        tenant_id=_TENANT,
     )
     assert unchanged == original_inv
+
+
+def test_outcome_of_another_tenant_is_invalid_state_and_repeat_blocked() -> None:
+    request = _eligible_repeat_request()
+    inv = request.invocation
+    outcome = request.outcome
+    assert inv is not None
+    assert outcome is not None
+    foreign = request.model_copy(
+        update={"outcome": outcome.model_copy(update={"tenant_id": "tenant-other"})},
+    )
+    decided = decide_provider_invocation_recovery(foreign)
+    assert decided.reason is ProviderInvocationRecoveryReason.INVALID_STATE
+    _execute_repeat_blocked(foreign, _repeat_decision_for(inv, inv.idempotency_key))

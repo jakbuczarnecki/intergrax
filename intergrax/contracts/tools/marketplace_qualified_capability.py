@@ -16,13 +16,11 @@ from intergrax.contracts.capability_catalog.kind import CapabilityKind
 from intergrax.contracts.capability_catalog.release_identity import (
     CapabilityReleaseIdentity,
 )
-from intergrax.contracts.marketplace.handoff_traceability import (
+from intergrax.contracts.lifecycle_handoff.consumer_target import (
     CapabilityHandoffConsumerTarget,
 )
 
-SCHEMA_MARKETPLACE_QUALIFIED_TOOL_STAGE_V1: Final = (
-    "marketplace_qualified_tool_stage.v1"
-)
+SCHEMA_MARKETPLACE_QUALIFIED_TOOL_STAGE_V1: Final = "marketplace_qualified_tool_stage.v1"
 
 
 class MarketplaceQualifiedToolStageWriteOutcome(StrEnum):
@@ -59,9 +57,7 @@ class MarketplaceQualifiedToolStage(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["marketplace_qualified_tool_stage.v1"] = (
-        SCHEMA_MARKETPLACE_QUALIFIED_TOOL_STAGE_V1
-    )
+    schema_version: Literal["marketplace_qualified_tool_stage.v1"] = SCHEMA_MARKETPLACE_QUALIFIED_TOOL_STAGE_V1
     handoff_id: str = Field(min_length=1)
     tenant_id: str = Field(min_length=1)
     selected_release: CapabilityReleaseIdentity

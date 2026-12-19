@@ -1,0 +1,97 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- .venv\Scripts\python.exe
+cachedir: build\pytest\42080-7a4686a0\pytest-cache
+rootdir: <worktree>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 62 items
+
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-01] PASSED [  1%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-02] PASSED [  3%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-03] PASSED [  4%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-04] SKIPPED [  6%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-05] PASSED [  8%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-06] PASSED [  9%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-07] SKIPPED [ 11%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-08] PASSED [ 12%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-09] PASSED [ 14%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-10] PASSED [ 16%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-11] SKIPPED [ 17%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-12] PASSED [ 19%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-13] PASSED [ 20%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-14] SKIPPED [ 22%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-15] PASSED [ 24%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-16] PASSED [ 25%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-17] PASSED [ 27%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-18] PASSED [ 29%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-19] PASSED [ 30%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-20] PASSED [ 32%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-21] PASSED [ 33%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-22] PASSED [ 35%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-23] PASSED [ 37%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-24] PASSED [ 38%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-25] PASSED [ 40%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-26] PASSED [ 41%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_scenario_07_durable_cross_tenant PASSED [ 43%]
+tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_semantic_open_register PASSED [ 45%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_r4_probe_g_cross_tenant_evidence PASSED [ 46%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_txp4r1_q20_cross_tenant_attribution_rejected PASSED [ 48%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_10_distributed_queue_cross_tenant_fail_closed PASSED [ 50%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_11_trace_attribution_cross_tenant_rejected PASSED [ 51%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_13_plugin_compat_cross_tenant_rejected PASSED [ 53%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_20_compat_assess_cross_tenant_rejected PASSED [ 54%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_03_gov_exec_cross_tenant_denied PASSED [ 56%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_04_exec_tool_tenant_boundary PASSED [ 58%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_04_exec_tool_tenant_boundary_tool_runtime PASSED [ 59%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_05_config_provider_cross_tenant PASSED [ 61%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_12_skill_compose_cross_tenant PASSED [ 62%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_14_backend_switch_preserves_tenant FAILED [ 64%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_17_obs_tenant_isolate PASSED [ 66%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_18_hitl_resume_tenant PASSED [ 67%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_19_child_exec_cross_tenant PASSED [ 69%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_21_control_plane_cross_tenant PASSED [ 70%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_22_scheduler_tenant_drift PASSED [ 72%]
+tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_23_trace_replay_cross_tenant PASSED [ 74%]
+tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_semantic_proof_binding_audit_integrity PASSED [ 75%]
+tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_semantic_counts_from_registries PASSED [ 77%]
+tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_semantic_audit_markdown_matches_ssot PASSED [ 79%]
+tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_b6_readiness_mandatory_exact_coverage PASSED [ 80%]
+tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_semantic_exact_blocker_counts_registered PASSED [ 82%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q01_head_is_git_object PASSED [ 83%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q02_canonical_mechanism_inventory_bounded PASSED [ 85%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q03_e2e_chain_transitions_present PASSED [ 87%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q04_required_matrices_non_empty PASSED [ 88%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q05_adversarial_cross_tenant_credential_broker PASSED [ 90%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q06_adversarial_missing_tenant_credential_scope PASSED [ 91%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q07_adversarial_vector_scope_cross_tenant PASSED [ 93%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q08_adversarial_reference_executor_evidence_tenant PASSED [ 95%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q09_closure_derived_security_metrics PASSED [ 96%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q10_report_ready_for_audit PASSED [ 98%]
+tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q11_b2b_nordea_capped_verdict PASSED [100%]
+
+================================== FAILURES ===================================
+____________ test_ebh7_ten_e2e_14_backend_switch_preserves_tenant _____________
+tests\qualification\ebh_5\_package_c_v2_primitives.py:27: in require_python_module
+    importlib.import_module(module_name)
+<user-home>\uv\python\cpython-3.12-windows-x86_64-none\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'duckdb'
+
+The above exception was the direct cause of the following exception:
+tests\qualification\ebh_7\tenant_platform_e2e\test_ebh7_platform_tenant_boundary_proofs.py:109: in test_ebh7_ten_e2e_14_backend_switch_preserves_tenant
+    assert_backend_switch_preserves_tenant_binding(tmp_path)
+tests\qualification\ebh_7\tenant_platform_e2e\_ebh7_integrated_tenant_boundary_assertions.py:161: in assert_backend_switch_preserves_tenant_binding
+    probe_relational_store_sqlite_duckdb_dual_slug(tmp_path)
+tests\qualification\ebh_7\tenant_platform_e2e\_ebh7_w1w2_reconciliation_probes.py:221: in probe_relational_store_sqlite_duckdb_dual_slug
+    run_package_c_v2_relational_sqlite_duckdb_dual_slug(tmp_path)
+tests\qualification\ebh_5\_package_c_v2_proof_helpers.py:19: in run_package_c_v2_relational_sqlite_duckdb_dual_slug
+    require_python_module("duckdb", qualification_context="integration.relational_store")
+tests\qualification\ebh_5\_package_c_v2_primitives.py:29: in require_python_module
+    raise RuntimeError(
+E   RuntimeError: integration.relational_store: mandatory dependency 'duckdb' missing � sync environment with sanctioned dev-ci / integration extras
+=========================== short test summary info ===========================
+SKIPPED [2] tests\qualification\ebh_7\test_ebh_7_w6_tenant_e2e_behavioral_gates.py:27: async/governed_execution proofs run in tenant_platform_e2e module
+SKIPPED [2] tests\qualification\ebh_7\test_ebh_7_w6_tenant_e2e_behavioral_gates.py:29: proof requires tmp_path � run in dedicated fixture test
+============= 1 failed, 57 passed, 4 skipped in 120.03s (0:02:00) =============

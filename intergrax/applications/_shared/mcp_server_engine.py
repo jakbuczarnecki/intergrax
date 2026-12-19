@@ -10,7 +10,7 @@ import inspect
 import logging
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol, cast
 
 from fastmcp import FastMCP
 
@@ -24,7 +24,10 @@ from intergrax.applications._shared.mcp_engine_concurrency import (
     McpEngineConcurrentCallAdmission,
     optional_mcp_call_admission,
 )
-from intergrax.applications._shared.mcp_harness_principal import require_mcp_caller_principal
+from intergrax.applications._shared.mcp_harness_principal import (
+    assert_mcp_identity_composition,
+    require_mcp_caller_principal,
+)
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode, coerce_mcp_identity_mode
 from intergrax.applications._shared.mcp_wire_errors import bound_mcp_result_or_raise, sanitized_tool_errors
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
@@ -49,6 +52,7 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
 from intergrax.contracts.root_execution_transport_detachment_supervision import (
     RootExecutionTransportDetachmentSupervisionPort,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -78,6 +82,10 @@ class McpServerCompositionDeps:
     custom_host_tools: Mapping[str, Callable[..., Awaitable[dict[str, object]]]] | None = None
     max_concurrent_tool_calls: int | None = DEFAULT_MCP_MAX_CONCURRENT_TOOL_CALLS
     identity_mode: McpIdentityMode = McpIdentityMode.HARNESS_BOUND
+    fails_closed: bool = False
+    """Host wiring posture (``wiring_fails_closed``); governs composition and run-time identity resolution."""
+    harness_auth: HarnessAuthState | None = None
+    """Host harness auth; required to compose when ``fails_closed`` and used to verify every caller."""
     max_call_seconds: float | None = None
     public_custom_tool_names: frozenset[str] = frozenset()
     """Custom host tool names exempt from the principal gate (explicit opt-out; default: every custom tool is gated)."""
@@ -107,10 +115,15 @@ def _host_builtin_ids(bindings: Sequence[McpHostBuiltinBinding]) -> frozenset[Mc
     return frozenset(binding.builtin for binding in bindings)
 
 
-def _exec_parameter_spec(param: inspect.Parameter) -> str:
-    if param.default is inspect.Parameter.empty:
-        return param.name
-    return f"{param.name}={param.default!r}"
+class _NamedHandler(Protocol):
+    __name__: str
+
+
+def _custom_tool_name(handler: object) -> str:
+    try:
+        return cast(_NamedHandler, handler).__name__
+    except AttributeError:
+        return "custom_tool"
 
 
 async def _run_custom_host_tool_bounded(
@@ -119,7 +132,7 @@ async def _run_custom_host_tool_bounded(
     gate: Callable[[], None] | None = None,
 ) -> dict[str, object]:
     """Run a host-supplied custom tool behind the principal gate; bound its result, never echo raw errors."""
-    async with sanitized_tool_errors(getattr(handler, "__name__", "custom_tool")):
+    async with sanitized_tool_errors(_custom_tool_name(handler)):
         if gate is not None:
             gate()
         result = await handler(**kwargs)
@@ -142,24 +155,16 @@ def _bind_custom_host_tool_for_fastmcp(
                 "custom host tool handler must declare explicit parameters (no *args or **kwargs)",
             )
 
-    params_joined = ", ".join(_exec_parameter_spec(p) for p in sig.parameters.values())
-    kwargs_joined = ", ".join(f"{name!r}: {name}" for name in sig.parameters)
-    namespace: dict[str, object] = {
-        "_handler": handler,
-        "_optional_mcp_call_admission": optional_mcp_call_admission,
-        "_call_admission": call_admission,
-        "_run_bounded": _run_custom_host_tool_bounded,
-        "_gate": gate,
-    }
-    source = (
-        f"async def _custom_host_mcp_tool({params_joined}):\n"
-        f"    async with _optional_mcp_call_admission(_call_admission):\n"
-        f"        return await _run_bounded(_handler, {{{kwargs_joined}}}, _gate)\n"
-    )
-    exec(source, namespace)  # noqa: S102 — bounded signature mirror for FastMCP ParsedFunction
-    bound = namespace["_custom_host_mcp_tool"]
-    functools.update_wrapper(bound, handler)
-    return bound
+    async def _custom_host_mcp_tool(*args: object, **kwargs: object) -> dict[str, object]:
+        arguments = sig.bind(*args, **kwargs)
+        arguments.apply_defaults()
+        async with optional_mcp_call_admission(call_admission):
+            return await _run_custom_host_tool_bounded(handler, arguments.arguments, gate)
+
+    functools.update_wrapper(_custom_host_mcp_tool, handler)
+    # FastMCP reads the public parameters from the signature; the annotations are the handler's (update_wrapper).
+    _custom_host_mcp_tool.__signature__ = sig
+    return _custom_host_mcp_tool
 
 
 def nexus_legacy_server_definition(
@@ -225,13 +230,19 @@ def compose_mcp_server_from_definition(
         known_catalog = frozenset(item.contract.tool_id for item in deps.tool_registry.list())
     validate_mcp_server_definition(definition, known_catalog_tool_ids=known_catalog)
 
+    identity_mode = coerce_mcp_identity_mode(deps.identity_mode)
+    assert_mcp_identity_composition(
+        identity_mode=identity_mode,
+        harness_auth=deps.harness_auth,
+        fails_closed=deps.fails_closed,
+    )
+
     exposed = resolve_effective_bindings(definition)
     host_builtins = [b for b in exposed if isinstance(b, McpHostBuiltinBinding)]
     catalog_bindings = [b for b in exposed if isinstance(b, McpCatalogToolBinding)]
     custom_bindings = [b for b in exposed if isinstance(b, McpHostCustomBinding)]
     builtin_ids = _host_builtin_ids(host_builtins)
 
-    identity_mode = coerce_mcp_identity_mode(deps.identity_mode)
     if identity_mode is McpIdentityMode.LOCAL_DEV_EXPLICIT:
         _LOG.warning(
             "MCP server %r composed in LOCAL_DEV_EXPLICIT identity mode: client-asserted tenant/user are "
@@ -249,7 +260,7 @@ def compose_mcp_server_from_definition(
         async def list_agents() -> list[dict[str, Any]]:
             """List registered agents and capabilities (same roster as the HTTP agents endpoint)."""
             async with optional_mcp_call_admission(call_admission), sanitized_tool_errors("list_agents"):
-                require_mcp_caller_principal(identity_mode=identity_mode)
+                require_mcp_caller_principal(identity_mode=identity_mode, harness_auth=deps.harness_auth)
                 agents: list[dict[str, Any]] = []
                 for agent_id in deps.registry.list_agent_ids():
                     contract = deps.registry.get(agent_id).get_contract()
@@ -293,6 +304,8 @@ def compose_mcp_server_from_definition(
                     default_tenant_id=default_tenant_id,
                     default_user_id=default_user_id,
                     identity_mode=identity_mode,
+                    fails_closed=deps.fails_closed,
+                    harness_auth=deps.harness_auth,
                     session_id=session_id,
                     intent=intent,
                     task_control_mutation_boundary=task_control_mutation_boundary,
@@ -331,6 +344,8 @@ def compose_mcp_server_from_definition(
                 default_tenant_id=definition.default_tenant_id,
                 default_user_id=definition.default_user_id,
                 identity_mode=identity_mode,
+                fails_closed=deps.fails_closed,
+                harness_auth=deps.harness_auth,
                 invoke_timeout_s=deps.max_call_seconds,
             )
         mount_catalog_tools_on_mcp(
@@ -339,6 +354,8 @@ def compose_mcp_server_from_definition(
             catalog_invocation=catalog_invocation,
             identity_mode=identity_mode,
             call_admission=call_admission,
+            fails_closed=deps.fails_closed,
+            harness_auth=deps.harness_auth,
         )
 
     if custom_bindings:
@@ -356,7 +373,7 @@ def compose_mcp_server_from_definition(
             custom_gate = (
                 None
                 if binding.tool_name in deps.public_custom_tool_names
-                else lambda: require_mcp_caller_principal(identity_mode=identity_mode)
+                else lambda: require_mcp_caller_principal(identity_mode=identity_mode, harness_auth=deps.harness_auth)
             )
             registered = _bind_custom_host_tool_for_fastmcp(handler, call_admission=call_admission, gate=custom_gate)
             mcp.tool(name=binding.tool_name)(registered)

@@ -3,12 +3,16 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Iterable, List
+from collections.abc import Iterable
+from datetime import UTC, datetime
+from typing import Any
 
+from intergrax.contracts.executed_step_collector import (
+    REPLAY_STEP_ID_TAG,
+    REPLAY_STEP_STATUS_TAG,
+)
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.runtime.execution.trace_persistence_models_bridge import CoreLLMCallRecordedDiagV1
-from intergrax.runtime.execution.trace_persistence_models_bridge import SerializedTraceEvent
+from intergrax.runtime.execution.trace_persistence_models_bridge import CoreLLMCallRecordedDiagV1, SerializedTraceEvent
 from intergrax.runtime.replay.contracts.trace_event_dto import TraceEventDTO
 from intergrax.runtime.replay.llm_call_mapper import llm_call_info_from_adapter_response
 
@@ -21,7 +25,7 @@ def _parse_ts_utc(ts_utc: str) -> float:
         normalized = ts_utc.replace("Z", "+00:00")
         return datetime.fromisoformat(normalized).timestamp()
     except ValueError:
-        return datetime.now(timezone.utc).timestamp()
+        return datetime.now(UTC).timestamp()
 
 
 def _payload_dict(event: SerializedTraceEvent) -> dict[str, Any]:
@@ -70,12 +74,24 @@ def _llm_call_dto_from_returned(
 
 def serialized_trace_events_to_replay_dtos(
     events: Iterable[SerializedTraceEvent],
-) -> List[TraceEventDTO]:
+) -> list[TraceEventDTO]:
     """Map persisted Nexus trace events to replay ``TraceEventDTO`` rows."""
-    out: List[TraceEventDTO] = []
+    out: list[TraceEventDTO] = []
     for event in events:
         schema_id = event.payload_schema_id or ""
         payload = _payload_dict(event)
+        step_id = (event.tags or {}).get(REPLAY_STEP_ID_TAG)
+        if step_id and event.step in ("STEP_STARTED", "STEP_FINISHED"):
+            out.append(
+                TraceEventDTO(
+                    run_id=event.run_id,
+                    step_id=str(step_id),
+                    event_type=event.step,
+                    timestamp=_parse_ts_utc(event.ts_utc),
+                    payload={"status": event.tags.get(REPLAY_STEP_STATUS_TAG)},
+                )
+            )
+            continue
         if schema_id == _CORE_LLM_CALL_SCHEMA:
             out.append(_llm_call_dto_from_recorded(event, payload))
             continue

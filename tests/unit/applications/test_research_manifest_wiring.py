@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.applications._shared.memory_provider_admission import MemoryTenantScopeError
 from intergrax.applications._shared.wiring import build_application_registry
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
+
 from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.wiring import build_research_registry
 from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
@@ -18,16 +19,10 @@ def test_research_manifest_lists_two_agents() -> None:
     assert len(enabled) == 2
 
 
-@pytest.mark.no_ci
-def test_build_research_registry_registers_pipeline_agents() -> None:
-    registry = build_research_registry()
-    ids = set(registry.list_agent_ids())
-    assert "research" in ids
-    assert "research-summary" in ids
-    research_contract = registry.get_contract("research")
-    assert any(s.skill_id == "research.literature_scan" for s in research_contract.skills)
-    assert "rag.retrieve" in research_contract.allowed_tools
-    assert "websearch.query" in research_contract.allowed_tools
+def test_research_development_registry_fails_closed_without_tenant(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("RESEARCH_HOST_TENANT_ID", raising=False)
+    with pytest.raises(MemoryTenantScopeError):
+        build_research_registry()
 
 
 @pytest.mark.no_ci

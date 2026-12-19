@@ -1,0 +1,4 @@
+................s                                                        [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\qualification\dist_scale_x\_p2_support.py:111: RabbitMQ broker not ready for DIST-SCALE-X P2 qual
+16 passed, 1 skipped in 702.45s (0:11:42)

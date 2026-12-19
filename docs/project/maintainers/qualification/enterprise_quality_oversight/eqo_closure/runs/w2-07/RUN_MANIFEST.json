@@ -1,0 +1,9 @@
+{
+  "item": "EQO-W2-07",
+  "source": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_W2_TRAIN_VERIFICATION.md",
+  "evidence_pin": "deeb11cc89a509f993fd15d719d2b2ac4ab81a39",
+  "environment_fingerprint": "Windows-AMD64-py3.12.11",
+  "pytest_command": "uv run pytest tests/unit/applications/test_fc2_otlp_composition_fail_closed.py tests/unit/applications/test_fc2_sandbox_composition_fail_closed.py tests/unit/applications/_shared/test_fc2_celery_app_name_precedence.py tests/unit/applications/architecture/test_fc2_capacity_ci_posture_not_used_by_product_code.py tests/unit/applications/test_fc2_memory_org_session_admission.py tests/unit/applications/test_fc2_queue_worker_fail_closed.py tests/unit/applications/test_fc2_wiring_posture.py tests/unit/runtime/capacity/test_fc2_capacity_fail_closed.py -q --tb=line",
+  "pytest_command_sha256": "66492c3938acfd229475a9914abbcfb5958b9abf395a237fbca14691fbd2512b",
+  "finding_ids": []
+}

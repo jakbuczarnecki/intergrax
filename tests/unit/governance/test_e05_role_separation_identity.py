@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from intergrax.utils.attribute_access import optional as optional_attr
 from scripts.governance import iiac_activation_gate, iiac_common
 from scripts.governance.iiac_common import validate_manifest_dict
 
@@ -472,7 +473,8 @@ def _gate_call_count(function: str, callee: str) -> int:
             return sum(
                 1
                 for call in ast.walk(node)
-                if isinstance(call, ast.Call) and getattr(call.func, "id", getattr(call.func, "attr", "")) == callee
+                if isinstance(call, ast.Call)
+                and optional_attr(call.func, "id", optional_attr(call.func, "attr", "")) == callee
             )
     raise AssertionError(f"function {function} not found in the gate")
 

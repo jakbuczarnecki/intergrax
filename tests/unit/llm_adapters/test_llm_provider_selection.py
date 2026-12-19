@@ -7,7 +7,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.applications._shared.llm_resolver import (
     resolve_environment_llm_adapter,
     resolve_llm_adapter,
@@ -15,17 +14,17 @@ from intergrax.applications._shared.llm_resolver import (
     resolve_optional_llm_profile,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
+from intergrax.llm_adapters.providers.openai_compat_providers import GroqChatAdapter
+from intergrax.llm_adapters.registry.catalog_capabilities import unwrap_catalog_capability_adapter
 from intergrax.llm_adapters.registry.profile import LLMProfile, create_adapter, llm_profile_from_env
 from intergrax.llm_adapters.registry.registration_contract import (
     LLMAdapterDependencyError,
     LLMProviderNotConfiguredError,
 )
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
-from intergrax.llm_adapters.registry.catalog_capabilities import unwrap_catalog_capability_adapter
-from intergrax.llm_adapters.providers.openai_compat_providers import GroqChatAdapter
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -135,7 +134,7 @@ def test_explicit_ollama_missing_sdk_raises_dependency_error(monkeypatch: pytest
     monkeypatch.setattr(builtins, "__import__", _block_ollama)
     with patch.dict("os.environ", {}, clear=True):
         with pytest.raises(LLMAdapterDependencyError, match="provider 'ollama'"):
-            resolve_environment_llm_adapter(env)
+            resolve_environment_llm_adapter(env, tenant_id="test-tenant")
 
 
 def test_explicit_groq_does_not_import_ollama() -> None:

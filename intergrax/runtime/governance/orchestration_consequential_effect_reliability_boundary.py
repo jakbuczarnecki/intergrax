@@ -19,11 +19,11 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationOutcome,
     ProviderInvocationStatus,
 )
-from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
-from intergrax.runtime.attestation.canonical_json import stable_payload_hash
 from intergrax.contracts.provider_invocation_store import (
     ProviderInvocationIntentWriteResult,
+    ProviderInvocationStore,
 )
+from intergrax.runtime.attestation.canonical_json import stable_payload_hash
 from intergrax.runtime.enterprise_reliability.provider_invocation_lifecycle import (
     admit_provider_invocation_intent,
     build_classified_provider_invocation_outcome,
@@ -75,8 +75,12 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
 
     store: ProviderInvocationStore
     clock: Callable[[], datetime]
-    tenant_id: str = "platform"
+    tenant_id: str
     provider_id: str = _ORCHESTRATION_SLOT_PROVIDER_ID
+
+    def __post_init__(self) -> None:
+        if not self.tenant_id or not self.tenant_id.strip():
+            raise ValueError("tenant_id is required for orchestration effect reliability")
 
     def _mint_invocation(
         self,
@@ -103,6 +107,7 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
         )
         return ProviderInvocation(
             invocation_id=invocation_id,
+            tenant_id=self.tenant_id,
             provider_id=self.provider_id,
             operation=f"topology_slot:{slot_id}",
             task_id=operation_id,
@@ -120,13 +125,22 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
         operation_id: str,
         idempotency_key: str,
         execute: Callable[[], Awaitable[T]],
+        legacy_idempotency_keys: tuple[str, ...] = (),
     ) -> T:
+        self._refuse_when_recorded_under_legacy_key(
+            slot_id=slot_id,
+            idempotency_key=idempotency_key,
+            legacy_idempotency_keys=legacy_idempotency_keys,
+        )
         invocation = self._mint_invocation(
             slot_id=slot_id,
             operation_id=operation_id,
             idempotency_key=idempotency_key,
         )
-        prior_outcome = self.store.get_outcome(invocation.invocation_id)
+        prior_outcome = self.store.get_outcome(
+            invocation.invocation_id,
+            tenant_id=self.tenant_id,
+        )
         if prior_outcome is not None:
             self._raise_for_persisted_outcome(prior_outcome)
 
@@ -179,6 +193,31 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
         self._persist_outcome(invocation, status, detail, operation_id)
         return result
 
+    def _refuse_when_recorded_under_legacy_key(
+        self,
+        *,
+        slot_id: str,
+        idempotency_key: str,
+        legacy_idempotency_keys: tuple[str, ...],
+    ) -> None:
+        """Fail closed when the effect was already recorded under a pre-upgrade key."""
+        for legacy_key in legacy_idempotency_keys:
+            if legacy_key == idempotency_key:
+                continue
+            legacy_invocation_id = orchestration_slot_invocation_id(
+                tenant_id=self.tenant_id,
+                provider_id=self.provider_id,
+                slot_id=slot_id,
+                idempotency_key=legacy_key,
+            )
+            legacy_outcome = self.store.get_outcome(legacy_invocation_id, tenant_id=self.tenant_id)
+            if legacy_outcome is not None:
+                self._raise_for_persisted_outcome(legacy_outcome)
+            if self.store.get_invocation(legacy_invocation_id, tenant_id=self.tenant_id) is not None:
+                raise OrchestrationConsequentialEffectUncertaintyError(
+                    "durable invocation intent without persisted outcome — effect may have occurred",
+                )
+
     @staticmethod
     def _raise_for_persisted_outcome(outcome: ProviderInvocationOutcome) -> None:
         if outcome.status is ProviderInvocationStatus.SUCCEEDED:
@@ -202,6 +241,7 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
     ) -> None:
         outcome = build_classified_provider_invocation_outcome(
             invocation_id=invocation.invocation_id,
+            tenant_id=invocation.tenant_id,
             status=status,
             completed_at=self.clock(),
             operation_id=operation_id,

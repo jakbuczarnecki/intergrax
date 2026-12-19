@@ -111,6 +111,8 @@ class CapabilityGrant(BaseModel):
     tenant_id: str = _NON_EMPTY
     allowed_capabilities: frozenset[str]
     denied_capabilities: frozenset[str] = frozenset()
+    # Exact tool ids granted per tool (least privilege); never mixed with capability ids.
+    allowed_tool_ids: frozenset[str] = frozenset()
 
     @field_validator("agent_id", "tenant_id")
     @classmethod
@@ -124,9 +126,7 @@ class CapabilityGrant(BaseModel):
     def _no_overlap(self) -> CapabilityGrant:
         overlap = self.allowed_capabilities & self.denied_capabilities
         if overlap:
-            raise ValueError(
-                f"capabilities cannot be both allowed and denied: {sorted(overlap)}"
-            )
+            raise ValueError(f"capabilities cannot be both allowed and denied: {sorted(overlap)}")
         return self
 
     def is_capability_allowed(self, capability: str) -> bool:
@@ -137,15 +137,21 @@ class CapabilityGrant(BaseModel):
             return False
         return normalized in self.allowed_capabilities
 
+    def is_tool_allowed(self, capability: str, tool_id: str) -> bool:
+        """Capability grant, or the exact tool id granted per tool; a denied capability always wins."""
+        if self.is_capability_allowed(capability):
+            return True
+        if capability.strip() in self.denied_capabilities:
+            return False
+        return tool_id in self.allowed_tool_ids
+
 
 class ToolAuthorizationRequest(BaseModel):
     """Explicit governance request: agent wants to execute a tool."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["tool_authorization_request.v1"] = (
-        SCHEMA_TOOL_AUTHORIZATION_REQUEST_V1
-    )
+    schema_version: Literal["tool_authorization_request.v1"] = SCHEMA_TOOL_AUTHORIZATION_REQUEST_V1
     agent: AgentIdentity
     task_id: TaskId
     run_id: RunId
@@ -201,9 +207,7 @@ class PolicyEvaluationResult(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["policy_evaluation_result.v1"] = (
-        SCHEMA_POLICY_EVALUATION_RESULT_V1
-    )
+    schema_version: Literal["policy_evaluation_result.v1"] = SCHEMA_POLICY_EVALUATION_RESULT_V1
     policy_id: str = _NON_EMPTY
     decision: ToolAuthorizationDecisionState
     reason: str = _NON_EMPTY
@@ -222,9 +226,7 @@ class ToolAuthorizationDecision(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["tool_authorization_decision.v1"] = (
-        SCHEMA_TOOL_AUTHORIZATION_DECISION_V1
-    )
+    schema_version: Literal["tool_authorization_decision.v1"] = SCHEMA_TOOL_AUTHORIZATION_DECISION_V1
     decision: ToolAuthorizationDecisionState
     reason: str = _NON_EMPTY
     policy_results: tuple[PolicyEvaluationResult, ...] = ()
@@ -281,9 +283,7 @@ class ApprovalRequest(BaseModel):
             ApprovalRequestStatus.REJECTED,
         ):
             if self.decided_at is None or self.decided_by is None:
-                raise ValueError(
-                    "approved/rejected status requires decided_at and decided_by"
-                )
+                raise ValueError("approved/rejected status requires decided_at and decided_by")
         return self
 
 
@@ -292,9 +292,7 @@ class GovernanceAuditEvent(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["governance_audit_event.v1"] = (
-        SCHEMA_GOVERNANCE_AUDIT_EVENT_V1
-    )
+    schema_version: Literal["governance_audit_event.v1"] = SCHEMA_GOVERNANCE_AUDIT_EVENT_V1
     event_id: str = _NON_EMPTY
     tenant_id: str = _NON_EMPTY
     execution_id: ExecutionId | None = None
@@ -353,7 +351,7 @@ class AgentRuntimePolicyProvider(Protocol):
     def evaluate(
         self,
         request: ToolAuthorizationRequest,
-        context: "AgentRuntimePolicyEvaluationContext",
+        context: AgentRuntimePolicyEvaluationContext,
     ) -> PolicyEvaluationResult: ...
 
 

@@ -8,14 +8,12 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
-from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.core.plugins.discovery import (
     EP_EXECUTION_AUTHORITY_POLICIES,
     reset_entry_point_spec_cache_for_tests,
 )
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.runtime.execution.authority.policy import (
     ChildAuthorityContext,
     ChildAuthorityResolution,
@@ -26,8 +24,9 @@ from intergrax.runtime.execution.authority.registry import (
 )
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 class _EntryPoint:

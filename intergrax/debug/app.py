@@ -17,7 +17,7 @@ from intergrax.debug.adaptive_debug_router import create_adaptive_debug_router
 from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.integration_health_debug_router import create_integration_health_debug_router
 from intergrax.debug.interaction_service import DebugInteractionIntakeService
-from intergrax.debug.router import create_debug_router
+from intergrax.debug.router import create_debug_router, debug_intake_tenant_authority
 from intergrax.debug.store import (
     open_default_task_checkpoint_persistence,
     open_runtime_event_persistence,
@@ -41,6 +41,17 @@ _LAB_DEBUG_INBOUND_VERIFIER_OPT_IN = LabSelectorOptIn(
 )
 
 
+def _certified_admission(workspace_id: str | None):
+    from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
+        admit_certified_internal_harness_root_governance_identity,
+        bind_certified_internal_harness_workspace,
+    )
+
+    if workspace_id is None:
+        return admit_certified_internal_harness_root_governance_identity
+    return bind_certified_internal_harness_workspace(workspace_id)
+
+
 def create_debug_app(
     *,
     db_path: Path | None = None,
@@ -60,12 +71,17 @@ def create_debug_app(
     adaptive_proposal_store: ProposalStore | None = None,
     include_adaptive_debug_routes: bool = False,
     include_integration_health_routes: bool = False,
+    workspace_id: str | None = None,
 ) -> FastAPI:
     """
     Laboratory debug API over trace, runtime events, checkpoints, and experiments.
 
     Persistence backends are injectable (``trace_store``, ``runtime_event_store``, ``checkpoint_store``)
     or resolved from explicit paths / ``INTERGRAX_*`` env vars.
+
+    ``workspace_id`` is the explicit workspace of the certified harness admission built here
+    (when no ``host_execution`` is injected). Without it, a task must carry its own
+    ``metadata["workspace_id"]``; no workspace is ever invented.
     """
     resolved_checkpoint_store = open_default_task_checkpoint_persistence(
         db_path=checkpoints_db_path,
@@ -91,9 +107,6 @@ def create_debug_app(
                 checkpoint_store=resolved_checkpoint_store,
             )
         elif registry is not None and resolved_loop is not None:
-            from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
-                admit_certified_internal_harness_root_governance_identity,
-            )
             from intergrax.runtime.execution.nexus_host_execution import build_host_task_execution
             from intergrax.runtime.governance.execution_admission_composition import (
                 build_reference_allowing_root_execution_authority_admission,
@@ -104,7 +117,7 @@ def create_debug_app(
                     resolved_loop,
                     orchestration_triggers=frozenset(),
                     root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
-                    admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+                    admit_root_governance_identity=_certified_admission(workspace_id),
                 ),
                 checkpoint_store=resolved_checkpoint_store,
             )
@@ -115,11 +128,9 @@ def create_debug_app(
             resolved_interaction = DebugInteractionIntakeService(
                 task_executor=HostTaskExecutionExecutor(host_execution),
                 verifier=create_inbound_verifier(lab_opt_in=_LAB_DEBUG_INBOUND_VERIFIER_OPT_IN),
+                tenant_authority=debug_intake_tenant_authority,
             )
         elif resolved_loop is not None:
-            from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
-                admit_certified_internal_harness_root_governance_identity,
-            )
             from intergrax.runtime.execution.nexus_host_execution import build_host_task_execution
             from intergrax.runtime.governance.execution_admission_composition import (
                 build_reference_allowing_root_execution_authority_admission,
@@ -131,10 +142,11 @@ def create_debug_app(
                         resolved_loop,
                         orchestration_triggers=frozenset(),
                         root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
-                        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+                        admit_root_governance_identity=_certified_admission(workspace_id),
                     )
                 ),
                 verifier=create_inbound_verifier(lab_opt_in=_LAB_DEBUG_INBOUND_VERIFIER_OPT_IN),
+                tenant_authority=debug_intake_tenant_authority,
             )
 
     app = FastAPI(

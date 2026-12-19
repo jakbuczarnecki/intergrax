@@ -81,11 +81,12 @@ def _family_criteria(family: str, count: int, *, skip: tuple[int, ...] = ()) -> 
     return tuple(f"FRZ-{family}-{n:02d}" for n in range(1, count + 1) if n not in skip)
 
 
-# FRZ families with no mapped ENT check (EQOA-A6-004, DP-66): their criteria are evidenced by stage-gate records of the
-# owner stage in the freeze checklist, not by the enterprise audit. The block is a declaration, not a status claim: no
-# FRZ row changes status because it exists. ``criteria_not_exercised`` is checked against the checklist rows by
-# ``test_wd_c04`` / ``test_wd_c05``, so a checklist change forces a decision. ``FRZ-AUD-03`` is the aggregator that
-# every unattributed check falls into and is not listed.
+# FRZ families whose criteria no ENT check exercises (EQOA-A6-004, DP-66): they are evidenced by stage-gate records of
+# the owner stage in the freeze checklist, not by the enterprise audit. ``mapped_check_id`` asserts family attribution
+# only. The block is a declaration, not a status claim: no FRZ row changes status because it exists.
+# ``criteria_not_exercised`` is checked against the checklist rows by ``test_wd_c04`` / ``test_wd_c05`` /
+# ``test_wd_c10``, so a checklist change forces a decision. ``FRZ-AUD-03`` is the aggregator that every unattributed
+# check falls into and is not listed.
 class StageGateOnlyFamily(NamedTuple):
     family: str
     owner_stage: str
@@ -98,45 +99,61 @@ STAGE_GATE_ONLY_FRZ_FAMILIES: tuple[StageGateOnlyFamily, ...] = (
     StageGateOnlyFamily(
         family="AUD",
         owner_stage="ENT-AUDIT-X",
-        basis=("Audit-runner criteria are evidenced by the ENT-AUDIT-X stage records; no mapped check asserts them."),
-        criteria_not_exercised=(),
+        basis=(
+            "Audit-runner criteria are evidenced by the ENT-AUDIT-X stage records; "
+            "the mapped check asserts family attribution only."
+        ),
+        criteria_not_exercised=_family_criteria("AUD", 10, skip=(3,)),
         mapped_check_id="ENT-A-AUD-01",
     ),
     StageGateOnlyFamily(
         family="CTL",
         owner_stage="CTRL-X",
-        basis=("Control-plane criteria are evidenced by the CTRL-X stage records; no mapped check asserts them."),
-        criteria_not_exercised=(),
+        basis=(
+            "Control-plane criteria are evidenced by the CTRL-X stage records; "
+            "the mapped check asserts family attribution only."
+        ),
+        criteria_not_exercised=_family_criteria("CTL", 12),
         mapped_check_id="ENT-A-CTL-01",
     ),
     StageGateOnlyFamily(
         family="DEBT",
         owner_stage="ARCH-FREEZE",
-        basis=("Architecture-debt criteria are owned by the ARCH-FREEZE stage; no mapped check asserts them."),
-        criteria_not_exercised=(),
+        basis=(
+            "Architecture-debt criteria are owned by the ARCH-FREEZE stage; "
+            "the mapped check asserts family attribution only."
+        ),
+        criteria_not_exercised=_family_criteria("DEBT", 6),
         mapped_check_id="ENT-A-DEBT-01",
     ),
     StageGateOnlyFamily(
         family="FRZ",
         owner_stage="ARCH-FREEZE",
-        basis=("Freeze-mechanics criteria are owned by the ARCH-FREEZE stage; no mapped check asserts them."),
-        criteria_not_exercised=(),
+        basis=(
+            "Freeze-mechanics criteria are owned by the ARCH-FREEZE stage; "
+            "the mapped check asserts family attribution only."
+        ),
+        criteria_not_exercised=_family_criteria("FRZ", 13),
         mapped_check_id="ENT-A-FRZ-01",
     ),
     StageGateOnlyFamily(
         family="HRN",
         owner_stage="HARNESS-FINAL",
-        basis=("Harness criteria are evidenced by the HARNESS-FINAL stage records; no mapped check asserts them."),
-        criteria_not_exercised=(),
+        basis=(
+            "Harness criteria are evidenced by the HARNESS-FINAL stage records; "
+            "the mapped check asserts family attribution only."
+        ),
+        criteria_not_exercised=_family_criteria("HRN", 8),
         mapped_check_id="ENT-A-HRN-01",
     ),
     StageGateOnlyFamily(
         family="TRC",
         owner_stage="TRACE-X, GOV-X*",
         basis=(
-            "Traceability criteria are evidenced by the TRACE-X and GOV-X stage records; no mapped check asserts them."
+            "Traceability criteria are evidenced by the TRACE-X and GOV-X stage records; "
+            "the mapped check asserts family attribution only."
         ),
-        criteria_not_exercised=(),
+        criteria_not_exercised=_family_criteria("TRC", 12),
         mapped_check_id="ENT-A-TRC-01",
     ),
 )

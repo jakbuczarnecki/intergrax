@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.context.budget.contracts import ModelContextCapabilitySnapshot
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.nexus.context.context_budget import resolve_input_budget_tokens
@@ -14,7 +12,7 @@ from intergrax.runtime.nexus.context.context_budget import resolve_input_budget_
 def snapshot_model_capability(
     adapter: LLMAdapter,
     *,
-    max_output_tokens: Optional[int] = None,
+    max_output_tokens: int | None = None,
     margin_tokens: int = 256,
 ) -> ModelContextCapabilitySnapshot:
     """Align capability snapshot with ``resolve_input_budget_tokens`` (CE-02)."""
@@ -41,7 +39,7 @@ def snapshot_model_capability(
 def allowed_input_tokens_from_adapter(
     adapter: LLMAdapter,
     *,
-    max_output_tokens: Optional[int] = None,
+    max_output_tokens: int | None = None,
     margin_tokens: int = 256,
 ) -> int:
     """Legacy helper — prefer ``snapshot_model_capability`` + budget resolver."""

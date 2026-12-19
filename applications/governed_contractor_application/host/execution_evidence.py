@@ -14,16 +14,14 @@ compatibility-only — strict attested paths require first-class
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Mapping
+from datetime import UTC, datetime
 
-from external_contractor_adapter.schemas.adapt_result import ExternalWorkAdapterResult
 from intergrax.contracts.execution_evidence.attestation import HostAttestor
-from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.contracts.governed_execution_result import (
     GovernedExecutionResult,
     external_work_provider_operation_for_decision_action,
 )
+from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.runtime.execution_evidence.compose import (
     AttestationOutcome,
@@ -31,6 +29,9 @@ from intergrax.runtime.execution_evidence.compose import (
     attest_governed_execution_result,
     invocation_id_from_adapter_metadata,
 )
+
+from external_contractor_adapter.schemas.adapt_result import ExternalWorkAdapterResult
+
 
 def produce_attested_receipt_for_governed_result(
     result: GovernedExecutionResult,
@@ -87,21 +88,13 @@ def produce_attested_receipt_for_adapter_result(
     operation = _resolve_operation(result)
     # Prefer explicit per-invocation ids only. Bare ``external_task_id`` is a
     # task correlation key shared across CREATE/ACCEPT/CANCEL — not unique.
-    fallback = (
-        _fallback_invocation_id(result)
-        if allow_invocation_fallback
-        else "invocation:unknown"
-    )
+    fallback = _fallback_invocation_id(result) if allow_invocation_fallback else "invocation:unknown"
     invocation_id = invocation_id_from_adapter_metadata(
         dict(result.metadata),
         fallback=fallback,
         prefer_keys=("provider_invocation_id", "invocation_id"),
     )
-    if (
-        attestation_required
-        and not allow_invocation_fallback
-        and invocation_id == "invocation:unknown"
-    ):
+    if attestation_required and not allow_invocation_fallback and invocation_id == "invocation:unknown":
         return AttestationOutcome(
             execution_succeeded=execution_succeeded,
             attestation_succeeded=False,
@@ -110,7 +103,7 @@ def produce_attested_receipt_for_adapter_result(
             reason="first_class_invocation_id_required",
             provider_invoked=provider_invoked,
         )
-    completed_at = occurred_at or datetime.now(timezone.utc)
+    completed_at = occurred_at or datetime.now(UTC)
     return attest_after_governed_side_effect(
         proof=result.proof,
         policy_decision=result.policy_decision,
@@ -174,10 +167,7 @@ def _fallback_invocation_id(result: ExternalWorkAdapterResult) -> str:
         idem = result.proof.idempotency_key.strip()
     external_id = ""
     if result.snapshot is not None:
-        corr = result.snapshot.correlation
-        raw = getattr(corr, "external_task_id", None)
-        if isinstance(raw, str) and raw.strip():
-            external_id = raw.strip()
+        external_id = result.snapshot.correlation.external_task_id.strip()
     if action and external_id and idem:
         return f"{action}:{external_id}:{idem}"
     if action and idem:

@@ -23,16 +23,29 @@ from intergrax.runtime.execution.active_execution_resume import (
     reset_active_execution_resume_plan,
 )
 from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
+from intergrax.runtime.execution.decision_lifecycle_host import (
+    CanonicalDecisionLifecycleHost,
+    DecisionLifecycleHost,
+)
+from intergrax.runtime.execution.execution_terminal.persistence import (
+    terminal_outcome_from_task_state,
+)
+from intergrax.runtime.execution.failure_evidence.runtime_event_recorder import (
+    RuntimeEventExecutionFailureEvidenceRecorder,
+)
+from intergrax.runtime.execution.host_task_terminal_publisher import (
+    HostTaskTerminalPublisher,
+)
+from intergrax.runtime.execution.identity_authority import RootTaskIdentity
+from intergrax.runtime.execution.nexus_host_task_terminal import (
+    build_nexus_root_orchestration_terminal_publisher,
+)
+from intergrax.runtime.execution.protected_work_admission import TaskMetadataCancellationView
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.execution.runtime import (
     ExecutionRuntime,
     RootExecutionContext,
     resolve_root_task_identity,
-)
-from intergrax.runtime.execution.identity_authority import RootTaskIdentity
-from intergrax.runtime.execution.decision_lifecycle_host import (
-    CanonicalDecisionLifecycleHost,
-    DecisionLifecycleHost,
 )
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
 from intergrax.runtime.execution.task_adapter import (
@@ -53,18 +66,6 @@ from intergrax.runtime.long_running.checkpoint_resume_validation import (
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.resume_planner import (
     execution_identity_from_checkpoint,
-)
-from intergrax.runtime.execution.execution_terminal.persistence import (
-    terminal_outcome_from_task_state,
-)
-from intergrax.runtime.execution.failure_evidence.runtime_event_recorder import (
-    RuntimeEventExecutionFailureEvidenceRecorder,
-)
-from intergrax.runtime.execution.host_task_terminal_publisher import (
-    HostTaskTerminalPublisher,
-)
-from intergrax.runtime.execution.nexus_host_task_terminal import (
-    build_nexus_root_orchestration_terminal_publisher,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
@@ -161,9 +162,7 @@ class _RootTaskTerminalPublishingDelegate:
         self._terminal_publisher = terminal_publisher
         self._task = task
 
-    async def _publish_terminal(
-        self, state: TaskState, *, agent_id: str | None
-    ) -> None:
+    async def _publish_terminal(self, state: TaskState, *, agent_id: str | None) -> None:
         if terminal_outcome_from_task_state(state) is None:
             return
         run_id, attempt_id = require_active_execution_identity()
@@ -230,20 +229,13 @@ async def execute_root_task(
     segment_predecessor_root_execution_id = None
     resume_plan_token = None
     if resume_checkpoint is not None and resume_checkpoint.runtime is not None:
-        _checkpoint_run_id, checkpoint_attempt_id = execution_identity_from_checkpoint(
-            resume_checkpoint
-        )
+        _checkpoint_run_id, checkpoint_attempt_id = execution_identity_from_checkpoint(resume_checkpoint)
         resume_checkpoint.runtime.validate_canonical()
         checkpoint_tree = resume_checkpoint.runtime.execution_tree
         checkpoint_root_execution_id = next(
-            entry.execution_id
-            for entry in checkpoint_tree.entries
-            if entry.parent_execution_id is None
+            entry.execution_id for entry in checkpoint_tree.entries if entry.parent_execution_id is None
         )
-        if (
-            identity.attempt_id != checkpoint_attempt_id
-            or identity.execution_id != checkpoint_root_execution_id
-        ):
+        if identity.attempt_id != checkpoint_attempt_id or identity.execution_id != checkpoint_root_execution_id:
             if identity.execution_id != checkpoint_root_execution_id:
                 segment_predecessor_root_execution_id = checkpoint_root_execution_id
             resume_plan = build_task_checkpoint_resume_plan(
@@ -298,6 +290,9 @@ async def execute_root_task(
         decision_lifecycle_host=_default_root_decision_lifecycle_host(),
         execution_lineage_persistence=nexus_loop.execution_lineage_persistence,
         failure_evidence_recorder=failure_recorder,
+        root_cancellation_view=TaskMetadataCancellationView(
+            metadata_source=lambda: task.metadata or {},
+        ),
     )
     governance_identity = admitted_governance_identity
     tenant_id = task.tenant_id
@@ -308,12 +303,8 @@ async def execute_root_task(
         authority=resolve_root_parent_execution_authority(task.execution_authority),
         governance_identity=governance_identity,
         tenant_id=tenant_id,
-        workspace_id=(
-            governance_identity.workspace_id if governance_identity is not None else None
-        ),
-        principal_id=(
-            governance_identity.principal_id if governance_identity is not None else None
-        ),
+        workspace_id=(governance_identity.workspace_id if governance_identity is not None else None),
+        principal_id=(governance_identity.principal_id if governance_identity is not None else None),
         task_id=task.task_id,
         segment_predecessor_root_execution_id=segment_predecessor_root_execution_id,
     )

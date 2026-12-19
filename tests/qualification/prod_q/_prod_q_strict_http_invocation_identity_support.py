@@ -8,15 +8,12 @@ import sqlite3
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Final, Protocol, runtime_checkable
 
 import pytest
-from fastapi import FastAPI
-from starlette.testclient import TestClient
-
 from applications.governed_contractor_application.host.external_work_enterprise_reliability_bridge import (
     GovernedExternalWorkEnterpriseReliabilityBridge,
 )
@@ -37,9 +34,57 @@ from applications.governed_contractor_application.tests.host.test_gr7_a2_externa
     RecordingAdmissionPort,
     _policy_bundle,
 )
+from fastapi import FastAPI
+from intergrax.applications._shared.strict_production_serving_launcher import (
+    StrictProductionServingLauncherError,
+    StrictProductionServingSession,
+)
+from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
+from intergrax.contracts.external_work import QuoteAcceptanceEvidence
+from intergrax.contracts.external_work_provider_capabilities import (
+    quote_first_partner_capability_fixture,
+)
+from intergrax.contracts.money import MoneyAmount
+from intergrax.contracts.provider_invocation import ProviderInvocation
+from intergrax.contracts.sanctioned_external_work_operation import (
+    META_PRIOR_EXECUTION_ID,
+    META_SANCTIONED_MUTATION_OPERATION,
+    SanctionedExternalWorkMutationOperation,
+)
+from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
+    SQLiteProviderInvocationStore,
+)
+from intergrax.runtime.task.active_task_registry import ActiveTaskRegistryTaskScopeResolver
+from starlette.testclient import TestClient
+from testing_support.host_fixture_wiring import (
+    install_diagnostic_cursor_secret,
+    install_host_llm_stub,
+)
+from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import load_d4_launcher_module
+from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
+    with_qualified_strict_external_work_provider_pin,
+)
+from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
+    strict_http_auth_headers,
+    with_strict_http_api_keys,
+)
+from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission import (
+    _RUN_ROUTE_SUFFIX,
+    _patch_gca_strict_http_wiring,
+    _strict_http_environment_profile,
+)
+from tests.unit.runtime.governance.gr3_test_support import (
+    StaticActiveTaskScope,
+    bound_gr3_active_execution,
+    default_gr3_identity_bundle,
+)
+
 from external_contractor_adapter.external_work_adapter import (
+    META_ACCEPTANCE_IDEMPOTENCY_KEY,
     META_IDEMPOTENCY_KEY,
     META_PROVIDER_ID,
+    META_QUOTE_ACCEPTANCE,
     META_SCOPE_DESCRIPTION,
     META_SCOPE_DIGEST,
     META_WORKSPACE_REF,
@@ -50,72 +95,23 @@ from external_contractor_adapter.tests.fakes.deterministic_external_work import 
 from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
     compose_governed_contractor_host_runtime,
 )
-from intergrax.applications._shared.strict_production_serving_launcher import (
-    StrictProductionServingLauncherError,
-    StrictProductionServingSession,
-)
-from intergrax.contracts.external_work_provider_capabilities import (
-    quote_first_partner_capability_fixture,
-)
-from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
-from intergrax.contracts.external_work import QuoteAcceptanceEvidence
-from intergrax.contracts.money import MoneyAmount
-from intergrax.contracts.provider_invocation import ProviderInvocation
-from intergrax.contracts.sanctioned_external_work_operation import (
-    META_PRIOR_EXECUTION_ID,
-    META_SANCTIONED_MUTATION_OPERATION,
-    SanctionedExternalWorkMutationOperation,
-)
-from external_contractor_adapter.external_work_adapter import (
-    META_ACCEPTANCE_IDEMPOTENCY_KEY,
-    META_QUOTE_ACCEPTANCE,
-)
-from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
-    SQLiteProviderInvocationStore,
-)
-from testing_support.host_fixture_wiring import (
-    install_diagnostic_cursor_secret,
-    install_host_llm_stub,
-)
-from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import load_d4_launcher_module
-from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
-    strict_http_auth_headers,
-    with_strict_http_api_keys,
-)
-from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
-    with_qualified_strict_external_work_provider_pin,
-)
-from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission import (
-    _RUN_ROUTE_SUFFIX,
-    _gr6_production_policy_bundle,
-    _patch_gca_strict_http_wiring,
-    _strict_http_environment_profile,
-)
-from intergrax.runtime.task.active_task_registry import ActiveTaskRegistryTaskScopeResolver
-from tests.unit.runtime.governance.gr3_test_support import (
-    StaticActiveTaskScope,
-    bound_gr3_active_execution,
-    default_gr3_identity_bundle,
-)
 
 _QUAL_TENANT: Final = "http-inv-qual-tenant"
 _QUAL_WORKSPACE: Final = "http-inv-qual-ws"
 _QUAL_PRINCIPAL: Final = "http-inv-qual-principal"
 _QUAL_PROVIDER: Final = "gec3_deterministic_fake"
 _QUAL_SCOPE_DIGEST: Final = "sha256:" + ("aa" * 32)
-_QUAL_T0: Final = datetime(2026, 10, 16, 12, 0, 0, tzinfo=timezone.utc)
+_QUAL_T0: Final = datetime(2026, 10, 16, 12, 0, 0, tzinfo=UTC)
 
 
 def _qual_strict_http_policy_bundle() -> object:
-    from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
-        _test_policy_bundle,
-    )
-    from external_contractor_adapter.side_effect_actions import ACTION_CANCEL_EXTERNAL_WORK
     from intergrax.contracts.runtime_policy_bundle import (
         ImmutableRuntimePolicyBundle,
         PolicyBundleRule,
+        build_immutable_runtime_policy_bundle,
     )
-    from intergrax.contracts.runtime_policy_bundle import build_immutable_runtime_policy_bundle
+
+    from external_contractor_adapter.side_effect_actions import ACTION_CANCEL_EXTERNAL_WORK
 
     base = _test_policy_bundle()
     assert isinstance(base, ImmutableRuntimePolicyBundle)
@@ -146,6 +142,7 @@ class StrictHttpExternalWorkCreatePrerequisite:
     baseline_accept_calls: int
     baseline_cancel_calls: int
     baseline_intent_ids: tuple[str, ...]
+    create_response_body: dict[str, object]
 
 
 def domain_summary_from_strict_http_run_body(body: dict[str, object]) -> dict[str, object]:
@@ -222,6 +219,7 @@ def post_strict_http_create_prerequisite(
         baseline_accept_calls=baseline_accept,
         baseline_cancel_calls=baseline_cancel,
         baseline_intent_ids=intents_before,
+        create_response_body=body,
     )
 
 
@@ -264,6 +262,7 @@ _owned_strict_http_invocation_sessions: list[
     StrictProductionServingSession | _OwnedStrictHttpInvocationSessionCloseTarget
 ] = []
 _sessions_with_completed_qualification_asgi_lifespan: set[int] = set()
+_owned_strict_http_invocation_apps: list[FastAPI] = []
 
 
 def record_owned_strict_http_invocation_session_closed_via_completed_asgi_lifespan(
@@ -358,6 +357,9 @@ def owned_strict_http_invocation_session_registration_count() -> int:
 
 def close_registered_owned_strict_http_invocation_sessions() -> None:
     """Close owned sessions in reverse open order using the public session contract."""
+    # The app owns the host runtime (and its admission thread); the session does not.
+    while _owned_strict_http_invocation_apps:
+        _owned_strict_http_invocation_apps.pop().state.harness_runtime.close()
     errors: list[Exception] = []
     while _owned_strict_http_invocation_sessions:
         owned = _owned_strict_http_invocation_sessions[-1]
@@ -505,11 +507,16 @@ def build_strict_http_invocation_qual_fixture(
     *,
     revision_id: str,
     default_agent_id: str = "search",
+    permissive_decision_policy: bool = True,
 ) -> StrictHttpInvocationQualFixture:
+    """``permissive_decision_policy=False`` composes the product's default decision policy."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "eqo-strict-http-synthetic-qualification-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
 
     external_fake = DeterministicExternalWorkFake()
     env_profile = d4._ac3_environment()
@@ -531,6 +538,7 @@ def build_strict_http_invocation_qual_fixture(
                     include_interaction_routes=False,
                     include_task_control=False,
                     runtime_policy_bundle=_qual_strict_http_policy_bundle(),  # type: ignore[arg-type]
+                    **strict_post_run_governance_settings_fields(tmp_path),
                 ),
                 execution_tenant_id=execution_tenant,
             ),
@@ -544,19 +552,18 @@ def build_strict_http_invocation_qual_fixture(
             integration=external_fake,
             task_scope=http_task_scope,
             collaborative_work_repositories=cw,
-            decision_requirement_policy=PermissiveDecisionRequirementPolicy(),
+            decision_requirement_policy=PermissiveDecisionRequirementPolicy() if permissive_decision_policy else None,
         )
 
     monkeypatch.setattr(d4, "_host_runtime_for_startup", _host_runtime_for_startup)
-    _patch_gca_strict_http_wiring(monkeypatch, d4)
-    for module in (
-        "governed_contractor_application.host.main",
-        "governed_contractor_application.host.factory",
-    ):
-        monkeypatch.setattr(
-            f"{module}.build_governed_contractor_environment_profile",
-            _strict_http_environment_profile,
-        )
+    sandbox_root = tmp_path / "strict-http-sandbox"
+    _patch_gca_strict_http_wiring(
+        monkeypatch,
+        d4,
+        environment_profile_builder=lambda settings: _strict_http_environment_profile(
+            settings, sandbox_root=sandbox_root
+        ),
+    )
 
     session = d4._open_with_activation(
         tmp_path,
@@ -578,6 +585,7 @@ def build_strict_http_invocation_qual_fixture(
                 include_task_control=False,
                 default_agent_id=default_agent_id,
                 runtime_policy_bundle=_qual_strict_http_policy_bundle(),
+                **strict_post_run_governance_settings_fields(tmp_path),
             ),
             execution_tenant_id=tenant_id,
             wrong_tenant_id=f"{tenant_id}-unauthorized-caller",
@@ -589,6 +597,7 @@ def build_strict_http_invocation_qual_fixture(
         settings=settings,
         host_runtime=host_runtime,
     )
+    _owned_strict_http_invocation_apps.append(app)
     storage, _adapter = d4._storage_and_adapter(tmp_path)
     return StrictHttpInvocationQualFixture(
         session=session,
@@ -620,9 +629,7 @@ def build_sanctioned_external_work_runtime(
         InMemoryProofReceiptStore,
     )
 
-    task_id, run_id, _attempt_id, _execution_id = (
-        identity if identity is not None else default_gr3_identity_bundle()
-    )
+    task_id, run_id, _attempt_id, _execution_id = identity if identity is not None else default_gr3_identity_bundle()
     bridge = GovernedExternalWorkEnterpriseReliabilityBridge(
         admission_port=RecordingAdmissionPort(),
     )
@@ -655,6 +662,7 @@ def fixed_provider_invocation(task_id: str, run_id: str, invocation_id: str) -> 
         run_id=run_id,
         request_digest="sha256:" + ("bb" * 32),
         started_at=_QUAL_T0,
+        tenant_id=_QUAL_TENANT,
     )
 
 

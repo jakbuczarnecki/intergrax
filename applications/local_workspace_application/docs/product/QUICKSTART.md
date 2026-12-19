@@ -16,6 +16,8 @@ Want to understand the experience before running it? See the [LKW Product Tour](
 
 First-run duration depends on image downloads, model download, network speed, and machine performance. A 15-minute target is not yet externally validated.
 
+> **Permission required.** Intergrax is proprietary software and no general licence to run it is granted. Running this Quick Start requires prior written permission from the Licensor; request it as described in LICENSE section 9. See [LICENSE](../../../../LICENSE).
+
 ## 1. Run one command
 
 Run exactly one command from the repository root:
@@ -193,7 +195,7 @@ INTERGRAX_EMBEDDING_PROVIDER=ollama
 INTERGRAX_EMBEDDING_MODEL=nomic-embed-text
 ```
 
-- An existing `applications/local_workspace_application/.env` is not modified; a missing `applications/local_workspace_application/.env` is created once from `applications/local_workspace_application/.env.example`.
+- The quickstart generates `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` (required by the PRODUCT host, at least 32 characters) into `.env` only when it is absent or empty; the value is never printed or logged. Any other content of an existing `.env` is not modified; a missing `applications/local_workspace_application/.env` is created once from `applications/local_workspace_application/.env.example`.
 - Operational failures return `failed_stage`, `failure_reason`, and `recommended_action` instead of raw Docker, HTTP or subprocess logs.
 - Duration varies by environment; timing is not claimed as validated until external sessions confirm it.
 

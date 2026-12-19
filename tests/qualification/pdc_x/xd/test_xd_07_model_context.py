@@ -87,10 +87,11 @@ class _WindowAdapter(FakeAdapter):
 
 async def _assemble(adapter: FakeAdapter, *, request_budget: int = 6000):  # type: ignore[no-untyped-def]
     registry = ContextPluginRegistry()
+    # Only a host-bound provider may emit system instructions; retrieved text comes from its own provider.
     registry.add_provider(
         FragmentProvider(
-            "xd07.context",
-            {ContextFragmentSource.SYSTEM_INSTRUCTIONS, ContextFragmentSource.RAG},
+            "builtin.system_instructions",
+            {ContextFragmentSource.SYSTEM_INSTRUCTIONS},
             lambda: [
                 make_fragment(
                     "mandatory",
@@ -98,7 +99,16 @@ async def _assemble(adapter: FakeAdapter, *, request_budget: int = 6000):  # typ
                     MANDATORY,
                     mandatory=True,
                     relevance=1.0,
-                ),
+                )
+            ],
+            origin="builtin",
+        )
+    )
+    registry.add_provider(
+        FragmentProvider(
+            "xd07.context",
+            {ContextFragmentSource.RAG},
+            lambda: [
                 make_fragment(
                     "rag-1",
                     ContextFragmentSource.RAG,
@@ -135,7 +145,7 @@ async def test_xd07_a_mandatory_instruction_that_cannot_fit_the_model_fails_clos
     registry = ContextPluginRegistry()
     registry.add_provider(
         FragmentProvider(
-            "xd07.too-big",
+            "builtin.system_instructions",
             {ContextFragmentSource.SYSTEM_INSTRUCTIONS},
             lambda: [
                 make_fragment(
@@ -147,6 +157,7 @@ async def test_xd07_a_mandatory_instruction_that_cannot_fit_the_model_fails_clos
                     token_estimate=6000,
                 )
             ],
+            origin="builtin",
         )
     )
     with pytest.raises(ContextBudgetUnsatisfiableError):

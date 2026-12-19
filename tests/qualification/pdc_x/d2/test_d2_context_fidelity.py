@@ -234,7 +234,7 @@ async def test_mandatory_instruction_survives_pressure_through_the_engine() -> N
     registry = ContextPluginRegistry()
     registry.add_provider(
         FragmentProvider(
-            "test.r007",
+            "builtin.system_instructions",
             {ContextFragmentSource.SYSTEM_INSTRUCTIONS, ContextFragmentSource.RAG},
             lambda: [
                 make_fragment(
@@ -252,6 +252,7 @@ async def test_mandatory_instruction_survives_pressure_through_the_engine() -> N
                     token_estimate=1500,
                 ),
             ],
+            origin="builtin",
         )
     )
     engine = DefaultNexusContextEngine(registry=registry)
@@ -336,7 +337,7 @@ async def test_linked_tool_output_stays_a_tool_message_never_a_system_instructio
     engine = DefaultNexusContextEngine(registry=registry)
     assembled = await engine.assemble(
         assembly_request(),
-        provider_ctx=provider_context(FakeAdapter(), "what is the status?"),
+        provider_ctx=provider_context(FakeAdapter(), "what is the status?", answered_call_ids=("call-9",)),
     )
     carrying = [m for m in assembled.messages if "PDC-D2-R009" in (m.content or "")]
     assert carrying, "linked tool observation must still reach the model as data"
@@ -395,7 +396,7 @@ async def test_sensitive_mandatory_fragment_is_also_withheld_from_the_provider()
     registry = ContextPluginRegistry()
     registry.add_provider(
         FragmentProvider(
-            "test.r014m",
+            "builtin.system_instructions",
             {ContextFragmentSource.SYSTEM_INSTRUCTIONS},
             lambda: [
                 make_fragment(
@@ -406,6 +407,7 @@ async def test_sensitive_mandatory_fragment_is_also_withheld_from_the_provider()
                     sensitivity=DataClassification.RESTRICTED,
                 ),
             ],
+            origin="builtin",
         )
     )
     engine = DefaultNexusContextEngine(registry=registry)

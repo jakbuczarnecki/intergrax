@@ -1,8 +1,8 @@
 # EBH-7 — Closure evidence audit matrix (G01–G09)
 
-**TEST_EXECUTION_SHA:** `d39a520dda965981a38f8e1a90ec5135ea5d508e`
+**TEST_EXECUTION_SHA:** `4ca3faaa6c935424ecfb4ac027ae6222317cb412`
 
-**OPEN_FINDING count:** 2 (must be 0 before independent B6)
+**OPEN_FINDING count:** 0 (must be 0 before independent B6)
 
 **Authority:** `tests/qualification/ebh_7/_ebh7_closure_evidence_audit.py`
 
@@ -128,7 +128,7 @@
 | G05 | EBH7-XDM-032 | PASS | tests.qualification.tenant_x.test_tenant_x_r1_fast::test_tx_r1_q12_adversarial_tool_scope_same_te... | DENY |
 | G05 | EBH7-XDM-033 | PASS | tests.qualification.dup_x.test_dup_x_mechanical_exit_gates::test_dup_x_section_13_measure_open_by... | REJECT |
 | G05 | EBH7-XDM-034 | PASS | tests.qualification.dup_x.test_dup_x_b4_npsc_orchestration_backend_negative_boundary::test_b4_mat... | REJECT |
-| G06 | INT2E bundle regression | N/A_WITH_EVIDENCE | import_smoke_modules=33; tests/qualification/ebh_7/test_ebh_7_int2e_bundle_regression.py | Not full platform E2E — changed-bundle import + relational/message_bus resolv... |
+| G06 | INT2E bundle regression | N/A_WITH_EVIDENCE | import_smoke_modules=43; tests/qualification/ebh_7/test_ebh_7_int2e_bundle_regression.py | Not full platform E2E — changed-bundle import + relational/message_bus resolv... |
 | G07 | ECAP C1–C5 + PROHIBITED | PASS | assert_ebh7_rpl_certification_ssot + assert_ebh7_ten_xdm_evidence_ssot; count_prohibited_unresolv... | ECAP C1–C5 derived @ HEAD — agent readiness only (not independent B6 acceptance) |
 | G08 | Protocol 03 replay + digests | PASS | assert_ebh7_p03_* integrity bundle (excludes closure audit — replay vs acceptance separation) | Independent auditor must checkout TEST_EXECUTION_SHA and replay MANIFEST pyte... |
 | G09 | W6-ID-REGISTRY-ONLY | PASS | tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_semantic_exact_bl... | CORRECTIVE_PYTEST: TEN/XDM EXACT counts + disposition registry — not scenario... |
@@ -147,8 +147,8 @@
 | G09 | B6-F04-P03-TEST-CLOSURE-SHA | PASS | tests.qualification.ebh_7._ebh7_p03_evidence_integrity:assert_ebh7_p03_manifest_role_integrity | CORRECTIVE_ASSERT: TEST_EXECUTION_SHA descends from B6 corrective — not closu... |
 | G09 | B6-F07-RPL-EF-PROOF-STRENGTH | PASS | tests.qualification.ebh_5._dual_slug_rpl_ef_matrix:assert_dual_slug_rpl_ef_matrix_complete | CORRECTIVE_ASSERT: 28-row F07 matrix + Package C v2 CDE operational surface |
 | G09 | B6-F08-ECAP-P03-DERIVED-GATES | PASS | tests.qualification.ebh_7._ebh7_closure_evidence_audit:assert_ebh7_ecap_p03_derived_closure_gates | CORRECTIVE_ASSERT: G07/G08 derive from certification + P03 integrity — not st... |
-| G09 | B6-F09-FINDING-RESOLUTION-EVIDENCE | OPEN_FINDING | tests.qualification.ebh_7._gate_finding_resolution:assert_ebh7_f09_resolution_registry_integrity | B6-F09-FINDING-RESOLUTION-EVIDENCE: assert hook failed — B6-F10-ECAP-NORMATIV... |
-| G09 | B6-F10-ECAP-NORMATIVE-C1-C5 | OPEN_FINDING | tests.qualification.ebh_7._ebh7_f10_ecap_normative_matrix:assert_ebh7_f10_ecap_normative_ready | B6-F10-ECAP-NORMATIVE-C1-C5: assert hook failed — EBH-7 — B6-F10 BLOCKED / EX... |
+| G09 | B6-F09-FINDING-RESOLUTION-EVIDENCE | PASS | tests.qualification.ebh_7._gate_finding_resolution:assert_ebh7_f09_resolution_registry_integrity | CORRECTIVE_ASSERT: Complete resolution map validated without recursive self-call |
+| G09 | B6-F10-ECAP-NORMATIVE-C1-C5 | PASS | tests.qualification.ebh_7._ebh7_f10_ecap_normative_matrix:assert_ebh7_f10_ecap_normative_ready | CORRECTIVE_ASSERT: Computed C1–C5 verdict — READY FOR INDEPENDENT RE-AUDIT on... |
 | G09 | B6-F10-C1-STALE-GATE-REG | PASS | tests/qualification/ebh_6/test_ebh_6_l3_and_family_evidence_integrity.py::test_aj_evidence_requir... | CORRECTIVE_PYTEST: Renamed FRZ-REG successor gate executed in L3 profile |
 | G09 | B6-F10-C4-STATE-REG-01 | PASS | tests/qualification/ebh_7/test_ebh_7_terminal_rpl_gates.py::test_ebh7_fixed_substrate_rpl_positive | CORRECTIVE_PYTEST: FIXED substrate round-trip incl. memory.sqlite.conversational |
 | G09 | B6-F10-P03-PROFILE-SHADOW | PASS | tests/qualification/ebh_7/test_ebh_7_b6_f10_certification_adversarial.py::test_f10_adv_directory_... | CORRECTIVE_PYTEST: Shadowed directory argument is not execution evidence |

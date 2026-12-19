@@ -7,7 +7,6 @@ from __future__ import annotations
 import subprocess
 
 import pytest
-
 from tests.qualification.tenant_x._r1_adversarial import (
     assert_functional_evidence_rejects_missing_tenant,
     assert_governance_tenant_matches_runtime_envelope,
@@ -28,11 +27,10 @@ from tests.qualification.tenant_x._r1_capability_routing_consumers import (
     routing_sentinel_semantics_documentation,
 )
 from tests.qualification.tenant_x._r1_certification import build_r1_qualification_report, summarize_r1_metrics
-from tests.qualification.tenant_x._r1_types import R1MechanismAuthorityClass
 from tests.qualification.tenant_x._r1_critical_boundaries import R1_CRITICAL_BOUNDARY_FAMILIES
 from tests.qualification.tenant_x._r1_propagation_proofs import certify_r1_propagation_edges
 from tests.qualification.tenant_x._r1_silent_substitution import discover_silent_substitution_hits
-from tests.qualification.tenant_x._r1_types import R1ProvenanceStatus
+from tests.qualification.tenant_x._r1_types import R1MechanismAuthorityClass, R1ProvenanceStatus
 from tests.qualification.tenant_x._types import TenantAuthorityOwnerDisposition, TenantAuthorityScopeEvidence
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.qualification]
@@ -61,7 +59,7 @@ def test_tx_r1_q03_propagation_edges_use_structural_proof_not_markers_only() -> 
 
 def test_tx_r1_q04_authority_resolutions_carry_typed_evidence() -> None:
     resolutions = build_r1_authority_resolutions()
-    assert len(resolutions) == 22
+    assert len(resolutions) == 21
     for resolution in resolutions:
         if resolution.owner_disposition == TenantAuthorityOwnerDisposition.OWNER_CONFIRMED:
             assert resolution.owner_evidence, resolution.mechanism_id

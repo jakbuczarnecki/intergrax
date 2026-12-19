@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import pytest
 from fastapi import BackgroundTasks
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.fastapi_core.execution.models import ExecutionRequest
 from intergrax.fastapi_core.runs.default_service import DefaultRunService
@@ -23,6 +25,7 @@ from intergrax.runtime.task.worker_payload import (
     decode_execution_request,
     encode_execution_request,
 )
+from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from testing_support.admitted_root_governance_identity import (
     lab_admitted_root_governance_identity_for_task,
 )
@@ -30,14 +33,13 @@ from testing_support.builder import DummyRunStore
 from testing_support.reference_root_execution_authority_admission import (
     REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
 )
-from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 
 from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.integration, pytest.mark.gate]
 
 
-def _echo_celery_stack(*, wait_for_result: bool = True):
+def _echo_celery_stack(kv_db_path: Path, *, wait_for_result: bool = True):
     registry = AgentRegistry()
     registry.register(EchoAgent())
     app = create_nexus_celery_worker_app(
@@ -48,8 +50,9 @@ def _echo_celery_stack(*, wait_for_result: bool = True):
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         task_always_eager=True,
-        kv_store=DispatcherTestKVStore(),
+        kv_store=SqliteDistributedKVStore(kv_db_path),
         causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
+        idempotency_store=InMemoryIdempotencyStore(),
         production_mode=False,
     )
     queue = CeleryTaskQueue(app)
@@ -83,8 +86,8 @@ def test_worker_payload_roundtrip_execution_request() -> None:
     assert restored.input_payload["task"]["message"] == "payload roundtrip"
 
 
-def test_queued_host_task_execution_adapter_runs_echo_via_celery_eager() -> None:
-    service, store, _ = _echo_celery_stack()
+def test_queued_host_task_execution_adapter_runs_echo_via_celery_eager(tmp_path: Path) -> None:
+    service, store, _ = _echo_celery_stack(tmp_path / "kv.db")
     task = Task(
         tenant_id="t1",
         user_id="u1",
@@ -177,7 +180,7 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
                 message="worker resume",
                 context=TaskContext(capability="hitl.basic"),
                 options=TaskExecutionOptions(
-                    long_running=TaskLongRunningOptions(enabled=True),
+                    long_running=TaskLongRunningOptions(enabled=True, notify_channel="log"),
                 ),
             ),
             run_id=run_id,
@@ -200,8 +203,9 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         task_always_eager=True,
-        kv_store=DispatcherTestKVStore(),
+        kv_store=SqliteDistributedKVStore(tmp_path / "kv_resume.db"),
         causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
+        idempotency_store=InMemoryIdempotencyStore(),
         production_mode=False,
     )
     queue = CeleryTaskQueue(app)
@@ -217,7 +221,7 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
         message="worker resume",
         context=TaskContext(capability="hitl.basic"),
         options=TaskExecutionOptions(
-            long_running=TaskLongRunningOptions(enabled=True, resume_token=token),
+            long_running=TaskLongRunningOptions(enabled=True, resume_token=token, notify_channel="log"),
             human=TaskHumanInput(response_text="approve", verdict="approve"),
         ),
         metadata={"human_approved": True, "resume_token": token},

@@ -10,7 +10,6 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-
 from intergrax.context.budget.compaction import (
     ContextCompactionInput,
     ContextCompactionStrategy,
@@ -21,20 +20,22 @@ from intergrax.core.catalog_bootstrap import bootstrap_catalogs, reset_tier0_cat
 from intergrax.core.catalog_snapshot import snapshot_catalogs
 from intergrax.core.plugins.discovery import reset_entry_point_spec_cache_for_tests
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.examples.custom_memory_kv.plugin import CustomMemoryKvPlugin
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
-from intergrax.integrations.examples.custom_memory_kv.plugin import CustomMemoryKvPlugin
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import resolve_invocation_pattern
-from intergrax.tools.invocation_pattern.errors import ToolInvocationPatternResolutionError
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog
+from intergrax.tools.invocation_pattern.errors import ToolInvocationPatternResolutionError
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
 from intergrax.tools.registry.catalog import clear_tool_catalog
 from intergrax.tools.registry.factory import build_registry_from_profile
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.utils.attribute_access import optional
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("catalog_fixture_installed")]
 
 # Catalog fixture EP tool id (avoid importing fixture package before session install).
@@ -106,14 +107,7 @@ def test_public_external_plugin_packages_do_not_import_nexus() -> None:
 
 
 def test_memory_session_storage_fixture_does_not_import_nexus() -> None:
-    plugin_root = (
-        _REPO_ROOT
-        / "tests"
-        / "fixtures"
-        / "plugin_packages"
-        / "memory_store_plugin"
-        / "memory_store_plugin"
-    )
+    plugin_root = _REPO_ROOT / "tests" / "fixtures" / "plugin_packages" / "memory_store_plugin" / "memory_store_plugin"
     violations: list[str] = []
     for path in plugin_root.glob("*.py"):
         hits = _module_imports_nexus(path)
@@ -313,23 +307,22 @@ def test_plug03_session_storage_canonical_session_manager_consumer(
     import asyncio
 
     asyncio.run(_exercise())
-    assert getattr(manager._storage, "fixture_marker", "") == FIXTURE_SESSION_STORAGE_MARKER
+    assert optional(manager._storage, "fixture_marker", "") == FIXTURE_SESSION_STORAGE_MARKER
 
 
-from intergrax.agents.agent_contract import Agent
-from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
-from intergrax.contracts.agent_contract_meta import AgentContract
-from intergrax.contracts.agent_step import AgentStep, StepOutput
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
-from intergrax.contracts.capability import CapabilityMatchResult
-from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.runtime.task.task import TaskContext
-from intergrax.skills.examples.custom_pack import CustomPackSkillPlugin
-from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
-from intergrax.runtime.policy.rules.schema import PolicyRuleAction
-from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
+from intergrax.agents.harness_reference_agent import HarnessReferenceAgent  # noqa: E402
+from intergrax.contracts.agent_contract_meta import AgentContract  # noqa: E402
+from intergrax.contracts.agent_step import AgentStep, StepOutput  # noqa: E402
+from intergrax.contracts.capability import CapabilityMatchResult  # noqa: E402
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext  # noqa: E402
+from intergrax.runtime.nexus.config import RuntimeConfig  # noqa: E402
+from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext  # noqa: E402
+from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest  # noqa: E402
+from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext  # noqa: E402
+from intergrax.runtime.policy.rules.schema import PolicyRuleAction  # noqa: E402
+from intergrax.runtime.task.task import TaskContext  # noqa: E402
+from intergrax.skills.examples.custom_pack import CustomPackSkillPlugin  # noqa: E402
+from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager  # noqa: E402
 
 
 class _Plug03PackAgent(HarnessReferenceAgent):
@@ -536,9 +529,9 @@ async def test_plug03_without_custom_skill_tool_not_allowed() -> None:
     assert state.tool_traces == []
 
 
-from intergrax.runtime.hooks.hook_point import HookPoint
-from intergrax.runtime.security.defense_plugin import SecurityFailMode, SecurityInspectionResult
-from intergrax.integrations.registry.factory import resolve_from_profile
+from intergrax.integrations.registry.factory import resolve_from_profile  # noqa: E402
+from intergrax.runtime.hooks.hook_point import HookPoint  # noqa: E402
+from intergrax.runtime.security.defense_plugin import SecurityFailMode, SecurityInspectionResult  # noqa: E402
 
 
 class _Plug03SentinelDefense:
@@ -563,10 +556,10 @@ class _Plug03SentinelDefense:
 async def test_plug03_security_defense_canonical_hook_invokes_custom_plugin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from intergrax.contracts.middleware_hook_semantics import ToolCallHookPayload
     from intergrax.core.catalog_bootstrap import bootstrap_catalogs
     from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
     from intergrax.core.security_bootstrap import bootstrap_security_providers
-    from intergrax.contracts.middleware_hook_semantics import ToolCallHookPayload
     from intergrax.runtime.hooks.hook_context import HookContext
     from intergrax.runtime.hooks.hook_point import HookPoint
     from intergrax.runtime.security.defense_plugin import PluginSecurityDefenseMiddleware

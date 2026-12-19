@@ -4,14 +4,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, FastAPI, HTTPException, Query, status
-
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, status
 from intergrax.contracts.execution_identity import validate_run_id, validate_task_id
 from intergrax.contracts.functional_evidence.persistence import FunctionalEvidenceQueryRequest
 from intergrax.runtime.observability.functional_evidence_runtime_wiring import (
     FunctionalEvidenceRuntimeWiring,
     functional_evidence_wiring_extra_key,
 )
+
+from local_workspace_application.serving.tenant_authority import resolve_lkw_request_tenant
 
 
 def mount_functional_evidence_qualification_routes(
@@ -23,10 +24,12 @@ def mount_functional_evidence_qualification_routes(
 
     @router.get("/qualification/functional_evidence")
     def read_functional_evidence(
+        request: Request,
         tenant_id: str = Query(...),
         task_id: str = Query(...),
         run_id: str = Query(...),
     ) -> dict[str, object]:
+        tenant_id = resolve_lkw_request_tenant(request, tenant_id)
         wiring = _resolve_functional_evidence_wiring(app)
         if wiring is None:
             raise HTTPException(

@@ -71,6 +71,8 @@ Labels in the PR bodies (the bot's text, not verified here): #638's changelog ex
 
 Branch rule: product-tree rules do not apply (no product path); commits of this ticket go only to branch `arch-freeze/rw-train` (through a PR into the train). Every path below equals RW-PLAN v13 appendix A1 block `T-AF2-DEPS-BATCH (T-IGX-051-H)` (`RW_PLAN.md:1139-1146`).
 
+*Amended by A1 (section 17.4):* the commits of Amendment A1 (G, S and R) target `development`, per OD-AF-23 (DECIDED 2026-11-26: the S1–S5 standing delegation is re-scoped from `arch-freeze/rw-train` to `development`). This applies only once the PR that publishes the OD-AF-23 delegation record is merged; until then no A1 commit lands. The Operator confirms the target (section 17.8, Q-SEAM-05). The commits of sections 3 and 4 keep the branch rule above.
+
 **Firm (4):**
 
 | Path | Kind | Part | Verified |
@@ -80,9 +82,15 @@ Branch rule: product-tree rules do not apply (no product path); commits of this 
 | `scripts/maintenance/check_dependency_ownership.py` | edited (two allowlist lines) | A | exists at `D` and `T` |
 | `tests/unit/architecture/test_rw_deps_core_ownership_declared.py` | new | A | absent at `D` and `T`; parent `tests/unit/architecture/` exists at `T` |
 
+*Amended by A1 (section 17.5):* firm paths added for Amendment A1 only: `scripts/maintenance/check_compatibility_seam_inventory.py` (new), `tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py` (new), and the two FRZ-DEBT-03 red-first logs `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-03_prefix_<sha8>.log` and `..._pin_<sha8>.log`.
+
 **Conditional (0).** **Product paths: 0.** **Docs: none.**
 
+*Amended by A1 (section 17.5):* docs: exactly the two FRZ-DEBT-03 red-first log paths above; no other `docs/` path. Product paths stay 0.
+
 **Forbidden (a need for any of these stops the work and becomes an amendment):** every other path, in particular `tests/unit/test_dependency_governance.py` and `tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py` (regression only), `.github/` (including `dependabot.yml` and the workflows), `docs/`, `intergrax/`, `agents/`, `applications/`, every other gate script, the agent and application `pyproject.toml` files, the known-red register, IIAC and PDC-X records, the roadmap and the FRZ checklist.
+
+*Amended by A1 (section 17.5):* `docs/` stays forbidden except the two FRZ-DEBT-03 red-first log paths above. The shared ledger files listed in section 17.5 stay forbidden and change only through a settlement note.
 
 ## 6. Negative tests
 
@@ -186,5 +194,77 @@ Part A: revert the allowlist commit and delete the new test file; no data, setti
 | AR-DEP-2 | One-process `uv run --frozen pytest`, `ruff` and `pyright` runs under the shared lock, plus one detached worktree under `<parent>/_wt/<repo>/` for S0 | sections 7 and 8 |
 | AR-DEP-3 | `uv lock`, `uv lock --check --offline` and network access to the package indexes (PyPI, `pytorch-cpu`) | only if Part B carries an item; no vendor integration |
 | AR-DEP-4 | Read-only `gh pr list` and `gh pr view` | step 0; no merge, comment, close, reopen or rebase of any PR |
+| AR-DEP-5 (*Amended by A1*) | Edit the A1 write set of section 17.5: the new script, the new test, and the two FRZ-DEBT-03 red-first logs under `docs/project/maintainers/qualification/arch_freeze_program/continuation/`. The commits G, S and R go to the target branch of section 5 as amended by A1, without squash or rebase. PR creation and merge stay human | sections 5 (as amended by A1) and 17 |
 
 Not requested: any product path, `.github/`, docs, Docker, vendor or production configuration, the IIAC re-pin, a register edit.
+
+*Amended by A1:* the "docs" item above excludes the two FRZ-DEBT-03 red-first log paths of AR-DEP-5. Every other `docs/` path stays not requested.
+
+## 17. Amendment A1 — FRZ-DEBT-03 compatibility-seam inventory gate (draft, 2026-12-04)
+
+Draft for Operator approval; nothing here is implemented or run. It answers the `ESCALATION: architecture` on FRZ-DEBT-03 recorded in the ticket evidence record and in `T-IGX-073-E` (option 1, recommended: a compatibility-seam inventory gate node through an amendment of this ticket). It adds to section 5 and section 6, and it amends sections 5 and 16 only at the lines marked "Amended by A1"; sections 1 to 16 are otherwise unchanged. Scripts, tests and this row's two red-first logs only; no product path. No closure of FRZ-DEBT-03, no FRZ, G2 or G6 PASS is claimed.
+
+### 17.1 Gap
+
+`RW_PLAN.md:97`: no seeded negative node specific to FRZ-DEBT-03 exists; the dependency-ownership gate cannot see a compatibility seam, and no node inventories such seams (checklist row "temporary compatibility seam in frozen scope = 0").
+
+### 17.2 Gate design
+
+New script `scripts/maintenance/check_compatibility_seam_inventory.py`, in-process API like `check_project` of the ownership gate:
+
+- `FROZEN_SCOPE = ("intergrax/",)`: tracked `*.py` under Tier-0/Tier-1 (default; question Q-SEAM-01).
+- Seam detection, deterministic, AST plus module path, no runtime import of product code:
+  1. module path: a path segment `compat` (for example `intergrax/compat/**`) or a module stem ending in `_compat` or equal to `legacy_bridge`;
+  2. top-level or class-level `def`/`class` whose name matches `(?i)(^|_)compat($|_)` or contains `legacy_compatible` (the token `compat`, not the word `compatible`, so scope-compatibility predicates are not hits);
+  3. a module, class or function docstring that contains `compatibility shim`, `compatibility seam` or `temporary compat` (case-insensitive).
+- `SEAM_INVENTORY: dict[str, str]`: key `"<path>::<symbol>"` (or `"<path>"` for a module hit), value the owner ticket that removes or keeps it (for example `"T-IGX-<NN>-<L>"`). It is data in the script, the same form as `CORE_ALLOWLIST`, so the amendment stays scripts/tests only and needs no new governance file.
+- `check_seams(root: Path, inventory: Mapping[str, str]) -> list[str]` returns `SEAM_NOT_INVENTORIED: <key>` for a hit missing from the inventory and `SEAM_INVENTORY_STALE: <key>` for an inventory entry with no hit. `main()` prints `compatibility seams: OK` or `FAIL` and the findings; exit 0 or 1.
+- Initial inventory = the hits measured at the pin, each with an owner. Examples seen while drafting (not a measured list): `intergrax/applications/_shared/roster_agent_contract_authority.py::materialize_manifest_contract_authority_lab_compat`, `intergrax/applications/_shared/wiring.py::invoke_legacy_compatible_agent_factory`, `intergrax/context/providers/legacy_bridge.py` (docstring "Legacy compatibility shim"), `intergrax/compat/**`.
+
+### 17.3 Negative tests (new file `tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py`, markers `unit`, `gate`)
+
+| ID | Configuration | Expected | Type |
+|---|---|---|---|
+| NT-DEBT-03-1a `test_debt03_1a_frozen_scope_has_no_uninventoried_seam` | `check_seams(REPO_ROOT, SEAM_INVENTORY)` | no `SEAM_NOT_INVENTORIED:` finding | B (live) |
+| NT-DEBT-03-1b `test_debt03_1b_inventory_has_no_stale_entry` | same | no `SEAM_INVENTORY_STALE:` finding | B (live) |
+| NT-DEBT-03-1c `test_debt03_1c_gate_reports_seeded_temporary_compat_seam` | `tmp_path` tree `intergrax/rw_debt03_seed/adapter.py` containing `def rw_debt03_seed_compat() -> None:` with docstring `"""Temporary compat seam."""`; `check_seams(tmp_path, SEAM_INVENTORY)` | findings contain `SEAM_NOT_INVENTORIED: intergrax/rw_debt03_seed/adapter.py::rw_debt03_seed_compat` | seeded control, the red-first node |
+| NT-DEBT-03-1d `test_debt03_1d_scope_compatibility_predicate_is_not_a_seam` | `tmp_path` file with `def source_candidate_scope_compatible() -> bool` | no finding (false-positive control) | C |
+
+### 17.4 Seeded red-first (same form the Operator accepted for FRZ-DEBT-02)
+
+The seam lives in a `tmp_path` fixture, so no product path is touched. Commit order on the candidate branch:
+
+1. G: the script, the inventory and the test file (all four nodes green).
+2. S (seed): one data line in `SEAM_INVENTORY` allowlisting exactly `intergrax/rw_debt03_seed/adapter.py::rw_debt03_seed_compat`. At S, NT-DEBT-03-1c is red for the behavioural reason: the gate runs, sees the seeded seam and accepts it as inventoried. NT-DEBT-03-1b is also red at S (stale entry); it is disclosed and not counted.
+3. R (revert of S, the pin): NT-DEBT-03-1c green; the test blob is unchanged from G to R.
+
+Prefix = S, pin = R. The seed is manufactured on purpose and disclosed, not a historical product defect. Target branch: `development`, per OD-AF-23 (DECIDED 2026-11-26), which re-scopes the standing delegation from `arch-freeze/rw-train` to `development`. This holds only once the PR that publishes the OD-AF-23 delegation record is merged; until then G, S and R are not landed (section 5, "Amended by A1"; Operator question Q-SEAM-05). G, S and R reach the target branch as separate commits, without squash or rebase. The net change of the script between G and R is zero.
+
+### 17.5 Write set of this amendment
+
+Added firm paths: `scripts/maintenance/check_compatibility_seam_inventory.py` (new), `tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py` (new), `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-03_prefix_<sha8>.log` and `..._pin_<sha8>.log` (this row's logs only), this ticket file and this plan. Product paths: 0. The two log paths are the only `docs/` paths; section 5 ("Docs: none" and the forbidden `docs/`) and section 16 ("Not requested: ... docs") are amended for exactly these two paths at the lines marked "Amended by A1".
+
+Excluded (serialized ledger writer, through a settlement note): `RW_PLAN.md`, `rw_plan.v1.json`, `SOURCES.sha256`, `RED_FIRST_GA2R_RESULT.*`, `test_build_rw_plan.py`, `T-IGX-073-E.md`, `rw_plan_bindings.v1.json` (the rebinding of FRZ-DEBT-03 to NT-DEBT-03-1c is requested in the note). The section 5 forbidden list is otherwise unchanged; the four original firm paths are not touched by this amendment.
+
+### 17.6 Tests
+
+1. Prefix (at S, detached worktree): `uv run --frozen pytest tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py -p no:cacheprovider`; expected 1c and 1b fail, 1a and 1d pass; log to the prefix file.
+2. Pin (at R): same command, 4 passed; log to the pin file.
+3. Regression: one `uv run --frozen pytest` over the new file, `tests/unit/architecture/test_rw_deps_core_ownership_declared.py` and `tests/unit/test_dependency_governance.py`; then `uv run --frozen python scripts/maintenance/check_compatibility_seam_inventory.py` (exit 0); then `uv run python -m scripts.governance.igx_gov ticket`.
+4. `ruff check` and `pyright` on the script and the test, one command each.
+
+### 17.7 Risks and escalation triggers
+
+- The rule misses a seam named another way. Mitigation: the docstring markers; the auditor (`PT-Q02`) may add a mutation with a new name form.
+- The checklist row says seams = 0, while the inventory records existing seams. This amendment makes seams visible and blocks new ones; it does not remove any. Removal needs product edits by the owners (`PT-D02`, `PT-R`).
+- Escalation triggers: the Operator rules a different seam definition or scope (architecture); a seam must be removed to reach 0 (product scope, other tickets); the inventory needs a governance data file instead of script data (scope); the OD-AF-23 record PR is not merged when G is ready (branch rule, section 5).
+
+### 17.8 Open questions
+
+| ID | Question | Draft default | Who decides |
+|---|---|---|---|
+| Q-SEAM-01 | Frozen scope: `intergrax/` only, or also `agents/` and `applications/` | `intergrax/` | Operator |
+| Q-SEAM-02 | Seam definition (17.2 rules 1-3) | as drafted | Operator |
+| Q-SEAM-03 | Does an inventoried seam satisfy the row "temporary compatibility seam in frozen scope = 0", or must each be removed or reclassified as permanent | inventory only here; the row stays open until the owners rule | Operator |
+| Q-SEAM-04 | Seeded red at S/R (as DEBT-02) accepted as OP-B evidence | yes, same disclosed form | Operator |
+| Q-SEAM-05 | Target branch of the A1 commits G, S and R | `development` per OD-AF-23, only after the OD-AF-23 record PR is merged; not landed before that | Operator |

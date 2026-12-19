@@ -148,3 +148,9 @@ uv run pytest -p no:xdist \
 Batch E closes the scoped integrated authority + cross-tenant durable + replay trust-boundary **test wave**. Parent formal reconciliation: [`SKILL_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md`](SKILL_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md). Parent **`SKILL-X`** remains **OPEN** until **independent** exact-SHA audit on the reconciliation publication commit — not Cursor self-certification.
 
 **SKILL-X BATCH E — READY FOR INDEPENDENT AUDIT**
+
+---
+
+## Appended note (ECS-S5-34 review finding R4)
+
+The pytest logs cited above under `.tmp/` were session artefacts and are not in the repository. The only retained SKILL-X log is the [`AUD-SKILLX` replay](iiac_evidence/SKILL-X/audit/AUD-SKILLX/logs/pytest-552e.log). The recorded results above are unchanged.

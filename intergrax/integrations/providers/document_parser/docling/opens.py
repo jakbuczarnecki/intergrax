@@ -8,8 +8,12 @@ Low-level Docling openers — only this module may import ``docling`` / ``httpx`
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
+from intergrax.contracts.background_egress_guard import (
+    BackgroundEgressRefusedError,
+    assert_outbound_egress_permitted,
+)
 from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
 from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig, DoclingMode
 
@@ -59,6 +63,7 @@ def parse_file_server(config: DoclingIntegrationConfig, source: str) -> list[Par
     import httpx
 
     url = config.server_url.rstrip("/") + config.server_path
+    assert_outbound_egress_permitted(url)
     with open(source, "rb") as handle:
         response = httpx.post(
             url,
@@ -84,6 +89,7 @@ def check_docling_server_health(config: DoclingIntegrationConfig) -> dict[str, o
     base = config.server_url.rstrip("/")
     health_url = f"{base}/health"
     try:
+        assert_outbound_egress_permitted(health_url)
         response = httpx.get(health_url, timeout=min(config.timeout_seconds, 10))
         if response.status_code < 500:
             return {
@@ -91,10 +97,13 @@ def check_docling_server_health(config: DoclingIntegrationConfig) -> dict[str, o
                 "status_code": response.status_code,
                 "url": health_url,
             }
-    except Exception as exc:
+    except BackgroundEgressRefusedError:
+        raise
+    except Exception:
         pass
     parse_url = base + config.server_path
     try:
+        assert_outbound_egress_permitted(parse_url)
         response = httpx.head(parse_url, timeout=min(config.timeout_seconds, 10))
         return {
             "ok": response.status_code < 500,
@@ -102,6 +111,8 @@ def check_docling_server_health(config: DoclingIntegrationConfig) -> dict[str, o
             "url": parse_url,
             "probe": "head_parse",
         }
+    except BackgroundEgressRefusedError:
+        raise
     except Exception as exc:
         return {"ok": False, "url": health_url, "error": str(exc)}
 
@@ -110,7 +121,7 @@ def parse_docling_file(
     config: DoclingIntegrationConfig,
     source: str,
     *,
-    converter: Optional[Any] = None,
+    converter: Any | None = None,
 ) -> list[ParsedDocumentFragment]:
     if config.mode is DoclingMode.NONE:
         raise RuntimeError("docling_not_configured")

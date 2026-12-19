@@ -35,6 +35,7 @@ from scripts.qualification.evol_x_b6_attestation import (
     default_governance_path as _default_governance_path,
 )
 from scripts.qualification.evol_x_b6_attestation import evaluate_acceptance, load_governance
+from testing_support.checkpoint import child_env
 
 _REPO = Path(__file__).resolve().parents[2]
 _P03 = _REPO / "scripts" / "qualification" / "evol_x_p03_evidence.py"
@@ -47,6 +48,11 @@ _OD11_NAMED = re.compile(r"auditor_id\s*[:=]\s*\S+", re.IGNORECASE)
 
 def _subprocess_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+
+
+def _run_pytest_replay(cmd: list[str], cwd: Path, env: Mapping[str, str]) -> subprocess.CompletedProcess[str]:
+    """The formal replay of ``tests/qualification/evol_x``: a launcher, so the child carries the checkpoint marker."""
+    return subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, env=child_env(base=env))
 
 
 def _run(cmd: list[str], *, cwd: Path, capture: bool = True) -> subprocess.CompletedProcess[str]:
@@ -407,7 +413,7 @@ def run_verification(
                 f"--basetemp={basetemp}",
                 f"--junitxml={junit}",
             ]
-            proc_py = subprocess.run(pytest_cmd, cwd=tes_wt, text=True, capture_output=True, env=_env)
+            proc_py = _run_pytest_replay(pytest_cmd, tes_wt, _env)
             logs.append(
                 StepLog(
                     step="mode_b_pytest_replay",

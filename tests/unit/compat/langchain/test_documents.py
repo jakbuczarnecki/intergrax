@@ -11,9 +11,6 @@ import sys
 from types import ModuleType
 
 import pytest
-from langchain_core.documents import Document
-from pydantic import ValidationError
-
 from intergrax.compat.langchain import (
     LangChainCompatibilityUnavailableError,
     LangChainDocumentBridgeError,
@@ -26,6 +23,13 @@ from intergrax.knowledge.contracts import (
     KnowledgeDocumentProvenance,
     KnowledgeDocumentScope,
 )
+from langchain_core.documents import Document
+from pydantic import ValidationError
+
+
+def _from_lc(document: object, **kwargs: object) -> KnowledgeDocument:
+    kwargs.setdefault("bound_tenant_id", "tenant-1")
+    return from_langchain_document(document, **kwargs)  # type: ignore[arg-type]
 
 
 def _transport_metadata(**overrides: object) -> dict[str, object]:
@@ -115,13 +119,13 @@ def test_conversion_without_langchain_core_raises_clear_error(
         LangChainCompatibilityUnavailableError,
         match="langchain-core is required to use intergrax.compat.langchain",
     ):
-        from_langchain_document(_lc_document())
+        _from_lc(_lc_document())
 
 
 @pytest.mark.unit
 def test_from_langchain_source_document() -> None:
     document = _lc_document()
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.identity.document_id == "file:abc123"
     assert native.identity.root_document_id == "file:abc123"
     assert native.identity.parent_document_id is None
@@ -138,7 +142,7 @@ def test_from_langchain_chunk_document() -> None:
             "parent_document_id": "file:abc123",
         },
     )
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.identity.document_id == "file:abc123#chunk-1"
     assert native.identity.root_document_id == "file:abc123"
     assert native.identity.parent_document_id == "file:abc123"
@@ -153,7 +157,7 @@ def test_from_langchain_subchunk_document() -> None:
             "parent_document_id": "file:abc123#chunk-1",
         },
     )
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.identity.parent_document_id == "file:abc123#chunk-1"
 
 
@@ -161,7 +165,7 @@ def test_from_langchain_subchunk_document() -> None:
 def test_from_langchain_preserves_exact_content() -> None:
     content = "  padded content \n\t"
     document = _lc_document(page_content=content)
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.content == content
 
 
@@ -172,7 +176,7 @@ def test_from_langchain_maps_document_id_field() -> None:
         page_content="Hello knowledge",
         metadata=_transport_metadata(),
     )
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.identity.document_id == "file:from-id"
 
 
@@ -183,7 +187,7 @@ def test_from_langchain_explicit_document_id_when_langchain_id_missing() -> None
         page_content="Hello knowledge",
         metadata=_transport_metadata(),
     )
-    native = from_langchain_document(document, document_id="file:explicit")
+    native = _from_lc(document, document_id="file:explicit")
     assert native.identity.document_id == "file:explicit"
 
 
@@ -194,7 +198,7 @@ def test_from_langchain_metadata_document_id_when_other_carriers_missing() -> No
         page_content="Hello knowledge",
         metadata=_transport_metadata(document_id="file:metadata"),
     )
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.identity.document_id == "file:metadata"
 
 
@@ -206,7 +210,7 @@ def test_from_langchain_rejects_missing_document_id() -> None:
         metadata=_transport_metadata(),
     )
     with pytest.raises(LangChainDocumentBridgeError, match="document_id is required"):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
@@ -217,7 +221,7 @@ def test_from_langchain_rejects_multiple_document_id_carriers_even_when_equal() 
         metadata=_transport_metadata(document_id="file:abc123"),
     )
     with pytest.raises(LangChainDocumentBridgeError, match="exactly one source"):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
@@ -226,7 +230,7 @@ def test_from_langchain_rejects_missing_tenant() -> None:
     metadata.pop("tenant_id")
     document = Document(id="file:abc123", page_content="Hello knowledge", metadata=metadata)
     with pytest.raises(LangChainDocumentBridgeError, match="tenant_id"):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
@@ -235,7 +239,7 @@ def test_from_langchain_rejects_missing_source_kind() -> None:
     metadata.pop("source_kind")
     document = Document(id="file:abc123", page_content="Hello knowledge", metadata=metadata)
     with pytest.raises(LangChainDocumentBridgeError, match="source_kind"):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
@@ -244,7 +248,7 @@ def test_from_langchain_rejects_missing_source_id_and_source() -> None:
     metadata.pop("source_id")
     document = Document(id="file:abc123", page_content="Hello knowledge", metadata=metadata)
     with pytest.raises(LangChainDocumentBridgeError, match="source_id"):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
@@ -253,7 +257,7 @@ def test_from_langchain_accepts_legacy_source_and_preserves_it() -> None:
     metadata.pop("source_id")
     metadata["source"] = "abc123"
     document = Document(id="file:abc123", page_content="Hello knowledge", metadata=metadata)
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.provenance.source_id == "abc123"
     assert native.metadata["source"] == "abc123"
 
@@ -261,7 +265,7 @@ def test_from_langchain_accepts_legacy_source_and_preserves_it() -> None:
 @pytest.mark.unit
 def test_from_langchain_accepts_matching_source_id_and_legacy_source() -> None:
     document = _lc_document(metadata={"source": "abc123"})
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.provenance.source_id == "abc123"
     assert native.metadata["source"] == "abc123"
 
@@ -270,7 +274,7 @@ def test_from_langchain_accepts_matching_source_id_and_legacy_source() -> None:
 def test_from_langchain_rejects_conflicting_source_id_and_legacy_source() -> None:
     document = _lc_document(metadata={"source": "legacy", "source_id": "canonical"})
     with pytest.raises(LangChainDocumentBridgeError, match="conflict"):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
@@ -285,7 +289,7 @@ def test_from_langchain_preserves_optional_provenance_fields() -> None:
             "namespace": "kb",
         }
     )
-    native = from_langchain_document(document)
+    native = _from_lc(document, bound_namespace="kb")
     assert native.scope.namespace == "kb"
     assert native.provenance.source_parent_id == "parent-src"
     assert native.provenance.provider_id == "provider-1"
@@ -296,8 +300,10 @@ def test_from_langchain_preserves_optional_provenance_fields() -> None:
 
 @pytest.mark.unit
 def test_from_langchain_maps_workspace_to_native_scope() -> None:
-    native = from_langchain_document(
-        _lc_document(metadata={"namespace": "kb", "workspace_id": "workspace-a"})
+    native = _from_lc(
+        _lc_document(metadata={"namespace": "kb", "workspace_id": "workspace-a"}),
+        bound_namespace="kb",
+        bound_workspace_id="workspace-a",
     )
 
     assert native.scope.namespace == "kb"
@@ -308,14 +314,14 @@ def test_from_langchain_maps_workspace_to_native_scope() -> None:
 @pytest.mark.unit
 def test_from_langchain_preserves_unknown_nested_metadata() -> None:
     document = _lc_document(metadata={"details": {"items": [1, {"tenant_id": "shadow"}]}})
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.metadata == {"details": {"items": [1, {"tenant_id": "shadow"}]}}
 
 
 @pytest.mark.unit
 def test_from_langchain_accepts_schema_version_one_and_strips_it() -> None:
     document = _lc_document(metadata={"schema_version": 1})
-    native = from_langchain_document(document)
+    native = _from_lc(document)
     assert native.schema_version == 1
     assert "schema_version" not in native.metadata
 
@@ -324,28 +330,28 @@ def test_from_langchain_accepts_schema_version_one_and_strips_it() -> None:
 def test_from_langchain_rejects_invalid_schema_version() -> None:
     document = _lc_document(metadata={"schema_version": 2})
     with pytest.raises(LangChainDocumentBridgeError, match="schema_version"):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
 def test_from_langchain_rejects_unsafe_source_uri() -> None:
     document = _lc_document(metadata={"source_uri": "https://user:pass@example.test/item"})
     with pytest.raises(ValidationError):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
 def test_from_langchain_rejects_secret_metadata() -> None:
     document = _lc_document(metadata={"token": "secret"})
     with pytest.raises(ValidationError):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
 def test_from_langchain_rejects_non_json_metadata() -> None:
     document = _lc_document(metadata={"blob": b"raw"})
     with pytest.raises(ValidationError):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
@@ -353,14 +359,14 @@ def test_from_langchain_does_not_mutate_input_metadata() -> None:
     metadata = _transport_metadata(details={"count": 1})
     original = dict(metadata)
     document = Document(id="file:abc123", page_content="Hello knowledge", metadata=metadata)
-    from_langchain_document(document)
+    _from_lc(document)
     assert metadata == original
 
 
 @pytest.mark.unit
 def test_from_langchain_rejects_non_document_type() -> None:
     with pytest.raises(TypeError, match="langchain_core.documents.Document"):
-        from_langchain_document({"page_content": "x", "metadata": {}})
+        _from_lc({"page_content": "x", "metadata": {}})
 
 
 @pytest.mark.unit
@@ -493,7 +499,11 @@ def test_round_trip_native_source_document() -> None:
             "content_hash": "sha256:deadbeef",
         },
     )
-    restored = from_langchain_document(to_langchain_document(native))
+    restored = _from_lc(
+        to_langchain_document(native),
+        bound_namespace=native.scope.namespace,
+        bound_workspace_id=native.scope.workspace_id,
+    )
     assert restored == native
 
 
@@ -522,21 +532,29 @@ def test_round_trip_native_chunk_with_full_provenance() -> None:
             "content_hash": "sha256:deadbeef",
         },
     )
-    restored = from_langchain_document(to_langchain_document(native))
+    restored = _from_lc(
+        to_langchain_document(native),
+        bound_namespace=native.scope.namespace,
+        bound_workspace_id=native.scope.workspace_id,
+    )
     assert restored == native
 
 
 @pytest.mark.unit
 def test_round_trip_preserves_unicode_and_padding_content() -> None:
     native = _native_document(content="  Zażółć 🚀  ")
-    restored = from_langchain_document(to_langchain_document(native))
+    restored = _from_lc(to_langchain_document(native))
     assert restored.content == "  Zażółć 🚀  "
 
 
 @pytest.mark.unit
 def test_round_trip_preserves_nested_metadata() -> None:
     native = _native_document(metadata={"nested": {"items": [1, {"flag": True}]}})
-    restored = from_langchain_document(to_langchain_document(native))
+    restored = _from_lc(
+        to_langchain_document(native),
+        bound_namespace=native.scope.namespace,
+        bound_workspace_id=native.scope.workspace_id,
+    )
     assert restored.metadata == native.metadata
 
 
@@ -548,11 +566,45 @@ def test_from_langchain_rejects_non_mapping_metadata() -> None:
         metadata=[],
     )
     with pytest.raises(LangChainDocumentBridgeError, match="mapping"):
-        from_langchain_document(document)
+        _from_lc(document)
 
 
 @pytest.mark.unit
 def test_from_langchain_rejects_non_finite_metadata() -> None:
     document = _lc_document(metadata={"score": math.inf})
     with pytest.raises(ValidationError):
-        from_langchain_document(document)
+        _from_lc(document)
+
+
+@pytest.mark.unit
+def test_bound_tenant_id_is_required() -> None:
+    with pytest.raises(TypeError):
+        from_langchain_document(_lc_document())  # type: ignore[call-arg]
+
+
+@pytest.mark.unit
+def test_foreign_metadata_namespace_without_bound_value_fails_closed() -> None:
+    with pytest.raises(LangChainDocumentBridgeError, match="namespace does not match"):
+        _from_lc(_lc_document(metadata={"namespace": "kb"}))
+
+
+@pytest.mark.unit
+def test_foreign_metadata_workspace_mismatch_fails_closed() -> None:
+    document = _lc_document(metadata={"workspace_id": "ws-evil"})
+    with pytest.raises(LangChainDocumentBridgeError, match="workspace_id does not match"):
+        _from_lc(document, bound_workspace_id="ws-a")
+
+
+@pytest.mark.unit
+def test_bound_scope_is_confirmed_and_trusted_values_are_used() -> None:
+    document = _lc_document(metadata={"namespace": "kb", "workspace_id": "ws-a"})
+    native = _from_lc(document, bound_namespace="kb", bound_workspace_id="ws-a")
+    assert (native.scope.namespace, native.scope.workspace_id) == ("kb", "ws-a")
+    bare = _from_lc(_lc_document(), bound_namespace="kb")
+    assert bare.scope.namespace == "kb"
+
+
+@pytest.mark.unit
+def test_blank_bound_namespace_fails_closed() -> None:
+    with pytest.raises(LangChainDocumentBridgeError, match="bound_namespace must be non-empty"):
+        _from_lc(_lc_document(), bound_namespace="  ")

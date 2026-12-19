@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
@@ -57,6 +56,6 @@ def test_formatter_emits_source_tagged_blocks() -> None:
         mandatory=False,
     )
     messages = formatter.format([fragment], request)
-    assert messages[0].role == "system"
+    assert messages[0].role == "user"
     assert "workspace" in messages[0].content
     assert "print(1)" in messages[0].content

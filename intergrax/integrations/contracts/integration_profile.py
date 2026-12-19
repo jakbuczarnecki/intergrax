@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable, ClassVar, Mapping, Optional
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -17,6 +18,7 @@ from intergrax.integrations.contracts.base import (
     IntegrationCategory,
 )
 from intergrax.integrations.contracts.binding import IntegrationBinding
+from intergrax.integrations.contracts.cloud_platform_defaults import CLOUD_PLATFORM_DEFAULTS
 from intergrax.integrations.contracts.manifest import IntegrationManifest
 from intergrax.integrations.contracts.ref import IntegrationRef, normalize_integration_binding
 from intergrax.integrations.contracts.shipped_manifests import (
@@ -37,7 +39,6 @@ from intergrax.integrations.contracts.shipped_manifests import (
     SENTRY,
     SQLITE,
 )
-from intergrax.integrations.contracts.cloud_platform_defaults import CLOUD_PLATFORM_DEFAULTS
 
 
 class ObservabilityRoleBindings(BaseModel):
@@ -66,32 +67,30 @@ class ObservabilityRoleBindings(BaseModel):
 
 class IntegrationProfile(BaseModel):
     """
-    Typed provider selection per category for a Tier-3 application.
+      Typed provider selection per category for a Tier-3 application.
 
-    Each slot accepts:
+      Each slot accepts:
 
-    - :class:`~intergrax.integrations.core.manifest.IntegrationManifest` (catalog manifest)
-    - :class:`~intergrax.integrations.core.plugin.IntegrationPlugin` subclass (factory via type)
-    - pre-built integration **instance** (no catalog factory)
-  - slug ``str`` / env (validated against registered catalog)
+      - :class:`~intergrax.integrations.core.manifest.IntegrationManifest` (catalog manifest)
+      - :class:`~intergrax.integrations.core.plugin.IntegrationPlugin` subclass (factory via type)
+      - pre-built integration **instance** (no catalog factory)
+    - slug ``str`` / env (validated against registered catalog)
 
-    Example::
+      Example::
 
-        profile = IntegrationProfile(
-            relational_store=SQLITE,
-            key_value_cache=REDIS,
-            options={SQLITE: {"data_dir": "build/lab"}},
-        )
-        store = resolve_from_profile(profile, IntegrationCategory.RELATIONAL_STORE)
+          profile = IntegrationProfile(
+              relational_store=SQLITE,
+              key_value_cache=REDIS,
+              options={SQLITE: {"data_dir": "build/lab"}},
+          )
+          store = resolve_from_profile(profile, IntegrationCategory.RELATIONAL_STORE)
     """
 
     model_config = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
 
     _SLUG_FIELDS: ClassVar[tuple[str, ...]] = tuple(PROFILE_FIELD_BY_CATEGORY.values())
 
-    _BINDING_ACCESSORS: ClassVar[
-        dict[str, Callable[["IntegrationProfile"], IntegrationBinding | None]]
-    ] = {}
+    _BINDING_ACCESSORS: ClassVar[dict[str, Callable[[IntegrationProfile], IntegrationBinding | None]]] = {}
 
     cloud_platform: IntegrationBinding | None = None
     relational_store: IntegrationBinding | None = None
@@ -285,10 +284,11 @@ class IntegrationProfile(BaseModel):
 
     @classmethod
     def legal_product(cls) -> IntegrationProfile:
-        options: dict[str, dict[str, Any]] = {OTEL.slug: {}}
+        """Legal product preset; Qdrant tenant and endpoint come from the host or environment."""
+        options: dict[str, dict[str, Any]] = {OTEL.slug: {}, QDRANT.slug: {}}
         return cls(
             relational_store=SQLITE,
-            vector_store=INMEMORY,
+            vector_store=QDRANT,
             document_parser=DOCLING,
             rerank_provider=COHERE_RERANK,
             observability_backend=OTEL,
@@ -297,10 +297,11 @@ class IntegrationProfile(BaseModel):
 
     @classmethod
     def research_product(cls) -> IntegrationProfile:
-        options: dict[str, dict[str, Any]] = {OTEL.slug: {}}
+        """Research product preset; Qdrant tenant and endpoint come from the host or environment."""
+        options: dict[str, dict[str, Any]] = {OTEL.slug: {}, QDRANT.slug: {}}
         return cls(
             relational_store=SQLITE,
-            vector_store=INMEMORY,
+            vector_store=QDRANT,
             document_parser=DOCLING,
             search_provider=GOOGLE_CSE,
             rerank_provider=JINA_RERANK,
@@ -355,3 +356,27 @@ IntegrationProfile._BINDING_ACCESSORS = {
     "embedding_provider": lambda profile: profile.embedding_provider,
     "external_work": lambda profile: profile.external_work,
 }
+
+# Shipped manifests are re-exported for profile composition.
+__all__ = [
+    "AWS",
+    "AZURE",
+    "COHERE_RERANK",
+    "DOCLING",
+    "GCP",
+    "GOOGLE_CSE",
+    "INMEMORY",
+    "JINA_RERANK",
+    "LANGSMITH",
+    "LOG",
+    "OTEL",
+    "PAGERDUTY",
+    "QDRANT",
+    "REDIS",
+    "SENTRY",
+    "SQLITE",
+    "IntegrationManifest",
+    "IntegrationProfile",
+    "ObservabilityRoleBindings",
+    "default_lab_profile",
+]

@@ -128,7 +128,15 @@ class DummyHandler:
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="tools.se.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)
@@ -712,8 +720,27 @@ def test_active_claim_blocks_concurrent_owner() -> None:
     state = _state_with_enforce_allow()
     request = _request()
 
-    store.claim("tenant_test", "key-x", "owner-a", lease_seconds=30)
+    store.claim(
+        "tenant_test",
+        "key-x",
+        "owner-a",
+        lease_seconds=30,
+        operation_identity=compute_invocation_operation_identity(request.tool_id, request.input),
+    )
     with pytest.raises(ActiveInvocationClaimError):
+        invoker.invoke(state=state, agent_id="agent", request=request)
+    assert executor.calls == 0
+
+
+def test_holder_without_operation_identity_fails_closed_with_conflict() -> None:
+    store = InMemoryIdempotencyStore()
+    executor = CountingExecutor()
+    invoker, _ = _idempotent_invoker(executor, store=store)
+    state = _state_with_enforce_allow()
+    request = _request()
+
+    store.claim("tenant_test", "key-x", "owner-a", lease_seconds=30)
+    with pytest.raises(IdempotencyOperationConflictError):
         invoker.invoke(state=state, agent_id="agent", request=request)
     assert executor.calls == 0
 
@@ -794,8 +821,6 @@ def _governance_idempotent_invoker(
 
 
 def test_concurrent_governance_allow_executes_once() -> None:
-    executor = CountingExecutor()
-    invoker, _ = _governance_idempotent_invoker(executor)
     state = _state_with_enforce_allow()
     request = ToolExecutionRequest(
         run_id="run1",
@@ -804,9 +829,22 @@ def test_concurrent_governance_allow_executes_once() -> None:
         input=ValueInput(value=3),
         idempotency_key="concurrency-key",
     )
-    barrier = threading.Barrier(2)
+    # Deterministic overlap: the owner stays inside the effect until the other caller
+    # has been refused. All waits are bounded; a timeout fails the test, never hangs it.
+    wait_s = 60.0
+    barrier = threading.Barrier(2, timeout=wait_s)
+    refused = threading.Event()
     errors: list[Exception] = []
     results: list[ToolExecutionResult[ValueOutput]] = []
+
+    class _HoldingExecutor(CountingExecutor):
+        def execute(self, request: ToolExecutionRequest[ValueInput]) -> ValueOutput:
+            if not refused.wait(timeout=wait_s):
+                raise AssertionError("second caller was not refused while owner held the effect")
+            return super().execute(request)
+
+    executor = _HoldingExecutor()
+    invoker, _ = _governance_idempotent_invoker(executor)
 
     def worker() -> None:
         try:
@@ -817,13 +855,18 @@ def test_concurrent_governance_allow_executes_once() -> None:
                 )
         except Exception as exc:
             errors.append(exc)
+            if isinstance(exc, (ActiveInvocationClaimError, InvocationUncertaintyError)):
+                refused.set()
 
     t1 = threading.Thread(target=worker)
     t2 = threading.Thread(target=worker)
     t1.start()
     t2.start()
-    t1.join()
-    t2.join()
+    t1.join(timeout=wait_s * 2)
+    t2.join(timeout=wait_s * 2)
+    refused.set()  # release any straggler so a failure cannot leave threads blocked
+    assert not t1.is_alive()
+    assert not t2.is_alive()
 
     assert executor.calls == 1
     assert len(results) == 1
@@ -859,7 +902,15 @@ def test_deny_then_allow_executes_once_without_cached_denial() -> None:
 
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="governance.allow")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state.context.config.policy_bundle = wire_policy_bundle(allow_env)
@@ -964,7 +1015,15 @@ def test_cross_operation_same_key_conflicts_on_invoke() -> None:
     state = GovernanceDummyState()
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="governance.allow")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state.context.config.policy_bundle = wire_policy_bundle(allow_env)
@@ -983,7 +1042,15 @@ def test_replay_after_success_does_not_execute_again() -> None:
     state = GovernanceDummyState()
     allow_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="governance.allow")
     allow_env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     state.context.config.policy_bundle = wire_policy_bundle(allow_env)

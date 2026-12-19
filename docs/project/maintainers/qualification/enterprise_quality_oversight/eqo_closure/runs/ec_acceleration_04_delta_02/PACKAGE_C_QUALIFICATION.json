@@ -1,0 +1,14 @@
+{
+  "package": "C",
+  "requirements": ["EC04-R10", "EC04-R11", "EC04-R12"],
+  "ec03_replay_paths_registered": 26,
+  "stale_row_removed": "intergrax/runtime/__init__.py",
+  "compat_accepted_delta_paths_added": 3,
+  "compat_accepted_delta_paths_removed": 1,
+  "replay_mechanical_residuals": [
+    "intergrax/runtime/observability/exporters/otlp/otlp_transport.py unscoped until Package A (T-IGX-098-C)",
+    "closure counters non-zero pending OTLP scoping and ECAP refresh"
+  ],
+  "pytest_smoke": ".tmp/session/ec04-d02/pytest-package-c-smoke.txt",
+  "pytest_mechanical": ".tmp/session/ec04-d02/pytest-package-c-mechanical.xml"
+}

@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
-from datetime import datetime, timezone
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.execution_continuation import (
@@ -70,9 +70,7 @@ class InternalOrchestrationContinuation:
     port: ExecutionContinuationPort
     lifecycle_driver: ExecutionContinuationLifecycleDriver
     projection_sink: ExecutionContinuationProjectionSink | None = None
-    suspended_work_reentry_coordinator: (
-        ExecutionSuspendedWorkReentryCoordinator | None
-    ) = None
+    suspended_work_reentry_coordinator: ExecutionSuspendedWorkReentryCoordinator | None = None
 
 
 def require_internal_hitl_continuation(
@@ -125,9 +123,7 @@ def _load_pending_optional(
     continuation_id: str,
 ) -> PendingExecutionContinuation | None:
     try:
-        return port.get_pending(
-            ExecutionContinuationLookup(continuation_id=continuation_id)
-        )
+        return port.get_pending(ExecutionContinuationLookup(continuation_id=continuation_id))
     except ExecutionContinuationError as exc:
         if exc.code is ExecutionContinuationErrorCode.NOT_FOUND:
             return None
@@ -188,7 +184,7 @@ def establish_canonical_hitl_pause(
                 governed_correlation=resolved_governed,
                 pause_id=pause_id,
                 human_request_id=human_request_id,
-                requested_at=datetime.now(timezone.utc).isoformat(),
+                requested_at=datetime.now(UTC).isoformat(),
             ),
         )
     if pending.lifecycle_state is ExecutionContinuationLifecycleState.PAUSE_REQUESTED:
@@ -216,10 +212,8 @@ def establish_canonical_hitl_pause(
         projection_sink=capability.projection_sink,
     )
     if human_prompt and task.runtime.governance.human_request is not None:
-        task.runtime.governance.human_request = (
-            task.runtime.governance.human_request.model_copy(
-                update={"prompt": human_prompt}
-            )
+        task.runtime.governance.human_request = task.runtime.governance.human_request.model_copy(
+            update={"prompt": human_prompt}
         )
     if execution_interrupt is not None:
         task.runtime.governance.execution_interrupt = execution_interrupt
@@ -235,9 +229,7 @@ def canonical_execution_is_resumed(
     if capability is None:
         return False
     try:
-        pending = capability.port.get_pending(
-            ExecutionContinuationLookup(identity=identity)
-        )
+        pending = capability.port.get_pending(ExecutionContinuationLookup(identity=identity))
     except ExecutionContinuationError as exc:
         if exc.code is ExecutionContinuationErrorCode.NOT_FOUND:
             return False

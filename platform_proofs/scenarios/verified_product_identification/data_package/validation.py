@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from intergrax.proof_data.descriptor import ProofDataPackageDescriptor, load_proof_data_package_descriptor
-
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     EMBEDDING_CONFIGURATION_VERSION,
     load_vpi_embedding_configuration,
@@ -38,15 +37,18 @@ from platform_proofs.scenarios.verified_product_identification.embedding_materia
     EMBEDDING_ARTIFACT_SCHEMA_VERSION,
     EmbeddingArtifactState,
 )
-from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.manifest_io import (
+from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.manifest_io import (  # noqa: E501
     read_manifest_file,
+)
+from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (
+    ensure_embedding_provider_integrations_registered,
+)
+from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.config import (
+    DatasetVerificationMode,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.manifest.identity import (
     DatasetIdentity,
     resolve_dataset_identity,
-)
-from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.config import (
-    DatasetVerificationMode,
 )
 
 
@@ -64,9 +66,7 @@ class VpiDataPackageValidationReport:
 def load_committed_descriptor(descriptor_path: Path) -> ProofDataPackageDescriptor:
     descriptor = load_proof_data_package_descriptor(descriptor_path)
     if descriptor.package_id != VPI_PACKAGE_ID:
-        raise VpiDataPackageCompatibilityError(
-            f"unexpected package_id: {descriptor.package_id}"
-        )
+        raise VpiDataPackageCompatibilityError(f"unexpected package_id: {descriptor.package_id}")
     return descriptor
 
 
@@ -95,6 +95,7 @@ def validate_installed_vpi_data_package(
             f"embedding artifact state must be READY, got {embedding_manifest.state.value}"
         )
 
+    ensure_embedding_provider_integrations_registered()
     embedding_configuration = load_vpi_embedding_configuration()
     model = embedding_configuration.model
     if model is None:
@@ -137,22 +138,16 @@ def validate_installed_vpi_data_package(
 
 def _assert_dataset_identity(dataset_identity: DatasetIdentity) -> None:
     if dataset_identity.dataset_checksum != CANONICAL_DATASET_CHECKSUM:
-        raise VpiDataPackageCompatibilityError(
-            "dataset checksum does not match canonical VPI selected corpus"
-        )
+        raise VpiDataPackageCompatibilityError("dataset checksum does not match canonical VPI selected corpus")
     if dataset_identity.dataset_record_count != CANONICAL_SELECTED_RECORD_COUNT:
-        raise VpiDataPackageCompatibilityError(
-            "dataset record count does not match canonical VPI selected corpus"
-        )
+        raise VpiDataPackageCompatibilityError("dataset record count does not match canonical VPI selected corpus")
 
 
 def _assert_dataset_manifest_semantics(manifest_path: Path) -> None:
     try:
         payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise VpiDataPackageCompatibilityError(
-            f"failed to read dataset manifest: {manifest_path}"
-        ) from exc
+        raise VpiDataPackageCompatibilityError(f"failed to read dataset manifest: {manifest_path}") from exc
     if not isinstance(payload, dict):
         raise VpiDataPackageCompatibilityError("dataset manifest must be a JSON object")
 

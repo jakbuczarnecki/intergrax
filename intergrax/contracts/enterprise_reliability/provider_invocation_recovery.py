@@ -119,9 +119,7 @@ class ProviderInvocationRecoveryRequest(BaseModel):
 
     invocation: ProviderInvocation | None = None
     outcome: ProviderInvocationOutcome | None = None
-    dispatch_state: ProviderInvocationRecoveryDispatchState = (
-        ProviderInvocationRecoveryDispatchState.OUTCOME_RECORDED
-    )
+    dispatch_state: ProviderInvocationRecoveryDispatchState = ProviderInvocationRecoveryDispatchState.OUTCOME_RECORDED
     effect_contract: ExternalEffectContract
     reconciliation: ProviderInvocationReconciliationResult | None = None
     repeat_eligibility: ExternalEffectRepeatEligibilityResult | None = None
@@ -205,6 +203,14 @@ def evaluate_provider_invocation_recovery(
             detail="outcome missing under outcome_recorded dispatch state",
         )
 
+    if outcome.tenant_id != invocation.tenant_id:
+        return ProviderInvocationRecoveryDecision(
+            action=ProviderInvocationRecoveryAction.ESCALATE_HITL,
+            reason=ProviderInvocationRecoveryReason.INVALID_STATE,
+            invocation_id=invocation.invocation_id,
+            detail="outcome tenant_id mismatch",
+        )
+
     if outcome.invocation_id != invocation.invocation_id:
         return ProviderInvocationRecoveryDecision(
             action=ProviderInvocationRecoveryAction.ESCALATE_HITL,
@@ -240,8 +246,7 @@ def evaluate_provider_invocation_recovery(
 
     if (
         reconciliation is not None
-        and reconciliation.verdict
-        is ProviderInvocationReconciliationVerdict.CONFIRMED_SUCCEEDED
+        and reconciliation.verdict is ProviderInvocationReconciliationVerdict.CONFIRMED_SUCCEEDED
     ):
         return ProviderInvocationRecoveryDecision(
             action=ProviderInvocationRecoveryAction.TERMINAL_SUCCESS,
@@ -361,8 +366,7 @@ def _allowed_recovery_actions(
 
     if (
         reconciliation is not None
-        and reconciliation.verdict
-        is ProviderInvocationReconciliationVerdict.CONFIRMED_FAILED
+        and reconciliation.verdict is ProviderInvocationReconciliationVerdict.CONFIRMED_FAILED
     ):
         if repeat_allowed:
             return (ProviderInvocationRecoveryAction.IDEMPOTENT_REPEAT,)

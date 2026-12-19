@@ -52,10 +52,7 @@ class StaleCapacityStateError(Exception):
         pool_id: str | None = None,
     ) -> None:
         resource = deployment or pool_id or "unknown"
-        message = (
-            f"stale capacity state for {resource}: "
-            f"authorized={authorized_current} observed={observed_current}"
-        )
+        message = f"stale capacity state for {resource}: authorized={authorized_current} observed={observed_current}"
         super().__init__(message)
         self.authorized_current = authorized_current
         self.observed_current = observed_current
@@ -79,6 +76,7 @@ class ScalingProvisioner:
         action_gate: CapacityActionGate | None = None,
         publish: PublishFn | None = None,
         execution_mode: ProvisionerExecutionMode = ProvisionerExecutionMode.UNRESTRICTED,
+        tenant_id: str | None = None,
     ) -> None:
         self._kubernetes = kubernetes
         self._celery = celery
@@ -86,6 +84,7 @@ class ScalingProvisioner:
         self._action_gate = action_gate or CapacityActionGate()
         self._publish = publish
         self._execution_mode = execution_mode
+        self._tenant_id = tenant_id
         self.applied: list[ScalingAction] = []
         self.failures: list[str] = []
 
@@ -155,13 +154,13 @@ class ScalingProvisioner:
             reason = "governed_execution_required_for_production_capacity"
             self.failures.append(reason)
             if self._publish is not None:
-                publish_scale_failed(self._publish, action, reason=reason)
+                publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
             raise GovernedExecutionRequiredError(reason)
         if not self._action_gate.authorize(action):
             reason = "capacity_action_denied_by_policy"
             self.failures.append(reason)
             if self._publish is not None:
-                publish_scale_failed(self._publish, action, reason=reason)
+                publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
             return False
         try:
             if action.kind is ScalingActionKind.SCALE_K8S_DEPLOYMENT:
@@ -169,7 +168,7 @@ class ScalingProvisioner:
                     reason = "kubernetes backend not configured"
                     self.failures.append(reason)
                     if self._publish is not None:
-                        publish_scale_failed(self._publish, action, reason=reason)
+                        publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
                     return False
                 current = self._kubernetes.get_replicas(deployment=deployment)
                 self._kubernetes.scale_workload(
@@ -181,7 +180,7 @@ class ScalingProvisioner:
                     reason = "celery backend not configured"
                     self.failures.append(reason)
                     if self._publish is not None:
-                        publish_scale_failed(self._publish, action, reason=reason)
+                        publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
                     return False
                 self._celery.scale_workers(delta=action.delta)
             elif action.kind is ScalingActionKind.RAISE_ORCHESTRATION_CEILING:
@@ -189,7 +188,7 @@ class ScalingProvisioner:
                     reason = "orchestration ceiling patcher not configured"
                     self.failures.append(reason)
                     if self._publish is not None:
-                        publish_scale_failed(self._publish, action, reason=reason)
+                        publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
                     return False
                 self._ceiling_patcher.raise_ceiling(delta=action.delta)
             elif action.kind is ScalingActionKind.REQUEST_HITL:
@@ -197,13 +196,13 @@ class ScalingProvisioner:
             self.applied.append(action)
             record_scale_action(target=action.target.value)
             if self._publish is not None:
-                publish_scale_applied(self._publish, action)
+                publish_scale_applied(self._publish, action, tenant_id=self._tenant_id)
             return True
         except Exception as exc:  # noqa: BLE001 — provisioner records failure
             reason = str(exc)
             self.failures.append(reason)
             if self._publish is not None:
-                publish_scale_failed(self._publish, action, reason=reason)
+                publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
             return False
 
     def _requires_governed_execution(self, action: ScalingAction) -> bool:

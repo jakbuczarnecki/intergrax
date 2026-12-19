@@ -5,16 +5,20 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from enum import Enum
-from typing import Callable, Generic, TypeVar
+from typing import TypeVar
 
 from intergrax.integrations.contracts.base import IntegrationDependencyError
-from intergrax.integrations.contracts.circuit_breaker import IntegrationCircuitBreakerConfig
+from intergrax.integrations.contracts.circuit_breaker import (
+    IntegrationCircuitBreakerConfig,
+    IntegrationCircuitBreakerPort,
+)
 
 T = TypeVar("T")
 
 
-class CircuitState(str, Enum):
+class CircuitState(str, Enum):  # noqa: UP042 - str() of the value is part of the health output
     CLOSED = "closed"
     OPEN = "open"
 
@@ -82,3 +86,11 @@ __all__ = [
     "IntegrationCircuitBreaker",
     "IntegrationCircuitBreakerConfig",
 ]
+
+
+def create_integration_circuit_breaker(
+    name: str,
+    config: IntegrationCircuitBreakerConfig | None = None,
+) -> IntegrationCircuitBreakerPort:
+    """Materialize the canonical integration circuit breaker for cross-domain consumers."""
+    return IntegrationCircuitBreaker(name, config)

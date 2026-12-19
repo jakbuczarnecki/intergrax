@@ -1,0 +1,19 @@
+id: eval.trajectory_judge.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill eval.trajectory_judge: Trajectory evaluation: judge agent runs, record observations, and inspect trajectories.
+        Tools of this skill: eval.judge, eval.record_observation, eval.trajectory. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - eval
+  description: "Pinned instruction of skill eval.trajectory_judge"

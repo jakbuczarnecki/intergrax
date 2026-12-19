@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.utils.attribute_access import optional
+
 _REPO = Path(__file__).resolve().parents[2]
 _CHECKLIST = _REPO / "docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md"
 _ROADMAP = _REPO / "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md"
@@ -322,11 +324,11 @@ def _write_py_module(path: Path, name: str, rows: list, fields: tuple[str, ...])
     ]
     for r in rows:
         if hasattr(r, "_asdict") or hasattr(r, "__dataclass_fields__"):
-            vals = tuple(getattr(r, f) for f in fields)
+            vals = tuple(optional(r, f) for f in fields)
         elif isinstance(r, tuple):
             vals = r
         else:
-            vals = tuple(getattr(r, f) for f in fields)
+            vals = tuple(optional(r, f) for f in fields)
         lines.append("    " + repr(vals) + ",")
     lines.append(")")
     lines.append("")

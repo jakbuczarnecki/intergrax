@@ -122,7 +122,7 @@ Distinct ways catalog capabilities reach a backend - not all equivalent.
 3. Loop stops on: empty `tool_calls`, budget exceeded, `max_iterations`, or planner final answer.
 4. Requires native `supports_tools()` - JSON fallback remains single-iteration only.
 
-**ADR:** [ADR-TOOL-002](../adr/entries/2026-06-11/ADR-TOOL-002.md) - tool iterations MUST NOT be scheduled from `GraphExecutor` (agent-graph boundary).
+**ADR:** [ADR-TOOL-002](../../technical/adr/entries/2026-06-11/ADR-TOOL-002.md) - tool iterations MUST NOT be scheduled from `GraphExecutor` (agent-graph boundary).
 
 ### JSON fallback path
 
@@ -146,7 +146,7 @@ Distinct ways catalog capabilities reach a backend - not all equivalent.
 ## Tool invocation patterns (production orchestration)
 
 **Audit basis:** Full-stack invocation-pattern audit 2026-06-12.  
-**Plan register:** [`plan/TOOLS.md`](../plan/TOOLS.md) Phase **TOOL-ENG** - TOOL-ENG-16–30.
+**Plan register:** [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG** - TOOL-ENG-16–30.
 
 Modern agent systems support multiple **orchestration patterns** for executing tool plans. Intergrax canon names four production patterns plus an extensibility contract. These patterns answer: *given a `ToolCallPlan`, how are multiple invocations ordered, parallelized, chained, or re-planned?*
 
@@ -192,7 +192,7 @@ flowchart TD
 | **Parallel batch** | Fan-out gather | Independent read-only tools; latency-sensitive enrichment | Optional keyword/semantic pre-filter | **Concurrent** invoke; bounded concurrency | Aggregated traces → context inject or native messages |
 | **Bounded ReAct** | Plan→invoke→observe loop | Agent must adapt tool choice from observations | Per-iteration narrowed schema | Sequential per batch; **LLM re-plans** between batches | Native `role=tool` message chain |
 | **Deterministic chain** | Tool pipeline | ETL / workflow; output of A is input of B | Fixed `ToolChainSpec` (no LLM between steps) | Strictly sequential; field mapping | Final step output or merged chain result |
-| **Graph** | Agent orchestration graph | Branching, cycles, multi-agent, merge | Nexus `ExecutionGraph` - **not** a tool pattern | Per-node agent runs own `ToolInvocationPattern` | Node merge policies - [`ORCHESTRATION.md`](ORCHESTRATION.md) §50–§56 |
+| **Graph** | Agent orchestration graph | Branching, cycles, multi-agent, merge | Nexus `ExecutionGraph` - **not** a tool pattern | Per-node agent runs own `ToolInvocationPattern` | Node merge policies - [`ORCHESTRATION.md`](../ORCHESTRATION.md) §50–§56 |
 
 ### Pattern 1 - Single (standard tool choice)
 
@@ -269,7 +269,7 @@ ToolChainSpec(steps=[
 
 **Definition:** Conditional branches, cycles, parallel agent nodes, merge policies - LangGraph-style orchestration at **agent/step** granularity.
 
-**Implementation today:** **Done** in [`ORCHESTRATION.md`](ORCHESTRATION.md) - `ExecutionGraph`, `GraphExecutor`, merge strategies, `max_parallel_nodes`.
+**Implementation today:** **Done** in [`ORCHESTRATION.md`](../ORCHESTRATION.md) - `ExecutionGraph`, `GraphExecutor`, merge strategies, `max_parallel_nodes`.
 
 **Boundary rule (canon):**
 
@@ -280,7 +280,7 @@ ToolInvocationPattern → orchestrates tool calls within one agent step (Plane 3
 
 - Each graph node MAY run an agent whose pipeline includes `run_bounded_tool_loop` / `ctx.invoke_tool` with a configured `tool_invocation_pattern`.
 - `GraphExecutor` MUST NOT implement tool-level ReAct loops (ADR-TOOL-002).
-- Cross-ref: [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §15.1.
+- Cross-ref: [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §15.1.
 
 ### Extensibility - `ToolInvocationPattern` plugin contract
 

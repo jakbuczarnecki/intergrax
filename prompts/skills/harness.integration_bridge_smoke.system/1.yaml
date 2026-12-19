@@ -1,0 +1,19 @@
+id: harness.integration_bridge_smoke.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill harness.integration_bridge_smoke: Integration bridge smoke: provider-agnostic storage and knowledge tool paths.
+        Tools of this skill: storage.get, knowledge.search. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - harness
+  description: "Pinned instruction of skill harness.integration_bridge_smoke"

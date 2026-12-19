@@ -131,8 +131,6 @@ PRE_ENT_L3_PROD_DELTA_BATCHES: Final[tuple[tuple[tuple[str, ...], str, str], ...
     (
         "applications/shipped_product_manifest_catalog.py",
         "intergrax/applications/_shared/product_manifest_registry.py",
-        "intergrax/cli/doctor_diff_app.py",
-        "intergrax/cli/doctor_health_app.py",
         (
             "T-IGX-034-B: BND-03B manifest edge — Tier-3 shipped catalog + "
             "Tier-0 registry refactor; doctor CLI loads catalog via importlib in handler scope"

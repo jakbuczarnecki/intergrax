@@ -5,12 +5,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+    from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
+    from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.runtime.nexus.config_types import ToolSelectionMode
@@ -23,11 +25,11 @@ from intergrax.runtime.nexus.tools.hierarchical_tool_selector import (
 from intergrax.runtime.nexus.tools.tool_catalog_embedder import ToolCatalogEmbedder
 from intergrax.skills.execution_binding import (
     SkillExecutionPinningStore,
-    resolve_bound_skill_pack,
+    resolve_bound_skill_execution,
 )
-from intergrax.skills.skill_execution_recovery import resolve_skill_execution_recovery_required
 from intergrax.skills.registry import SkillProfile, build_registry_from_profile
 from intergrax.skills.registry.runtime import SkillRegistry
+from intergrax.skills.skill_execution_recovery import resolve_skill_execution_recovery_required
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.search.keyword_ranking import (
@@ -47,6 +49,8 @@ class ToolSelectionContext:
     skill_registry: SkillRegistry | None = None
     skill_pinning_store: SkillExecutionPinningStore | None = None
     skill_execution_recovery_required: bool | None = None
+    prompt_registry: YamlPromptRegistry | None = None
+    host_policy_bundle: RuntimePolicyBundle | None = None
     tenant_id: str | None = None
     plan_allowed_tool_ids: Sequence[str] | None = None
     top_k: int = 20
@@ -54,6 +58,7 @@ class ToolSelectionContext:
     embedding_manager: BaseEmbeddingManager | None = None
     hierarchical_llm_category_pass: bool = False
     llm_adapter: LLMAdapter | None = None
+    skill_prompt_instruction_sink: Callable[[tuple[str, ...]], None] | None = None
 
 
 @runtime_checkable
@@ -91,7 +96,7 @@ class SkillPackSelectionStrategy:
         if ctx.skill_profile is None:
             return ()
         skill_registry = ctx.skill_registry or build_registry_from_profile(ctx.skill_profile)
-        pack = resolve_bound_skill_pack(
+        resolution = resolve_bound_skill_execution(
             tenant_id=ctx.tenant_id or "",
             skill_profile=ctx.skill_profile,
             skill_registry=skill_registry,
@@ -99,12 +104,15 @@ class SkillPackSelectionStrategy:
             skill_execution_recovery_required=resolve_skill_execution_recovery_required(
                 ctx.skill_execution_recovery_required,
             ),
+            prompt_registry=ctx.prompt_registry,
+            host_policy_bundle=ctx.host_policy_bundle,
         )
+        if ctx.skill_prompt_instruction_sink is not None:
+            ctx.skill_prompt_instruction_sink(resolution.prompt_instructions)
+        pack = resolution.pack
         if not pack.resolved_skills:
             return ()
-        present = tuple(
-            sorted(tool_id for tool_id in pack.tool_ids if ctx.registry.has(tool_id))
-        )
+        present = tuple(sorted(tool_id for tool_id in pack.tool_ids if ctx.registry.has(tool_id)))
         if ctx.plan_allowed_tool_ids is not None:
             plan_ids = frozenset(catalog_tool_ids(ctx.plan_allowed_tool_ids))
             present = tuple(tool_id for tool_id in present if tool_id in plan_ids)

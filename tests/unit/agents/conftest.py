@@ -7,7 +7,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-
 from intergrax.agents.authoring.acp_session_host import ACPSessionHostContext
 from intergrax.applications._shared.runtime_boundary_adapters import (
     agent_binding_to_run_binding,
@@ -15,6 +14,7 @@ from intergrax.applications._shared.runtime_boundary_adapters import (
 )
 from intergrax.runtime.wiring import llm_resolver
 from testing_support.builder import MeteringFakeLLMAdapter
+from tests.unit.agents.authoring.conftest import bound_governance_identity  # noqa: F401
 
 
 def make_acp_host_context(

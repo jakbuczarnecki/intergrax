@@ -1,0 +1,19 @@
+id: vector_store.purge.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill vector_store.purge: Vector store purge: delete vectors with count and collection listing.
+        Tools of this skill: vector_store.delete, vector_store.count, vector_store.list_collections. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - vector_store
+  description: "Pinned instruction of skill vector_store.purge"

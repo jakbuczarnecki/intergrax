@@ -5,32 +5,30 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Callable
 from importlib import import_module
 from pathlib import Path
-from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.providers.layout import SLUG_CATEGORY, categories_for_provider, provider_package_path
 from intergrax.integrations.providers.llm_guardrail.register_all import GUARD_SLUGS, register_llm_guardrail_integrations
-from intergrax.integrations.providers.managed_retrieval.openai.register import register_openai_managed_retrieval_integration
+from intergrax.integrations.providers.managed_retrieval.openai.register import (
+    register_openai_managed_retrieval_integration,
+)
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry
 from intergrax.integrations.registry.contract_spec import (
-    IntegrationContractSpec,
     declare_integration_contract,
     typed_contract_categories,
 )
 from intergrax.integrations.registry.plugin_register import register_from_manifest
 from intergrax.runtime.integrations.categories import PROVIDER_CATEGORY_CONTRACT_REGISTRY
-from intergrax.runtime.integrations.categories.ai import LlmGuardrailIntegrationContract
 from intergrax.runtime.integrations.categories._base import CategoryIntegrationConfig
+from intergrax.runtime.integrations.categories.ai import LlmGuardrailIntegrationContract
 from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
 from intergrax.runtime.integrations.contracts import PlatformIntegrationCapability, PlatformIntegrationSecurityPosture
 from intergrax.runtime.integrations.registry_v2 import build_contract_registry, build_integration_registration
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -134,7 +132,7 @@ def test_guardrail_provider_owned_contract_spec(slug: str) -> None:
 @pytest.mark.parametrize("slug", GUARD_SLUGS)
 def test_guardrail_registration_side_effect_free(slug: str, monkeypatch: pytest.MonkeyPatch) -> None:
     register_module = import_module(f"intergrax.integrations.providers.llm_guardrail.{slug}.register")
-    register_fn = getattr(register_module, f"register_{slug}_integration")
+    register_fn = optional(register_module, f"register_{slug}_integration")
     bundle_module = import_module(f"intergrax.integrations.providers.llm_guardrail.{slug}.bundle")
     catalog_factory_name = f"create_{slug}_llm_guardrail"
     integration_factory_name = f"create_{slug}_llm_guardrail_integration"
@@ -252,11 +250,23 @@ def test_duplicate_category_specs_fail_closed() -> None:
 @pytest.mark.parametrize(
     ("slug", "patch_target"),
     [
-        ("nemo_guardrails", "intergrax.integrations.providers.llm_guardrail.bundles.nemo_guardrails.create_nemo_guardrails_backend"),
-        ("bedrock_guardrails", "intergrax.integrations.providers.llm_guardrail.bundles.bedrock_guardrails.create_bedrock_guardrails_backend"),
-        ("azure_content_safety", "intergrax.integrations.providers.llm_guardrail.bundles.http_guardrail.create_azure_content_safety_backend"),
+        (
+            "nemo_guardrails",
+            "intergrax.integrations.providers.llm_guardrail.bundles.nemo_guardrails.create_nemo_guardrails_backend",
+        ),
+        (
+            "bedrock_guardrails",
+            "intergrax.integrations.providers.llm_guardrail.bundles.bedrock_guardrails.create_bedrock_guardrails_backend",
+        ),
+        (
+            "azure_content_safety",
+            "intergrax.integrations.providers.llm_guardrail.bundles.http_guardrail.create_azure_content_safety_backend",
+        ),
         ("lakera", "intergrax.integrations.providers.llm_guardrail.bundles.http_guardrail.create_lakera_backend"),
-        ("llama_guard", "intergrax.integrations.providers.llm_guardrail.bundles.llama_guard.create_llama_guard_backend"),
+        (
+            "llama_guard",
+            "intergrax.integrations.providers.llm_guardrail.bundles.llama_guard.create_llama_guard_backend",
+        ),
     ],
 )
 def test_high_risk_guardrail_registration_does_not_materialize_backend(
@@ -272,5 +282,5 @@ def test_high_risk_guardrail_registration_does_not_materialize_backend(
 
     monkeypatch.setattr(module, attr, _must_not_create)
     register_module = import_module(f"intergrax.integrations.providers.llm_guardrail.{slug}.register")
-    getattr(register_module, f"register_{slug}_integration")()
+    optional(register_module, f"register_{slug}_integration")()
     assert get_entry(slug).contract_specs

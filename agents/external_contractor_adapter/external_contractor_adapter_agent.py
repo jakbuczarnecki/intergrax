@@ -11,7 +11,7 @@ from intergrax.agents.authoring.patterns.types import (
     Observation,
     ReasoningResult,
 )
-from intergrax.contracts.agent_contract_meta import AgentRiskLevel
+from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.sanctioned_external_work_operation import (
     SanctionedExternalWorkOperationPort,
@@ -21,17 +21,15 @@ from intergrax.llm_adapters._shared.adapter_response_builders import build_adapt
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.memory.conversational_memory import ChatMessage
-from intergrax.runtime.execution.agent_in_memory_session_factory import (
-    build_in_memory_session_manager,
-)
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
-from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
+from intergrax.runtime.execution.lab_reference_agent_runtime import build_stub_agent_runtime_context
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
 )
 
 from external_contractor_adapter.capabilities import CAPABILITIES
+from external_contractor_adapter.contract import build_agent_contract
 
 # LLM / catalog (Tier-3 host): intergrax/llm_adapters/USAGE.md — LLMProfile, ModelCatalog,
 # optional LLMRoutingProfile on ApplicationEnvironmentProfile; agents use stub LLM below only in tests.
@@ -82,6 +80,11 @@ class ExternalContractorAdapterAgent(ReflexAgent):
         self._authorization_boundary = authorization_boundary
         self._sanctioned_operation_port = sanctioned_operation_port
         self._require_sanctioned_external_work_mutations = require_sanctioned_external_work_mutations
+        self._strict_host_runtime_materialization = None
+
+    def get_contract(self) -> AgentContract:
+        """Expose the declarative contract the host authority registers (``contract.py``)."""
+        return build_agent_contract()
 
     def inject_sanctioned_external_work_host_dependencies(
         self,
@@ -98,18 +101,42 @@ class ExternalContractorAdapterAgent(ReflexAgent):
         self._require_sanctioned_external_work_mutations = require_sanctioned_external_work_mutations
         return self
 
-    def build_context(self, request: RuntimeRequest) -> RuntimeContext:
-        # Posture comes from the host: the STRICT governed-contractor host injects
-        # ``require_sanctioned_external_work_mutations=True`` (constructor or
-        # ``inject_sanctioned_external_work_host_dependencies``); a bare lab instance stays relaxed.
-        config = RuntimeConfig(
-            llm_adapter=_ExternalContractorAdapterStubLLM(),
-            enable_rag=False,
-            production_mode=self._require_sanctioned_external_work_mutations,
-            tenant_id=request.tenant_id,
+    def inject_strict_external_work_host_runtime_materialization(
+        self,
+        materialization: object,
+    ) -> ExternalContractorAdapterAgent:
+        from external_contractor_adapter.strict_host_dependency_injection import (
+            StrictExternalWorkHostRuntimeMaterialization,
         )
-        session_manager = build_in_memory_session_manager()
-        return RuntimeContext.build(config=config, session_manager=session_manager)
+
+        if not isinstance(materialization, StrictExternalWorkHostRuntimeMaterialization):
+            raise TypeError(
+                "strict external work runtime materialization requires StrictExternalWorkHostRuntimeMaterialization",
+            )
+        self._strict_host_runtime_materialization = materialization
+        return self
+
+    def build_context(self, request: RuntimeRequest) -> RuntimeContext:
+        if self._require_sanctioned_external_work_mutations:
+            binding = self._strict_host_runtime_materialization
+            if binding is None:
+                from external_contractor_adapter.strict_host_dependency_injection import (
+                    StrictExternalWorkHostAgentInjectionError,
+                )
+
+                raise StrictExternalWorkHostAgentInjectionError(
+                    "strict production requires host runtime materialization binding",
+                )
+            return binding.materialize_runtime_context(
+                request,
+                _ExternalContractorAdapterStubLLM(),
+            )
+        return build_stub_agent_runtime_context(
+            request,
+            _ExternalContractorAdapterStubLLM(),
+            enable_rag=False,
+            production_mode=False,
+        )
 
     async def perceive(self, step_ctx: AgentStepContext) -> Observation:
         has_integration = self._external_work is not None

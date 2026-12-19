@@ -1,0 +1,19 @@
+id: memory.semantic_search.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill memory.semantic_search: Semantic memory search across session episodic index and LTM vector index.
+        Tools of this skill: memory.semantic_search, ltm.search. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - memory
+  description: "Pinned instruction of skill memory.semantic_search"

@@ -1,0 +1,15 @@
+{
+  "schema": "eqo.execution_record.v1",
+  "phase": "post",
+  "batch_id": "fc3_inbound_fail_closed",
+  "process_returncode": 0,
+  "finished_at_utc": "2026-11-28T07:23:56Z",
+  "monotonic_elapsed_seconds": 16.15700000000652,
+  "stdout_stderr_path": "logs/fc3_inbound_fail_closed.log",
+  "stdout_stderr_sha256": "12a34be9d953f8c76abe999576aa232e9bdc74759e105ef9486a8fa3498e71df",
+  "junit_path": "junit/fc3_inbound_fail_closed.xml",
+  "junit_sha256": "529587192e6432e412f1c88516c1d473ea86b88b6da9622840e36cf97aa6589a",
+  "source_commit_sha_after": "947eb1c64cd729ca0c07ad9568ad88fe194a3c84",
+  "source_tree_sha_after": "97d0e236af19edf1763bae509c1cceecd8b43de7",
+  "source_changed_during_batch": false
+}

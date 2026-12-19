@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.contracts.middleware_hook_semantics import ToolCallHookPayload
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
@@ -52,6 +53,19 @@ class AutonomyGovernanceMiddleware(RuntimeMiddleware):
         )
         allowed, reason = tool_allowed_for_autonomy(tool_id, effective)
         if not allowed:
+            if effective is AutonomyLevel.ASK:
+                # ASK is a human decision, not a refusal: BLOCK stays the fail-closed default and
+                # carries the typed requirement; only a consumer composing the canonical MSE HITL
+                # pause may turn it into a governed pause. MANUAL stays a plain refusal.
+                return HookResult(
+                    action=HookAction.BLOCK,
+                    reason=reason,
+                    autonomy_human_required=AutonomyHumanRequirement(
+                        tool_id=tool_id,
+                        effective_autonomy=effective,
+                        reason=reason,
+                    ),
+                )
             return HookResult(action=HookAction.BLOCK, reason=reason)
         return HookResult()
 

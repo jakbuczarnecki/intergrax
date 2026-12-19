@@ -79,3 +79,25 @@ def test_policy_denial_is_not_swallowed_by_the_buffered_fallback(monkeypatch: py
 
     chat.stream.assert_not_called()
     chat.invoke.assert_not_called()
+
+
+def test_persistent_stream_failure_with_retry_budget_raises_and_is_not_reissued_buffered() -> None:
+    """A5-002: with max_retries > 0 the buffered fallback is not a second retry budget."""
+    from intergrax.llm_adapters.contracts.call_config import LLMCallConfig
+    from intergrax.llm_adapters.contracts.provider_error import LLMProviderTimeoutError
+
+    class _TransientTimeout(Exception):
+        """Transient by name (word 'timeout')."""
+
+    max_retries = 2
+    chat = MagicMock()
+    chat.stream.side_effect = _TransientTimeout("injected")
+    chat.invoke.return_value = SimpleNamespace(content="must not be reached")
+    adapter = _adapter(chat)
+    adapter.call_config = LLMCallConfig(max_retries=max_retries, retry_backoff_sec=0.0, max_retry_after_sec=0.0)
+
+    with pytest.raises(LLMProviderTimeoutError):
+        list(adapter.stream_messages(_USER))
+
+    chat.invoke.assert_not_called()
+    assert 1 <= chat.stream.call_count <= max_retries + 1

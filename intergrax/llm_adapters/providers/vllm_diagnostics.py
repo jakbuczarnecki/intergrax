@@ -7,11 +7,14 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx
+
+from intergrax.utils.egress_http_clients import build_egress_client
 
 VLLM_PINNED_VERSION = "0.23.0"
 
@@ -221,21 +224,14 @@ def parse_vllm_metrics_snapshot(text: str) -> VllmMetricsSnapshot:
     aggregated = aggregate_metric_values(series)
     missing = [name for name in REQUIRED_METRIC_NAMES if name not in aggregated]
     if missing:
-        raise VllmDiagnosticsError(
-            f"required vLLM metrics missing: {', '.join(sorted(missing))}"
-        )
-    optional_values = {
-        name: aggregated.get(name)
-        for name in OPTIONAL_METRIC_NAMES
-    }
+        raise VllmDiagnosticsError(f"required vLLM metrics missing: {', '.join(sorted(missing))}")
+    optional_values = {name: aggregated.get(name) for name in OPTIONAL_METRIC_NAMES}
     return VllmMetricsSnapshot(
         prefix_cache_queries=aggregated["vllm:prefix_cache_queries"],
         prefix_cache_hits=aggregated["vllm:prefix_cache_hits"],
         prompt_tokens_cached=aggregated["vllm:prompt_tokens_cached"],
         kv_cache_usage_perc=aggregated["vllm:kv_cache_usage_perc"],
-        request_prefill_kv_computed_tokens=optional_values[
-            "vllm:request_prefill_kv_computed_tokens"
-        ],
+        request_prefill_kv_computed_tokens=optional_values["vllm:request_prefill_kv_computed_tokens"],
         request_prefill_time_seconds=optional_values["vllm:request_prefill_time_seconds"],
         time_to_first_token_seconds=optional_values["vllm:time_to_first_token_seconds"],
         e2e_request_latency_seconds=optional_values["vllm:e2e_request_latency_seconds"],
@@ -275,7 +271,7 @@ def collect_vllm_diagnostics(
 ) -> VllmDiagnosticsSnapshot:
     server_root = derive_vllm_server_root(base_url)
     owns_client = http_client is None
-    client = http_client or httpx.Client(base_url=server_root)
+    client = http_client or build_egress_client(base_url=server_root)
     try:
         health = fetch_vllm_health(
             client,

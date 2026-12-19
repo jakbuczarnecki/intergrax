@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 
 import pytest
-
+from tests.qualification.trace_x._trace_x_nested_matrix_run import collectable_nodeid, nodeids_not_passed
 from tests.qualification.trace_x._trace_x_p6_adversarial_matrix import P6_ADVERSARIAL_MATRIX
 from tests.qualification.trace_x._trace_x_p6_pass1_session import PASS1_OBSERVED_MANIFEST
 
@@ -66,10 +66,12 @@ def test_txp6_adv03_adversarial_bundle_passed_in_qualification_session() -> None
     if os.environ.get("TRACE_X_P6_PASS1") == "1":
         return
     if not PASS1_OBSERVED_MANIFEST.is_file():
-        pytest.skip(
-            "adversarial bundle session manifest missing; rerun qualification batch with "
-            "TRACE_X_P6_PASS1=1 including all P6-A..H tests",
+        # No session manifest: run the eight matrix tests in a child process instead of skipping.
+        problems = nodeids_not_passed(
+            [collectable_nodeid(row.test_module, row.test_id) for row in P6_ADVERSARIAL_MATRIX]
         )
+        assert not problems, problems
+        return
     passed = set(json.loads(PASS1_OBSERVED_MANIFEST.read_text(encoding="utf-8")))
     missing = [
         f"{row.test_module}::{row.test_id}"

@@ -10,9 +10,6 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
-from langchain_core.documents import Document
-from numpy.typing import NDArray
-
 from intergrax.applications._shared.session_turn_index_rag_adapters import (
     build_session_turn_index_creation_context,
 )
@@ -33,6 +30,9 @@ from intergrax.rag.embedding.contracts.embedding_result import EmbeddingResult
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+from intergrax.utils.attribute_access import optional
+from langchain_core.documents import Document
+from numpy.typing import NDArray
 
 _COLLECTION_PREFIX = "mem_audit_5d_"
 _EMBEDDING_DIM = 16
@@ -66,9 +66,7 @@ class DeterministicQualificationEmbeddingManager(BaseEmbeddingManager):
         rows: list[list[float]] = []
         for text in texts:
             seed = sum(ord(ch) for ch in text) % 997
-            rows.append(
-                [float((seed + index) % 17) / 17.0 for index in range(self._dimensions)]
-            )
+            rows.append([float((seed + index) % 17) / 17.0 for index in range(self._dimensions)])
         return np.array(rows, dtype=np.float32)
 
 
@@ -230,7 +228,7 @@ def qdrant_topology_metadata(
         try:
             import qdrant_client
 
-            client_version = getattr(qdrant_client, "__version__", None)
+            client_version = optional(qdrant_client, "__version__", None)
             if client_version is not None:
                 client_version = str(client_version)
         except ImportError:
@@ -246,7 +244,7 @@ def qdrant_topology_metadata(
             pass
         try:
             meta = inner._client.get_cluster_info()
-            server_version = str(getattr(meta, "version", None) or meta)
+            server_version = str(optional(meta, "version", None) or meta)
         except Exception:
             try:
                 server_version = str(inner._client.rest_client.api("service").get_version())

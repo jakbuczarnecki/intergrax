@@ -9,8 +9,8 @@
 **Parent plan hub:** [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md)  
 **Detailed plan satellite:** [`satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md)  
 **ADR:** [`ADR-ADAPT-002`](../../technical/adr/entries/2026-06-22/ADR-ADAPT-002.md)
-**Status:** Planned - Phase **AHI-ADAS-00** complete; implementation begins at **AHI-ADAS-10**  
-**Last updated:** 2026-06-22
+**Status:** AHI-ADAS-00 Done; AHI-ADAS-10 delivered (LAB), acceptance **PENDING**; selected 20/30/40 obligations implemented in the W1 LAB profile, partial, phases not closed  
+**Last updated:** 2026-12-04 - W1-B05 documentation status reconciliation (no acceptance change). Previous: 2026-12-01 (W1-B01-D corrective qualification receipt; product @ `88b85392559783666c97878d6b620de7dc66517f`)
 
 ---
 
@@ -165,10 +165,10 @@ produce ranked report.
 | Phase | Purpose | Status | Detailed plan |
 |-------|---------|--------|---------------|
 | **AHI-ADAS-00** | Documentation canon + ADR + implementation plan | **Done** (2026-06-22) | This file + satellite |
-| **AHI-ADAS-10** | Core contracts + candidate archive | Planned | Satellite §6 / AHI-ADAS-10 |
-| **AHI-ADAS-20** | Scaffold bridge + static gate | Planned | Satellite §6 / AHI-ADAS-20 |
-| **AHI-ADAS-30** | Candidate evaluation + utility scoring | Planned | Satellite §6 / AHI-ADAS-30 |
-| **AHI-ADAS-40** | Search controller + strategies | Planned | Satellite §6 / AHI-ADAS-40 |
+| **AHI-ADAS-10** | Core contracts + candidate archive | **Delivered (W1-B01 LAB)** | Satellite §6 / AHI-ADAS-10 |
+| **AHI-ADAS-20** | Scaffold bridge + static gate | Partial (W1 LAB), not closed | Satellite §6 / AHI-ADAS-20 |
+| **AHI-ADAS-30** | Candidate evaluation + utility scoring | Partial (W1 LAB), not closed | Satellite §6 / AHI-ADAS-30 |
+| **AHI-ADAS-40** | Search controller + strategies | Partial (W1 LAB), not closed | Satellite §6 / AHI-ADAS-40 |
 | **AHI-ADAS-50** | Hooks and lifecycle events | Planned | Satellite §6 / AHI-ADAS-50 |
 | **AHI-ADAS-60** | Optional Tier-2 MAS agents | Planned | Satellite §6 / AHI-ADAS-60 |
 | **AHI-ADAS-70** | Shadow / canary / promotion bridge | Planned | Satellite §6 / AHI-ADAS-70 |
@@ -219,35 +219,28 @@ implementation plan top-level file and satellite
 
 ### AHI-ADAS-10 - Contracts and candidate archive
 
-Purpose: add minimal typed substrate without executing search.
+Status: **Delivered (W1-B01-P, configuration-only LAB profile)** — formal acceptance **NOT_CLOSED**; independent review pending.
 
-Deliverables:
+Product evidence (separated): **seven-file independent qualification** @ `88b85392559783666c97878d6b620de7dc66517f`; **historical development integration event** @ `d20a3eac1616115878421b658006b0d9433dd035` (**T-IGX-093-B**, PR **#814**) — distinct from formal W1-B01 acceptance. Obligations **AHI-ADAS-10.1–10.14** individually bound in the ADAS plan satellite and AHE roadmap satellite. Independent acceptance **PENDING**; **F-AHE-08** formal reconciliation **NOT_CLOSED**.
 
-```text
-intergrax/runtime/adaptive/agent_design_search/ package skeleton
-AdasOperationalEnvelope
-AgentDesignObjective
-AgentDesignSearchRun
-AgentCandidateDraft
-AgentCandidateRecord + AgentCandidateStatus
-AgentCandidateEvaluationResult
-AgentCandidateEvidenceBundle
-AgentDesignArchive protocol
-in-memory archive
-SQLite archive
-lineage queries
-package exports
-unit tests
-```
-
-Gates:
+Deliverables (seven qualified paths — see AHE satellite for blob manifest):
 
 ```text
-pytest tests/unit/runtime/adaptive/agent_design_search/
-python -m compileall intergrax/runtime/adaptive/agent_design_search
+intergrax/runtime/adaptive/agent_design_search/{__init__,contracts,archive,sqlite_archive}.py
+tests/unit/runtime/adaptive/agent_design_search/test_{contracts,archive,sqlite_archive}.py
 ```
+
+Gates (scoped product evidence):
+
+```text
+pytest (three focused modules) — **359 passed @ `88b85392559783666c97878d6b620de7dc66517f` — REPORTED / NOT_INDEPENDENTLY_VERIFIED** (T-IGX-093-B); not re-run in W1-B01-D docs receipt
+```
+
+Non-goals unchanged: scaffold bridge, evaluation runner, MAS, promotion (AHI-ADAS-20+).
 
 ### AHI-ADAS-20 - Scaffold bridge and static gate
+
+**W1 receipt:** Partial (W1 LAB), not closed. Per-obligation status: [detailed plan satellite](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) §6 rows.
 
 Purpose: materialize candidates safely through existing scaffold and block unsafe candidates.
 
@@ -270,6 +263,8 @@ unit tests
 
 ### AHI-ADAS-30 - Candidate evaluation and utility scoring
 
+**W1 receipt:** Partial (W1 LAB), not closed. Per-obligation status: [detailed plan satellite](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) §6 rows.
+
 Purpose: compare candidate agents against baselines using existing evaluation, signal, cost, and regression concepts.
 
 Deliverables:
@@ -289,6 +284,10 @@ unit/integration tests
 ```
 
 ### AHI-ADAS-40 - Search controller and strategies
+
+**W1 receipt:** Partial (W1 LAB), not closed. Per-obligation status: [detailed plan satellite](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) §6 rows.
+
+Accounting-failure terminal behaviour: corrective operation AHE-0004, PR **#865** (fix `36b4b2f18`, merge `94096e270`); independent replay **IN PROGRESS**.
 
 Purpose: orchestrate bounded candidate search with pluggable strategies.
 

@@ -6,16 +6,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
+import tests.qualification.dist_scale_x.catalog as dist_scale_x_catalog
 from tests.qualification.dist_scale_x._constants import (
     DIST_SCALE_X_MANIFEST_FILENAME,
     DIST_SCALE_X_MANIFEST_SCHEMA_VERSION,
     DIST_SCALE_X_PROOF_ROOT_REL,
 )
-import tests.qualification.dist_scale_x.catalog as dist_scale_x_catalog
 from tests.qualification.dist_scale_x.catalog import (
     DIST_SCALE_X_MANIFEST_QUALIFICATION_PHASES,
     DistScaleBackendEntry,
@@ -146,12 +148,8 @@ def canonical_dist_scale_x_catalog_document() -> dict[str, Any]:
     return {
         "catalog_integrity_schema": "dist-scale-x-catalog-integrity-v1",
         "structural_validation": {"violations": list(mapping_violations)},
-        "dimensions": [
-            _canonical_dimension_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_DIMENSION_CATALOG
-        ],
-        "workloads": [
-            _canonical_workload_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_WORKLOAD_CATALOG
-        ],
+        "dimensions": [_canonical_dimension_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_DIMENSION_CATALOG],
+        "workloads": [_canonical_workload_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_WORKLOAD_CATALOG],
         "exit_criteria": [
             _canonical_exit_criterion_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_EXIT_CRITERION_CATALOG
         ],
@@ -278,7 +276,63 @@ def validate_manifest_mapping(
     return tuple(violations)
 
 
-def write_manifest(repo_root: Path, manifest: DistScaleXEvidenceManifest) -> Path:
+class DistScaleXManifestInvalidError(ValueError):
+    """The manifest would be rejected by the program's own validator."""
+
+
+LOCKED_PROFILE_ENV_MARKER = "postgresql:16.6"
+OUT_OF_PROFILE_ENV_MARKER = "out of locked profile"
+UNDETECTED_ENV_LABEL = "declared, not detected"
+_LOCKED_PG_VERSION = re.compile(r"^16\.6(?!\d)")
+_UNDETECTED = object()
+
+
+def environment_claim_violations(environment_definition: str, detected_server_version: str | None) -> tuple[str, ...]:
+    """Refuse a definition that claims the locked PostgreSQL 16.6 profile without it being verified.
+
+    A claim is a definition that names the locked profile and carries no out-of-profile label.
+    - Server version detected and not 16.6: refused.
+    - Server version not detected (``None``: no DSN, no connection): refused, unless the definition says explicitly
+      that the version is ``declared, not detected`` (``UNDETECTED_ENV_LABEL``); that text then stays in the manifest.
+    Detection failures never carry the DSN or any credential into the message.
+    """
+    claims_locked = LOCKED_PROFILE_ENV_MARKER in environment_definition
+    if not claims_locked or OUT_OF_PROFILE_ENV_MARKER in environment_definition:
+        return ()
+    if detected_server_version is None:
+        if UNDETECTED_ENV_LABEL in environment_definition:
+            return ()
+        return (
+            "environment_definition claims the locked PostgreSQL 16.6 profile but the server version was not "
+            f"detected; detect it or label the definition '{UNDETECTED_ENV_LABEL}'",
+        )
+    if not _LOCKED_PG_VERSION.match(detected_server_version):
+        return (
+            f"environment_definition claims the locked PostgreSQL 16.6 profile but the detected server is "
+            f"{detected_server_version}; declare the actual environment label",
+        )
+    return ()
+
+
+def write_manifest(
+    repo_root: Path,
+    manifest: DistScaleXEvidenceManifest,
+    *,
+    detected_server_version: str | None | object = _UNDETECTED,
+) -> Path:
+    detected: str | None
+    if detected_server_version is _UNDETECTED:
+        from tests.qualification.dist_scale_x._p2_support import detect_pg_server_version
+
+        detected = detect_pg_server_version()
+    else:
+        detected = detected_server_version if isinstance(detected_server_version, str) else None
+    violations = list(validate_manifest_mapping(manifest.to_dict(), expected_run_id=manifest.run_id))
+    violations.extend(environment_claim_violations(manifest.environment_definition, detected))
+    if violations:
+        raise DistScaleXManifestInvalidError(
+            f"refusing to write invalid manifest {manifest.run_id}: {'; '.join(violations)}",
+        )
     path = manifest_path_for_run(repo_root, manifest.run_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     serialized = json.dumps(manifest.to_dict(), sort_keys=True, indent=2)

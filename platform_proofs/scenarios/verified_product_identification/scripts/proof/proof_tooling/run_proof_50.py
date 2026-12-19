@@ -1,12 +1,9 @@
-﻿"""CLI entrypoint for proof-50 data pack build and validation."""
+"""CLI entrypoint for proof-50 data pack build and validation."""
 
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
-
-from scripts.proof.intergrax_proof_environment import load_proof_environment
 
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.paths import (
     DATASET_DIR,
@@ -15,12 +12,14 @@ from platform_proofs.scenarios.verified_product_identification.dataset.data_pack
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.status import (
     DataPackStatus,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.proof_runner import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.proof_50_pipeline import (
     run_proof_50,
 )
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (
     ensure_embedding_provider_integrations_registered,
 )
+
+from scripts.proof.intergrax_proof_environment import load_proof_environment
 
 _SCENARIO_DIR = Path(__file__).resolve().parents[3]
 _REPO_ROOT = Path(__file__).resolve().parents[5]

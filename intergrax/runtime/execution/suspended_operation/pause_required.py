@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from intergrax.contracts.execution.suspended_operation.descriptor import (
     SuspendedExecutionOperationDescriptor,
 )
+from intergrax.contracts.frozen_exception import interpreter_settable
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
 from intergrax.runtime.nexus.tools.agent_governance_approval_pause_bridge import (
     AgentGovernanceApprovalPauseRequired,
@@ -21,6 +22,7 @@ from intergrax.runtime.nexus.tools.mse_governed_continuation_hitl_bridge import 
 )
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class ExecutionSuspendedWorkPauseRequired(RuntimeError):
     """Canonical durable HITL pause established — not execution failure."""
@@ -39,8 +41,7 @@ class ExecutionSuspendedWorkPauseRequired(RuntimeError):
         )
         if sum(kinds) != 1:
             raise ValueError(
-                "exactly one authority pause payload "
-                "(declarative, agent_governance, or mse_governed) required",
+                "exactly one authority pause payload (declarative, agent_governance, or mse_governed) required",
             )
 
     @property

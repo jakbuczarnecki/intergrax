@@ -9,7 +9,6 @@ background-execution admission wiring; handlers are real registry handlers.
 from __future__ import annotations
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import (
     DeadLetterReason,
     TaskHandle,
@@ -22,7 +21,10 @@ from intergrax.queueing.contracts.task_queue import (
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.execution import RetryableHandlerError
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
@@ -32,6 +34,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.unit]
 
@@ -57,7 +62,7 @@ def _policy(*, max_retries: int, backoff: float = 0.0) -> RetryPolicy:
 
 class _Harness:
     def __init__(self, handler, *, retry_policy: RetryPolicy | None) -> None:
-        self.store = InMemoryDocumentStore()
+        self.store = ProcessRestartQualificationDocumentStore()
         self.queue = DocumentStoreTaskQueue(self.store)
         registry = TaskExecutionRegistry()
         registry.register(TASK, handler)
@@ -89,6 +94,7 @@ class _Harness:
 
 
 def _poison_handler(calls: list[int]):
+    @mark_background_task_without_external_side_effects
     def handler(*, tenant_id, run_id, payload, idempotency_key, execution_identity):
         _ = tenant_id, run_id, payload, idempotency_key, execution_identity
         calls.append(1)
@@ -172,6 +178,7 @@ def test_zero_retry_budget_dead_letters_on_first_retryable_failure() -> None:
 def test_transient_failure_within_budget_succeeds_and_is_not_dead_lettered() -> None:
     calls: list[int] = []
 
+    @mark_background_task_without_external_side_effects
     def flaky(*, tenant_id, run_id, payload, idempotency_key, execution_identity):
         _ = tenant_id, run_id, payload, idempotency_key, execution_identity
         calls.append(1)
@@ -188,6 +195,7 @@ def test_transient_failure_within_budget_succeeds_and_is_not_dead_lettered() -> 
 
 
 def test_non_retryable_failure_is_failed_not_dead_lettered() -> None:
+    @mark_background_task_without_external_side_effects
     def broken(*, tenant_id, run_id, payload, idempotency_key, execution_identity):
         _ = tenant_id, run_id, payload, idempotency_key, execution_identity
         raise ValueError("permanent bug")

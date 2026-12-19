@@ -14,7 +14,7 @@
 - `EvalResult` has no run, tenant, model, dataset version or code SHA; `GoldenDatasetAsset` has a free-string version and no digest; the only comparison is a pass-rate delta; promotion gates G0–G2 only check that files exist; no safety evaluator exists.
 - Canonical decision authority is `DECISION_SYSTEM.md` (CRITIC_VERIFICATION is legacy; PDC-P1-F04).
 
-## Decision (proposed)
+## Decision
 
 - Add typed contracts in `intergrax/contracts/` — `EvalDataset` (content digest, version), `EvalScenario`, `EvalRun` (agent/model/prompt/profile revisions, code SHA, dataset digest, seed, tenant) and `EvalComparison` (baseline vs candidate, per-metric deltas, cost-to-success, latency).
 - One evaluator contract with explicit kinds: `DETERMINISTIC`, `MODEL_ASSISTED` (isolated judge, never mixed with rule results), `HUMAN`, `SAFETY` (implemented through existing guardrail integrations).

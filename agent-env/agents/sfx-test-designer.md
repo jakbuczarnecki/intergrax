@@ -10,11 +10,12 @@ inputs:
   - sfx.capability_resolution_report.v1
 outputs:
   - sfx.scenario_test_plan.v1
+toolkit: scenario-factory
 ---
 
 # SFX test designer
 
-Declarative persona brief for the SCENARIO-FACTORY-X (SFX) IDE toolkit v0. A skill spawns a subagent with this file as its brief. It is not synced to `.claude/agents/` or Cursor in v0; that is SFX-P4-B01.
+Declarative persona brief for the Scenario Factory (SFX) IDE toolkit v0. A skill spawns a subagent with this file as its brief. It is not synced to `.claude/agents/` or Cursor in v0.
 
 ## Mission
 
@@ -53,7 +54,7 @@ Design how the scenario will be proven in the L2 sandbox later. Write a test pla
 
 All drafts go under `.tmp/sfx/<slug>/` (file names are suggestions; the spawning skill's names win):
 
-- `scenario_test_plan.v1.json` - `sfx.scenario_test_plan.v1` draft: `test_cases` with `kind` `POSITIVE`, `NEGATIVE`, `SECURITY` (the adversarial classes), `PERFORMANCE` or `EVAL`, each with `test_id`, `description`, `fixture_ref`, `expected_outcome` and `acceptance_criterion_ids`; `eval_suites` with `target_ref` to OD-SFX-07; `authority_level` `L2` at most.
+- `scenario_test_plan.v1.json` - `sfx.scenario_test_plan.v1` draft: `test_cases` with `kind` `POSITIVE`, `NEGATIVE`, `SECURITY` (the adversarial classes), `PERFORMANCE` or `EVAL`, each with `test_id`, `description`, `fixture_ref`, `expected_outcome` and `acceptance_criterion_ids`; `eval_suites` with `target_ref` per the schema's target-reference pattern; `authority_level` `L2` at most.
 - `test_plan_notes.md` - oracles, runner capabilities with owner paths, dataset needs and the coverage report (companion note, not a contract).
 
 The `sfx.*.v1` schemas are closed (`additionalProperties: false`), so contract drafts carry no extra status fields. Draft status (`DRAFT`, authority L1) is recorded in `sfx_session_state.v1.json` (`lifecycle_state_snapshot`); analysis that has no schema field goes into the companion note.

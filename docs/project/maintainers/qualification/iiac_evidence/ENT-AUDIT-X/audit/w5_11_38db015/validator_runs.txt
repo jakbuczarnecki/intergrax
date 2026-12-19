@@ -1,0 +1,7 @@
+repo HEAD: 181bf5883cfb3e17bbc9062ee999c37645fec983 (branch af-w511/iiac-audit-38db015, base origin/development 181bf5883)
+$ uv run --frozen python scripts/governance/verify_iiac_audit_manifest.py docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/audit/w5_11_38db015/iiac_audit_session_manifest.ENT-AUDIT-X.w5_11_38db015.json --require-handoff-template
+verify_iiac_audit_manifest: PASS
+exit=0
+$ uv run --frozen python scripts/governance/verify_iiac_role_separation.py docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/audit/w5_11_38db015/iiac_audit_session_manifest.ENT-AUDIT-X.w5_11_38db015.json --strict-product-diff
+verify_iiac_role_separation: PASS
+exit=0

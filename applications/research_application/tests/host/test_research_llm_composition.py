@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
+import pytest
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.registry.profile import LLMProfile
+
 from research_application.host.environment_profile import (
     ResearchHostConfigurationError,
     build_research_environment_profile,
@@ -17,6 +19,7 @@ from research_application.host.environment_profile import (
 from research_application.host.factory import create_research_backend_app
 from research_application.host.settings import ResearchBackendSettings
 from research_application.tests.research_ac3_projection import build_research_test_registry_projection
+from research_application.tests.research_strict_host_support import install_research_strict_environment
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -63,10 +66,12 @@ def test_research_profile_without_explicit_provider_is_not_implicit_ollama(
 
 def test_research_factory_requires_explicit_llm_before_runtime_assembly(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    install_research_strict_environment(monkeypatch, tmp_path)
     monkeypatch.delenv("RESEARCH_LLM_PROVIDER", raising=False)
     monkeypatch.delenv("INTERGRAX_LLM_PROVIDER", raising=False)
-    settings = ResearchBackendSettings(use_nexus_loop=True)
+    settings = ResearchBackendSettings.from_env()
     with pytest.raises(ResearchHostConfigurationError, match="explicit LLM selection"):
         create_research_backend_app(
             registry_projection=build_research_test_registry_projection(settings),

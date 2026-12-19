@@ -1,0 +1,19 @@
+id: graph.knowledge_linker.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill graph.knowledge_linker: Link graph entities to RAG grounding and LTM facts.
+        Tools of this skill: graph.run_query, rag.retrieve, ltm.write_fact. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - graph
+  description: "Pinned instruction of skill graph.knowledge_linker"

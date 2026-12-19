@@ -1,0 +1,51 @@
+Using CPython 3.12.11
+Creating virtual environment at: .venv
+   Building intergrax-ai @ file:///D:/Projekty/_wt/intergrax/af-078d-rf
+      Built intergrax-ai @ file:///D:/Projekty/_wt/intergrax/af-078d-rf
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 69 packages in 13.92s
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\af-078d-rf\.venv\Scripts\python.exe
+cachedir: build\pytest\46136-3343ee56\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\af-078d-rf
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported FAILED [100%]
+
+================================== FAILURES ===================================
+________ test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported _________
+
+    def test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported() -> None:
+        assert [path for path in EMITTER_FILES if not path.is_file()] == []
+        target = _seed(
+            "seeded_emitter.py",
+            "def emit(tenant: str) -> None:\n"
+            "    RuntimeEvent(event_type=1)\n"
+            "    RuntimeEvent(event_type=2, tenant_id=tenant)\n",
+        )
+        relative = target.relative_to(REPO_ROOT).as_posix()
+        violations = _check_file(target)
+>       assert violations == [f"{relative}:2: {_MISSING}"], "seeded RuntimeEvent without tenant was not reported (A4-006)"
+E       AssertionError: seeded RuntimeEvent without tenant was not reported (A4-006)
+E       assert [] == ['.tmp/sessio...g tenant_id=']
+E         
+E         Right contains one more item: '.tmp/session/t-igx-078-d/seeded_emitter.py:2: RuntimeEvent missing tenant_id='
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     '.tmp/session/t-igx-078-d/seeded_emitter.py:2: RuntimeEvent missing '
+E         -     'tenant_id=',
+E         - ]
+
+tests\unit\scripts\test_t01_runtime_event_tenant_propagation_emitters.py:40: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+=========================== short test summary info ===========================
+FAILED tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported
+============================== 1 failed in 1.20s ==============================

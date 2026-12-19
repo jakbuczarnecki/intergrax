@@ -1,0 +1,28 @@
+{
+  "stage_id": "EVOL-X",
+  "ticket": "none (Operator chat order, post-ticket policy)",
+  "delta_id": "PCD-03",
+  "subject": "EVOL-X post-closure scope delta 3c4a641b3e48a13f437e830a0562e2a80b03aabb..ba89d3ece774ab2df3c5bb25bfc5780fb24b10b5 minus the six paths covered by PCD-01 and PCD-02 (commits 1ca20aa8d / T-IGX-390-A / PR 1175, 20d3a9139 / PR 1208, 25f5c66e5 / PR 1221: getattr/setattr cleanup)",
+  "base_key": "audited_implementation_sha",
+  "base_sha": "3c4a641b3e48a13f437e830a0562e2a80b03aabb",
+  "delta_audited_sha": "ba89d3ece774ab2df3c5bb25bfc5780fb24b10b5",
+  "in_scope": [
+    "testing_support/change_safety/assess/deployment_safety.py",
+    "testing_support/change_safety/assess/workflow_evolution.py",
+    "testing_support/change_safety/contracts/artifacts.py",
+    "testing_support/change_safety/discovery/extractors.py",
+    "tests/qualification/evol_x/adapters/compat_x.py",
+    "tests/qualification/evol_x/gates/test_evol_x_dossier_triggers.py"
+  ],
+  "out_of_scope": [
+    "the three paths covered by PCD-01 (verified unchanged since ae71b803f41bec84353cf9e8a2b776b3cfdb7224, not re-audited)",
+    "the three paths covered by PCD-02 (verified unchanged since 47952a9ef70d69d54717064cbc2fc76f18938f93, not re-audited)",
+    "any other path below EVOL_X_AUDITED_SCOPE (stays A-11 if changed)",
+    "the A-11 post-closure delta lane code; its one change since PCD-02 (1ca20aa8d, _loaded_module_paths) is reviewed as an observation only (PCD3-F04)",
+    "intergrax/utils/attribute_access.py (product module outside EVOL_X_AUDITED_SCOPE; its X semantics are read as an input of the equivalence check)",
+    "non-scope files of the same three commits (scripts, other testing_support and tests files, tickets, CI)",
+    "full EVOL-X re-certification, P2, ladder, certification record, FRZ promotion, ENT-AUDIT-X requalification run",
+    "tests/qualification/evol_x full suite (not run: the delta changes no metric, inventory or verdict computation)",
+    "attacker tier T4 and a tampered object database (W402-04 residual)"
+  ]
+}

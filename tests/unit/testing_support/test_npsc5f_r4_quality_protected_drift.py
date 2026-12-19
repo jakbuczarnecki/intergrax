@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from testing_support.npsc5f_r4_quality_protected_drift import (
     R4_QUALITY_IMPLEMENTATION_SHA,
     classify_r4_quality_protected_drift,
@@ -37,7 +36,7 @@ def test_r4_quality_drift_classifier_allows_qualification_gate() -> None:
 
 
 def test_r4_quality_implementation_sha_recorded() -> None:
-    assert R4_QUALITY_IMPLEMENTATION_SHA == "52b9dc41ed7dd83e5516d852f1ef7295cc0b10af"
+    assert R4_QUALITY_IMPLEMENTATION_SHA == "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 
 def test_r4_quality_no_unqualified_protected_drift_since_implementation() -> None:

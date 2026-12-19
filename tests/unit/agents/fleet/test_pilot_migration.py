@@ -1,17 +1,16 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
-from echo.echo_agent import EchoAgent
-from research.research_agent import ResearchAgent
-from signoff_probe.signoff_probe_agent import SignoffProbeAgent
-from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.agents import supports_uaep
 from intergrax.contracts.agent_execution_result import AgentExecutionStatus
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunStatus, CognitivePattern
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from testing_support.builder import build_runtime_request_for_tests, canonical_governed_execution_scope
+
+from echo.echo_agent import EchoAgent
+from research.research_agent import ResearchAgent
+from signoff_probe.signoff_probe_agent import SignoffProbeAgent
 
 
 @pytest.mark.unit
@@ -25,7 +24,8 @@ from testing_support.builder import build_runtime_request_for_tests, canonical_g
         (ResearchAgent, "research findings"),
     ],
 )
-async def test_pilot_agents_typed_run(factory, expected_fragment) -> None:
+async def test_pilot_agents_typed_run(factory, expected_fragment, bound_governance_identity) -> None:
+    bound_governance_identity(tenant_id="t1", principal_id="u1")
     agent = factory()
     contract = agent.get_contract()
     assert contract.cognitive_pattern == CognitivePattern.REFLEX

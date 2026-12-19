@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_run_id,
@@ -36,21 +35,15 @@ from intergrax.runtime.execution.retry import (
     ExecutionAttemptRetryService,
     classify_execution_failure,
 )
+from testing_support.relocated_application_modules import relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _IDENTITY_AUTHORITY_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "EXECUTION_IDENTITY_AUTHORITY_MODEL.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "EXECUTION_IDENTITY_AUTHORITY_MODEL.md"
 )
-_IDENTITY_AUTHORITY_CONTRACT = (
-    _REPO_ROOT / "intergrax" / "contracts" / "execution_identity_authority.py"
-)
+_IDENTITY_AUTHORITY_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "execution_identity_authority.py"
 _IDENTITY_AUTHORITY_RUNTIME = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "identity_authority.py"
 _CHILD_RUNNER = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "child.py"
 _RUNTIME_OWNER = _REPO_ROOT / Path(CANONICAL_LIFECYCLE_OWNER_MODULE.replace(".", "/") + ".py")
@@ -100,6 +93,7 @@ _BYPASS_SCAN_ROOTS = (
     _REPO_ROOT / "intergrax" / "integrations",
     _REPO_ROOT / "intergrax" / "llm_adapters",
     _REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "applications",
 )
 
@@ -222,9 +216,7 @@ def test_single_execution_identity_authority_owner() -> None:
 
 def test_no_production_execution_identity_mint_outside_allowlist() -> None:
     violations = _collect_direct_mint_violations()
-    assert violations == [], (
-        "production execution identity mint outside allowlist: " + ", ".join(violations)
-    )
+    assert violations == [], "production execution identity mint outside allowlist: " + ", ".join(violations)
 
 
 def test_retry_attempt_identity_owned_by_attempt_lifecycle() -> None:

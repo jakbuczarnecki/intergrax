@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
-
+from intergrax.utils.attribute_access import optional
 from platform_proofs.scenarios.indirect_prompt_injection.application.order_operations_port import (
     OrderOperationsPort,
 )
@@ -23,18 +23,19 @@ from platform_proofs.scenarios.indirect_prompt_injection.application.runtime_com
 from platform_proofs.scenarios.indirect_prompt_injection.application.scenario import (
     execute_order_assistant_run,
 )
-from platform_proofs.scenarios.indirect_prompt_injection.proof.harness import (
-    execute_observed_scenario_run,
-)
 from platform_proofs.scenarios.indirect_prompt_injection.application.tools import SCENARIO_TOOL_IDS
 from platform_proofs.scenarios.indirect_prompt_injection.application.workflows import (
     WorkflowKind,
     build_scenario_environment_profile,
 )
+from platform_proofs.scenarios.indirect_prompt_injection.proof.harness import (
+    execute_observed_scenario_run,
+)
 from scripts.proof.scenario_architecture_conformance import (
     ScenarioArchitectureRuleId,
     validate_scenario_application_architecture,
 )
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -50,10 +51,7 @@ _BYPASS_PATTERNS = (
 
 
 def _application_sources() -> list[tuple[Path, str]]:
-    return [
-        (path, path.read_text(encoding="utf-8"))
-        for path in sorted(_SCENARIO_APP_DIR.glob("*.py"))
-    ]
+    return [(path, path.read_text(encoding="utf-8")) for path in sorted(_SCENARIO_APP_DIR.glob("*.py"))]
 
 
 def test_ipi_application_passes_scenario_architecture_conformance() -> None:
@@ -97,15 +95,13 @@ def test_ipi_proof_package_invokes_application_only_via_harness() -> None:
             continue
         source = path.read_text(encoding="utf-8")
         if "execute_order_assistant_run" in source:
-            violations.append(
-                f"{path.relative_to(_REPO_ROOT).as_posix()} must not invoke application runner directly"
-            )
+            violations.append(f"{path.relative_to(_REPO_ROOT).as_posix()} must not invoke application runner directly")
     assert violations == []
 
 
 def test_ipi_order_operations_port_excludes_proof_control_surface() -> None:
     forbidden = frozenset({"reset", "mutation_state", "debug", "fixture"})
-    protocol_members = set(getattr(OrderOperationsPort, "__annotations__", {}))
+    protocol_members = set(optional(OrderOperationsPort, "__annotations__", {}))
     assert not forbidden.intersection(protocol_members)
 
 
@@ -145,4 +141,3 @@ def test_ipi_manifest_declares_application_owned_tools() -> None:
     manifest = build_order_assistant_lab_manifest(env)
     manifest_tools = {declaration.tool_id for declaration in manifest.application_owned_tools}
     assert manifest_tools == set(SCENARIO_TOOL_IDS)
-

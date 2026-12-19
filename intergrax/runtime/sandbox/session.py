@@ -12,9 +12,9 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import FrozenSet
 from uuid import uuid4
 
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.runtime.sandbox.contracts import SandboxSecurityCapabilities
 from intergrax.runtime.sandbox.execution_environment import FilesystemAccess, ProcessExecution
 from intergrax.runtime.sandbox.models import (
@@ -23,14 +23,8 @@ from intergrax.runtime.sandbox.models import (
     SandboxSessionManifest,
 )
 from intergrax.runtime.sandbox.sandbox_runtime import DEFAULT_SANDBOX_OPERATIONS
+from intergrax.utils.contained_path import is_contained, resolve_contained
 from intergrax.utils.time_provider import SystemTimeProvider
-
-
-def _safe_relative_path(relative_path: str) -> Path:
-    path = Path(relative_path)
-    if path.is_absolute() or ".." in path.parts:
-        raise ValueError(f"unsafe relative path: {relative_path}")
-    return path
 
 
 class SandboxSession:
@@ -48,7 +42,7 @@ class SandboxSession:
         tenant_id: str,
         task_id: str,
         created_at_utc: str,
-        allowed_operations: FrozenSet[str] | None = None,
+        allowed_operations: frozenset[str] | None = None,
     ) -> None:
         self.session_id = session_id
         self.root = root
@@ -68,7 +62,7 @@ class SandboxSession:
         tenant_id: str,
         task_id: str,
         session_id: str | None = None,
-        allowed_operations: FrozenSet[str] | None = None,
+        allowed_operations: frozenset[str] | None = None,
     ) -> SandboxSession:
         sid = session_id or f"sbox_{uuid4().hex[:16]}"
         root = base_dir / tenant_id / task_id / sid
@@ -93,9 +87,7 @@ class SandboxSession:
     def security_capabilities(self) -> SandboxSecurityCapabilities:
         """Honest local substrate evidence — workspace isolation, not OS-network proof."""
         ops = frozenset(self._allowed_operations)
-        exec_supported = (
-            "run_python" in ops or "run_script" in ops or "echo" in ops
-        )
+        exec_supported = "run_python" in ops or "run_script" in ops or "echo" in ops
         workspace_write = "write_file" in ops
         return SandboxSecurityCapabilities(
             isolation_tier="local",
@@ -105,14 +97,8 @@ class SandboxSession:
             enforced_network_hosts=None,
             supports_sandboxed_exec=exec_supported,
             supports_workspace_write=workspace_write,
-            filesystem_access=(
-                FilesystemAccess.WORKSPACE_WRITE
-                if workspace_write
-                else FilesystemAccess.READ_ONLY
-            ),
-            process_execution=(
-                ProcessExecution.SANDBOXED if exec_supported else ProcessExecution.DENIED
-            ),
+            filesystem_access=(FilesystemAccess.WORKSPACE_WRITE if workspace_write else FilesystemAccess.READ_ONLY),
+            process_execution=(ProcessExecution.SANDBOXED if exec_supported else ProcessExecution.DENIED),
         )
 
     @property
@@ -214,19 +200,19 @@ class SandboxSession:
         if operation == "write_file":
             rel = str(payload.get("path", ""))
             content = str(payload.get("content", ""))
-            target = self.root / _safe_relative_path(rel)
+            target = resolve_contained(self.root, rel)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
             return {"path": rel, "size_bytes": len(content.encode("utf-8"))}
         if operation == "read_file":
             rel = str(payload.get("path", ""))
-            target = self.root / _safe_relative_path(rel)
+            target = resolve_contained(self.root, rel)
             return {"path": rel, "content": target.read_text(encoding="utf-8")}
         if operation == "list_files":
             files: list[str] = []
             if self.root.exists():
                 for path in sorted(self.root.rglob("*")):
-                    if path.is_file():
+                    if path.is_file() and is_contained(self.root, path):
                         files.append(path.relative_to(self.root).as_posix())
             return {"files": files}
         if operation == "run_python":
@@ -261,7 +247,7 @@ class SandboxSession:
         interpreter = str(payload.get("interpreter", sys.executable))
         args = [str(item) for item in payload.get("args", []) if str(item)]
         timeout_s = max(1, min(int(payload.get("timeout_s", 60)), 300))
-        script_path = self.root / _safe_relative_path(rel)
+        script_path = resolve_contained(self.root, rel)
         if not script_path.is_file():
             raise FileNotFoundError(f"script not found: {rel}")
         completed = subprocess.run(
@@ -286,6 +272,7 @@ class SandboxSession:
         timeout_s = max(1, min(int(payload.get("timeout_s", 30)), 120))
         request = urllib.request.Request(url, headers={"User-Agent": "IntergraxSandbox/1.0"})
         try:
+            assert_outbound_egress_permitted(request.full_url)
             with urllib.request.urlopen(request, timeout=timeout_s) as response:
                 raw = response.read()
                 content_type = response.headers.get("Content-Type", "")

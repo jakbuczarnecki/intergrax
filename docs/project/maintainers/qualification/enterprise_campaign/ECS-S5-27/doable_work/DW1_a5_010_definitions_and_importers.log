@@ -1,0 +1,143 @@
+DEF GraphEdge
+   intergrax/contracts/application_graph_topology.py 20 bases= ['BaseModel']
+        model_config = ConfigDict(extra='forbid')
+        source_agent_id: str
+        target_agent_id: str
+        kind: GraphEdgeKind
+   intergrax/rag/graph/contracts/graph_store.py 28 bases= []
+        source_id: str
+        target_id: str
+        relation: str
+        weight: float
+        metadata: Dict[str, object]
+   testing_support/change_safety/discovery/extractors.py 85 bases= []
+        source_id: str
+        target_id: str
+        rel: str
+DEF GraphNode
+   intergrax/contracts/application_graph_topology.py 28 bases= ['BaseModel']
+        model_config = ConfigDict(extra='forbid')
+        agent_id: str
+        contract_id: str | None
+   intergrax/rag/graph/contracts/graph_store.py 20 bases= []
+        id: str
+        label: str
+        node_type: str
+        metadata: Dict[str, object]
+   testing_support/change_safety/discovery/extractors.py 78 bases= []
+        node_id: str
+        category: str
+        path: str
+DEF PromotionStage
+   intergrax/runtime/architecture/agent_promotion.py 21 bases= ['str', 'Enum']
+        DEV = 'dev'
+        STAGING = 'staging'
+        PRODUCTION = 'production'
+   intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py 44 bases= ['StrEnum']
+        SHADOW = 'shadow'
+        CANARY = 'canary'
+        PRODUCTION = 'production'
+IMPORTS
+('GraphEdge', 'intergrax.applications.contracts.graph_spec') 10
+     ('intergrax/applications/contracts/graph_builder.py', 7, None)
+     ('intergrax/applications/_shared/evaluator_loop_graph_templates.py', 7, None)
+     ('intergrax/applications/_shared/graph_editor_wiring.py', 14, None)
+     ('intergrax/applications/_shared/swarm_graph_templates.py', 7, None)
+     ('applications/local_workspace_application/host/environment_profile.py', 19, None)
+     ('tests/integration/runtime/test_orchestration_cfg_simulation.py', 23, None)
+     ('tests/unit/applications/test_graph_spec_to_plan.py', 13, None)
+     ('tests/unit/harness/test_spec_roundtrip.py', 8, None)
+     ('testing_support/ue_11b_real_root_execution.py', 40, None)
+     ('scripts/maintenance/check_delegation_budget_enforcement.py', 13, None)
+('GraphEdge', 'intergrax.contracts.application_graph_topology') 1
+     ('intergrax/applications/contracts/graph_spec.py', 9, None)
+('GraphEdge', 'intergrax.rag.graph.contracts.graph_store') 14
+     ('intergrax/rag/evaluation/golden_harness.py', 119, None)
+     ('intergrax/rag/graph/indexer/community_report_graph_indexer.py', 13, None)
+     ('intergrax/rag/graph/indexer/heuristic_graph_indexer.py', 15, None)
+     ('intergrax/rag/graph/indexer/llm_graph_indexer.py', 15, None)
+     ('intergrax/rag/graph/providers/cypher_rag_graph_store.py', 16, None)
+     ('intergrax/rag/graph/providers/inmemory_graph_store.py', 14, None)
+     ('intergrax/rag/graph/soak/prod_slo.py', 14, None)
+     ('tests/integration/rag/test_neo4j_generation_fencing_qualification.py', 32, None)
+     ('tests/integration/rag/test_neo4j_generation_fencing_smoke.py', 19, None)
+     ('tests/unit/rag/graph/test_graph_generation_fencing.py', 13, None)
+     ('tests/unit/rag/graph/test_graph_publication_scope_visibility.py', 18, None)
+     ('tests/unit/rag/graph/test_graph_rag_neo4j_prod_contract.py', 32, None)
+     ('tests/unit/rag/graph/test_graph_tenant_isolation.py', 6, None)
+     ('tests/unit/rag/graph/test_neo4j_rag_graph_store.py', 9, None)
+('GraphEdge', 'testing_support.change_safety.discovery.extractors') 9
+     ('tests/qualification/evol_x/gates/test_evol_x_consumer_index.py', 29, None)
+     ('tests/qualification/evol_x/gates/test_evol_x_graph_coverage.py', 10, None)
+     ('tests/unit/architecture/test_closed_world_tier_gate.py', 23, None)
+     ('testing_support/change_safety/assess/consumers.py', 12, None)
+     ('testing_support/change_safety/discovery/closed_world.py', 17, None)
+     ('testing_support/change_safety/discovery/closed_world_probes.py', 24, None)
+     ('testing_support/change_safety/graph/builder.py', 9, None)
+     ('testing_support/change_safety/graph/digest.py', 6, None)
+     ('testing_support/change_safety/graph/impact.py', 13, None)
+('GraphNode', 'intergrax.applications.contracts.graph_spec') 19
+     ('intergrax/applications/contracts/graph_builder.py', 7, None)
+     ('intergrax/applications/_shared/evaluator_loop_graph_templates.py', 7, None)
+     ('intergrax/applications/_shared/graph_editor_wiring.py', 14, None)
+     ('intergrax/applications/_shared/swarm_graph_templates.py', 7, None)
+     ('applications/local_workspace_application/host/environment_profile.py', 19, None)
+     ('tests/integration/applications/test_lab_graph_spec.py', 10, None)
+     ('tests/integration/runtime/test_orchestration_cfg_simulation.py', 23, None)
+     ('tests/integration/runtime/adaptive/agent_design_search/test_minimum_adaptive_loop.py', 15, None)
+     ('tests/unit/applications/test_agent_binding_conformance.py', 26, None)
+     ('tests/unit/applications/test_graph_spec_to_plan.py', 13, None)
+     ('tests/unit/applications/test_orchestration_wiring.py', 19, None)
+     ('tests/unit/applications/test_package_wiring.py', 30, None)
+     ('tests/unit/applications/test_scenario_runtime_baseline.py', 36, None)
+     ('tests/unit/applications/test_wa_wiring_port_inversion.py', 31, None)
+     ('tests/unit/harness/test_spec_roundtrip.py', 8, None)
+     ('tests/unit/runtime/nexus/test_orchestration_capabilities.py', 9, None)
+     ('tests/unit/runtime/nexus/execution/test_graph_builder_evaluator_loop_metadata.py', 9, None)
+     ('testing_support/ue_11b_real_root_execution.py', 40, None)
+     ('scripts/maintenance/check_delegation_budget_enforcement.py', 13, None)
+('GraphNode', 'intergrax.contracts.application_graph_topology') 1
+     ('intergrax/applications/contracts/graph_spec.py', 9, None)
+('GraphNode', 'intergrax.rag.graph.contracts.graph_store') 18
+     ('intergrax/rag/evaluation/golden_harness.py', 119, None)
+     ('intergrax/rag/retrieval/graph_provenance_builder.py', 11, None)
+     ('intergrax/rag/graph/indexer/community_report_graph_indexer.py', 13, None)
+     ('intergrax/rag/graph/indexer/heuristic_graph_indexer.py', 15, None)
+     ('intergrax/rag/graph/indexer/llm_graph_indexer.py', 15, None)
+     ('intergrax/rag/graph/providers/cypher_rag_graph_store.py', 16, None)
+     ('intergrax/rag/graph/providers/inmemory_graph_store.py', 14, None)
+     ('intergrax/rag/graph/soak/prod_slo.py', 14, None)
+     ('intergrax/rag/retrievers/providers/graph_rag_retriever.py', 15, None)
+     ('tests/integration/rag/test_graph_reingest_qualification.py', 18, None)
+     ('tests/integration/rag/test_neo4j_generation_fencing_qualification.py', 32, None)
+     ('tests/integration/rag/test_neo4j_generation_fencing_smoke.py', 19, None)
+     ('tests/unit/rag/graph/test_graph_generation_fencing.py', 13, None)
+     ('tests/unit/rag/graph/test_graph_publication_scope_visibility.py', 18, None)
+     ('tests/unit/rag/graph/test_graph_rag_neo4j_prod_contract.py', 32, None)
+     ('tests/unit/rag/graph/test_graph_rag_retriever_hardening.py', 34, None)
+     ('tests/unit/rag/graph/test_graph_tenant_isolation.py', 6, None)
+     ('tests/unit/rag/graph/test_neo4j_rag_graph_store.py', 9, None)
+('GraphNode', 'testing_support.change_safety.discovery.extractors') 3
+     ('testing_support/change_safety/discovery/closed_world.py', 17, None)
+     ('testing_support/change_safety/graph/builder.py', 9, None)
+     ('testing_support/change_safety/graph/digest.py', 6, None)
+('PromotionStage', 'intergrax.runtime.adaptive.agent_design_search.promotion_contracts') 7
+     ('intergrax/runtime/adaptive/agent_design_search/intelligence_evidence.py', 34, None)
+     ('intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py', 28, None)
+     ('intergrax/runtime/adaptive/agent_design_search/promotion_evidence.py', 24, None)
+     ('tests/unit/runtime/adaptive/agent_design_search/test_hooks.py', 20, None)
+     ('tests/unit/runtime/adaptive/agent_design_search/test_w6_gap_closure.py', 18, None)
+     ('tests/unit/runtime/adaptive/agent_design_search/test_w6_legacy_data.py', 13, None)
+     ('tests/unit/runtime/adaptive/agent_design_search/test_w6_promotion.py', 19, None)
+('PromotionStage', 'intergrax.runtime.architecture') 1
+     ('scripts/release/phase_v_governance_report.py', 20, None)
+('PromotionStage', 'intergrax.runtime.architecture.agent_promotion') 9
+     ('intergrax/runtime/architecture/__init__.py', 13, None)
+     ('tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_evaluation_plane.py', 11, None)
+     ('tests/qualification/pdc_x/d5/test_xd08_eval_pass_cannot_authorize_promotion.py', 17, None)
+     ('tests/qualification/pdc_x/d5_repair/test_d5r_promotion_and_gate.py', 14, None)
+     ('tests/qualification/pdc_x/xd/test_xd_08_evaluation.py', 38, None)
+     ('tests/unit/runtime/architecture/test_agent_promotion.py', 4, None)
+     ('tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py', 52, None)
+     ('scripts/gates/check_agent_promotion_eval_gate.py', 11, None)
+     ('scripts/gates/check_mvp_promotion_gates.py', 57, None)

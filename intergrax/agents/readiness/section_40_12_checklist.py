@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
@@ -19,7 +19,7 @@ REFERENCE_PROBE_CONTRACT_ID = "declarative_mutating_resume_probe"
 ARTIFACT_PATH = REPO_ROOT / "build" / "acp_section_40_12_reference.json"
 
 
-class Section4012ItemStatus(str, Enum):
+class Section4012ItemStatus(StrEnum):
     PASS = "pass"
     NOT_APPLICABLE = "not_applicable"
     FAIL = "fail"
@@ -76,7 +76,7 @@ def build_section_40_12_reference_report(
     host_wiring = [
         "intergrax/applications/_shared/acp_checkpoint_host_wiring.py",
         "intergrax/applications/_shared/task_control_wiring.py",
-        "intergrax/agents/persistence/catalog_declarative_invoker.py",
+        "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
     ]
 
     items: list[Section4012CheckItem] = [
@@ -114,11 +114,11 @@ def build_section_40_12_reference_report(
             item_id="40.3",
             requirement="ToolExecutionProfile declared for mutating tools",
             status=Section4012ItemStatus.PASS
-            if _path_exists("intergrax/agents/persistence/catalog_declarative_invoker.py")
+            if _path_exists("intergrax/runtime/nexus/agents/catalog_declarative_invoker.py")
             else Section4012ItemStatus.FAIL,
             evidence=[
                 "intergrax/tools/core/contracts.py",
-                "intergrax/agents/persistence/catalog_declarative_invoker.py",
+                "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
                 acceptance[2],
             ],
         ),
@@ -133,7 +133,10 @@ def build_section_40_12_reference_report(
             item_id="40.7",
             requirement="Threat mitigations verified for agent data classes",
             status=Section4012ItemStatus.PASS,
-            evidence=["scripts/maintenance/check_agent_step_security.py", "docs/project/architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md §40.7"],
+            evidence=[
+                "scripts/maintenance/check_agent_step_security.py",
+                "docs/project/architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md §40.7",
+            ],
         ),
         Section4012CheckItem(
             item_id="40.8",
@@ -183,8 +186,7 @@ def build_section_40_12_reference_report(
     ]
 
     all_passed = all(
-        item.status in {Section4012ItemStatus.PASS, Section4012ItemStatus.NOT_APPLICABLE}
-        for item in items
+        item.status in {Section4012ItemStatus.PASS, Section4012ItemStatus.NOT_APPLICABLE} for item in items
     )
     return Section4012ReferenceReport(
         generated_at=generated_at or datetime.now(UTC),

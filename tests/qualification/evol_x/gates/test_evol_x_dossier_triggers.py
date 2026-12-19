@@ -4,6 +4,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional
 from testing_support.change_safety.assess.extension_safety import assess_extension_safety
 from testing_support.change_safety.assess.isolation import assess_isolation
 from testing_support.change_safety.assess.triggers import (
@@ -110,5 +111,9 @@ def test_dossier_module_is_passive_no_runtime_imports_no_writes() -> None:
         for a in (n.names if isinstance(n, ast.Import) else [None])
     }
     assert not any(m.split(".")[0] in {"intergrax", "agents", "applications"} for m in imported)
-    calls = {getattr(n.func, "attr", getattr(n.func, "id", "")) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+    calls = {
+        optional(n.func, "attr", (n.func.id if isinstance(n.func, ast.Name) else ""))
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Call)
+    }
     assert not calls & {"open", "write_text", "write_bytes", "mkdir", "unlink", "run", "Popen"}

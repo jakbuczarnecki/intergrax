@@ -63,9 +63,9 @@ class AdaptationProposalPackage(BaseModel):
     proposal_id: str = Field(default_factory=lambda: f"prop_{uuid4().hex}")
     candidate: AdaptationProposalCandidate
     envelope_gate: AdaptiveLoopGateResult
-    capability_gate_passed: bool = True
+    capability_gate_passed: bool = False
     capability_report: CapabilityCompatibilityReport | None = None
-    golden_scenario_gate_passed: bool = True
+    golden_scenario_gate_passed: bool = False
     passed_all_gates: bool = False
     gate_reasons: list[str] = Field(default_factory=list)
 

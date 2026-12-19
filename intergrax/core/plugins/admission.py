@@ -247,7 +247,8 @@ class PluginProvenanceAdmission:
     ``package_digest``; a mismatch, a missing or an unreadable file is ``PLUGIN_PROVENANCE_INVALID``,
     and for a strict policy an unresolvable digest is refused too. ``None`` is the explicit
     'not composed' state: no file is re-hashed and only the installed distribution version is
-    checked, as before. No shipped host composes the resolver yet.
+    checked, as before. STRICT host wiring (``wire_application_environment``) composes
+    :func:`installed_tree_digest` when no resolver is injected.
     """
 
     trust_policy: AgentPackageTrustPolicy
@@ -373,7 +374,8 @@ class PluginProvenanceAdmission:
                 )
             )
         except (AgentPackageAttestationError, ValueError) as exc:
-            code = getattr(exc, "reason_code", None) or "attestation_invalid"
+            reason_code = exc.reason_code if isinstance(exc, AgentPackageAttestationError) else None
+            code = reason_code or "attestation_invalid"
             return self._reject(
                 spec,
                 PluginAdmissionReasonCode.PLUGIN_PROVENANCE_INVALID,

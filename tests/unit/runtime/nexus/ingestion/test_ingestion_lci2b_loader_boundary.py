@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 from pathlib import Path
-import pytest
 
+import pytest
+from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
 from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.knowledge.contracts.document import RESERVED_METADATA_KEYS
-
-from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
 from intergrax.llm.messages import AttachmentRef
-from intergrax.rag.document_loaders.contracts.base_document_handler import BaseDocumentHandler
 from intergrax.rag.document_loaders.contracts.base_document_parser import BaseDocumentParser
 from intergrax.rag.document_loaders.contracts.metadata_contract import build_loader_metadata
 from intergrax.rag.document_loaders.documents_loader import DocumentsLoader
+from intergrax.rag.document_loaders.pipeline.document_handler_loading import PipelineDocumentHandler
 from intergrax.rag.document_loaders.pipeline.metadata_pipeline import MetadataPipeline
 from intergrax.rag.document_loaders.pipeline.normalizer_pipeline import NormalizerPipeline
 from intergrax.rag.document_loaders.registry.document_handler_registry import DocumentHandlerRegistry
@@ -50,7 +49,7 @@ class _PassthroughParser(BaseDocumentParser):
         ]
 
 
-class _PassthroughHandler(BaseDocumentHandler):
+class _PassthroughHandler(PipelineDocumentHandler):
     def supports(self, source: str) -> bool:
         return True
 
@@ -165,7 +164,11 @@ async def test_attachment_ingestion_uses_real_loader_callback_and_scope(
     assert splitter.received[0].scope.tenant_id == "tenant.test"
     assert splitter.received[0].scope.namespace == "workspace-1"
     assert vectorstore.received is not None
+    assert "base_metadata" not in vectorstore.received
     stored_doc = vectorstore.received["documents"][0]
+    assert isinstance(stored_doc, KnowledgeDocument)
+    assert stored_doc.scope.tenant_id == "tenant.test"
+    assert stored_doc.scope.namespace == "workspace-1"
     stored_metadata = stored_doc.metadata
     assert stored_metadata["custom_label"] == "retained"
     assert stored_metadata["attachment_id"] == "att-1"
@@ -173,8 +176,8 @@ async def test_attachment_ingestion_uses_real_loader_callback_and_scope(
     assert stored_metadata["session_id"] == "sess-1"
     assert stored_metadata["user_id"] == "user-1"
     assert "workspace_id" not in stored_metadata
-    assert stored_metadata["tenant_id"] == "tenant.test"
-    assert stored_metadata["namespace"] == "workspace-1"
+    assert "tenant_id" not in stored_metadata
+    assert "namespace" not in stored_metadata
 
     loaded = loader.load_document(
         str(attachment_path),

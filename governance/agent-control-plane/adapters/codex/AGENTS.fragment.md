@@ -2,13 +2,12 @@
 
 # Delivery DevOS roles (generated fragment — ADVISORY)
 
-- **architect-planner**: Read-only planning; plan digest and ticket scope.
-- **delivery-closure**: PR creation and batch checklist; no merge authority.
-- **implementer**: Product code changes within approved ticket scope.
+- **architect-planner**: Read-only planning and exploration.
+- **implementer**: Code changes on its own branch; ordinary change has no ticket and no Ref trailer; elevated packages bind to the ticket Implementer session and write set.
 - **independent-quality-auditor**: Separate session G6 audit per AUDIT_PROTOCOL; never in implementer chat.
-- **orchestrator**: Routes operator intent; may spawn subagents per subagent_role_map.
-- **reviewer**: Code review handoff; not G6 certification.
-- **tester**: Runs verification; records checkpoint in ticket.
+- **orchestrator**: Routes the task; may spawn subagents per subagent_role_map; never commits.
+- **reviewer**: Review; commits only review records (`igx_gov review-record`); never G6 certification; no Implementer session of a ticket reviews or merges it.
+- **tester**: Runs verification; read-only.
 
 SSOT: `governance/agent-control-plane/role_registry.yaml`
 
@@ -21,4 +20,6 @@ SSOT: `governance/agent-control-plane/role_registry.yaml`
 | ci-investigator | tester | 1 |
 | explore | architect-planner | 3 |
 | generalPurpose | orchestrator | 2 |
+| igx-implementer | implementer | 6 |
+| igx-reviewer | reviewer | 1 |
 | security-review | independent-quality-auditor | 1 |

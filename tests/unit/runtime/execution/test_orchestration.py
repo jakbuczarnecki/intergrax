@@ -459,6 +459,7 @@ async def test_resume_checkpoint_preserves_attempt_mints_fresh_execution_id(
         tenant_id="t1",
         resume_token="rt_test",
         task_state=TaskState.WAITING_FOR_HUMAN,
+        task_snapshot=task.model_dump(mode="json"),
         runtime=minimal_runtime_checkpoint(
             task_id=task.task_id,
             run_id=run_id,

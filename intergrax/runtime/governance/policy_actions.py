@@ -2,6 +2,7 @@
 # Intergrax framework – proprietary and confidential.
 
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
@@ -11,10 +12,8 @@ from intergrax.runtime.replay.policy import PolicyDecision, PolicyDecisionType
 
 # Base class ensures strong semantic contract
 class PolicyActionHandler(ABC):
-
     @abstractmethod
-    def handle(self, run_id: str, decision: PolicyDecision) -> None:
-        ...
+    def handle(self, run_id: str, decision: PolicyDecision) -> None: ...
 
 
 @dataclass(slots=True)
@@ -37,6 +36,14 @@ class LoggingPolicyAction(PolicyActionHandler):
         )
 
 
+class PolicyBlockedError(RuntimeError):
+    """A BLOCK decision, kept distinct from an evaluation that broke."""
+
+    def __init__(self, run_id: str, reasons: list[str]) -> None:
+        super().__init__(f"Run {run_id} blocked by policy: {reasons}")
+        self.reasons = reasons
+
+
 @dataclass(slots=True)
 class BlockingPolicyAction(PolicyActionHandler):
     """
@@ -45,7 +52,7 @@ class BlockingPolicyAction(PolicyActionHandler):
 
     def handle(self, run_id: str, decision: PolicyDecision) -> None:
         if decision.decision == PolicyDecisionType.BLOCK:
-            raise RuntimeError(f"Run {run_id} blocked by policy: {decision.reasons}")
+            raise PolicyBlockedError(run_id, decision.reasons)
 
 
 @dataclass(slots=True)

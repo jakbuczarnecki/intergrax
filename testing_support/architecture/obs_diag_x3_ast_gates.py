@@ -227,7 +227,7 @@ def collect_product_operator_read_adoption_violations(
     repo_root: Path,
 ) -> list[ObsDiagX3AstViolation]:
     """PRODUCT harness hosts must adopt canonical operator read via shared dashboard wiring."""
-    from intergrax.applications._shared.application_runtime_graph import list_application_projects
+    from intergrax.application_runtime_graph import list_application_projects
     from intergrax.applications._shared.execution_surface_discovery import (
         resolve_application_profile,
     )

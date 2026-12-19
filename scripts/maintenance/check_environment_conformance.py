@@ -109,8 +109,7 @@ def evaluate_venv_paths(
         if resolved_executable == resolved_base:
             return (
                 True,
-                f"executable={resolved_executable} (base runtime for active venv); "
-                f"prefix={resolved_prefix}",
+                f"executable={resolved_executable} (base runtime for active venv); prefix={resolved_prefix}",
             )
 
     return (
@@ -159,9 +158,7 @@ def parse_pyvenv_cfg(path: Path) -> dict[str, str]:
     return values
 
 
-def evaluate_pyvenv_cfg(
-    cfg_path: Path, base_executable: Path
-) -> tuple[bool, str, dict[str, str]]:
+def evaluate_pyvenv_cfg(cfg_path: Path, base_executable: Path) -> tuple[bool, str, dict[str, str]]:
     if not cfg_path.is_file():
         return False, f"missing {cfg_path}", {}
 
@@ -172,11 +169,7 @@ def evaluate_pyvenv_cfg(
         return False, f"invalid pyvenv.cfg: {exc}", values if "values" in locals() else {}
 
     expected_home = base_executable.resolve().parent
-    missing = [
-        key
-        for key in ("home", "include-system-site-packages")
-        if key not in values
-    ]
+    missing = [key for key in ("home", "include-system-site-packages") if key not in values]
     if missing:
         return False, f"missing keys: {', '.join(missing)}", values
     if home != expected_home:
@@ -192,7 +185,16 @@ def evaluate_pyvenv_cfg(
 
 def _uv_path() -> Path | None:
     executable = shutil.which("uv")
-    return Path(executable).resolve() if executable else None
+    if executable:
+        return Path(executable).resolve()
+    env_uv = os.environ.get("UV")
+    if env_uv and Path(env_uv).is_file():
+        return Path(env_uv).resolve()
+    for name in ("uv", "uv.exe"):
+        candidate = Path.home() / ".local" / "bin" / name
+        if candidate.is_file():
+            return candidate.resolve()
+    return None
 
 
 def _run_uv(repo_root: Path, arguments: list[str]) -> subprocess.CompletedProcess[str]:
@@ -216,9 +218,7 @@ def _command_detail(result: subprocess.CompletedProcess[str]) -> str:
     return f"exit_code={result.returncode}" + (f"; {output}" if output else "")
 
 
-def evaluate_managed_python(
-    repo_root: Path, base_executable: Path, base_prefix: Path
-) -> tuple[bool, str]:
+def evaluate_managed_python(repo_root: Path, base_executable: Path, base_prefix: Path) -> tuple[bool, str]:
     try:
         listed = _run_uv(
             repo_root,
@@ -243,11 +243,7 @@ def evaluate_managed_python(
 
     try:
         entries: list[dict[str, Any]] = json.loads(listed.stdout)
-        entry = next(
-            item
-            for item in entries
-            if item.get("implementation", "").casefold() == "cpython"
-        )
+        entry = next(item for item in entries if item.get("implementation", "").casefold() == "cpython")
         expected = Path(entry["path"]).resolve()
         managed_root = Path(managed_dir.stdout.strip()).resolve()
     except (KeyError, StopIteration, TypeError, ValueError, OSError) as exc:
@@ -295,9 +291,7 @@ def check_distribution(
     executable_path = ""
     if require_executable:
         executable_name = distribution_name + (".exe" if os.name == "nt" else "")
-        executable = (
-            venv_root / ("Scripts" if os.name == "nt" else "bin") / executable_name
-        ).resolve()
+        executable = (venv_root / ("Scripts" if os.name == "nt" else "bin") / executable_name).resolve()
         if not executable.is_file() or not _within(executable, venv_root):
             return False, f"venv executable missing: {executable}"
         executable_path = f"; executable={executable}"
@@ -336,9 +330,7 @@ def _print_check(check: Check) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Check the Intergrax repository environment contract."
-    )
+    parser = argparse.ArgumentParser(description="Check the Intergrax repository environment contract.")
     parser.add_argument(
         "--profile",
         choices=tuple(_PROFILES),
@@ -377,14 +369,10 @@ def main() -> int:
         )
     )
 
-    cfg_ok, cfg_detail, _ = evaluate_pyvenv_cfg(
-        VENV_ROOT / "pyvenv.cfg", base_executable
-    )
+    cfg_ok, cfg_detail, _ = evaluate_pyvenv_cfg(VENV_ROOT / "pyvenv.cfg", base_executable)
     checks.append(Check("PYVENV_CFG", cfg_ok, cfg_detail))
     if profile.requires_managed_python:
-        managed_ok, managed_detail = evaluate_managed_python(
-            REPO_ROOT, base_executable, base_prefix
-        )
+        managed_ok, managed_detail = evaluate_managed_python(REPO_ROOT, base_executable, base_prefix)
         checks.append(Check("MANAGED_PYTHON", managed_ok, managed_detail))
 
     checks.append(_lock_check())
@@ -415,10 +403,7 @@ def main() -> int:
     for name in python_checks:
         _print_check(next(check for check in checks if check.name == name))
     if not profile.requires_managed_python:
-        print(
-            "MANAGED_PYTHON: NOT_REQUIRED "
-            "(CI interpreter provenance is provided by setup-uv/runner)"
-        )
+        print("MANAGED_PYTHON: NOT_REQUIRED (CI interpreter provenance is provided by setup-uv/runner)")
     print(f"executable: {Path(sys.executable).resolve()}")
     print(f"prefix: {Path(sys.prefix).resolve()}")
     print(f"base_prefix: {Path(sys.base_prefix).resolve()}")

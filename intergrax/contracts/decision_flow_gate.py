@@ -44,14 +44,14 @@ from intergrax.contracts.decision_verification import VerificationResult
 T = TypeVar("T")
 
 
-class DecisionFlowScope(str, Enum):
+class DecisionFlowScope(str, Enum):  # noqa: UP042
     """Host invocation scopes supported by one configured gate."""
 
     GRAPH_FINAL = "graph_final"
     UAEP_STEP = "uaep_step"
 
 
-class DecisionFlowHostAction(str, Enum):
+class DecisionFlowHostAction(str, Enum):  # noqa: UP042
     """Execution-facing instruction for the hosting Graph or UAEP surface."""
 
     CONTINUE = "continue"
@@ -81,7 +81,7 @@ class DecisionFlowIdentitySeed:
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowGovernanceSpec(Generic[T]):
+class DecisionFlowGovernanceSpec(Generic[T]):  # noqa: UP046
     """Optional governance evaluation for one governed execution action."""
 
     action: DecisionExecutionAction
@@ -90,7 +90,7 @@ class DecisionFlowGovernanceSpec(Generic[T]):
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowGateCapabilities(Generic[T]):
+class DecisionFlowGateCapabilities(Generic[T]):  # noqa: UP046
     """Immutable capability bundle composed by the hosting application."""
 
     verification_pipeline: DecisionVerificationPipelinePort[T]
@@ -102,7 +102,7 @@ class DecisionFlowGateCapabilities(Generic[T]):
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowRequest(Generic[T]):
+class DecisionFlowRequest(Generic[T]):  # noqa: UP046
     """One immutable decision-flow evaluation request."""
 
     identity_seed: DecisionFlowIdentitySeed
@@ -110,10 +110,16 @@ class DecisionFlowRequest(Generic[T]):
     payload: T
     flow_scope: DecisionFlowScope
     finalize_guard_state: DecisionFinalizeGuardState[T] | None = None
+    revision_of: DecisionFlowResult[T] | None = None
+    """Prior challenged result whose ALLOWED revision this request fulfils.
+
+    The gate mints the next versioned candidate from ``revision_of`` and counts
+    the revision against the policy budget; the host never counts revisions.
+    """
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowResult(Generic[T]):
+class DecisionFlowResult(Generic[T]):  # noqa: UP046
     """Typed semantic outcome for one decision-flow evaluation."""
 
     host_action: DecisionFlowHostAction

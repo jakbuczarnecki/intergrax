@@ -8,13 +8,14 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.tools.contracts.tool_profile import ToolProfile as CanonicalToolProfile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_RUNTIME_CONTEXT_PATH = _REPO_ROOT / "intergrax/runtime/nexus/engine/runtime_context.py"
+# e8064d72e: the registry fallback branch lives in runtime/execution.
+_RUNTIME_CONTEXT_PATH = _REPO_ROOT / "intergrax/runtime/execution/agent_runtime_context.py"
+_NEXUS_RUNTIME_CONTEXT_PATH = _REPO_ROOT / "intergrax/runtime/nexus/engine/runtime_context.py"
 
 
 def _runtime_context_build_register_tools_sites() -> list[ast.Call]:
@@ -42,6 +43,7 @@ def test_runtime_context_provider_registration_only_in_fallback_branch() -> None
     source = _RUNTIME_CONTEXT_PATH.read_text(encoding="utf-8")
     assert "provider.register_tools(registry" not in source
     assert "provider.register_tools(mutable_registry" in source
+    assert "register_tools(" not in _NEXUS_RUNTIME_CONTEXT_PATH.read_text(encoding="utf-8")
 
 
 def test_prebuilt_probe_registry_runtime_context_skips_provider_registration() -> None:

@@ -1,0 +1,10 @@
+{
+  "layers": 18,
+  "classes": {
+    "FULL_REQUAL_REQUIRED": 12,
+    "TARGETED_REPLAY": 5,
+    "NO_PRODUCT_DELTA": 1
+  },
+  "C05": "BLOCKED_ON_FORMAL_ARCH_FREEZE_GATES",
+  "no_acceptance_promotions": true
+}

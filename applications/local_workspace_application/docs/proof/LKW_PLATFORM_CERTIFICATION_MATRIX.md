@@ -3,10 +3,10 @@
 Authoritative, machine-validated consolidation of current LKW
 cross-platform certification evidence.
 
-- Matrix ID: `lkw-platform-matrix-526905202f61`
+- Matrix ID: `lkw-platform-matrix-d57d38726783`
 - Matrix status: `VALID`
 - Generated at (UTC): `2026-07-21T10:18:33Z`
-- Generated from commit: `4847e9578251382c6a02eb8f00137dbf16b03553`
+- Generated from commit: `584d441d7672e450a18dea94ebba75f931871507`
 
 ## Current certification status
 
@@ -35,7 +35,7 @@ Core Platform Proof certification.
 - Application-hosting proof ID: `local_workspace:platform_application_hosting:lkw-hosting-a636dbd5d6e3`
 - Interaction proof ID: `local_workspace:platform_windows_interaction:lkw-windows-interaction-2b42a6222d61`
 - Source artifact: `applications/local_workspace_application/docs/evidence/LKW_WINDOWS_NATIVE_CERTIFICATION.json`
-- Source artifact SHA-256: `2445b2222ba329169e8a437e5c4499f2835f559c1407f200e6d415e720519801`
+- Source artifact SHA-256: `a87d63d148a362090ddbbf8072524274ef77a1c640f9e0c63157e4d6a4e2548e`
 
 ### linux_docker_runtime
 
@@ -46,7 +46,7 @@ Core Platform Proof certification.
 - Application-hosting proof ID: `local_workspace:platform_application_hosting:lkw-hosting-a5cd37adf7d9`
 - Interaction proof ID: `local_workspace:platform_linux_interaction:lkw-linux-interaction-44cd93cabccd`
 - Source artifact: `applications/local_workspace_application/docs/evidence/LKW_LINUX_DOCKER_CERTIFICATION.json`
-- Source artifact SHA-256: `bd940d683d445a08db5deff4f57d3071ed19890e821b875281371fb60ad33678`
+- Source artifact SHA-256: `94c0af4608195b8983924d3217398315bc92330328f28335c63003f033e00542`
 
 ## Implemented but not live-certified profiles
 

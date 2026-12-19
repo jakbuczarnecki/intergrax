@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import replace
 from typing import Any
@@ -27,6 +28,10 @@ from intergrax.contracts.agent_execution_result import (
 )
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_step import AgentStep, StepExecutionResult, StepOutput
+from intergrax.contracts.executed_step_collector import (
+    collect_executed_step,
+    mark_run_resumed,
+)
 from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
@@ -125,6 +130,7 @@ from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_e
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_SESSION_ID_KEY
+from intergrax.runtime.sandbox.unconfigured_manager import UnconfiguredSandboxSessionManager
 from intergrax.runtime.task.task_contract import TaskExecutionOptions
 from intergrax.runtime.task.task_metadata_bridge import execution_options_for_request
 from intergrax.runtime.task_memory.delegation_memory import (
@@ -144,6 +150,9 @@ from intergrax.tools.registry.sandbox_isolation_wiring import (
     wiring_has_sandbox_isolation_authority,
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
+
+_LLM_TRACKER_FINALIZED_KEY = "uaep.llm_tracker_finalized"
+_LOGGER = logging.getLogger(__name__)
 
 
 class UAEPBlockedError(RuntimeError):
@@ -189,7 +198,9 @@ class UAEPExecutor:
         verify_uaep_step_decision: bool = False,
         context_engine: Any = None,
         llm_adapter: Any = None,
+        production_mode: bool = False,
     ) -> None:
+        self._production_mode = production_mode
         resolved_policy = coerce_policy_engine(policy_engine)
         self._policy_engine = resolved_policy
         self._event_bus = event_bus
@@ -198,7 +209,14 @@ class UAEPExecutor:
         )
         self._governance_service = governance_service
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
-        self._sandbox_manager = sandbox_manager or SandboxSessionManager()
+        # Strict posture never defaults the manager (no isolation backend): an unset one is a refusing stand-in.
+        if sandbox_manager is None and not production_mode:
+            _LOGGER.warning(
+                "laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager",
+            )
+        self._sandbox_manager: SandboxSessionManager = sandbox_manager or (
+            UnconfiguredSandboxSessionManager() if production_mode else SandboxSessionManager()
+        )
         self._sandbox_isolation_authority = sandbox_isolation_authority
         self._task_memory_store = task_memory_store
         self._memory_limits = memory_limits or TaskMemoryLimits()
@@ -234,6 +252,10 @@ class UAEPExecutor:
         except (TypeError, ValueError):
             return None
         return days if days >= 1 else None
+
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
 
     @property
     def middleware(self) -> MiddlewarePipeline:
@@ -298,6 +320,7 @@ class UAEPExecutor:
             max_steps=contract.max_steps,
             policy_engine=self._interrupt_handler.policy_engine,
             request=request,
+            production_mode=self._production_mode,
         )
         exec_ctx.metadata[UaepBridgeMetadataKey.KERNEL_SESSION] = kernel_ctx
 
@@ -366,6 +389,18 @@ class UAEPExecutor:
                 config=runtime_context.config,
                 session_manager=runtime_context.session_manager,
             )
+            if self._production_mode and (self._context_engine is None or self._llm_adapter is None):
+                _missing = [
+                    name
+                    for name, value in (
+                        ("context_engine", self._context_engine),
+                        ("llm_adapter", self._llm_adapter),
+                    )
+                    if value is None
+                ]
+                raise UAEPBlockedError(
+                    "production_mode requires canonical context assembly; missing: " + ", ".join(_missing),
+                )
             if self._context_engine is not None and self._llm_adapter is not None:
                 from intergrax.llm.messages import (
                     STRUCTURED_MODEL_INPUT_REQUIRED_REASON,
@@ -391,6 +426,10 @@ class UAEPExecutor:
                     raise UAEPBlockedError(STRUCTURED_MODEL_INPUT_REQUIRED_REASON) from exc
                 if assembled_prompt and assembled_prompt != (request.message or ""):
                     request = replace(request, message=assembled_prompt)
+            else:
+                _LOGGER.warning(
+                    "laboratory posture: canonical context assembly skipped (context_engine or llm_adapter unset)",
+                )
             from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 
             exec_ctx.metadata["runtime_state"] = RuntimeState(
@@ -469,6 +508,7 @@ class UAEPExecutor:
                     if answer.route is None:
                         answer.route = RouteInfo(extra={})
                     answer.route.extra[CANCELLATION_REQUESTED_KEY] = True
+                    await self._finalize_llm_tracker_once(exec_ctx, request, answer)
                     return answer, validation, None
 
                 exec_ctx.phase = ExecutionPhase.STEP_EXECUTION
@@ -499,6 +539,7 @@ class UAEPExecutor:
                     ):
                         assert runtime_ckpt is not None
                         assert runtime_ckpt.last_step_output is not None
+                        mark_run_resumed()
                         last_output = StepOutput.model_validate(runtime_ckpt.last_step_output.model_dump())
                         step_outcome = UaepExecutorStepOutcome(
                             step_result=StepExecutionResult(output=last_output),
@@ -548,6 +589,7 @@ class UAEPExecutor:
                     )
                     request.runtime_checkpoint = runtime_snapshot
                     answer = self._build_answer(exec_ctx, last_output, run_id)
+                    await self._finalize_llm_tracker_once(exec_ctx, request, answer)
                     validation = ValidationResult(valid=False, errors=["awaiting human input"])
                     return answer, validation, governance
                 step_result = step_outcome.step_result
@@ -731,6 +773,7 @@ class UAEPExecutor:
                     break
 
             answer = self._build_answer(exec_ctx, last_output, run_id)
+            await self._finalize_llm_tracker_once(exec_ctx, request, answer)
             if last_output is not None and isinstance(last_output.data, dict):
                 # Promote typed domain summaries into TaskResult.structured_data via route.extra.
                 for key in ("search_summary", "ingest_summary", "domain_summary"):
@@ -780,7 +823,34 @@ class UAEPExecutor:
             return answer, validation, governance
 
         finally:
-            runtime_context.close()
+            try:
+                # A run that ended without an answer (a raising step or hook) still records its LLM usage.
+                # Never raises: the exception in flight must reach the caller unmasked.
+                await self._finalize_llm_tracker_once(exec_ctx, request, None)
+            except Exception:  # noqa: BLE001 - the original outcome of execute() must not be masked
+                _LOGGER.warning("uaep_llm_tracker_finalize_failed run_id=%s", run_id, exc_info=True)
+            finally:
+                runtime_context.close()
+
+    @staticmethod
+    async def _finalize_llm_tracker_once(
+        exec_ctx: RuntimeExecutionContext,
+        request: RuntimeRequest,
+        answer: RuntimeAnswer | None,
+    ) -> None:
+        """Finalize the run's LLM usage tracker at most once per ``execute`` call (R-FINALIZE-TRACKER-PATHS).
+
+        A resumed run is a new ``execute`` call with its own ``RuntimeState`` and tracker, so it finalizes its
+        own leg once; a leg that already finalized (completion, cancellation, pause) is not finalized again by
+        the exit path.
+        """
+        from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
+
+        state = exec_ctx.metadata.get("runtime_state")
+        if not isinstance(state, RuntimeState) or exec_ctx.metadata.get(_LLM_TRACKER_FINALIZED_KEY):
+            return
+        exec_ctx.metadata[_LLM_TRACKER_FINALIZED_KEY] = True
+        await state.finalize_llm_tracker(request=request, runtime_answer=answer)
 
     async def _verify_uaep_step_authority(
         self,
@@ -982,13 +1052,15 @@ class UAEPExecutor:
         ctx: RuntimeExecutionContext,
         cursor: dict[str, Any],
     ) -> UaepExecutorStepOutcome:
-        if isinstance(agent, UAEPAgentWithResume):
-            output = await agent.resume_step(step, ctx, cursor)
-            return UaepExecutorStepOutcome(step_result=StepExecutionResult(output=output))
-        uaep_agent = agent if isinstance(agent, UAEPAgent) else None
-        if uaep_agent is None:
-            raise TypeError(f"{type(agent).__name__} is not a UAEPAgent")
-        output = await uaep_agent.run_step(step, ctx)
+        mark_run_resumed()
+        with collect_executed_step(step.step_id):
+            if isinstance(agent, UAEPAgentWithResume):
+                output = await agent.resume_step(step, ctx, cursor)
+                return UaepExecutorStepOutcome(step_result=StepExecutionResult(output=output))
+            uaep_agent = agent if isinstance(agent, UAEPAgent) else None
+            if uaep_agent is None:
+                raise TypeError(f"{type(agent).__name__} is not a UAEPAgent")
+            output = await uaep_agent.run_step(step, ctx)
         return UaepExecutorStepOutcome(step_result=StepExecutionResult(output=output))
 
     async def _emit_governance(
@@ -998,10 +1070,11 @@ class UAEPExecutor:
     ) -> None:
         await self._emit(
             ctx,
-            RuntimeEventType.POLICY_DECISION,
+            RuntimeEventType.POLICY_ENFORCEMENT_AUDIT,
             ExecutionPhase.STEP_EXECUTION,
             {
-                "policy_action": resolution.policy_decision.action.value,
+                "phase": "uaep_step_governance",
+                "action": resolution.policy_decision.action.value,
                 "policy_rule_id": resolution.policy_decision.policy_rule_id,
                 "reason": resolution.policy_decision.reason,
             },
@@ -1038,10 +1111,11 @@ class UAEPExecutor:
         if not isinstance(agent, UAEPAgent):
             raise TypeError(f"execute_step requires UAEPAgent, got {type(agent).__name__}")
         kernel_ctx = ctx.metadata.get(UaepBridgeMetadataKey.KERNEL_SESSION)
-        if kernel_ctx is not None:
-            kernel_execution = await execute_uaep_step_via_kernel(agent, step, ctx, kernel_ctx)
-            return UaepExecutorStepOutcome.from_kernel_execution(kernel_execution)
-        output = await agent.run_step(step, ctx)
+        with collect_executed_step(step.step_id):
+            if kernel_ctx is not None:
+                kernel_execution = await execute_uaep_step_via_kernel(agent, step, ctx, kernel_ctx)
+                return UaepExecutorStepOutcome.from_kernel_execution(kernel_execution)
+            output = await agent.run_step(step, ctx)
         return UaepExecutorStepOutcome(step_result=StepExecutionResult(output=output))
 
     @staticmethod

@@ -55,9 +55,9 @@ def test_public_front_structure() -> None:
     assert "## Current reality / maturity boundary" in front
     assert "## At a glance" in front
     assert "## Core mental model" in front
-    assert "MODE 1 — INDEXED RAG" in front
-    assert "MODE 2 — DURABLE MATERIALIZATION" in front
-    assert "MODE 3 — LIVE ACCESS" in front
+    assert "MODE 1 - INDEXED RAG" in front
+    assert "MODE 2 - DURABLE MATERIALIZATION" in front
+    assert "MODE 3 - LIVE ACCESS" in front
 
 
 def test_public_front_excludes_maintainer_headlines() -> None:

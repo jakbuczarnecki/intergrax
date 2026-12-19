@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import ast
-import math
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional
 
 pytest.importorskip("pyarrow")
 
+from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     EMBEDDING_CONFIGURATION_VERSION,
     VpiEmbeddingConfiguration,
@@ -45,11 +46,11 @@ from platform_proofs.scenarios.verified_product_identification.embedding_materia
     assert_requested_target_not_below_checkpoint,
     checkpoint_meets_target,
 )
-from platform_proofs.scenarios.verified_product_identification.embedding_materialization.orchestration.orchestrator import (
+from platform_proofs.scenarios.verified_product_identification.embedding_materialization.orchestration.orchestrator import (  # noqa: E501
     EmbeddingMaterializationOrchestrator,
     VpiEmbeddingMaterializationDependencies,
 )
-from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.manifest_io import (
+from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.manifest_io import (  # noqa: E501
     manifest_from_dict,
     manifest_to_dict,
     read_manifest_file,
@@ -63,10 +64,10 @@ from platform_proofs.scenarios.verified_product_identification.embedding_materia
 from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.reader import (
     ParquetFilesystemArtifactReader,
 )
-from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.reconciliation import (
+from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.reconciliation import (  # noqa: E501
     reconcile_orphan_shards,
 )
-from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.shard_validation import (
+from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.shard_validation import (  # noqa: E501
     sha256_file,
     validate_record_row_alignment,
     validate_shard_descriptor_continuity,
@@ -82,10 +83,8 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.results import (
     EmbeddingProbeResult,
-    ValidationReport,
     ValidationStatus,
 )
-from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 
 pytestmark = pytest.mark.unit
 
@@ -110,7 +109,7 @@ def _sample_identity(**overrides: object) -> EmbeddingArtifactCompatibilityIdent
     )
     if not overrides:
         return base
-    values = {item.name: getattr(base, item.name) for item in fields(base)}
+    values = {item.name: optional(base, item.name) for item in fields(base)}
     values.update(overrides)
     return EmbeddingArtifactCompatibilityIdentity(**values)
 
@@ -138,7 +137,7 @@ def _sample_manifest(**overrides: object) -> EmbeddingArtifactManifest:
     )
     if not overrides:
         return base
-    values = {item.name: getattr(base, item.name) for item in fields(base)}
+    values = {item.name: optional(base, item.name) for item in fields(base)}
     values.update(overrides)
     return EmbeddingArtifactManifest(**values)
 
@@ -206,10 +205,7 @@ class FakeEmbeddingPort:
     def embed_batch(self, texts: tuple[str, ...] | list[str]) -> tuple[tuple[float, ...], ...]:
         self.embed_calls += 1
         self.texts_seen.extend(texts)
-        return tuple(
-            tuple(0.1 * (index + 1) for index in range(self.dimension))
-            for _ in texts
-        )
+        return tuple(tuple(0.1 * (index + 1) for index in range(self.dimension)) for _ in texts)
 
     def close(self) -> None:
         return None
@@ -236,9 +232,7 @@ def test_identity_rejects_same_dimension_different_model() -> None:
 
 def test_directory_fingerprint_changes_with_model() -> None:
     first = artifact_directory_fingerprint(_sample_identity())
-    second = artifact_directory_fingerprint(
-        _sample_identity(embedding_model="other-model")
-    )
+    second = artifact_directory_fingerprint(_sample_identity(embedding_model="other-model"))
     assert first != second
 
 
@@ -503,10 +497,7 @@ def test_materialization_orchestrator_has_no_storage_vendor_imports() -> None:
     violations = sorted(
         imported
         for imported in imports
-        if any(
-            imported == prefix or imported.startswith(f"{prefix}.")
-            for prefix in forbidden_prefixes
-        )
+        if any(imported == prefix or imported.startswith(f"{prefix}.") for prefix in forbidden_prefixes)
     )
     assert violations == []
 
@@ -526,10 +517,7 @@ def test_materialization_production_tree_has_no_vendor_sdk_imports() -> None:
         if "stores/parquet" not in str(module_path).replace("\\", "/"):
             pass
         for imported in _module_imports(module_path):
-            if any(
-                imported == prefix or imported.startswith(f"{prefix}.")
-                for prefix in forbidden_prefixes
-            ):
+            if any(imported == prefix or imported.startswith(f"{prefix}.") for prefix in forbidden_prefixes):
                 violations.append(f"{module_path.relative_to(REPO_ROOT)} -> {imported}")
     assert violations == []
 

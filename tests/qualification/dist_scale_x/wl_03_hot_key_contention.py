@@ -11,7 +11,6 @@ import uuid
 from pathlib import Path
 
 import pytest
-
 from intergrax.integrations.providers.document_store.postgresql.bundle import (
     create_postgresql_document_store,
 )
@@ -20,7 +19,6 @@ from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from testing_support.uca6c_r6_r5_9_r4_postgresql_durable_document_store import (
     drop_postgresql_document_schema,
 )
-
 from tests.qualification.dist_scale_x._p2_support import resolve_pg_dsn
 from tests.qualification.dist_scale_x._p3_support import (
     P3_MAX_IN_FLIGHT,
@@ -32,6 +30,7 @@ from tests.qualification.dist_scale_x._p3_support import (
     require_p3_pg_infra,
     write_p3_manifest,
 )
+from tests.qualification.dist_scale_x._worker_dsn import worker_env
 from tests.qualification.dist_scale_x.evidence_schema import DistScaleXMetricsSnapshot
 from tests.qualification.dist_scale_x.p3_multiprocess_worker import read_effect_count
 
@@ -59,8 +58,6 @@ def test_p3_wl03_hot_idempotency_key_single_logical_effect() -> None:
                 _PYTHON,
                 "-m",
                 module,
-                "--dsn",
-                dsn,
                 "--schema",
                 schema,
                 "--task-name",
@@ -71,6 +68,7 @@ def test_p3_wl03_hot_idempotency_key_single_logical_effect() -> None:
                 str(idle_s),
             ],
             cwd=_REPO_ROOT,
+            env=worker_env(dsn),
         )
         for _ in range(P3_WORKERS)
     ]
@@ -102,9 +100,7 @@ def test_p3_wl03_hot_idempotency_key_single_logical_effect() -> None:
         measure_deadline = time.monotonic() + WL3_MEASURE_SECONDS
         while time.monotonic() < measure_deadline:
             rows = queue.list_tasks(tenant, limit=200)
-            open_in_flight = sum(
-                1 for r in rows if r.status in (TaskStatus.PENDING, TaskStatus.RUNNING)
-            )
+            open_in_flight = sum(1 for r in rows if r.status in (TaskStatus.PENDING, TaskStatus.RUNNING))
             while open_in_flight < P3_MAX_IN_FLIGHT:
                 handle = queue.enqueue(
                     TaskRequest(

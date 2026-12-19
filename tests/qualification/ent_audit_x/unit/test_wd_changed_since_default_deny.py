@@ -280,6 +280,17 @@ def _a16_probe_paths() -> list[str]:
     return probes
 
 
+def test_wd_app_factory_wave_diff_maps_to_all_manifest_checks() -> None:
+    """PDC wave-diff residual: intergrax/fastapi_core/app_factory.py must map to every manifest check."""
+    assert (
+        check_ids_for_changed_path(
+            "intergrax/fastapi_core/app_factory.py",
+            load_default_impact_map(),
+        )
+        == _MANIFEST_IDS
+    )
+
+
 def test_wd_a16_selection_never_shrinks_versus_prefix_union(monkeypatch: pytest.MonkeyPatch) -> None:
     prefixes = load_default_impact_map()
     current: list[frozenset[str]] = [frozenset()]

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.hybrid_retrieval import (
     ChannelRetrievalHit,
     HybridRetrievalRequest,
     RetrievalChannel,
     execute_hybrid_retrieval,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_hybrid_retrieval_merges_channels_with_score_fusion() -> None:

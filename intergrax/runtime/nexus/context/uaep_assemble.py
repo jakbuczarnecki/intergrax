@@ -10,15 +10,15 @@ from intergrax.context.contracts import (
     ContextDecisionSnapshot,
     ContextProviderContext,
 )
-from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.context.protocols import ContextEngine
+from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.execution.agent_runtime_io import canonical_runtime_request_tenant_id
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.graph_assembly import text_from_assembled_messages
 from intergrax.runtime.nexus.context.provider_handles import build_graph_provider_context_bundle
-from intergrax.runtime.execution.agent_runtime_io import canonical_runtime_request_tenant_id
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.task.task import Task, TaskContext
 

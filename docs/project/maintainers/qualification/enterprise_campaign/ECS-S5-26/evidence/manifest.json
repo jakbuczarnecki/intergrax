@@ -1,0 +1,35 @@
+{
+  "instance": "ECS-S5-26",
+  "prereg_check": {
+    "command": "sha256sum -c <inst>/PREREGISTRATION.sha256 (in enterprise_campaign dir)",
+    "exit": 0,
+    "output": "ECS-S5-26/PREREGISTRATION.md: OK\nECS-S5-26/probes.py: OK\n_s5_probe_lib.py: OK"
+  },
+  "head": "48aaf49c113a80c5b688aac13507859d0c13ed96",
+  "origin_development": "b7e40b2394fef5a938c152d8f3e2bdfab15d4c37",
+  "product_tree_diff_vs_origin_development": ".../providers/llm_guardrail/_factory.py            |   5 +-\n .../runtime/long_running/uncertain_reconciler.py   |  42 ++++-\n intergrax/runtime/long_running/wiring.py           |  19 +++\n .../test_afs_w3_05_selector_fail_closed_matrix.py  | 151 ++++++++++++++++++\n .../globals/test_global_settings_env_override.py   |  38 +++++\n .../test_rw_recovery_uncertain_wiring.py           | 170 +++++++++++++++++++++\n 6 files changed, 421 insertions(+), 4 deletions(-)",
+  "runs": [
+    {
+      "n": 1,
+      "command": "uv run pytest tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_dup_01.py tests/qualification/dup_x/test_dup_x_closed_world_integrity.py tests/qualification/dup_x/test_dup_x_wave_b_authority_gates.py tests/unit/proofs/receipts/test_proof_receipts_contract.py tests/qualification/pdc_x/p6_repair/test_p6r_trace_alias_callers.py tests/qualification/dup_x/test_dup_x_npsc_boundary_gates.py tests/qualification/dup_x/test_dup_x_mechanical_exit_gates.py tests/qualification/ebh_7/test_ebh_7_w3_npsc_gates.py -q --tb=line --junitxml=.tmp/proof/ECS-S5-26/run1/junit.xml",
+      "exit_code": 0,
+      "start_utc": "2026-12-10T18:33:00.394230+00:00",
+      "end_utc": "2026-12-10T18:34:14.068420+00:00",
+      "output_log": "cmd1.log",
+      "output_sha256": "2e334728d29597fe1af7a8c13c9d4d7846c6decbb9ee25d625425fb507b6a32d"
+    },
+    {
+      "n": 2,
+      "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-26/probes.py .tmp/proof/ECS-S5-26/run1/static_results.json",
+      "exit_code": 0,
+      "start_utc": "2026-12-10T18:34:14.082032+00:00",
+      "end_utc": "2026-12-10T18:34:44.023516+00:00",
+      "output_log": "cmd2.log",
+      "output_sha256": "cbe86d792320fe7824de7306e6209fe1d03ac02e2905734b39dfc05962814c67"
+    }
+  ],
+  "artifacts": {
+    "junit.xml": "3846d580688b68b10cc393344602494bd259d3d0c531cb9b65c23db49eb2c8eb",
+    "static_results.json": "cbe86d792320fe7824de7306e6209fe1d03ac02e2905734b39dfc05962814c67"
+  }
+}

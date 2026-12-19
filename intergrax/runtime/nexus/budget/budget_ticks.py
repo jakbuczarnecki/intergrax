@@ -12,7 +12,7 @@ before tool loops finish.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from intergrax.contracts.execution_deadline.clock import MonotonicClockPort
 from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
@@ -97,7 +97,7 @@ def run_elapsed_seconds(state: RuntimeState) -> float:
     """Observability elapsed since ``RuntimeState.started_at_utc`` (not wall-time authority)."""
     started = datetime.fromisoformat(state.started_at_utc)
     if started.tzinfo is None:
-        started = started.replace(tzinfo=timezone.utc)
+        started = started.replace(tzinfo=UTC)
     return (SystemTimeProvider.utc_now() - started).total_seconds()
 
 

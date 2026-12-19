@@ -13,7 +13,6 @@ from intergrax.contracts.external_operation_termination import (
     TerminationResult,
 )
 
-
 TOOL_EXTERNAL_OPERATION_CAPABILITIES = ExternalOperationCapabilities(
     supports_native_cancel=False,
     supports_stream_abort=False,

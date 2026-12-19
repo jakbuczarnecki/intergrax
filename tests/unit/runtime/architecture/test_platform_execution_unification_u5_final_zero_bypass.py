@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 from tests.unit.runtime.architecture.test_platform_execution_unification_p0_bypass_inventory import (
     _central_inventory_verdict_counts,
     _inventory_doc_text,
@@ -41,6 +42,7 @@ _U5_QUALIFICATION = (
 )
 _PRODUCTION_APP_ROOTS = (
     _REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "applications",
 )
 
@@ -179,7 +181,7 @@ def test_u5_ep17_no_production_wiring_for_work_stage_capability_loop() -> None:
     """EP-17 loop is contract-only in production trees; integration tests own bindings."""
     module_suffix = "work_stage_capability_loop"
     for root in _PRODUCTION_APP_ROOTS:
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if "__pycache__" in path.parts:
                 continue
             source = path.read_text(encoding="utf-8-sig")

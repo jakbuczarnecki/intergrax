@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import uuid
 from dataclasses import replace
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -14,16 +12,14 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.document_store import DocumentRecord
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import mount_managed_workspace_routes
-from local_workspace_application.workspaces.knowledge_indexed_source_lifecycle_service import (
-    IndexedSourceLifecycleStateV1,
-    IndexedSourceSyncStateV1,
-)
 from local_workspace_application.workspaces.knowledge_inspection_operations_service import (
     KnowledgeAccessModeV1,
     KnowledgeInventoryError,
@@ -37,9 +33,6 @@ from local_workspace_application.workspaces.knowledge_inspection_operations_serv
     KnowledgeRevisionKindV1,
     indexed_knowledge_item_id,
     live_knowledge_item_id,
-)
-from local_workspace_application.workspaces.knowledge_live_access_service import (
-    LiveAccessLifecycleStateV1,
 )
 from local_workspace_application.workspaces.models import (
     WorkspaceOperation,
@@ -147,11 +140,7 @@ def _inventory(*, items: tuple[KnowledgeInventoryItemV1, ...]) -> KnowledgeInven
             disabled=sum(item.lifecycle_state == "disabled" for item in items),
             attention_required=sum(
                 item.lifecycle_state in {"error", "detach_blocked"}
-                or (
-                    item.runtime_available is False
-                    and item.enabled
-                    and not item.detached
-                )
+                or (item.runtime_available is False and item.enabled and not item.detached)
                 for item in items
             ),
         ),
@@ -161,7 +150,7 @@ def _inventory(*, items: tuple[KnowledgeInventoryItemV1, ...]) -> KnowledgeInven
 
 @pytest.fixture
 def api_bundle(tmp_path, monkeypatch: pytest.MonkeyPatch):
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()
@@ -325,9 +314,7 @@ def test_allowed_operation_delegates_to_service(api_bundle) -> None:
 def test_unsupported_operation_rejected(api_bundle) -> None:
     client, _, _, workspace_id, app = api_bundle
     operations = MagicMock()
-    operations.execute = AsyncMock(
-        side_effect=KnowledgeOperationError("knowledge_operation_not_supported")
-    )
+    operations.execute = AsyncMock(side_effect=KnowledgeOperationError("knowledge_operation_not_supported"))
     app.state.lkw_knowledge_operations_service = operations
 
     response = client.post(
@@ -366,9 +353,7 @@ def test_destructive_operation_requires_confirmation(api_bundle) -> None:
 def test_revision_precondition_failure_preserved(api_bundle) -> None:
     client, _, _, workspace_id, app = api_bundle
     operations = MagicMock()
-    operations.execute = AsyncMock(
-        side_effect=KnowledgeOperationError("knowledge_operation_conflict")
-    )
+    operations.execute = AsyncMock(side_effect=KnowledgeOperationError("knowledge_operation_conflict"))
     app.state.lkw_knowledge_operations_service = operations
 
     response = client.post(
@@ -384,9 +369,7 @@ def test_revision_precondition_failure_preserved(api_bundle) -> None:
 def test_route_does_not_mutate_lifecycle_directly(api_bundle) -> None:
     client, _, _, workspace_id, app = api_bundle
     indexed_lifecycle = MagicMock()
-    app.state.lkw_connected_source_wiring = SimpleNamespace(
-        indexed_source_lifecycle_service=indexed_lifecycle
-    )
+    app.state.lkw_connected_source_wiring = SimpleNamespace(indexed_source_lifecycle_service=indexed_lifecycle)
     item = _indexed_item()
     result = KnowledgeOperationResultV1(
         item=item,
@@ -662,8 +645,7 @@ def test_workspace_operations_list_uses_workspace_index_not_tenant_scan(
     assert [item["operation_id"] for item in body["operations"]] == ["op-a-only"]
     assert list_calls == []
     assert any(
-        args[0] == _workspace_operation_index_partition()
-        and kwargs.get("row_key_prefix") == f"{workspace_id}:"
+        args[0] == _workspace_operation_index_partition() and kwargs.get("row_key_prefix") == f"{workspace_id}:"
         for args, kwargs in query_calls
     )
 
@@ -816,16 +798,12 @@ def test_workspace_delete_cleans_operation_index(api_bundle) -> None:
 
     assert service.delete_workspace(tenant_id=_TENANT, workspace_id=workspace_id) is True
     assert _count_workspace_operation_index_entries(repo, workspace_id=workspace_id) == 0
-    assert (
-        repo.get_operation(tenant_id=_TENANT, operation_id="op-delete-me") is None
-    )
+    assert repo.get_operation(tenant_id=_TENANT, operation_id="op-delete-me") is None
 
 
 def test_workspace_operation_created_at_none_assigns_primary_and_index(api_bundle) -> None:
     _, repo, _, workspace_id, _ = api_bundle
-    stored = repo.put_operation(
-        _operation_without_created_at(operation_id="op-none-create", workspace_id=workspace_id)
-    )
+    stored = repo.put_operation(_operation_without_created_at(operation_id="op-none-create", workspace_id=workspace_id))
 
     assert stored.created_at is not None
     assert stored.created_at.tzinfo is UTC
@@ -863,9 +841,7 @@ def test_workspace_operation_created_at_none_update_preserves_index_key(api_bund
 def test_workspace_operation_repeated_none_created_at_updates_keep_single_index(api_bundle) -> None:
     _, repo, _, workspace_id, _ = api_bundle
     operation_id = "op-none-repeat"
-    first = repo.put_operation(
-        _operation_without_created_at(operation_id=operation_id, workspace_id=workspace_id)
-    )
+    first = repo.put_operation(_operation_without_created_at(operation_id=operation_id, workspace_id=workspace_id))
     index_keys_after_create = _workspace_operation_index_row_keys(
         repo,
         workspace_id=workspace_id,
@@ -976,18 +952,19 @@ def test_workspace_operation_identity_conflict_is_fail_closed(api_bundle) -> Non
     )
 
     with pytest.raises(RuntimeError, match="workspace_operation_identity_conflict"):
-        repo.put_operation(
-            operation.model_copy(update={"workspace_id": other_workspace.workspace_id})
-        )
+        repo.put_operation(operation.model_copy(update={"workspace_id": other_workspace.workspace_id}))
 
     stored = repo.get_operation(tenant_id=_TENANT, operation_id="op-identity-conflict")
     assert stored is not None
     assert stored.workspace_id == workspace_id
     assert _count_workspace_operation_index_entries(repo, workspace_id=workspace_id) == 1
-    assert _count_workspace_operation_index_entries(
-        repo,
-        workspace_id=other_workspace.workspace_id,
-    ) == 0
+    assert (
+        _count_workspace_operation_index_entries(
+            repo,
+            workspace_id=other_workspace.workspace_id,
+        )
+        == 0
+    )
     assert _workspace_operation_index_row_keys(repo, workspace_id=workspace_id) == index_keys_after_create
 
 
@@ -1038,7 +1015,7 @@ def test_ask_v2_runtime_authority_wired_from_resolved_host_deps(
     from local_workspace_application.workspaces.sync_service import ManagedWorkspaceSyncService
 
     signing_key = "test-signing-key-" + ("a" * 48)
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"
     data_home.mkdir()
@@ -1062,6 +1039,7 @@ def test_ask_v2_runtime_authority_wired_from_resolved_host_deps(
         provider_id="neutral_provider",
         integration_kind=IntegrationCategory.WIKI_KNOWLEDGE.value,
     )
+
     class _RemoteLookup:
         async def get_remote_resource(
             self,
@@ -1085,3 +1063,84 @@ def test_ask_v2_runtime_authority_wired_from_resolved_host_deps(
     )
     live_executor = app.state.lkw_ask_service_v2._orchestrator._live_executor
     assert isinstance(live_executor._runtime_authority, WorkspaceLiveAccessRuntimeAuthority)
+
+
+def _mount_with_resolved_host_deps(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+    **mount_kwargs: object,
+) -> FastAPI:
+    signing_key = "test-signing-key-" + ("a" * 48)
+    store = ProcessRestartQualificationDocumentStore()
+    repo = ManagedWorkspaceRepository(store)
+    data_home = tmp_path / "data"
+    data_home.mkdir()
+    monkeypatch.setenv("DATA_HOME", str(data_home))
+    monkeypatch.setenv("LOCAL_WORKSPACE_CONNECTED_SOURCE_OPAQUE_REF_SIGNING_KEY", signing_key)
+    settings = replace(
+        LocalWorkspaceBackendSettings.from_env(),
+        data_home=str(data_home),
+        connected_source_opaque_ref_signing_key=signing_key,
+        slack_tenant_id=_TENANT,
+        connected_source_slack_connection_ref="connection-1",
+    )
+    executor = _FakeExecutor()
+    sync = ManagedWorkspaceSyncService(repo, executor)  # type: ignore[arg-type]
+    runtime = build_managed_workspace_sync_runtime(document_store=store, sync_service=sync, repository=repo)
+    app = FastAPI()
+    mount_managed_workspace_routes(
+        app,
+        task_executor=executor,  # type: ignore[arg-type]
+        settings=settings,
+        repository=repo,
+        sync_runtime=runtime,
+        legacy_local_integration=SimpleNamespace(
+            provider_id="neutral_provider",
+            integration_kind=IntegrationCategory.WIKI_KNOWLEDGE.value,
+        ),
+        **mount_kwargs,  # type: ignore[arg-type]
+    )
+    return app
+
+
+def test_live_access_binding_routes_absent_without_lookup_port_and_no_error(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Shipped hosts pass no lookup port: the host connection port and live catalog alone must not refuse."""
+    from local_workspace_application.workspaces.knowledge_live_access_service import (
+        WorkspaceLiveAccessRuntimeAuthority,
+    )
+
+    app = _mount_with_resolved_host_deps(tmp_path, monkeypatch)
+
+    assert app.state.lkw_tenant_connection_port is not None
+    assert app.state.lkw_tenant_live_capability_catalog is not None
+    assert not hasattr(app.state, "lkw_live_access_lifecycle_service")
+    live_executor = app.state.lkw_ask_service_v2._orchestrator._live_executor
+    assert isinstance(live_executor._runtime_authority, WorkspaceLiveAccessRuntimeAuthority)
+    paths = {getattr(route, "path", "") for route in app.routes}
+    assert not any("live-access" in path for path in paths)
+
+
+def test_live_access_lookup_port_without_connection_port_or_catalog_refuses(
+    api_bundle,
+    tmp_path,
+) -> None:
+    """A lookup port with no connection port and live catalog behind it is an incomplete wiring."""
+
+    class _Lookup:
+        async def get_remote_resource(self, *, tenant_id: str, connection_ref: str, remote_resource_id: str) -> None:
+            del tenant_id, connection_ref, remote_resource_id
+            return None
+
+    _, repo, _, _, _ = api_bundle
+    executor = _FakeExecutor()
+    with pytest.raises(RuntimeError, match="live_access_wiring_incomplete"):
+        mount_managed_workspace_routes(
+            FastAPI(),
+            task_executor=executor,  # type: ignore[arg-type]
+            settings=replace(LocalWorkspaceBackendSettings.from_env(), data_home=str(tmp_path)),
+            repository=repo,
+            live_access_remote_resource_lookup_port=_Lookup(),
+        )

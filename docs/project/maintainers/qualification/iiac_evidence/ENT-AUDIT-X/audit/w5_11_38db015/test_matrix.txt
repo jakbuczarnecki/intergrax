@@ -1,0 +1,48 @@
+ENT-AUDIT-X AFS-W5-11 independent audit - command matrix
+Auditor session: 9e846b32-4b3d-4aa9-acda-7a0252465afa (independent-quality-auditor)
+Implementation session: 2507f248-c217-445f-bb9b-cff9fc52ab09
+Worktree: D:/Projekty/intergrax/.claude/worktrees/keen-nightingale-dc9acd (own worktree, own .venv)
+Toolchain: uv 0.13.4, Python 3.12.11; uv sync --frozen --extra dev-ci --extra dev-ci-rag
+
+TES=38db01540ecb797108ae6d9a054f23205f96f675
+PUB=181bf5883cfb3e17bbc9062ee999c37645fec983
+G2=bcb445293091656b47c22d6589b23398c0c23666
+TREE=docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_$TES
+
+## Genealogy and product delta (repo at PUB = origin/development)
+git merge-base --is-ancestor $TES origin/development                              -> exit 0
+git merge-base --is-ancestor $PUB origin/development                              -> exit 0
+git diff --stat $G2 $TES -- intergrax agents applications                          -> empty
+git diff --stat $TES $PUB -- intergrax agents applications                         -> empty
+git diff --stat $TES $PUB -- tests scripts pyproject.toml uv.lock                  -> empty
+git ls-files --eol $TREE docs/project/maintainers/qualification/arch_freeze_program/afs_w5_11_candidate_38db01540 -> 9 files, attr/-text
+
+## Step 2: targeted re-run at TES (git switch -c <tmp> $TES; clean tree; no xdist)
+uv run --frozen pytest tests/qualification/ent_audit_x/unit -m ent_l1 -q --tb=line --no-header --basetemp .tmp/pt/w511-iiac-l1
+  -> 342 passed in 147.15s, exit 0
+uv run --frozen pytest tests/qualification/ent_audit_x/integration -m ent_l2 -q --tb=line --no-header --basetemp .tmp/pt/w511-iiac-l2
+  -> 42 passed, 109 deselected in 32.45s, exit 0
+uv run --frozen pytest tests/qualification/ent_audit_x/integration/test_adversarial_adv01_30.py tests/qualification/ent_audit_x/unit/test_report_status_mutation.py -q --tb=line --no-header --basetemp .tmp/pt/w511-iiac-adv
+  -> 33 passed in 9.67s, exit 0
+uv run --frozen pytest tests/qualification/ent_audit_x/unit/test_vbn_domain_validator.py -q --tb=line --no-header --basetemp .tmp/pt/w511-iiac-d31
+  -> 2 passed in 0.89s, exit 0
+uv run --frozen python scripts/governance/verify_od_ent_02_compensating_control.py
+  -> verify_od_ent_02_compensating_control: PASS (package draft), exit 0
+uv run --frozen python scripts/governance/verify_iiac_policy_activation.py --require-in-force
+  -> IN_FORCE @ IIAC-2026-11-05.1 from 0ac6f06e94d2fd505ef352c96351d9f5b2c3c9db; IN_FORCE_PRODUCT_CERTIFIED, exit 0
+python: intergrax.platform.enterprise_audit.digests.manifest_digest()
+  -> 81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab (at TES and at PUB)
+
+## Step 1: integrity at PUB (python -I <scratch>/integrity.py <repo>)
+verify_b5_publication_tree(repo, TREE, expected_qualification_sha=TES)            -> ()
+verify_closed_evidence_bundle(TREE/l3-cli-full)                                  -> ()
+sha256 vs publication_index.v1.json artifacts                                     -> 7/7 match; 8 files on disk, none extra
+sha256 publication_index.v1.json                                                  -> 1882bfe59495ef15f6f283f7d2ccb810aa8dc7c9cdf0fea3673258ea962a3271
+sha256 CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json                                   -> cfb1ddf03b870b89b72ca26c9e998352e79a18b818d36522b14dbc8b3bedeb87
+qual_wave_report.json: status PASS, certifying true, clean_tree true, pinned_sha = qualification_sha = TES, 11/11 stages exit 0
+enterprise_audit_report.json: FULL, certifying_run true, current_sha TES, PASS, findings [], checks_planned 91, manifest_digest 81c2635e...
+
+## Step 5: validators (repo at audit publication branch, base PUB)
+uv run --frozen python scripts/governance/verify_iiac_audit_manifest.py <manifest> --require-handoff-template
+uv run --frozen python scripts/governance/verify_iiac_role_separation.py <manifest> --strict-product-diff
+  (results in validator_runs.txt)

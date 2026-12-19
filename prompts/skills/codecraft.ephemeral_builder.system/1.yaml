@@ -1,0 +1,19 @@
+id: codecraft.ephemeral_builder.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill codecraft.ephemeral_builder: Harness ephemeral code craft loop: start, iterate, promote, dispose.
+        Tools of this skill: codecraft.start, codecraft.iterate, codecraft.get_state, codecraft.promote, codecraft.dispose, codecraft.list_ephemeral_tools, workspace.read_file, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - codecraft
+  description: "Pinned instruction of skill codecraft.ephemeral_builder"

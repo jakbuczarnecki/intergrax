@@ -10,23 +10,24 @@ All composition roots use ``bundle.create_confluence_*`` or ``profile.resolve(WI
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from intergrax.integrations.contracts.wiki_knowledge import WikiKnowledge
 from intergrax.integrations.providers.wiki_knowledge.confluence.adapter import _ConfluenceWikiKnowledge
-from intergrax.integrations.providers.wiki_knowledge.confluence.integration import ConfluenceWikiKnowledgeIntegration
 from intergrax.integrations.providers.wiki_knowledge.confluence.client import ConfluenceRestClient
 from intergrax.integrations.providers.wiki_knowledge.confluence.config import (
     DEFAULT_TIMEOUT_SECONDS,
     ConfluenceIntegrationConfig,
 )
+from intergrax.integrations.providers.wiki_knowledge.confluence.integration import ConfluenceWikiKnowledgeIntegration
 
 
 def _create_http_client(config: ConfluenceIntegrationConfig) -> Any:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     timeout = float(config.timeout_seconds or DEFAULT_TIMEOUT_SECONDS)
-    return httpx.Client(
+    return build_egress_client(
         base_url=config.api_base_url,
         auth=(config.email, config.api_token),
         timeout=timeout,
@@ -37,8 +38,8 @@ def _create_http_client(config: ConfluenceIntegrationConfig) -> Any:
 def open_confluence_rest_client(
     config: ConfluenceIntegrationConfig,
     *,
-    http_client: Optional[Any] = None,
-    http_client_factory: Optional[Callable[[ConfluenceIntegrationConfig], Any]] = None,
+    http_client: Any | None = None,
+    http_client_factory: Callable[[ConfluenceIntegrationConfig], Any] | None = None,
 ) -> ConfluenceRestClient:
     if http_client is None:
         factory = http_client_factory or _create_http_client
@@ -49,10 +50,10 @@ def open_confluence_rest_client(
 def open_confluence_wiki_knowledge(
     config: ConfluenceIntegrationConfig,
     *,
-    implementation: Optional[WikiKnowledge] = None,
-    client: Optional[ConfluenceRestClient] = None,
-    http_client: Optional[Any] = None,
-    http_client_factory: Optional[Callable[[ConfluenceIntegrationConfig], Any]] = None,
+    implementation: WikiKnowledge | None = None,
+    client: ConfluenceRestClient | None = None,
+    http_client: Any | None = None,
+    http_client_factory: Callable[[ConfluenceIntegrationConfig], Any] | None = None,
 ) -> WikiKnowledge:
     if implementation is not None:
         return implementation

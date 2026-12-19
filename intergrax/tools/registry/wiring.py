@@ -49,6 +49,7 @@ from intergrax.integrations.relational_store_execution_adapter import (
     RelationalStoreExecutionAdapter,
 )
 from intergrax.model_inference.media_boundary import RemoteMediaEgressPolicy
+from intergrax.runtime.integrations.document_store import DocumentStoreVendorIntegrationContract
 from intergrax.runtime.workspace.execution_port import WorkspaceExecutionPort
 from intergrax.tools.providers.websearch.executor_contract import WebSearchQueryExecutor
 from intergrax.tools.registry.runtime_bindings import (
@@ -70,6 +71,17 @@ if TYPE_CHECKING:
 class StorageAccessOutcome(StrEnum):
     ALLOWED = "allowed"
     DENIED = "denied"
+
+
+def document_store_surface(resolved: object) -> Any:
+    """Return the ``DocumentStore`` behind a resolved document-store binding.
+
+    Vendor integrations are catalog entrypoints; their I/O surface is ``as_document_store()``.
+    Bindings that already implement ``DocumentStore`` (or ``None``) pass through unchanged.
+    """
+    if isinstance(resolved, DocumentStoreVendorIntegrationContract) and not isinstance(resolved, DocumentStore):
+        return resolved.as_document_store()
+    return resolved
 
 
 @dataclass(frozen=True)
@@ -241,12 +253,12 @@ class ToolWiringContext:
         def _optional(category: IntegrationCategory) -> Any | None:
             instance = profile.instance_for_category(category)
             if instance is not None:
-                return instance
+                return document_store_surface(instance)
             slug = profile.slug_for_category(category)
             if slug is None:
                 return None
             try:
-                return resolve_from_profile(profile, category)
+                return document_store_surface(resolve_from_profile(profile, category))
             except Exception:
                 return None
 

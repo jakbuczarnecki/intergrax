@@ -1,0 +1,19 @@
+id: code.runner.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill code.runner: Controlled code execution: script run, code exec, and sandbox operation listing.
+        Tools of this skill: code.exec, script.run, sandbox.list_operations. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - code
+  description: "Pinned instruction of skill code.runner"

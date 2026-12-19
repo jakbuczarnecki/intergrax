@@ -1,0 +1,19 @@
+id: harness.modality_smoke.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill harness.modality_smoke: Modality plane smoke: vision detect, ML predict, and batch predict.
+        Tools of this skill: vision.detect, ml.predict, ml.batch_predict. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - harness
+  description: "Pinned instruction of skill harness.modality_smoke"

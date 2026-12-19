@@ -15,7 +15,8 @@ from intergrax.runtime.governance.governance_policy_decision_evidence_recording 
     record_governance_policy_decision_evidence,
 )
 from intergrax.runtime.policy.policy_engine import PolicyEngine
-from intergrax.runtime.task.task import Task
+from intergrax.runtime.policy.runtime_policy_engine import PRE_OUTPUT_EMPTY_RULE_ID
+from intergrax.runtime.task.task import Task, TaskState
 
 
 def evaluate_pre_output_for_task(
@@ -59,6 +60,11 @@ def apply_pre_output_policy(
         },
         idempotency_prefix="pre_output",
     )
-    if decision.action is PolicyAction.DENY:
+    # A run paused for a human has produced no output yet: the empty-output verdict is
+    # recorded, but there is nothing to block. Every other deny still blocks.
+    awaiting_human_without_output = (
+        task.state is TaskState.WAITING_FOR_HUMAN and not answer and decision.policy_rule_id == PRE_OUTPUT_EMPTY_RULE_ID
+    )
+    if decision.action is PolicyAction.DENY and not awaiting_human_without_output:
         return "[POLICY_BLOCKED] Output blocked by pre-output policy.", decision
     return answer, decision

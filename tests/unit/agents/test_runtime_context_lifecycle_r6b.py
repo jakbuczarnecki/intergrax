@@ -28,6 +28,10 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.validation import ValidationResult
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+)
 from intergrax.runtime.nexus.agents.acp_uaep_shim import close_acp_catalog_exec_ctx
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.config import RuntimeConfig
@@ -225,6 +229,15 @@ async def test_agent_engine_acp_branch_does_not_build_post_hoc_context() -> None
         run_id=run_id,
         metadata={AcpMetadataKey.SESSION_ENABLED: True},
     )
+    # PRE_MODEL governance (GR-10) requires an admitted identity for every ACP run; the unbound
+    # path is covered by tests/qualification/pdc_x/d1_repair/test_d1_repair_acp_identity_gate.py.
+    bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(
+            tenant_id="tenant-a",
+            workspace_id="ws-acp-test",
+            principal_id="user-1",
+        )
+    )
     build_context_mock = MagicMock(side_effect=AssertionError("post-hoc build_context"))
     acp_result = AgentRunResult(
         run_id=str(run_id),
@@ -332,3 +345,44 @@ def test_host_managed_tool_invoker_survives_runtime_context_close() -> None:
     assert runtime_context.config.tool_invoker is host_invoker
     runtime_context.close()
     assert not host_invoker._execution_pool_closed
+
+
+def _apply_host_invoker(*, host_bundle: object, existing_bundle: object):  # noqa: ANN202
+    from intergrax.agents.persistence.tool_invoker_wiring import attach_declarative_tool_invoker
+    from intergrax.runtime.nexus.agents.acp_uaep_shim import apply_host_tool_invoker_to_runtime_context
+    from intergrax.runtime.nexus.agents.catalog_declarative_invoker import CatalogDeclarativeToolInvoker
+    from intergrax.tools.registry import ToolRegistry
+    from testing_support.catalog_declarative_invoker import (
+        build_catalog_declarative_invoker_from_registry,
+    )
+
+    base = build_catalog_declarative_invoker_from_registry(ToolRegistry())
+    catalog = CatalogDeclarativeToolInvoker(tool_invoker=base.tool_invoker, policy_bundle=host_bundle)  # type: ignore[arg-type]
+    runtime_context = _runtime_context()
+    runtime_context.config.policy_bundle = existing_bundle  # type: ignore[assignment]
+    apply_host_tool_invoker_to_runtime_context(runtime_context, attach_declarative_tool_invoker({}, catalog))
+    return runtime_context
+
+
+@pytest.mark.unit
+def test_host_policy_bundle_is_carried_onto_the_run_config() -> None:
+    from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+
+    bundle = RuntimePolicyBundle()
+    runtime_context = _apply_host_invoker(host_bundle=bundle, existing_bundle=None)
+    assert runtime_context.config.policy_bundle is bundle
+
+
+@pytest.mark.unit
+def test_host_policy_bundle_never_overwrites_an_existing_bundle() -> None:
+    from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+
+    existing = RuntimePolicyBundle()
+    runtime_context = _apply_host_invoker(host_bundle=RuntimePolicyBundle(), existing_bundle=existing)
+    assert runtime_context.config.policy_bundle is existing
+
+
+@pytest.mark.unit
+def test_absent_host_policy_bundle_stays_absent_on_the_run_config() -> None:
+    runtime_context = _apply_host_invoker(host_bundle=None, existing_bundle=None)
+    assert runtime_context.config.policy_bundle is None

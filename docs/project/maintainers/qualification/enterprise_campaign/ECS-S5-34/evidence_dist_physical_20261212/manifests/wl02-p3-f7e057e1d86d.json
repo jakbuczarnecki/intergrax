@@ -1,0 +1,46 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN postgresql://intergrax:intergrax@localhost:5434/intergrax; P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+  "qualification_phase": "P3",
+  "records": [
+    {
+      "code_sha": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "D",
+        "K"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 180.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN postgresql://intergrax:intergrax@localhost:5434/intergrax; P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+      "fault_description": "none",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "completed_hot": 124.0,
+          "measured_hot_share": 0.8551724137931035,
+          "p95_cold_ms": 1671.0000000020955,
+          "p95_hot_ms": 2046.0000000020955,
+          "submitted_cold": 21.0,
+          "submitted_hot": 124.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": 1952.9999999940628,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": 1.2083333333333333
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl02-p3-f7e057e1d86d-wl02",
+      "topology_description": "P3 WL-2; workers=2; in_flight=2; hot_share_target=0.85; warmup=60s; measure=120s",
+      "workload_id": "WL-2"
+    }
+  ],
+  "run_id": "wl02-p3-f7e057e1d86d",
+  "schema_version": 1,
+  "topology_description": "P3 WL-2; workers=2; in_flight=2; hot_share_target=0.85; warmup=60s; measure=120s"
+}

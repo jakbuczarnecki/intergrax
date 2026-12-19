@@ -4,19 +4,25 @@
 
 from __future__ import annotations
 
-from intergrax.knowledge.contracts.validation import JsonObject
+from collections.abc import Mapping
+
 from intergrax.agents.authoring.runtime_tool_helpers import (
     exec_ctx_from_step,
     request_metadata,
 )
-from intergrax.llm_adapters.routing.evaluating_adapter import (
-    RoutingEvaluatingLLMAdapter,
-)
 from intergrax.contracts.agent_step_context import AgentStepContext
+from intergrax.knowledge.contracts.validation import JsonObject
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.routing import LLMRoutingProfile
+from intergrax.llm_adapters.routing.evaluating_adapter import (
+    RoutingEvaluatingLLMAdapter,
+)
 from intergrax.runtime.execution.runtime_state import RuntimeState
+from intergrax.runtime.llm.model_call_runtime_evidence_adapter import (
+    unwrap_model_call_runtime_evidence,
+)
+
 from model_routing_qualifier.model_routing import (
     RoutingProfileCandidate,
     artifact_ref_for_profile,
@@ -26,12 +32,12 @@ from model_routing_qualifier.model_routing_functional_evidence import (
     emit_model_routing_functional_evidence,
 )
 from model_routing_qualifier.qualification_types import (
+    _PROVIDER_BOUNDARY_EXCEPTIONS,
     ActualModelExecution,
     InvocationFailureKind,
     ModelRoutingQualificationResult,
     ObservedRoutingDecision,
     Q4QualificationRequest,
-    _PROVIDER_BOUNDARY_EXCEPTIONS,
     classify_invocation_failure,
 )
 from model_routing_qualifier.routing_observation import (
@@ -64,10 +70,7 @@ def _provider_key(provider: object) -> str:
 
 
 def _routing_context_summary(request: Q4QualificationRequest) -> str:
-    return (
-        f"task_class={request.routing_task_class};"
-        f"budget_remaining_ratio={request.budget_ratio}"
-    )
+    return f"task_class={request.routing_task_class};budget_remaining_ratio={request.budget_ratio}"
 
 
 def _resolve_system_prompt(request: Q4QualificationRequest) -> str:
@@ -101,34 +104,18 @@ def _result_to_output(result: ModelRoutingQualificationResult) -> JsonObject:
         "routing_context_summary": result.routing_context_summary,
         "candidate_profile_refs": list(result.candidate_profile_refs),
         "expected_profile_ref": result.expected_profile_ref,
-        "selected_profile_ref": observed.selected_profile_ref
-        if observed is not None
-        else None,
-        "production_evaluation_selected_profile": (
-            observed.selected_profile_ref if observed is not None else None
-        ),
+        "selected_profile_ref": observed.selected_profile_ref if observed is not None else None,
+        "production_evaluation_selected_profile": (observed.selected_profile_ref if observed is not None else None),
         "matched_rule_id": observed.matched_rule_id if observed is not None else None,
         "routing_reason": observed.routing_reason if observed is not None else None,
-        "policy_route_hint": observed.policy_route_hint
-        if observed is not None
-        else None,
-        "actual_adapter_provider": execution.wrapper_provider
-        if execution is not None
-        else None,
-        "actual_adapter_model": execution.wrapper_model
-        if execution is not None
-        else None,
-        "actual_inner_adapter_provider": execution.inner_provider
-        if execution is not None
-        else None,
-        "actual_inner_adapter_model": execution.inner_model
-        if execution is not None
-        else None,
+        "policy_route_hint": observed.policy_route_hint if observed is not None else None,
+        "actual_adapter_provider": execution.wrapper_provider if execution is not None else None,
+        "actual_adapter_model": execution.wrapper_model if execution is not None else None,
+        "actual_inner_adapter_provider": execution.inner_provider if execution is not None else None,
+        "actual_inner_adapter_model": execution.inner_model if execution is not None else None,
         "invocation_status": result.invocation_status,
         "invocation_failure_kind": result.invocation_failure_kind.value,
-        "raw_model_output": result.raw_model_output[:200]
-        if result.raw_model_output
-        else None,
+        "raw_model_output": result.raw_model_output[:200] if result.raw_model_output else None,
     }
     return {
         "summary": result.answer,
@@ -151,9 +138,7 @@ def _failure_result(
         reason=reason,
         routing_context_summary=routing_summary or "",
         candidate_profile_refs=candidate_refs,
-        expected_profile_ref=request.expected_profile_ref
-        if request is not None
-        else None,
+        expected_profile_ref=request.expected_profile_ref if request is not None else None,
         observed_decision=None,
         actual_execution=None,
         invocation_status="failed",
@@ -163,6 +148,14 @@ def _failure_result(
         run_id=run_id,
     )
     return _result_to_output(result)
+
+
+def job_tenant_id(metadata: Mapping[str, object]) -> str | None:
+    """Tenant of the qualifier job from request metadata; ``None`` when absent (FRZ-TEN-10: no default tenant)."""
+    raw = metadata.get("tenant_id")
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return None
 
 
 async def run_model_routing_job(
@@ -190,34 +183,30 @@ async def run_model_routing_job(
             request=request,
         )
 
-    if not isinstance(adapter, RoutingEvaluatingLLMAdapter):
+    routing_adapter = unwrap_model_call_runtime_evidence(adapter)
+    if not isinstance(routing_adapter, RoutingEvaluatingLLMAdapter):
         return _failure_result(
             run_id=step_ctx.run_id,
             reason="routing_evaluating_adapter_required",
             request=request,
         )
 
-    tenant_raw = metadata.get("tenant_id")
-    tenant_id = (
-        str(tenant_raw).strip()
-        if isinstance(tenant_raw, str) and str(tenant_raw).strip()
-        else "default"
-    )
+    tenant_id = job_tenant_id(metadata)
+    if tenant_id is None:
+        return _failure_result(
+            run_id=step_ctx.run_id,
+            reason="tenant_id_required",
+            request=request,
+        )
     routing_context = request.routing_context(tenant_id)
 
-    allowed_profiles = routing_profile.allowed_profiles or (
-        routing_profile.default_profile,
-    )
-    candidates: tuple[RoutingProfileCandidate, ...] = candidates_from_profiles(
-        allowed_profiles
-    )
-    candidate_refs = tuple(
-        artifact_ref_for_profile(item.profile) for item in candidates
-    )
+    allowed_profiles = routing_profile.allowed_profiles or (routing_profile.default_profile,)
+    candidates: tuple[RoutingProfileCandidate, ...] = candidates_from_profiles(allowed_profiles)
+    candidate_refs = tuple(artifact_ref_for_profile(item.profile) for item in candidates)
 
     captured_decisions: list[ObservedRoutingDecision] = []
     observation_session = begin_routing_observation(
-        adapter,
+        routing_adapter,
         context_provider=lambda: routing_context,
         captured=captured_decisions,
     )
@@ -245,7 +234,7 @@ async def run_model_routing_job(
                 raise
             invoke_succeeded = False
     finally:
-        end_routing_observation(adapter, observation_session)
+        end_routing_observation(routing_adapter, observation_session)
 
     observed_decision = captured_decisions[-1] if captured_decisions else None
     if observed_decision is None:
@@ -256,7 +245,7 @@ async def run_model_routing_job(
             candidate_refs=candidate_refs,
         )
 
-    actual_execution = _actual_execution(adapter)
+    actual_execution = _actual_execution(routing_adapter)
     selected_ref = observed_decision.selected_profile_ref
 
     emit_model_routing_functional_evidence(
@@ -268,15 +257,10 @@ async def run_model_routing_job(
         raw_model_output=raw_model_output,
     )
 
-    answer = (
-        raw_model_output
-        or f"model_routing_qualifier: invocation_failed for {selected_ref}"
-    )
+    answer = raw_model_output or f"model_routing_qualifier: invocation_failed for {selected_ref}"
     result = ModelRoutingQualificationResult(
         used=invoke_succeeded,
-        reason="model_routing_qualification_complete"
-        if invoke_succeeded
-        else "model_invocation_failed",
+        reason="model_routing_qualification_complete" if invoke_succeeded else "model_invocation_failed",
         routing_context_summary=routing_context_summary,
         candidate_profile_refs=candidate_refs,
         expected_profile_ref=request.expected_profile_ref or None,

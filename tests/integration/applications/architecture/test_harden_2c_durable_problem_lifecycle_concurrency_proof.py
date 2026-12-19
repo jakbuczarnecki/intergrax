@@ -224,6 +224,17 @@ def _spawn_lifecycle_worker(
     ]
     if problem_id is not None:
         args.extend(["--problem-id", problem_id, "--read-snapshot-path", str(read_snapshot_path)])
+    else:
+        # Create race (workers "a" and "b"): neither may create before both found no Problem.
+        peer_label = {"a": "b", "b": "a"}[worker_label]
+        args.extend(
+            [
+                "--create-ready-path",
+                str(sync_dir / f"create_ready.{worker_label}.signal"),
+                "--peer-create-ready-path",
+                str(sync_dir / f"create_ready.{peer_label}.signal"),
+            ]
+        )
     return subprocess.Popen(
         [sys.executable, str(_WORKER), *args],
         cwd=_REPO_ROOT,
@@ -412,9 +423,7 @@ def test_harden_2c_cross_process_lifecycle_reconcile_on_mongodb(tmp_path: Path) 
 
     occurrence_subject_refs = final_payload["occurrence_subject_refs"]
     assert len(occurrence_subject_refs) == 3
-    observed_pairs = {
-        _subject_execution_ids(subject_ref) for subject_ref in occurrence_subject_refs
-    }
+    observed_pairs = {_subject_execution_ids(subject_ref) for subject_ref in occurrence_subject_refs}
     assert observed_pairs == {
         (baseline_task_id, baseline_run_id),
         (subject_a_task_id, subject_a_run_id),
@@ -528,7 +537,8 @@ def test_harden_2c_cross_process_lifecycle_create_race_on_mongodb(tmp_path: Path
         update_path = sync_dir / "update.signal"
         done_a = sync_dir / "worker_a.done"
         done_b = sync_dir / "worker_b.done"
-        for path in (start_path, update_path, done_a, done_b):
+        ready_signals = tuple(sync_dir / f"create_ready.{label}.signal" for label in ("a", "b"))
+        for path in (start_path, update_path, done_a, done_b, *ready_signals):
             if path.exists():
                 path.unlink()
 
@@ -578,9 +588,7 @@ def test_harden_2c_cross_process_lifecycle_create_race_on_mongodb(tmp_path: Path
         )
         problem_id = next(iter(problem_ids))
 
-        total_conflicts = int(payload_a["conflicts_observed"]) + int(
-            payload_b["conflicts_observed"]
-        )
+        total_conflicts = int(payload_a["conflicts_observed"]) + int(payload_b["conflicts_observed"])
         if total_conflicts >= 1:
             break
 
@@ -618,9 +626,7 @@ def test_harden_2c_cross_process_lifecycle_create_race_on_mongodb(tmp_path: Path
     assert final_payload["other_tenant_problem_count"] == 0
     assert final_payload["occurrence_count"] == 2
     assert final_payload["record_version"] == 2
-    observed_pairs = {
-        _subject_execution_ids(subject_ref) for subject_ref in final_payload["occurrence_subject_refs"]
-    }
+    observed_pairs = {_subject_execution_ids(subject_ref) for subject_ref in final_payload["occurrence_subject_refs"]}
     assert observed_pairs == {
         (subject_a_task_id, subject_a_run_id),
         (subject_b_task_id, subject_b_run_id),

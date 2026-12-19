@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "price_ref": "EXAMPLE-NOT-A-VENDOR-PRICE-v1",
+  "models": {
+    "lab-model-arm": {
+      "input_per_1k": 1.0,
+      "output_per_1k": 2.0
+    },
+    "lab-model-aux": {
+      "input_per_1k": 0.5,
+      "output_per_1k": 1.0
+    }
+  },
+  "digest": "86ec0faf4e89b7616d4b88eeecafd212428810ca8f70f8787dd57282486bd2f4"
+}

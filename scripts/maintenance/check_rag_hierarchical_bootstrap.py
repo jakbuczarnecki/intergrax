@@ -9,6 +9,7 @@ import sys
 
 
 def main() -> int:
+    from intergrax.integrations.contracts.base import LabSelectorOptIn
     from intergrax.rag.bootstrap.hierarchical_bootstrap import (
         profile_uses_hierarchical_index,
         resolve_toc_vectorstore_for_profile,
@@ -22,6 +23,7 @@ def main() -> int:
     toc_store = resolve_toc_vectorstore_for_profile(
         profile,
         tenant_id="audit-tenant",
+        lab_opt_in=LabSelectorOptIn(selector="inmemory", reason="audit gate bootstrap wiring"),
     )
     if toc_store is None:
         print("toc vectorstore bootstrap returned None", file=sys.stderr)

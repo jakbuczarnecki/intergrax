@@ -9,14 +9,12 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _APPLICATIONS_ROOT = _REPO_ROOT / "applications"
 _HOST_TASK_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "host_task.py"
-_SHARED_MCP_EXECUTION_PATHS = (
-    _REPO_ROOT / "intergrax" / "applications" / "_shared" / "mcp_nexus_server.py",
-)
+_SHARED_MCP_EXECUTION_PATHS = (_REPO_ROOT / "intergrax" / "applications" / "_shared" / "mcp_nexus_server.py",)
 
 
 def _call_name(func: ast.AST) -> str | None:
@@ -143,10 +141,8 @@ def test_lkw_production_host_is_not_allowlisted() -> None:
     lkw_paths = {
         path.relative_to(_REPO_ROOT).as_posix()
         for path in _iter_application_python_files()
-        if path.relative_to(_APPLICATIONS_ROOT).parts[:2]
-        == ("local_workspace_application", "host")
-        or path.relative_to(_APPLICATIONS_ROOT).parts[:2]
-        == ("local_workspace_application", "serving")
+        if path.relative_to(_APPLICATIONS_ROOT).parts[:2] == ("local_workspace_application", "host")
+        or path.relative_to(_APPLICATIONS_ROOT).parts[:2] == ("local_workspace_application", "serving")
     }
     assert lkw_paths
 
@@ -155,8 +151,7 @@ def test_governed_contractor_serving_host_is_not_allowlisted() -> None:
     governed_paths = {
         path.relative_to(_REPO_ROOT).as_posix()
         for path in _iter_application_python_files()
-        if path.relative_to(_APPLICATIONS_ROOT).parts[:2]
-        == ("governed_contractor_application", "serving")
+        if path.relative_to(_APPLICATIONS_ROOT).parts[:2] == ("governed_contractor_application", "serving")
     }
     assert governed_paths
 
@@ -165,8 +160,7 @@ def test_governed_contractor_mcp_host_is_not_allowlisted() -> None:
     governed_mcp_paths = {
         path.relative_to(_REPO_ROOT).as_posix()
         for path in _iter_application_python_files()
-        if path.relative_to(_APPLICATIONS_ROOT).parts[:3]
-        == ("governed_contractor_application", "mcp", "server.py")
+        if path.relative_to(_APPLICATIONS_ROOT).parts[:3] == ("governed_contractor_application", "mcp", "server.py")
     }
     assert governed_mcp_paths
 

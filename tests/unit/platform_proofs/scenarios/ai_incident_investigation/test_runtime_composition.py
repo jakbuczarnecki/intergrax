@@ -3,20 +3,16 @@
 """APP-1 production runtime boundary checks for incident investigation scenario."""
 
 from __future__ import annotations
-from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle import build_runtime_bundle
 
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
-
-from intergrax.applications._shared import llm_resolver
 from intergrax.applications._shared.prompt_wiring import resolve_prompt_registry
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.tools.core.contracts import ToolContract
-from intergrax.tools.registry import ToolRegistry
+from intergrax.utils.attribute_access import optional
 from platform_proofs.scenarios.ai_incident_investigation.application import (
     investigator_agent,
     runtime_composition,
@@ -26,9 +22,9 @@ from platform_proofs.scenarios.ai_incident_investigation.application import (
 from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
     build_agent_runtime_context,
     build_scenario_environment_profile,
-    build_scenario_runtime_composition,
     resolve_scenario_llm_adapter,
 )
+from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle import build_runtime_bundle
 from testing_support.builder import FakeLLMAdapter
 
 pytestmark = pytest.mark.unit
@@ -110,7 +106,7 @@ def test_build_agent_runtime_context_uses_production_platform_paths(monkeypatch:
 
     assert resolve_calls == 1
     adapter = ctx.config.llm_adapter
-    inner = getattr(adapter, "_inner", adapter)
+    inner = optional(adapter, "_inner", adapter)
     assert inner is sentinel
     assert isinstance(ctx.prompt_registry, YamlPromptRegistry)
     assert ctx.session_manager is not None
@@ -142,7 +138,7 @@ def test_build_agent_runtime_context_reuses_scenario_adapter_without_second_prov
 
     assert provider_constructions == 1
     adapter = ctx.config.llm_adapter
-    inner = getattr(adapter, "_inner", adapter)
+    inner = optional(adapter, "_inner", adapter)
     assert inner is sentinel
 
 

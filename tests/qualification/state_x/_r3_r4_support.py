@@ -5,9 +5,8 @@
 from __future__ import annotations
 
 import ast
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import List
 from unittest.mock import AsyncMock
 
 from intergrax.contracts.execution_identity import (
@@ -23,15 +22,16 @@ from intergrax.runtime.long_running.execution_tree_checkpoint import (
     ExecutionTreeSnapshot,
 )
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
-from intergrax.runtime.long_running.scheduler import HostTaskResumeExecutor, LongRunningScheduler
-from intergrax.runtime.long_running.scheduler_claim import ScheduledResumeClaim
 from intergrax.runtime.long_running.scheduled_resume import (
     ScheduledResume,
     ScheduledResumePersistence,
     ScheduledResumeStatus,
     validate_scheduled_resume_for_persistence,
 )
+from intergrax.runtime.long_running.scheduler import HostTaskResumeExecutor, LongRunningScheduler
+from intergrax.runtime.long_running.scheduler_claim import ScheduledResumeClaim
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
@@ -125,7 +125,7 @@ def paused_checkpoint(
 
 
 def due_run_at(*, seconds_ago: int = 5) -> str:
-    return (datetime.now(timezone.utc) - timedelta(seconds=seconds_ago)).isoformat()
+    return (datetime.now(UTC) - timedelta(seconds=seconds_ago)).isoformat()
 
 
 def build_host_scheduler(
@@ -141,6 +141,7 @@ def build_host_scheduler(
         HostTaskResumeExecutor(port),
         schedule_store=schedule_store or store,
         ledger=store,
+        notification_adapter=LoggingNotificationAdapter(),
         owner_id="r3r4-sched",
     )
     return scheduler, store, port
@@ -163,7 +164,7 @@ class MemoryScheduleStore(ScheduledResumePersistence):
         self._rows[validated.schedule_id] = validated
         return validated
 
-    def list_due(self, *, before_utc_iso: str, limit: int = 100) -> List[ScheduledResume]:
+    def list_due(self, *, before_utc_iso: str, limit: int = 100) -> list[ScheduledResume]:
         pending = [
             row
             for row in self._rows.values()
@@ -179,8 +180,8 @@ class MemoryScheduleStore(ScheduledResumePersistence):
         owner_id: str,
         lease_seconds: int,
         limit: int = 100,
-    ) -> List[ScheduledResumeClaim]:
-        now = datetime.now(timezone.utc)
+    ) -> list[ScheduledResumeClaim]:
+        now = datetime.now(UTC)
         lease_expires_at = now + timedelta(seconds=lease_seconds)
         claims: list[ScheduledResumeClaim] = []
         for schedule_id in sorted(
@@ -265,9 +266,7 @@ def scheduler_scope_authority_negative_hits() -> list[tuple[str, str]]:
     for token in _DELAYED_RESUME_FORBIDDEN_TOKENS:
         if token in delayed:
             hits.append((rel, token))
-    scheduler_text = (
-        _REPO_ROOT / "intergrax/runtime/long_running/scheduler.py"
-    ).read_text(encoding="utf-8")
+    scheduler_text = (_REPO_ROOT / "intergrax/runtime/long_running/scheduler.py").read_text(encoding="utf-8")
     for token in ("HumanApproverEvidence", "TaskHumanInput"):
         if token in scheduler_text:
             hits.append(("intergrax/runtime/long_running/scheduler.py", token))

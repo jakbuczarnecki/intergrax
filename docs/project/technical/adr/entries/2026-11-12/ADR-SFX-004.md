@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Proposed** (T-IGX-037-C, SFX-P2; **not Accepted** - acceptance is OD-SFX-06) |
+| **Status** | **Accepted as amended** on 2026-12-13 by the Operator ([OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)); proposed in T-IGX-037-C. Authorizes no implementation before GATE-SFX-ENTRY |
 | **Date** | 2026-11-12 |
 | **Deciders** | Operator (OD-SFX-03 IDE model; OD-SFX-04 pre-freeze scope; OD-SFX-06 acceptance) |
 | **Reference SHA** | `eadb1c2116fe` (`origin/development`); every repository `path:line` below is at this SHA unless marked as a facts-file line |
@@ -92,7 +92,7 @@ The doors MUST satisfy PC-1..PC-6. Each rule has a mandatory test in the parity 
   1. Adding a binding outside the set without updating the operation map fails the test.
   2. Composing on a host that also has legacy or catalog bindings leaves the SFX effective set unchanged.
   3. An empty allowlist exposes nothing (fail closed, `mcp_server_definition.py:216-218`).
-- **Principal.** MCP requests are authenticated by the harness middleware (API key or identity-provider bearer). They then pass through the same PC-3 path as the Studio API.
+- **Principal.** MCP requests are authenticated by the harness middleware (API key or identity-provider bearer) and pass through the same PC-3 path as the Studio API. Composition MUST set `fails_closed=True` and `identity_mode=McpIdentityMode.HARNESS_BOUND` on `McpServerCompositionDeps` (never `LOCAL_DEV_EXPLICIT`), set `tenant_required=True` on `HarnessAuthState` (no local-dev bypass, no `"default"` or `"mcp"` identity/tenant synthesis), and enforce `reject_identity_assertion_conflicts`. Per `SFX-GAP-25` and pending `OD-SFX-17`, API-key MCP callers are capped at L0/L1; L2 execution, artifact approvals, and HO-2 engineering handoff submissions require a human-attributable IdP bearer principal.
 
 ### 5. Client configuration
 
@@ -152,7 +152,7 @@ These facts come from FACTS §4 and §5.4. They are documentation-level and not 
 |----|------|----------|------------|
 | **F-01** | Cursor rule mapping for `loading: explicit`. The generator writes every rule as `description` plus `alwaysApply` with no `globs`, so Cursor classifies explicit rules as **Apply Intelligently**, not manual `@`-only as `agent-env/README.md:26` states. Operator-only rules may be auto-applied in Cursor. | `sync_agent_env.py:100-108`; `agent-env/README.md:26`; FACTS §3.1 (`FACTS:99-108`) | SFX is not blocked, because its rule is `loading: auto`. SFX safety invariants live in rule and skill **content** (L0/L1 only, `.tmp/sfx/` only, no runtime), never in the loading mode. The candidate fix, omitting `description` from `.mdc` for explicit rules, is proposed for SFX-P4-B01 scope and needs operator approval. It is not implemented here. |
 | **F-02** | Duplicate skill discovery. Cursor also scans `.claude/skills/`, so every generated skill is discoverable twice (`.cursor/skills/<id>` and `.claude/skills/<id>`). Cursor's de-duplication behaviour is `UNKNOWN`. | `sync_agent_env.py:164-167`; FACTS §3.2 (`FACTS:113`, `:117`) | Both adapters are thin pointers to the same canonical `agent-env/skills/<id>/SKILL.md` (`sync_agent_env.py:115-120`), so duplicates are semantically identical. SFX skill names are unique (`sfx-*`). A live check of Cursor duplicate handling is part of SFX-P10-08. Whether to emit one skill root per tool is an SFX-P4-B01 decision for the operator. The same question applies to `.claude/agents/` versus `.cursor/agents/` in v1 (`FACTS:122`). |
-| R-004-03 | The MCP API-key principal differs from the Studio JWT principal. | `harness_auth.py:60-68`, `:338-343` | PC-3 requires one principal model. The mapping of API-key callers to a harness principal and their maximum authority level is fixed and tested in SFX-P10-02. Until then the MCP door is limited to L0/L1. |
+| R-004-03 | The MCP API-key principal differs from the Studio JWT principal (`SFX-GAP-25` / pending `OD-SFX-17`). | `harness_auth.py:60-68`, `:338-343` | PC-3 requires one principal model. The mapping of API-key callers to a harness principal and their maximum authority level is fixed and tested in SFX-P10-02 (`SFX-GAP-25` / `OD-SFX-17`: API-key MCP callers remain capped at L0/L1; L2/approvals/HO-2 require a human-attributable IdP bearer principal). Until then the MCP door is limited to L0/L1. |
 
 ## Related
 
@@ -160,3 +160,12 @@ These facts come from FACTS §4 and §5.4. They are documentation-level and not 
 - Revision triggers: any second validation path in a door; a new MCP transport; union-based allowlist composition; native agent generation landing (SFX-P4-B01) with a field mapping that differs from FACTS §5.2.
 - Verification when implemented: parity suite PC-1..PC-6 (SFX-P10-03), the MCP no-widening test (SFX-P10-02), CLI tests (SFX-P5-07), and `sync_agent_env.py --check` with sync tests (SFX-P4-B01, SFX-P10-08).
 - ADR status stays **Proposed** until OD-SFX-06.
+
+## Amendment 2026-12-13 (accepted with this ADR)
+
+- **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
+- **IDE toolkit (decision D1, [decision register](../../../../maintainers/qualification/SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md) section 2.1).** The toolkit after the freeze is an isolated SFX product component: the canonical `sfx` CLI, MCP, a product extension installed and invoked explicitly, and the shared SFX service layer, with the same contracts, authorization and artifacts as the Studio. REQ-SFX-026 stays in full.
+- **Superseded here.** Section 6 "v1, post-freeze" (SFX-P4-B01, SFX-P4-B02 and the rewiring of the shared skills in SFX-P10-08). SFX makes no default change to `sync_agent_env.py`, `role_registry.yaml`, `agent-env/`, `.claude/`, `.cursor/` or `.codex/`. SFX-P4-B01 and SFX-P4-B02 are kept for provenance and are not implemented. SFX-U28 carries SFX-P10-08 without the rewiring of the shared skills.
+- **Consequences.** The Context wording on agent-env skills, rules and agents describes the OD-SFX-03 model. D1 supersedes that part of OD-SFX-03 and answer (2) of OD-SFX-16 for the toolkit after the freeze; toolkit v0 stays as published. The live qualification of R-01 to R-04 (section 5) moves from SFX-P10-08 to its successor SFX-U28. Risks F-01 and F-02 concern the shared generator; they go to its owner and are not SFX work. The revision trigger on native agent generation and the verification by `sync_agent_env.py --check` no longer apply. They are replaced by this verification: installing, using and removing the product extension leaves the shared environment files unchanged, and IDE artifacts equal Studio artifacts (PC-1 to PC-6).
+- **Offline import ([R2 proposal](../../../../maintainers/qualification/scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).** Offline L1 files reach the shared store only through an import operation on the API and MCP doors, which validates and canonicalizes them again; the CLI never writes shared stores. That import includes the mission read models.
+- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled the open questions listed in that record. Statements above that the ADR is or stays Proposed, or that one of those questions is open, are history. Every other open item of this ADR stays open. The text above is read together with this section.

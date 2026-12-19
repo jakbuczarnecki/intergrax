@@ -10,6 +10,7 @@ import inspect
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -29,7 +30,7 @@ def test_unapproved_emission_contract_module_absent() -> None:
 @pytest.mark.gate
 def test_dispatch_context_not_exported_from_enterprise_reliability_contracts() -> None:
     pkg = importlib.import_module("intergrax.contracts.enterprise_reliability")
-    public = getattr(pkg, "__all__", ())
+    public = optional(pkg, "__all__", ())
     assert "ProviderInvocationReliabilityDispatchContext" not in public
     assert not hasattr(pkg, "ProviderInvocationReliabilityDispatchContext")
 
@@ -46,7 +47,7 @@ def test_approved_provider_invocation_reliability_evidence_family_unchanged() ->
         "ProviderInvocationReliabilityFact",
         "ProviderInvocationReliabilityTracePhase",
     }
-    assert expected.issubset(set(getattr(evidence, "__all__", ())))
+    assert expected.issubset(set(optional(evidence, "__all__", ())))
 
 
 def test_internal_dispatch_context_exact_fields() -> None:

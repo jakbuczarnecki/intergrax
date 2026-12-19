@@ -10,12 +10,6 @@ import importlib
 from pathlib import Path
 
 import pytest
-
-from intergrax.agent_distribution.admin_service import AgentPlatformAdminService
-from intergrax.agent_distribution.trust import (
-    AgentPackageTrustDecision,
-    AgentPackageTrustPolicy,
-)
 from intergrax.capability_catalog import (
     CapabilityGovernanceDecision,
     RankedCapabilityCandidate,
@@ -26,40 +20,22 @@ from intergrax.contracts.capability_catalog import (
     CapabilityDiscoveryScopeMode,
     CapabilityGovernanceContext,
     CapabilityGovernanceReasonCode,
-    CapabilityKind,
     GovernanceDecisionEvidence,
     GovernanceDisposition,
 )
-from intergrax.contracts.marketplace.handoff_traceability import (
-    CapabilityHandoffConsumerError,
-    CapabilityHandoffConsumerTarget,
-    CapabilityHandoffDeliveryDisposition,
-)
-from intergrax.contracts.marketplace.query_context import MarketplaceQueryContext
 from intergrax.marketplace.handoff_traceability.errors import MarketplaceHandoffSelectionError
-from intergrax.skills.errors import DynamicSkillAcquisitionResolutionError
 from testing_support.canonical_me14_echo_tool import (
-    ME14_DIGEST_V1,
-    ME14_DIGEST_V2,
-    ME14_OUTPUT_V1,
     ME14_OUTPUT_V2,
     ME14_TOOL_LOGICAL_ID,
     ME14_VERSION_V1,
     ME14_VERSION_V2,
 )
 from testing_support.canonical_me15_reference_skill import (
-    ME15_DIGEST_V1,
-    ME15_DIGEST_V2,
-    ME15_SKILL_LOGICAL_ID,
     ME15_VERSION_V1,
-    ME15_VERSION_V2,
     instruction_marker_for_release,
 )
 from testing_support.canonical_me16_mixed_agent import (
-    ME16_MARKETPLACE_LOGICAL_ID,
     ME16_MIXED_CONTRACT_ID,
-    ME16_MIXED_TENANT,
-    expected_mixed_output_for_releases,
 )
 from testing_support.marketplace_mixed_capability_execution_composition import (
     MarketplaceMixedCapabilityProofStack,
@@ -67,21 +43,17 @@ from testing_support.marketplace_mixed_capability_execution_composition import (
     me16_agent_listing_v1,
 )
 from testing_support.marketplace_skill_composition import (
-    _marketplace_listing_record as skill_listing_record,
-    me15_default_listing_v1,
     me15_listing_v2,
 )
 from testing_support.marketplace_tool_execution_composition import (
-    _marketplace_listing_record as tool_listing_record,
-    me14_default_listing_v1,
     me14_listing_v2,
 )
-from testing_support.me15_skill_catalog_provider import (
-    Me15SkillCatalogProvider,
-    _CustomMe15SkillCatalogProvider,
-)
 
-pytestmark = [pytest.mark.integration, pytest.mark.gate]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.gate,
+    pytest.mark.usefixtures("loopback_otlp_collector"),
+]
 
 
 @pytest.fixture(autouse=True)
@@ -345,4 +317,3 @@ def test_me16_no_universal_mixed_engine_classes() -> None:
     for name in dir(module):
         if name in forbidden_names:
             raise AssertionError(f"forbidden mixed engine class {name}")
-

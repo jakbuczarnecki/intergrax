@@ -6,25 +6,26 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.agent_capability_metadata import AgentCapabilityDescriptor
 from intergrax.agent_distribution.builtin_capability_metadata import (
     PackageAgentCapabilityMetadataProvider,
-)
-from intergrax.contracts.application_capability_metadata import (
-    ApplicationCapabilityDescriptor,
-    ApplicationCapabilityProjectionConflict,
 )
 from intergrax.applications.reference.builtin_application_capability_metadata import (
     HarnessReferenceApplicationCapabilityMetadataProvider,
 )
 from intergrax.applications.reference.harness_manifest_catalog import build_harness_reference_manifests
+from intergrax.contracts.application_capability_metadata import (
+    ApplicationCapabilityDescriptor,
+    ApplicationCapabilityProjectionConflict,
+)
 from intergrax.runtime.architecture.capability_graph import (
     CapabilityNodeType,
     build_catalog_capability_graph,
 )
 from intergrax.runtime.architecture.capability_graph_applications import application_capability_node_id
 from intergrax.runtime.architecture.capability_graph_query import CapabilityGraphQuery
+
+pytestmark = pytest.mark.gate
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _PACKAGE_METADATA_PROVIDER = PackageAgentCapabilityMetadataProvider(
@@ -55,9 +56,7 @@ class _FakeAgentCapabilityMetadataProvider:
 
 def test_no_application_provider_yields_no_application_inventory_nodes() -> None:
     graph = build_catalog_capability_graph(agent_metadata_provider=_PACKAGE_METADATA_PROVIDER)
-    application_nodes = [
-        node for node in graph.nodes if node.node_type == CapabilityNodeType.APPLICATION
-    ]
+    application_nodes = [node for node in graph.nodes if node.node_type == CapabilityNodeType.APPLICATION]
     assert application_nodes == []
 
 
@@ -66,11 +65,7 @@ def test_injected_application_provider_yields_application_nodes() -> None:
         agent_metadata_provider=_PACKAGE_METADATA_PROVIDER,
         application_metadata_provider=_APPLICATION_METADATA_PROVIDER,
     )
-    application_node_ids = {
-        node.node_id
-        for node in graph.nodes
-        if node.node_type == CapabilityNodeType.APPLICATION
-    }
+    application_node_ids = {node.node_id for node in graph.nodes if node.node_type == CapabilityNodeType.APPLICATION}
     assert application_capability_node_id("lab") in application_node_ids
     assert application_capability_node_id("legal") in application_node_ids
     assert application_capability_node_id("research") in application_node_ids
@@ -134,10 +129,7 @@ def test_missing_referenced_agent_metadata_fails_closed() -> None:
 
 def test_no_hardcoded_lab_legal_research_poc_application_nodes_without_provider() -> None:
     graph = build_catalog_capability_graph()
-    hardcoded = {
-        application_capability_node_id(app_id)
-        for app_id in ("lab", "legal", "research", "poc_template")
-    }
+    hardcoded = {application_capability_node_id(app_id) for app_id in ("lab", "legal", "research", "poc_template")}
     node_ids = {node.node_id for node in graph.nodes}
     assert hardcoded.isdisjoint(node_ids)
 
@@ -147,11 +139,7 @@ def test_product_edges_generated_from_injected_application_descriptors() -> None
         agent_metadata_provider=_PACKAGE_METADATA_PROVIDER,
         application_metadata_provider=_APPLICATION_METADATA_PROVIDER,
     )
-    product_edges = {
-        edge.target_node_id
-        for edge in graph.edges
-        if edge.source_node_id == "product:intergrax_harness"
-    }
+    product_edges = {edge.target_node_id for edge in graph.edges if edge.source_node_id == "product:intergrax_harness"}
     assert application_capability_node_id("lab") in product_edges
     assert application_capability_node_id("legal") in product_edges
 

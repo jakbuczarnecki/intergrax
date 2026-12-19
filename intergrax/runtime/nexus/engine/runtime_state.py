@@ -25,10 +25,10 @@ from intergrax.runtime.nexus.engine.contracts.runtime_state_contract import Runt
 
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
+    from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
     from intergrax.runtime.observability.emitter import ObservabilityEmitter
 
 from intergrax.runtime.nexus.context.context_builder import BuiltContext  # noqa: I001
-from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.ingestion.ingestion_service import IngestionResult
 from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeRequest
 from intergrax.runtime.nexus.session.chat_session import ChatSession
@@ -106,6 +106,8 @@ class RuntimeState(RuntimeStateContract):
     # Profile-based instruction fragments prepared by the memory layer
     profile_user_instructions: str | None = None
     profile_org_instructions: str | None = None
+    # Verified bodies of the execution's pinned skill prompt instructions
+    skill_prompt_instructions: tuple[str, ...] = ()
 
     # Usage flags
     used_rag: bool = False
@@ -238,6 +240,12 @@ class RuntimeState(RuntimeStateContract):
 
         core_adapter = self.context.config.llm_adapter
         if core_adapter is not None:
+            from intergrax.runtime.llm.model_call_runtime_evidence_adapter import (
+                unwrap_model_call_runtime_evidence,
+            )
+
+            # Routing hooks and records belong to the adapter behind the evidence wrapper.
+            core_adapter = unwrap_model_call_runtime_evidence(core_adapter)
             from intergrax.runtime.wiring.llm_resolver import consume_routing_evaluation  # noqa: I001
             from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
             from intergrax.llm_adapters.routing.evaluating_hooks import wire_routing_evaluating_hooks
@@ -373,11 +381,14 @@ class RuntimeState(RuntimeStateContract):
 
         # Attach report to the answer for API consumers.
         runtime_answer.llm_usage_report = report
-        runtime_answer.stats.total_tokens = total.total_tokens
-        runtime_answer.stats.input_tokens = total.input_tokens
-        runtime_answer.stats.output_tokens = total.output_tokens
-        runtime_answer.stats.duration_ms = total.duration_ms
-        runtime_answer.stats.extra["cost"] = tokens_to_cost_units(total.total_tokens)
+        if total.calls > 0:
+            # Run totals are measured only when a registered adapter made a call; otherwise the
+            # stats already on the answer (measured or unknown) are kept, never overwritten by 0.
+            runtime_answer.stats.total_tokens = total.total_tokens
+            runtime_answer.stats.input_tokens = total.input_tokens
+            runtime_answer.stats.output_tokens = total.output_tokens
+            runtime_answer.stats.duration_ms = total.duration_ms
+            runtime_answer.stats.extra["cost"] = tokens_to_cost_units(total.total_tokens)
 
         # Optional: store run record for analytics/monitoring
         if self.context.config.enable_llm_usage_collection and runtime_answer.llm_usage_report is not None:

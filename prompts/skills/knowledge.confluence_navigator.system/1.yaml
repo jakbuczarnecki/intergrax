@@ -1,0 +1,19 @@
+id: knowledge.confluence_navigator.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill knowledge.confluence_navigator: Confluence deep navigation: get page, search pages, and cross-search.
+        Tools of this skill: confluence.get_page, confluence.search_pages, confluence.search. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - knowledge
+  description: "Pinned instruction of skill knowledge.confluence_navigator"

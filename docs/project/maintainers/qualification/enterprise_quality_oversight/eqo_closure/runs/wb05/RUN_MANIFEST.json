@@ -9,6 +9,7 @@
     "evidence_pin":  "28c27cb896d02e0185b9fa02047411fa152f6469",
     "worktree":  "d:/Projekty/_wt/intergrax/eqo-w3",
     "pytest_command":  "uv run pytest tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py tests/unit/architecture/test_bnd03b_product_manifest_registry_gate.py tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py tests/unit/context/test_context_tier0_import_boundary.py tests/qualification/ebh_5/test_ebh_5_rpl_g_regression_gates.py -q --tb=line",
+    "pytest_command_sha256": "174b9735479f350cfe673c63c26d640287cbbf987f0b3f5c06796a7806df24ca",
     "finding_ids":  [
                         "EQOA-A2-009",
                         "EQOA-A4-007",

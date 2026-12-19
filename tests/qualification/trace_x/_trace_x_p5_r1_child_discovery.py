@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
 from tests.qualification.trace_x._trace_x_p5_discovery import repo_root
 
 _INTERGRAX_SCAN_ROOT: Final[Path] = repo_root() / "intergrax"
@@ -480,7 +481,7 @@ class _ChildRunnerDiscoveryVisitor(ast.NodeVisitor):
         record = CanonicalConstructorUsageRecord(
             rel_path=self._rel_path,
             enclosing=enclosing,
-            lineno=getattr(expr, "lineno", 0),
+            lineno=optional(expr, "lineno", 0),
             kind=kind,
         )
         self.result.usage_records.append(record)

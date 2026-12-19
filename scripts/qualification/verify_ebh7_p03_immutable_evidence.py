@@ -33,6 +33,8 @@ _EXECUTABLE_IDENTITY_ALLOWLIST_EXACT: frozenset[str] = frozenset(
         "tests/qualification/ebh_7/_constants.py",
         "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md",
         "scripts/qualification/render_ebh7_p03_artifact_digests.py",
+        # Post-freeze ENT audit baseline (OD-AF-17, Operator D1=A): this exact data file only.
+        "tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json",
     }
 )
 

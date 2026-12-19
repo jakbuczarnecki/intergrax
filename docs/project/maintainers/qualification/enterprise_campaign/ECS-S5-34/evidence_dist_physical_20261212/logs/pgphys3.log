@@ -1,0 +1,11 @@
+F.                                                                       [100%]
+================================== FAILURES ===================================
+_________________ test_p3_wl02_hot_tenant_85_percent_measured _________________
+tests\qualification\dist_scale_x\wl_02_hot_tenant_p3.py:104: in test_p3_wl02_hot_tenant_85_percent_measured
+    run_p3_hot_tenant_completed_work_load(
+tests\qualification\dist_scale_x\p3_task_load.py:116: in run_p3_hot_tenant_completed_work_load
+    raise AssertionError(
+E   AssertionError: P3 hot share out of envelope: measured=0.8909 target=0.85 tol=±0.04
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+1 failed, 1 passed in 239.08s (0:03:59)

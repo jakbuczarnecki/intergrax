@@ -73,6 +73,7 @@ __all__ = [
     "GoogleWorkspaceClientFamily",
     "GoogleWorkspaceCollectionPage",
     "GoogleWorkspaceCollaborationSuiteIntegration",
+    "GoogleWorkspaceCollaborationSuiteClient",
     "GoogleWorkspaceCollaborationSuiteIntegrationConfig",
     "GoogleWorkspaceCredentialResolver",
     "GoogleWorkspaceErrorKind",
@@ -231,6 +232,7 @@ _FOUNDATION_EXPORTS = frozenset(
         "GoogleWorkspaceClientFamily",
         "GoogleWorkspaceCollectionPage",
         "GoogleWorkspaceCollaborationSuiteIntegration",
+        "GoogleWorkspaceCollaborationSuiteClient",
         "GoogleWorkspaceCollaborationSuiteIntegrationConfig",
         "GoogleWorkspaceCredentialResolver",
         "GoogleWorkspaceErrorKind",
@@ -332,6 +334,7 @@ def __getattr__(name: str):
             return export_from_bundle(_contracts, name, _FOUNDATION_EXPORTS)
         if name in {
             "GoogleWorkspaceCollaborationSuiteIntegration",
+            "GoogleWorkspaceCollaborationSuiteClient",
             "GoogleWorkspaceCollaborationSuiteIntegrationConfig",
         }:
             from intergrax.integrations.providers.collaboration_suite.google_workspace import (

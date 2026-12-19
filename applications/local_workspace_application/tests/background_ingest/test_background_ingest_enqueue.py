@@ -8,9 +8,9 @@ import base64
 import json
 
 import pytest
-
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskQueue, TaskRequest, TaskResult, TaskStatus
 from intergrax.tools.registry.wiring import ToolWiringContext
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     LkwBackgroundIngestJob,
@@ -97,7 +97,7 @@ def test_service_calls_platform_message_bus_enqueue_path() -> None:
     bus = _FakeMessageBus()
     ctx = ToolWiringContext(message_bus=bus)
 
-    output = enqueue_background_ingest_job(ctx, job, run_id="run-1")
+    output = enqueue_background_ingest_job(ctx, job, run_id="run-1", principal_id="user-1")
 
     assert output.task_id == "task-1"
     assert output.provider == "fake"
@@ -109,6 +109,7 @@ def test_service_calls_platform_message_bus_enqueue_path() -> None:
     assert request.task_name == LKW_BACKGROUND_INGEST_TASK_NAME
     assert request.payload == encode_background_ingest_job(job)
     assert request.idempotency_key == background_ingest_idempotency_key(job)
+    assert request.identity is not None and request.identity.principal_id == "user-1"
 
 
 def test_service_fails_when_message_bus_not_configured() -> None:

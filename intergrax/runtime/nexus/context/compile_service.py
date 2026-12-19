@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING
 
 from intergrax.context.contracts import ProviderFragmentIdentityMap
 from intergrax.llm.messages import ChatMessage
@@ -17,12 +17,12 @@ if TYPE_CHECKING:
 
 
 def compile_chat_messages(
-    messages: List[ChatMessage],
-    config: "RuntimeConfig",
+    messages: list[ChatMessage],
+    config: RuntimeConfig,
     *,
     compiler: ContextCompiler | None = None,
-    max_output_tokens: Optional[int] = None,
-    input_budget_tokens: Optional[int] = None,
+    max_output_tokens: int | None = None,
+    input_budget_tokens: int | None = None,
     run_preflight: bool = True,
     provider_fragment_identity: ProviderFragmentIdentityMap | None = None,
 ) -> ContextCompileResult:
@@ -46,10 +46,10 @@ def compile_chat_messages(
 
 def compile_prompt_text(
     prompt: str,
-    config: "RuntimeConfig",
+    config: RuntimeConfig,
     *,
     compiler: ContextCompiler | None = None,
-    max_output_tokens: Optional[int] = None,
+    max_output_tokens: int | None = None,
     run_preflight: bool = True,
 ) -> str:
     """Compile a single-turn prompt through the ContextCompiler spine."""

@@ -8,19 +8,20 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from intergrax.applications._shared.application_runtime_graph import list_application_projects
+from scripts.proof.create_scenario_proof import CANONICAL_SCENARIOS_ROOT
+from scripts.proof.scenario_architecture_conformance import discover_initialized_scenario_slugs
+from scripts.proof.scenario_lifecycle import (
+    ScenarioImplementationStatus,
+    load_scenario_lifecycle_metadata,
+)
+
+from intergrax.application_runtime_graph import list_application_projects
 from intergrax.applications._shared.execution_surface_discovery import (
     discover_harness_entry_surface_ids,
     discover_worker_surface_ids,
     resolve_application_profile,
 )
 from intergrax.applications.contracts.application_host import ApplicationProfile
-from scripts.proof.scenario_architecture_conformance import discover_initialized_scenario_slugs
-from scripts.proof.scenario_lifecycle import (
-    ScenarioImplementationStatus,
-    load_scenario_lifecycle_metadata,
-)
-from scripts.proof.create_scenario_proof import CANONICAL_SCENARIOS_ROOT
 
 
 class ObsDiagSurfaceKind(StrEnum):
@@ -140,7 +141,7 @@ OBS_DIAG_X3_QUALIFIED_SURFACES: tuple[ObsDiagSurfaceDescriptor, ...] = (
         read_exposure=ObsDiagReadExposure.NOT_APPLICABLE,
     ),
     ObsDiagSurfaceDescriptor(
-        surface_id="harness:intergrax.harness.app",
+        surface_id="harness:intergrax.applications.harness.app",
         kind=ObsDiagSurfaceKind.HARNESS_ENTRY,
         production_capable=False,
         entry_mechanism="CLI harness → build_harness_host_runtime",
@@ -200,9 +201,7 @@ def discover_application_surface_ids(repo_root: Path) -> frozenset[str]:
 
 
 def discover_initialized_scenario_surface_ids(repo_root: Path) -> frozenset[str]:
-    return frozenset(
-        f"scenario:{slug}" for slug in discover_initialized_scenario_slugs(repo_root)
-    )
+    return frozenset(f"scenario:{slug}" for slug in discover_initialized_scenario_slugs(repo_root))
 
 
 def validate_obs_diag_surface_descriptor(descriptor: ObsDiagSurfaceDescriptor) -> list[str]:
@@ -257,8 +256,7 @@ def _assert_application_classification_consistent(repo_root: Path) -> None:
         expected_kind = _expected_application_kind(actual_profile)
         if descriptor.kind is not expected_kind:
             violations.append(
-                f"{application_id}: qualified kind {descriptor.kind.value} != "
-                f"manifest profile {actual_profile.value}",
+                f"{application_id}: qualified kind {descriptor.kind.value} != manifest profile {actual_profile.value}",
             )
         expected_production = actual_profile is ApplicationProfile.PRODUCT
         if descriptor.production_capable is not expected_production:

@@ -9,7 +9,6 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations.providers.graph_store.arangodb.contract_spec import (
     CONTRACT_SPEC as ARANGODB_CONTRACT_SPEC,
 )
@@ -22,6 +21,7 @@ from intergrax.integrations.providers.graph_store.orientdb.contract_spec import 
 from intergrax.integrations.registry.bootstrap_h_int_graph import register_h_int_graph_integrations
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry
 from intergrax.runtime.integrations.registry_v2 import build_integration_registration
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -63,7 +63,7 @@ def test_h_int_graph_registration_does_not_execute_catalog_factory(
 
     register_module = importlib.import_module(register_module_name)
     register_fn_name = f"register_{slug}_integration"
-    register_fn = getattr(register_module, register_fn_name)
+    register_fn = optional(register_module, register_fn_name)
     from intergrax.integrations.registry import plugin_register
 
     original_rfm = plugin_register.register_from_manifest
@@ -106,7 +106,6 @@ def test_registry_v2_derives_h_int_graph_rows() -> None:
 
 
 def test_h_int_graph_raw_factories_remain_callable_with_injected_client() -> None:
-    from typing import Any
 
     class _FakeCypherGraphClient:
         def run(self, statement: str, parameters: dict[str, Any]) -> list[dict[str, Any]]:

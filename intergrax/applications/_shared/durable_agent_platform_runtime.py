@@ -31,11 +31,15 @@ from intergrax.applications._shared.registry_projection_authority_resolver impor
 from intergrax.applications._shared.registry_projection_descriptor import (
     RuntimeRegistryProjectionDescriptorStore,
 )
+from intergrax.applications._shared.registry_projection_descriptor_sqlite import (
+    build_sqlite_registry_projection_descriptor_store,
+)
 from intergrax.applications._shared.registry_projection_rehydrator import (
     RegistryProjectionRehydrationResult,
     RuntimeRegistryProjectionRehydrator,
     rehydrate_serving_registry_projection,
 )
+from intergrax.integrations.contracts.document_store import DocumentStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,10 +82,15 @@ class DurableAgentPlatformRuntime:
 
 def build_durable_production_agent_platform_runtime(
     db_path: Path,
+    *,
+    platform_document_store: DocumentStore | None = None,
 ) -> DurableAgentPlatformRuntime:
     """Construct one durable AP lifecycle store bundle backed by SQLite."""
     distribution_bundle = build_sqlite_agent_distribution_store_bundle(db_path)
-    platform_persistence = build_reference_production_platform_persistence(db_path=db_path)
+    platform_persistence = build_reference_production_platform_persistence(
+        db_path=db_path,
+        document_store=platform_document_store,
+    )
     effective_roster_snapshot_store = distribution_bundle.effective_roster_snapshot_store
     revision_store = distribution_bundle.revision_store
     lock_store = distribution_bundle.lock_store
@@ -106,7 +115,7 @@ def build_durable_production_agent_platform_runtime(
         materialization_store=materialization_store,
         artifact_metadata_store=distribution_bundle.artifact_metadata_store,
     )
-    descriptor_store = distribution_bundle.projection_descriptor_store
+    descriptor_store = build_sqlite_registry_projection_descriptor_store(distribution_bundle.database)
     rehydrator = RuntimeRegistryProjectionRehydrator(
         serving_store=distribution_bundle.serving_store,
         descriptor_store=descriptor_store,

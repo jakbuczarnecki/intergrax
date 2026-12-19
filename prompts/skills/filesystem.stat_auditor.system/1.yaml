@@ -1,0 +1,19 @@
+id: filesystem.stat_auditor.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill filesystem.stat_auditor: Filesystem audit: stat, list, and read for operator hosts.
+        Tools of this skill: filesystem.stat, filesystem.list, filesystem.read_text. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - filesystem
+  description: "Pinned instruction of skill filesystem.stat_auditor"

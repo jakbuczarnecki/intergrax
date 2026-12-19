@@ -48,6 +48,7 @@ from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 from tests.unit.agent_distribution.test_agent_distribution_control_plane_governance import (
     _RecordingEvaluator,
     _seed_validated_revision,
@@ -251,7 +252,7 @@ def test_adr6_require_human_zero_commits_preserves_scope() -> None:
 
 
 def test_adr7_reference_production_allow_commits(configured_research_llm: None) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-adr7")
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
     result = _reference_deploy_and_activate(
@@ -265,7 +266,7 @@ def test_adr7_reference_production_allow_commits(configured_research_llm: None) 
 
 
 def test_adr8_reference_production_deny_zero_commit(configured_research_llm: None) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-adr8")
     manifest = RESEARCH_APPLICATION_MANIFEST
     governance = build_reference_production_control_plane_governance(env)
@@ -293,7 +294,7 @@ def test_adr8_reference_production_deny_zero_commit(configured_research_llm: Non
 def test_adr9_reference_production_missing_boundary_fails_closed(
     configured_research_llm: None,
 ) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-adr9")
     governance = build_reference_production_control_plane_governance(env)
     launcher = ReferenceProductionLifecycleLauncher(
@@ -312,7 +313,7 @@ def test_adr9_reference_production_missing_boundary_fails_closed(
 def test_adr10_reference_production_wrong_tenant_zero_commit(
     configured_research_llm: None,
 ) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-adr10")
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
     wrong_principal = RequestIdentity(
@@ -333,7 +334,7 @@ def test_adr10_reference_production_wrong_tenant_zero_commit(
 def test_adr11_reference_production_require_human_zero_commit(
     configured_research_llm: None,
 ) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-adr11")
     governance = build_reference_production_control_plane_governance(env)
     launcher = ReferenceProductionLifecycleLauncher(
@@ -357,7 +358,7 @@ def test_adr11_reference_production_require_human_zero_commit(
 def test_adr12_reference_path_uses_distinct_admission_and_activation_mutation_ids(
     configured_research_llm: None,
 ) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-adr12")
     activation_request = activation_request.model_copy(update={"mutation_id": "mut-adr12-exact"})
     governance = build_reference_production_control_plane_governance(env)

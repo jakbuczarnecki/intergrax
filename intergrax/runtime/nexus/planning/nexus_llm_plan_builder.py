@@ -28,7 +28,7 @@ def build_nexus_plan_from_llm(
     planner_parse_retries: int = 0,
 ) -> NexusPlan:
     """Ask the configured LLM for a structured multi-step Nexus plan."""
-    agent_ids = registry.list_routable_agent_ids(production_mode=False)
+    agent_ids = registry.list_routable_agent_ids(production_mode=fallback.production_mode)
     prompt = nexus_task_planner_prompt(
         prompt_id=planner_prompt_id,
         agent_ids=list(agent_ids),

@@ -350,7 +350,7 @@ Maps 1:1 to existing `AdaptiveLoopKind` enum.
 | **Proposes** | Shift routing weights; RAG `route_mode` thresholds |
 | **Default authority** | `RECOMMEND` → tenant opt-in `AUTO_WITH_HUMAN_GATE` |
 | **Max delta** | 10% traffic shift per proposal |
-| **Existing hook** | `LLMRoutingEvaluator` + `ModelRouter` + `FailoverLLMAdapter` - see [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) § LLM routing rules · [ADR-LLM-003](../adr/entries/2026-06-19/ADR-LLM-003.md). Persistent profile versions → **AHI-MAINT-06** / **M-LLM-X.10**. |
+| **Existing hook** | `LLMRoutingEvaluator` + `ModelRouter` + `FailoverLLMAdapter` - see [`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md) § LLM routing rules · [ADR-LLM-003](../../technical/adr/entries/2026-06-19/ADR-LLM-003.md). Persistent profile versions → **AHI-MAINT-06** / **M-LLM-X.10**. |
 
 ### 11.2 EXECUTION_STRATEGY_TUNING
 
@@ -392,7 +392,7 @@ Adaptive Harness Intelligence (AHI) is a **controlled mechanism for observation,
 
 AHI extends the laboratory evidence discipline (`ExperimentSession` → KEEP/DISCARD) into production learning. Every recommendation or applied change must remain **versioned, gated, rollback-ready, and traceable** through the observability spine.
 
-**Cross-refs:** [`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) §9 · [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md) · [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §12.2 (S8) · [`ELASTIC_CAPACITY_AND_SCALING.md`](ELASTIC_CAPACITY_AND_SCALING.md#production-boundary) · [`CONTEXT_ENGINEERING.md`](CONTEXT_ENGINEERING.md) · [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine) · [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md)
+**Cross-refs:** [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §9 · [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) · [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §12.2 (S8) · [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md#production-boundary) · [`CONTEXT_ENGINEERING.md`](../CONTEXT_ENGINEERING.md) · [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`OBSERVABILITY.md`](../OBSERVABILITY.md#observability-event-spine) · [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md)
 
 ---
 
@@ -493,7 +493,7 @@ Requires owner review before production use.
 - routing change affecting high-risk workflows,
 - memory/RAG source trust change.
 
-Requires explicit governance approval, evidence, rollback plan and production readiness statement ([`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md)).
+Requires explicit governance approval, evidence, rollback plan and production readiness statement ([`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md)).
 
 ### Critical risk
 
@@ -516,7 +516,7 @@ It may be enabled only when **all** conditions are met:
 
 - explicit product/governance decision,
 - bounded change type,
-- maturity statement using [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md),
+- maturity statement using [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md),
 - evidence threshold,
 - rollback plan,
 - observability coverage,
@@ -536,7 +536,7 @@ Before adding or modifying AHI behavior, Cursor must verify:
 - [ ] If it applies changes, is auto-apply explicitly approved?
 - [ ] What risk class is the change?
 - [ ] Is there evidence for the recommendation?
-- [ ] Is the maturity level stated using [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md)?
+- [ ] Is the maturity level stated using [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md)?
 - [ ] Is there a rollback path?
 - [ ] Are `RuntimeEvent` / observability records preserved?
 - [ ] Does this affect prompts, routing, policy, tools, retrievers, memory, critic thresholds or HITL boundaries?
@@ -764,7 +764,7 @@ Reuse existing `notification_adapter` and HITL pause infrastructure.
 | `ProcessPatternProposal` | same |
 | `AdaptationExecutionResult` | same |
 | `VerificationReport` | same |
-| `AdaptiveProfile` | `intergrax/applications/contracts/environment_profile.py` |
+| `AdaptiveProfile` | `intergrax/applications/contracts/environment_profile/sub_profiles.py` |
 
 ### 17.2 Existing contracts (unchanged)
 
@@ -1071,7 +1071,7 @@ All must pass:
 | R3 | Implement W-ADAPT-1 before any auto-apply code | P0 | **Done** |
 | R4 | Rename outward-facing term: **Adaptive Harness Intelligence**, not "RL" | P1 | **Done** |
 | R5 | Extend `phase_v_closeout_gate.py` to distinguish governance-L4 vs runtime-L4 | P1 | **Done** (W-ADAPT-5.8) |
-| R6 | Author ADR-ADAPT-001 from Appendix C | P1 | **Done** - [`docs/project/technical/adr/entries/2026-06-05/ADR-ADAPT-001.md`](adr/entries/2026-06-05/ADR-ADAPT-001.md) |
+| R6 | Author ADR-ADAPT-001 from Appendix C | P1 | **Done** - [`docs/project/technical/adr/entries/2026-06-05/ADR-ADAPT-001.md`](../../technical/adr/entries/2026-06-05/ADR-ADAPT-001.md) |
 | R7 | Defer ProcessPatternMiner until W-ADAPT-5 verifies core loop | P2 | **Done** (W-ADAPT-6 after W-ADAPT-5) |
 | R8 | Enforce `--enforce-l4-runtime` in CI and release pipeline | P1 | **Done** - `unit-tests.yml` + `harness-release.yml` |
 
@@ -1097,14 +1097,14 @@ Phase W-ADAPT Wave 0–7 **Done** (2026-06-02). Ongoing work: §6.1 harness main
 | Graph impact | `capability_graph_compatibility.py` | Pre-apply gate |
 | Lab workflow | `experiments/workflow.py` | Pattern reference |
 | RAG tuning target | `rag/routing/query_router.py` | Accept profile overrides |
-| Nexus wiring | `applications/_shared/nexus_factory.py` | Load profile versions |
+| Profile version wiring | `intergrax/applications/_shared/adaptive_wiring.py` (the former `nexus_factory` was removed) | Wires `ProfileVersionStore` and `ProfileVersionLifecycleManager` from the environment profile |
 | Maturity evidence | `maturity_gate_evidence.py` | Add runtime L4 inputs |
 
 ---
 
 ## Appendix B - Proposed implementation plan task IDs
 
-Insert into [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md) as **Phase W-ADAPT** - **synced 2026-06-05** (70 tasks, Band 2y):
+Insert into [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) as **Phase W-ADAPT** - **synced 2026-06-05** (70 tasks, Band 2y):
 
 ```text
 Phase W-ADAPT - Adaptive Harness Intelligence (AHI)
@@ -1120,7 +1120,7 @@ See plan: Phase W-ADAPT master register (W-ADAPT-0.1 … W-ADAPT-7.7) · Appendi
 
 ## Appendix C - ADR decision record
 
-**Canonical ADR:** [`docs/project/technical/adr/entries/2026-06-05/ADR-ADAPT-001.md`](adr/entries/2026-06-05/ADR-ADAPT-001.md)
+**Canonical ADR:** [`docs/project/technical/adr/entries/2026-06-05/ADR-ADAPT-001.md`](../../technical/adr/entries/2026-06-05/ADR-ADAPT-001.md)
 
 **ADR-ADAPT-001: Adaptive Harness Intelligence over classical RL**
 

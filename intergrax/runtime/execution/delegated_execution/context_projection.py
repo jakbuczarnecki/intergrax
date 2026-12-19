@@ -14,10 +14,9 @@ from intergrax.contracts.delegation_authority import (
     EffectiveDelegationAuthority,
     ParentExecutionAuthority,
 )
-from intergrax.contracts.execution_identity import ExecutionId, RunId, AttemptId
+from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId
 from intergrax.runtime.execution.boundary import ExecutionIdentityBinding
-from intergrax.runtime.execution.budget.models import ExecutionBudgetAllocationMode
-from intergrax.runtime.execution.budget.models import ExecutionBudgetReservationGrant
+from intergrax.runtime.execution.budget.models import ExecutionBudgetAllocationMode, ExecutionBudgetReservationGrant
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 
 
@@ -49,6 +48,7 @@ def _map_allocation_mode(
 def project_delegated_execution_context(
     *,
     identity: ExecutionIdentityBinding,
+    tenant_id: str,
     authority: ParentExecutionAuthority,
     effective_delegation: EffectiveDelegationAuthority | None,
     budget_grant: ExecutionBudgetReservationGrant,
@@ -62,6 +62,7 @@ def project_delegated_execution_context(
         parent_execution_id=identity.parent_execution_id,
         run_id=identity.run_id,
         attempt_id=identity.attempt_id,
+        tenant_id=tenant_id,
         authority=authority,
         effective_delegation=effective_delegation,
         budget=DelegatedExecutionBudgetProjection(
@@ -78,6 +79,7 @@ def project_delegated_execution_context_from_parts(
     parent_execution_id: ExecutionId,
     run_id: RunId,
     attempt_id: AttemptId,
+    tenant_id: str,
     authority: ParentExecutionAuthority,
     effective_delegation: EffectiveDelegationAuthority | None,
     budget_grant: ExecutionBudgetReservationGrant,
@@ -91,6 +93,7 @@ def project_delegated_execution_context_from_parts(
             execution_id=execution_id,
             parent_execution_id=parent_execution_id,
         ),
+        tenant_id=tenant_id,
         authority=authority,
         effective_delegation=effective_delegation,
         budget_grant=budget_grant,

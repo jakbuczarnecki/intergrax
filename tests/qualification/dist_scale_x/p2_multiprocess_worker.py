@@ -12,7 +12,10 @@ from intergrax.integrations.providers.document_store.postgresql.bundle import (
 )
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
@@ -21,6 +24,7 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from tests.qualification.dist_scale_x._worker_dsn import require_worker_dsn
 
 
 class _Out(BaseModel):
@@ -38,6 +42,7 @@ def _build_worker(
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -82,12 +87,11 @@ def drain_loop(dsn: str, schema: str, task_name: str, stop_after_idle_s: float) 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dsn", required=True)
     parser.add_argument("--schema", required=True)
     parser.add_argument("--task-name", default="dist_scale_x.p2.task")
     parser.add_argument("--stop-idle-s", type=float, default=2.0)
     args = parser.parse_args()
-    drain_loop(args.dsn, args.schema, args.task_name, args.stop_idle_s)
+    drain_loop(require_worker_dsn(), args.schema, args.task_name, args.stop_idle_s)
 
 
 if __name__ == "__main__":

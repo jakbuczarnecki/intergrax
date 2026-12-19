@@ -11,6 +11,7 @@ from intergrax.integrations.contracts.base import IntegrationConfigurationError,
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.utils.attribute_access import optional
 from tests.qualification.ebh_5._dual_slug_rpl_ef_contract_evidence import assert_dual_slug_rpl_e_contract_evidence
 from tests.qualification.ebh_5._package_c_v2_dual_slug_catalog import IntegrationDualSlugCatalogEntry
 from tests.qualification.ebh_5._package_c_v2_primitives import (
@@ -25,10 +26,10 @@ def _assert_rpl_d_lifecycle_parity(inst_a: object, inst_b: object) -> None:
     """RPL-D — both backends expose symmetric lifecycle surface (connect/close or neither)."""
     for inst in (inst_a, inst_b):
         exercise_connect_close_if_supported(inst)
-    connect_a = callable(getattr(inst_a, "connect", None))
-    connect_b = callable(getattr(inst_b, "connect", None))
-    close_a = callable(getattr(inst_a, "close", None))
-    close_b = callable(getattr(inst_b, "close", None))
+    connect_a = callable(optional(inst_a, "connect", None))
+    connect_b = callable(optional(inst_b, "connect", None))
+    close_a = callable(optional(inst_a, "close", None))
+    close_b = callable(optional(inst_b, "close", None))
     assert connect_a == connect_b, "connect() symmetry required for dual-slug equivalence"
     assert close_a == close_b, "close() symmetry required for dual-slug equivalence"
 

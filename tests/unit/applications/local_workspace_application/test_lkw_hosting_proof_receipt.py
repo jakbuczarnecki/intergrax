@@ -16,12 +16,7 @@ _SCRIPTS_DIR = _LKW_ROOT / "scripts"
 _PROOF_SCRIPT = _SCRIPTS_DIR / "run-lkw-hosting-proof.py"
 _PROOF_BAT = _SCRIPTS_DIR / "run-lkw-hosting-proof.bat"
 _PUBLIC_PLATFORM_PROOF = (
-    _PROJECT_ROOT
-    / "applications"
-    / "local_workspace_application"
-    / "docs"
-    / "proof"
-    / "LKW_PLATFORM_PROOF.md"
+    _PROJECT_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
 )
 _FOREGROUND_TEST = _LKW_ROOT / "tests" / "hosting" / "test_hosted_foreground_process.py"
 _RESTART_TEST = _LKW_ROOT / "tests" / "hosting" / "test_hosted_restart_live.py"
@@ -121,9 +116,7 @@ def _sample_evidence(module, **overrides):
     return module.HostingProofEvidence(**base)
 
 
-def _write_junit(
-    path: Path, *, cases: list[tuple[str, dict[str, str], str | None]]
-) -> None:
+def _write_junit(path: Path, *, cases: list[tuple[str, dict[str, str], str | None]]) -> None:
     parts = [
         '<?xml version="1.0" encoding="utf-8"?>',
         '<testsuite name="pytest" tests="3" errors="0" failures="0" skipped="0">',
@@ -197,9 +190,7 @@ def test_build_application_hosting_proof_receipt_maps_live_evidence() -> None:
         mongo_express_url="http://127.0.0.1:8086",
     )
 
-    assert (
-        receipt.proof_id == "local_workspace:platform_application_hosting:run-hosting-1"
-    )
+    assert receipt.proof_id == "local_workspace:platform_application_hosting:run-hosting-1"
     assert receipt.proof_kind == "platform_application_hosting"
     assert receipt.application_id == "local_workspace"
     assert receipt.result.value == "PASS"
@@ -207,21 +198,13 @@ def test_build_application_hosting_proof_receipt_maps_live_evidence() -> None:
     assert receipt.run_id == "run-hosting-1"
     assert receipt.correlation_id == "corr-hosting-1"
 
-    assert (
-        receipt.provider_evidence["hosting_platform"] == "intergrax_application_hosting"
-    )
-    assert (
-        receipt.provider_evidence["foreground_entrypoint"]
-        == "python_-m_local_workspace_application.hosting"
-    )
+    assert receipt.provider_evidence["hosting_platform"] == "intergrax_application_hosting"
+    assert receipt.provider_evidence["foreground_entrypoint"] == "python_-m_local_workspace_application.hosting"
     assert receipt.provider_evidence["foreground_execution"] == "real_subprocess"
     assert receipt.provider_evidence["runtime_surface"] == "fastapi_uvicorn"
     assert receipt.provider_evidence["supervisor"] == "HostedApplicationSupervisor"
     assert receipt.provider_evidence["engine"] == "HostedApplicationEngine"
-    assert (
-        receipt.provider_evidence["instance_guard"]
-        == "FileHostedApplicationInstanceGuard"
-    )
+    assert receipt.provider_evidence["instance_guard"] == "FileHostedApplicationInstanceGuard"
     assert receipt.provider_evidence["evidence_source"] == "pytest_junit_properties"
     assert receipt.provider_evidence["selected_live_tests"] == 3
     assert receipt.provider_evidence["receipt_document_store_provider"] == "mongodb"
@@ -236,14 +219,8 @@ def test_build_application_hosting_proof_receipt_maps_live_evidence() -> None:
     assert receipt.domain_evidence["instance_lock_released"] is True
     assert receipt.domain_evidence["replacement_clean_stop"] is True
     assert receipt.domain_evidence["restart_requested"] is True
-    assert (
-        receipt.domain_evidence["first_instance_id"]
-        == "00000000-0000-4000-8000-000000000001"
-    )
-    assert (
-        receipt.domain_evidence["second_instance_id"]
-        == "00000000-0000-4000-8000-000000000002"
-    )
+    assert receipt.domain_evidence["first_instance_id"] == "00000000-0000-4000-8000-000000000001"
+    assert receipt.domain_evidence["second_instance_id"] == "00000000-0000-4000-8000-000000000002"
     assert receipt.domain_evidence["instance_id_changed"] is True
     assert receipt.domain_evidence["first_attempt_exit_kind"] == "restart_requested"
     assert receipt.domain_evidence["first_attempt_cleanup_verified"] is True
@@ -280,10 +257,7 @@ def test_build_application_hosting_proof_receipt_maps_live_evidence() -> None:
 
     assert receipt.metadata["proof_runner"] == "run-lkw-hosting-proof.py"
     assert receipt.metadata["receipt_task"] == "APP-HOST-8E"
-    assert (
-        receipt.metadata["evidence_schema"]
-        == "lkw.application_hosting_proof_evidence.v1"
-    )
+    assert receipt.metadata["evidence_schema"] == "lkw.application_hosting_proof_evidence.v1"
     assert receipt.metadata["recorded_from_live_run"] is True
     assert receipt.metadata["mongo_express_url"] == "http://127.0.0.1:8086"
     assert receipt.metadata["source_tests"] == list(_LIVE_NODES)
@@ -319,16 +293,12 @@ def test_parse_hosting_proof_junit_accepts_complete_evidence(tmp_path: Path) -> 
         cases=[
             (
                 "test_hosted_foreground_process_ready_index_and_instance_conflict",
-                props[
-                    "test_hosted_foreground_process_ready_index_and_instance_conflict"
-                ],
+                props["test_hosted_foreground_process_ready_index_and_instance_conflict"],
                 None,
             ),
             (
                 "test_hosted_foreground_process_graceful_stop_releases_instance_lock",
-                props[
-                    "test_hosted_foreground_process_graceful_stop_releases_instance_lock"
-                ],
+                props["test_hosted_foreground_process_graceful_stop_releases_instance_lock"],
                 None,
             ),
             (
@@ -401,9 +371,7 @@ def test_parse_hosting_proof_junit_rejects_invalid_evidence(
     elif mutate == "blank_instance":
         cases[2][1]["hosting.first_instance_id"] = "   "
     elif mutate == "same_instance":
-        cases[2][1]["hosting.second_instance_id"] = cases[2][1][
-            "hosting.first_instance_id"
-        ]
+        cases[2][1]["hosting.second_instance_id"] = cases[2][1]["hosting.first_instance_id"]
     elif mutate == "bad_profile":
         cases[2][1]["hosting.profile_digest"] = "not-a-digest"
     elif mutate == "bad_definition":
@@ -467,11 +435,7 @@ def test_hosting_proof_bat_runner_starts_only_mongodb_services() -> None:
     assert "INTERGRAX_MONGODB_DATABASE" in text
     assert "INTERGRAX_MONGODB_COLLECTION" in text
 
-    up_lines = [
-        line.strip()
-        for line in text.splitlines()
-        if "docker compose" in line and " up " in line
-    ]
+    up_lines = [line.strip() for line in text.splitlines() if "docker compose" in line and " up " in line]
     assert len(up_lines) == 1
     up_line = up_lines[0]
     assert "lkw-mongodb" in up_line
@@ -496,23 +460,15 @@ def test_accepted_hosting_tests_emit_required_evidence_keys() -> None:
         assert key in combined
     assert "record_property" in foreground
     assert "record_property" in restart
-    assert (
-        "test_hosted_foreground_process_ready_index_and_instance_conflict" in foreground
-    )
-    assert (
-        "test_hosted_foreground_process_graceful_stop_releases_instance_lock"
-        in foreground
-    )
+    assert "test_hosted_foreground_process_ready_index_and_instance_conflict" in foreground
+    assert "test_hosted_foreground_process_graceful_stop_releases_instance_lock" in foreground
     assert "test_hosted_lkw_restart_creates_new_instance_and_accepts_work" in restart
 
 
 def test_public_reviewer_document_contains_hosting_steps() -> None:
     text = _read(_PUBLIC_PLATFORM_PROOF)
-    assert "## Step 10 — Run the Application Hosting proof" in text
-    assert (
-        "## Step 11 — Inspect the Application Hosting ProofReceipt in Mongo Express"
-        in text
-    )
+    assert "## Step 10 - Run the Application Hosting proof" in text
+    assert "## Step 11 - Inspect the Application Hosting ProofReceipt in Mongo Express" in text
     assert "run-lkw-hosting-proof.bat" in text
     assert "proof_kind=platform_application_hosting" in text
     assert "proof_tests_passed=3" in text
@@ -528,18 +484,11 @@ def test_public_reviewer_document_contains_hosting_steps() -> None:
     assert "proof_receipt_query_verified=true" in text
     assert "markdown_source_of_truth=false" in text
     assert "MongoDB ProofReceipt is the authoritative" in text
-    step10_idx = text.index("## Step 10 — Run the Application Hosting proof")
+    step10_idx = text.index("## Step 10 - Run the Application Hosting proof")
     completion_idx = text.index("## Core Platform Proof completion")
     assert step10_idx < completion_idx
-    assert (
-        text.index(
-            "## Step 11 — Inspect the Application Hosting ProofReceipt in Mongo Express"
-        )
-        < completion_idx
-    )
-    core_shortcuts = text.split("## Core reviewer shortcuts", 1)[1].split(
-        "## Optional Windows reviewer shortcut", 1
-    )[0]
+    assert text.index("## Step 11 - Inspect the Application Hosting ProofReceipt in Mongo Express") < completion_idx
+    core_shortcuts = text.split("## Core reviewer shortcuts", 1)[1].split("## Optional Windows reviewer shortcut", 1)[0]
     assert "run-lkw-hosting-proof.bat" in core_shortcuts
     assert "platform_application_hosting" in core_shortcuts
     assert "run-lkw-windows-interaction-proof.bat" not in core_shortcuts

@@ -1,0 +1,19 @@
+id: identity.session_bootstrap.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill identity.session_bootstrap: Bootstrap session from verified identity and memory seed.
+        Tools of this skill: identity.verify_token, identity.get_user, memory.write. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - identity
+  description: "Pinned instruction of skill identity.session_bootstrap"

@@ -107,9 +107,7 @@ def test_decision_plan_parent_child_phase_consistency() -> None:
 
     mig_parent = _phase_index_status(system_plan, "DS-MIG")
     assert mig_parent is not None
-    assert "PLANNED" not in mig_parent.upper(), (
-        "parent DS-MIG must not be PLANNED after DS-MIG-05 ENTERPRISE CLOSED"
-    )
+    assert "PLANNED" not in mig_parent.upper(), "parent DS-MIG must not be PLANNED after DS-MIG-05 ENTERPRISE CLOSED"
     assert "COMPLETE" in mig_parent.upper()
 
 
@@ -141,11 +139,11 @@ def test_decision_architecture_declares_decision_system_current_authority() -> N
     arch = _read(_ARCH_SYSTEM)
     assert "CURRENT decision authority = Decision System" in arch
     assert "Critic runtime retired" in arch
-    assert "Production qualification (DS-E2E-15J):" in arch
+    assert "**Qualification:** **QUALIFIED WITH OBSERVATIONS** (DS-E2E-15J)" in arch
     assert "QUALIFIED WITH OBSERVATIONS" in arch
 
 
 def test_decision_verification_architecture_declares_migrated_pipeline() -> None:
     arch = _read(_ARCH_VERIFICATION)
-    assert "Verification Pipeline implementation migrated and active" in arch
-    assert "Legacy Critic verification runtime retired" in arch
+    assert "**Implementation:** **CURRENT / ACTIVE** — compositional Verification Pipeline" in arch
+    assert "legacy Critic verification runtime **retired** (DS-MIG-04)" in arch

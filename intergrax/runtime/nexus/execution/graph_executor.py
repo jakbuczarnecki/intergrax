@@ -148,6 +148,10 @@ PayloadT = TypeVar("PayloadT")
 ResultT = TypeVar("ResultT")
 
 
+DECISION_REVISION_RERUN_NODE_KEY = "decision_revision_rerun"
+"""Node metadata flag: host-requested re-run after a Decision revision (bypasses checkpoint skip)."""
+
+
 @dataclass(frozen=True, slots=True)
 class _OrchestrationWorkChildRequest[PayloadT, ResultT]:
     node: ExecutionNode
@@ -195,6 +199,21 @@ class _GraphNodeChildResult:
     failed: bool
     cancelled: bool
     handoff_extras: list[HandoffExtra]
+
+
+class _CurrentEngineAgentExecutor:
+    """Agentic router delegate bound to the executor's current engine (one source for posture and execution)."""
+
+    __slots__ = ("_owner",)
+
+    def __init__(self, owner: GraphExecutor) -> None:
+        self._owner = owner
+
+    async def execute[InputT, OutputT, ExecutedT](
+        self,
+        request: ExecutionRequest[InputT, OutputT],
+    ) -> ExecutedT:
+        return await AgentExecutor(self._owner._engine).execute(request)  # noqa: SLF001
 
 
 class _GraphNodeChildDelegate:
@@ -259,9 +278,19 @@ class GraphExecutor:
         self._retry_engine = retry_engine or RetryEngine(
             registry,
             middleware=middleware,
+            production_mode=self._router.production_mode,
         )
         self._context_manager = context_manager or ContextManager(event_bus=event_bus)
-        self._handoff = handoff_coordinator or HandoffCoordinator(registry)
+        self._handoff = handoff_coordinator or HandoffCoordinator(
+            registry,
+            production_mode=self._router.production_mode,
+        )
+        if self._router.production_mode:
+            from intergrax.runtime.nexus.posture_contract import require_production_collaborator
+
+            for role, supplied in (("retry engine", retry_engine), ("handoff coordinator", handoff_coordinator)):
+                if supplied is not None:
+                    require_production_collaborator("GraphExecutor", role, supplied)
         self._event_bus = event_bus
         self._middleware = middleware or MiddlewarePipeline()
         self._decision_flow_gate = decision_flow_gate
@@ -276,9 +305,39 @@ class GraphExecutor:
         self._execution_tree_recorder: ExecutionTreeRecorder | None = None
         self._graph_node_child_delegate = _GraphNodeChildDelegate(self)
         self._strategy_router = StrategyExecutionRouter(
-            agent_executor=AgentExecutor(self._engine),
+            agent_executor=_CurrentEngineAgentExecutor(self),
         )
         self._runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None
+
+    @property
+    def max_parallel_nodes(self) -> int | None:
+        """Read-only: the parallel node limit this scheduler applies (None: engine default)."""
+        return self._max_parallel_nodes
+
+    @property
+    def production_mode(self) -> bool:
+        """Effective posture: true only when ``posture_gaps`` is empty (every role declares production)."""
+        return not self.posture_gaps
+
+    @property
+    def posture_gaps(self) -> tuple[str, ...]:
+        """Roles that keep this executor from reporting production (empty when it is production).
+
+        Covers everything the executor executes with: router, retry engine, handoff, agent engine, the UAEP executor
+        the engine uses, and the context manager.
+        """
+        from intergrax.runtime.nexus.posture_contract import posture_gaps, uaep_executor_of
+
+        return posture_gaps(
+            self._router,
+            {
+                "retry engine": self._retry_engine,
+                "handoff coordinator": self._handoff,
+                "agent engine": self._engine,
+                "UAEP executor": uaep_executor_of(self._engine),
+                "context manager": self._context_manager,
+            },
+        )
 
     @property
     def execution_identity(self) -> ActiveExecutionIdentity:
@@ -310,10 +369,19 @@ class GraphExecutor:
         )
 
     def set_retry_policy(self, policy: RetryPolicy) -> None:
+        from intergrax.runtime.nexus.posture_contract import declared_production_mode
+
+        posture = declared_production_mode(self._retry_engine)
+        if not isinstance(posture, bool):
+            raise TypeError(
+                f"set_retry_policy needs a retry engine that declares production_mode as a bool; "
+                f"{type(self._retry_engine).__name__} declares {posture!r}. Use a RetryEngine.",
+            )
         self._retry_engine = RetryEngine(
             self._registry,
             policy=policy,
             middleware=self._middleware,
+            production_mode=posture,
         )
 
     def _resolve_historical_checkpoint_entry(
@@ -378,6 +446,61 @@ class GraphExecutor:
                 on_node_complete=on_node_complete,
             )
         finally:
+            self._runtime_diagnostic_trace_port = previous_port
+
+    async def execute_node_revision(
+        self,
+        graph: ExecutionGraph,
+        task: Task,
+        node: ExecutionNode,
+        *,
+        plan_criteria: list[str] | None = None,
+        on_retry: RetryCallback | None = None,
+        on_node_start: Callable[[ExecutionNode], None] | None = None,
+        on_node_complete: Callable[[ExecutionNode], None] | None = None,
+        runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None,
+    ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
+        """Re-execute only ``node`` for a Decision revision.
+
+        Upstream outputs are seeded from the graph's recorded node results and the
+        active execution-tree recorder from the first pass is kept (no graph reset).
+        """
+        if self._execution_tree_recorder is None:
+            raise RuntimeError("execution tree recorder required for node revision")
+        previous_port = self._runtime_diagnostic_trace_port
+        self._runtime_diagnostic_trace_port = runtime_diagnostic_trace_port
+        try:
+            prior_outputs: dict[str, AgentExecutionResult] = {
+                other.node_id: other.execution_result
+                for other in graph.nodes
+                if other is not node and other.execution_result is not None
+            }
+            runtime_ckpt = resolve_task_runtime_checkpoint(task)
+            root_execution_authority = require_active_execution_authority()
+            node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
+            node.status = ExecutionNodeStatus.PENDING
+            node.execution_result = None
+            if CancellationCoordinator.is_requested(task.metadata):
+                return [], [], graph, True
+            execution, retries, failed, cancelled, handoff_extras = await self._execute_node(
+                graph,
+                task,
+                node,
+                prior_outputs,
+                runtime_ckpt=runtime_ckpt,
+                plan_criteria=plan_criteria,
+                on_retry=on_retry,
+                on_node_start=on_node_start,
+                on_node_complete=on_node_complete,
+                root_execution_authority=root_execution_authority,
+            )
+            if cancelled:
+                CancellationCoordinator.mark_pending_graph_nodes_cancelled(graph)
+                return [], list(retries), graph, True
+            executions = [execution, *(extra for _node_id, extra in handoff_extras)]
+            return executions, list(retries), graph, False
+        finally:
+            node.metadata.pop(DECISION_REVISION_RERUN_NODE_KEY, None)
             self._runtime_diagnostic_trace_port = previous_port
 
     async def _execute_graph(
@@ -658,7 +781,7 @@ class GraphExecutor:
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
     ) -> tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]:
-        if should_skip_graph_node(
+        if not node.metadata.get(DECISION_REVISION_RERUN_NODE_KEY) and should_skip_graph_node(
             node,
             checkpoint=runtime_ckpt,
             prior_outputs=prior_outputs,
@@ -847,24 +970,35 @@ class GraphExecutor:
             node.node_id,
             runtime_ckpt,
         )
-        if parent_execution_id is not None and self._execution_tree_recorder is not None and historical_entry is None:
-            self._execution_tree_recorder.record_child_started(
-                execution_id=child_execution_id,
-                parent_execution_id=parent_execution_id,
-                graph_node_id=node.node_id,
-            )
-        elif (
-            parent_execution_id is not None
-            and self._execution_tree_recorder is not None
-            and historical_entry is not None
-            and historical_entry.status is not ExecutionCheckpointStatus.COMPLETED
-        ):
-            self._execution_tree_recorder.record_child_started(
-                execution_id=child_execution_id,
-                parent_execution_id=parent_execution_id,
-                graph_node_id=node.node_id,
-                resumed_from_execution_id=historical_entry.execution_id,
-            )
+        decision_revision_rerun = bool(node.metadata.get(DECISION_REVISION_RERUN_NODE_KEY))
+        if parent_execution_id is not None and self._execution_tree_recorder is not None:
+            if decision_revision_rerun:
+                prior_entry = self._execution_tree_recorder.snapshot.entry_by_graph_node_id(node.node_id)
+                self._execution_tree_recorder.record_child_started(
+                    execution_id=child_execution_id,
+                    parent_execution_id=parent_execution_id,
+                    graph_node_id=node.node_id,
+                    resumed_from_execution_id=(
+                        prior_entry.execution_id
+                        if prior_entry is not None
+                        else (historical_entry.execution_id if historical_entry is not None else None)
+                    ),
+                )
+            elif historical_entry is None:
+                self._execution_tree_recorder.record_child_started(
+                    execution_id=child_execution_id,
+                    parent_execution_id=parent_execution_id,
+                    graph_node_id=node.node_id,
+                )
+            elif historical_entry.status is not ExecutionCheckpointStatus.COMPLETED:
+                self._execution_tree_recorder.record_child_started(
+                    execution_id=child_execution_id,
+                    parent_execution_id=parent_execution_id,
+                    graph_node_id=node.node_id,
+                    resumed_from_execution_id=historical_entry.execution_id,
+                )
+                # Make the recorded resumption link visible to the effect gate before the node runs.
+                sync_execution_tree_to_task(task, self._execution_tree_recorder)
 
         if node.delegation is not None:
             effective_authority = peek_active_effective_delegation()
@@ -976,7 +1110,7 @@ class GraphExecutor:
                             summary="",
                             errors=[metadata_conflict],
                         )
-                request.metadata["run_id"] = f"{task.task_id}:{node.node_id}"
+                request.metadata["run_id"] = str(active_run_id)
                 if delegation.parent_run_id:
                     request.metadata[TaskMemoryMetadataKey.PARENT_RUN_ID] = delegation.parent_run_id
                 if delegation.parent_node_id:

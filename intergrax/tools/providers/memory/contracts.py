@@ -5,9 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, Field
-
 from intergrax.contracts.memory_write_policy import MemoryWritePolicy
+from pydantic import BaseModel, Field
 
 
 class MemoryReadInput(BaseModel):
@@ -97,7 +96,7 @@ class MemorySemanticSearchInput(BaseModel):
     user_id: str = Field(..., min_length=1)
     query: str = Field(..., min_length=1)
     session_id: str = ""
-    tenant_id: str = "default"
+    tenant_id: str = ""
     top_k: int = Field(default=8, ge=1, le=50)
     include_episodic: bool = True
     include_ltm: bool = True

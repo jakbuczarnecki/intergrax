@@ -45,25 +45,15 @@ P0_INVENTORY = (
 )
 
 EE_B2_FINAL_QUALIFICATION = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "qualification"
-    / "EE_B2_FINAL_CHAOS_FAULT_MATRIX_CLOSURE.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "qualification" / "EE_B2_FINAL_CHAOS_FAULT_MATRIX_CLOSURE.md"
 )
 
 PLATFORM_REVALIDATION_QUALIFICATION = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "qualification"
-    / "INTEGRAX_CURRENT_HEAD_PLATFORM_REVALIDATION.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "qualification" / "INTEGRAX_CURRENT_HEAD_PLATFORM_REVALIDATION.md"
 )
 
-# Git-verified anchors on development (2026-09-14 session).
-REVALIDATION_COMMIT = "1b130296b883d2f92761c5232b63fb3976ee3e0e"
+# Git-verified anchors on development (2026-09-14 session); pin moved by AFS-W2-08-P45.
+REVALIDATION_COMMIT = "df28b1895593e63ef7c58b4da2d50d5c3ec871ec"
 EE_FINAL_ARCH_COMMIT = "1c1005e2f66447e3f19f9aba8c0020b13c944b72"
 EE_B2_FINAL_COMMIT = "6d6f6544f9b0fc5d72f93fdd9a06c85de3e38359"
 NPSC5F_REQUALIFICATION_COMMIT = "cd0217ef0cbf2386f5f6134c30cfb80adf6ecddb"

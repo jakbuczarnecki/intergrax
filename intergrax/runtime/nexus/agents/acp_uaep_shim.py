@@ -5,23 +5,24 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+
 from intergrax.agents.authoring.state_merge import extract_acp_state_blob
 from intergrax.contracts.acp_metadata_keys import AcpRunContextKey
 from intergrax.contracts.acp_state import ACP_STATE_KEY
+from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
+from intergrax.contracts.agent_run import AgentRunRequest
 from intergrax.contracts.agent_run_enums import StepNextAction, TerminalReason
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.agent_step_context import AgentStepContext
-from intergrax.contracts.agent_contract_meta import AgentContract
-from intergrax.contracts.agent_run import AgentRunRequest
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.execution.budget.step_usage import (
+    build_step_runtime_answer,
+    mark_step_usage,
+)
 from intergrax.runtime.kernel.step_kernel import StepKernelContext
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import (
-    RuntimeAnswer,
-    RuntimeRequest,
-    RuntimeStats,
-)
+from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 
 if TYPE_CHECKING:
     from intergrax.agents.authoring.patterns.base import CognitiveAgent
@@ -32,11 +33,12 @@ def apply_host_tool_invoker_to_runtime_context(
     request_metadata: dict[str, Any],
 ) -> None:
     """Overlay Tier-3 host catalog wiring onto agent stub ``RuntimeContext``."""
-    from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
-        CatalogHostDeclarativeToolInvoker,
-    )
     from intergrax.agents.persistence.tool_invoker_wiring import (
         resolve_declarative_tool_invoker_from_metadata,
+    )
+    from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
+        CatalogHostDeclarativeToolInvoker,
+        CatalogHostPolicyBundleCarrier,
     )
     from intergrax.runtime.nexus.tools.catalog_dispatch import resolve_tool_registry
 
@@ -47,8 +49,17 @@ def apply_host_tool_invoker_to_runtime_context(
     registry = resolve_tool_registry(tool_invoker)
     if registry is None:
         return
+    # The context-built invoker owns a non-daemon admission thread: release it before replacing.
+    replaced = runtime_context.config.tool_invoker
+    if replaced is not None and replaced is not tool_invoker and runtime_context.tool_invoker_close_on_context_close:
+        replaced.close()
     runtime_context.config.tool_registry = registry
     runtime_context.config.tool_invoker = tool_invoker
+    # The host invoker carries the policy bundle only when its builder composed the side-effect port;
+    # None stays None (fail closed) and a bundle the config already has is never overwritten.
+    if isinstance(invoker, CatalogHostPolicyBundleCarrier):
+        if invoker.policy_bundle is not None and runtime_context.config.policy_bundle is None:
+            runtime_context.config.policy_bundle = invoker.policy_bundle
     runtime_context.tool_invoker_close_on_context_close = False
 
     from intergrax.rag.profiles.tool_wiring_runtime_sync import (
@@ -96,17 +107,16 @@ def attach_acp_catalog_exec_ctx(
     if isinstance(step_ctx.metadata.get("uaep_exec_ctx"), RuntimeExecutionContext):
         return
 
-    from intergrax.runtime.nexus.agents.acp_stub_reflex import build_agent_runtime_context
     from intergrax.agents.authoring.stub_llm import PrefixStubLLMAdapter
-    from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-    from intergrax.runtime.nexus.tools.uaep_tool_gateway import BoundToolGateway
-
     from intergrax.contracts.execution_identity import (
         require_active_execution_id,
         require_active_execution_identity,
         validate_run_id,
         validate_task_id,
     )
+    from intergrax.runtime.nexus.agents.acp_stub_reflex import build_agent_runtime_context
+    from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
+    from intergrax.runtime.nexus.tools.uaep_tool_gateway import BoundToolGateway
 
     resolved_run_id = validate_run_id(step_ctx.run_id)
     resolved_task_id = validate_task_id(step_ctx.task_id)
@@ -121,13 +131,9 @@ def attach_acp_catalog_exec_ctx(
     step_tenant = str(step_ctx.tenant_id).strip()
     kernel_tenant = str(kernel_ctx.tenant_id).strip()
     if request_tenant != step_tenant:
-        raise ValueError(
-            "ACP AgentRunRequest identity tenant_id conflicts with AgentStepContext tenant_id"
-        )
+        raise ValueError("ACP AgentRunRequest identity tenant_id conflicts with AgentStepContext tenant_id")
     if step_tenant != kernel_tenant:
-        raise ValueError(
-            "AgentStepContext tenant_id conflicts with StepKernelContext tenant_id"
-        )
+        raise ValueError("AgentStepContext tenant_id conflicts with StepKernelContext tenant_id")
     runtime_request = RuntimeRequest(
         agent_id=contract.id,
         tenant_id=request_tenant,
@@ -245,9 +251,7 @@ def build_step_context_from_uaep(
 
 def step_output_from_outcome(step: AgentStep, outcome: Any) -> StepOutput:
     if isinstance(outcome.output, dict):
-        summary = str(
-            outcome.output.get("summary") or outcome.output.get("answer") or ""
-        )
+        summary = str(outcome.output.get("summary") or outcome.output.get("answer") or "")
         data = {key: value for key, value in outcome.output.items() if key != "summary"}
     else:
         summary = str(outcome.output or "")
@@ -266,24 +270,18 @@ def agent_decision_from_outcome(outcome: Any) -> AgentDecision:
     if outcome.next_action == StepNextAction.FAIL:
         return AgentDecision(
             type=AgentDecisionType.FAIL,
-            reason=outcome.terminal_reason.value
-            if outcome.terminal_reason
-            else "failed",
+            reason=outcome.terminal_reason.value if outcome.terminal_reason else "failed",
         )
     if outcome.next_action == StepNextAction.REPLAN:
         return AgentDecision(
             type=AgentDecisionType.MODIFY_PLAN,
-            reason=outcome.terminal_reason.value
-            if outcome.terminal_reason
-            else "replan",
+            reason=outcome.terminal_reason.value if outcome.terminal_reason else "replan",
         )
     if outcome.is_terminal or outcome.next_action == StepNextAction.CONTINUE:
         if outcome.is_terminal:
             return AgentDecision(
                 type=AgentDecisionType.COMPLETE,
-                reason=outcome.terminal_reason.value
-                if outcome.terminal_reason
-                else TerminalReason.GOAL_MET.value,
+                reason=outcome.terminal_reason.value if outcome.terminal_reason else TerminalReason.GOAL_MET.value,
             )
     return AgentDecision(type=AgentDecisionType.CONTINUE, reason="continue")
 
@@ -294,15 +292,16 @@ async def execute_cognitive_step_via_acp(
     exec_ctx: RuntimeExecutionContext,
 ) -> StepOutput:
     step_ctx = build_step_context_from_uaep(agent, step, exec_ctx)
+    usage_mark = mark_step_usage()
     outcome = await agent.on_next_step(step_ctx)
     exec_ctx.metadata[AcpRunContextKey.LAST_OUTCOME] = outcome.model_dump(mode="json")
     acp_blob = extract_acp_state_blob(step_ctx.state_snapshot)
     exec_ctx.metadata[ACP_STATE_KEY] = acp_blob
     step_output = step_output_from_outcome(step, outcome)
-    exec_ctx.metadata["runtime_answer"] = RuntimeAnswer(
+    exec_ctx.metadata["runtime_answer"] = build_step_runtime_answer(
         run_id=exec_ctx.run_id,
         answer=step_output.summary,
-        stats=RuntimeStats(total_tokens=0, duration_ms=0, extra={"cost": 0.0}),
+        mark=usage_mark,
     )
     return step_output
 

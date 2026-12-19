@@ -15,9 +15,12 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_platform,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
+from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -37,6 +40,7 @@ from poc_template_application.manifest import build_poc_template_manifest
 from poc_template_application.serving.fastapi_router import mount_poc_template_routes
 
 
+@releases_resources_on_startup_failure
 def create_poc_template_application(
     *,
     settings: PocTemplateApplicationSettings | None = None,
@@ -48,10 +52,12 @@ def create_poc_template_application(
     settings = settings or PocTemplateApplicationSettings.from_env()
     manifest = build_poc_template_manifest()
     env = manifest.resolved_environment()
+    bootstrap_application_integration_catalog(integration_preset="full")
     host_notification_adapter = resolve_host_notification_adapter(
         env,
         integration_profile=env.integration_profile,
     )
+    checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     runtime = build_harness_host_runtime(
         manifest.model_copy(update={"environment": env}),
         env,
@@ -62,11 +68,11 @@ def create_poc_template_application(
         checkpoints_db_path=checkpoints_db_path,
         builders=POC_TEMPLATE_AGENT_BUILDERS,
         notification_adapter=host_notification_adapter,
+        checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution
     resolved_registry = runtime.registry
     platform = bootstrap_harness_host_platform(runtime)
-    checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,
@@ -110,6 +116,7 @@ def create_poc_template_application(
         host_execution=host_execution,
         registry=runtime.registry,
         prefix=settings.route_prefix,
+        require_authenticated_principal=bind_fail_closed_harness_identity(app, env),
     )
     if settings.include_task_control:
         wire_harness_task_control(
@@ -136,6 +143,10 @@ def create_poc_template_application(
 
         load_mcp_coupling()
         from intergrax.applications._shared.fastapi_mcp import couple_harness_host_fastapi_with_mcp
+        from intergrax.applications._shared.identity_wiring import (
+            resolve_mcp_composition_harness_auth,
+        )
+        from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         from poc_template_application.mcp.server import build_poc_template_mcp_server
 
@@ -144,6 +155,11 @@ def create_poc_template_application(
             registry=runtime.registry,
             route_prefix=settings.route_prefix,
             tool_registry=runtime.env_wiring.tool_wiring.registry,
+            fails_closed=wiring_fails_closed(env),
+            harness_auth=resolve_mcp_composition_harness_auth(
+                env.identity_profile,
+                integration_profile=env.integration_profile,
+            ),
         )
         extra_lifespans = build_factory_lifespans(
             runtime,

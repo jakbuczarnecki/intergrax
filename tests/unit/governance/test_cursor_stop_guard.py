@@ -21,13 +21,21 @@ START_CMD = "python scripts/hooks/igx_stop_guard.py start .tmp/x/plan.md"
 
 
 def _env() -> dict[str, str]:
-    return {k: v for k, v in os.environ.items() if k not in ("IGX_HOOKS", "CLAUDE_PROJECT_DIR")}
+    dropped = ("IGX_HOOKS", "CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID")
+    return {k: v for k, v in os.environ.items() if k not in dropped}
 
 
 def _cli(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(HOOK), *args], capture_output=True, text=True, cwd=cwd, env=_env(), check=False
     )
+
+
+def test_cli_env_does_not_inherit_the_claude_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "outer-session")
+    probe = "import os; print(os.environ.get('CLAUDE_CODE_SESSION_ID', 'absent'))"
+    done = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, env=_env(), check=True)
+    assert done.stdout.strip() == "absent"
 
 
 def _user(text: str) -> dict:
@@ -110,13 +118,20 @@ def root(tmp_path: Path) -> Path:
     repo.mkdir()
     (repo / ".git").mkdir()
     (repo / "plan.md").write_text("# Plan\n- [x] step one\n- [ ] step two\n- [ ] step three\n", encoding="utf-8")
-    assert _cli(repo, "start", str(repo / "plan.md")).returncode == 0
+    assert _cli(repo, "start", str(repo / "plan.md"), "--unbound").returncode == 0
     return repo
 
 
 @pytest.fixture
 def sess(root: Path) -> Session:
     return Session(root)
+
+
+def _replace_plan(root: Path, plan: Path) -> subprocess.CompletedProcess[str]:
+    """Switch plans the supported way: a live plan with open steps is cleared with ``stop`` before ``start``."""
+    stopped = _cli(root, "stop")
+    assert stopped.returncode == 0, stopped.stderr
+    return _cli(root, "start", str(plan), "--unbound")
 
 
 def _diag(root: Path) -> dict:
@@ -311,7 +326,7 @@ def test_missing_or_malformed_transcript_is_allowed(sess: Session, root: Path) -
 
 def test_followup_cap_marks_stalled(sess: Session, root: Path) -> None:
     (root / "plan.md").write_text("- [ ] a\n- [ ] b\n", encoding="utf-8")
-    assert _cli(root, "start", str(root / "plan.md")).returncode == 0
+    assert _cli(root, "start", str(root / "plan.md"), "--unbound").returncode == 0
     sess.turn("working")
     for i in range(10):  # cap = max(10, 3 * 2); each plan change is progress, so no per-signature stall
         (root / "plan.md").write_text("- [x] a\n- [ ] b\n" if i % 2 == 0 else "- [ ] a\n- [ ] b\n", encoding="utf-8")
@@ -324,7 +339,7 @@ def test_followup_cap_marks_stalled(sess: Session, root: Path) -> None:
 def test_new_start_resets_state_and_owner(sess: Session, root: Path) -> None:
     sess.turn("working")
     sess.stop()
-    assert _cli(root, "start", str(root / "plan.md")).returncode == 0
+    assert _cli(root, "start", str(root / "plan.md"), "--unbound").returncode == 0
     other = Session(root, "c2")
     other.turn("fresh owner")
     assert set(other.stop()) == {"followup_message"}
@@ -339,7 +354,7 @@ def test_cursor_plan_file_with_frontmatter_todos(sess: Session, root: Path) -> N
         "isProject: false\n---\n# Body\nno checkboxes here\n",
         encoding="utf-8",
     )
-    started = _cli(root, "start", str(plan))
+    started = _replace_plan(root, plan)
     assert started.returncode == 0 and "1 open of 2" in started.stdout
     sess.turn("working")
     assert "git fetch and confirm ..." in sess.stop()["followup_message"]
@@ -360,14 +375,14 @@ def test_frontmatter_todos_parser() -> None:
     assert mod.frontmatter_todos("---\nname: x\n---\n") == []
 
 
-
 def test_cursor_cancelled_todo_does_not_complete_plan(sess: Session, root: Path) -> None:
     plan = root / "cancelled.plan.md"
     plan.write_text(
-        "---\ntodos:\n  - id: cancelled-task\n    content: Review the cancelled worker and reschedule\n    status: cancelled\n---\n",
+        "---\ntodos:\n  - id: cancelled-task\n    content: Review the cancelled worker and reschedule\n"
+        "    status: cancelled\n---\n",
         encoding="utf-8",
     )
-    assert _cli(root, "start", str(plan)).returncode == 0
+    assert _replace_plan(root, plan).returncode == 0
     sess.turn("PLAN COMPLETE")
     result = sess.stop()
     assert "premature" in result["followup_message"]
@@ -382,7 +397,10 @@ def test_checkbox_plan_still_parses_as_before(root: Path) -> None:
         "---\ntodos:\n  - id: a\n    content: from todos\n    status: pending\n---\n- [ ] from box\n",
         encoding="utf-8",
     )
-    assert _cli(root, "start", str(root / "mixed.md")).returncode == 0
+    refused = _cli(root, "start", str(root / "mixed.md"))
+    assert refused.returncode == 3 and "not replaced or cleared" in refused.stderr
+    assert "next open step: step two" in _cli(root, "status").stdout
+    assert _replace_plan(root, root / "mixed.md").returncode == 0
     assert "from box" in _cli(root, "status").stdout
 
 

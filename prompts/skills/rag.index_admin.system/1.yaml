@@ -1,0 +1,19 @@
+id: rag.index_admin.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill rag.index_admin: Vector index introspection: list collections, documents, and readiness probes.
+        Tools of this skill: rag.list_collections, rag.describe_collection, rag.check_index_status, rag.list_documents. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - rag
+  description: "Pinned instruction of skill rag.index_admin"

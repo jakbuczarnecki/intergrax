@@ -10,7 +10,6 @@ from typing import Final
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
 from intergrax.agent_distribution.control_plane_governance import (
     StaticApplicationEnvironmentTenantResolver,
@@ -46,6 +45,8 @@ from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import 
 )
 from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
     _DenyEvaluator,
+)
+from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
     _governance as d2_governance,
 )
 from tests.unit.applications.test_production_registry_startup_ac3_final import (
@@ -83,16 +84,10 @@ def _serving_snapshot(session, *, environment) -> ServingAuthoritySnapshot:
         environment.application_id,
         environment.application_environment_id,
     )
-    active_count = sum(
-        1 for r in revisions if r.revision_state is RuntimeRevisionState.ACTIVE
-    )
+    active_count = sum(1 for r in revisions if r.revision_state is RuntimeRevisionState.ACTIVE)
     return ServingAuthoritySnapshot(
-        traffic_revision_id=(
-            serving.traffic_serving_revision_id if serving is not None else None
-        ),
-        serving_pointer_revision=(
-            serving.serving_pointer_revision if serving is not None else 0
-        ),
+        traffic_revision_id=(serving.traffic_serving_revision_id if serving is not None else None),
+        serving_pointer_revision=(serving.serving_pointer_revision if serving is not None else 0),
         active_revision_count=active_count,
     )
 
@@ -212,6 +207,7 @@ def test_c_dim7_02_governance_deny_before_physical_prepare(tmp_path: Path) -> No
                 deployment_adapter=adapter,
                 activation_intent=intent,
                 composition_builder=composition_builder,
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
     assert physical_prepare.call_count == 0
@@ -243,9 +239,8 @@ def test_c_dim7_03_stale_prior_traffic_rejected_without_serving_promotion(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         stores = lifecycle.composition.agent_platform_runtime.stores
         bundle_a, locator_a, *_ = d4._qualified_canonical_bundle(
@@ -301,12 +296,11 @@ def test_c_dim7_03_stale_prior_traffic_rejected_without_serving_promotion(
                 deployment_adapter=adapter,
                 activation_intent=intent,
                 composition_builder=composition_builder,
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
     prepare_calls_for_b = [
-        c
-        for c in physical_prepare.call_args_list
-        if c.args and c.args[0].runtime_revision_id == "rev-c-dim7-stale-b"
+        c for c in physical_prepare.call_args_list if c.args and c.args[0].runtime_revision_id == "rev-c-dim7-stale-b"
     ]
     after = stores.serving_store.get_serving_record(
         environment.application_id,
@@ -344,9 +338,8 @@ def test_c_dim7_04_cas_stale_pointer_rejected_single_active_authority(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         stores = lifecycle.composition.agent_platform_runtime.stores
         bundle_a, locator_a, *_ = d4._qualified_canonical_bundle(
@@ -394,10 +387,7 @@ def test_c_dim7_04_cas_stale_pointer_rejected_single_active_authority(
         )
     with pytest.raises(
         (RuntimeActivationConflict, StrictProductionServingLauncherError),
-        match=(
-            "stale serving pointer|activation atomic commit|"
-            "serving pointer revision does not match expected value"
-        ),
+        match=("stale serving pointer|activation atomic commit|serving pointer revision does not match expected value"),
     ):
         open_strict_production_serving_session(
             storage=storage,
@@ -406,6 +396,7 @@ def test_c_dim7_04_cas_stale_pointer_rejected_single_active_authority(
             deployment_adapter=adapter,
             activation_intent=intent,
             composition_builder=composition_builder,
+            application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
             missing_continuation_file_policy="empty",
         )
     after = stores.serving_store.get_serving_record(

@@ -9,15 +9,10 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
 EE_B2_FINAL_QUALIFICATION = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "qualification"
-    / "EE_B2_FINAL_CHAOS_FAULT_MATRIX_CLOSURE.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "qualification" / "EE_B2_FINAL_CHAOS_FAULT_MATRIX_CLOSURE.md"
 )
 
-REVALIDATION_COMMIT = "1b130296b883d2f92761c5232b63fb3976ee3e0e"
+REVALIDATION_COMMIT = "df28b1895593e63ef7c58b4da2d50d5c3ec871ec"
 EE_FINAL_ARCH_COMMIT = "1c1005e2f66447e3f19f9aba8c0020b13c944b72"
 NPSC5F_REQUALIFICATION_COMMIT = "cd0217ef0cbf2386f5f6134c30cfb80adf6ecddb"
 

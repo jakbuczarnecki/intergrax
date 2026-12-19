@@ -12,6 +12,12 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem A PRODUCT host refuses to start without the critical-action signing key; generate it into .env if absent.
+if exist "%APP_DIR%\.env" (
+    uv run python "%SCRIPT_DIR%lkw_env_signing_key.py" "%APP_DIR%\.env"
+    if errorlevel 1 goto fail
+)
+
 echo Materializing minimal runtime context for local_workspace_application...
 uv run python scripts/build/build_application_image.py --application local_workspace_application --context-dir applications/local_workspace_application/docker/runtime-context --materialize-only
 if errorlevel 1 goto fail

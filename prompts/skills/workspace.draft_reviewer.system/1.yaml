@@ -1,0 +1,19 @@
+id: workspace.draft_reviewer.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill workspace.draft_reviewer: Read-only draft review with workspace search and memory context.
+        Tools of this skill: workspace.read_file, workspace.search, memory.read. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - workspace
+  description: "Pinned instruction of skill workspace.draft_reviewer"

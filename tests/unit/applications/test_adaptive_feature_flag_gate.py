@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.adaptive_feature_flag_gate import (
     effective_adaptive_mode,
     resolve_effective_adaptive_profile,
 )
 from intergrax.applications.contracts.environment_profile import AdaptiveProfile
 from intergrax.integrations.contracts.feature_flag import FeatureFlagEvaluation
+from intergrax.integrations.providers.feature_flag.unleash.integration import (
+    UnleashFeatureFlagIntegration,
+)
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -18,9 +20,11 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 class _StubFeatureFlagBackend:
     def __init__(self, *, enabled: bool) -> None:
         self._enabled = enabled
+        self.queries: list[tuple[str, str]] = []
 
     def is_enabled(self, flag_key: str, *, tenant_id: str, user_id: str = "") -> bool:
-        del flag_key, tenant_id, user_id
+        del user_id
+        self.queries.append((flag_key, tenant_id))
         return self._enabled
 
     def evaluate(
@@ -51,13 +55,15 @@ def test_recommend_downgrades_when_flag_disabled() -> None:
         feature_flag_slug="unleash",
         rollout_flag_key="harness.adaptive.recommend",
     )
-    integration = IntegrationProfile(feature_flag=_StubFeatureFlagBackend(enabled=False))
+    backend = _StubFeatureFlagBackend(enabled=False)
+    integration = IntegrationProfile(feature_flag=UnleashFeatureFlagIntegration.from_client(backend))
     effective = resolve_effective_adaptive_profile(
         profile,
         integration_profile=integration,
         tenant_id="tenant-a",
     )
     assert effective.mode == "observe"
+    assert backend.queries == [("harness.adaptive.recommend", "tenant-a")]
 
 
 def test_recommend_kept_when_flag_enabled() -> None:
@@ -67,15 +73,20 @@ def test_recommend_kept_when_flag_enabled() -> None:
         feature_flag_slug="unleash",
         rollout_flag_key="harness.adaptive.recommend",
     )
-    integration = IntegrationProfile(feature_flag=_StubFeatureFlagBackend(enabled=True))
+    backend = _StubFeatureFlagBackend(enabled=True)
+    integration = IntegrationProfile(feature_flag=UnleashFeatureFlagIntegration.from_client(backend))
     effective = resolve_effective_adaptive_profile(
         profile,
         integration_profile=integration,
         tenant_id="tenant-a",
     )
     assert effective.mode == "recommend"
-    assert effective_adaptive_mode(
-        profile,
-        integration_profile=integration,
-        tenant_id="tenant-a",
-    ) == "recommend"
+    assert backend.queries == [("harness.adaptive.recommend", "tenant-a")]
+    assert (
+        effective_adaptive_mode(
+            profile,
+            integration_profile=integration,
+            tenant_id="tenant-a",
+        )
+        == "recommend"
+    )

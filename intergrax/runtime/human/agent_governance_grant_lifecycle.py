@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from intergrax.contracts.agent_governance_grant_lifecycle_port import (
     AgentGovernanceGrantLifecycleMutationResult,
@@ -31,10 +31,10 @@ from intergrax.runtime.long_running.checkpoint_builder import (
     build_task_checkpoint,
     resolve_task_runtime_checkpoint,
 )
-from intergrax.runtime.long_running.checkpoint_revision import StaleCheckpointWriteError
 from intergrax.runtime.long_running.checkpoint_resume_validation import (
     validated_task_snapshot_from_checkpoint,
 )
+from intergrax.runtime.long_running.checkpoint_revision import StaleCheckpointWriteError
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
@@ -128,9 +128,7 @@ class TaskAgentGovernanceGrantLifecycleAdapter(AgentGovernanceGrantLifecyclePort
             return AgentGovernanceGrantLifecycleMutationResult(
                 outcome=AgentGovernanceGrantLifecycleOutcome.INVALID_STATE,
             )
-        if lease_expires_at.tzinfo is None or lease_expires_at <= datetime.now(
-            timezone.utc
-        ):
+        if lease_expires_at.tzinfo is None or lease_expires_at <= datetime.now(UTC):
             return AgentGovernanceGrantLifecycleMutationResult(
                 outcome=AgentGovernanceGrantLifecycleOutcome.INVALID_STATE,
             )
@@ -142,10 +140,7 @@ class TaskAgentGovernanceGrantLifecycleAdapter(AgentGovernanceGrantLifecyclePort
                 raise ValueError("grant missing")
             if record.grant.grant_id != grant_id:
                 raise ValueError("grant id mismatch")
-            if (
-                record.lifecycle_state
-                is not AgentGovernanceGrantLifecycleState.AVAILABLE
-            ):
+            if record.lifecycle_state is not AgentGovernanceGrantLifecycleState.AVAILABLE:
                 raise ValueError("invalid state for reserve")
             reservation = AgentGovernanceGrantReservation(
                 logical_invocation_fingerprint=logical_invocation_fingerprint,
@@ -190,9 +185,7 @@ class TaskAgentGovernanceGrantLifecycleAdapter(AgentGovernanceGrantLifecyclePort
             return AgentGovernanceGrantLifecycleMutationResult(
                 outcome=AgentGovernanceGrantLifecycleOutcome.INVALID_STATE,
             )
-        if lease_expires_at.tzinfo is None or lease_expires_at <= datetime.now(
-            timezone.utc
-        ):
+        if lease_expires_at.tzinfo is None or lease_expires_at <= datetime.now(UTC):
             return AgentGovernanceGrantLifecycleMutationResult(
                 outcome=AgentGovernanceGrantLifecycleOutcome.INVALID_STATE,
             )
@@ -202,15 +195,12 @@ class TaskAgentGovernanceGrantLifecycleAdapter(AgentGovernanceGrantLifecyclePort
         ) -> AgentGovernanceGrantLifecycleRecord:
             if record is None or record.reservation is None:
                 raise ValueError("reservation missing")
-            if (
-                record.lifecycle_state
-                is not AgentGovernanceGrantLifecycleState.RESERVED
-            ):
+            if record.lifecycle_state is not AgentGovernanceGrantLifecycleState.RESERVED:
                 raise ValueError("invalid state for reclaim")
             ownership = record.reservation.ownership
             if ownership.fence != expected_fence:
                 raise ValueError("stale fence")
-            if ownership.lease_expires_at > datetime.now(timezone.utc):
+            if ownership.lease_expires_at > datetime.now(UTC):
                 raise ValueError("lease not expired")
             new_fence = ownership.fence + 1
             updated_reservation = record.reservation.model_copy(
@@ -250,15 +240,12 @@ class TaskAgentGovernanceGrantLifecycleAdapter(AgentGovernanceGrantLifecyclePort
         ) -> AgentGovernanceGrantLifecycleRecord:
             if record is None or record.reservation is None:
                 raise ValueError("reservation missing")
-            if (
-                record.lifecycle_state
-                is not AgentGovernanceGrantLifecycleState.RESERVED
-            ):
+            if record.lifecycle_state is not AgentGovernanceGrantLifecycleState.RESERVED:
                 raise ValueError("invalid state for mark applied")
             ownership = record.reservation.ownership
             if ownership.owner_id != owner_id or ownership.fence != fence:
                 raise ValueError("stale reservation owner")
-            if ownership.lease_expires_at <= datetime.now(timezone.utc):
+            if ownership.lease_expires_at <= datetime.now(UTC):
                 raise ValueError("reservation lease expired")
             return AgentGovernanceGrantLifecycleRecord(
                 grant=record.grant,
@@ -317,6 +304,8 @@ class TaskAgentGovernanceGrantLifecycleAdapter(AgentGovernanceGrantLifecyclePort
             target_tenant_id=self._task.tenant_id,
         )
         self._task.runtime.governance = restored.runtime.governance
+        # The next save must carry the canonical runtime identity forward.
+        self._task.runtime.orchestration.runtime_checkpoint = checkpoint.runtime
         self._task.runtime.orchestration.checkpoint_id = checkpoint.checkpoint_id
         self._task.runtime.orchestration.checkpoint_revision = checkpoint.revision
         self._task.runtime.orchestration.resume_token = checkpoint.resume_token

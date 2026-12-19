@@ -3,57 +3,15 @@
 """Google Workspace Calendar/Docs/Sheets application proof."""
 
 from __future__ import annotations
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
 
 import copy
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import Mapping
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from applications.local_workspace_application.tests.workspaces.rag_e2e_support import (
-    _NOW,
-    _TENANT,
-    _WORKSPACE,
-)
-from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
-from local_workspace_application.host.environment_profile import (
-    build_local_workspace_environment_profile,
-)
-from local_workspace_application.host.lkw_task_enricher import (
-    build_lkw_combined_task_enricher,
-)
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from tests.fixtures.harness_host_task_execution import (
-    build_harness_environment_host_task_execution,
-)
-from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
-from local_workspace_application.serving.workspace_routes import (
-    mount_managed_workspace_routes,
-)
-from local_workspace_application.workspaces.connected_source_models import (
-    RemoteResourceTypeV1,
-)
-from local_workspace_application.workspaces.knowledge_configuration_models import (
-    WorkspaceConnectionAttachment,
-    WorkspaceConnectionAttachmentStatusV1,
-)
-from local_workspace_application.workspaces.models import (
-    Workspace,
-    WorkspaceStatus,
-)
-from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.collaboration_suite.google_workspace.contracts import (
     GoogleWorkspaceSourceKind,
@@ -81,9 +39,10 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnectionAdministrativeStatus,
     TenantConnectionService,
 )
-
 from tests.unit.integrations.providers.collaboration_suite.google_workspace.test_calendar import (
     _event as _calendar_event,
+)
+from tests.unit.integrations.providers.collaboration_suite.google_workspace.test_calendar import (
     _page as _calendar_page,
 )
 from tests.unit.integrations.providers.collaboration_suite.google_workspace.test_docs import (
@@ -96,6 +55,36 @@ from tests.unit.integrations.providers.collaboration_suite.google_workspace.test
 from tests.unit.integrations.providers.collaboration_suite.google_workspace.test_sheets import (
     _minimal_payload as _sheets_payload,
 )
+
+from applications.local_workspace_application.tests.workspaces.rag_e2e_support import (
+    _NOW,
+    _TENANT,
+    _WORKSPACE,
+)
+from local_workspace_application.host.environment_profile import (
+    build_local_workspace_environment_profile,
+)
+from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
+from local_workspace_application.host.lkw_task_enricher import (
+    build_lkw_combined_task_enricher,
+)
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
+from local_workspace_application.serving.workspace_routes import (
+    mount_managed_workspace_routes,
+)
+from local_workspace_application.workspaces.connected_source_models import (
+    RemoteResourceTypeV1,
+)
+from local_workspace_application.workspaces.knowledge_configuration_models import (
+    WorkspaceConnectionAttachment,
+    WorkspaceConnectionAttachmentStatusV1,
+)
+from local_workspace_application.workspaces.models import (
+    Workspace,
+    WorkspaceStatus,
+)
+from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 
 pytestmark = pytest.mark.unit
 
@@ -120,9 +109,7 @@ def _docs_payload(*, title: str, text: str) -> dict[str, object]:
                 "Main",
                 0,
                 0,
-                _document_tab(
-                    [_paragraph_block(1, end, [_text_run(text, 1, end)])]
-                ),
+                _document_tab([_paragraph_block(1, end, [_text_run(text, 1, end)])]),
             )
         ],
     )
@@ -300,9 +287,8 @@ def _restart_with_google(
         compensation_queue_store=harness_runtime.compensation_queue_store,
         idempotency_store=harness_runtime.reliability.idempotency_store,
     )
-    nexus_loop = harness_runtime._internal_composition._orchestration_backend  # noqa: SLF001
     task_executor = LocalWorkspaceTaskExecutor(
-        build_harness_environment_host_task_execution(nexus_loop, environment),
+        harness_runtime.execution,
         task_enricher=task_enricher,
         readiness=lifecycle,
     )
@@ -322,8 +308,7 @@ def _restart_with_google(
 
 def _discover(client: TestClient, resource_type: str) -> dict[str, object]:
     response = client.get(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/connections/"
-        f"{_GOOGLE_CONNECTION}/remote-resources",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/connections/{_GOOGLE_CONNECTION}/remote-resources",
         headers={"X-Tenant-Id": _TENANT},
         params={"resource_type": resource_type, "limit": 10},
     )
@@ -373,8 +358,7 @@ def _sync_and_drain(client: TestClient, runtime, repo, source: dict[str, object]
             break
     final = repo.get_operation(tenant_id=_TENANT, operation_id=operation_id)
     assert final is not None and final.status.value == "completed", (
-        f"status={final.status.value if final is not None else None} "
-        f"error={final.error if final is not None else None}"
+        f"status={final.status.value if final is not None else None} error={final.error if final is not None else None}"
     )
 
 
@@ -430,7 +414,12 @@ def test_google_workspace_rehydrated_calendar_docs_sheets_search_ask(rag_e2e_env
         sheets = _discover(client, "google_workspace_sheets")
         assert len(google_factory.calls) == 1
         sources = (
-            _create(client, candidate=calendar["opaque_candidate_ref"], expected_revision=1, idempotency="google-calendar"),
+            _create(
+                client,
+                candidate=calendar["opaque_candidate_ref"],
+                expected_revision=1,
+                idempotency="google-calendar",
+            ),
             _create(client, candidate=docs["opaque_candidate_ref"], expected_revision=2, idempotency="google-docs"),
             _create(client, candidate=sheets["opaque_candidate_ref"], expected_revision=3, idempotency="google-sheets"),
         )
@@ -442,9 +431,7 @@ def test_google_workspace_rehydrated_calendar_docs_sheets_search_ask(rag_e2e_env
             )
             for source in sources
         ]
-        assert {binding.connection_ref for binding in bindings if binding is not None} == {
-            _GOOGLE_CONNECTION
-        }
+        assert {binding.connection_ref for binding in bindings if binding is not None} == {_GOOGLE_CONNECTION}
         assert {binding.source_kind for binding in bindings if binding is not None} == {
             GOOGLE_CALENDAR_SOURCE_KIND,
             GOOGLE_DOCS_SOURCE_KIND,
@@ -464,10 +451,7 @@ def test_google_workspace_rehydrated_calendar_docs_sheets_search_ask(rag_e2e_env
             assert search.status_code == 200, search.text
             results = search.json()["results"]
             assert results
-            assert any(
-                hit["source_id"] == source["source_id"] and marker in hit["snippet"]
-                for hit in results
-            )
+            assert any(hit["source_id"] == source["source_id"] and marker in hit["snippet"] for hit in results)
             rag_e2e_env["llm"]._fixed_text = json.dumps(
                 {
                     "status": "completed",
@@ -514,7 +498,13 @@ def test_google_workspace_rehydrated_calendar_docs_sheets_search_ask(rag_e2e_env
             json={"query": _CALENDAR_MARKER, "limit": 10},
         )
         assert old_calendar_search.status_code == 200
-        assert not old_calendar_search.json()["results"]
+        # Lexical stand-in embedding: unrelated sources sharing words may still be returned as neighbours,
+        # so the removal proof is that nothing of the cancelled calendar source or its old text is left.
+        assert not [
+            hit
+            for hit in old_calendar_search.json()["results"]
+            if hit["source_id"] == calendar_source["source_id"] or _CALENDAR_MARKER in hit["snippet"]
+        ]
         cross_source_search = client.post(
             f"/v1/local_workspace/workspaces/{_WORKSPACE}/search",
             headers={"X-Tenant-Id": _TENANT},
@@ -522,13 +512,11 @@ def test_google_workspace_rehydrated_calendar_docs_sheets_search_ask(rag_e2e_env
         )
         cross_source_results = cross_source_search.json()["results"]
         assert any(
-            hit["source_id"] == docs_source["source_id"]
-            and _DOC_MARKER in hit["snippet"]
+            hit["source_id"] == docs_source["source_id"] and _DOC_MARKER in hit["snippet"]
             for hit in cross_source_results
         )
         assert all(
-            _DOC_MARKER not in hit["snippet"]
-            or hit["source_id"] == docs_source["source_id"]
+            _DOC_MARKER not in hit["snippet"] or hit["source_id"] == docs_source["source_id"]
             for hit in cross_source_results
         )
         other_workspace = client.post(

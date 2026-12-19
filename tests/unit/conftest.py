@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Generator
+from collections.abc import Generator
 
 import pytest
 
@@ -36,12 +36,22 @@ CI_SMOKE_FILES: frozenset[str] = frozenset(
         "tests/unit/applications/test_capability_graph_wiring.py",
         "tests/unit/applications/test_registry_wiring.py",
         "tests/unit/applications/test_package_wiring.py",
+        "tests/unit/applications/test_afs_w3_18_principal_tenant_behaviour.py",
         "tests/unit/applications/test_scaffold_acceptance.py",
         "tests/unit/applications/test_application_dependency_model.py",
         "tests/unit/core/plugins/test_catalog_bootstrap.py",
         "tests/unit/knowledge/contracts/test_document_conformance.py",
         "tests/unit/scripts/proof/test_all_initialized_scenario_architecture.py",
-        "tests/unit/runtime/architecture/test_diag_foundation_5_destructive_proof.py",
+    }
+)
+
+# Modules inside the smoke directories that spawn subprocesses (cold-import proofs); they stay in
+# the full gate run but are not part of the fast PR smoke selection (purity audit: subprocess_script).
+CI_SMOKE_EXCLUDED_FILES: frozenset[str] = frozenset(
+    {
+        "tests/unit/contracts/capability_catalog/test_capability_catalog_architecture_gates.py",
+        "tests/unit/contracts/test_contracts_import_boundary.py",
+        "tests/unit/contracts/test_runtime_event_contract_boundary.py",
     }
 )
 
@@ -52,6 +62,8 @@ def _rel_test_path(nodeid: str) -> str:
 
 def _in_ci_smoke_scope(nodeid: str) -> bool:
     rel = _rel_test_path(nodeid)
+    if rel in CI_SMOKE_EXCLUDED_FILES:
+        return False
     if rel in CI_SMOKE_FILES:
         return True
     return any(rel.startswith(prefix) for prefix in CI_SMOKE_DIR_PREFIXES)
@@ -89,9 +101,7 @@ def span_exporter(_otel_in_memory_span_exporter: object) -> Generator[object, No
 
 P4_INTEGRITY_PASSED_TEST_IDS: set[str] = set()
 
-_P4_INTEGRITY_MATRIX_MODULE = (
-    "tests/unit/applications/integrations/test_trace_x_p5_r2_p4_r2_r1_integrity_matrix.py"
-)
+_P4_INTEGRITY_MATRIX_MODULE = "tests/unit/applications/integrations/test_trace_x_p5_r2_p4_r2_r1_integrity_matrix.py"
 
 
 def _p4_integrity_test_function_name(nodeid: str) -> str:
@@ -106,9 +116,10 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    collected_modules = {
-        item.nodeid.replace("\\", "/").split("::", 1)[0] for item in session.items
-    }
+    if session.config.option.collectonly:
+        # Nothing ran, so there is no pass evidence to check (the collection gate runs --collect-only).
+        return
+    collected_modules = {item.nodeid.replace("\\", "/").split("::", 1)[0] for item in session.items}
     if _P4_INTEGRITY_MATRIX_MODULE not in collected_modules:
         return
     from tests.unit.applications.integrations._p4_integrity_matrix_catalog import (
@@ -122,7 +133,6 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         reporter = session.config.pluginmanager.get_plugin("terminalreporter")
         if reporter is not None:
             reporter.write_line(
-                "P4 integrity matrix missing passed evidence tests: "
-                + ", ".join(missing),
+                "P4 integrity matrix missing passed evidence tests: " + ", ".join(missing),
                 red=True,
             )

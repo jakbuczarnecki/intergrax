@@ -34,9 +34,7 @@ from intergrax.runtime.execution.delegated_execution.correlation_service import 
 )
 
 _PROVIDER_UNAVAILABLE_MESSAGE = "delegated execution provider is not configured"
-_PROVIDER_BINDING_MISMATCH_MESSAGE = (
-    "resolved provider does not match bound provider_id"
-)
+_PROVIDER_BINDING_MISMATCH_MESSAGE = "resolved provider does not match bound provider_id"
 
 
 class DelegatedExecutionDurableControlService:
@@ -61,12 +59,13 @@ class DelegatedExecutionDurableControlService:
         execution_id: ExecutionId,
         operation: DelegatedExecutionControlOperation,
         *,
+        tenant_id: str,
         reason_code: str | None = None,
         reason_message: str | None = None,
     ) -> DelegatedExecutionDurableControlOutcome:
         normalized = validate_execution_id(execution_id)
         try:
-            binding = self._correlation_lookup.load_binding_by_execution_id(normalized)
+            binding = self._correlation_lookup.load_binding_by_execution_id(normalized, tenant_id=tenant_id)
         except DelegatedInvocationCorrelationNotFoundError:
             return durable_control_lookup_failure(
                 category=DelegatedExecutionDurableControlOutcomeCategory.CORRELATION_NOT_FOUND,
@@ -77,9 +76,7 @@ class DelegatedExecutionDurableControlService:
             )
         except DelegatedInvocationCorrelationIntegrityError:
             return durable_control_lookup_failure(
-                category=(
-                    DelegatedExecutionDurableControlOutcomeCategory.CORRELATION_INTEGRITY_FAILURE
-                ),
+                category=(DelegatedExecutionDurableControlOutcomeCategory.CORRELATION_INTEGRITY_FAILURE),
                 requested_execution_id=normalized,
                 requested_operation=operation,
                 failure_code="CORRELATION_INTEGRITY_FAILURE",
@@ -87,9 +84,7 @@ class DelegatedExecutionDurableControlService:
             )
         except DelegatedInvocationCorrelationPersistenceError:
             return durable_control_lookup_failure(
-                category=(
-                    DelegatedExecutionDurableControlOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
-                ),
+                category=(DelegatedExecutionDurableControlOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE),
                 requested_execution_id=normalized,
                 requested_operation=operation,
                 failure_code="CORRELATION_PERSISTENCE_UNAVAILABLE",

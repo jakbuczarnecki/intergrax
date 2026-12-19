@@ -3,13 +3,12 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-from intergrax.contracts.orchestration_enums import MultiAgentOrder
 from intergrax.contracts.delegation import DelegationSpec
+from intergrax.contracts.orchestration_enums import MultiAgentOrder
 from intergrax.contracts.routable_tier2_agent import RoutableTier2Agent
 from intergrax.contracts.task_envelope import task_envelope_for_capability_routing
 from intergrax.contracts.tier2_agent import Tier2Agent
@@ -22,10 +21,10 @@ class PlanStep(BaseModel):
     """Single step in a Nexus task plan (§10.3)."""
 
     step_id: str
-    agent_id: Optional[str] = None
-    capability: Optional[str] = None
+    agent_id: str | None = None
+    capability: str | None = None
     description: str = ""
-    depends_on: List[str] = Field(default_factory=list)
+    depends_on: list[str] = Field(default_factory=list)
     delegation: DelegationSpec | None = None
 
 
@@ -35,8 +34,8 @@ class NexusPlan(BaseModel):
     plan_id: str = Field(default_factory=lambda: f"plan_{uuid4().hex}")
     task_id: str
     classification: str
-    steps: List[PlanStep] = Field(default_factory=list)
-    validation_criteria: List[str] = Field(default_factory=list)
+    steps: list[PlanStep] = Field(default_factory=list)
+    validation_criteria: list[str] = Field(default_factory=list)
     graph_retry_on_error: int | None = None
     plan_metadata: dict[str, str] = Field(default_factory=dict)
 
@@ -48,8 +47,26 @@ class TaskPlanner:
     Produces a sequential plan; multi-step plans prepare for ExecutionGraph (Phase C).
     """
 
-    def __init__(self, *, multi_agent_order: MultiAgentOrder = MultiAgentOrder.REGISTRY) -> None:
+    def __init__(
+        self,
+        *,
+        multi_agent_order: MultiAgentOrder = MultiAgentOrder.REGISTRY,
+        production_mode: bool = False,
+    ) -> None:
         self._multi_agent_order = multi_agent_order
+        self._production_mode = production_mode
+
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
+
+    def _find_by_capability(self, registry: AgentRegistryRead, capability: str) -> list[Tier2Agent]:
+        return registry.find_by_capability(capability, production_mode=self._production_mode)
+
+    def _candidate_agent_ids(self, registry: AgentRegistryRead) -> list[str]:
+        if self._production_mode:
+            return registry.list_routable_agent_ids(production_mode=True)
+        return registry.list_agent_ids()
 
     def plan(self, task: Task, registry: AgentRegistryRead) -> NexusPlan:
         classification = task.classification or TaskClassification.SINGLE_AGENT_DEFAULT.value
@@ -71,12 +88,12 @@ class TaskPlanner:
         capability = task.context.capability
 
         if not agent_id and capability:
-            matches = registry.find_by_capability(capability)
+            matches = self._find_by_capability(registry, capability)
             if matches:
                 agent_id = matches[0].get_contract().id
 
         if not agent_id:
-            ids = registry.list_agent_ids()
+            ids = self._candidate_agent_ids(registry)
             agent_id = ids[0] if ids else None
 
         step = PlanStep(
@@ -104,10 +121,10 @@ class TaskPlanner:
         classification: str,
     ) -> NexusPlan:
         capability = task.context.capability or ""
-        agents = registry.find_by_capability(capability) if capability else []
+        agents = self._find_by_capability(registry, capability) if capability else []
         agents = self._sort_agents(agents, capability=capability)
-        steps: List[PlanStep] = []
-        prev_id: Optional[str] = None
+        steps: list[PlanStep] = []
+        prev_id: str | None = None
         for idx, agent in enumerate(agents, start=1):
             step_id = f"step_{idx}"
             steps.append(
@@ -167,7 +184,11 @@ class TaskPlanner:
         if self._multi_agent_order is MultiAgentOrder.STABLE_ALPHA:
             return sorted(agents, key=lambda agent: agent.get_contract().id)
         if self._multi_agent_order is MultiAgentOrder.PRIORITY:
-            context = task_envelope_for_capability_routing(capability=capability) if capability else task_envelope_for_capability_routing()
+            context = (
+                task_envelope_for_capability_routing(capability=capability)
+                if capability
+                else task_envelope_for_capability_routing()
+            )
             routable = [agent for agent in agents if isinstance(agent, RoutableTier2Agent)]
             pool = routable if routable else agents
             return sorted(
@@ -177,16 +198,18 @@ class TaskPlanner:
             )
         return list(agents)
 
-    @staticmethod
     def _agent_for_capability(
+        self,
         registry: AgentRegistryRead,
         capability: str,
         fallback_id: str,
     ) -> str:
-        matches = registry.find_by_capability(capability)
+        matches = self._find_by_capability(registry, capability)
         if matches:
             return matches[0].get_contract().id
-        if registry.has(fallback_id):
+        if registry.has(fallback_id) and (
+            not self._production_mode or registry.is_routable(fallback_id, production_mode=True)
+        ):
             return fallback_id
-        ids = registry.list_agent_ids()
+        ids = self._candidate_agent_ids(registry)
         return ids[0] if ids else fallback_id

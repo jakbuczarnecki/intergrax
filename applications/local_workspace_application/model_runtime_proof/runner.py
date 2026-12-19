@@ -10,9 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
+from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.registry.catalog_capabilities import (
     unwrap_catalog_capability_adapter,
@@ -65,6 +63,9 @@ from local_workspace_application.model_runtime_proof.stages import (
     run_structured_planning,
     run_tool_call_and_execution,
 )
+from local_workspace_application.workspaces.document_store_factory import (
+    resolve_lkw_runtime_document_store,
+)
 
 _REJECTED_OLLAMA_MODEL = "qwen2.5:7b"
 
@@ -72,7 +73,8 @@ _REJECTED_OLLAMA_MODEL = "qwen2.5:7b"
 class ModelRuntimeProofRunner:
     def __init__(self, config: ModelRuntimeProofConfig) -> None:
         self._config = config
-        self._document_store = InMemoryDocumentStore()
+        # Resolved once in run() through the product's own resolver, so every session shares one store.
+        self._document_store: DocumentStore | None = None
         self._data_home: Path | None = None
         self._indexing_count_before = 0
 
@@ -103,6 +105,8 @@ class ModelRuntimeProofRunner:
         else:
             self._data_home = Path.cwd() / "build" / "lkw-model-runtime-proof"
 
+        if self._document_store is None:
+            self._document_store = resolve_lkw_runtime_document_store()
         index_session = build_proof_runtime_session(
             self._config,
             provider=None,
@@ -141,9 +145,7 @@ class ModelRuntimeProofRunner:
                 update={
                     "completed_at": datetime.now(UTC),
                     "overall_status": ProofOverallStatus.FAIL,
-                    "limitations": (
-                        f"index_fixture_failed:{exc.__class__.__name__}:{exc}",
-                    ),
+                    "limitations": (f"index_fixture_failed:{exc.__class__.__name__}:{exc}",),
                 }
             )
         finally:
@@ -192,31 +194,17 @@ class ModelRuntimeProofRunner:
             after_session.close()
 
         comparison = compare_index_identity(index_identity, after_identity)
-        embedding_ok = compare_embedding_identity(
-            embedding_before, after_identity.embedding
-        )
+        embedding_ok = compare_embedding_identity(embedding_before, after_identity.embedding)
         no_reindex_ok = indexing_after == self._indexing_count_before
 
         index_invariance = IndexInvarianceResult(
             embedding_identity=StageStatus.PASS if embedding_ok else StageStatus.FAIL,
-            collection_identity=StageStatus.PASS
-            if comparison.collection_identity
-            else StageStatus.FAIL,
-            vector_count=StageStatus.PASS
-            if comparison.vector_count
-            else StageStatus.FAIL,
-            source_identity=StageStatus.PASS
-            if comparison.source_id
-            else StageStatus.FAIL,
-            document_identity=StageStatus.PASS
-            if comparison.document_id
-            else StageStatus.FAIL,
-            content_hash=StageStatus.PASS
-            if comparison.content_hash
-            else StageStatus.FAIL,
-            chunk_count=StageStatus.PASS
-            if comparison.chunk_count
-            else StageStatus.FAIL,
+            collection_identity=StageStatus.PASS if comparison.collection_identity else StageStatus.FAIL,
+            vector_count=StageStatus.PASS if comparison.vector_count else StageStatus.FAIL,
+            source_identity=StageStatus.PASS if comparison.source_id else StageStatus.FAIL,
+            document_identity=StageStatus.PASS if comparison.document_id else StageStatus.FAIL,
+            content_hash=StageStatus.PASS if comparison.content_hash else StageStatus.FAIL,
+            chunk_count=StageStatus.PASS if comparison.chunk_count else StageStatus.FAIL,
             no_reindex=StageStatus.PASS if no_reindex_ok else StageStatus.FAIL,
         )
         if not index_invariance_passes(index_invariance):
@@ -232,9 +220,7 @@ class ModelRuntimeProofRunner:
         if self._config.vllm_provisioning_classification == "unverified":
             limitations.append("vllm_provisioning_classification_unverified")
         if self._config.ollama_model != _REJECTED_OLLAMA_MODEL:
-            limitations.append(
-                f"{_REJECTED_OLLAMA_MODEL} was not the qualified full-product Ollama model"
-            )
+            limitations.append(f"{_REJECTED_OLLAMA_MODEL} was not the qualified full-product Ollama model")
 
         completed = datetime.now(UTC)
         return result.model_copy(
@@ -246,9 +232,7 @@ class ModelRuntimeProofRunner:
                 "embedding_identity_after": after_identity.embedding,
                 "provider_results": provider_results,
                 "index_invariance": index_invariance,
-                "overall_status": ProofOverallStatus.PASS
-                if overall_pass
-                else ProofOverallStatus.FAIL,
+                "overall_status": ProofOverallStatus.PASS if overall_pass else ProofOverallStatus.FAIL,
                 "limitations": tuple(limitations),
             }
         )
@@ -305,11 +289,7 @@ class ModelRuntimeProofRunner:
         fixture: IndexedFixture,
         index_identity,
     ) -> ProviderQualificationResult:
-        configured_model = (
-            self._config.ollama_model
-            if provider == "ollama"
-            else self._config.vllm_model
-        )
+        configured_model = self._config.ollama_model if provider == "ollama" else self._config.vllm_model
         base = ProviderQualificationResult(
             provider=provider,
             configured_model=configured_model,

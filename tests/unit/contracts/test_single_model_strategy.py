@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 
 import pytest
-
 from intergrax.contracts.decision_identity import (
     DecisionExecutionLineage,
     DecisionIdentity,
@@ -82,9 +81,7 @@ def _identity() -> DecisionIdentity:
 
 def _deliberation_input() -> SingleModelDeliberationInput[SampleDecisionPayload]:
     return SingleModelDeliberationInput(
-        messages=(
-            ChatMessage(role="user", content="Recommend escalation action."),
-        ),
+        messages=(ChatMessage(role="user", content="Recommend escalation action."),),
         output_type=SampleDecisionPayload,
         artifact_kind=validate_decision_artifact_kind("incident_resolution"),
     )
@@ -275,7 +272,7 @@ def test_single_model_registry_remains_immutable() -> None:
         _inference_config(),
     )
     with pytest.raises((AttributeError, FrozenInstanceError)):
-        setattr(registry, "registrations", ())
+        registry.registrations = ()
 
 
 @pytest.mark.unit

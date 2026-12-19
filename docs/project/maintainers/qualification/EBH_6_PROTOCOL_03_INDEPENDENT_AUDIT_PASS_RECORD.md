@@ -12,6 +12,10 @@
 | **Date** | **2026-10-29** |
 | **Replay bundle** | [`ebh_6_p03_independent_replay/`](ebh_6_p03_independent_replay/) — `executions.final_b5_replay` |
 
+## Recorded limitation: auditor identity (note dated 2026-12-12)
+
+The **Auditor identity** field above is generic. This record and the replay bundle name no individual or organization, and no independence basis beyond the label "Independent auditor". The identity and independence basis are therefore **not evidenced** here; this note records that limitation and does not change the verdict or its scope. Naming them needs a later record from the auditor or the Operator.
+
 ## Scoped acceptance (explicit)
 
 PASS applies to **EBH-6 final architecture recertification** evidence @ `TEST_EXECUTION_SHA` only. **Not** global **FRZ PASS** · **not** **PROD-Q** parent closure · **not** **ARCH-FREEZE** · **not** automatic closure of **DUP-X** / **ROADMAP-REPLAY-X** / **EBH-7**.

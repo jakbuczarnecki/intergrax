@@ -12,7 +12,6 @@ provider integration, every other category keeps the factory registered by the o
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from intergrax.integrations.contracts.base import IntegrationCategory
@@ -21,7 +20,7 @@ from intergrax.integrations.providers.embedding_provider.ollama.bundle import (
     create_ollama_embedding_provider_integration,
 )
 from intergrax.integrations.providers.embedding_provider.ollama.contract_spec import CONTRACT_SPECS
-from intergrax.integrations.registry.catalog import augment_integration_contract_specs, register_integration
+from intergrax.integrations.registry.catalog import augment_integration_contract_specs
 
 if TYPE_CHECKING:
     from intergrax.runtime.integrations.contracts import PlatformIntegrationContract
@@ -38,9 +37,9 @@ def _dispatching_factory(owning_factory: IntegrationFactory) -> IntegrationFacto
 
 def register_ollama_embedding_provider_integration(*, override: bool = False) -> None:
     del override
-    entry = augment_integration_contract_specs(
+    augment_integration_contract_specs(
         "ollama",
         categories=(IntegrationCategory.EMBEDDING_PROVIDER,),
         contract_specs=CONTRACT_SPECS,
+        wrap_factory=_dispatching_factory,
     )
-    register_integration(replace(entry, factory=_dispatching_factory(entry.factory)), override=True)

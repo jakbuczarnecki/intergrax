@@ -26,6 +26,8 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.utils.attribute_access import optional as optional_attr
+
 RULE_ENV_FALLBACK = "env_secret_literal_fallback"
 RULE_CREDENTIAL_FORMAT = "credential_format_literal"
 RULE_SECRET_NAMED_LITERAL = "secret_named_literal"
@@ -152,7 +154,7 @@ def scan_source_for_raw_secrets(source: str, *, path: str) -> tuple[RawSecretFin
     findings: list[RawSecretFinding] = []
 
     def add(node: ast.AST, rule: str, name: str) -> None:
-        findings.append(RawSecretFinding(path=path, line=getattr(node, "lineno", 0), rule=rule, name=name))
+        findings.append(RawSecretFinding(path=path, line=optional_attr(node, "lineno", 0), rule=rule, name=name))
 
     assigned_call_targets: dict[int, list[str]] = {}
     for node in ast.walk(tree):

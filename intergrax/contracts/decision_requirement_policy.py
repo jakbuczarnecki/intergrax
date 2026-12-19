@@ -11,7 +11,7 @@ Does not authorize execution — ``PolicyAction`` remains Governance-only.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final, Literal, Protocol
+from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -22,6 +22,9 @@ from intergrax.contracts.execution_identity import (
     TaskId,
 )
 from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectKind
+
+if TYPE_CHECKING:
+    from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectRequest
 
 SCHEMA_DECISION_REQUIREMENT_CONTEXT_V1: Final = "decision_requirement_context.v1"
 
@@ -39,9 +42,7 @@ class DecisionRequirementContext(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["decision_requirement_context.v1"] = (
-        SCHEMA_DECISION_REQUIREMENT_CONTEXT_V1
-    )
+    schema_version: Literal["decision_requirement_context.v1"] = SCHEMA_DECISION_REQUIREMENT_CONTEXT_V1
     operation_id: str = Field(min_length=1)
     resource_scope: str | None = None
     action: str = Field(min_length=1)
@@ -63,7 +64,7 @@ class DecisionRequirementContext(BaseModel):
         *,
         operation_id: str,
         resource_scope: str | None,
-        side_effect: object,
+        side_effect: MeaningfulSideEffectRequest,
     ) -> DecisionRequirementContext:
         from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectRequest
 

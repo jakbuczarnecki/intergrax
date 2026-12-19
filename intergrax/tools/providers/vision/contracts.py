@@ -21,7 +21,7 @@ class VisionDetectInput(BaseModel):
 class VisionDetectOutput(BaseModel):
     request_id: str
     detections: list[VisionDetection] = Field(default_factory=list)
-    provenance: VisionResultProvenance = VisionResultProvenance.ENGINE
+    provenance: VisionResultProvenance
 
 
 class VisionSegmentInput(BaseModel):
@@ -34,6 +34,7 @@ class VisionSegmentInput(BaseModel):
 class VisionSegmentOutput(BaseModel):
     request_id: str
     segments: list[VisionSegment] = Field(default_factory=list)
+    provenance: VisionResultProvenance
 
 
 class VisionOcrRegionsInput(BaseModel):
@@ -46,3 +47,4 @@ class VisionOcrRegionsInput(BaseModel):
 class VisionOcrRegionsOutput(BaseModel):
     request_id: str
     regions: list[VisionOcrRegion] = Field(default_factory=list)
+    provenance: VisionResultProvenance

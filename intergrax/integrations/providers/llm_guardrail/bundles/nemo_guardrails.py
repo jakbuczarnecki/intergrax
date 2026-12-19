@@ -12,6 +12,7 @@ from intergrax.integrations.contracts.llm_guardrail import (
     GuardrailScanResult,
     LlmGuardrailBackend,
 )
+from intergrax.integrations.providers.llm_guardrail._vendor_opens import engine_error_result
 from intergrax.integrations.providers.llm_guardrail.bundles._base import BaseGuardrailAdapter
 from intergrax.integrations.providers.llm_guardrail.nemo_guardrails.opens import nemo_scan_colang
 from pydantic import BaseModel, ConfigDict
@@ -46,12 +47,8 @@ def _nemo_scan(text: str, *, mode: str, colang_path: str | None) -> GuardrailSca
     vendor = nemo_scan_colang(text, mode=mode, colang_path=colang_path)
     if vendor is None:
         return None
-    if vendor.get("skipped"):
-        return GuardrailScanResult(
-            allowed=True,
-            detail=str(vendor.get("detail", "nemo_guardrails skipped")),
-            audit_payload={"engine": "nemo_guardrails", "colang_path": colang_path, "mode": mode},
-        )
+    if "engine_error" in vendor:
+        return engine_error_result("nemo_guardrails", str(vendor["engine_error"]))
     allowed = bool(vendor.get("allowed", True))
     if not allowed:
         return GuardrailScanResult(

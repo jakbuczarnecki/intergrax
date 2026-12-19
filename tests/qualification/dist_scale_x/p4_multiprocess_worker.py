@@ -9,6 +9,7 @@ import json
 import time
 from pathlib import Path
 
+from tests.qualification.dist_scale_x._worker_dsn import require_worker_dsn
 from tests.qualification.dist_scale_x.p4_persistence_op import (
     execute_p4_persistence_op,
     mint_qual_task_id,
@@ -112,7 +113,6 @@ def worker_loop(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dsn", required=True)
     parser.add_argument("--schema", required=True)
     parser.add_argument("--tenant-id", required=True)
     parser.add_argument("--payload-bytes", type=int, default=1024)
@@ -124,7 +124,7 @@ def main() -> None:
     parser.add_argument("--phase-file", default="")
     args = parser.parse_args()
     worker_loop(
-        dsn=args.dsn,
+        dsn=require_worker_dsn(),
         schema=args.schema,
         tenant_id=args.tenant_id,
         payload_bytes=args.payload_bytes,

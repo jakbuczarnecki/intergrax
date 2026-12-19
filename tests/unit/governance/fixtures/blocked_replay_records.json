@@ -1,0 +1,573 @@
+{
+ "arch-freeze": {
+  "items": [
+   {
+    "after": [
+     "AFS-W3-14",
+     "AFS-W3-15"
+    ],
+    "attempts": 0,
+    "head": "a402a40c5",
+    "id": "AFS-W2-03",
+    "pr": "1583",
+    "settled_by": {
+     "agent": "a6f4d895b2568d37b",
+     "at": 1796992092.7163155
+    },
+    "state": "blocked",
+    "wait": "task publish-1583"
+   },
+   {
+    "after": [],
+    "attempts": 2,
+    "id": "AFS-W2-08",
+    "last_digest": null,
+    "pr": "1540",
+    "reason": "executor a79c510cd29842ddd handed back BLOCKED",
+    "settled_by": {
+     "agent": "a79c510cd29842ddd",
+     "at": 1797009935.8719542
+    },
+    "state": "blocked",
+    "wait": "operator PR 1540 @ 9b9c65b4841ecca270202671698497e1c80dceee"
+   },
+   {
+    "after": [
+     "AFS-W3-18",
+     "AFS-W3-19"
+    ],
+    "attempts": 0,
+    "id": "AFS-W2-09",
+    "reason": "executor a6406e8e0f67cc4f6 handed back BLOCKED",
+    "settled_by": {
+     "agent": "a6406e8e0f67cc4f6",
+     "at": 1797014101.8294113
+    },
+    "state": "blocked"
+   },
+   {
+    "after": [],
+    "attempts": 3,
+    "id": "AFS-W3-14",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 0,
+    "id": "AFS-W3-15",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 4,
+    "id": "AFS-W3-18",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 0,
+    "id": "AFS-W3-19",
+    "state": "done"
+   },
+   {
+    "after": [
+     "AFS-W2-08"
+    ],
+    "attempts": 0,
+    "id": "AFS-G2-01",
+    "state": "ready"
+   },
+   {
+    "after": [
+     "AFS-W2-08",
+     "AFS-W2-09"
+    ],
+    "attempts": 0,
+    "id": "AFS-W6-01",
+    "state": "ready"
+   },
+   {
+    "after": [
+     "AFS-W2-08"
+    ],
+    "attempts": 0,
+    "id": "AFS-W6-03",
+    "state": "ready"
+   },
+   {
+    "after": [
+     "AFS-W2-03"
+    ],
+    "attempts": 0,
+    "id": "AFS-W6-11",
+    "state": "ready"
+   }
+  ],
+  "waits": [
+   {
+    "arg": "review-1540b",
+    "item": "AFS-W2-08",
+    "key": "task review-1540b",
+    "kind": "task",
+    "state": "satisfied"
+   },
+   {
+    "arg": "review-1558",
+    "item": "AFS-W2-08",
+    "key": "task review-1558",
+    "kind": "task",
+    "state": "satisfied"
+   },
+   {
+    "arg": "PR 1540 @ 9b9c65b4841ecca270202671698497e1c80dceee",
+    "item": "AFS-W2-08",
+    "key": "operator PR 1540 @ 9b9c65b4841ecca270202671698497e1c80dceee",
+    "kind": "operator",
+    "state": "satisfied"
+   },
+   {
+    "arg": "review-1583",
+    "item": "AFS-W2-03",
+    "key": "task review-1583",
+    "kind": "task",
+    "state": "satisfied"
+   },
+   {
+    "arg": "publish-1583",
+    "item": "AFS-W2-03",
+    "key": "task publish-1583",
+    "kind": "task",
+    "state": "satisfied"
+   }
+  ]
+ },
+ "enterprise-campaign": {
+  "items": [
+   {
+    "after": [
+     "ECS-S1-01",
+     "ECS-S1-02",
+     "ECS-S1-03",
+     "ECS-S1-04",
+     "ECS-S1-13"
+    ],
+    "attempts": 4,
+    "head": "8363100bce233a6b67c003e512f4c84843931cb5",
+    "id": "ECS-S1-16",
+    "last_digest": null,
+    "pr": "1581",
+    "reason": "executor ad119fa06942e8dd0 handed back BLOCKED",
+    "settled_by": {
+     "agent": "ad119fa06942e8dd0",
+     "at": 1796994502.5100877
+    },
+    "state": "blocked",
+    "unchanged_retries": 1,
+    "wait": "independent NOT ACCEPTED: bind one owner for W4; red gates ROADMAP-REPLAY-X, PDC-X, COMPAT-X; QUAL-X merge audit (EC-23)"
+   },
+   {
+    "after": [
+     "ECS-S3-01",
+     "ECS-S3-02",
+     "ECS-S3-03",
+     "ECS-S3-04",
+     "ECS-S3-05",
+     "ECS-S3-06",
+     "ECS-S3-07",
+     "ECS-S3-08"
+    ],
+    "attempts": 5,
+    "id": "ECS-S3-09",
+    "last_digest": null,
+    "reason": "dead-wait",
+    "settled_by": {
+     "agent": "aaa6f008075d0d98e",
+     "at": 1797010211.8940046
+    },
+    "state": "blocked",
+    "unchanged_retries": 1,
+    "wait": "merge PR 1618 (task blxswg20g)"
+   },
+   {
+    "after": [
+     "ECS-S3-11"
+    ],
+    "attempts": 3,
+    "head": "68b52e5e62fef488029a06d9609896f6b5037c5a",
+    "id": "ECS-S3-12",
+    "last_digest": null,
+    "pr": "1479",
+    "reason": "dead-wait",
+    "settled_by": {
+     "agent": "ad15022a0bd80d64d",
+     "at": 1797013598.2100499
+    },
+    "state": "blocked",
+    "wait": "PR 1628 merge (task b9x1r7b52); criterion met"
+   },
+   {
+    "after": [
+     "ECS-S0-01"
+    ],
+    "attempts": 7,
+    "head": "a3f37d71c154596d6781b7c715c4922b9c02df22",
+    "id": "ECS-S5-34",
+    "last_digest": null,
+    "pr": "1463",
+    "reason": "dead-wait",
+    "settled_by": {
+     "agent": "a5a4d89658f1ea515",
+     "at": 1797006900.150481
+    },
+    "state": "blocked",
+    "unchanged_retries": 1,
+    "wait": "independent TOOL-LIFE-X recheck (task a216a24a66603307a)"
+   },
+   {
+    "after": [
+     "ECS-S3-10"
+    ],
+    "attempts": 8,
+    "head": "9c61b294d713dd54ff6b8c10f4524c55363180e9",
+    "id": "ECS-S5-39",
+    "last_digest": null,
+    "pr": "1467",
+    "producer": {
+     "agent": "aa68a11dcc1d793b2",
+     "deadline": 1797012810.7804565,
+     "session": "e2af64ac-611b-49de-b899-7441f8a30597",
+     "since": 1797009210.7804565
+    },
+    "reason": "dead-wait",
+    "settled_by": {
+     "agent": "aa68a11dcc1d793b2",
+     "at": 1797009171.557483
+    },
+    "state": "blocked",
+    "unchanged_retries": 1,
+    "wait": "elevated review PR 1614 (task bwga03388)"
+   },
+   {
+    "after": [],
+    "attempts": 3,
+    "id": "ECS-S0-01",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 5,
+    "id": "ECS-S1-01",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 1,
+    "id": "ECS-S1-02",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 6,
+    "id": "ECS-S1-03",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 1,
+    "id": "ECS-S1-04",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 0,
+    "id": "ECS-S1-13",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 3,
+    "id": "ECS-S3-01",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 2,
+    "id": "ECS-S3-02",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 2,
+    "id": "ECS-S3-03",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 2,
+    "id": "ECS-S3-04",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 0,
+    "id": "ECS-S3-05",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 2,
+    "id": "ECS-S3-06",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 9,
+    "id": "ECS-S3-07",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 7,
+    "id": "ECS-S3-08",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 2,
+    "id": "ECS-S3-10",
+    "state": "done"
+   },
+   {
+    "after": [],
+    "attempts": 4,
+    "id": "ECS-S3-11",
+    "state": "done"
+   },
+   {
+    "after": [
+     "ECS-S3-12"
+    ],
+    "attempts": 0,
+    "id": "ECS-S3-14",
+    "state": "ready"
+   },
+   {
+    "after": [
+     "ECS-S3-12"
+    ],
+    "attempts": 0,
+    "id": "ECS-S3-15",
+    "state": "ready"
+   },
+   {
+    "after": [
+     "ECS-S5-34",
+     "ECS-S5-39"
+    ],
+    "attempts": 0,
+    "id": "ECS-S5-42",
+    "state": "ready"
+   },
+   {
+    "after": [
+     "ECS-S1-16",
+     "ECS-S3-09"
+    ],
+    "attempts": 0,
+    "id": "ECS-S5-43",
+    "state": "ready"
+   }
+  ],
+  "waits": [
+   {
+    "arg": "a92eca20ad82426eb",
+    "item": "ECS-S5-34",
+    "key": "task a92eca20ad82426eb",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "ECS-S5-39",
+    "item": "ECS-S5-39",
+    "key": "resources ECS-S5-39",
+    "kind": "resources",
+    "state": "live"
+   },
+   {
+    "arg": "1463",
+    "item": "ECS-S5-34",
+    "key": "pr-merged 1463",
+    "kind": "pr-merged",
+    "state": "live"
+   },
+   {
+    "arg": "s5-34-b1-b5",
+    "item": "ECS-S5-34",
+    "key": "operator s5-34-b1-b5",
+    "kind": "operator",
+    "state": "live"
+   },
+   {
+    "arg": "s5-39-eder-n-0001-0002",
+    "item": "ECS-S5-39",
+    "key": "operator s5-39-eder-n-0001-0002",
+    "kind": "operator",
+    "state": "live"
+   },
+   {
+    "arg": "abc1060de0a0c735a",
+    "item": "ECS-S3-12",
+    "key": "task abc1060de0a0c735a",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "D-2-owner-confirmation-120",
+    "item": "ECS-S3-12",
+    "key": "operator D-2-owner-confirmation-120",
+    "kind": "operator",
+    "state": "live"
+   },
+   {
+    "arg": "bev7m63za",
+    "item": "ECS-S3-09",
+    "key": "task bev7m63za",
+    "kind": "task",
+    "state": "satisfied"
+   },
+   {
+    "arg": "b6gfbkz1a",
+    "item": "ECS-S3-09",
+    "key": "task b6gfbkz1a",
+    "kind": "task",
+    "state": "satisfied"
+   },
+   {
+    "arg": "b7yextzrm",
+    "item": "ECS-S3-09",
+    "key": "task b7yextzrm",
+    "kind": "task",
+    "state": "satisfied"
+   },
+   {
+    "arg": "bytnycbt0",
+    "item": "ECS-S3-09",
+    "key": "task bytnycbt0",
+    "kind": "task",
+    "state": "satisfied"
+   },
+   {
+    "arg": "a86c98465178d2db6",
+    "item": "ECS-S1-16",
+    "key": "task a86c98465178d2db6",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "1587",
+    "item": "ECS-S3-09",
+    "key": "pr-merged 1587",
+    "kind": "pr-merged",
+    "state": "live"
+   },
+   {
+    "arg": "bfesyt73w",
+    "item": "ECS-S3-09",
+    "key": "task bfesyt73w",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "ad119fa06942e8dd0",
+    "item": "ECS-S1-16",
+    "key": "task ad119fa06942e8dd0",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "aeb8e4cd0b4a4bd5d",
+    "item": "ECS-S5-39",
+    "key": "task aeb8e4cd0b4a4bd5d",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "local_e0cc96a1-210b-42a4-ac03-5773dbafecbe",
+    "item": "ECS-S5-34",
+    "key": "task local_e0cc96a1-210b-42a4-ac03-5773dbafecbe",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "aa42bf0aa94af93a4",
+    "item": "ECS-S5-39",
+    "key": "task aa42bf0aa94af93a4",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "b62s17glu",
+    "item": "ECS-S5-39",
+    "key": "task b62s17glu",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "a216a24a66603307a",
+    "item": "ECS-S5-34",
+    "key": "task a216a24a66603307a",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "bn0rmvqps",
+    "item": "ECS-S5-39",
+    "key": "task bn0rmvqps",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "bwofev25b",
+    "item": "ECS-S3-09",
+    "key": "task bwofev25b",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "bwga03388",
+    "item": "ECS-S5-39",
+    "key": "task bwga03388",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "b0k7kzdly",
+    "item": "ECS-S5-39",
+    "key": "task b0k7kzdly",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "blxswg20g",
+    "item": "ECS-S3-09",
+    "key": "task blxswg20g",
+    "kind": "task",
+    "state": "live"
+   },
+   {
+    "arg": "bx4grzux6",
+    "item": "ECS-S3-12",
+    "key": "task bx4grzux6",
+    "kind": "task",
+    "state": "satisfied"
+   },
+   {
+    "arg": "b9x1r7b52",
+    "item": "ECS-S3-12",
+    "key": "task b9x1r7b52",
+    "kind": "task",
+    "state": "satisfied"
+   }
+  ]
+ }
+}

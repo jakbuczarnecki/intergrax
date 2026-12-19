@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence, Set
 from dataclasses import dataclass
-from typing import AbstractSet, Protocol, Sequence
+from typing import Protocol
 
 from intergrax.skills.core.contracts import SkillManifest, SkillRiskTier
 from intergrax.skills.core.version_binding import (
@@ -63,8 +64,7 @@ def _validate_resolved_skill_composition(
             )
         if manifest.version != ref.version:
             raise SkillResolutionError(
-                f"manifest version mismatch for {ref.qualified_id}: "
-                f"observed {manifest.skill_id}@{manifest.version}",
+                f"manifest version mismatch for {ref.qualified_id}: observed {manifest.skill_id}@{manifest.version}",
             )
 
 
@@ -92,7 +92,7 @@ class SkillResolverProtocol(Protocol):
 
     def resolve_composition(self, skill_ids: Sequence[str]) -> ResolvedSkillComposition: ...
 
-    def validate_skill_ids(self, skill_ids: AbstractSet[str] | Sequence[str]) -> None: ...
+    def validate_skill_ids(self, skill_ids: Set[str] | Sequence[str]) -> None: ...
 
     def validate_skills(self, skills: Sequence[SkillManifest]) -> None: ...
 
@@ -195,9 +195,7 @@ class SkillResolver:
             visiting.remove(skill_id)
             seen.add(skill_id)
             order.append(skill_id)
-            roles[skill_id] = (
-                ResolvedSkillRole.ROOT if skill_id in root_id_set else ResolvedSkillRole.TRANSITIVE
-            )
+            roles[skill_id] = ResolvedSkillRole.ROOT if skill_id in root_id_set else ResolvedSkillRole.TRANSITIVE
 
         for skill_id in root_ids:
             sid = skill_id.strip()
@@ -264,10 +262,14 @@ class SkillResolver:
             risk_tier=max_risk,
             snapshot_digest=compute_resolved_skill_pack_digest(resolved_tuple),
         )
-        return ResolvedSkillComposition(
+        composition = ResolvedSkillComposition(
             pack=pack,
             observed_manifests=tuple(observed_in_order),
         )
+        from intergrax.skills.instruction_policy_pins import collect_prompt_version_requests
+
+        collect_prompt_version_requests(composition)
+        return composition
 
     def _resolve_composition(
         self,
@@ -284,7 +286,7 @@ class SkillResolver:
     def resolve(self, skill_ids: Sequence[str]) -> ResolvedSkillPack:
         return self.resolve_composition(skill_ids).pack
 
-    def validate_skill_ids(self, skill_ids: AbstractSet[str] | Sequence[str]) -> None:
+    def validate_skill_ids(self, skill_ids: Set[str] | Sequence[str]) -> None:
         for skill_id in skill_ids:
             sid = skill_id.strip()
             if sid and not self._skill_registry.has(sid):
@@ -306,11 +308,7 @@ class SkillResolver:
     def validate_tool_contracts(self, tools: Sequence[ToolContract]) -> None:
         if self._tool_registry is None:
             return
-        missing = [
-            tool.tool_id
-            for tool in tools
-            if tool.tool_id.strip() and not self._tool_registry.has(tool.tool_id)
-        ]
+        missing = [tool.tool_id for tool in tools if tool.tool_id.strip() and not self._tool_registry.has(tool.tool_id)]
         if missing:
             raise SkillResolutionError(
                 f"extra_tools reference tool_id(s) not in ToolRegistry: {', '.join(sorted(missing))}"
@@ -320,6 +318,4 @@ class SkillResolver:
         assert self._tool_registry is not None
         missing = [tid for tid in sorted(tool_ids) if not self._tool_registry.has(tid)]
         if missing:
-            raise SkillResolutionError(
-                f"Skill references tool_id(s) not in ToolRegistry: {', '.join(missing)}"
-            )
+            raise SkillResolutionError(f"Skill references tool_id(s) not in ToolRegistry: {', '.join(missing)}")

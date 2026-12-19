@@ -73,5 +73,5 @@ One line per area; "not applicable" lines state the reason.
 
 ## Related documents
 
-- [DATASET_REPRODUCIBILITY.md](../../../platform_proofs/scenarios/verified_product_identification/DATASET_REPRODUCIBILITY.md)
-- [DATASET_DISTRIBUTION_REVIEW.md](../../../platform_proofs/scenarios/verified_product_identification/DATASET_DISTRIBUTION_REVIEW.md)
+- [DATASET_REPRODUCIBILITY.md](../../../../platform_proofs/scenarios/verified_product_identification/DATASET_REPRODUCIBILITY.md)
+- [DATASET_DISTRIBUTION_REVIEW.md](../../../../platform_proofs/scenarios/verified_product_identification/DATASET_DISTRIBUTION_REVIEW.md)

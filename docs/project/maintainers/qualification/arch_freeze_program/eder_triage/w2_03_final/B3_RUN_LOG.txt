@@ -1,0 +1,19 @@
+B3 run log (AFS-W2-03)
+Command: uv run pytest tests/qualification/pdc_x/d1/test_d1_adversarial_lifecycle.py tests/qualification/pdc_x/d1/test_d1_skill_lifecycle.py tests/qualification/pdc_x/d1/test_d1_upgrade_retire.py tests/qualification/pdc_x/d2/test_d2_context_fidelity.py tests/qualification/pdc_x/d3/test_d3_r009_refusal.py tests/qualification/pdc_x/d4/test_d4_crash_restart_subprocess.py tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py tests/qualification/pdc_x/d4/test_xd05_drain_background_work.py tests/qualification/pdc_x/d5/test_d5_contracts.py tests/qualification/pdc_x/d5/test_xd08_eval_pass_cannot_authorize_promotion.py tests/qualification/pdc_x/d6/test_d6_audit_trail_durable.py tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py tests/qualification/pdc_x/d6/test_d6_secrets.py tests/qualification/pdc_x/d6/test_d6_security_config_fail_closed.py tests/qualification/pdc_x/d6/test_xd06_credential_revocation.py tests/qualification/pdc_x/d7/test_d7_dead_letter.py tests/qualification/pdc_x/d7/test_d7_recurrence.py tests/qualification/pdc_x/d8/test_d8_artifact_ref_contract.py tests/qualification/pdc_x/d8/test_d8_collaborative_work_and_bundle.py tests/qualification/pdc_x/d8/test_d8_governed_port.py tests/qualification/pdc_x/d8/test_d8_retention.py tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py tests/qualification/pdc_x/d8/test_xd10_tenant_and_ttl.py  tests/unit/governance/test_check_enterprise_debt_register.py -q --basetemp .tmp/pt/w203f-b3/bt3
+Run at commit: 6c30dd0f21d97940ef19b64b1a74232e156fce1d (branch afs-w2-03-final-b3, docs-only on top of development 604b20de79)
+G2: bcb445293091656b47c22d6589b23398c0c23666
+Product tree equals G2: git diff --stat G2 HEAD -- intergrax agents applications scripts tests printed nothing (no difference).
+Result: 403 passed, 2 skipped (optional extra llm-anthropic), exit 0
+sha256 of the pytest output below (UTF-8): 36d5ab403242638d1aebf364b934b9a86c5897dec3a97dd81332a8627b8bd61b
+---- pytest output ----
+........................................................................ [ 17%]
+........................ss.............................................. [ 35%]
+........................................................................ [ 53%]
+........................................................................ [ 71%]
+........................................................................ [ 88%]
+.............................................                            [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\qualification\pdc_x\d3\test_d3_r009_refusal.py:146: optional extra llm-anthropic; the source gate covers the Claude adapter
+SKIPPED [1] tests\qualification\pdc_x\d3\test_d3_r009_refusal.py:156: optional extra llm-anthropic; the source gate covers the Claude adapter
+403 passed, 2 skipped in 143.13s (0:02:23)
+EXIT 0

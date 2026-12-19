@@ -17,6 +17,7 @@ from intergrax.runtime.llm.model_call_runtime_evidence_adapter import (
     ModelCallRuntimeEvidenceAdapter,
     wrap_model_call_runtime_evidence,
 )
+from intergrax.utils.attribute_access import optional
 from tests.qualification.pdc_x.d3.fakes import (
     BufferedOnlyAdapter,
     BufferedToolsAdapter,
@@ -61,7 +62,7 @@ class _Flagged(StreamingToolsAdapter):
 
 def test_the_wrapper_defines_every_flag_method_the_conformance_gate_reads() -> None:
     for method in FEATURE_FLAG_METHODS.values():
-        assert callable(getattr(ModelCallRuntimeEvidenceAdapter, method, None)), method
+        assert callable(optional(ModelCallRuntimeEvidenceAdapter, method, None)), method
 
 
 @pytest.mark.parametrize("adapter_type", _FAKES, ids=lambda t: t.__name__)
@@ -93,7 +94,7 @@ def test_an_inner_adapter_without_a_flag_method_is_treated_as_not_supporting_it(
 
     wrapper = ModelCallRuntimeEvidenceAdapter(_Bare())  # type: ignore[arg-type]
     for feature in (LLMFeature.TOOL_STREAMING, LLMFeature.VISION, LLMFeature.AUDIO_INPUT, LLMFeature.AUDIO_OUTPUT):
-        assert getattr(wrapper, FEATURE_FLAG_METHODS[feature])() is False
+        assert optional(wrapper, FEATURE_FLAG_METHODS[feature])() is False
 
 
 @pytest.mark.parametrize("adapter_type", _FAKES, ids=lambda t: t.__name__)

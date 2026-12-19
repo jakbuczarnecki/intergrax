@@ -35,7 +35,10 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.worker.execution import execute_logical_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.required_audit_evidence import (
     admit_background_execution_handler,
@@ -74,9 +77,6 @@ from tests.unit.applications.test_product_observability_dashboard_wiring import 
 )
 
 from echo.echo_agent import EchoAgent
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
-)
 
 pytestmark = [
     pytest.mark.integration,
@@ -388,6 +388,7 @@ def test_background_execution_inherits_terminal_diagnostic_trigger(
     registry = TaskExecutionRegistry()
     causal_store = InMemoryCausalEvidencePersistence()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -468,6 +469,7 @@ def test_background_execution_records_diagnostic_failure_evidence(
         execution_id=mint_execution_id(),
     )
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -755,41 +757,15 @@ def test_harness_host_runtime_wires_terminal_diagnostic_trigger(
         _resolve,
     )
 
-    from intergrax.applications._shared.production_platform_persistence import (
-        build_reference_production_platform_persistence,
-    )
-    from intergrax.runtime.execution.continuation.persistence import (
-        ExecutionContinuationDurableBacking,
-        backing_execution_continuation_state_store,
-        execution_continuation_state_store_from_durable_export,
-        export_durable_continuation_state,
-    )
+    from tests.integration.runtime.diag_final_otel_support import strict_diag_final_product_host
 
-    from governed_contractor_application.host.factory import (
-        create_governed_contractor_backend_app,
-    )
-
-    document_store = InMemoryDocumentStore()
-    trace_db_path = tmp_path / "trace.db"  # type: ignore[operator]
-    kv_path = tmp_path / "strict_host_kv.db"  # type: ignore[operator]
-    platform_persistence = build_reference_production_platform_persistence(db_path=kv_path)
-    continuation_backing = ExecutionContinuationDurableBacking()
-    backing_execution_continuation_state_store(continuation_backing)
-    continuation_export = export_durable_continuation_state(continuation_backing)
-    continuation_store = execution_continuation_state_store_from_durable_export(
-        continuation_export,
-    )
-    app = create_governed_contractor_backend_app(
-        registry_projection=build_governed_contractor_test_registry_projection(),
-        document_store=document_store,
-        key_value_cache=platform_persistence.kv_store,
-        execution_continuation_state_store=continuation_store,
-        trace_db_path=trace_db_path,
-        runtime_events_db_path=tmp_path / "events.db",  # type: ignore[operator]
-    )
-    runtime = app.state.harness_runtime
-
-    assert runtime.diagnostic_wiring.attached  # noqa: SLF001
+    with strict_diag_final_product_host(
+        monkeypatch=monkeypatch,
+        tmp_path=tmp_path,  # type: ignore[arg-type]
+        document_store=InMemoryDocumentStore(),
+        inject_violation=False,
+    ) as composition:
+        assert composition.runtime.diagnostic_wiring.attached  # noqa: SLF001
 
 
 def test_dashboard_sees_problem_on_shared_persistence_after_runtime_trigger(

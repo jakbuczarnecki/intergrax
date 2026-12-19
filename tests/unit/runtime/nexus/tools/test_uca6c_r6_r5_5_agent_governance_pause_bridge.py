@@ -7,9 +7,16 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
     build_production_codecraft_qualified_capability_execution_handler,
+)
+from intergrax.contracts.agent_runtime_governance import (
+    AgentIdentity,
+    ToolAuthorizationRequest,
+    ToolAuthorizationRiskLevel,
+)
+from intergrax.contracts.codecraft.bound_capability_execution import (
+    CodeCraftBoundCapabilityExecutionRequest,
 )
 from intergrax.contracts.execution.suspended_operation.authority_scope import (
     SuspendedOperationAuthorityScope,
@@ -25,6 +32,7 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
+from intergrax.contracts.governed_continuation_correlation import ContinuationReason
 from intergrax.runtime.agent_governance.errors import (
     ToolGovernanceApprovalRequiredError,
 )
@@ -44,31 +52,13 @@ from intergrax.runtime.nexus.tools.agent_governance_approval_pause_bridge import
     translate_agent_governance_approval_error,
 )
 from intergrax.runtime.task.task import Task, TaskState
-from intergrax.contracts.codecraft.bound_capability_execution import (
-    CodeCraftBoundCapabilityExecutionRequest,
-)
-from intergrax.contracts.meaningful_side_effect_authorization import (
-    MeaningfulSideEffectAuthorizationPort,
-    MeaningfulSideEffectAuthorizationResult,
-)
-from intergrax.contracts.collaborative_work import (
-    CollaborativeWorkEnforcementResult,
-    PolicyCompositionResult,
-)
-from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
-from intergrax.contracts.agent_runtime_governance import (
-    AgentIdentity,
-    ToolAuthorizationRequest,
-    ToolAuthorizationRiskLevel,
-)
-from intergrax.contracts.governed_continuation_correlation import ContinuationReason
 from tests.unit.autonomous_work.test_uca6c_r4_real_codecraft_execution import (
     _TASK_ID,
     _TENANT,
 )
 from tests.unit.autonomous_work.test_uca6c_r5_r2_strict_governance_composition import (
-    _RecordingMsePort,
     _codecraft_context,
+    _RecordingMsePort,
     _strict_r6_kwargs,
     _strict_tool_wiring,
 )
@@ -153,9 +143,7 @@ def test_agent_governance_first_pause_materializes_waiting_task(tmp_path: Path) 
         canonical_inner_execution_guard=_RecordingGuard(allow=True),
         document_store=r6_kwargs["document_store"],
         continuation_dependencies=r6_kwargs["continuation_dependencies"],
-        durable_wiring_binding_resolver=r6_kwargs.get(
-            "durable_wiring_binding_resolver"
-        ),
+        durable_wiring_binding_resolver=r6_kwargs.get("durable_wiring_binding_resolver"),
         task_checkpoint_store=r6_kwargs["task_checkpoint_store"],
     )
     port = handler._execution_port
@@ -192,19 +180,15 @@ def test_agent_governance_first_pause_materializes_waiting_task(tmp_path: Path) 
         reset_governed_execution_task(task_token)
         reset_active_execution_governance_identity(gov_token)
         reset_active_execution_identity(id_token)
+        # The handler exposes no close; release the strict admission thread it owns.
+        port._catalog_tool_invoker.tool_invoker.close()  # noqa: SLF001
 
     pause_exc = exc_info.value
     assert pause_exc.agent_governance_pause is not None
     descriptor = pause_exc.descriptor
-    assert (
-        descriptor.materialization_state
-        is SuspendedOperationMaterializationState.BLOCKED
-    )
+    assert descriptor.materialization_state is SuspendedOperationMaterializationState.BLOCKED
     assert descriptor.pause_generation == 1
-    assert (
-        descriptor.authority_scope
-        is SuspendedOperationAuthorityScope.AGENT_RUNTIME_GOVERNANCE
-    )
+    assert descriptor.authority_scope is SuspendedOperationAuthorityScope.AGENT_RUNTIME_GOVERNANCE
     assert descriptor.invocation_scope_id.startswith("agr_")
     assert pause_exc.governed_request.operation_id == descriptor.invocation_scope_id
     assert str(task.task_id) == str(_TASK_ID)
@@ -212,9 +196,7 @@ def test_agent_governance_first_pause_materializes_waiting_task(tmp_path: Path) 
     pending = task.runtime.governance.agent_governance_hitl_pending
     assert pending is not None
     assert pending.generation == 1
-    assert (
-        pending.agent_governance_invocation_scope_id == descriptor.invocation_scope_id
-    )
+    assert pending.agent_governance_invocation_scope_id == descriptor.invocation_scope_id
     assert task.runtime.governance.human_request is not None
     assert task.runtime.governance.agent_governance_human_approval_grant is None
     assert descriptor.identity.task_id == task.task_id

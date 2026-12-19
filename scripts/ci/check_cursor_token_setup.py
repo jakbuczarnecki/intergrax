@@ -13,9 +13,10 @@ CURSORIGNORE = ROOT / ".cursorignore"
 CURSORINDEXINGIGNORE = ROOT / ".cursorindexingignore"
 H2_IGNORE_DIRS = (
     "docs/project/architecture/satellites/",
-    "docs/project/maintainers/plans/satellites/",
+    "docs/project/maintainers/plans/satellites/",  # neutrality-allow: docs-pair check mechanism, not a roadmap
 )
 H2_INDEXING_IGNORE_DIRS = (
+    "coordination/",
     "docs/audit_results/legacy/",
     "docs/audit_results/20??-??-??/",
     "docs/audit_results/20??-??-??_run-*/",
@@ -28,7 +29,8 @@ H2_IGNORE_PATHS = (
     "docs/project/technical/guides/MATURITY_TAXONOMY.md",
     "docs/project/technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md",
     "docs/project/architecture/intergrax_runtime_architecture.md",
-    "docs/project/maintainers/plans/AUDIT_IDEAL_2026.md",
+    # Legacy ignore entry pinned by this CI check; removing it is a CI behaviour change, not a neutrality fix.
+    "docs/project/maintainers/plans/AUDIT_IDEAL_2026.md",  # neutrality-allow: ignore entry pinned by CI token check
 )
 AGENT_INSTRUCTIONS = ROOT / "docs" / "project" / "technical" / "guides" / "AGENT_INSTRUCTIONS.md"
 SYMBOL_INDEX = ROOT / "docs" / "project" / "technical" / "guides" / "SYMBOL_INDEX.md"
@@ -159,6 +161,17 @@ def _check_retired_token_budget(errors: list[str]) -> None:
         errors.append(".cursor/rules/intergrax-token-budget.mdc must not exist (retired rule has no adapter)")
 
 
+def _ignores_coordination(ignore_text: str) -> bool:
+    """True when an ignore file excludes coordination/ (variants: coordination, /coordination/, coordination/**)."""
+    for raw in ignore_text.splitlines():
+        line = raw.strip()
+        if line.startswith(("#", "!")):
+            continue
+        if line.rstrip("*").strip("/") == "coordination":
+            return True
+    return False
+
+
 def main() -> int:
     errors: list[str] = []
 
@@ -187,6 +200,8 @@ def main() -> int:
         for path in H2_IGNORE_PATHS:
             if path not in ignore:
                 errors.append(f".cursorignore must exclude bulky guide {path} (H2)")
+        if _ignores_coordination(ignore):
+            errors.append(".cursorignore must not exclude coordination/ (agents read SPEC/REPORT files)")
         if "docs/audit_results/" in ignore:
             errors.append(
                 ".cursorignore must not broadly exclude docs/audit_results/ "

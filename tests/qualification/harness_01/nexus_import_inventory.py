@@ -389,6 +389,7 @@ _PATHS: tuple[str, ...] = (
     "intergrax/runtime/execution/atomic_planner_round_bridge.py",
     "intergrax/runtime/execution/authority/registry.py",
     "intergrax/runtime/execution/b6_r2_host_orchestration_structural_proofs.py",
+    "intergrax/runtime/execution/budget/call_bound.py",
     "intergrax/runtime/execution/budget/ledger.py",
     "intergrax/runtime/execution/budget/models.py",
     "intergrax/runtime/execution/budget/persistence.py",
@@ -429,6 +430,7 @@ _PATHS: tuple[str, ...] = (
     "intergrax/runtime/execution/orchestration_topology_slot_mse_enforcement.py",
     "intergrax/runtime/execution/orchestration_topology_submission.py",
     "intergrax/runtime/execution/reasoning_tool_planning_composition.py",
+    "intergrax/runtime/execution/root_execution_production_composition.py",
     "intergrax/runtime/execution/run_artifact_bundle_composition.py",
     "intergrax/runtime/execution/run_trace_store_factories.py",
     "intergrax/runtime/execution/runtime.py",
@@ -448,7 +450,6 @@ _PATHS: tuple[str, ...] = (
     "intergrax/runtime/execution/trace_persistence_models_bridge.py",
     "intergrax/runtime/execution/trace_store_debug_access.py",
     "intergrax/runtime/execution/worker_host_task_execution_composition.py",
-    "intergrax/applications/_shared/memory_provider_admission.py",
 )
 
 HARNESS_01_HIGHER_LAYER_NEXUS_IMPORTER_ROWS: tuple[Harness01HigherLayerNexusImporter, ...] = tuple(

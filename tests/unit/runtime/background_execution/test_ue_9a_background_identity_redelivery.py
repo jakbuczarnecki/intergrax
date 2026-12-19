@@ -5,12 +5,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-
 from unittest.mock import patch
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -23,7 +20,6 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     peek_active_execution_id,
     peek_active_execution_identity,
-    require_active_execution_id,
     require_active_execution_identity,
     reset_active_execution_identity,
 )
@@ -31,8 +27,12 @@ from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.fastapi_core.execution.models import ExecutionRequest
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
 from intergrax.queueing.worker.execution import execute_logical_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import (
     BackgroundExecutionIdentity,
     bootstrap_background_execution,
@@ -51,37 +51,36 @@ from intergrax.runtime.execution.active_execution_budget import (
     reset_active_execution_budget,
 )
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
-from intergrax.runtime.execution.child import ChildExecutionRunner
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
+from intergrax.runtime.execution.child import ChildExecutionRunner
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.native_planner_action_context import NativePlannerRound
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.runtime.nexus.tools.tool_loop import (
     execute_planned_tool_calls,
     run_bounded_tool_loop_async,
 )
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.nexus_worker_execution import NexusWorkerRuntime
-from testing_support.admitted_root_governance_identity import (
-    lab_admitted_root_governance_identity_for_task,
-)
-from testing_support.reference_root_execution_authority_admission import (
-    REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
-)
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_run_bridge import task_to_execution_payload
 from intergrax.runtime.task.worker_payload import encode_execution_request
-from intergrax.tools.core.tool_plan import PlannedToolCall
-from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
-from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
-from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
-from intergrax.tools.core.tool_plan import ToolCallPlan
+from intergrax.tools.core.tool_plan import PlannedToolCall, ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
+from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.registry import ToolRegistry
-
 from pydantic import BaseModel
+from testing_support.admitted_root_governance_identity import (
+    lab_admitted_root_governance_identity_for_task,
+)
 from testing_support.builder import build_runtime_state_for_tests, tools_agent_make_contract
+from testing_support.reference_root_execution_authority_admission import (
+    REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+)
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -634,6 +633,7 @@ def test_inconsistent_handler_run_id_fails_closed() -> None:
     class _Output(BaseModel):
         value: str = "ok"
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

@@ -11,7 +11,6 @@ import uuid
 from pathlib import Path
 
 import pytest
-
 from intergrax.integrations.providers.document_store.postgresql.bundle import (
     create_postgresql_document_store,
 )
@@ -19,10 +18,9 @@ from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from testing_support.uca6c_r6_r5_9_r4_postgresql_durable_document_store import (
     drop_postgresql_document_schema,
 )
-
+from tests.qualification.dist_scale_x._p2_support import resolve_pg_dsn
 from tests.qualification.dist_scale_x._p3_support import (
     P3_MAX_IN_FLIGHT,
-    P3_WORKERS,
     WL2_MEASURE_SECONDS,
     WL2_WARMUP_SECONDS,
     new_run_id,
@@ -31,12 +29,12 @@ from tests.qualification.dist_scale_x._p3_support import (
     require_p3_pg_infra,
     write_p3_manifest,
 )
+from tests.qualification.dist_scale_x._worker_dsn import worker_env
+from tests.qualification.dist_scale_x.evidence_schema import DistScaleXMetricsSnapshot
 from tests.qualification.dist_scale_x.p3_task_load import (
     P3_HOT_SHARE_TARGET,
     run_p3_hot_tenant_completed_work_load,
 )
-from tests.qualification.dist_scale_x._p2_support import resolve_pg_dsn
-from tests.qualification.dist_scale_x.evidence_schema import DistScaleXMetricsSnapshot
 
 pytestmark = [pytest.mark.qualification, pytest.mark.integration, pytest.mark.network]
 
@@ -55,8 +53,6 @@ def _spawn_workers(dsn: str, schema: str, count: int, idle_s: float) -> list[sub
                     _PYTHON,
                     "-m",
                     module,
-                    "--dsn",
-                    dsn,
                     "--schema",
                     schema,
                     "--task-name",
@@ -65,6 +61,7 @@ def _spawn_workers(dsn: str, schema: str, count: int, idle_s: float) -> list[sub
                     str(idle_s),
                 ],
                 cwd=_REPO_ROOT,
+                env=worker_env(dsn),
             )
         )
     return procs
@@ -125,10 +122,7 @@ def test_p3_wl02_hot_tenant_85_percent_measured() -> None:
         drop_postgresql_document_schema(schema, dsn=dsn)
     hot_lat = list(accounting.completion_latencies_by_tenant.get(hot, ()))
     cold_lat = [
-        ms
-        for tid, samples in accounting.completion_latencies_by_tenant.items()
-        if tid in cold
-        for ms in samples
+        ms for tid, samples in accounting.completion_latencies_by_tenant.items() if tid in cold for ms in samples
     ]
     topology = (
         f"P3 WL-2; workers=2; in_flight={P3_MAX_IN_FLIGHT}; "

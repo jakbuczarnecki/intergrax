@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="4" time="62.574" timestamp="2026-11-28T17:40:47.357812+01:00" hostname="DESKTOP-ICFD1HR"><testcase classname="tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission" name="test_p2c_01_positive_http_admission_continuity" time="36.282"><failure message="assert 502 == 200&#10; +  where 502 = &lt;Response [502 Bad Gateway]&gt;.status_code">tests\qualification\prod_q\test_prod_q_r1_r7_q_p2_c_http_execution_admission.py:389: in test_p2c_01_positive_http_admission_continuity
+    assert response.status_code == 200
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502 Bad Gateway]&gt;.status_code</failure></testcase><testcase classname="tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission" name="test_p2c_03_release_after_successful_execution" time="1.805"><failure message="assert 502 == 200&#10; +  where 502 = &lt;Response [502 Bad Gateway]&gt;.status_code">tests\qualification\prod_q\test_prod_q_r1_r7_q_p2_c_http_execution_admission.py:445: in test_p2c_03_release_after_successful_execution
+    assert response.status_code == 200
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502 Bad Gateway]&gt;.status_code</failure></testcase><testcase classname="tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission" name="test_p2c_04_release_after_inner_execution_failure" time="1.980"><failure message="AssertionError: assert 'RuntimeError' in 'run_error: CriticalEventDeliveryError'">tests\qualification\prod_q\test_prod_q_r1_r7_q_p2_c_http_execution_admission.py:469: in test_p2c_04_release_after_inner_execution_failure
+    assert "RuntimeError" in response.json()["detail"]
+E   AssertionError: assert 'RuntimeError' in 'run_error: CriticalEventDeliveryError'</failure></testcase><testcase classname="tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission" name="test_p2c_05_identity_and_scope_continuity" time="1.911"><failure message="assert 502 == 200&#10; +  where 502 = &lt;Response [502 Bad Gateway]&gt;.status_code">tests\qualification\prod_q\test_prod_q_r1_r7_q_p2_c_http_execution_admission.py:632: in test_p2c_05_identity_and_scope_continuity
+    assert response.status_code == 200
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502 Bad Gateway]&gt;.status_code</failure></testcase></testsuite></testsuites>

@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, Dict
+from typing import Any
 
 from intergrax.queueing.worker.retry_event import RetryEvent
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
@@ -30,14 +31,14 @@ class RetryAttemptDiagnosticPayload(DiagnosticPayload):
     @classmethod
     def schema_id(cls) -> str:
         return "intergrax.diag.queue.retry_attempt"
-    
-    def redact(self) -> "RetryAttemptDiagnosticPayload":
+
+    def redact(self) -> RetryAttemptDiagnosticPayload:
         """
         This payload does not contain PII, so redaction returns self.
         """
         return self
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "logical_task_name": self.logical_task_name,
             "exception_type": self.exception_type,
@@ -46,7 +47,7 @@ class RetryAttemptDiagnosticPayload(DiagnosticPayload):
             "countdown_seconds": self.countdown_seconds,
             "reason": self.reason,
         }
-    
+
 
 def make_retry_trace_hook(
     runtime_state: RuntimeState,

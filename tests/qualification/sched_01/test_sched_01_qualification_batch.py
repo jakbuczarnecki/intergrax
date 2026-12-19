@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from tests.qualification.sched_01.catalog import SCHED_01_Q_CATALOG
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]

@@ -9,12 +9,6 @@ from contextlib import contextmanager
 from unittest.mock import patch
 
 import pytest
-from pydantic import BaseModel
-from testing_support.builder import (
-    canonical_governed_execution_scope,
-    canonical_run_id_for_tests,
-)
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -30,7 +24,6 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.external_operation_cancellation import (
     ExternalOperationPhysicalState,
-    ExternalOperationState,
 )
 from intergrax.contracts.external_operation_identity import mint_stable_operation_id
 from intergrax.contracts.idempotency_store import InvocationUncertaintyError
@@ -65,6 +58,11 @@ from intergrax.tools.core.contracts import (
     ToolRetryPolicy,
 )
 from intergrax.tools.execution_models import ToolExecutionRequest
+from pydantic import BaseModel
+from testing_support.builder import (
+    canonical_governed_execution_scope,
+    canonical_run_id_for_tests,
+)
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -120,7 +118,15 @@ class DummyState:
 def _enforce_allow_bundle() -> object:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="batch-c.allow")
     env.policy_rules = PolicyRulesProfile(
-        inline_rules=[],
+        inline_rules=[
+            {
+                "rule_id": "test.allow.all",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": "*",
+                "action": "allow",
+            }
+        ],
         policy_enforcement_mode="enforce",
     )
     return wire_policy_bundle(env)
@@ -169,7 +175,7 @@ def _tool_identity(tool_id: str = "demo.tool") -> object:
         execution_id=execution_id,
     )
     try:
-        operation_id = mint_stable_operation_id(
+        mint_stable_operation_id(
             execution_id=execution_id,
             dependency_kind=DependencyConcurrencyKind.TOOL,
             dependency_identity=tool_id,
@@ -295,10 +301,7 @@ def test_batch_c_l1_owner_loss_recovery_denied_concurrent_no_mutation() -> None:
     for thread in threads:
         thread.join()
     assert len(errors) == 2
-    assert all(
-        isinstance(exc, ExternalOperationCertifiedOwnerLossRequiredError)
-        for exc in errors
-    )
+    assert all(isinstance(exc, ExternalOperationCertifiedOwnerLossRequiredError) for exc in errors)
     loaded = store.load(_TENANT, "op-3b")
     assert loaded is not None
     assert loaded.physical_state is ExternalOperationPhysicalState.RUNNING
@@ -316,14 +319,20 @@ def test_batch_c_l1_stalled_classification_requires_running_and_deadline() -> No
         expected_revision=record.revision,
         owner=owner,
     )
-    assert is_stalled_running_external_operation(
-        running,
-        parent_execution_deadline_exceeded=False,
-    ) is False
-    assert is_stalled_running_external_operation(
-        running,
-        parent_execution_deadline_exceeded=True,
-    ) is True
+    assert (
+        is_stalled_running_external_operation(
+            running,
+            parent_execution_deadline_exceeded=False,
+        )
+        is False
+    )
+    assert (
+        is_stalled_running_external_operation(
+            running,
+            parent_execution_deadline_exceeded=True,
+        )
+        is True
+    )
 
 
 def test_batch_c_l1_uncertain_timeout_abandoned_not_retry_safe() -> None:
@@ -461,11 +470,14 @@ def test_batch_c_l1_token_mismatch_reconcile_is_no_op() -> None:
         expected_revision=record.revision,
         owner=stale_owner,
     )
-    assert reconcile_orphaned_tool_external_operations(
-        store,
-        tenant_id=_TENANT,
-        active_owner=active_owner,
-    ) == ()
+    assert (
+        reconcile_orphaned_tool_external_operations(
+            store,
+            tenant_id=_TENANT,
+            active_owner=active_owner,
+        )
+        == ()
+    )
     loaded = store.load(_TENANT, "op-no-sweep")
     assert loaded is not None
     assert loaded.physical_state is ExternalOperationPhysicalState.RUNNING
@@ -501,7 +513,7 @@ def test_batch_c_l1_ensure_terminal_recorded_fenced_for_foreign_owner() -> None:
 def test_batch_c_l1_tool_attempt_ignores_superseded_success_commit() -> None:
     store = InMemoryExternalOperationStateStore()
     owner_a = ProcessLocalExternalOperationOwner.mint()
-    owner_b = ProcessLocalExternalOperationOwner.mint()
+    ProcessLocalExternalOperationOwner.mint()
     identity = _tool_identity()
     assert identity.operation_id is not None
     record = store.create_if_absent(_TENANT, identity.operation_id, owner_token=owner_a.token)

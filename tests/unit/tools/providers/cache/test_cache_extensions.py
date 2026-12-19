@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 
 import pytest
-
 from intergrax.tools.providers.cache.contracts import CacheDeleteInput, CacheListKeysInput, CacheSetInput
 from intergrax.tools.providers.cache.service import cache_delete, cache_list_keys, cache_set
 from intergrax.tools.registry.wiring import ToolWiringContext
@@ -39,7 +38,7 @@ class InMemoryCache:
 
 def test_cache_delete_and_list_keys() -> None:
     cache = InMemoryCache()
-    ctx = ToolWiringContext(key_value_cache=cache)
+    ctx = ToolWiringContext(key_value_cache=cache, tenant_id="t1")
     cache_set(
         ctx,
         CacheSetInput(tenant_id="t1", key="alpha", value_base64=base64.b64encode(b"x").decode("ascii")),

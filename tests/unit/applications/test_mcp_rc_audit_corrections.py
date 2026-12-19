@@ -15,7 +15,6 @@ from fastapi import FastAPI
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_catalog_invocation_bridge import (
     McpCatalogInvocationComposition,
     execute_mcp_catalog_tool_invocation,
@@ -29,6 +28,7 @@ from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_serv
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.root_execution_child_work_ingress import RootCatalogChildWorkTerminal
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (

@@ -16,12 +16,7 @@ _SCRIPTS_DIR = _LKW_ROOT / "scripts"
 _PROOF_SCRIPT = _SCRIPTS_DIR / "run-lkw-background-task-proof.py"
 _PROOF_BAT = _SCRIPTS_DIR / "run-lkw-background-task-proof.bat"
 _PUBLIC_PLATFORM_PROOF = (
-    _PROJECT_ROOT
-    / "applications"
-    / "local_workspace_application"
-    / "docs"
-    / "proof"
-    / "LKW_PLATFORM_PROOF.md"
+    _PROJECT_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
 )
 
 
@@ -184,7 +179,7 @@ def test_background_task_proof_failure_reports_receipt_recording_failure() -> No
 
 def test_public_reviewer_document_contains_step_9_and_receipt_fields() -> None:
     text = _read(_PUBLIC_PLATFORM_PROOF)
-    assert "## Step 9 — Inspect the structured ProofReceipt in Mongo Express" in text
+    assert "## Step 9 - Inspect the structured ProofReceipt in Mongo Express" in text
     assert "proof_receipt_recorded=true" in text
     assert "proof_receipt_verified=true" in text
     assert "proof_receipt_query_verified=true" in text

@@ -5,12 +5,10 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
-from collections.abc import Awaitable, Callable
-
 import pytest
-
 from intergrax.contracts.decision_checkpoint import (
     DecisionCheckpointState,
     decision_checkpoint_state,
@@ -34,7 +32,6 @@ from intergrax.contracts.decision_lifecycle import (
 )
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
-    AttemptId,
     ExecutionId,
     RunId,
     mint_attempt_id,
@@ -53,6 +50,7 @@ from intergrax.runtime.execution.active_decision_lifecycle_host import (
 )
 from intergrax.runtime.execution.decision_checkpoint_persistence import (
     DecisionCheckpointPersistence,
+    MaterializedDecisionCheckpoint,
     load_decision_checkpoint,
     save_decision_checkpoint,
 )
@@ -103,7 +101,22 @@ class ProbeDelegate:
         return await self._callback(request)
 
 
+class _MaterializedFromLoad:
+    __slots__ = ()
+
+    def load_materialized(self, *, key: DecisionFinalizationKey):
+        checkpoint = self.load(key=key)
+        if checkpoint is None:
+            return None
+        return MaterializedDecisionCheckpoint(
+            key=checkpoint.finalization.key,
+            checkpoint=checkpoint,
+            snapshot_revision=1,
+        )
+
+
 class RecordingDecisionCheckpointPersistence(
+    _MaterializedFromLoad,
     DecisionCheckpointPersistence[ProbeCheckpointPayload],
 ):
     __slots__ = ("load_calls", "save_calls", "_store")
@@ -135,6 +148,7 @@ class RecordingDecisionCheckpointPersistence(
 
 
 class AlternateRecordingDecisionCheckpointPersistence(
+    _MaterializedFromLoad,
     DecisionCheckpointPersistence[AlternateCheckpointPayload],
 ):
     __slots__ = ("load_calls", "save_calls", "_store")
@@ -166,6 +180,7 @@ class AlternateRecordingDecisionCheckpointPersistence(
 
 
 class InvalidReturningDecisionCheckpointPersistence(
+    _MaterializedFromLoad,
     DecisionCheckpointPersistence[ProbeCheckpointPayload],
 ):
     __slots__ = ("invalid_checkpoint", "load_calls", "save_calls")
@@ -439,6 +454,7 @@ async def test_load_rejects_invalid_checkpoint_from_storage() -> None:
     )
 
     class CorruptingDecisionCheckpointPersistence(
+        _MaterializedFromLoad,
         DecisionCheckpointPersistence[ProbeCheckpointPayload],
     ):
         __slots__ = ("_corrupt_checkpoint", "load_calls")

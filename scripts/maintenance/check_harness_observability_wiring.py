@@ -14,6 +14,8 @@ for path in (REPO_ROOT, REPO_ROOT / "agents", REPO_ROOT / "applications"):
     if path_text not in sys.path:
         sys.path.insert(0, path_text)
 
+# ruff: noqa: E402
+
 from intergrax.applications._shared.auditability_health_wiring import (
     assert_host_auditability_health_valid,
     project_host_auditability_health_facts_from_runtime,
@@ -25,6 +27,7 @@ from intergrax.applications._shared.observability_assembly_resolver import (
 )
 from intergrax.applications._shared.observability_wiring import wire_application_observability
 from intergrax.runtime.nexus.tracing.sqlite_run_trace_store import SQLiteRunTraceStore
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
 
@@ -55,25 +58,47 @@ def _audit_lab_host() -> int:
 
 
 def _audit_product_host_auditability() -> int:
+    import os
+    import secrets
     import tempfile
 
-    from echo.echo_agent import EchoAgent
     from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
-    from intergrax.applications.contracts.application_host import ApplicationProfile
     from intergrax.applications.contracts.environment_profile import (
         ApplicationEnvironmentProfile,
-        ObservabilityProfile,
     )
-    from intergrax.contracts.execution_mode import ExecutionMode
     from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+    from intergrax.contracts.execution_mode import ExecutionMode
     from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
     from intergrax.runtime.registry.agent_registry import AgentRegistry
+
+    from echo.echo_agent import EchoAgent
+
+    # A product host requires a composition-bound cursor secret; this audit issues no
+    # cursor that outlives the process, so an ephemeral one satisfies the contract.
+    os.environ.setdefault("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", secrets.token_hex(32))
+    # The strict product composition refuses to start without a critical-action signing secret. The audit
+    # generates a random process-local one (never logged, never written to disk); an operator value wins.
+    os.environ.setdefault("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY", "obs-audit-" + secrets.token_urlsafe(32))
 
     environment = ApplicationEnvironmentProfile.product_defaults(profile_id="obs.auditability.product")
     environment.execution_mode = ExecutionMode.BALANCED
     environment.observability_profile = environment.observability_profile.model_copy(
-        update={"otel_enabled": False},
+        update={
+            "otel_enabled": False,
+            "otlp_export_endpoint": "http://127.0.0.1:0/v1/logs",
+        },
     )
+    temp_dir = Path(tempfile.mkdtemp(prefix="obs-auditability-gate-"))
+    if environment.sandbox is not None:
+        sandbox_root = temp_dir / "sandbox"
+        sandbox_root.mkdir(parents=True, exist_ok=True)
+        environment = environment.model_copy(
+            update={
+                "sandbox": environment.sandbox.model_copy(
+                    update={"root": sandbox_root},
+                ),
+            },
+        )
     manifest = ApplicationManifest.lab(
         app_id="obs_auditability_product",
         name="Observability Auditability Product Host",
@@ -84,13 +109,13 @@ def _audit_product_host_auditability() -> int:
     )
     registry = AgentRegistry()
     registry.register(EchoAgent())
-    temp_dir = Path(tempfile.mkdtemp(prefix="obs-auditability-gate-"))
     runtime = build_harness_host_runtime(
         manifest,
         environment,
         registry=registry,
         registry_assembly_mode=RegistryAssemblyMode.MANIFEST_DEVELOPMENT,
         document_store=InMemoryDocumentStore(),
+        tenant_id="obs-auditability-tenant",
         trace_db_path=temp_dir / "trace.db",
         runtime_events_db_path=temp_dir / "events.db",
     )

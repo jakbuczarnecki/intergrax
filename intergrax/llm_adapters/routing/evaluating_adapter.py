@@ -43,6 +43,8 @@ RoutingAdapterFactory = Callable[[RoutingEvaluation, RoutingContext], LLMAdapter
 class RoutingEvaluatingLLMAdapter(BaseLLMAdapter):
     """Re-evaluates ``LLMRoutingProfile`` before each LLM call and swaps inner adapter."""
 
+    igx_delegates_model_calls = True
+
     def __init__(
         self,
         *,
@@ -95,6 +97,10 @@ class RoutingEvaluatingLLMAdapter(BaseLLMAdapter):
 
     def set_before_evaluate(self, hook: Callable[[], None] | None) -> None:
         self._before_evaluate = hook
+
+    @property
+    def wrapped_adapter(self) -> LLMAdapter:
+        return self._inner
 
     @property
     def context_window_tokens(self) -> int:

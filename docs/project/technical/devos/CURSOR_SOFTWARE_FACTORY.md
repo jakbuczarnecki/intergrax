@@ -1,7 +1,13 @@
 # Cursor software factory - Operator runbook
 
+> **Voluntary Cursor tooling.** The factory runs only on explicit Operator request and is never a prerequisite for normal
+> authorized execution (`agent-env/rules/igx-cursor-direct-execution.md`). Its requirement of an `Approved:` line in each
+> step ticket predates the current model (no mandates or tickets are required any more), so `igx_factory.py
+> start` refuses tickets without it. It is part of layer A optional tooling; see
+> [AGENT-OPERATING-LAYER.md](./AGENT-OPERATING-LAYER.md#63-cursor-and-codex).
+
 Ticket: `governance/tickets/T-IGX-057-A.md`. Plan: `agent-env/plans/cursor-software-factory.md`. Cursor only; Claude Code
-behaviour is unchanged. This supersedes the execution loop described in [CURSOR_OD_AF_INT_A.md](./CURSOR_OD_AF_INT_A.md).
+behaviour is unchanged. This supersedes the execution loop described in [CURSOR_INTEGRATOR.md](./CURSOR_INTEGRATOR.md).
 
 ## What it is
 
@@ -11,7 +17,8 @@ without go-ahead prompts. State lives in `.tmp/factory/<plan-id>/state.json`, dr
 `status`, `complete`). Each step runs on its own worker branch `factory/<plan-id>/<step>`; accepted branches are merged
 locally into `factory/<plan-id>/int` by `igx-integrator`. Nothing is pushed.
 
-Protocol for the agent: `.cursor/rules/igx-factory.mdc` (always on) and `/igx-native-run-plan`.
+Protocol for the agent: the skill `/igx-native-run-plan` and the rule `agent-env/rules/igx-cursor-direct-execution.md`
+(section "Baseline, factory, and closeout"). The former `.cursor/rules/igx-factory.mdc` no longer exists.
 
 ## Prerequisites
 
@@ -26,8 +33,8 @@ Protocol for the agent: `.cursor/rules/igx-factory.mdc` (always on) and `/igx-na
 See [templates/FACTORY_PLAN_TEMPLATE.md](./templates/FACTORY_PLAN_TEMPLATE.md). One checkbox line per step
 (`- [ ] S1 Title`) followed by indented `deps`, `agent`, `ticket`, `write` and `tests` lines. Preflight at `start`
 rejects: missing ticket or `Approved:` line, missing write set or tests, unknown dependencies, cycles, and overlapping
-write sets between steps that can run in parallel. At most 2 implementers run at once; pytest is serialised across
-worktrees by `scripts/cursor/igx_test_lock.py`.
+write sets between steps that can run in parallel. The factory runs one pytest at a time across
+its worktrees via `scripts/cursor/igx_test_lock.py` (core caps machine-wide concurrency).
 
 ## Start in the Cursor IDE
 
@@ -36,17 +43,17 @@ worktrees by `scripts/cursor/igx_test_lock.py`.
 3. The parent runs `start`, then loops `next` -> `launch` -> worker -> `receive` -> independent `igx-reviewer` ->
    `review` -> `integrate` until `complete` prints the report.
 
-The `stop` hook (`scripts/hooks/igx_factory_stop.py`, `loop_limit` 50) reads only `state.json`. When the parent finishes
-a turn while steps are READY or need an action, it sends one follow-up (`igx_factory.py next`). It stays silent when
-only background workers are outstanding, when everything is done or parked, for non-completed stops, and after 3 stops
-without progress. `IGX_HOOKS=off` disables it.
+The registered Cursor hooks (`.cursor/hooks.json`) are `stop` and `beforeSubmitPrompt`, both running
+`scripts/hooks/igx_sdd_cursor_stop.cmd` (`loop_limit` 5); that adapter continues only enrolled IGX-SDD contracts. The factory
+stop hook `scripts/hooks/igx_factory_stop.py` (reads only `state.json`, one follow-up `igx_factory.py next` while steps are
+READY, silent when only background workers are outstanding or after 3 stops without progress) exists but is **not
+registered**, so in the IDE the loop is procedural unless the Operator registers it. `IGX_HOOKS=off` disables it.
 
 ## Start headless (PowerShell)
 
 Use PowerShell, not Git Bash (the Cursor hook wrapper breaks under Git Bash):
 
 ```text
-hc run --bg --no-notify -- python scripts/cursor/igx_factory_supervisor.py --plan agent-env/plans/<plan>.md --model <model>
 python scripts/cursor/igx_factory_supervisor.py --plan agent-env/plans/<plan>.md --model <model>
 ```
 
@@ -76,14 +83,14 @@ first failed validation or rejection parks the step). A worker that vanished wit
   (no-op) or was reverted would lose changes: `integrate` detects it and parks with the reason; the path is to relaunch
   the step as a fresh worker from the integration tip.
 - The plan checkbox tick edits the plan file in the workspace that ran `start` (uncommitted, like Claude's plan checklist).
-- `loop_limit` is 50 in the IDE; beyond that the headless supervisor re-enters.
+- The factory stop hook's `loop_limit` was 50 when it was registered; beyond the loop limit the headless supervisor re-enters.
 - The shell guard `igx_cursor_integration_guard.py` also catches `git -C <dir> push` and similar option-prefixed forms
   (hardened by `T-IGX-058-A`).
 - Headless permissions (`.cursor/cli.json`): `git checkout`, `git switch`, `git restore` and `git merge` are allowed for
   worker and integration worktrees. `git stash` is denied because the stash stack is shared by every worktree. `git push`,
   `git reset`, `gh`, `curl`, `git clean` and `rm` stay denied (denies win). The repo rule against switching branches on
   the main checkout still applies.
-- In factory runs only local integration applies; the OD-AF-INT A remote runner is outside the factory loop.
+- In factory runs only local integration applies; the remote integration runner is outside the factory loop.
 
 ## Verified
 
@@ -104,7 +111,8 @@ first failed validation or rejection parks the step). A worker that vanished wit
 An agent cannot drive the Cursor IDE, so this one run is the Operator's. Use a throwaway plan (S1, then S2 and S3 in
 parallel, then S4) on a scratch branch that is never merged, parent model Grok, workers `composer-2.5`.
 
-1. Open the repo in Cursor; confirm `.cursor/hooks.json` shows a `stop` hook running `igx_factory_stop.py`.
+1. Open the repo in Cursor; register `scripts/hooks/igx_factory_stop.py` as a `stop` hook in `.cursor/hooks.json` if the
+   hook behavior is part of the test (it is not registered by default).
 2. In a new chat run `/igx-native-run-plan` with the plan path. Expect `start` to print the integration branch.
 3. Expect S1 to run, then S2 and S3 together as background Tasks; the parent must not end its turn while READY work
    exists (the `stop` hook answers with `FACTORY CONTINUE`).
@@ -132,6 +140,7 @@ the state file). Worker branches, worktrees and the state file survive an IDE re
 
 ## Limits
 
+- The `Approved:` ticket line required by preflight is a pre-mandate requirement (see the banner above).
 - IDE end-to-end behaviour (hook firing, native completion turns, subagent rule inheritance) is
   `CURSOR_IDE_E2E_PENDING_OPERATOR`: not verified until the Operator runs one E2E plan in the IDE.
 - Windows: run the supervisor from PowerShell; Git Bash breaks the Cursor hook wrapper.

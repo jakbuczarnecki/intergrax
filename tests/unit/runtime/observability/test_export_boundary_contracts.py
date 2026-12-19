@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.agent_run_trace import GatewayCallStatus, RagCallRecord, ToolCallRecord
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
@@ -24,6 +23,7 @@ from intergrax.runtime.observability.export_boundary import (
     runtime_event_export_source_from_event,
 )
 from intergrax.runtime.observability.journal_export import JournalRef
+from intergrax.utils.attribute_access import optional
 from testing_support.runtime_events import runtime_event_test_identity
 
 pytestmark = pytest.mark.unit
@@ -108,7 +108,7 @@ def test_observability_representative_public_exports_resolve() -> None:
 
     for symbol in _REPRESENTATIVE_ALL_SYMBOLS:
         assert symbol in obs.__all__
-        resolved = getattr(obs, symbol)
+        resolved = optional(obs, symbol)
         assert resolved is not None
 
 

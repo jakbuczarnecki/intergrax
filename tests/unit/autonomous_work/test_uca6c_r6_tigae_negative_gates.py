@@ -8,24 +8,18 @@ import dataclasses
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.autonomous_work import worker_qualified_capability_resume as aw_resume
 from intergrax.contracts.execution import qualified_capability_execution_dispatch as qce_dispatch
 from intergrax.contracts.execution import qualified_capability_execution_intake as qce_intake
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvokeRequest,
 )
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = pytest.mark.unit
 
 REPO = Path(__file__).resolve().parents[3]
-UCA_COMPOSITION = (
-    REPO
-    / "intergrax"
-    / "applications"
-    / "_shared"
-    / "uca6c_codecraft_qualified_execution_composition.py"
-)
+UCA_COMPOSITION = REPO / "intergrax" / "applications" / "_shared" / "uca6c_codecraft_qualified_execution_composition.py"
 AW_RUNTIME = REPO / "intergrax" / "autonomous_work"
 QCE_RUNTIME = REPO / "intergrax" / "runtime" / "execution"
 
@@ -56,6 +50,7 @@ def test_catalog_invoke_request_has_no_governance_approval_evidence_field() -> N
 def test_production_uca_graph_has_zero_uca6c_scope_literals() -> None:
     roots = (
         REPO / "intergrax" / "applications",
+        *relocated_application_module_paths(REPO),
         REPO / "intergrax" / "autonomous_work",
         REPO / "intergrax" / "runtime" / "codecraft",
         REPO / "intergrax" / "runtime" / "execution",
@@ -63,9 +58,9 @@ def test_production_uca_graph_has_zero_uca6c_scope_literals() -> None:
         REPO / "intergrax" / "contracts" / "execution",
     )
     for root in roots:
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             text = path.read_text(encoding="utf-8")
             assert "uca6c-scope:" not in text, f"{path} still references uca6c-scope"
 

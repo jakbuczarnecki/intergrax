@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
 from intergrax.llm_adapters.registry.catalog_miss_diag import (
     CatalogResolutionTier,
     reset_catalog_miss_diagnostics,
 )
 from intergrax.llm_adapters.registry.context_window import resolve_context_window_tokens
 from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.events.schema_guard import assert_runtime_event_schema
 from intergrax.runtime.events.trace_bridge import trace_event_to_runtime_event
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
+from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
+from intergrax.runtime.nexus.session.session_manager import SessionManager
+from intergrax.runtime.nexus.tracing.adapters.model_catalog_miss import (
+    ModelCatalogMissTraceDiagV1,
+)
+from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel
 from testing_support.builder import (
     build_runtime_request_for_tests,
     build_task_for_tests,
@@ -22,12 +28,7 @@ from testing_support.builder import (
     canonical_run_id_for_tests,
     canonical_task_id_for_tests,
 )
-from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
-from intergrax.runtime.nexus.session.session_manager import SessionManager
-from intergrax.runtime.nexus.tracing.adapters.model_catalog_miss import (
-    ModelCatalogMissTraceDiagV1,
-)
-from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel
+
 
 @pytest.mark.integration
 @pytest.mark.gate
@@ -74,7 +75,7 @@ def test_configure_llm_tracker_wires_catalog_miss_without_core_adapter() -> None
 
 @pytest.mark.integration
 @pytest.mark.gate
-def test_catalog_miss_trace_maps_to_runtime_bus_llm_call() -> None:
+def test_catalog_miss_trace_maps_to_runtime_bus_diagnostic_signal() -> None:
     e2e_seed = "catalog-miss-e2e"
     e2e_run_id = str(canonical_run_id_for_tests(e2e_seed))
     e2e_task_id = str(canonical_task_id_for_tests(e2e_seed))
@@ -113,7 +114,9 @@ def test_catalog_miss_trace_maps_to_runtime_bus_llm_call() -> None:
         payload_schema_id=ModelCatalogMissTraceDiagV1.schema_id(),
         payload_dict=payload_dict,
     )
-    assert event.event_type == RuntimeEventType.LLM_CALL
-    assert event.payload["model"] == "vendor/unknown-e2e"
-    assert event.payload["resolution_tier"] == CatalogResolutionTier.PROVIDER_DEFAULT.value
-    assert event.payload["resolved_tokens"] == 128_000
+    assert event.event_type == RuntimeEventType.DOMAIN_SIGNAL
+    assert event.event_kind == "platform.diagnostic.trace"
+    assert_runtime_event_schema(event)
+    assert event.payload["trace_payload"]["model_id"] == "vendor/unknown-e2e"
+    assert event.payload["trace_payload"]["resolution_tier"] == CatalogResolutionTier.PROVIDER_DEFAULT.value
+    assert event.payload["trace_payload"]["resolved_tokens"] == 128_000

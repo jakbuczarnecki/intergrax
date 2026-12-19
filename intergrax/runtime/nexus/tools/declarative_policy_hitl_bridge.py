@@ -4,10 +4,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Sequence
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType, HumanRequest
@@ -16,6 +17,7 @@ from intergrax.contracts.declarative_hitl import (
     DeclarativeHitlPendingApproval,
     DeclarativePolicyHitlSignal,
 )
+from intergrax.contracts.frozen_exception import interpreter_settable
 from intergrax.runtime.interrupts.handler import ExecutionInterruptHandler, GovernanceResolution
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyHitlRequiredError,
@@ -59,10 +61,7 @@ def build_human_request(signal: DeclarativePolicyHitlSignal) -> HumanRequest:
     human_request_id = f"hr_{uuid4().hex[:12]}"
     return HumanRequest(
         request_id=human_request_id,
-        prompt=(
-            f"Declarative policy requires human approval before executing tool "
-            f"'{signal.tool_id}'."
-        ),
+        prompt=(f"Declarative policy requires human approval before executing tool '{signal.tool_id}'."),
         options=["approve", "reject", "escalate"],
         context_artifacts=[
             f"tool:{signal.tool_id}",
@@ -90,7 +89,7 @@ def build_pending_approval(
         policy_provenance_digest=signal.policy_provenance_digest,
         agent_id=signal.agent_id,
         pause_id=pause_id,
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
     )
 
 
@@ -108,6 +107,7 @@ def build_agent_decision(
     )
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class DeclarativePolicyHitlPauseRequired(RuntimeError):
     """Typed pause control-flow exception — not TOOL_ERROR, not ExecutionInterrupt."""
@@ -201,6 +201,7 @@ class DeclarativeHitlScopeCandidateResolution:
     candidate_index: int | None = None
 
 
+@interpreter_settable
 @dataclass(frozen=True, slots=True)
 class DeclarativeHitlGrantCandidateMismatch(RuntimeError):
     """Fail-closed when grant cannot be uniquely mapped to a ToolExecutionRequest."""
@@ -209,10 +210,7 @@ class DeclarativeHitlGrantCandidateMismatch(RuntimeError):
     task_id: str
 
     def __str__(self) -> str:
-        return (
-            f"Declarative HITL grant candidate resolution failed "
-            f"({self.status}, task_id={self.task_id})."
-        )
+        return f"Declarative HITL grant candidate resolution failed ({self.status}, task_id={self.task_id})."
 
 
 @dataclass

@@ -9,7 +9,6 @@ from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
 from intergrax.context.bootstrap import materialize_context_plugin_registry
 from intergrax.context.contracts import (
     AssembledContext,
@@ -19,6 +18,7 @@ from intergrax.context.contracts import (
     ContextProviderContext,
     IterativeToolOutputBlock,
 )
+from intergrax.context.source_inputs import ContextMemoryEntryInput, ContextProviderSourceInputs
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
@@ -30,16 +30,15 @@ from intergrax.memory.contracts.memory_control import (
 )
 from intergrax.memory.user_profile_memory import MemoryKind
 from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.runtime.nexus.context.assembly_runtime_deps import (
+    build_context_assembly_runtime_dependencies,
+)
 from intergrax.runtime.nexus.context.canonical_context_composition import (
     enforce_context_engine_when_provider_sources_active,
 )
 from intergrax.runtime.nexus.context.context_builder import BuiltContext, RetrievedChunk
-from intergrax.runtime.nexus.context.assembly_runtime_deps import (
-    build_context_assembly_runtime_dependencies,
-)
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.memory_context_invocation import run_longterm_memory_context
-from intergrax.context.source_inputs import ContextMemoryEntryInput, ContextProviderSourceInputs
 from intergrax.runtime.nexus.context.provider_handles import (
     LTM_ENTRIES_METADATA_KEY,
     RAG_CHUNKS_METADATA_KEY,
@@ -313,7 +312,10 @@ async def test_custom_recording_context_engine_used_by_ce_tool_loop() -> None:
             step_id="s1",
         )
     )
-    messages = [ChatMessage(role="user", content="go")]
+    messages = [
+        ChatMessage(role="user", content="go"),
+        ChatMessage(role="assistant", content="", tool_calls=[{"id": "tc-1", "type": "function"}]),
+    ]
     from intergrax.runtime.nexus.context.iterative_tool_context_assembly import (
         assemble_iterative_tool_planner_messages,
     )

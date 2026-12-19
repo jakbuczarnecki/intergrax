@@ -77,7 +77,7 @@ flowchart TD
 
 Metadata via `compose_metadata()`: `plan_id`, `agent_ids`, `retry_count`, `all_completed`.
 
-**Future (not in FLOW-7):** citation-preserving merge, validator-aware merge, LLM-assisted synthesis, conflict-aware HITL - see [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](guides/IDEAL_HARNESS_AI_ARCHITECTURE.md).
+**Future (not in FLOW-7):** citation-preserving merge, validator-aware merge, LLM-assisted synthesis, conflict-aware HITL - see [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md).
 
 ---
 
@@ -248,15 +248,15 @@ resume restores plan/graph/UAEP cursor from SQLite
 
 **Additional cross-cutting acceptance:** `test_acceptance_03_parallel_multi_agent`, `06_retry_flow`, `07_partial_results`, `09_sandbox_tool_execution`, `10_shadow_workspace` - `tests/acceptance/agent_os/test_agent_os_scenarios.py`.
 
-**Four-axis maturity:** legacy **Lab-ready** / **Production-ready = Partial** labels in the table above map to [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md) - typically **P1–P2** (lab) and **P2–P3** (partial production) with **E3** acceptance evidence, **not** **P4** without W-OPS and strict-host proof. Per-scenario detail: §12.2.
+**Four-axis maturity:** legacy **Lab-ready** / **Production-ready = Partial** labels in the table above map to [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) - typically **P1–P2** (lab) and **P2–P3** (partial production) with **E3** acceptance evidence, **not** **P4** without W-OPS and strict-host proof. Per-scenario detail: §12.2.
 
 ### 12.2 Scenario Production Status
 
 **Purpose:** Explicit production posture for **execution-path scenarios** (S1–S8). These differ from **application interaction scenarios** in §3.1 (host posture / intake timing) and from **use-case variants** UC-1–UC-9 in §12 - cross-ref those tables for UC-specific tests and telemetry.
 
-**Taxonomy:** [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md) - four independent axes (**A** / **I** / **P** / **E**). Levels on one axis do **not** imply levels on another.
+**Taxonomy:** [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) - four independent axes (**A** / **I** / **P** / **E**). Levels on one axis do **not** imply levels on another.
 
-**Cross-references:** [`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) · [`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine) · [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) · [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md#verification-safety-boundaries)
+**Cross-references:** [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) · [`OBSERVABILITY.md`](../OBSERVABILITY.md#observability-event-spine) · [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) · [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md#verification-safety-boundaries)
 
 #### Normative rules
 
@@ -269,12 +269,12 @@ resume restores plan/graph/UAEP cursor from SQLite
 |----------|--------------|----------------|----------------------|----------------------|---------------------|-------------------|-------------------------------------|-------|
 | **S1 - Single task through UnifiedTaskRunner** | Tier-3 host sends one `Task` through `UnifiedTaskRunner.run_task()` → `NexusLoop.handle_task()` to one selected agent (canonical happy path) | **Current supported path** (lab + reference hosts) | **A5** - normative entry in §3–§4; tier boundaries enforced | **I4** - all listed entry points converge on UTR (`NexusTaskExecutionAdapter`, MCP, eval runner, long-running resume) | **P2** - harness-proven; **P3** only with `execution_mode=strict` + reference host preset (§1.4) | **E3** - `test_acceptance_01_single_agent_execution`; `test_nexus_task_execution_adapter.py`; J1 unified entry integration | W-OPS SLO persistence; product-host ops window before **P4** | Maps to UC-1/UC-2/UC-3 single-node plans. Legacy §12.1: Lab-ready **Yes**, Production-ready **Partial**. |
 | **S2 - Single agent bounded local loop** | `AgentEngine` runs one Tier-2 agent through bounded UAEP step loop under policy / budget / context / observability controls | **Current supported path** | **A5** - §10, §11; canon UAEP contract | **I4** - `UAEPExecutor` + `AgentEngine.run_agent_with_result()` on graph path; bounded `decide_after_step` loop | **P2** - lab default; strict profile + critic wiring for **P3** | **E3** - `test_acceptance_01_*`; ACP checkpoint/resume acceptance family | Step-budget and run-budget enforcement proof on product agents; must be verified against deployment profile | Not unbounded ReAct - agent emits `AgentDecision`, runtime owns retry (§14.1 layer B). |
-| **S3 - Tool execution through ToolRuntime** | Agent requests tool action; side effects go through `ToolRuntime` / policy / observability (no direct SDK) | **Current supported path** | **A5** - §15–§17; [`TOOLS.md`](TOOLS.md) pipeline | **I4** - `RuntimeToolInvoker`, `BoundToolGateway`, policy middleware L0–L7 | **P2** - sandbox path proven; **P3** with full `RuntimePolicyBundle` + V-SEC on strict host | **E3** - `test_acceptance_09_sandbox_tool_execution`; tool gate tests | Semantic/hierarchical selection modes (TOOL-ENG-13/14) before **P4** on broad catalogs; idempotency evidence per tool class | Legacy §12.1 cross-cutting acceptance includes `10_shadow_workspace`. |
-| **S4 - Context-compiled LLM step** | LLM context assembled through `ContextCompiler` / ContextEngine degradation ladder, not unbounded prompt concatenation | **Current supported path** (lab); hot-path wiring complete | **A4** - [`CONTEXT_ENGINEERING.md`](CONTEXT_ENGINEERING.md) §10; MEM/CE canon | **I4** - CE-EXT + CE-3.9 hot-path compiler on Nexus agent context build | **P2** - lab/dev; long-session and token-budget proof thin for **P3+** | **E3** - `test_context_compiler.py`, `test_compile_service.py`, `test_acceptance_context_compiler_long_session.py` | Product-scale context profiles + degradation telemetry under strict host; must be verified against target app roster | `ContextManager.build_agent_context()` → compiled bundle before UAEP LLM step. |
+| **S3 - Tool execution through ToolRuntime** | Agent requests tool action; side effects go through `ToolRuntime` / policy / observability (no direct SDK) | **Current supported path** | **A5** - §15–§17; [`TOOLS.md`](../TOOLS.md) pipeline | **I4** - `RuntimeToolInvoker`, `BoundToolGateway`, policy middleware L0–L7 | **P2** - sandbox path proven; **P3** with full `RuntimePolicyBundle` + V-SEC on strict host | **E3** - `test_acceptance_09_sandbox_tool_execution`; tool gate tests | Semantic/hierarchical selection modes (TOOL-ENG-13/14) before **P4** on broad catalogs; idempotency evidence per tool class | Legacy §12.1 cross-cutting acceptance includes `10_shadow_workspace`. |
+| **S4 - Context-compiled LLM step** | LLM context assembled through `ContextCompiler` / ContextEngine degradation ladder, not unbounded prompt concatenation | **Current supported path** (lab); hot-path wiring complete | **A4** - [`CONTEXT_ENGINEERING.md`](../CONTEXT_ENGINEERING.md) §10; MEM/CE canon | **I4** - CE-EXT + CE-3.9 hot-path compiler on Nexus agent context build | **P2** - lab/dev; long-session and token-budget proof thin for **P3+** | **E3** - `test_context_compiler.py`, `test_compile_service.py`, `test_acceptance_context_compiler_long_session.py` | Product-scale context profiles + degradation telemetry under strict host; must be verified against target app roster | `ContextManager.build_agent_context()` → compiled bundle before UAEP LLM step. |
 | **S5 - Multi-agent graph execution** | Nexus / graph runtime selects and executes multiple agents as an `ExecutionGraph` (sequential, parallel, declarative `graph_spec`) | **Current supported path** (lab); product graphs **controlled** | **A5** - §8–§9, §12 UC-4/UC-5; ORCH canon | **I4** - `GraphExecutor`, `GraphSpecSeedingPlanner`, merge composer (FLOW-7) | **P2** - harness CFG + acceptance; **P3** partial - ordering/merge limits (§12.1 UC-4 **Partial**) | **E3** - `test_acceptance_02/03_*`, `test_orchestration_cfg_simulation.py`, `test_graph_spec_to_plan.py` | FLOW-8 product host (§6.3); W-OPS multi-node traces; `MergePolicy` beyond concat for product **P4** | Legacy §12.1: UC-4/UC-5 Lab-ready **Yes**, Production-ready **Partial**. |
-| **S6 - Retry / failure / degradation path** | Runtime handles validation failure, tool failure, timeout, retry, partial result, degradation or stop | **Current supported path** (lab) | **A4** - §14; [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) | **I4** - three retry layers wired (§14.1); `ResiliencePolicy.allow_partial_result` (FLOW-MAINT-01/05) | **P2** - lab resilience proven; whole-run retry (layer C) **disabled by default** | **E3** - `test_acceptance_06_retry_flow`, `07_partial_results`, `test_graph_runner_resilience.py` | Layer C (`RetryCoordinator`) opt-in proof; budget-exceeded → HITL wiring; ops runbooks for degradation | Agents **MUST NOT** unbounded retry loops ([`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) §8). |
+| **S6 - Retry / failure / degradation path** | Runtime handles validation failure, tool failure, timeout, retry, partial result, degradation or stop | **Current supported path** (lab) | **A4** - §14; [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) | **I4** - three retry layers wired (§14.1); `ResiliencePolicy.allow_partial_result` (FLOW-MAINT-01/05) | **P2** - lab resilience proven; whole-run retry (layer C) **disabled by default** | **E3** - `test_acceptance_06_retry_flow`, `07_partial_results`, `test_graph_runner_resilience.py` | Layer C (`RetryCoordinator`) opt-in proof; budget-exceeded → HITL wiring; ops runbooks for degradation | Agents **MUST NOT** unbounded retry loops ([`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8). |
 | **S7 - HITL approval path** | Agent requests human input or approval; Nexus / HITL mechanism manages approval boundary | **Controlled / lab**; production queue posture profile-driven | **A4** - §6 lifecycle, §12 UC-8; REL + CVL canon | **I3** - planning gate + UAEP `REQUEST_HUMAN` / interrupt handler; debug + harness APIs | **P2** - acceptance + lab HITL service; **P3** with operator queue + audit on strict host | **E3** - `test_acceptance_04_human_approval_flow`; CRIT-V-FOLLOWUP L2 HITL tests | Production operator queue SLA; `EXPIRED` lifecycle reserved (ADR-FLOW-002); semantic critic-only gates insufficient for irreversible actions (SYS-INV §8) | Distinct from ad-hoc agent messages - runtime owns `WAITING_FOR_HUMAN`. |
-| **S8 - Advanced adaptive / scaling / autonomous optimization** | AHIA observes/proposes/evaluates; Elastic Capacity Plane scales infra - may propose routing, policy or profile changes | **Target / restricted** - observe-only default; **not auto-applied in production** unless governance explicitly enables | **A4** - [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary); target architecture documented | **I2** - observation/mining modules; closed-loop auto-apply **not** production default | **P0–P1** - **MUST NOT** silently mutate prompts, routing, policies or profiles ([`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) §9) | **E1–E2** - ADRs, AHIA plan closeout; limited harness observation tests | Explicit product/governance enablement + **E4+** before any auto-apply **P3+**; ECP must not decide agent topology | Legacy **L4** AHIA modes ≠ production-ready - map per [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md) legacy table. See [AHI governance boundary](ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) · [ECP production boundary](ELASTIC_CAPACITY_AND_SCALING.md#production-boundary). |
+| **S8 - Advanced adaptive / scaling / autonomous optimization** | AHIA observes/proposes/evaluates; Elastic Capacity Plane scales infra - may propose routing, policy or profile changes | **Target / restricted** - observe-only default; **not auto-applied in production** unless governance explicitly enables | **A4** - [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary); target architecture documented | **I2** - observation/mining modules; closed-loop auto-apply **not** production default | **P0–P1** - **MUST NOT** silently mutate prompts, routing, policies or profiles ([`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §9) | **E1–E2** - ADRs, AHIA plan closeout; limited harness observation tests | Explicit product/governance enablement + **E4+** before any auto-apply **P3+**; ECP must not decide agent topology | Legacy **L4** AHIA modes ≠ production-ready - map per [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) legacy table. See [AHI governance boundary](../ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) · [ECP production boundary](../ELASTIC_CAPACITY_AND_SCALING.md#production-boundary). |
 
 #### Status legend
 
@@ -295,7 +295,7 @@ resume restores plan/graph/UAEP cursor from SQLite
 | Mechanism | When | Who schedules child | Memory model |
 |-----------|------|---------------------|--------------|
 | `DEPENDS_ON` | Declarative graph | Plan → separate graph node | Shared context via `ContextManager` |
-| `DELEGATES_TO` | Declarative graph | Plan expansion → child node ([ADR-FLOW-001](adr/entries/2026-06-07/ADR-FLOW-001.md)) | Child node + `DelegationSpec` via `SubtaskContract` |
+| `DELEGATES_TO` | Declarative graph | Plan expansion → child node ([ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md)) | Child node + `DelegationSpec` via `SubtaskContract` |
 | `AgentDecision.HANDOFF` | Runtime | `HandoffCoordinator` inserts node | Handoff payload in shared context |
 | UAEP steps | Inside one node | Same agent | Agent-local + shared read |
 
@@ -319,13 +319,13 @@ flowchart LR
 
 ### 13.3 Decision record
 
-Accepted and implemented: [`adr/entries/2026-06-07/ADR-FLOW-001.md`](adr/entries/2026-06-07/ADR-FLOW-001.md) (FLOW-2, FLOW-14).
+Accepted and implemented: [`adr/entries/2026-06-07/ADR-FLOW-001.md`](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md) (FLOW-2, FLOW-14).
 
 ---
 
 ## 14. Retry, failure, and abandonment
 
-**Attempt Ledger:** retry/failure/HITL decisions must be reconstructable from runtime events and retry metadata - [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) (R0–R4 layers, stop reasons, ownership rules).
+**Attempt Ledger:** retry/failure/HITL decisions must be reconstructable from runtime events and retry metadata - [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) (R0–R4 layers, stop reasons, ownership rules).
 
 ### 14.1 Three retry layers (do not conflate)
 
@@ -372,8 +372,8 @@ flowchart TD
 
 ## 15. Tool selection flow
 
-> **Canonical tool engine manifest:** [`TOOLS.md`](TOOLS.md#tool-execution-pipeline) - full select → invoke → log pipeline and component roles.  
-> **Production selection modes:** [`TOOLS.md` §Tool selection modes](TOOLS.md#tool-selection-modes-production-strategies) - standard / semantic / hierarchical. This section covers the **selection** subgraph; §16–§17 cover governance hooks and telemetry.
+> **Canonical tool engine manifest:** [`TOOLS.md`](../TOOLS.md#tool-execution-pipeline) - full select → invoke → log pipeline and component roles.  
+> **Production selection modes:** [`TOOLS.md` §Tool selection modes](../TOOLS.md#tool-selection-modes-production-strategies) - standard / semantic / hierarchical. This section covers the **selection** subgraph; §16–§17 cover governance hooks and telemetry.
 
 ```mermaid
 flowchart TD
@@ -413,7 +413,7 @@ flowchart TD
 | Bootstrap (L0) | Which tools exist in registry for this host |
 | Contract + skills (L1–L2) | Agent-level allow-list |
 | Policy bundle (L3–L5) | Org/tenant / plan restrictions |
-| **Selection mode (L6)** | Schema narrowing - standard (`full_catalog`), keyword top-k (`retrieval_top_k`), skill pack; **semantic** / **hierarchical** planned (TOOL-ENG-13/14) - see [`TOOLS.md`](TOOLS.md#tool-selection-modes-production-strategies) |
+| **Selection mode (L6)** | Schema narrowing - standard (`full_catalog`), keyword top-k (`retrieval_top_k`), skill pack; **semantic** / **hierarchical** planned (TOOL-ENG-13/14) - see [`TOOLS.md`](../TOOLS.md#tool-selection-modes-production-strategies) |
 | **LLM planner (L6b)** | `CatalogToolPlanner` → `tool_calls` from narrowed schema |
 | `RuntimeToolInvoker` (L7) | Per-call scope, trace, idempotency |
 | Security middleware | `BEFORE_TOOL_CALL` injection defense |
@@ -422,8 +422,8 @@ flowchart TD
 
 ### 15.1 Tool invocation orchestration (Plane 3 - vs graph)
 
-> **Canonical patterns:** [`TOOLS.md`](TOOLS.md#tool-invocation-patterns-production-orchestration) - single / parallel batch / bounded ReAct / deterministic chain.  
-> **Agent graph orchestration:** [`ORCHESTRATION.md`](ORCHESTRATION.md) §50–§56 - `ExecutionGraph` / `GraphExecutor` (separate domain).
+> **Canonical patterns:** [`TOOLS.md`](../TOOLS.md#tool-invocation-patterns-production-orchestration) - single / parallel batch / bounded ReAct / deterministic chain.  
+> **Agent graph orchestration:** [`ORCHESTRATION.md`](../ORCHESTRATION.md) §50–§56 - `ExecutionGraph` / `GraphExecutor` (separate domain).
 
 ```mermaid
 flowchart LR
@@ -543,7 +543,7 @@ GET /debug/tasks/{id}/events
 GET /debug/tasks/{id}/metrics
 ```
 
-See [`guides/HARNESS_ENVIRONMENT.md`](guides/HARNESS_ENVIRONMENT.md), Appendix H §H.5.
+See [`guides/HARNESS_ENVIRONMENT.md`](../../technical/guides/HARNESS_ENVIRONMENT.md), Appendix H §H.5.
 
 ---
 
@@ -578,7 +578,7 @@ flowchart TD
 | **Baseline / release gate** | CI / ops | `require_baseline_for_release` | `phase_v_closeout_gate.py`, `maturity_gate_evidence.py` |
 | **Quality regression** | Compare runs | Evaluation registry trends | `evaluation_registry_trends.py` |
 
-**L3+ ideal harness alignment:** baseline scores before change, post-change scores in `OnlineEvaluationRegistry`, trend comparison before promotion - see [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) and plan Phase EVAL / V gates.
+**L3+ ideal harness alignment:** baseline scores before change, post-change scores in `OnlineEvaluationRegistry`, trend comparison before promotion - see [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) and plan Phase EVAL / V gates.
 
 **Post-graph hook (FLOW-9):** `NexusLoop` records multi-agent evaluation observations when `EvaluationProfile` is enabled. Evaluator nodes and LLM-judge remain **opt-in** per application policy - not mandatory on every run.
 

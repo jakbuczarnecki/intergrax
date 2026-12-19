@@ -4,23 +4,23 @@
 
 from __future__ import annotations
 
-import uuid
-import time
 import base64
-import pytest
-from typing import Optional
+import time
+import uuid
 
-from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+import pytest
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.providers.message_bus.kafka.bundle import (
     create_kafka_integration,
     create_kafka_worker,
 )
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from pydantic import BaseModel
-
+from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.tools.execution_models import ToolExecutionResult
-
+from pydantic import BaseModel
 
 pytestmark = pytest.mark.integration
 
@@ -29,7 +29,7 @@ class InMemoryKVStore(DistributedKVStore):
     def __init__(self) -> None:
         self._data: dict[tuple[str, str], bytes] = {}
 
-    def get(self, tenant_id: str, key: str) -> Optional[bytes]:
+    def get(self, tenant_id: str, key: str) -> bytes | None:
         return self._data.get((tenant_id, key))
 
     def set(
@@ -38,7 +38,7 @@ class InMemoryKVStore(DistributedKVStore):
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         self._data[(tenant_id, key)] = value
 
@@ -49,10 +49,10 @@ class InMemoryKVStore(DistributedKVStore):
         self,
         tenant_id: str,
         key: str,
-        expected: Optional[bytes],
+        expected: bytes | None,
         new_value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> bool:
         current = self._data.get((tenant_id, key))
         if current != expected:
@@ -72,6 +72,7 @@ def test_kafka_worker_end_to_end() -> None:
 
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

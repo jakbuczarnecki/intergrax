@@ -1,0 +1,19 @@
+id: research.deep_dive.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill research.deep_dive: Deep web research with batch fetch and report workspace export.
+        Tools of this skill: websearch.fetch_batch, websearch.read_url, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - research
+  description: "Pinned instruction of skill research.deep_dive"

@@ -51,16 +51,18 @@ def test_application_pyproject_workspace_contract(app_pkg: str) -> None:
     assert any(dep.startswith("Intergrax-ai") for dep in deps)
     assert data["tool"]["uv"]["package"] is False
     assert data["tool"]["uv"]["sources"]["Intergrax-ai"] == {"workspace": True}
-    assert any(
-        dep.startswith("intergrax-") and dep.endswith("-agent") for dep in deps
-    ), f"{app_pkg} must declare at least one Tier-2 agent package"
-
-    dockerfile = (REPO / "applications" / app_pkg / "docker" / "Dockerfile").read_text(
-        encoding="utf-8"
+    assert any(dep.startswith("intergrax-") and dep.endswith("-agent") for dep in deps), (
+        f"{app_pkg} must declare at least one Tier-2 agent package"
     )
+
+    dockerfile = (REPO / "applications" / app_pkg / "docker" / "Dockerfile").read_text(encoding="utf-8")
     assert f"--project applications/{app_pkg}" in dockerfile
     assert re.search(r"uv sync[^\n]*--extra ", dockerfile) is None
-    assert "build_application_image.py" in dockerfile or "runtime-graph" in dockerfile.lower() or "materialized" in dockerfile.lower()
+    assert (
+        "build_application_image.py" in dockerfile
+        or "runtime-graph" in dockerfile.lower()
+        or "materialized" in dockerfile.lower()
+    )
     assert "COPY agents/local_" not in dockerfile or "materialized" in dockerfile.lower()
     deploy = REPO / "applications" / app_pkg / "docs" / "BUILD_AND_DEPLOY.md"
     text = deploy.read_text(encoding="utf-8")
@@ -76,9 +78,7 @@ def test_application_pyproject_workspace_contract(app_pkg: str) -> None:
     assert text.count("## Application dependency project") >= 1
     assert text.count("```") % 2 == 0
 
-    ignore = (
-        REPO / "applications" / app_pkg / "docker" / ".dockerignore"
-    ).read_text(encoding="utf-8")
+    ignore = (REPO / "applications" / app_pkg / "docker" / ".dockerignore").read_text(encoding="utf-8")
     assert ".git" in ignore
     assert ".venv" in ignore
     assert ".env" in ignore
@@ -135,11 +135,11 @@ def test_lkw_selects_slack_and_related_extras() -> None:
 
 @pytest.mark.gate
 def test_lkw_runtime_graph_includes_ollama_client(tmp_path: Path) -> None:
+    from intergrax.application_runtime_graph import (
+        load_application_runtime_graph,
+    )
     from intergrax.applications._shared.application_build_context import (
         materialize_application_build_context,
-    )
-    from intergrax.applications._shared.application_runtime_graph import (
-        load_application_runtime_graph,
     )
 
     graph = load_application_runtime_graph(REPO, LKW)
@@ -158,11 +158,11 @@ def test_lkw_runtime_graph_includes_ollama_client(tmp_path: Path) -> None:
 
 @pytest.mark.gate
 def test_lkw_runtime_graph_includes_qdrant_client(tmp_path: Path) -> None:
+    from intergrax.application_runtime_graph import (
+        load_application_runtime_graph,
+    )
     from intergrax.applications._shared.application_build_context import (
         materialize_application_build_context,
-    )
-    from intergrax.applications._shared.application_runtime_graph import (
-        load_application_runtime_graph,
     )
 
     graph = load_application_runtime_graph(REPO, LKW)
@@ -181,11 +181,11 @@ def test_lkw_runtime_graph_includes_qdrant_client(tmp_path: Path) -> None:
 
 @pytest.mark.gate
 def test_lkw_runtime_graph_includes_langchain_ollama_embeddings(tmp_path: Path) -> None:
+    from intergrax.application_runtime_graph import (
+        load_application_runtime_graph,
+    )
     from intergrax.applications._shared.application_build_context import (
         materialize_application_build_context,
-    )
-    from intergrax.applications._shared.application_runtime_graph import (
-        load_application_runtime_graph,
     )
 
     graph = load_application_runtime_graph(REPO, LKW)

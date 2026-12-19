@@ -95,9 +95,9 @@ class DeployActivatePipelineContext:
     environment_tenant_resolver: ApplicationEnvironmentTenantResolver
     # Optional trust re-check of the revision (T-IGX-041-A, F-D1-02), e.g.
     # ``AgentPlatformAdminService.assert_revision_trust_admissible``. It must raise to refuse.
-    # ``None`` resolves the check from the composed capability runtime's admin service; a
-    # composition without a capability runtime is an explicit pass-through
-    # (``RevisionTrustAdmissionState.NOT_COMPOSED``, T-IGX-051-B Part B/C).
+    # ``None`` resolves the check from the composed capability runtime's admin service; without
+    # a capability runtime the state is ``RevisionTrustAdmissionState.NOT_COMPOSED``
+    # (T-IGX-051-B Part B/C), which ``require_composed_trust_admission`` turns into a refusal.
     revision_trust_admission: Callable[[RuntimeRevision], None] | None = None
     require_composed_trust_admission: bool = False
 
@@ -108,12 +108,15 @@ class RevisionTrustAdmissionState(StrEnum):
     ``COMPOSED_RUNTIME``: the composed admin service's ``assert_revision_trust_admissible`` re-evaluated
     the installation trust records of every enabled roster entry (presence, digest, revocation, policy,
     freshness) against the revocation, policy and time sources of the composition's ``package_trust``
-    (T-IGX-051-N Part B). Attestation material is verified at install and upgrade (Part A), not here.
+    (T-IGX-051-N Part B). When the composition enforces attestation, material stored with an installation
+    is re-verified too (EX-D1-01); a record that stores none is not refused for it (RES-AB-5).
     A lab composition (``package_trust.is_lab``, ``lab_package_trust_composition``) has an empty
     revocation state and admits unsigned packages, so on a lab composition nothing is revoked here.
 
-    ``NOT_COMPOSED``: no capability runtime is composed (for example the shipped GCA strict path); the
-    pipeline passes through without a trust check.
+    ``NOT_COMPOSED``: no capability runtime is composed. With
+    ``require_composed_trust_admission`` (set by ``ProductionLifecycleLauncher`` and, since W-09, by
+    ``ReferenceProductionLifecycleLauncher``) activation is refused; only a caller that leaves the flag
+    ``False`` passes through without a trust check.
     """
 
     CONTEXT_HOOK = "trust_admission_context_hook"
@@ -230,6 +233,13 @@ def run_deploy_and_activate(
     assert_composed_revision_trust_admission(ctx, trust_admission_state)
     if trust_admission is not None:
         trust_admission(candidate)
+    # prepare_candidate requires the canonical record, so refuse here, before any store write.
+    materialization_store = ctx.composition.agent_platform_runtime.stores.materialization_store
+    materialization = materialization_store.get_by_revision(runtime_revision_id)
+    if materialization is None:
+        raise ReferenceProductionLifecycleError(
+            f"missing canonical materialization record for {runtime_revision_id!r}",
+        )
     revision_service.persist_candidate_revision(candidate)
     validated = candidate.model_copy(
         update={"revision_state": RuntimeRevisionState.VALIDATED},
@@ -259,12 +269,6 @@ def run_deploy_and_activate(
         current_serving_pointer_revision=current_pointer_revision,
         target_runtime_revision_id=runtime_revision_id,
     )
-    materialization_store = ctx.composition.agent_platform_runtime.stores.materialization_store
-    materialization = materialization_store.get_by_revision(runtime_revision_id)
-    if materialization is None:
-        raise ReferenceProductionLifecycleError(
-            f"missing canonical materialization record for {runtime_revision_id!r}",
-        )
     topology = revision.materialization_topology
     if topology is None:
         raise ReferenceProductionLifecycleError(

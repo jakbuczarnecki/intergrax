@@ -35,6 +35,7 @@ class PassthroughOrchestrationConsequentialEffectReliability(
 
     calls: int = 0
     last_idempotency_key: str | None = None
+    last_legacy_idempotency_keys: tuple[str, ...] = ()
 
     async def execute_admitted_effect(
         self,
@@ -43,9 +44,11 @@ class PassthroughOrchestrationConsequentialEffectReliability(
         operation_id: str,
         idempotency_key: str,
         execute: Callable[[], Awaitable[T]],
+        legacy_idempotency_keys: tuple[str, ...] = (),
     ) -> T:
         self.calls += 1
         self.last_idempotency_key = idempotency_key
+        self.last_legacy_idempotency_keys = legacy_idempotency_keys
         return await execute()
 
 
@@ -64,6 +67,7 @@ class RecordingOrchestrationConsequentialEffectReliability(
         operation_id: str,
         idempotency_key: str,
         execute: Callable[[], Awaitable[T]],
+        legacy_idempotency_keys: tuple[str, ...] = (),
     ) -> T:
         self.admitted.append((slot_id, operation_id, idempotency_key))
         return await execute()
@@ -106,10 +110,23 @@ class DurableTestProviderInvocationStore:
             return
         self._invocations[invocation.invocation_id] = invocation
 
-    def get_invocation(self, invocation_id: str) -> ProviderInvocation | None:
-        return self._invocations.get(invocation_id)
+    def get_invocation(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocation | None:
+        invocation = self._invocations.get(invocation_id)
+        if invocation is None or invocation.tenant_id != tenant_id:
+            return None
+        return invocation
 
     def put_outcome(self, outcome: ProviderInvocationOutcome) -> None:
+        intent = self._invocations.get(outcome.invocation_id)
+        if intent is not None and intent.tenant_id != outcome.tenant_id:
+            raise ProviderInvocationOutcomeConflictError(
+                f"provider invocation outcome conflict:{outcome.invocation_id}",
+            )
         existing = self._outcomes.get(outcome.invocation_id)
         if existing is not None:
             if not provider_invocation_outcomes_equivalent(existing, outcome):
@@ -119,8 +136,16 @@ class DurableTestProviderInvocationStore:
             return
         self._outcomes[outcome.invocation_id] = outcome
 
-    def get_outcome(self, invocation_id: str) -> ProviderInvocationOutcome | None:
-        return self._outcomes.get(invocation_id)
+    def get_outcome(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocationOutcome | None:
+        outcome = self._outcomes.get(invocation_id)
+        if outcome is None or outcome.tenant_id != tenant_id:
+            return None
+        return outcome
 
 
 __all__ = [

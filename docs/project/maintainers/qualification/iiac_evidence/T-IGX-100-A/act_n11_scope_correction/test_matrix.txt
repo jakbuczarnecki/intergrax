@@ -1,0 +1,34 @@
+IIAC W3.3 Session B — Independent Governance Auditor Replay Matrix (T-IGX-100-A)
+Stage ID: IIAC-GOV-1
+Auditor role: independent-quality-auditor (Session B)
+Audited commit: 84a481e5bd995e4da8437a27c72934baa5c0866d
+Audited tree: 8aa1e097b4306abfb8196e8d282e89fb7d982dc5
+Policy version: IIAC-2026-11-05.1
+
+# 1. Pre-activation gate checks @ 84a481e5bd995e4da8437a27c72934baa5c0866d (expect exit 1: ACT-N11 on 3 W3.2 material files only)
+.venv/Scripts/python.exe scripts/governance/verify_iiac_policy_activation.py --require-in-force
+.venv/Scripts/python.exe scripts/governance/verify_iiac_policy_activation.py --require-product-certified
+
+# 2. W3.2 activation gate & ACT-N11 unit/AST/tamper tests (16 passed, 1 expected real-HEAD failure)
+.venv/Scripts/python.exe -m pytest tests/unit/governance/test_iiac_activation_gate.py -k "w32 or canonical or act_n11" -q --tb=short
+
+# 3. EVOL-X B4 preflight @ 84a481e5bd995e4da8437a27c72934baa5c0866d (expect exit 1: mode INVALID, 3x A-01 only)
+.venv/Scripts/python.exe scripts/qualification/evol_x_closure_publication_preflight.py --gate b6-readiness --json
+
+# 4. EVOL-X W3.2 scope isolation & residual unit tests (2 passed)
+.venv/Scripts/python.exe -m pytest tests/unit/qualification/test_evol_x_closure_preflight_b4.py -k "product_commit_after_audit or w402_04" -q --tb=short
+
+# 5. Git ancestry & diff checks (read-only)
+git diff --stat 868b0fe36..84a481e5bd995e4da8437a27c72934baa5c0866d
+git merge-base --is-ancestor 6d88e7e381a9254ba2290d228ff741745fff3fec 84a481e5bd995e4da8437a27c72934baa5c0866d
+git merge-base --is-ancestor 2ae1014116d353bc7742985e62f2bccc2bfac798 84a481e5bd995e4da8437a27c72934baa5c0866d
+
+# 6. Post-publication manifest & role separation checks (run after evidence commit SHA is populated)
+.venv/Scripts/python.exe scripts/governance/verify_iiac_audit_manifest.py docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/iiac_audit_session_manifest.T-IGX-100-A.w33.json --repo .
+.venv/Scripts/python.exe scripts/governance/verify_iiac_role_separation.py docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/iiac_audit_session_manifest.T-IGX-100-A.w33.json --strict-product-diff --repo .
+
+# 7. Post-Operator two-phase activation verification (run on development after phase-2 commit)
+.venv/Scripts/python.exe scripts/governance/verify_iiac_policy_activation.py --require-in-force
+# Expected: exit 0, stdout includes IN_FORCE_PRODUCT_NOT_CERTIFIED
+.venv/Scripts/python.exe scripts/governance/verify_iiac_policy_activation.py --require-product-certified
+# Expected: exit 3, stdout/stderr includes IN_FORCE_PRODUCT_NOT_CERTIFIED

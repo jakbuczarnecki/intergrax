@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -78,14 +79,12 @@ def _collect_violations(path: Path) -> list[str]:
                 left = _annotation_name(node.slice.elts[0])
                 right = _annotation_name(node.slice.elts[1])
                 if (key, right) in _FORBIDDEN_SUBSCRIPT_KEYS or (left, right) == ("str", "object"):
-                    violations.append(
-                        f"{path.name}:{node.lineno} uses forbidden annotation {key}[{left}, {right}]"
-                    )
+                    violations.append(f"{path.name}:{node.lineno} uses forbidden annotation {key}[{left}, {right}]")
             slice_name = _annotation_name(node.slice)
             if key == "Mapping" and slice_name == "str,object":
                 violations.append(f"{path.name}:{node.lineno} uses Mapping[str, object]")
         for field in ("annotation", "returns"):
-            child = getattr(node, field, None)
+            child = optional(node, field, None)
             if child is not None:
                 name = _annotation_name(child)
                 if name == "object":

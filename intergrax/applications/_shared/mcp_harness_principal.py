@@ -11,16 +11,6 @@ from fastapi import HTTPException, status
 from fastmcp.exceptions import ToolError
 from fastmcp.server.context import request_ctx
 
-from intergrax.applications._shared.harness_auth import (
-    HarnessAuthState,
-    resolve_harness_auth_state_from_app,
-    resolve_harness_authenticated_principal_for_state,
-)
-from intergrax.applications._shared.harness_principal import (
-    HarnessAuthenticatedPrincipal,
-    harness_principal_to_request_identity,
-    reject_identity_assertion_conflicts,
-)
 from intergrax.applications._shared.mcp_identity_mode import (
     McpIdentityMode,
     coerce_mcp_identity_mode,
@@ -29,6 +19,17 @@ from intergrax.applications._shared.mcp_identity_mode import (
 from intergrax.applications._shared.mcp_wire_errors import mcp_tool_error
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.mcp_server_definition import McpServerDefinitionErrorCode
+from intergrax.http_auth.harness_auth import (
+    HarnessAuthState,
+    resolve_harness_auth_state_from_app,
+    resolve_harness_authenticated_principal_for_state,
+)
+from intergrax.http_auth.harness_principal import (
+    HarnessAuthenticatedPrincipal,
+    harness_principal_to_request_identity,
+    reject_identity_assertion_conflicts,
+)
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -44,11 +45,15 @@ def assert_mcp_identity_composition(
     harness_auth: HarnessAuthState | None,
     fails_closed: bool,
 ) -> None:
-    """Refuse composition that would admit unverified tenant/user identity on a fail-closed host."""
+    """Refuse composition that would admit unverified tenant/user identity on a fail-closed host.
+
+    ``harness_auth`` must be able to verify a caller (identity provider or API key); a state that
+    enforces nothing is the same as no harness auth.
+    """
     if not fails_closed:
         return
     mode = coerce_mcp_identity_mode(identity_mode)
-    if mode is McpIdentityMode.LOCAL_DEV_EXPLICIT or harness_auth is None:
+    if mode is McpIdentityMode.LOCAL_DEV_EXPLICIT or not _harness_auth_requires_principal(harness_auth):
         raise McpIdentityCompositionError(
             "MCP identity composition refuses LOCAL_DEV_EXPLICIT or missing harness auth when fails_closed",
         )
@@ -62,7 +67,7 @@ def resolve_harness_auth_for_mcp_request(request: Request | None) -> HarnessAuth
     """
     if request is None:
         return None
-    resolver = getattr(request.app.state, "harness_auth_resolver", None)
+    resolver = attribute_access.optional(request.app.state, "harness_auth_resolver", None)
     if callable(resolver):
         live = resolver()
         if live is not None:
@@ -85,7 +90,7 @@ def _starlette_request_from_fastmcp() -> Request | None:
         return None
     if ctx is None:
         return None
-    request = getattr(ctx, "request", None)
+    request = ctx.request
     if request is None:
         return None
     return request

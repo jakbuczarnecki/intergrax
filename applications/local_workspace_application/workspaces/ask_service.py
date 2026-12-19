@@ -9,12 +9,15 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.contracts.execution_identity import mint_task_id
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_run_bridge import new_run_id
+
+from local_workspace_application.host.source_scope_authority import LkwSourceScopeAuthority
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.run_metadata import attach_lkw_evidence_metadata
+from local_workspace_application.serving.tenant_authority import lkw_request_identity
 from local_workspace_application.serving.workspace_schemas import WorkspaceSearchHitV1
 from local_workspace_application.workspaces.ask_answer_assembler import (
     AskAnswerAssembler,
@@ -80,6 +83,7 @@ class WorkspaceAskService:
         llm_adapter_factory: Callable[[], LLMAdapter] | None = None,
         knowledge_inspection_service: KnowledgeInspectionService | None = None,
         scope_resolver: KnowledgeAskScopeResolver | None = None,
+        source_scope_authority: LkwSourceScopeAuthority | None = None,
     ) -> None:
         self._workspaces = workspace_service
         self._workspace_repo = workspace_repository
@@ -88,6 +92,8 @@ class WorkspaceAskService:
         self._llm = llm_adapter
         self._llm_factory = llm_adapter_factory
         self._scope_resolver = scope_resolver
+        # An authority the host did not share grants nothing its execution guard accepts.
+        self._source_scope_authority = source_scope_authority or LkwSourceScopeAuthority()
         if self._scope_resolver is None and knowledge_inspection_service is not None:
             self._scope_resolver = KnowledgeAskScopeResolver(knowledge_inspection_service)
 
@@ -116,9 +122,7 @@ class WorkspaceAskService:
         if workspace_repository is None:
             workspace_repository = workspace_service.repository
         if self._workspace_repo is not workspace_repository:
-            logger.warning(
-                "ask_workspace_authority_realigned reason=repository_inconsistency"
-            )
+            logger.warning("ask_workspace_authority_realigned reason=repository_inconsistency")
             self._workspace_repo = workspace_repository
             if self._ask_repo.document_store is not workspace_repository.document_store:
                 self._ask_repo = WorkspaceAskRepository(workspace_repository.document_store)
@@ -151,9 +155,7 @@ class WorkspaceAskService:
             tenant_id=tenant_id,
             workspace_id=workspace_id,
             question=question,
-            knowledge_item_ids=(
-                knowledge_scope.knowledge_item_ids if knowledge_scope is not None else None
-            ),
+            knowledge_item_ids=(knowledge_scope.knowledge_item_ids if knowledge_scope is not None else None),
             status=AskRunStatus.FAILED,
             evidence=[],
             answer=None,
@@ -191,9 +193,7 @@ class WorkspaceAskService:
                 workspace_id=workspace_id,
                 question=question,
                 limit=limit,
-                allowed_source_ids=(
-                    retrieval_scope.allowed_source_ids if retrieval_scope is not None else None
-                ),
+                allowed_source_ids=(retrieval_scope.allowed_source_ids if retrieval_scope is not None else None),
             )
         except SearchEvidenceIncompleteError:
             self._finalize_failed(
@@ -314,8 +314,6 @@ class WorkspaceAskService:
             "top_k": max(limit, 10),
             "requested_by": "lkw.managed_workspace.ask",
         }
-        if allowed_source_ids:
-            metadata["allowed_source_ids"] = list(allowed_source_ids)
         task = Task(
             task_id=mint_task_id(),
             tenant_id=tenant_id,
@@ -323,7 +321,10 @@ class WorkspaceAskService:
             message=question,
             context=TaskContext(capability="local.workspace.search"),
             metadata=metadata,
+            canonical_identity=lkw_request_identity(tenant_id, "lkw.managed_workspace"),
         )
+        if allowed_source_ids:
+            task = self._source_scope_authority.grant(task, allowed_source_ids)
         result = await self._executor.execute(task)
         result_metadata = dict(getattr(result, "metadata", None) or {})
         attach_lkw_evidence_metadata(
@@ -382,9 +383,7 @@ class WorkspaceAskService:
         try:
             self._ask_repo.put_run(run)
         except Exception as exc:
-            raise WorkspaceAskPersistenceError(
-                f"ask run persistence failed: {exc.__class__.__name__}"
-            ) from exc
+            raise WorkspaceAskPersistenceError(f"ask run persistence failed: {exc.__class__.__name__}") from exc
 
     def _classify_workspace_lookup_failure(
         self,
@@ -396,10 +395,7 @@ class WorkspaceAskService:
         wanted = (workspace_id or "").strip()
         if self._workspace_repo is not self._workspaces.repository:
             return "repository_inconsistency"
-        if (
-            self._ask_repo.document_store
-            is not self._workspace_repo.document_store
-        ):
+        if self._ask_repo.document_store is not self._workspace_repo.document_store:
             return "repository_inconsistency"
         try:
             listed = self._workspaces.list_workspaces(tenant_id=tenant_id)

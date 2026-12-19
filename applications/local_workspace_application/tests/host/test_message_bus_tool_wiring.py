@@ -7,8 +7,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.providers.message_bus.kafka.integration import (
+    KafkaMessageBusIntegration,
+)
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.queueing.contracts.task_queue import (
     TaskHandle,
@@ -19,6 +21,7 @@ from intergrax.queueing.contracts.task_queue import (
 )
 from intergrax.tools.providers.message_bus.bundle import MESSAGE_BUS_TOOL_IDS
 from intergrax.tools.providers.message_bus.service import MESSAGE_BUS_ENQUEUE_TOOL_ID
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.tool_wiring import wire_local_workspace_tools
 
@@ -61,7 +64,8 @@ def test_extra_enabled_tool_ids_cannot_expose_message_bus_without_integration() 
 
 def test_message_bus_integration_exposes_all_message_bus_tools() -> None:
     settings = LocalWorkspaceBackendSettings(enable_rag=False, enable_rag_ingest=False)
-    bus = _FakeMessageBus()
+    # A prebuilt binding must carry the message_bus category contract, not a bare queue.
+    bus = KafkaMessageBusIntegration.from_client(_FakeMessageBus(), enabled=True)
     profile = IntegrationProfile(message_bus=IntegrationBinding.from_instance(bus))
     wiring = wire_local_workspace_tools(settings=settings, integration_profile=profile)
 
@@ -70,9 +74,7 @@ def test_message_bus_integration_exposes_all_message_bus_tools() -> None:
         assert tool_id in enabled
         assert wiring.registry.has(tool_id)
     assert wiring.wiring_context.message_bus is bus
-    assert len([tool_id for tool_id in enabled if tool_id in MESSAGE_BUS_TOOL_IDS]) == len(
-        MESSAGE_BUS_TOOL_IDS
-    )
+    assert len([tool_id for tool_id in enabled if tool_id in MESSAGE_BUS_TOOL_IDS]) == len(MESSAGE_BUS_TOOL_IDS)
 
 
 def test_base_tools_remain_enabled_with_message_bus_guardrails() -> None:

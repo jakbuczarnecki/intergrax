@@ -9,7 +9,6 @@ import subprocess
 import sys
 
 import pytest
-
 from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import (
     STRICT_LAUNCHER_IMPORT_PROBE,
     repo_root,
@@ -57,20 +56,17 @@ def test_env1_g02_import_order_independence() -> None:
 def test_env1_g03_projection_and_descriptor_contracts_importable() -> None:
     wiring = importlib.import_module("intergrax.applications._shared.wiring")
     projection = importlib.import_module("intergrax.applications._shared.registry_projection")
-    descriptor = importlib.import_module(
-        "intergrax.applications._shared.registry_projection_descriptor"
-    )
+    descriptor = importlib.import_module("intergrax.applications._shared.registry_projection_descriptor")
     assert wiring.BuilderMap is not None
     assert projection.SCHEMA_REGISTRY_PROJECTION_EVIDENCE_V1
     assert descriptor.SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1
 
 
 def test_env1_g04_no_alternate_projection_store_authority() -> None:
-    text = (repo_root() / "intergrax/agent_distribution/sqlite_stores.py").read_text(
-        encoding="utf-8"
-    )
+    text = (repo_root() / "intergrax/agent_distribution/sqlite_stores.py").read_text(encoding="utf-8")
     assert "SqliteRuntimeRegistryProjectionDescriptorStore" in text
-    assert text.count("registry_projection_descriptor") == 2
+    assert "registry_projection_descriptor" not in text
+    assert "intergrax.applications" not in text
     assert "registry_projection import" not in text
     assert "BuilderMap" not in text
 

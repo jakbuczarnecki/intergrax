@@ -17,9 +17,7 @@ _APPLICATIONS_ROOT = _REPO_ROOT / "applications"
 _SCENARIO_BASELINE = _INTERGRAX_ROOT / "applications" / "_shared" / "scenario_runtime_baseline.py"
 _TASK_CONTROL_WIRING = _INTERGRAX_ROOT / "applications" / "_shared" / "task_control_wiring.py"
 _HARNESS_HOST_RUNTIME = _INTERGRAX_ROOT / "applications" / "_shared" / "harness_host_runtime.py"
-_SHARED_HOST_WIRING = (
-    _INTERGRAX_ROOT / "applications" / "_shared" / "host_task_execution_wiring.py"
-)
+_SHARED_HOST_WIRING = _INTERGRAX_ROOT / "applications" / "_shared" / "host_task_execution_wiring.py"
 
 _CANONICAL_FACTORY_RESOLVERS = frozenset(
     {
@@ -85,7 +83,12 @@ def test_u1_ep02_scenario_task_uses_environment_host_execution() -> None:
     """EP-02: execute_scenario_task → harness environment host execution → host_execution.execute."""
     source = _SCENARIO_BASELINE.read_text(encoding="utf-8")
     assert "async def execute_scenario_task" in source
-    assert "build_environment_host_task_execution" in source
+    # 1a83ff33c: host execution is built by the runtime/execution composition.
+    composition = (
+        _INTERGRAX_ROOT / "runtime" / "execution" / "application_host_orchestration_composition.py"
+    ).read_text(encoding="utf-8")
+    assert "compose_application_host_orchestration_session(" in source
+    assert "build_environment_host_task_execution(" in composition
     assert "host_execution.execute" in source
 
 
@@ -95,9 +98,7 @@ def test_u1_ep03_platform_proof_scenarios_delegate_to_execute_scenario_task() ->
     assert modules, "expected platform proof scenario modules"
     for path in modules:
         source = path.read_text(encoding="utf-8")
-        assert "execute_scenario_task" in source, (
-            f"{_rel_posix(path)} must delegate through execute_scenario_task"
-        )
+        assert "execute_scenario_task" in source, f"{_rel_posix(path)} must delegate through execute_scenario_task"
 
 
 def test_u1_ep04_harness_http_tasks_wire_canonical_host_executor() -> None:
@@ -117,18 +118,14 @@ def test_u1_ep05_tier3_factories_resolve_canonical_host_execution_composition() 
         source = path.read_text(encoding="utf-8")
         if not any(marker in source for marker in _CANONICAL_FACTORY_RESOLVERS):
             missing.append(_rel_posix(path))
-    assert missing == [], (
-        "Tier-3 factory missing canonical host execution resolver:\n" + "\n".join(missing)
-    )
+    assert missing == [], "Tier-3 factory missing canonical host execution resolver:\n" + "\n".join(missing)
 
 
 def test_u1_ebh2f_r1_tier3_host_has_no_execution_wiring_nexus_coupling() -> None:
     """Production Tier-3 hosts must not ship app-local Nexus-backed execution_wiring modules."""
     for path in sorted(_APPLICATIONS_ROOT.glob("*/host/execution_wiring.py")):
         source = path.read_text(encoding="utf-8")
-        assert "NexusLoop" not in source, (
-            f"{_rel_posix(path)} must not reference NexusLoop"
-        )
+        assert "NexusLoop" not in source, f"{_rel_posix(path)} must not reference NexusLoop"
 
 
 def test_u1_harness_host_runtime_uses_environment_host_task_execution() -> None:
@@ -143,10 +140,6 @@ def test_u1_harness_host_runtime_uses_environment_host_task_execution() -> None:
 def test_u1_production_application_tree_does_not_import_unified_task_runner() -> None:
     """Production application modules must not root execution on UnifiedTaskRunner."""
     violations = [
-        _rel_posix(path)
-        for path in _production_application_py_modules()
-        if _imports_unified_task_runner(path)
+        _rel_posix(path) for path in _production_application_py_modules() if _imports_unified_task_runner(path)
     ]
-    assert violations == [], (
-        "UnifiedTaskRunner import in production application code:\n" + "\n".join(violations)
-    )
+    assert violations == [], "UnifiedTaskRunner import in production application code:\n" + "\n".join(violations)

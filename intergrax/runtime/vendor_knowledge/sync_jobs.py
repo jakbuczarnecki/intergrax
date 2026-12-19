@@ -19,7 +19,12 @@ from pydantic import (
     model_validator,
 )
 
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskQueue, TaskRequest
+from intergrax.queueing.contracts.task_queue import (
+    TaskExecutionIdentity,
+    TaskHandle,
+    TaskQueue,
+    TaskRequest,
+)
 from intergrax.runtime.vendor_knowledge.sync_models import KnowledgeSyncMode
 
 VENDOR_KNOWLEDGE_SYNC_TASK_NAME = "vendor_knowledge.sync.v1"
@@ -47,9 +52,7 @@ class VendorKnowledgeSyncJob(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["vendor_knowledge.sync_job.v1"] = (
-        VENDOR_KNOWLEDGE_SYNC_JOB_SCHEMA
-    )
+    schema_version: Literal["vendor_knowledge.sync_job.v1"] = VENDOR_KNOWLEDGE_SYNC_JOB_SCHEMA
     tenant_id: str
     binding_id: str
     operation_id: str
@@ -58,6 +61,8 @@ class VendorKnowledgeSyncJob(BaseModel):
     page_size: int = Field(ge=1, le=1000)
     trigger_delivery_id: str | None = None
     recovery_attempt: int = Field(ge=0)
+    origin_principal_id: str | None = None
+    origin_trace_id: str | None = None
 
     @field_validator("tenant_id", "binding_id", "operation_id")
     @classmethod
@@ -80,13 +85,9 @@ class VendorKnowledgeSyncJob(BaseModel):
             return self
         if self.mode is KnowledgeSyncMode.RECONCILIATION:
             if self.trigger_delivery_id is None and not self.restart:
-                raise ValueError(
-                    "first reconciliation sync job must set restart=True"
-                )
+                raise ValueError("first reconciliation sync job must set restart=True")
             if self.trigger_delivery_id is not None and self.restart:
-                raise ValueError(
-                    "continuation reconciliation sync job must set restart=False"
-                )
+                raise ValueError("continuation reconciliation sync job must set restart=False")
             return self
         raise ValueError(f"unsupported sync mode: {self.mode!r}")
 
@@ -133,9 +134,7 @@ def vendor_knowledge_sync_idempotency_key(job: VendorKnowledgeSyncJob) -> str:
             "trigger_delivery_id": job.trigger_delivery_id,
             "recovery_attempt": job.recovery_attempt,
         }
-    digest = hashlib.sha256(
-        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
     return f"{VENDOR_KNOWLEDGE_SYNC_TASK_NAME}:{digest}"
 
 
@@ -152,6 +151,8 @@ class VendorKnowledgeSyncScheduler:
         binding_id: str,
         operation_id: str,
         run_id: str,
+        principal_id: str,
+        trace_id: str | None = None,
         page_size: int = 100,
     ) -> TaskHandle:
         job = VendorKnowledgeSyncJob(
@@ -163,6 +164,8 @@ class VendorKnowledgeSyncScheduler:
             page_size=page_size,
             trigger_delivery_id=None,
             recovery_attempt=0,
+            origin_principal_id=principal_id,
+            origin_trace_id=trace_id,
         )
         return self.enqueue_job(job=job, run_id=run_id)
 
@@ -173,6 +176,8 @@ class VendorKnowledgeSyncScheduler:
         binding_id: str,
         operation_id: str,
         run_id: str,
+        principal_id: str,
+        trace_id: str | None = None,
         page_size: int = 100,
     ) -> TaskHandle:
         job = VendorKnowledgeSyncJob(
@@ -184,6 +189,8 @@ class VendorKnowledgeSyncScheduler:
             page_size=page_size,
             trigger_delivery_id=None,
             recovery_attempt=0,
+            origin_principal_id=principal_id,
+            origin_trace_id=trace_id,
         )
         return self.enqueue_job(job=job, run_id=run_id)
 
@@ -203,6 +210,8 @@ class VendorKnowledgeSyncScheduler:
             page_size=parent_job.page_size,
             trigger_delivery_id=trigger_delivery_id,
             recovery_attempt=0,
+            origin_principal_id=parent_job.origin_principal_id,
+            origin_trace_id=parent_job.origin_trace_id,
         )
         return self.enqueue_job(job=job, run_id=run_id)
 
@@ -221,6 +230,8 @@ class VendorKnowledgeSyncScheduler:
             page_size=interrupted_job.page_size,
             trigger_delivery_id=interrupted_job.trigger_delivery_id,
             recovery_attempt=interrupted_job.recovery_attempt + 1,
+            origin_principal_id=interrupted_job.origin_principal_id,
+            origin_trace_id=interrupted_job.origin_trace_id,
         )
         return self.enqueue_job(job=job, run_id=run_id)
 
@@ -231,6 +242,10 @@ class VendorKnowledgeSyncScheduler:
         run_id: str,
     ) -> TaskHandle:
         cleaned_run = _require_non_empty(run_id, field_name="run_id")
+        # The originating caller travels on the job; never minted or defaulted.
+        principal_id = (job.origin_principal_id or "").strip()
+        if not principal_id:
+            raise RuntimeError("producer_identity_required")
         return self._task_queue.enqueue(
             TaskRequest(
                 tenant_id=job.tenant_id,
@@ -238,5 +253,9 @@ class VendorKnowledgeSyncScheduler:
                 task_name=VENDOR_KNOWLEDGE_SYNC_TASK_NAME,
                 payload=encode_vendor_knowledge_sync_job(job),
                 idempotency_key=vendor_knowledge_sync_idempotency_key(job),
+                identity=TaskExecutionIdentity(
+                    principal_id=principal_id,
+                    trace_id=job.origin_trace_id,
+                ),
             )
         )

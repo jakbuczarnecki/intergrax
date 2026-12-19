@@ -5,11 +5,33 @@
 from __future__ import annotations
 
 import ast
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
+from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
+from intergrax.contracts.agent_run_enums import AgentRunStatus
+from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
+from intergrax.contracts.external_work import (
+    ExternalWorkCapability,
+    ExternalWorkCreateRequest,
+    ExternalWorkErrorCode,
+    ExternalWorkStatus,
+    QuoteAcceptanceEvidence,
+)
+from intergrax.contracts.money import MoneyAmount
+from intergrax.contracts.provider_invocation_store import ProviderInvocationPersistenceError
+from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.dev_support.execution_identity_scope import canonical_agent_run_smoke_scope
+from intergrax.integrations.contracts.external_work import (
+    ExternalWorkError,
+    ExternalWorkIntegration,
+)
+from intergrax.runtime.policy.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationBoundary,
+)
 
 from external_contractor_adapter.external_contractor_adapter_agent import (
     ExternalContractorAdapterAgent,
@@ -28,7 +50,11 @@ from external_contractor_adapter.external_work_adapter import (
 )
 from external_contractor_adapter.tests.fakes.adapter_test_wiring import (
     EXTERNAL_WORK_TEST_RUN_ID as _RUN,
+)
+from external_contractor_adapter.tests.fakes.adapter_test_wiring import (
     EXTERNAL_WORK_TEST_TASK_ID as _TASK,
+)
+from external_contractor_adapter.tests.fakes.adapter_test_wiring import (
     allow_adapter,
 )
 from external_contractor_adapter.tests.fakes.deterministic_external_work import (
@@ -37,29 +63,9 @@ from external_contractor_adapter.tests.fakes.deterministic_external_work import 
 from external_contractor_adapter.tests.fakes.deterministic_side_effect_policy import (
     DeterministicMeaningfulSideEffectPolicy,
 )
-from intergrax.runtime.policy.meaningful_side_effect_authorization import (
-    MeaningfulSideEffectAuthorizationBoundary,
-)
-from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
-from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
-from intergrax.contracts.agent_run_enums import AgentRunStatus
-from intergrax.contracts.external_work import (
-    ExternalWorkCapability,
-    ExternalWorkCreateRequest,
-    ExternalWorkErrorCode,
-    ExternalWorkStatus,
-    QuoteAcceptanceEvidence,
-)
-from intergrax.contracts.money import MoneyAmount
-from intergrax.contracts.runtime_policy import PolicyAction
-from intergrax.integrations.contracts.external_work import (
-    ExternalWorkError,
-    ExternalWorkIntegration,
-)
-from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 
 _DIGEST = "sha256:" + ("cd" * 32)
-_T0 = datetime(2026, 7, 20, 14, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 7, 20, 14, 0, 0, tzinfo=UTC)
 _AGENT_ROOT = Path(__file__).resolve().parents[1]
 _ADAPTER_PY = _AGENT_ROOT / "external_work_adapter.py"
 _AGENT_PY = _AGENT_ROOT / "external_contractor_adapter_agent.py"
@@ -100,9 +106,7 @@ def _acceptance(**overrides: object) -> QuoteAcceptanceEvidence:
         "quote_id": "q-gec3-1",
         "quote_version": 1,
         "scope_digest": _DIGEST,
-        "actor": ActorIdentity(
-            kind=ActorKind.USER, actor_id="u1", tenant_id="tenant-a"
-        ),
+        "actor": ActorIdentity(kind=ActorKind.USER, actor_id="u1", tenant_id="tenant-a"),
         "accepted_at": _T0 + timedelta(minutes=3),
         "hitl_decision_id": "hdec_gec3",
     }
@@ -176,17 +180,11 @@ def test_correlation_and_idempotency_preserved() -> None:
         run_id=_RUN,
         metadata=_meta(**{META_IDEMPOTENCY_KEY: "same-key"}),
     )
-    first = adapter.create_and_map(
-        request, enrich=False, principal_id="u1", tenant_id="tenant-a"
-    )
-    second = adapter.create_and_map(
-        request, enrich=False, principal_id="u1", tenant_id="tenant-a"
-    )
+    first = adapter.create_and_map(request, enrich=False, principal_id="u1", tenant_id="tenant-a")
+    second = adapter.create_and_map(request, enrich=False, principal_id="u1", tenant_id="tenant-a")
     assert fake.create_calls == 2  # invoked twice; provider returns same snapshot
     assert first.snapshot is not None and second.snapshot is not None
-    assert first.snapshot.correlation.external_task_id == (
-        second.snapshot.correlation.external_task_id
-    )
+    assert first.snapshot.correlation.external_task_id == (second.snapshot.correlation.external_task_id)
     assert first.snapshot.correlation.idempotency_key == "same-key"
     assert first.snapshot.correlation.task_id == _TASK
 
@@ -226,9 +224,65 @@ def test_structured_error_propagation() -> None:
     )
     result = adapter.create_and_map(request, principal_id="u1", tenant_id="tenant-a")
     assert result.used is False
-    assert result.reason == "side_effect_authorization_failed"
+    assert result.reason == "external_work_error"
+    assert result.provider_mutation_dispatched is True
+    assert result.error_code == ExternalWorkErrorCode.OPERATION_NOT_SUPPORTED
     assert result.error_message is not None
     assert "create_work" in result.error_message.lower() or "not supported" in result.error_message.lower()
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+@pytest.mark.parametrize(
+    "fault",
+    [RuntimeError("connection reset"), ProviderInvocationPersistenceError("outcome write failed")],
+)
+def test_unstructured_fault_after_dispatch_records_dispatch(
+    monkeypatch: pytest.MonkeyPatch,
+    fault: Exception,
+) -> None:
+    fake = DeterministicExternalWorkFake()
+
+    def _raise(*_args: object, **_kwargs: object) -> None:
+        raise fault
+
+    monkeypatch.setattr(fake, "create_work", _raise)
+    adapter = _adapter(fake)
+    request = adapter.build_create_request(
+        task_id=_TASK,
+        run_id=_RUN,
+        metadata=_meta(**{META_IDEMPOTENCY_KEY: "idem-post-dispatch"}),
+    )
+    result = adapter.create_and_map(request, principal_id="u1", tenant_id="tenant-a")
+    assert result.used is False
+    assert result.provider_mutation_dispatched is True
+    assert result.reason == "external_work_error"
+    assert result.error_code == ExternalWorkErrorCode.PROVIDER_OUTCOME_UNCERTAIN
+    assert result.error_retryable is False
+    assert result.error_message is not None
+    assert str(fault) in result.error_message
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+def test_fault_before_dispatch_is_authorization_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = DeterministicExternalWorkFake()
+    adapter = _adapter(fake)
+
+    def _raise(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("policy backend down")
+
+    monkeypatch.setattr(adapter.authorization_boundary, "authorize_and_execute", _raise)
+    request = adapter.build_create_request(
+        task_id=_TASK,
+        run_id=_RUN,
+        metadata=_meta(**{META_IDEMPOTENCY_KEY: "idem-pre-dispatch"}),
+    )
+    result = adapter.create_and_map(request, principal_id="u1", tenant_id="tenant-a")
+    assert result.used is False
+    assert result.reason == "side_effect_authorization_failed"
+    assert result.provider_mutation_dispatched is False
+    assert fake.create_calls == 0
 
 
 @pytest.mark.unit
@@ -241,9 +295,7 @@ def test_forward_quote_acceptance_does_not_decide() -> None:
         run_id=_RUN,
         metadata=_meta(**{META_IDEMPOTENCY_KEY: "idem-acc"}),
     )
-    created = adapter.create_and_map(
-        request, enrich=False, principal_id="u1", tenant_id="tenant-a"
-    )
+    created = adapter.create_and_map(request, enrich=False, principal_id="u1", tenant_id="tenant-a")
     assert created.snapshot is not None and created.quote is not None
     acceptance = _acceptance(quote_id=created.quote.quote_id)
     forwarded = adapter.forward_quote_acceptance(
@@ -325,23 +377,24 @@ async def test_agent_run_with_injected_fake() -> None:
         external_work=fake,
         authorization_boundary=boundary,
     )
-    result = await agent.run(
-        AgentRunRequest(
-            input="map external work",
-            identity=RequestIdentity(tenant_id="t1", user_id="u1"),
-            agent_id="external_contractor_adapter",
-            metadata=_meta(
-                **{
-                    "task_id": task_id,
-                    "run_id": run_id,
-                    META_IDEMPOTENCY_KEY: "idem-agent-run",
-                    "external_work.principal_id": "u1",
-                    "external_work.tenant_id": "tenant-a",
-                    "external_work.workspace_ref": "workspace-a",
-                }
-            ),
+    with canonical_agent_run_smoke_scope("agent-smoke", tenant_id="t1", principal_id="u1"):
+        result = await agent.run(
+            AgentRunRequest(
+                input="map external work",
+                identity=RequestIdentity(tenant_id="t1", user_id="u1"),
+                agent_id="external_contractor_adapter",
+                metadata=_meta(
+                    **{
+                        "task_id": task_id,
+                        "run_id": run_id,
+                        META_IDEMPOTENCY_KEY: "idem-agent-run",
+                        "external_work.principal_id": "u1",
+                        "external_work.tenant_id": "tenant-a",
+                        "external_work.workspace_ref": "workspace-a",
+                    }
+                ),
+            )
         )
-    )
     assert result.status == AgentRunStatus.SUCCEEDED
     output = result.output
     assert isinstance(output, dict)

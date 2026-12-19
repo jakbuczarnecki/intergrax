@@ -26,6 +26,7 @@ from intergrax.llm_adapters.registry.registration_contract import (
     LLMAdapterRegistrationSpec,
     OptionalDependencyRequirement,
 )
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -88,7 +89,7 @@ class _SdkImportBlocker(importlib.abc.MetaPathFinder):
         return None
 
     def exec_module(self, module: object) -> None:
-        name = getattr(module, "__name__", "unknown")
+        name = optional(module, "__name__", "unknown")
         raise ModuleNotFoundError(f"No module named '{name}'", name=name)
 
 

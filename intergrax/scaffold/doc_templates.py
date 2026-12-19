@@ -1,5 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
+# ruff: noqa: E501 - generated markdown templates keep one source line per document line
 
 """ARCHITECTURE.md and IMPLEMENTATION_PLAN.md templates for Tier-2/Tier-3 scaffolds."""
 
@@ -47,7 +48,7 @@ def render_agent_architecture_doc(
             "| `prompts/system.md` | Prompt assets |\n"
             "| `schemas/` | I/O models |\n"
             "| `tests/` | Agent smoke tests |\n"
-            "| `docs/project/technical/adr/` | Architecture decision records — [`docs/project/technical/adr/README.md`](adr/README.md) |"
+            "| `docs/adr/` | Architecture decision records — [`docs/adr/README.md`](adr/README.md) |"
         )
     elif reference:
         runtime_line = (
@@ -62,7 +63,7 @@ def render_agent_architecture_doc(
             "| `prompts/system.md` | Prompt assets |\n"
             "| `schemas/` | I/O models |\n"
             "| `tests/` | Agent smoke tests |\n"
-            "| `docs/project/technical/adr/` | Architecture decision records — [`docs/project/technical/adr/README.md`](adr/README.md) |"
+            "| `docs/adr/` | Architecture decision records — [`docs/adr/README.md`](adr/README.md) |"
         )
     else:
         runtime_line = (
@@ -81,7 +82,7 @@ def render_agent_architecture_doc(
             "| `prompts/system.md` | Prompt assets |\n"
             "| `schemas/` | I/O models |\n"
             "| `tests/` | Agent smoke tests |\n"
-            "| `docs/project/technical/adr/` | Architecture decision records — [`docs/project/technical/adr/README.md`](adr/README.md) |"
+            "| `docs/adr/` | Architecture decision records — [`docs/adr/README.md`](adr/README.md) |"
         )
     return dedent(
         f"""\
@@ -143,9 +144,7 @@ def render_agent_implementation_plan(
     prefix = _cap_prefix(slug)
     primary = capabilities[0] if capabilities else f"{slug}.basic"
     reference_note = (
-        "\n- Harness reference agent — keep gate smoke stable when editing shared lab hosts."
-        if reference
-        else ""
+        "\n- Harness reference agent — keep gate smoke stable when editing shared lab hosts." if reference else ""
     )
     if pattern is not None:
         domain_task = (
@@ -181,7 +180,7 @@ def render_agent_implementation_plan(
         |-------|--------|
         | Purpose, contracts, I/O, runtime layout | **ARCHITECTURE.md** (this directory) |
         | Task status, phases, next steps | **This file** |
-        | Significant agent architecture decisions | **`docs/project/technical/adr/`** — [`adr/README.md`](adr/README.md) |
+        | Significant agent architecture decisions | **`docs/adr/`** — [`adr/README.md`](adr/README.md) |
         | Platform harness work | `docs/project/architecture/intergrax_runtime_architecture.md` §6.1 |
         | UAEP / Nexus workflow | `docs/project/technical/guides/AGENT_CREATION_GUIDE.md` |
 

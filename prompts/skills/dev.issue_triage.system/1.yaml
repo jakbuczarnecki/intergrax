@@ -1,0 +1,19 @@
+id: dev.issue_triage.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill dev.issue_triage: Provider-agnostic issue tracker search, read, comment, and notify.
+        Tools of this skill: issues.search, issues.get_issue, issues.add_comment, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - dev
+  description: "Pinned instruction of skill dev.issue_triage"

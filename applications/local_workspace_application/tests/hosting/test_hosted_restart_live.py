@@ -17,7 +17,6 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-
 from intergrax.hosting.contracts.context import HostedApplicationPaths
 from intergrax.hosting.contracts.events import (
     HostedApplicationEvent,
@@ -40,12 +39,14 @@ from intergrax.hosting.shutdown import (
     HostedApplicationShutdownPhaseOutcome,
 )
 from intergrax.hosting.supervisor.classification import HostedApplicationExitKind
+
 from local_workspace_application.hosting.profile import (
     build_local_workspace_hosted_profile,
 )
 from local_workspace_application.tests.lkw_ac3_projection import (
     create_lkw_hosted_test_process_composition,
 )
+from local_workspace_application.tests.lkw_test_composition import use_lkw_strict_composition
 
 pytestmark = [pytest.mark.unit]
 
@@ -65,9 +66,7 @@ def _reserve_free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def _configure_lkw_env(
-    tmp_path: Path, port: int, monkeypatch: pytest.MonkeyPatch
-) -> Path:
+def _configure_lkw_env(tmp_path: Path, port: int, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
     data_home = tmp_path / "lkw-data"
     sqlite = tmp_path / "sqlite"
@@ -82,12 +81,13 @@ def _configure_lkw_env(
     monkeypatch.setenv("USERPROFILE", str(home))
     monkeypatch.setenv("DATA_HOME", str(data_home))
     monkeypatch.setenv("LKW_DATA_HOME", str(data_home))
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", "tenant-hosting-restart-proof")
     monkeypatch.setenv("INTERGRAX_SQLITE_DATA_DIR", str(sqlite))
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow))
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace))
     monkeypatch.setenv("LOCAL_WORKSPACE_BACKEND_HOST", "127.0.0.1")
     monkeypatch.setenv("LOCAL_WORKSPACE_BACKEND_PORT", str(port))
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_MCP", "false")
@@ -99,9 +99,7 @@ def _configure_lkw_env(
     return workspace
 
 
-def _http_json(
-    method: str, url: str, payload: dict[str, Any] | None = None
-) -> tuple[int, Any]:
+def _http_json(method: str, url: str, payload: dict[str, Any] | None = None) -> tuple[int, Any]:
     data = None
     headers = {"Accept": "application/json"}
     if payload is not None:
@@ -193,15 +191,13 @@ class _RecordingEventPublisher:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise AssertionError(
-                        f"timed out waiting for {description}; "
-                        f"events={[e.event_type.value for e in self.events]}"
+                        f"timed out waiting for {description}; events={[e.event_type.value for e in self.events]}"
                     )
                 try:
                     await asyncio.wait_for(self._condition.wait(), timeout=remaining)
                 except TimeoutError as exc:
                     raise AssertionError(
-                        f"timed out waiting for {description}; "
-                        f"events={[e.event_type.value for e in self.events]}"
+                        f"timed out waiting for {description}; events={[e.event_type.value for e in self.events]}"
                     ) from exc
 
 
@@ -211,9 +207,7 @@ class _ControlHolder:
 
 
 class _CapturingSignalBridge:
-    def __init__(
-        self, holder: _ControlHolder, control: HostedApplicationControlCoordinator
-    ) -> None:
+    def __init__(self, holder: _ControlHolder, control: HostedApplicationControlCoordinator) -> None:
         self._holder = holder
         self._control = control
 
@@ -248,9 +242,7 @@ def _assert_critical_shutdown_phases(diagnostics: Any) -> None:
         HostedApplicationShutdownPhase.RUNTIME_STOP,
         HostedApplicationShutdownPhase.LEASE_RELEASE,
     ):
-        assert by_phase.get(phase) is HostedApplicationShutdownPhaseOutcome.COMPLETED, (
-            by_phase
-        )
+        assert by_phase.get(phase) is HostedApplicationShutdownPhaseOutcome.COMPLETED, by_phase
 
 
 @pytest.mark.asyncio
@@ -258,9 +250,11 @@ async def test_hosted_lkw_restart_creates_new_instance_and_accepts_work(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     record_property: Callable[[str, object], None],
+    otlp_loopback_endpoint: str,
 ) -> None:
     port = _reserve_free_port()
     workspace = _configure_lkw_env(tmp_path, port, monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     fixture_path = workspace / "hosted-restart-proof.txt"
     fixture_path.write_text(
         "APP-HOST-8D hosted restart proof fixture for local.workspace.index\n",
@@ -284,9 +278,7 @@ async def test_hosted_lkw_restart_creates_new_instance_and_accepts_work(
     process_identity = defaults.create_process_identity(clock)
     publisher = _RecordingEventPublisher()
     control_holder = _ControlHolder()
-    instance_ids = _SequenceInstanceIds(
-        [_INSTANCE_ID_0, _INSTANCE_ID_1, _INSTANCE_ID_2]
-    )
+    instance_ids = _SequenceInstanceIds([_INSTANCE_ID_0, _INSTANCE_ID_1, _INSTANCE_ID_2])
 
     factories = dataclasses.replace(
         defaults,
@@ -302,17 +294,13 @@ async def test_hosted_lkw_restart_creates_new_instance_and_accepts_work(
     )
 
     deadline = time.monotonic() + _TOTAL_DEADLINE_SECONDS
-    supervisor_task = asyncio.create_task(
-        _run_resolved_hosted_application(definition, factories)
-    )
+    supervisor_task = asyncio.create_task(_run_resolved_hosted_application(definition, factories))
     try:
         while control_holder.control is None:
             if time.monotonic() >= deadline:
                 raise AssertionError("control coordinator was not captured")
             if supervisor_task.done():
-                raise AssertionError(
-                    f"supervisor exited before control capture: {supervisor_task.result()!r}"
-                )
+                raise AssertionError(f"supervisor exited before control capture: {supervisor_task.result()!r}")
             await asyncio.sleep(_POLL_INTERVAL_SECONDS)
         control = control_holder.control
         assert control is not None
@@ -380,9 +368,7 @@ async def test_hosted_lkw_restart_creates_new_instance_and_accepts_work(
             HostedApplicationEventType.RESTART_SCHEDULED,
             HostedApplicationEventType.RESTART_STARTED,
         ):
-            matches = [
-                event for event in publisher.events if event.event_type is event_type
-            ]
+            matches = [event for event in publisher.events if event.event_type is event_type]
             assert matches, event_type
             payload = matches[0].payload
             assert "attempt_number" in payload
@@ -453,22 +439,13 @@ async def test_hosted_lkw_restart_creates_new_instance_and_accepts_work(
         assert attempt0.cleanup_verified is True
         assert attempt0.cleanup_issue == ""
         assert attempt0.exit_record is not None
-        assert (
-            attempt0.exit_record.exit_kind
-            is HostedApplicationExitKind.RESTART_REQUESTED
-        )
+        assert attempt0.exit_record.exit_kind is HostedApplicationExitKind.RESTART_REQUESTED
         assert attempt0.exit_record.retryable is True
         assert attempt0.exit_record.reason_code == "lkw.hosting_proof.restart"
-        assert (
-            attempt0.exit_record.terminal_lifecycle_state
-            is HostedApplicationLifecycleState.STOPPED
-        )
+        assert attempt0.exit_record.terminal_lifecycle_state is HostedApplicationLifecycleState.STOPPED
         assert attempt0.exit_record.profile_digest == result.profile_digest
         assert attempt0.terminal_result is not None
-        assert (
-            attempt0.terminal_result.terminal_state
-            is HostedApplicationLifecycleState.STOPPED
-        )
+        assert attempt0.terminal_result.terminal_state is HostedApplicationLifecycleState.STOPPED
         diagnostics0 = attempt0.terminal_result.diagnostics
         assert diagnostics0.instance_lease_acquired is True
         assert diagnostics0.instance_lease_released is True
@@ -484,16 +461,10 @@ async def test_hosted_lkw_restart_creates_new_instance_and_accepts_work(
         assert attempt1.exit_record.exit_kind is HostedApplicationExitKind.CLEAN_STOP
         assert attempt1.exit_record.retryable is False
         assert attempt1.exit_record.reason_code == "lkw.hosting_proof.complete"
-        assert (
-            attempt1.exit_record.terminal_lifecycle_state
-            is HostedApplicationLifecycleState.STOPPED
-        )
+        assert attempt1.exit_record.terminal_lifecycle_state is HostedApplicationLifecycleState.STOPPED
         assert attempt1.exit_record.profile_digest == result.profile_digest
         assert attempt1.terminal_result is not None
-        assert (
-            attempt1.terminal_result.terminal_state
-            is HostedApplicationLifecycleState.STOPPED
-        )
+        assert attempt1.terminal_result.terminal_state is HostedApplicationLifecycleState.STOPPED
         diagnostics1 = attempt1.terminal_result.diagnostics
         assert diagnostics1.instance_lease_acquired is True
         assert diagnostics1.instance_lease_released is True
@@ -503,9 +474,7 @@ async def test_hosted_lkw_restart_creates_new_instance_and_accepts_work(
         assert result.final_exit == attempt1.exit_record
         assert result.final_exit.exit_kind is HostedApplicationExitKind.CLEAN_STOP
 
-        assert (
-            attempt0.exit_record.profile_digest == attempt1.exit_record.profile_digest
-        )
+        assert attempt0.exit_record.profile_digest == attempt1.exit_record.profile_digest
         assert attempt0.exit_record.profile_digest == profile_digest
         assert attempt0.exit_record.profile_digest == definition.profile_digest
         assert result.profile_digest == profile_digest
@@ -524,10 +493,7 @@ async def test_hosted_lkw_restart_creates_new_instance_and_accepts_work(
             process_identity=process_identity,
         )
         acquisition = await guard.acquire(reacquire_identity)
-        assert (
-            acquisition.classification
-            is not InstanceAcquisitionClassification.ACTIVE_OWNER
-        )
+        assert acquisition.classification is not InstanceAcquisitionClassification.ACTIVE_OWNER
         assert acquisition.classification in {
             InstanceAcquisitionClassification.FRESH,
             InstanceAcquisitionClassification.STALE_OWNER,

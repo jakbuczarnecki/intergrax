@@ -1,0 +1,19 @@
+id: sandbox.code_exec.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill sandbox.code_exec: Sandboxed code execution with shadow workspace read/write for agent coding tasks.
+        Tools of this skill: sandbox.exec, workspace.read_file, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - sandbox
+  description: "Pinned instruction of skill sandbox.code_exec"

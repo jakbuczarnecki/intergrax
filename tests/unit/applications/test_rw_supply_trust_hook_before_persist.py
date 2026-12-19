@@ -19,11 +19,13 @@ from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionReq
 from intergrax.agent_distribution.errors import AgentPackageTrustError
 from intergrax.agent_distribution.runtime_revision import RuntimeRevision
 from intergrax.applications._shared import deploy_activate_pipeline as pipeline
+from intergrax.applications._shared.production_lifecycle import ProductionLifecycleLauncher
 from intergrax.applications._shared.production_registry_projection_input_bundle import (
     build_production_registry_projection_input_bundle_for_revision,
 )
 from intergrax.applications._shared.registry_projection_input_bundle import reference_admission_mutation_id
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
+from intergrax.utils.attribute_access import optional
 from testing_support.canonical_agent_lifecycle_composition import default_stage15_proof_config
 from testing_support.enterprise_agent_lifecycle_composition import EnterpriseAgentLifecycleProofStack
 
@@ -88,7 +90,7 @@ class _Scenario:
             (services.projection_input_store, "register"),
             (services.activation_service, "prepare_candidate"),
         ):
-            monkeypatch.setattr(owner, name, self._recording(name, getattr(owner, name)))
+            monkeypatch.setattr(owner, name, self._recording(name, optional(owner, name)))
 
     def _recording(self, name: str, original: Callable[..., Any]) -> Callable[..., Any]:
         def _call(*args: Any, **kwargs: Any) -> Any:
@@ -161,5 +163,28 @@ def test_sup_05d_no_runtime_pass_through_is_explicit(tmp_path: Path, monkeypatch
     composition = dataclasses.replace(scenario.stack.launcher.process_composition, agent_capability_runtime=None)
     result = scenario.run(scenario.context(composition=composition))
     assert result.runtime_revision_id == scenario.revision_id
-    assert getattr(result, "trust_admission_state", None) == "trust_admission_not_composed"
+    assert optional(result, "trust_admission_state", None) == "trust_admission_not_composed"
     assert scenario.traffic_revision() == scenario.revision_id
+
+
+def test_sup_05e_production_launcher_refuses_activation_without_composed_admission(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scenario = _Scenario(tmp_path, monkeypatch)
+    reference = scenario.stack.launcher
+    context = scenario.context()
+    launcher = ProductionLifecycleLauncher(
+        dataclasses.replace(reference.process_composition, agent_capability_runtime=None),
+        services=reference.services,
+        mutation_authorization_boundary=context.mutation_authorization_boundary,
+        environment_tenant_resolver=context.environment_tenant_resolver,
+    )
+    with pytest.raises(pipeline.RevisionTrustAdmissionNotComposedError):
+        launcher.deploy_and_activate(
+            scenario.input_bundle,
+            scenario.activation_request,
+            principal=scenario.stack.canonical.governance.principal,
+            admission_mutation_id=reference_admission_mutation_id(scenario.revision_id),
+        )
+    assert scenario.writes == []
+    assert scenario.traffic_revision() is None

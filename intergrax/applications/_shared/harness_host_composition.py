@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.contracts.host_orchestration_application_wiring_target import (
     HostOrchestrationPluginBootstrapTarget,
 )
@@ -136,7 +137,7 @@ def resolve_harness_host_lifecycle_hook_coordinator(
 
 def resolve_harness_host_runtime_event_persistence(
     runtime: HarnessHostRuntime,
-) -> RuntimeEventPersistence | None:
+) -> RuntimeEventPersistence | EvidencePersistencePort | None:
     """Resolve runtime event persistence from observability wiring or composition root."""
     store = runtime.observability.runtime_event_store
     if store is not None:

@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 SCAN_ROOTS = (
@@ -16,6 +15,8 @@ SCAN_ROOTS = (
     "intergrax/agents",
     "intergrax/tools",
     "intergrax/scaffold",
+    "intergrax/http_auth",
+    "intergrax/application_runtime_graph.py",
 )
 
 FORBIDDEN = (
@@ -30,14 +31,12 @@ def main() -> int:
     violations: list[str] = []
     for root_name in SCAN_ROOTS:
         root = repo_root / root_name
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in (root,) if root.is_file() else root.rglob("*.py"):
             if "tests" in path.parts or path.name == "__init__.py" and "chat_agent" in str(path):
                 continue
-            for line_no, line in enumerate(
-                path.read_text(encoding="utf-8").splitlines(), start=1
-            ):
+            for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
                 stripped = line.strip()
                 if not stripped or stripped.startswith("#"):
                     continue

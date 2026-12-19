@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import List, Optional
 
 import pytest
-
 from intergrax.contracts.agent_governance_grant_lifecycle_port import (
     AgentGovernanceGrantLifecycleOutcome,
 )
@@ -20,14 +18,17 @@ from intergrax.contracts.execution_identity import (
     mint_execution_id,
     mint_run_id,
 )
+from intergrax.runtime.human.agent_governance_grant_lifecycle import (
+    TaskAgentGovernanceGrantLifecycleAdapter,
+)
 from intergrax.runtime.long_running.checkpoint_builder import build_task_checkpoint
 from intergrax.runtime.long_running.checkpoint_revision import StaleCheckpointWriteError
+from intergrax.runtime.long_running.execution_tree_checkpoint import (
+    minimal_runtime_checkpoint,
+)
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
-)
-from intergrax.runtime.human.agent_governance_grant_lifecycle import (
-    TaskAgentGovernanceGrantLifecycleAdapter,
 )
 from intergrax.runtime.task.task import Task, TaskState
 
@@ -39,11 +40,11 @@ class _MemoryTaskCheckpointStore(TaskCheckpointPersistence):
         self._latest: dict[tuple[str, str], TaskCheckpoint] = {}
         self._sequence = 0
 
-    def list_for_task(self, task_id: str, tenant_id: str) -> List[TaskCheckpoint]:
+    def list_for_task(self, task_id: str, tenant_id: str) -> list[TaskCheckpoint]:
         latest = self._latest.get((task_id, tenant_id))
         return [latest] if latest else []
 
-    def get_latest(self, task_id: str, tenant_id: str) -> Optional[TaskCheckpoint]:
+    def get_latest(self, task_id: str, tenant_id: str) -> TaskCheckpoint | None:
         return self._latest.get((task_id, tenant_id))
 
     def get_by_token(
@@ -51,13 +52,13 @@ class _MemoryTaskCheckpointStore(TaskCheckpointPersistence):
         task_id: str,
         tenant_id: str,
         resume_token: str,
-    ) -> Optional[TaskCheckpoint]:
+    ) -> TaskCheckpoint | None:
         latest = self.get_latest(task_id, tenant_id)
         if latest is not None and latest.resume_token == resume_token:
             return latest
         return None
 
-    def list_paused(self) -> List[TaskCheckpoint]:
+    def list_paused(self) -> list[TaskCheckpoint]:
         return []
 
     def save(
@@ -166,7 +167,15 @@ def _grant(task: Task) -> AgentGovernanceHumanApprovalGrant:
 
 
 def _seed_checkpoint(task: Task, store: _MemoryTaskCheckpointStore) -> None:
-    checkpoint = build_task_checkpoint(task)
+    checkpoint = build_task_checkpoint(
+        task,
+        runtime=minimal_runtime_checkpoint(
+            task_id=task.task_id,
+            run_id=mint_run_id(),
+            attempt_id=mint_attempt_id(),
+            root_execution_id=mint_execution_id(),
+        ),
+    )
     store.save(checkpoint, expected_revision=None)
     latest = store.get_latest(str(task.task_id), task.tenant_id)
     assert latest is not None
@@ -231,13 +240,9 @@ def test_checkpoint_cas_second_writer_stale() -> None:
     task = _task()
     store = _MemoryTaskCheckpointStore()
     _seed_checkpoint(task, store)
-    adapter_a = TaskAgentGovernanceGrantLifecycleAdapter(
-        task=task, checkpoint_store=store
-    )
+    adapter_a = TaskAgentGovernanceGrantLifecycleAdapter(task=task, checkpoint_store=store)
     task_b = Task.model_validate(task.model_dump(mode="json"))
-    adapter_b = TaskAgentGovernanceGrantLifecycleAdapter(
-        task=task_b, checkpoint_store=store
-    )
+    adapter_b = TaskAgentGovernanceGrantLifecycleAdapter(task=task_b, checkpoint_store=store)
     grant = _grant(task)
     first = adapter_a.persist_available_grant(
         task_id=task.task_id,
@@ -259,9 +264,7 @@ def test_wrong_tenant_load_and_mutation_fail_closed() -> None:
     task = _task()
     store = _MemoryTaskCheckpointStore()
     _seed_checkpoint(task, store)
-    adapter = TaskAgentGovernanceGrantLifecycleAdapter(
-        task=task, checkpoint_store=store
-    )
+    adapter = TaskAgentGovernanceGrantLifecycleAdapter(task=task, checkpoint_store=store)
     assert adapter.load(task_id=task.task_id, tenant_id="other-tenant") is None
     result = adapter.persist_available_grant(
         task_id=task.task_id,
@@ -277,9 +280,7 @@ def test_lifecycle_transitions_and_guards() -> None:
     task = _task()
     store = _MemoryTaskCheckpointStore()
     _seed_checkpoint(task, store)
-    adapter = TaskAgentGovernanceGrantLifecycleAdapter(
-        task=task, checkpoint_store=store
-    )
+    adapter = TaskAgentGovernanceGrantLifecycleAdapter(task=task, checkpoint_store=store)
     grant = _grant(task)
     persisted = adapter.persist_available_grant(
         task_id=task.task_id,
@@ -316,9 +317,7 @@ def test_lifecycle_transitions_and_guards() -> None:
         owner_id="host-a",
         fence=1,
     )
-    assert (
-        invalid_applied.outcome is AgentGovernanceGrantLifecycleOutcome.STALE_REVISION
-    )
+    assert invalid_applied.outcome is AgentGovernanceGrantLifecycleOutcome.STALE_REVISION
     applied = adapter.mark_applied(
         task_id=task.task_id,
         tenant_id=task.tenant_id,

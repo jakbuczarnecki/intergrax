@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.maturity_gate_evidence import (
     MaturityGateInputs,
     collect_harness_governance_signals,
     evaluate_maturity_gate_evidence,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_harness_governance_signals_pass_l3_and_l4() -> None:

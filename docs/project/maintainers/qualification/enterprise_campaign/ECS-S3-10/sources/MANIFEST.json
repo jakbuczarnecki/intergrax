@@ -1,0 +1,34 @@
+{
+  "source_path": ".tmp/session/arch-freeze/FOLLOW_UPS.md (untracked, ARCH-FREEZE orchestrator workspace, main checkout)",
+  "source_sha256": "b167826345b5db977ecc51dc132ac0506baee3be07196ee6f668b1b0c93a1038",
+  "source_bytes": 59806,
+  "source_lines": 200,
+  "source_mtime_utc": "2026-11-20T06:04:40.451721+00:00",
+  "secret_check": "grep for token|secret|password|api key|bearer|sk- returned no match in the full file; excerpts reviewed by eye",
+  "excerpts": {
+    "FOLLOW_UPS.L11-L18.txt": {
+      "first_line": 11,
+      "last_line": 18,
+      "sha256": "9feab03607e99c5cd6ef7f4d8a07e569ec09c24043faa04f883f5608c9aa8398"
+    },
+    "FOLLOW_UPS.L28-L31.txt": {
+      "first_line": 28,
+      "last_line": 31,
+      "sha256": "ce2a24334c93cd04ad1465d02235caa32c9dd3e1987aee813396941ce5836d02"
+    }
+  },
+  "rows": {
+    "EDER-N-0001": [
+      "FOLLOW_UPS.L11-L18.txt"
+    ],
+    "EDER-N-0002": [
+      "FOLLOW_UPS.L11-L18.txt"
+    ],
+    "EDER-N-0003": [
+      "FOLLOW_UPS.L28-L31.txt"
+    ],
+    "EDER-N-0004": [
+      "FOLLOW_UPS.L11-L18.txt"
+    ]
+  }
+}

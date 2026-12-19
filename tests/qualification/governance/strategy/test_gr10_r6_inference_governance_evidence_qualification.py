@@ -91,7 +91,9 @@ def test_gr10_r6_pre_model_evidence_path_uses_public_contract_ast() -> None:
     assert "GovernanceDecisionEvidenceFact" not in source or "build_governance_fact_from_policy_decision" in source
     tree = ast.parse(source, filename=str(_PRE_MODEL))
     module_assigns_dict_fact = any(
-        isinstance(node, ast.Call) and isinstance(getattr(node.func, "id", None), str) and node.func.id == "dict"
+        isinstance(node, ast.Call)
+        and isinstance((node.func.id if isinstance(node.func, ast.Name) else None), str)
+        and node.func.id == "dict"
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
     )

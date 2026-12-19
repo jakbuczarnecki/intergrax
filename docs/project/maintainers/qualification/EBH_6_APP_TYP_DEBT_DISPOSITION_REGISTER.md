@@ -1,11 +1,15 @@
 # EBH-6 — APP-TYP Debt Disposition Register (E02)
 
+**EDER label:** `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625`
+
 | Field | Value |
 | --- | --- |
 | **SSOT** | [`_contracts_typing_qualification.py`](../../../tests/qualification/ebh_6/_contracts_typing_qualification.py) |
 | **Gate** | [`test_ebh_6_contracts_typing_qualification.py`](../../../tests/qualification/ebh_6/test_ebh_6_contracts_typing_qualification.py) |
 | **Operator ratification** | **E02-OP-01 — OPERATOR RATIFIED — 2026-10-29** (conditional on **E02-AUD-01**) |
 | **Independent acceptance** | **E02-AUD-01 — ACCEPT (SCOPED) — 2026-10-29** — [`EBH_6_E02_AUD_01_INDEPENDENT_ACCEPTANCE_RECORD.md`](EBH_6_E02_AUD_01_INDEPENDENT_ACCEPTANCE_RECORD.md) |
+
+> **Currency note (EQO-W4 reconciliation, as of 2026-11-26 @ `646e63953`, `EDER-F-0211`):** In `## 11/11 matrix (@ baseline)` below, the `Independent = PENDING` column values are preserved verbatim as the pre-acceptance baseline snapshot and are superseded by the header independent acceptance record `E02-AUD-01 — ACCEPT (SCOPED) — 2026-10-29` ([`EBH_6_E02_AUD_01_INDEPENDENT_ACCEPTANCE_RECORD.md`](EBH_6_E02_AUD_01_INDEPENDENT_ACCEPTANCE_RECORD.md)). This note adds no new waiver, PASS, or closure claim.
 
 **Rule:** `no unregistered violations` ≠ zero typing concerns — **11 registered seams** remain on scoped `_shared` wiring surface.
 

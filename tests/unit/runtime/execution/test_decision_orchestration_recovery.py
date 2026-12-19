@@ -72,7 +72,7 @@ from intergrax.runtime.execution.active_execution_work_port import (
 from intergrax.runtime.execution.budget.consumption import consume_llm_call
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.decision_checkpoint_persistence import (
-    DecisionCheckpointPersistence,
+    MaterializedDecisionCheckpoint,
     load_decision_checkpoint,
     save_decision_checkpoint,
 )
@@ -80,6 +80,9 @@ from intergrax.runtime.execution.decision_lifecycle_host import CanonicalDecisio
 from intergrax.runtime.execution.execution_work_port import child_execution_work_port
 from intergrax.runtime.execution.harness_task_execution_port import (
     build_harness_root_task_execution_port,
+)
+from intergrax.runtime.execution.in_memory_decision_checkpoint_persistence import (
+    InMemoryDecisionCheckpointPersistence,
 )
 from intergrax.runtime.execution.orchestration import OrchestrationExecutor
 from intergrax.runtime.execution.request import ExecutionRequest as NeutralExecutionRequest
@@ -329,25 +332,22 @@ class _GraphOrchestrationBackend:
 
 
 class _RecordingDecisionCheckpointPersistence(
-    DecisionCheckpointPersistence[_SemanticOutcomePayload],
+    InMemoryDecisionCheckpointPersistence[_SemanticOutcomePayload],
 ):
-    __slots__ = ("_store", "load_calls", "save_calls")
+    __slots__ = ("load_calls", "save_calls")
 
     def __init__(self) -> None:
+        super().__init__()
         self.load_calls = 0
         self.save_calls = 0
-        self._store: dict[
-            DecisionFinalizationKey,
-            DecisionCheckpointState[_SemanticOutcomePayload],
-        ] = {}
 
-    def load(
+    def load_materialized(
         self,
         *,
         key: DecisionFinalizationKey,
-    ) -> DecisionCheckpointState[_SemanticOutcomePayload] | None:
+    ) -> MaterializedDecisionCheckpoint[_SemanticOutcomePayload] | None:
         self.load_calls += 1
-        return self._store.get(key)
+        return super().load_materialized(key=key)
 
     def save(
         self,
@@ -356,7 +356,7 @@ class _RecordingDecisionCheckpointPersistence(
         expected_revision: int | None = None,
     ) -> None:
         self.save_calls += 1
-        self._store[checkpoint.finalization.key] = checkpoint
+        super().save(checkpoint=checkpoint, expected_revision=expected_revision)
 
 
 def _sequential_plan(task: Task) -> NexusPlan:

@@ -1,13 +1,19 @@
 # EBH-7 — Protocol 03 L3 GitHub Actions replay record
 
-**Status:** PDC-X P7 final re-pin (T-IGX-041-J) — `TEST_EXECUTION_SHA` re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e`; the one L3 replay at this pin (run `43738431866`) **FAILED** (see *Re-pin replay*). Run `41238620036` (TEST `dc18e36d9`) is the previous final reconciliation replay and is historical. Not a B6 PASS.
+**Status:** AFS-W6-11 re-pin to M3' `4ca3faaa6c935424ecfb4ac027ae6222317cb412` (after AFS-W7-02 correction #2198; product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`): replay PASS (run `50340215596`, 757 passed, 9 skipped, 0 failed). Previous re-pin `26e8fa20c` (M3 candidate): run `50301552995` PASS (757 passed, 9 skipped, 0 failed). Previous re-pin `bcb445293` (AFS-W4-01-R3, G2''): run `50294046843` PASS (757 passed, 9 skipped, 0 failed). Previous re-pin `8736cf312` (AFS-W4-01-R1, M0; replay never dispatched, no result; superseded because M0 is not an ancestor of development after #2119-#2121 were squash-merged and has no development push run). Previous re-pin `43b0d6fc3` (first AFS-W4-01-R1 pin T `43b0d6fc33bd03d184812b42705fbf35bba77f8f`; replay never dispatched, no result; superseded by development #2118). Previous re-pin `35fbfa7ff` (AFS-G2-01): replay never dispatched, no result (superseded by the W4-01 fix pack). Previous re-pin `40188ce35`: replay never dispatched, no result (superseded: #2110 changed tests/unit/docs/test_known_red_classification.py and #2112 changed tests/unit/governance/test_merge_classifiers.py and tests/unit/governance/fixtures/known_red_open_row_replay.json after it). Re-pin before it, `c8a23ad9e`: run `49549403947` PASS (756 passed / 9 skipped / 0 failed; see *Re-pin replay at `c8a23ad9e`*, historical). Previous re-pin `6751dafef`: run `49533191999` FAILED: failed at B5-F02 executable tree identity; pytest not executed; #2086 changed tests/unit/qualification/test_eder_p27_register_edits.py between S and the replay head. Previous re-pin `2c8ca9263`: run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef). Earlier status: PDC-X P7 final re-pin (T-IGX-041-J) — `TEST_EXECUTION_SHA` re-pinned to `d39a520dda965981a38f8e1a90ec5135ea5d508e`; the one L3 replay at this pin (run `43738431866`) **FAILED** (see *Re-pin replay*). Run `41238620036` (TEST `dc18e36d9`) is the previous final reconciliation replay and is historical. Not a B6 PASS.
 
 ## Current roles
 
 | Role | SHA |
 | --- | --- |
-| TEST_EXECUTION_SHA (qualification code) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` (PDC-X P7 final re-pin: `development` tip after the last P7 repair merge) |
-| EVIDENCE_PUBLICATION_SHA (MANIFEST authority) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` (= TEST_EXECUTION_SHA; pinned in `MANIFEST.json`) |
+| TEST_EXECUTION_SHA (qualification code) | `4ca3faaa6c935424ecfb4ac027ae6222317cb412` (AFS-W6-11 re-pin to M3' after AFS-W7-02 correction #2198; product tree = G2) |
+| Previous TEST_EXECUTION_SHA, AFS-W6-11 re-pin to the M3 candidate (historical) | `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`; run `50301552995` PASS |
+| Previous TEST_EXECUTION_SHA, AFS-W4-01-R3 re-pin (historical) | `bcb445293091656b47c22d6589b23398c0c23666` |
+| Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `c8a23ad9edbd186088d5b327c199b8bb560aec48` |
+| Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `6751dafefa564812cd8720680385490ee3d5c224` |
+| Previous TEST_EXECUTION_SHA, AFS-W3-22-P3 re-pin (historical) | `2c8ca926322d26e90dcb1ee182f535d3bb7e800b` |
+| Previous TEST_EXECUTION_SHA, P7 re-pin (historical) | `d39a520dda965981a38f8e1a90ec5135ea5d508e` |
+| EVIDENCE_PUBLICATION_SHA (MANIFEST authority) | `4ca3faaa6c935424ecfb4ac027ae6222317cb412` (= TEST_EXECUTION_SHA; pinned in `MANIFEST.json`) |
 | Previous TEST_EXECUTION_SHA (historical) | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` (= `EBH7_B6_FINAL_RECONCILIATION_IMPLEMENTATION_SHA`) |
 | INDEPENDENT_ACCEPTANCE_BASELINE_SHA | `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` (independently accepted tree; not re-accepted at the re-pinned TEST) |
 | P03 replay checkout | `github.sha` of the `workflow_dispatch` (default) — recorded per run below |
@@ -35,13 +41,52 @@ Historical roles (provenance only): B6-F10 TEST `496016c0cf6cc5cf1f9a29d88567760
 gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3
 ```
 
-Optional: `-f ebh7_p03_replay_head_sha=<40-char>` for pinned replay audit. For the re-pin replay pass the SHA inputs explicitly (both equal the MANIFEST pins):
+**Correction 2026-12-14 (AFS-W3-22-P72):** `ebh7_p03_replay_head_sha` is NOT a declared `workflow_dispatch` input of `.github/workflows/unit-tests.yml` (inputs: `profile`, `qualification_sha`, `sdd_base_sha`, `ebh7_test_execution_sha`, `ebh7_evidence_publication_sha`, `evol_test_execution_sha`); GitHub rejects a dispatch that passes it. The replay head is always `github.sha` of the dispatched ref, so dispatch on `development` with nothing merged after the digest commit. The sentence below, which offered the input, is kept as history and is superseded.
+
+Optional (superseded, do not use): `-f ebh7_p03_replay_head_sha=<40-char>` for pinned replay audit. For the re-pin replay pass the SHA inputs explicitly (both equal the MANIFEST pins):
 
 ```powershell
-gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=d39a520dda965981a38f8e1a90ec5135ea5d508e -f ebh7_evidence_publication_sha=d39a520dda965981a38f8e1a90ec5135ea5d508e
+gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=4ca3faaa6c935424ecfb4ac027ae6222317cb412 -f ebh7_evidence_publication_sha=4ca3faaa6c935424ecfb4ac027ae6222317cb412
 ```
 
-## Re-pin replay (current — FAILED, not a B6 PASS)
+## Re-pin to `4ca3faaa6` (current - replay PASS, run 50340215596)
+
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `4ca3faaa6c935424ecfb4ac027ae6222317cb412` (M3', AFS-W6-11 after AFS-W7-02 correction #2198; product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`, executable diff vs M3 `26e8fa20c` only the relocated `campaign_b_omega` test files). Dispatched on `development` after the re-pin merged (#2199), passing only the declared inputs. Result: GHA run `50340215596` (workflow_dispatch profile `ebh7_p3_l3`, ref development, replay head `151951fdf63656ed4284ad35933b50484560b327`, AFS-W6-11 MANIFEST re-pin #2199; TEST = EVIDENCE `4ca3faaa6c935424ecfb4ac027ae6222317cb412`; conclusion success): `RESULT=PASS (B5-F01)`; manifest_pins, immutable_git_objects, immutable_working_tree, executable_tree_identity, git_status_clean PASS; f10_attestation PASS nodes=71 problems=0; `junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0`; skip_disposition PASS skipped=9 registered=9 problems=0.
+
+## Re-pin replay at `26e8fa20c` (historical - PASS, previous pin, run 50301552995)
+
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` (M3 candidate, AFS-W6-11; product tree = G2 `bcb445293091656b47c22d6589b23398c0c23666`, `git diff` over intergrax/, agents/, applications/, scripts/, .github/, pyproject.toml, uv.lock empty). Run `50299029977` at the candidate failed only B5-F01 (MANIFEST pinned G2''); the re-pin fixes that cause. Dispatched on `development` after the re-pin merged (#2191), passing only declared inputs. Result: GHA run `50301552995` (replay head `e3d934be70669dfabcdd59e0f67120f329d92a98`, AFS-W6-11 MANIFEST re-pin #2191; TEST = EVIDENCE `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0`): `RESULT=PASS (B5-F01)`; manifest_pins, immutable_git_objects, immutable_working_tree, executable_tree_identity, git_status_clean PASS; f10_attestation PASS nodes=71 problems=0; `junit_summary=PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0`; skip_disposition PASS skipped=9 registered=9 problems=0.
+
+## Re-pin replay at `bcb445293` (historical - PASS, previous pin)
+
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `bcb445293091656b47c22d6589b23398c0c23666`. GHA run `50294046843` (replay head `39a55afc12c8a1659fc1742a0f6d43e5dae1c345` = G2 tree plus qualification docs from development `0f843292`): 757 passed, 9 skipped, 0 failed (JUnit 766 tests). Supersedes the failed run `50285553151` (DF-035).
+
+## Re-pin replay at `c8a23ad9e` (historical - PASS, previous pin)
+
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `c8a23ad9edbd186088d5b327c199b8bb560aec48`. One `workflow_dispatch` of `unit-tests.yml` (`profile=ebh7_p3_l3`) on `development` after the AFS-W3-22-P3 pin commit #2096 merged. Job `ebh7-p03-l3-qualification` succeeded.
+
+| Field | Value |
+| --- | --- |
+| **Run ID** | `49549403947` |
+| **URL** | https://github.com/jakbuczarnecki/intergrax/actions/runs/49549403947 |
+| **Workflow SHA / replay checkout** | `540e7c50e5583e517553d113e751054807c972ce` (= `actual_head_sha`; pin commit #2096) |
+| Run window | 2026-12-15T13:19:41Z to 13:23:47Z (attempt 1) |
+| Pytest | `756 passed, 9 skipped, 1 warning in 214.82s (0:03:34)`, exit 0 |
+| JUnit summary (strict) | PASS: tests=765 passed=756 failed=0 errors=0 skipped=9 xfailed=0 |
+| F10 attestation | PASS nodes=71 problems=0 |
+| Skip disposition | PASS records=9 unregistered=0 stale=0 |
+| Immutable checks | git objects, B5-F02 executable tree identity, B5-F01 MANIFEST pins: RESULT=PASS |
+| Artifact | `ebh7-p03-l3-c8a23ad9edbd186088d5b327c199b8bb560aec48` (junit.xml, junit-summary.json, f10-attestation.json, executable-identity.txt, meta.txt) |
+
+## Re-pin replay at `6751dafef` (historical - FAILED, not a B6 PASS)
+
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `6751dafefa564812cd8720680385490ee3d5c224`. run `49533191999` FAILED: failed at B5-F02 executable tree identity; pytest not executed; #2086 changed tests/unit/qualification/test_eder_p27_register_edits.py between S and the replay head.
+
+## Re-pin replay at `2c8ca9263` (historical - FAILED, not a B6 PASS)
+
+`TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `2c8ca926322d26e90dcb1ee182f535d3bb7e800b`. run `49525869595` FAILED: 2 failed / 754 passed / 9 skipped; EBH7_MECHANISM_UNIQUE_COUNT 239 vs registry 240 in assert_ebh7_mechanism_registry_integrity, fixed by #2084 (6751dafef).
+
+## Re-pin replay at `d39a520dd` (historical - FAILED, not a B6 PASS)
 
 One `workflow_dispatch` of `unit-tests.yml` (`profile=ebh7_p3_l3`, TEST and EVIDENCE inputs `d39a520dda965981a38f8e1a90ec5135ea5d508e`) was made after the W1' PR merged. It failed. **This run is not a B6 PASS and not evidence of a green L3.**
 

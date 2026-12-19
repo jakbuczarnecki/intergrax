@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.integrations.contracts.observability_backend import ObservabilityBackend
 from intergrax.integrations.providers.observability_backend._http_contract import (
     ObservabilityHttpClient,
@@ -21,14 +19,14 @@ from intergrax.integrations.providers.observability_backend.braintrust.integrati
 
 
 def _create_http_client(config: BraintrustIntegrationConfig) -> ObservabilityHttpClient:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     timeout = float(config.timeout_seconds or 30.0)
     return ObservabilityHttpxClientAdapter(
-        httpx.Client(
-        base_url=config.base_url.rstrip("/"),
-        headers={"Authorization": f"Bearer {config.api_key}", "Accept": "application/json"},
-        timeout=timeout,
+        build_egress_client(
+            base_url=config.base_url.rstrip("/"),
+            headers={"Authorization": f"Bearer {config.api_key}", "Accept": "application/json"},
+            timeout=timeout,
         )
     )
 
@@ -48,8 +46,8 @@ def open_braintrust_rest_client(
 def open_braintrust_observability_backend(
     config: BraintrustIntegrationConfig,
     *,
-    implementation: Optional[ObservabilityBackend] = None,
-    client: Optional[BraintrustRestClient] = None,
+    implementation: ObservabilityBackend | None = None,
+    client: BraintrustRestClient | None = None,
     http_client: ObservabilityHttpClient | None = None,
     http_client_factory: ObservabilityHttpClientFactory[BraintrustIntegrationConfig] | None = None,
 ) -> ObservabilityBackend:

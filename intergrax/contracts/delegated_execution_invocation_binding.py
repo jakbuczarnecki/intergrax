@@ -40,9 +40,7 @@ from intergrax.contracts.provider_invocation import ProviderInvocation
 
 ResultT = TypeVar("ResultT")
 
-SCHEMA_DELEGATED_EXECUTION_INVOCATION_BINDING_V1: Final = (
-    "delegated_execution_invocation_binding.v1"
-)
+SCHEMA_DELEGATED_EXECUTION_INVOCATION_BINDING_V1: Final = "delegated_execution_invocation_binding.v1"
 _NON_EMPTY = Field(min_length=1)
 
 
@@ -117,6 +115,7 @@ class DelegatedExecutionInvocationBinding(BaseModel):
             parent_execution_id=self.parent_execution_id,
             run_id=self.run_id,
             attempt_id=self.attempt_id,
+            tenant_id=inv.tenant_id,
             authority=ParentExecutionAuthority.scoped(("delegated.binding.verify",)),
             budget=DelegatedExecutionBudgetProjection(
                 allocation_mode=DelegatedExecutionBudgetMode.SHARED,
@@ -144,6 +143,10 @@ def mint_delegated_execution_invocation_binding(
     """Create a validated binding using admitted child context from the S2A path."""
     if not payload_digest or not payload_digest.strip():
         raise DelegatedExecutionContractError("payload_digest must be non-empty")
+    if provider_invocation.tenant_id != context.tenant_id:
+        raise DelegatedExecutionContractError(
+            "provider_invocation.tenant_id must match admitted context tenant_id",
+        )
     return DelegatedExecutionInvocationBinding(
         execution_id=context.execution_id,
         parent_execution_id=context.parent_execution_id,
@@ -170,14 +173,13 @@ def delegated_provider_outcome_contract_mismatch_failure(
     )
 
 
-def assert_provider_outcome_has_no_invocation_binding(
+def assert_provider_outcome_has_no_invocation_binding[ResultT](
     outcome: DelegatedExecutionOutcome[ResultT],
 ) -> None:
     """Reject provider-supplied platform-owned invocation correlation."""
     if outcome.invocation_binding is not None:
         raise DelegatedExecutionContractError(
-            "provider outcome must not carry invocation_binding; "
-            "platform-owned enrichment only",
+            "provider outcome must not carry invocation_binding; platform-owned enrichment only",
         )
 
 
@@ -259,7 +261,7 @@ def delegated_invocation_correlation_integrity_failure(
     )
 
 
-def enrich_delegated_outcome_with_platform_invocation_binding(
+def enrich_delegated_outcome_with_platform_invocation_binding[ResultT](
     *,
     outcome: DelegatedExecutionOutcome[ResultT],
     context: DelegatedExecutionContext,
@@ -268,6 +270,10 @@ def enrich_delegated_outcome_with_platform_invocation_binding(
 ) -> DelegatedExecutionOutcome[ResultT]:
     """Attach platform-issued binding on the Execution-owned S2A dispatch path."""
     assert_provider_outcome_has_no_invocation_binding(outcome)
+    if outcome.provider_outcome is not None and outcome.provider_outcome.tenant_id != context.tenant_id:
+        raise DelegatedExecutionContractError(
+            "provider_outcome.tenant_id must match admitted context tenant_id",
+        )
     if outcome.provider_invocation is None:
         return outcome
     binding = mint_delegated_execution_invocation_binding(

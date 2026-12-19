@@ -41,6 +41,8 @@ _MODULE_FAMILY_ANCHOR: dict[str, str] = {
     "intergrax/memory/stores/sqlite_user_profile_store.py": "memory.user_profile",
     "intergrax/memory/stores/sqlite_conversational_memory_store.py": "memory.conversational_turn",
     "intergrax/memory/stores/document_store_user_profile_store.py": "memory.user_profile",
+    "intergrax/memory/stores/sqlite_trusted_experience_store.py": "memory.trusted_experience",
+    "intergrax/memory/stores/sqlite_experience_consent_registry.py": "memory.experience_consent",
     "intergrax/distributed/providers/sqlite_kv_store.py": "distributed.kv_entry",
     "intergrax/distributed/providers/redis_kv_store.py": "distributed.kv_entry",
     "intergrax/runtime/tools/sqlite_idempotency_store.py": "runtime.tool_idempotency_ledger",
@@ -90,6 +92,11 @@ _SQLITE_SCHEMA_TABLE_FAMILY: dict[str, str] = {
     "runtime_event_run_sequences": "runtime.runtime_event",
     "task_execution_terminal": "runtime.task_checkpoint",
     "idempotency_ledger": "runtime.tool_idempotency_ledger",
+    "trusted_experience": "memory.trusted_experience",
+    "trusted_experience_tombstones": "memory.trusted_experience",
+    "trusted_experience_grants": "memory.trusted_experience",
+    "trusted_experience_authorizations": "memory.trusted_experience",
+    "experience_consents": "memory.experience_consent",
 }
 
 # Model symbol on read/decode → family (sqlite_stores decode paths).
@@ -101,6 +108,9 @@ _MODEL_SYMBOL_FAMILY: dict[str, str] = {
     "ScheduledResume": "runtime.scheduled_resume",
     "TaskMemoryRecord": "runtime.task_memory_record",
     "UserProfile": "memory.user_profile",
+    "TrustedExperienceRecord": "memory.trusted_experience",
+    "ExperiencePublicationRequest": "memory.trusted_experience",
+    "ExperienceConsentRecord": "memory.experience_consent",
     "ConversationalMemoryRecord": "memory.conversational_turn",
     "ConversationalMemoryPersistedPayload": "memory.conversational_turn",
     "RegistrySnapshotPersistedPayload": "applications.registry_snapshot",
@@ -371,8 +381,10 @@ def _exclusion_for_candidate(
             "intergrax/applications/_shared/sqlite_async_task_index.py",
             DurableExclusionReason.SQL_METADATA_NOT_SEMANTIC_PAYLOAD,
         ),
-        ("intergrax/applications/_shared/docker_templates.py", DurableExclusionReason.CACHE_NON_DURABLE),
+        ("intergrax/scaffold/docker_templates.py", DurableExclusionReason.CACHE_NON_DURABLE),
         ("intergrax/applications/_shared/integrations/persistence.py", DurableExclusionReason.TRANSPORT_ONLY_ENCODING),
+        # Release CLI: signed zip + manifest hand-off to reference_package_install, not runtime state.
+        ("intergrax/applications/_shared/reference_package_release.py", DurableExclusionReason.TRANSPORT_ONLY_ENCODING),
         (
             "intergrax/applications/_shared/profile_resolution/persistence.py",
             DurableExclusionReason.TRANSPORT_ONLY_ENCODING,

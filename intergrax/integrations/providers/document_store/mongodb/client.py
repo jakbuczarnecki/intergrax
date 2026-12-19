@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+import re
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any, Mapping, Optional
+from typing import Any
 
 from intergrax.integrations._shared.document_store_query_support import (
     build_mongo_data_field,
@@ -21,6 +22,7 @@ from intergrax.integrations.contracts.document_store import (
     DocumentDataSort,
     DocumentQueryCursorCodec,
     DocumentRecord,
+    document_sort_key_values,
     normalize_document_data_equalities,
     normalize_document_data_sort,
     validate_document_query_limit,
@@ -33,6 +35,7 @@ from intergrax.integrations.contracts.partition_atomic_document_store import (
     validate_partition_atomic_batch,
 )
 from intergrax.integrations.providers.document_store.mongodb.config import MongoDBIntegrationConfig
+from intergrax.utils import attribute_access
 
 
 class PartitionAtomicBatchConflictError(RuntimeError):
@@ -78,14 +81,8 @@ def _payload_from_document(document: DocumentRecord) -> dict[str, Any]:
 
 
 def _require_matching_keys(*, expected: DocumentRecord, replacement: DocumentRecord) -> None:
-    if (
-        expected.partition_key != replacement.partition_key
-        or expected.row_key != replacement.row_key
-    ):
-        raise ValueError(
-            "replace_if_match requires expected and replacement to share "
-            "partition_key and row_key"
-        )
+    if expected.partition_key != replacement.partition_key or expected.row_key != replacement.row_key:
+        raise ValueError("replace_if_match requires expected and replacement to share partition_key and row_key")
 
 
 def _match_filter(expected: DocumentRecord) -> dict[str, Any]:
@@ -108,9 +105,7 @@ class MongoCollectionClient:
         is_duplicate_key_error: Callable[[BaseException], bool] | None = None,
     ) -> None:
         if not config.uri:
-            raise IntegrationConfigurationError(
-                "MongoDB uri is required (INTERGRAX_MONGODB_URI)"
-            )
+            raise IntegrationConfigurationError("MongoDB uri is required (INTERGRAX_MONGODB_URI)")
         self._config = config
         self._collection = collection
         self._client = client
@@ -120,12 +115,12 @@ class MongoCollectionClient:
     def config(self) -> MongoDBIntegrationConfig:
         return self._config
 
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         doc = self._collection.find_one(_document_filter(partition_key, row_key))
         if doc is None:
             return None
         if _is_expired(doc.get("expires_at")):
-            self._collection.delete_one(_document_filter(partition_key, row_key))
+            self._delete_if_still_expired(doc)
             return None
         return _row_from_doc(doc)
 
@@ -145,13 +140,13 @@ class MongoCollectionClient:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
-        after_row_key: Optional[str] = None,
-        row_key_upper_bound: Optional[str] = None,
+        row_key_prefix: str | None = None,
+        after_row_key: str | None = None,
+        row_key_upper_bound: str | None = None,
         data_equalities: Sequence[DocumentDataEquality] = (),
         sort: Sequence[DocumentDataSort] = (),
         cursor_codec: DocumentQueryCursorCodec | None = None,
-        cursor: Optional[str] = None,
+        cursor: str | None = None,
     ) -> list[DocumentRecord]:
         bounded_limit = validate_document_query_limit(limit)
         normalized_equalities = normalize_document_data_equalities(data_equalities)
@@ -185,41 +180,64 @@ class MongoCollectionClient:
         else:
             keyset_filter = None
 
-        query_filter: dict[str, Any] = {"partition_key": partition_key}
-        row_key_filter: dict[str, Any] = {}
-        if row_key_prefix:
-            row_key_filter["$regex"] = f"^{row_key_prefix}"
-        if after_row_key:
-            row_key_filter["$gt"] = after_row_key
-        if row_key_upper_bound is not None:
-            row_key_filter["$lte"] = row_key_upper_bound
-        if row_key_filter:
-            query_filter["row_key"] = row_key_filter
-        query_filter.update(build_mongo_equality_filter(normalized_equalities))
-        if keyset_filter is not None:
-            query_filter.update(keyset_filter)
-
         mongo_sort: list[tuple[str, int]] = []
         for spec in normalized_sort:
             direction = -1 if spec.direction == "desc" else 1
             mongo_sort.append((build_mongo_data_field(spec.path), direction))
 
-        mongo_cursor = self._collection.find(query_filter)
-        if mongo_sort:
-            mongo_cursor = mongo_cursor.sort(mongo_sort)
-        else:
-            mongo_cursor = mongo_cursor.sort("row_key", 1)
-        mongo_cursor = mongo_cursor.limit(bounded_limit)
-
+        # Expired rows are dropped after the read, so a batch can come back short while more rows remain.
+        # Keep reading from the last row seen until the page is full or the partition is exhausted.
         documents: list[DocumentRecord] = []
-        for doc in mongo_cursor:
-            if _is_expired(doc.get("expires_at")):
-                self._collection.delete_one(
-                    _document_filter(str(doc.get("partition_key", "")), str(doc.get("row_key", "")))
+        while True:
+            query_filter: dict[str, Any] = {"partition_key": partition_key}
+            row_key_filter: dict[str, Any] = {}
+            if row_key_prefix:
+                row_key_filter["$regex"] = f"^{re.escape(row_key_prefix)}"
+            if after_row_key:
+                row_key_filter["$gt"] = after_row_key
+            if row_key_upper_bound is not None:
+                row_key_filter["$lte"] = row_key_upper_bound
+            if row_key_filter:
+                query_filter["row_key"] = row_key_filter
+            query_filter.update(build_mongo_equality_filter(normalized_equalities))
+            if keyset_filter is not None:
+                query_filter.update(keyset_filter)
+
+            mongo_cursor = self._collection.find(query_filter)
+            if mongo_sort:
+                mongo_cursor = mongo_cursor.sort(mongo_sort)
+            else:
+                mongo_cursor = mongo_cursor.sort("row_key", 1)
+            mongo_cursor = mongo_cursor.limit(bounded_limit)
+
+            batch = list(mongo_cursor)
+            for doc in batch:
+                if _is_expired(doc.get("expires_at")):
+                    self._delete_if_still_expired(doc)
+                    continue
+                documents.append(_row_from_doc(doc))
+                if len(documents) >= bounded_limit:
+                    return documents
+            if len(batch) < bounded_limit:
+                return documents
+            last = batch[-1]
+            if normalized_sort:
+                keyset_filter = build_mongo_keyset_filter(
+                    normalized_sort,
+                    document_sort_key_values(_row_from_doc(last), normalized_sort),
                 )
-                continue
-            documents.append(_row_from_doc(doc))
-        return documents
+            else:
+                after_row_key = str(last.get("row_key", ""))
+
+    def _delete_if_still_expired(self, doc: Mapping[str, Any]) -> None:
+        """Delete an expired row only while it still carries the expiry that was read (a late delete must not
+        remove a row that was rewritten with a fresh expiry in the meantime)."""
+        self._collection.delete_one(
+            {
+                **_document_filter(str(doc.get("partition_key", "")), str(doc.get("row_key", ""))),
+                "expires_at": doc.get("expires_at"),
+            }
+        )
 
     def put_if_absent(self, document: DocumentRecord) -> bool:
         payload = _payload_from_document(document)
@@ -319,19 +337,24 @@ class MongoCollectionClient:
 
     @staticmethod
     def _is_retryable_partition_batch_error(exc: BaseException) -> bool:
-        try:
-            from pymongo.errors import OperationFailure, PyMongoError
-        except ImportError:
+        # Local import: ``opens`` imports this module at load time.
+        from intergrax.integrations.providers.document_store.mongodb.opens import (
+            _pymongo_operation_error_types,
+        )
+
+        error_types = _pymongo_operation_error_types()
+        if error_types is None:
             return False
-        if isinstance(exc, OperationFailure):
-            labels = getattr(exc, "details", {}) or {}
-            error_labels = labels.get("errorLabels") or getattr(exc, "_error_labels", ())
+        operation_failure, pymongo_error = error_types
+        if isinstance(exc, operation_failure):
+            labels = attribute_access.optional(exc, "details", {}) or {}
+            error_labels = labels.get("errorLabels") or attribute_access.optional(exc, "_error_labels", ())
             if "TransientTransactionError" in error_labels:
                 return True
             if "UnknownTransactionCommitResult" in error_labels:
                 return True
-            return int(getattr(exc, "code", 0)) in {112, 251}
-        return isinstance(exc, PyMongoError)
+            return int(attribute_access.optional(exc, "code", 0)) in {112, 251}
+        return isinstance(exc, pymongo_error)
 
     def _put_if_absent_in_session(
         self,

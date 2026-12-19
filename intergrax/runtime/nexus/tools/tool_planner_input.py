@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import List, Union
-
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.config_types import ToolsContextScope
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
@@ -14,7 +12,7 @@ from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 
 def resolve_tool_planner_input(
     state: RuntimeState,
-) -> Union[str, List[ChatMessage]]:
+) -> str | list[ChatMessage]:
     """Build planner input from ``tools_context_scope`` on runtime config."""
     scope = state.context.config.tools_context_scope
     message = (state.request.message or "").strip()

@@ -9,7 +9,6 @@ import asyncio
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
 from intergrax.contracts.capability_catalog import CapabilityKind
 from intergrax.contracts.marketplace.visibility import (
@@ -30,7 +29,6 @@ from testing_support.canonical_me15_reference_skill import (
     ME15_SKILL_LOGICAL_ID,
     ME15_VERSION_V2,
 )
-from testing_support.canonical_me16_mixed_agent import ME16_MIXED_TENANT
 from testing_support.marketplace_mixed_capability_execution_composition import (
     MarketplaceMixedCapabilityProofStack,
     MixedCapabilityCompositionNotReadyError,
@@ -38,12 +36,14 @@ from testing_support.marketplace_mixed_capability_execution_composition import (
 )
 from testing_support.me14_tool_catalog_provider import _CustomMe14ToolCatalogProvider
 from testing_support.me16_mixed_harness_execution import (
-    me16_mixed_execution_environment,
-    me16_mixed_execution_manifest,
     run_me16_mixed_host_execution,
 )
 
-pytestmark = [pytest.mark.integration, pytest.mark.gate]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.gate,
+    pytest.mark.usefixtures("loopback_otlp_collector"),
+]
 
 _ME16_PRIMARY = (
     Path("testing_support/me16_mixed_harness_execution.py"),
@@ -94,7 +94,21 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_me16_c1_task_has_no_manual_skill_wiring_metadata(tmp_path: Path) -> None:
+def test_me16_c1_task_has_no_manual_skill_wiring_metadata(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from intergrax.runtime.task.task import Task
+    from testing_support import me16_mixed_harness_execution
+
+    wiring_at_submission: list[bool] = []
+
+    def _recording_task(**kwargs: object) -> Task:
+        task = Task(**kwargs)
+        wiring_at_submission.append(AcpMetadataKey.SKILL_HOST_WIRING in task.metadata)
+        return task
+
+    monkeypatch.setattr(me16_mixed_harness_execution, "Task", _recording_task)
     stack = MarketplaceMixedCapabilityProofStack.build(tmp_path)
     stack.run_all_handoffs(
         discovery_correlation_id="c1-task-clean",
@@ -102,53 +116,15 @@ def test_me16_c1_task_has_no_manual_skill_wiring_metadata(tmp_path: Path) -> Non
         tool_handoff_id="h-t",
         skill_handoff_id="h-s",
     )
-    config = stack.lifecycle_config
-    manifest = me16_mixed_execution_manifest(
-        logical_agent_id=config.logical_agent_id,
-        tool_logical_id=ME14_TOOL_LOGICAL_ID,
-        application_id=config.application_id,
+    asyncio.run(
+        me16_mixed_harness_execution.run_me16_mixed_host_execution(
+            agent_stack=stack.agent_stack,
+            tool_registry=stack.tool_lifecycle.registry_read(),
+            skill_lifecycle=stack.skill_lifecycle,
+            tmp_path=tmp_path,
+        ),
     )
-    env = me16_mixed_execution_environment(
-        tool_logical_id=ME14_TOOL_LOGICAL_ID,
-        skill_profile=stack.skill_lifecycle.skill_profile,
-        environment_id=config.environment_id,
-    )
-    from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-    from intergrax.runtime.task.task import Task, TaskContext
-    from testing_support.agent_platform_admin_harness import lifecycle_proof_durable_profile_stores
-    from testing_support.builder import FakeLLMAdapter
-    from testing_support.canonical_me16_mixed_agent import (
-        ME16_MIXED_CAPABILITY,
-        ME16_MIXED_CONTRACT_ID,
-        ME16_MIXED_TASK_INPUT,
-    )
-
-    profile_stores = lifecycle_proof_durable_profile_stores(stack.agent_stack.runtime_root)
-    host = build_harness_host_runtime(
-        manifest,
-        env,
-        tenant_id=ME16_MIXED_TENANT,
-        registry_projection=stack.agent_stack.resolve_serving_projection(),
-        trace_db_path=tmp_path / "trace.db",
-        runtime_events_db_path=tmp_path / "events.db",
-        document_store=InMemoryDocumentStore(),
-        revision_store=profile_stores.revision_store,
-        pinning_store=profile_stores.pinning_store,
-        active_store=profile_stores.active_store,
-        application_tool_registry=stack.tool_lifecycle.registry_read(),
-        application_skill_registry=stack.skill_lifecycle.registry,
-        llm_adapter=FakeLLMAdapter(),
-    )
-    task = Task(
-        tenant_id=ME16_MIXED_TENANT,
-        user_id="u",
-        message=ME16_MIXED_TASK_INPUT,
-        agent_id=ME16_MIXED_CONTRACT_ID,
-        context=TaskContext(capability=ME16_MIXED_CAPABILITY),
-    )
-    assert AcpMetadataKey.SKILL_HOST_WIRING not in task.metadata
-    asyncio.run(host.execution.execute(task))
+    assert wiring_at_submission == [False]
 
 
 def test_me16_c1_runtime_owns_skill_host_wiring_injection(tmp_path: Path) -> None:
@@ -274,14 +250,13 @@ def test_me16_c1_all_three_capabilities_allow_execution(tmp_path: Path) -> None:
 def test_me16_c1_org_private_mixed_isolation(tmp_path: Path) -> None:
     config = MarketplaceMixedCapabilityProofStack.build(tmp_path).lifecycle_config
     org = "org-me16-private"
-    from testing_support.marketplace_tool_execution_composition import _marketplace_listing_record as tool_rec
-    from testing_support.marketplace_skill_composition import _marketplace_listing_record as skill_rec
-    from intergrax.marketplace.handoff_traceability.errors import MarketplaceHandoffSelectionError
+    from dataclasses import replace
 
+    from intergrax.marketplace.handoff_traceability.errors import MarketplaceHandoffSelectionError
     from testing_support.canonical_me14_echo_tool import ME14_DIGEST_V1, ME14_VERSION_V1
     from testing_support.canonical_me15_reference_skill import ME15_DIGEST_V1, ME15_VERSION_V1
-
-    from dataclasses import replace
+    from testing_support.marketplace_skill_composition import _marketplace_listing_record as skill_rec
+    from testing_support.marketplace_tool_execution_composition import _marketplace_listing_record as tool_rec
 
     agent_listing = replace(
         me16_agent_listing_v1(config),
@@ -320,8 +295,6 @@ def test_me16_c1_org_private_mixed_isolation(tmp_path: Path) -> None:
 def test_me16_c1_tool_version_mismatch_blocks_execution(tmp_path: Path) -> None:
     stack = MarketplaceMixedCapabilityProofStack.build(tmp_path)
     lifecycle = stack.tool_lifecycle
-    from intergrax.tools.identity import ToolDiscoveryCandidateIdentity, ToolPackageCandidate
-    from testing_support.me14_tool_catalog_provider import ME14_CATALOG_SOURCE_ID
     from intergrax.contracts.capability_catalog import (
         CapabilityDiscoveryIdentity,
         CapabilityLogicalIdentity,
@@ -330,6 +303,8 @@ def test_me16_c1_tool_version_mismatch_blocks_execution(tmp_path: Path) -> None:
     )
     from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
     from intergrax.tools.dynamic_acquisition import DynamicToolAcquisitionRequest
+    from intergrax.tools.identity import ToolDiscoveryCandidateIdentity, ToolPackageCandidate
+    from testing_support.me14_tool_catalog_provider import ME14_CATALOG_SOURCE_ID
 
     service = stack.tool_acquisition
     identity_key = CapabilityIdentityKey.from_discovery_identity(
@@ -366,9 +341,6 @@ def test_me16_c1_tool_version_mismatch_blocks_execution(tmp_path: Path) -> None:
 
 
 def test_me16_c1_tool_digest_mismatch_blocks_execution(tmp_path: Path) -> None:
-    from intergrax.tools.dynamic_acquisition import DynamicToolAcquisitionRequest
-    from intergrax.tools.identity import ToolDiscoveryCandidateIdentity, ToolPackageCandidate
-    from testing_support.me14_tool_catalog_provider import ME14_CATALOG_SOURCE_ID
     from intergrax.contracts.capability_catalog import (
         CapabilityDiscoveryIdentity,
         CapabilityKind,
@@ -377,6 +349,9 @@ def test_me16_c1_tool_digest_mismatch_blocks_execution(tmp_path: Path) -> None:
         CapabilitySourceKind,
     )
     from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
+    from intergrax.tools.dynamic_acquisition import DynamicToolAcquisitionRequest
+    from intergrax.tools.identity import ToolDiscoveryCandidateIdentity, ToolPackageCandidate
+    from testing_support.me14_tool_catalog_provider import ME14_CATALOG_SOURCE_ID
 
     stack = MarketplaceMixedCapabilityProofStack.build(tmp_path)
     identity_key = CapabilityIdentityKey.from_discovery_identity(
@@ -413,9 +388,6 @@ def test_me16_c1_tool_digest_mismatch_blocks_execution(tmp_path: Path) -> None:
 
 
 def test_me16_c1_skill_version_mismatch_blocks_execution(tmp_path: Path) -> None:
-    from intergrax.skills.dynamic_acquisition import DynamicSkillAcquisitionRequest
-    from intergrax.skills.identity import SkillDiscoveryCandidateIdentity, SkillPackageCandidate
-    from testing_support.me15_skill_catalog_provider import ME15_CATALOG_SOURCE_ID
     from intergrax.contracts.capability_catalog import (
         CapabilityDiscoveryIdentity,
         CapabilityKind,
@@ -424,6 +396,9 @@ def test_me16_c1_skill_version_mismatch_blocks_execution(tmp_path: Path) -> None
         CapabilitySourceKind,
     )
     from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
+    from intergrax.skills.dynamic_acquisition import DynamicSkillAcquisitionRequest
+    from intergrax.skills.identity import SkillDiscoveryCandidateIdentity, SkillPackageCandidate
+    from testing_support.me15_skill_catalog_provider import ME15_CATALOG_SOURCE_ID
 
     stack = MarketplaceMixedCapabilityProofStack.build(tmp_path)
     identity_key = CapabilityIdentityKey.from_discovery_identity(
@@ -460,9 +435,6 @@ def test_me16_c1_skill_version_mismatch_blocks_execution(tmp_path: Path) -> None
 
 
 def test_me16_c1_skill_digest_mismatch_blocks_execution(tmp_path: Path) -> None:
-    from intergrax.skills.dynamic_acquisition import DynamicSkillAcquisitionRequest
-    from intergrax.skills.identity import SkillDiscoveryCandidateIdentity, SkillPackageCandidate
-    from testing_support.me15_skill_catalog_provider import ME15_CATALOG_SOURCE_ID
     from intergrax.contracts.capability_catalog import (
         CapabilityDiscoveryIdentity,
         CapabilityKind,
@@ -471,6 +443,9 @@ def test_me16_c1_skill_digest_mismatch_blocks_execution(tmp_path: Path) -> None:
         CapabilitySourceKind,
     )
     from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
+    from intergrax.skills.dynamic_acquisition import DynamicSkillAcquisitionRequest
+    from intergrax.skills.identity import SkillDiscoveryCandidateIdentity, SkillPackageCandidate
+    from testing_support.me15_skill_catalog_provider import ME15_CATALOG_SOURCE_ID
 
     stack = MarketplaceMixedCapabilityProofStack.build(tmp_path)
     identity_key = CapabilityIdentityKey.from_discovery_identity(
@@ -530,12 +505,8 @@ def test_me16_c1_duplicate_mixed_handoffs_do_not_repeat_lifecycle_effects(tmp_pa
 
     with pytest.raises(CapabilityHandoffIdentityConflictError):
         stack.run_all_handoffs(**kwargs)
-    assert (
-        stack.tool_lifecycle.activation_metadata(ME14_TOOL_LOGICAL_ID) == tool_version
-    )
-    assert (
-        stack.skill_lifecycle.binding_metadata(ME15_SKILL_LOGICAL_ID) == skill_version
-    )
+    assert stack.tool_lifecycle.activation_metadata(ME14_TOOL_LOGICAL_ID) == tool_version
+    assert stack.skill_lifecycle.binding_metadata(ME15_SKILL_LOGICAL_ID) == skill_version
     pointer_after = stack.agent_stack.admin.inspect_serving(
         application_id=stack.lifecycle_config.application_id,
         application_environment_id=stack.lifecycle_config.environment_id,

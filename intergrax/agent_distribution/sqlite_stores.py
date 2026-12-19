@@ -12,16 +12,20 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 import threading
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import Protocol
 
 from pydantic import BaseModel
 
+from intergrax.agent_distribution.agent_contract_authority import (
+    SCHEMA_PACKAGE_AGENT_CONTRACT_AUTHORITY_V1,
+    PackageAgentContractAuthorityRecord,
+)
 from intergrax.agent_distribution.application_environment_identity import (
     ApplicationEnvironmentIdentity,
 )
@@ -33,16 +37,11 @@ from intergrax.agent_distribution.dependency import (
     SCHEMA_MATERIALIZED_RUNTIME_LOCK_V1,
     MaterializedRuntimeLock,
 )
-from intergrax.agent_distribution.agent_contract_authority import (
-    PackageAgentContractAuthorityRecord,
-    SCHEMA_PACKAGE_AGENT_CONTRACT_AUTHORITY_V1,
-)
-from intergrax.agent_distribution.errors import ServingExecutionAdmissionError
 from intergrax.agent_distribution.deployment import (
-    SCHEMA_DEPLOYMENT_INSTANCE_RECORD_V1,
     DeploymentInstanceRecord,
     DeploymentInstanceState,
 )
+from intergrax.agent_distribution.errors import ServingExecutionAdmissionError
 from intergrax.agent_distribution.in_memory_stores import (
     AgentDistributionStoreState,
     InMemoryAgentArtifactMetadataStore,
@@ -66,7 +65,6 @@ from intergrax.agent_distribution.roster import (
     EffectiveRoster,
 )
 from intergrax.agent_distribution.runtime_materialization_record import (
-    SCHEMA_RUNTIME_MATERIALIZATION_RECORD_V1,
     RuntimeMaterializationRecord,
 )
 from intergrax.agent_distribution.runtime_revision import (
@@ -74,42 +72,37 @@ from intergrax.agent_distribution.runtime_revision import (
     RuntimeRevision,
     RuntimeRevisionState,
 )
-from intergrax.agent_distribution.stores import (
-    SCHEMA_AGENT_ARTIFACT_METADATA_V1,
-    SCHEMA_APPLICATION_ENVIRONMENT_SERVING_RECORD_V1,
-    ActivationAtomicCommitResult,
-    AgentArtifactMetadata,
-    ApplicationEnvironmentServingRecord,
-    RollbackAtomicCommitResult,
-)
-if TYPE_CHECKING:
-    from intergrax.applications._shared.registry_projection_descriptor import (
-        RuntimeRegistryProjectionDescriptor,
-    )
 from intergrax.agent_distribution.sqlite_payload_legacy import (
     decode_agent_artifact_metadata_payload,
     decode_application_environment_serving_record_payload,
     decode_deployment_instance_record_payload,
     decode_runtime_materialization_record_payload,
 )
+from intergrax.agent_distribution.stores import (
+    ActivationAtomicCommitResult,
+    AgentArtifactMetadata,
+    ApplicationEnvironmentServingRecord,
+    RollbackAtomicCommitResult,
+)
 
 SCHEMA_AGENT_DISTRIBUTION_SQLITE_V1 = "agent_distribution_sqlite.v1"
-_MODEL = TypeVar("_MODEL", bound=BaseModel)
 
 
 def _encode(model: BaseModel) -> str:
     return model.model_dump_json()
 
 
-def _decode(model_type: type[_MODEL], payload: str, expected_schema: str) -> _MODEL:
+def _decode[ModelT: BaseModel](model_type: type[ModelT], payload: str, expected_schema: str) -> ModelT:
     data = json.loads(payload)
     schema_version = data.get("schema_version")
     if schema_version != expected_schema:
         raise ValueError(
-            f"unsupported schema version {schema_version!r} for {model_type.__name__}; "
-            f"expected {expected_schema!r}"
+            f"unsupported schema version {schema_version!r} for {model_type.__name__}; expected {expected_schema!r}"
         )
     return model_type.model_validate(data)
+
+
+decode_versioned_payload = _decode
 
 
 def _scope_key(scope: ApplicationEnvironmentIdentity) -> str:
@@ -140,9 +133,7 @@ class _ActivationDomainSynchronization:
     def acquire(self) -> None:
         current = threading.get_ident()
         if self._owner_thread_id == current:
-            raise ServingExecutionAdmissionError(
-                "nested activation domain lock acquisition is not supported"
-            )
+            raise ServingExecutionAdmissionError("nested activation domain lock acquisition is not supported")
         self._mutex.acquire()
         self._owner_thread_id = current
 
@@ -191,10 +182,7 @@ def _raise_sqlite_store_mutation_failure(
     if cleanup_errors:
         message = "sqlite store mutation failed; cleanup also failed"
         if not committed:
-            message = (
-                "sqlite store mutation failed; cleanup also failed; "
-                "transaction outcome uncertain"
-            )
+            message = "sqlite store mutation failed; cleanup also failed; transaction outcome uncertain"
         raised = ServingExecutionAdmissionError(message)
         raised.__cause__ = primary
         raised.__context__ = cleanup_errors[0]
@@ -394,13 +382,9 @@ class SqliteAgentDistributionDatabase:
                 if conn is not None:
                     cleanup_errors: list[BaseException] = []
                     if not committed:
-                        cleanup_errors.extend(
-                            _sqlite_connection_cleanup_errors(conn, rollback=True)
-                        )
+                        cleanup_errors.extend(_sqlite_connection_cleanup_errors(conn, rollback=True))
                     else:
-                        cleanup_errors.extend(
-                            _sqlite_connection_cleanup_errors(conn, rollback=False)
-                        )
+                        cleanup_errors.extend(_sqlite_connection_cleanup_errors(conn, rollback=False))
                     if mutation_failure is not None:
                         _raise_sqlite_store_mutation_failure(
                             mutation_failure,
@@ -431,9 +415,7 @@ class SqliteAgentDistributionDatabase:
                 SCHEMA_AGENT_INSTALLATION_RECORD_V1,
             )
             state.installations[record.installation_id] = record
-        for row in conn.execute(
-            "SELECT slot_key, installation_id FROM active_installation_slot"
-        ):
+        for row in conn.execute("SELECT slot_key, installation_id FROM active_installation_slot"):
             environment_id, installation_slot_id = row["slot_key"].split("\0", 1)
             state.active_installation_by_scope[
                 InstallationSlotScope(
@@ -441,27 +423,21 @@ class SqliteAgentDistributionDatabase:
                     installation_slot_id=installation_slot_id,
                 )
             ] = row["installation_id"]
-        for row in conn.execute(
-            "SELECT application_binding_id, payload_json FROM bindings"
-        ):
+        for row in conn.execute("SELECT application_binding_id, payload_json FROM bindings"):
             binding = _decode(
                 ApplicationAgentBinding,
                 row["payload_json"],
                 SCHEMA_APPLICATION_AGENT_BINDING_V1,
             )
             state.bindings[binding.application_binding_id] = binding
-        for row in conn.execute(
-            "SELECT runtime_revision_id, payload_json FROM revisions"
-        ):
+        for row in conn.execute("SELECT runtime_revision_id, payload_json FROM revisions"):
             revision = _decode(
                 RuntimeRevision,
                 row["payload_json"],
                 SCHEMA_RUNTIME_REVISION_V1,
             )
             state.revisions[revision.runtime_revision_id] = revision
-        for row in conn.execute(
-            "SELECT scope_key, runtime_revision_id FROM active_revision_scope"
-        ):
+        for row in conn.execute("SELECT scope_key, runtime_revision_id FROM active_revision_scope"):
             application_id, application_environment_id = row["scope_key"].split("\0", 1)
             state.active_revision_by_scope[
                 ApplicationEnvironmentIdentity(
@@ -469,9 +445,7 @@ class SqliteAgentDistributionDatabase:
                     application_environment_id=application_environment_id,
                 )
             ] = row["runtime_revision_id"]
-        for row in conn.execute(
-            "SELECT package_digest, payload_json FROM artifact_metadata"
-        ):
+        for row in conn.execute("SELECT package_digest, payload_json FROM artifact_metadata"):
             metadata = decode_agent_artifact_metadata_payload(row["payload_json"])
             state.artifact_metadata[metadata.package_digest] = metadata
         for row in conn.execute("SELECT lock_id, payload_json FROM runtime_locks"):
@@ -484,14 +458,10 @@ class SqliteAgentDistributionDatabase:
             if lock_id is None:
                 raise ValueError("materialized runtime lock missing lock_id")
             state.locks[lock_id] = lock
-        for row in conn.execute(
-            "SELECT runtime_revision_id, payload_json FROM materializations"
-        ):
+        for row in conn.execute("SELECT runtime_revision_id, payload_json FROM materializations"):
             record = decode_runtime_materialization_record_payload(row["payload_json"])
             state.materializations[record.runtime_revision_id] = record
-        for row in conn.execute(
-            "SELECT effective_roster_revision_id, payload_json FROM effective_roster_snapshots"
-        ):
+        for row in conn.execute("SELECT effective_roster_revision_id, payload_json FROM effective_roster_snapshots"):
             roster = _decode(
                 EffectiveRoster,
                 row["payload_json"],
@@ -513,26 +483,20 @@ class SqliteAgentDistributionDatabase:
             state.deployment_instances[key] = instance
         for row in conn.execute("SELECT scope_key, payload_json FROM serving_records"):
             application_id, application_environment_id = row["scope_key"].split("\0", 1)
-            serving = decode_application_environment_serving_record_payload(
-                row["payload_json"]
-            )
+            serving = decode_application_environment_serving_record_payload(row["payload_json"])
             state.serving_records[
                 ApplicationEnvironmentIdentity(
                     application_id=application_id,
                     application_environment_id=application_environment_id,
                 )
             ] = serving
-        for row in conn.execute(
-            "SELECT package_digest, contract_id, payload_json FROM package_contract_authority"
-        ):
+        for row in conn.execute("SELECT package_digest, contract_id, payload_json FROM package_contract_authority"):
             record = _decode(
                 PackageAgentContractAuthorityRecord,
                 row["payload_json"],
                 SCHEMA_PACKAGE_AGENT_CONTRACT_AUTHORITY_V1,
             )
-            state.package_contract_authority[
-                (record.package_digest, record.contract_id)
-            ] = record
+            state.package_contract_authority[(record.package_digest, record.contract_id)] = record
         return state
 
     def _save_state(self, conn: sqlite3.Connection, state: AgentDistributionStoreState) -> None:
@@ -694,9 +658,7 @@ class SqliteAgentInstallationStore(_SqliteMutationMixin, InMemoryAgentInstallati
         expected_active_installation_id: str | None,
     ) -> tuple[AgentInstallationRecord, AgentInstallationRecord | None]:
         return self._mutate(
-            lambda: super(
-                SqliteAgentInstallationStore, self
-            ).atomic_promote_active_installation(
+            lambda: super(SqliteAgentInstallationStore, self).atomic_promote_active_installation(
                 demoted_prior=demoted_prior,
                 promoted=promoted,
                 expected_active_installation_id=expected_active_installation_id,
@@ -704,16 +666,12 @@ class SqliteAgentInstallationStore(_SqliteMutationMixin, InMemoryAgentInstallati
         )
 
 
-class SqliteApplicationAgentBindingStore(
-    _SqliteMutationMixin, InMemoryApplicationAgentBindingStore
-):
+class SqliteApplicationAgentBindingStore(_SqliteMutationMixin, InMemoryApplicationAgentBindingStore):
     def __init__(self, db: SqliteAgentDistributionDatabase) -> None:
         self._db = db
         super().__init__(db.load_state())
 
-    def get_binding(
-        self, application_binding_id: str
-    ) -> ApplicationAgentBinding | None:
+    def get_binding(self, application_binding_id: str) -> ApplicationAgentBinding | None:
         self._refresh()
         return super().get_binding(application_binding_id)
 
@@ -728,9 +686,7 @@ class SqliteApplicationAgentBindingStore(
             application_environment_id,
         )
 
-    def list_bindings_for_slot(
-        self, installation_slot_id: str
-    ) -> list[ApplicationAgentBinding]:
+    def list_bindings_for_slot(self, installation_slot_id: str) -> list[ApplicationAgentBinding]:
         self._refresh()
         return super().list_bindings_for_slot(installation_slot_id)
 
@@ -826,9 +782,7 @@ class SqliteRuntimeRevisionStore(_SqliteMutationMixin, InMemoryRuntimeRevisionSt
         )
 
 
-class SqliteAgentArtifactMetadataStore(
-    _SqliteMutationMixin, InMemoryAgentArtifactMetadataStore
-):
+class SqliteAgentArtifactMetadataStore(_SqliteMutationMixin, InMemoryAgentArtifactMetadataStore):
     def __init__(self, db: SqliteAgentDistributionDatabase) -> None:
         self._db = db
         super().__init__(db.load_state())
@@ -837,14 +791,8 @@ class SqliteAgentArtifactMetadataStore(
         self._refresh()
         return super().get_by_digest(package_digest)
 
-    def persist_metadata(
-        self, metadata: AgentArtifactMetadata
-    ) -> AgentArtifactMetadata:
-        return self._mutate(
-            lambda: super(SqliteAgentArtifactMetadataStore, self).persist_metadata(
-                metadata
-            )
-        )
+    def persist_metadata(self, metadata: AgentArtifactMetadata) -> AgentArtifactMetadata:
+        return self._mutate(lambda: super(SqliteAgentArtifactMetadataStore, self).persist_metadata(metadata))
 
     def get_package_contract_authority(
         self,
@@ -858,15 +806,11 @@ class SqliteAgentArtifactMetadataStore(
         self, record: PackageAgentContractAuthorityRecord
     ) -> PackageAgentContractAuthorityRecord:
         return self._mutate(
-            lambda: super(
-                SqliteAgentArtifactMetadataStore, self
-            ).persist_package_contract_authority(record)
+            lambda: super(SqliteAgentArtifactMetadataStore, self).persist_package_contract_authority(record)
         )
 
 
-class SqliteMaterializedRuntimeLockStore(
-    _SqliteMutationMixin, InMemoryMaterializedRuntimeLockStore
-):
+class SqliteMaterializedRuntimeLockStore(_SqliteMutationMixin, InMemoryMaterializedRuntimeLockStore):
     def __init__(self, db: SqliteAgentDistributionDatabase) -> None:
         self._db = db
         super().__init__(db.load_state())
@@ -880,35 +824,23 @@ class SqliteMaterializedRuntimeLockStore(
         return super().get_lock_by_digest(lock_digest)
 
     def persist_lock(self, lock: MaterializedRuntimeLock) -> MaterializedRuntimeLock:
-        return self._mutate(
-            lambda: super(SqliteMaterializedRuntimeLockStore, self).persist_lock(lock)
-        )
+        return self._mutate(lambda: super(SqliteMaterializedRuntimeLockStore, self).persist_lock(lock))
 
 
-class SqliteRuntimeMaterializationStore(
-    _SqliteMutationMixin, InMemoryRuntimeMaterializationStore
-):
+class SqliteRuntimeMaterializationStore(_SqliteMutationMixin, InMemoryRuntimeMaterializationStore):
     def __init__(self, db: SqliteAgentDistributionDatabase) -> None:
         self._db = db
         super().__init__(db.load_state())
 
-    def get_by_revision(
-        self, runtime_revision_id: str
-    ) -> RuntimeMaterializationRecord | None:
+    def get_by_revision(self, runtime_revision_id: str) -> RuntimeMaterializationRecord | None:
         self._refresh()
         return super().get_by_revision(runtime_revision_id)
 
-    def persist(
-        self, record: RuntimeMaterializationRecord
-    ) -> RuntimeMaterializationRecord:
-        return self._mutate(
-            lambda: super(SqliteRuntimeMaterializationStore, self).persist(record)
-        )
+    def persist(self, record: RuntimeMaterializationRecord) -> RuntimeMaterializationRecord:
+        return self._mutate(lambda: super(SqliteRuntimeMaterializationStore, self).persist(record))
 
 
-class SqliteEffectiveRosterSnapshotStore(
-    _SqliteMutationMixin, InMemoryEffectiveRosterSnapshotStore
-):
+class SqliteEffectiveRosterSnapshotStore(_SqliteMutationMixin, InMemoryEffectiveRosterSnapshotStore):
     def __init__(self, db: SqliteAgentDistributionDatabase) -> None:
         self._db = db
         super().__init__(db.load_state())
@@ -921,9 +853,7 @@ class SqliteEffectiveRosterSnapshotStore(
         return super().get_by_revision(effective_roster_revision_id)
 
     def persist(self, roster: EffectiveRoster) -> EffectiveRoster:
-        return self._mutate(
-            lambda: super(SqliteEffectiveRosterSnapshotStore, self).persist(roster)
-        )
+        return self._mutate(lambda: super(SqliteEffectiveRosterSnapshotStore, self).persist(roster))
 
 
 class SqliteDeploymentInstanceStore(_SqliteMutationMixin, InMemoryDeploymentInstanceStore):
@@ -944,12 +874,8 @@ class SqliteDeploymentInstanceStore(_SqliteMutationMixin, InMemoryDeploymentInst
             runtime_revision_id,
         )
 
-    def persist_instance(
-        self, instance: DeploymentInstanceRecord
-    ) -> DeploymentInstanceRecord:
-        return self._mutate(
-            lambda: super(SqliteDeploymentInstanceStore, self).persist_instance(instance)
-        )
+    def persist_instance(self, instance: DeploymentInstanceRecord) -> DeploymentInstanceRecord:
+        return self._mutate(lambda: super(SqliteDeploymentInstanceStore, self).persist_instance(instance))
 
     def update_instance(
         self,
@@ -967,9 +893,7 @@ class SqliteDeploymentInstanceStore(_SqliteMutationMixin, InMemoryDeploymentInst
         )
 
 
-class SqliteApplicationEnvironmentServingStore(
-    _SqliteMutationMixin, InMemoryApplicationEnvironmentServingStore
-):
+class SqliteApplicationEnvironmentServingStore(_SqliteMutationMixin, InMemoryApplicationEnvironmentServingStore):
     def __init__(self, db: SqliteAgentDistributionDatabase) -> None:
         self._db = db
         super().__init__(db.load_state())
@@ -1000,9 +924,7 @@ class SqliteApplicationEnvironmentServingStore(
         committed_at: datetime,
     ) -> ApplicationEnvironmentServingRecord:
         return self._mutate(
-            lambda: super(
-                SqliteApplicationEnvironmentServingStore, self
-            ).atomic_swap_serving_revision(
+            lambda: super(SqliteApplicationEnvironmentServingStore, self).atomic_swap_serving_revision(
                 application_id=application_id,
                 application_environment_id=application_environment_id,
                 expected_current_revision_id=expected_current_revision_id,
@@ -1014,9 +936,7 @@ class SqliteApplicationEnvironmentServingStore(
         )
 
 
-class SqliteApplicationEnvironmentActivationStore(
-    _SqliteMutationMixin, InMemoryApplicationEnvironmentActivationStore
-):
+class SqliteApplicationEnvironmentActivationStore(_SqliteMutationMixin, InMemoryApplicationEnvironmentActivationStore):
     def __init__(self, db: SqliteAgentDistributionDatabase) -> None:
         self._db = db
         super().__init__(db.load_state())
@@ -1033,9 +953,7 @@ class SqliteApplicationEnvironmentActivationStore(
         committed_at: datetime,
     ) -> ActivationAtomicCommitResult:
         return self._mutate(
-            lambda: super(
-                SqliteApplicationEnvironmentActivationStore, self
-            ).atomic_commit_activation(
+            lambda: super(SqliteApplicationEnvironmentActivationStore, self).atomic_commit_activation(
                 application_id=application_id,
                 application_environment_id=application_environment_id,
                 expected_current_revision_id=expected_current_revision_id,
@@ -1057,9 +975,7 @@ class SqliteApplicationEnvironmentActivationStore(
         committed_at: datetime,
     ) -> RollbackAtomicCommitResult:
         return self._mutate(
-            lambda: super(
-                SqliteApplicationEnvironmentActivationStore, self
-            ).atomic_commit_rollback(
+            lambda: super(SqliteApplicationEnvironmentActivationStore, self).atomic_commit_rollback(
                 application_id=application_id,
                 application_environment_id=application_environment_id,
                 expected_current_revision_id=expected_current_revision_id,
@@ -1070,14 +986,35 @@ class SqliteApplicationEnvironmentActivationStore(
         )
 
 
-class SqliteRuntimeRegistryProjectionDescriptorStore:
+class RegistryProjectionDescriptorRecord(Protocol):
+    """Persisted fields of a revision-bound projection descriptor (the record is owned upstream)."""
+
+    @property
+    def application_id(self) -> str: ...
+
+    @property
+    def application_environment_id(self) -> str: ...
+
+    @property
+    def runtime_revision_id(self) -> str: ...
+
+    def model_dump_json(self) -> str: ...
+
+
+class SqliteRuntimeRegistryProjectionDescriptorStore[DescriptorT: RegistryProjectionDescriptorRecord]:
     """SQLite-backed durable projection descriptor store."""
 
-    def __init__(self, db: SqliteAgentDistributionDatabase) -> None:
+    def __init__(
+        self,
+        db: SqliteAgentDistributionDatabase,
+        *,
+        decode: Callable[[str], DescriptorT],
+    ) -> None:
         self._db = db
+        self._decode = decode
         self._lock = threading.RLock()
 
-    def put(self, descriptor: RuntimeRegistryProjectionDescriptor) -> None:
+    def put(self, descriptor: DescriptorT) -> None:
         scope_key = _scope_key(
             ApplicationEnvironmentIdentity(
                 application_id=descriptor.application_id,
@@ -1098,10 +1035,7 @@ class SqliteRuntimeRegistryProjectionDescriptorStore:
                 if existing is not None:
                     if existing["payload_json"] != payload:
                         conn.rollback()
-                        raise ValueError(
-                            f"conflicting projection descriptor for "
-                            f"{descriptor.runtime_revision_id!r}"
-                        )
+                        raise ValueError(f"conflicting projection descriptor for {descriptor.runtime_revision_id!r}")
                     conn.commit()
                     return
                 conn.execute(
@@ -1119,12 +1053,7 @@ class SqliteRuntimeRegistryProjectionDescriptorStore:
         application_id: str,
         application_environment_id: str,
         runtime_revision_id: str,
-    ) -> RuntimeRegistryProjectionDescriptor | None:
-        from intergrax.applications._shared.registry_projection_descriptor import (
-            SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1,
-            RuntimeRegistryProjectionDescriptor,
-        )
-
+    ) -> DescriptorT | None:
         with self._lock:
             with self._db._connect() as conn:
                 row = conn.execute(
@@ -1136,19 +1065,11 @@ class SqliteRuntimeRegistryProjectionDescriptorStore:
                 ).fetchone()
         if row is None:
             return None
-        descriptor = _decode(
-            RuntimeRegistryProjectionDescriptor,
-            row["payload_json"],
-            SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1,
-        )
+        descriptor = self._decode(row["payload_json"])
         if descriptor.application_id != application_id:
-            raise ValueError(
-                "projection descriptor application_id mismatch with lookup scope"
-            )
+            raise ValueError("projection descriptor application_id mismatch with lookup scope")
         if descriptor.application_environment_id != application_environment_id:
-            raise ValueError(
-                "projection descriptor application_environment_id mismatch with lookup scope"
-            )
+            raise ValueError("projection descriptor application_environment_id mismatch with lookup scope")
         return descriptor
 
 
@@ -1165,7 +1086,6 @@ class SqliteAgentDistributionStoreBundle:
     deployment_instance_store: SqliteDeploymentInstanceStore
     serving_store: SqliteApplicationEnvironmentServingStore
     activation_store: SqliteApplicationEnvironmentActivationStore
-    projection_descriptor_store: SqliteRuntimeRegistryProjectionDescriptorStore
 
 
 def build_sqlite_agent_distribution_store_bundle(
@@ -1184,14 +1104,13 @@ def build_sqlite_agent_distribution_store_bundle(
         deployment_instance_store=SqliteDeploymentInstanceStore(database),
         serving_store=SqliteApplicationEnvironmentServingStore(database),
         activation_store=SqliteApplicationEnvironmentActivationStore(database),
-        projection_descriptor_store=SqliteRuntimeRegistryProjectionDescriptorStore(
-            database
-        ),
     )
 
 
 __all__ = [
     "SCHEMA_AGENT_DISTRIBUTION_SQLITE_V1",
+    "RegistryProjectionDescriptorRecord",
+    "decode_versioned_payload",
     "SqliteAgentDistributionDatabase",
     "SqliteAgentDistributionStoreBundle",
     "SqliteRuntimeRegistryProjectionDescriptorStore",

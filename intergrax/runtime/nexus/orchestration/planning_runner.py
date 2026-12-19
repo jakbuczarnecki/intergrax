@@ -6,26 +6,45 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Optional
 
-from intergrax.contracts.uaep_decision_record import DecisionRecord
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.governed_execution_governance_evidence import (
+    GovernedExecutionEvaluationPoint,
+)
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
+from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.contracts.runtime_policy_context import (
+    PreModelPhase,
+    PreModelPolicyContext,
+)
+from intergrax.contracts.uaep_decision_record import DecisionRecord
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import runtime_event_from_task_state
-from intergrax.runtime.hooks.hook_point import HookPoint
-from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
-from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
-    NexusFinishTaskFn,
+from intergrax.runtime.governance.governance_evidence_recorder import (
+    GovernanceEvidenceRecorder,
 )
+from intergrax.runtime.governance.governance_policy_decision_evidence_recording import (
+    record_governance_policy_decision_evidence,
+)
+from intergrax.runtime.hooks.hook_point import HookPoint
+from intergrax.runtime.nexus.observability.planning_metrics import (
+    record_planner_fallback,
+    record_planner_latency,
+    record_planning_failure,
+)
+from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
 from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
     InternalOrchestrationContinuation,
     canonical_allows_planning_progress_after_human_gate,
     execution_continuation_identity_for_task,
+)
+from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
+    NexusFinishTaskFn,
 )
 from intergrax.runtime.nexus.orchestration.planning_coordination_advisory import (
     build_coordination_advisory_event,
@@ -33,30 +52,11 @@ from intergrax.runtime.nexus.orchestration.planning_coordination_advisory import
 from intergrax.runtime.nexus.planning.nexus_planner_protocol import (
     NexusTaskPlannerProtocol,
 )
-from intergrax.runtime.nexus.observability.planning_metrics import (
-    record_planning_failure,
-    record_planner_fallback,
-    record_planner_latency,
-)
 from intergrax.runtime.nexus.planning.plan_validator import validate_nexus_plan
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
-from intergrax.runtime.nexus.task_classifier_protocol import NexusTaskClassifierProtocol
-from intergrax.contracts.runtime_policy import PolicyAction
-from intergrax.contracts.runtime_policy_context import (
-    PreModelPhase,
-    PreModelPolicyContext,
-)
 from intergrax.runtime.nexus.task_classifier import TaskClassification
+from intergrax.runtime.nexus.task_classifier_protocol import NexusTaskClassifierProtocol
 from intergrax.runtime.policy.policy_engine import PolicyEngine
-from intergrax.contracts.governed_execution_governance_evidence import (
-    GovernedExecutionEvaluationPoint,
-)
-from intergrax.runtime.governance.governance_evidence_recorder import (
-    GovernanceEvidenceRecorder,
-)
-from intergrax.runtime.governance.governance_policy_decision_evidence_recording import (
-    record_governance_policy_decision_evidence,
-)
 from intergrax.runtime.policy.pre_model_policy_evaluation import (
     PreModelPolicyConfigurationError,
 )
@@ -74,8 +74,8 @@ CheckpointFn = Callable[..., Awaitable[None]]
 
 @dataclass(slots=True)
 class PlanningPhaseOutcome:
-    early_result: Optional[TaskResult] = None
-    plan: Optional[NexusPlan] = None
+    early_result: TaskResult | None = None
+    plan: NexusPlan | None = None
     classification: str = ""
 
 
@@ -95,6 +95,7 @@ class NexusPlanningRunner:
     execution_identity: ActiveExecutionIdentity | None = None
     hitl_continuation: InternalOrchestrationContinuation | None = None
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
+    production_mode: bool = False
 
     async def run(
         self,
@@ -117,9 +118,7 @@ class NexusPlanningRunner:
             return PlanningPhaseOutcome(early_result=hook_failure)
 
         if self.execution_identity is None:
-            raise RuntimeError(
-                "active execution identity required for planning emission"
-            )
+            raise RuntimeError("active execution identity required for planning emission")
         run_id, attempt_id = self.execution_identity.require()
         await self.publish(
             runtime_event_from_task_state(
@@ -193,10 +192,7 @@ class NexusPlanningRunner:
                     executions=[],
                     validation=ValidationResult(
                         valid=False,
-                        errors=[
-                            task.runtime.classification.unsupported_reason
-                            or "unsupported task"
-                        ],
+                        errors=[task.runtime.classification.unsupported_reason or "unsupported task"],
                     ),
                     plan=None,
                     retry_records=[],
@@ -222,9 +218,7 @@ class NexusPlanningRunner:
         planning_policy_action = PolicyAction.ALLOW.value
         if self.policy_engine is not None:
             try:
-                governance_scope = require_orchestration_pre_model_governance_scope(
-                    task
-                )
+                governance_scope = require_orchestration_pre_model_governance_scope(task)
             except PreModelPolicyConfigurationError as exc:
                 failure_kind = ReasoningFailureKind.PLANNER_POLICY_BLOCKED
                 task.metadata["reasoning_failure_kind"] = failure_kind.value
@@ -293,9 +287,7 @@ class NexusPlanningRunner:
                         executions=[],
                         validation=ValidationResult(
                             valid=False,
-                            errors=[
-                                policy_decision.reason or "planning_blocked_by_policy"
-                            ],
+                            errors=[policy_decision.reason or "planning_blocked_by_policy"],
                         ),
                         plan=None,
                         retry_records=[],
@@ -308,7 +300,11 @@ class NexusPlanningRunner:
         plan_started = time.perf_counter()
         plan = self.planner.plan(task, self.registry)
         record_planner_latency(latency_ms=(time.perf_counter() - plan_started) * 1000.0)
-        plan_errors = validate_nexus_plan(plan, self.registry)
+        plan_errors = validate_nexus_plan(
+            plan,
+            self.registry,
+            production_mode=self.production_mode,
+        )
         if plan_errors:
             lifecycle.transition(task, TaskState.FAILED)
             return PlanningPhaseOutcome(
@@ -338,9 +334,10 @@ class NexusPlanningRunner:
         task.sync_metadata()
         lifecycle.transition(task, TaskState.PLANNED)
         planner_source = str(plan.plan_metadata.get("planner_source", "default"))
+        run_id, attempt_id = self.execution_identity.require()
         decision = DecisionRecord(
             trace_id=task.task_id,
-            run_id=task.task_id,
+            run_id=run_id,
             tenant_id=task.tenant_id,
             task_id=task.task_id,
             decision_type="nexus_planning",
@@ -366,7 +363,6 @@ class NexusPlanningRunner:
             "decision_record": decision.model_dump(mode="json"),
         }
         plan_payload.update(plan.plan_metadata)
-        run_id, attempt_id = self.execution_identity.require()
         await self.publish(
             runtime_event_from_task_state(
                 task,
@@ -385,6 +381,7 @@ class NexusPlanningRunner:
             await self.publish(
                 build_coordination_advisory_event(
                     task_id=task.task_id,
+                    run_id=run_id,
                     tenant_id=task.tenant_id,
                 )
             )

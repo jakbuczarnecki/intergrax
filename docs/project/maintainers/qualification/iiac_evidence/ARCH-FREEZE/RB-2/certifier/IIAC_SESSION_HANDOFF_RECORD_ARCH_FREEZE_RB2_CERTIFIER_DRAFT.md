@@ -1,5 +1,7 @@
 # IIAC session handoff — ARCH-FREEZE RB-2 (PT-Q03), certifier DRAFT
 
+> **SUPERSEDED:** this draft is pinned at `c207e6ad3c01221e1e5867adaa21e0e5b038adc4` and is superseded by the RB-2 G2 audit scope at `bcb445293091656b47c22d6589b23398c0c23666` in [`g2/`](../g2/). Historical record only; not a verdict.
+
 | From | To |
 |------|-----|
 | `certification-governance-agent` (certifier DRAFT, TOR A) | Operator · orchestrator · independent auditor · activation delegate |

@@ -125,6 +125,14 @@ def prepare_provider_invocation_reconciliation(
             detail="provider outcome required",
         )
 
+    if outcome.tenant_id != invocation.tenant_id:
+        return ProviderInvocationReconciliationResult(
+            verdict=ProviderInvocationReconciliationVerdict.NOT_EXECUTED,
+            reason=ProviderInvocationReconciliationReason.DENIED_INVALID_STATE,
+            invocation_id=invocation.invocation_id,
+            detail="outcome tenant_id mismatch",
+        )
+
     if outcome.invocation_id != invocation.invocation_id:
         return ProviderInvocationReconciliationResult(
             verdict=ProviderInvocationReconciliationVerdict.NOT_EXECUTED,

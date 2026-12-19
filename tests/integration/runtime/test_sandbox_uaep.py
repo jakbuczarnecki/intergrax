@@ -66,7 +66,15 @@ class _SandboxToolAgent(HarnessReferenceAgent):
             profile_id="sandbox.uaep.integration",
         )
         policy_env.policy_rules = PolicyRulesProfile(
-            inline_rules=[],
+            inline_rules=[
+                {
+                    "rule_id": "sandbox.uaep.allow_sandbox_exec",
+                    "handler_id": "deny_tool",
+                    "resource_kind": "tool",
+                    "resource_id": SANDBOX_TOOL_NAME,
+                    "action": "allow",
+                }
+            ],
             policy_enforcement_mode="enforce",
         )
         wiring_ctx = ToolWiringContext(
@@ -121,7 +129,12 @@ async def test_uaep_sandbox_tool_gateway(tmp_path):
     manager = SandboxSessionManager(root=tmp_path)
     uaep = UAEPExecutor(sandbox_manager=manager)
     agent = _SandboxToolAgent()
-    with canonical_governed_execution_scope("sandbox-uaep"):
+    with canonical_governed_execution_scope(
+        "sandbox-uaep",
+        governance_tenant_id="t1",
+        governance_workspace_id="ws-sandbox-uaep",
+        governance_principal_id="u1",
+    ):
         request = build_runtime_request_for_tests(
             seed="sandbox-uaep",
             tenant_id="t1",

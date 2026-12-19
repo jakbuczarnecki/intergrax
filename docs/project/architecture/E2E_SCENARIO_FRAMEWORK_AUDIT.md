@@ -8,9 +8,9 @@
 
 **Normative references (not duplicated here):**
 
-- [`platform_proofs/PLATFORM_PROOF_PROTOCOL.md`](../../platform_proofs/PLATFORM_PROOF_PROTOCOL.md)
-- [`platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md`](../../platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md)
-- [`platform_proofs/README.md`](../../platform_proofs/README.md)
+- [`platform_proofs/PLATFORM_PROOF_PROTOCOL.md`](../../../platform_proofs/PLATFORM_PROOF_PROTOCOL.md)
+- [`platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md`](../../../platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md)
+- [`platform_proofs/README.md`](../../../platform_proofs/README.md)
 
 **Enterprise E2E Scenario Portfolio (separate SSOT):** [`ENTERPRISE_E2E_SCENARIO_CATALOG.md`](../maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md) — **v1 Frozen-30** (2026-09-14) + **v2 addendum +4** → **current membership 34**. This audit is a **filesystem inventory** and framework analysis; it is not the portfolio authority.
 
@@ -29,7 +29,7 @@ Execution uses the shared **scenario runtime baseline** (`intergrax.applications
 
 **Related but separate:** `testing_support/decision_e2e/` hosts **behavioral / model-matrix qualification** (e.g. DS-E2E-15J tracks, local AI incident qualification). That layer consumes scenario application code paths but is **not** the authoring scaffold for new Platform Proof scenarios.
 
-**ERL-QUAL-004** exists as scenario package `enterprise_payment_uncertainty_recovery` with lifecycle **IMPLEMENTATION_INITIALIZED** (catalog #4 in the frozen portfolio). A separate **design-only** payment-adjacent template, `payment_exception_recovery`, is **not** catalog #4 and is **not** part of frozen portfolio v1—see [`ENTERPRISE_E2E_SCENARIO_CATALOG.md`](../maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md). ERL program context: [`ENTERPRISE_RELIABILITY_LAYER_IMPLEMENTATION_PLAN.md`](../maintainers/plans/ENTERPRISE_RELIABILITY_LAYER_IMPLEMENTATION_PLAN.md).
+**ERL-QUAL-004** exists as scenario package `enterprise_payment_uncertainty_recovery` with lifecycle **IMPLEMENTATION_INITIALIZED** (catalog #4 in the frozen portfolio). A separate **design-only** payment-adjacent template, `payment_exception_recovery`, is **not** catalog #4 and is **not** part of frozen portfolio v1—see [`ENTERPRISE_E2E_SCENARIO_CATALOG.md`](../maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md). ERL program context: [`ENTERPRISE_RELIABILITY_LAYER.md`](../maintainers/plans/ENTERPRISE_RELIABILITY_LAYER.md).
 
 ---
 
@@ -318,7 +318,7 @@ Proof lifecycle phases documented for README authors: CONFIGURE → PREFLIGHT �
 
 ### 9.4 Adjacent E2E qualification (not scenario package scaffold)
 
-- `testing_support/decision_e2e/` — local AI incident qualification (`local_ai_incident_qualification.py`), controlled/natural alignment, model matrix (DS-E2E-15J-*), with CLIs under `scripts/proof/ds_e2e_*.py`.
+- `testing_support/decision_e2e/` — local AI incident qualification (`local_ai_incident_qualification.py`), controlled/natural alignment, model matrix (DS-E2E-15J-*), with CLIs under `scripts/proof/` (`ds_e2e_*` CLIs).
 - Uses frozen source lists pointing at `platform_proofs/scenarios/ai_incident_investigation/application/*` for behavioral evidence—not a substitute for Platform Proof library acceptance.
 
 ### 9.5 CI

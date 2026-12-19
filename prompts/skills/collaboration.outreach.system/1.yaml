@@ -1,0 +1,19 @@
+id: collaboration.outreach.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill collaboration.outreach: Email outreach: list threads, read messages, and send mail via collaboration suite.
+        Tools of this skill: collaboration.send_mail, collaboration.list_messages, collaboration.get_message. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - collaboration
+  description: "Pinned instruction of skill collaboration.outreach"

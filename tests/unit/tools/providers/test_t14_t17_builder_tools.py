@@ -5,9 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.environment_profile.bundles import IsolationBundle
+from intergrax.applications.contracts.environment_profile.sub_profiles import SandboxProfile
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.integrations.contracts.issue_tracker import IssueComment, IssueRecord, IssueSearchResult
+from intergrax.integrations.providers.http_client.allowlist.client import AllowlistHttpClient
 from intergrax.memory.contracts.memory_control import (
     MemoryControlPlaneScope,
     MemoryControlRecallItem,
@@ -17,8 +21,6 @@ from intergrax.memory.contracts.memory_control import (
     MemoryControlRememberResult,
     MemoryControlScopeRef,
 )
-from intergrax.integrations.contracts.issue_tracker import IssueComment, IssueRecord, IssueSearchResult
-from intergrax.integrations.providers.http_client.allowlist.client import AllowlistHttpClient
 from intergrax.memory.user_profile_memory import (
     MemoryKind,
     UserIdentity,
@@ -128,7 +130,14 @@ class _FakeUserProfileManager:
             ],
         )
 
-    async def search_longterm_memory(self, user_id: str, query: str, *, top_k: int | None = None, score_threshold: float | None = None):
+    async def search_longterm_memory(
+        self,
+        user_id: str,
+        query: str,
+        *,
+        top_k: int | None = None,
+        score_threshold: float | None = None,
+    ):
         _ = (user_id, query, top_k, score_threshold)
         return {"used_longterm": False, "hits": [], "scores": [], "debug": {"used": False, "reason": "disabled"}}
 
@@ -255,7 +264,13 @@ def test_sandbox_code_exec_and_list_operations(tmp_path: Path) -> None:
         task_id="task",
         allowed_operations=AGENT_BUILDER_SANDBOX_OPERATIONS,
     )
-    ctx = ToolWiringContext(sandbox_session=session)
+    profile = ApplicationEnvironmentProfile.lab_defaults(profile_id="builder-sandbox-test").model_copy(
+        update={"isolation": IsolationBundle(sandbox=SandboxProfile(enable_exec_tool=True))},
+    )
+    ctx = ToolWiringContext(
+        sandbox_session=session,
+        extras={"effective_environment_profile": profile},
+    )
     ops = sandbox_list_operations(ctx, SandboxListOperationsInput())
     assert "run_python" in ops.operations
     result = code_exec(ctx, CodeExecInput(code="print(42)"))

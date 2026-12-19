@@ -9,19 +9,14 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
 ARCH_GOVERNED = _REPO_ROOT / "docs" / "project" / "architecture" / "GOVERNED_EXECUTION.md"
 PLAN_GOVERNED = _REPO_ROOT / "docs" / "project" / "maintainers" / "plans" / "GOVERNED_EXECUTION.md"
 GAP_LEDGER = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "qualification"
-    / "GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "qualification" / "GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md"
 )
 
 _COMPETING_GOV_SSOT = (
@@ -85,7 +80,9 @@ def test_gov_final_1_authority_boundary_phrases_preserved() -> None:
     arch = _read(ARCH_GOVERNED)
     norm = _normalize(arch)
     assert "Reliability ≠ Governance authority" in arch or "Reliability != Governance authority" in arch
-    assert "Human APPROVED ≠ automatic Governance ALLOW" in arch or "Human APPROVED != automatic Governance ALLOW" in norm
+    assert (
+        "Human APPROVED ≠ automatic Governance ALLOW" in arch or "Human APPROVED != automatic Governance ALLOW" in norm
+    )  # noqa: E501
     assert "ExecutionContinuationPort" in arch
     assert "Nexus is internal" in norm or "Nexus is internal Execution" in arch
 

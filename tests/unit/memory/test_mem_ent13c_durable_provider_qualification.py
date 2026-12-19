@@ -14,14 +14,11 @@ from pathlib import Path
 from typing import TypeVar
 
 import pytest
-
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderCapabilityKind,
     MemoryProviderDescriptor,
-    MemoryProviderQualificationContext,
     MemoryProviderQualificationFailureReason,
     MemoryProviderQualificationRequest,
     MemoryProviderQualificationStatus,
@@ -34,8 +31,8 @@ from intergrax.memory.provider_qualification import (
 from intergrax.memory.resolver import (
     MemoryStoreMaterializationContext,
     MemoryStorePluginCatalog,
-    materialize_user_profile_store,
     discover_classified_memory_store_plugins,
+    materialize_user_profile_store,
 )
 from intergrax.memory.stores.document_store_user_profile_store import DocumentStoreUserProfileStore
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
@@ -51,8 +48,8 @@ from tests.unit.memory.durable_provider_qualification_harness import (
 )
 from tests.unit.memory.test_mem_ent13_provider_qualification import (
     _BrokenCreateFactory,
-    _StaticFactory,
     _context,
+    _StaticFactory,
 )
 
 pytestmark = pytest.mark.unit
@@ -206,7 +203,6 @@ def _external_user_profile_catalog() -> MemoryStorePluginCatalog:
 
 @pytest.mark.asyncio
 async def test_external_plugin_materialization_canonical_qualification() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.13c.external.plugin")
     ctx = MemoryStoreMaterializationContext(
         tenant_id="qual-tenant-plugin",
         integration_profile=IntegrationProfile(),
@@ -238,7 +234,6 @@ async def test_external_plugin_materialization_canonical_qualification() -> None
 
 @pytest.mark.asyncio
 async def test_external_plugin_partial_capability_matrix() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.13c.partial")
     ctx = MemoryStoreMaterializationContext(
         tenant_id="qual-tenant",
         integration_profile=IntegrationProfile(),
@@ -343,14 +338,13 @@ async def test_materialization_failure_remains_blocked() -> None:
 def test_durable_qualification_uses_memory_provider_qualification_runner() -> None:
     source = inspect.getsource(run_durable_user_profile_production_qualification)
     assert "MemoryProviderQualificationRunner" in source
-    harness_path = Path(__file__).with_name("durable_provider_qualification_harness.py")
+    harness_path = Path(inspect.getfile(run_durable_user_profile_production_qualification))
+    assert harness_path.as_posix().endswith("intergrax/memory/provider_qualification/durable_user_profile.py")
     tree = ast.parse(harness_path.read_text(encoding="utf-8"))
     runner_calls = [
         node
         for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "qualify"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "qualify"
     ]
     assert runner_calls
 

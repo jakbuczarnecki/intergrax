@@ -1,0 +1,19 @@
+id: knowledge.openai_strict.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill knowledge.openai_strict: Strict grounded Q&A via OpenAI managed vector store file_search (vendor-hosted retrieval, not harness rag.retrieve).
+        Tools of this skill: openai.file_search.query. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - knowledge
+  description: "Pinned instruction of skill knowledge.openai_strict"

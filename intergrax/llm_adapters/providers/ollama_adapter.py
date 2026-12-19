@@ -26,6 +26,7 @@ from intergrax.llm_adapters._shared.strict_tool_enforcement import (
 )
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.llm_adapters.contracts.image_captioning import ImageCaption
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.contracts.native_tool_choice import (
     NativeForcedFunctionChoice,
@@ -187,6 +188,11 @@ class LangChainOllamaAdapter(BaseLLMAdapter):
 
         self.provider = LLMProvider.OLLAMA
         self.model = self.chat.model
+
+    def describe_image(self, image_path: str) -> ImageCaption:
+        from intergrax.llm_adapters.providers.ollama_vision import describe_with_ollama
+
+        return describe_with_ollama(image_path=image_path, model=self.model)
 
     @property
     def context_window_tokens(self) -> int:
@@ -454,6 +460,11 @@ class LangChainOllamaAdapter(BaseLLMAdapter):
             except Exception:
                 if buf:
                     # Output was already emitted: re-issuing the call would duplicate it and hide the error.
+                    raise
+                if self.call_config.max_retries > 0:
+                    # A retry budget is configured (A5-002): the stream path already used it (a retryable error
+                    # up to max_retries + 1 attempts, a non-retryable one a single attempt). A buffered re-issue
+                    # would run a second budget and exceed the cap, so it is not attempted. Fail closed.
                     raise
                 res = self._execute(lambda: self._on_call_chat(lambda chat: chat.invoke(lc_msgs, **kwargs)))
                 text = res.content or str(res)

@@ -10,13 +10,13 @@ import pytest
 from tests.qualification.roadmap_replay_x._frz_rows import FRZ_REPLAY_ROWS
 from tests.qualification.roadmap_replay_x._historical_rows import HISTORICAL_LEDGER_ROWS
 from tests.qualification.roadmap_replay_x._replay_constants import (
-    DUP_X_ACCEPTANCE_SHA,
     FRZ_OPEN_COUNT,
     FRZ_PASS_COUNT,
     FRZ_ROW_COUNT,
     HISTORICAL_LEDGER_ROW_COUNT,
     MANDATORY_QUAL_DOCS,
     NPSC_42_MODULE_PATHS,
+    REPLAY_X_REPIN_BASE_SHA,
     ROADMAP_REPLAY_X_AUDITED_HEAD,
     ROADMAP_REPLAY_X_INDEPENDENT_ACCEPTANCE_BASELINE_SHA,
 )
@@ -95,7 +95,7 @@ def test_replay_x_prod_delta_empty_since_dup_x() -> None:
                 "git",
                 "diff",
                 "--name-only",
-                f"{DUP_X_ACCEPTANCE_SHA}..HEAD",
+                f"{REPLAY_X_REPIN_BASE_SHA}..HEAD",
                 "--",
                 path,
             ],

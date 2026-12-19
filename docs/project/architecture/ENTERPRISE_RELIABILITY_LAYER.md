@@ -278,7 +278,7 @@ Replaceable ERL behavior is grouped by **`EnterpriseReliabilityCapabilityKind`**
 | **Architecture** | ERL capability canon defined in this hub and subordinate documents (**TARGET**). |
 | **Implementation** | **Implemented slice exists; extent against the six plan phases not re-derived.** At baseline `258bbf6abb6fdbb92ef0185d058527fbb1e47f04` the repository contains `intergrax/runtime/enterprise_reliability/` (29 py), `intergrax/contracts/enterprise_reliability/` (38 py) and unit tests under `tests/unit/runtime/enterprise_reliability/` (18 py); the plugin registry and gateway named above are implemented. The layer as a whole remains target architecture. Earlier wording of this row: "NOT STARTED as a dedicated layer—related behaviors partially overlap Reliability, Integrations, and external-operation contracts elsewhere." |
 | **Proof** | No dedicated public ERL proof route. |
-| **Plan** | 1:1 maintainer plan pair: [`ENTERPRISE_RELIABILITY_LAYER_IMPLEMENTATION_PLAN.md`](../maintainers/plans/ENTERPRISE_RELIABILITY_LAYER_IMPLEMENTATION_PLAN.md) (its header names this file as `Architecture (1:1)`). The plan's own roadmap-position table still lists runtime implementation as **Future**; refreshing the plan is outside this document. |
+| **Plan** | 1:1 maintainer plan pair: [`ENTERPRISE_RELIABILITY_LAYER.md`](../maintainers/plans/ENTERPRISE_RELIABILITY_LAYER.md) (its header names this file as `Architecture (1:1)`). The plan's own roadmap-position table still lists runtime implementation as **Future**; refreshing the plan is outside this document. |
 
 ---
 
@@ -292,3 +292,5 @@ Replaceable ERL behavior is grouped by **`EnterpriseReliabilityCapabilityKind`**
 | [`RECOVERY_AND_COMPENSATION.md`](RECOVERY_AND_COMPENSATION.md) | Post-uncertainty outcomes |
 | [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) | Retry, HITL, compensation queue (existing) |
 | [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md) | Platform hub index |
+
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

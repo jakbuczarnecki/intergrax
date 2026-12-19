@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
 from intergrax.runtime.adaptive.adaptation_models import (
     AdaptationProposalCandidate,
@@ -28,6 +27,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveLoopKind,
     AdaptiveLoopProposal,
 )
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -53,23 +53,27 @@ def _routing_package(
         requires_human_approval=False,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        proposal_id=proposal_id,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="routing_tuning",
-            proposal=AdaptiveLoopProposal(
-                envelope=envelope,
-                proposed_change_summary="Recommend routing shift toward rag_tier_deep",
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=proposal_id,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="routing_tuning",
+                proposal=AdaptiveLoopProposal(
+                    envelope=envelope,
+                    proposed_change_summary="Recommend routing shift toward rag_tier_deep",
+                ),
+                profile_draft=ProfileVersionDraft(
+                    version_id=version_id,
+                    artifact_type=ProfileArtifactType.RAG,
+                    artifact_payload={"selected_arm": "rag_tier_deep"},
+                ),
             ),
-            profile_draft=ProfileVersionDraft(
-                version_id=version_id,
-                artifact_type=ProfileArtifactType.RAG,
-                artifact_payload={"selected_arm": "rag_tier_deep"},
-            ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
-        passed_all_gates=passed_all_gates,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
+            passed_all_gates=passed_all_gates,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -86,6 +90,8 @@ def _build_executor() -> tuple[
         pointer_store=pointer_store,
     )
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,
@@ -125,11 +131,14 @@ def test_apply_rejects_failed_governance_gates() -> None:
     record = store.get(version_id)
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_apply_rejects_package_version_mismatch() -> None:
@@ -152,11 +161,14 @@ def test_apply_rejects_package_version_mismatch() -> None:
     assert store.get("draft-v2").status == ProfileVersionStatus.SHADOW
     assert store.get(version_v1) is not None
     assert store.get(version_v1).status == ProfileVersionStatus.SHADOW
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_apply_rejects_proposal_lineage_mismatch() -> None:
@@ -187,11 +199,14 @@ def test_apply_rejects_proposal_lineage_mismatch() -> None:
     record = store.get(_VERSION_ID)
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_apply_rejects_cross_tenant_scope() -> None:
@@ -212,16 +227,22 @@ def test_apply_rejects_cross_tenant_scope() -> None:
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
     assert record.tenant_id == _TENANT_B
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_B,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_B,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_apply_rejects_task_class_mismatch() -> None:
@@ -242,11 +263,14 @@ def test_apply_rejects_task_class_mismatch() -> None:
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
     assert record.task_class == "echo.other"
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT_A,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT_A,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_canary_rejects_cross_tenant_scope() -> None:
@@ -259,6 +283,7 @@ def test_canary_rejects_cross_tenant_scope() -> None:
             tenant_id=_TENANT_A,
             task_class=_TASK_CLASS,
             version_id=version_id,
+            artifact_type=ProfileArtifactType.RAG,
         )
 
     record = store.get(version_id)
@@ -301,6 +326,7 @@ def test_valid_canary_succeeds() -> None:
         tenant_id=_TENANT_A,
         task_class=_TASK_CLASS,
         version_id=version_id,
+        artifact_type=ProfileArtifactType.RAG,
     )
 
     assert result.version_id == _VERSION_ID

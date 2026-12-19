@@ -1,0 +1,19 @@
+id: ops.workflow_runner.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ops.workflow_runner: Trigger and monitor batch eval or RAG refresh workflow runs.
+        Tools of this skill: workflow.trigger, workflow.poll, workflow.fetch_logs. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ops
+  description: "Pinned instruction of skill ops.workflow_runner"

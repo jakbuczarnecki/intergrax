@@ -1,0 +1,46 @@
+2409bd441f293d7c7a40f5885a7aee43c1597e66:agents/external_contractor_adapter/external_contractor_adapter_agent.py:138:            production_mode=False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:agents/organization_worker/organization_worker_agent.py:76:    def __init__(self, *, production_mode: bool = False) -> None:
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/agents/authoring/acp_stub_reflex.py:55:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/agents/defaults.py:14:    """Lab/scaffold harness constant: relaxed governance (production_mode=False on RuntimeConfig).
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/applications/USAGE.md:242:nexus_loop = NexusLoop(registry, production_mode=False, trace_store=..., ...)
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/applications/_shared/declarative_tool_wiring.py:67:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/events/emit_context.py:43:    production_mode: bool = False
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/events/store.py:57:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/execution/continuation/durability_policy.py:36:    Lab / test hosts (``production_mode=False``) may omit the store and receive the
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/execution/debug_lab_nexus_loop.py:31:        production_mode=False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/execution/debug_lab_nexus_loop.py:46:        production_mode=False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/execution/execution_terminal/service.py:62:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/execution/execution_terminal/service.py:106:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/execution/lab_reference_agent_runtime.py:134:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/execution/retry/service.py:73:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/kernel/step_kernel.py:118:    production_mode: bool = False
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/agents/agent_engine.py:57:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/agents/catalog_declarative_invoker.py:72:    production_mode: bool = False
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/agents/uaep_step_bridge.py:260:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/context/context_manager.py:239:        runtime_config = RuntimeConfig(llm_adapter=self._llm_adapter, production_mode=False)
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/context/uaep_assemble.py:66:    runtime_config = RuntimeConfig(llm_adapter=llm_adapter, production_mode=False)
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/execution/graph_executor.py:261:        self._router = router or AgentRouter(registry, production_mode=False, event_bus=event_bus)
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/orchestration/graph_runner.py:176:    production_mode: bool = False
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/planning/nexus_llm_plan_builder.py:31:    agent_ids = registry.list_routable_agent_ids(production_mode=False)
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/planning/nexus_plan_bridge.py:100:    agent_ids = registry.list_routable_agent_ids(production_mode=False)
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/tools/invoker.py:272:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/tools/nexus_execution_bound_catalog_tool_invoker.py:60:    production_mode: bool = False
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/nexus/tools/runtime_tool_invoker_composition.py:73:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/observability/application_execution_stage_signal.py:99:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/observability/application_execution_stage_signal.py:143:    production_mode: bool = False
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/observability/emitter.py:72:    production_mode: bool = False
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry.py:131:    def is_routable(self, agent_id: str, *, production_mode: bool = False) -> bool:
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry.py:135:    def list_routable_agent_ids(self, *, production_mode: bool = False) -> list[str]:
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry.py:146:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry.py:161:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry_read.py:35:    def is_routable(self, agent_id: str, *, production_mode: bool = False) -> bool:
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry_read.py:38:    def list_routable_agent_ids(self, *, production_mode: bool = False) -> List[str]:
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry_read.py:45:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry_read.py:53:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry_read_view.py:41:    def is_routable(self, agent_id: str, *, production_mode: bool = False) -> bool:
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry_read_view.py:44:    def list_routable_agent_ids(self, *, production_mode: bool = False) -> List[str]:
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry_read_view.py:51:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/agent_registry_read_view.py:62:        production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/capability_routing.py:91:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/registry/capability_routing.py:152:    production_mode: bool = False,
+2409bd441f293d7c7a40f5885a7aee43c1597e66:intergrax/runtime/task_memory/store.py:54:    production_mode: bool = False,

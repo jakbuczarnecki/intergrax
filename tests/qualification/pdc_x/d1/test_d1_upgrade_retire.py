@@ -12,6 +12,7 @@ from intergrax.agent_distribution.admin_models import (
     AgentUpgradeOutcome,
     RetireAgentRequest,
     RollbackRuntimeRevisionRequest,
+    SetAgentEnablementRequest,
 )
 from intergrax.agent_distribution.agent_manager_command_facade import (
     AgentManagerCommandFacade,
@@ -584,3 +585,52 @@ def test_r017_revision_build_emits_created_and_validated_evidence() -> None:
         EVENT_RUNTIME_REVISION_CREATED,
         EVENT_RUNTIME_REVISION_VALIDATED,
     )
+
+
+def test_r015_one_package_release_is_reused_by_two_application_hosts() -> None:
+    """PDC-D1-R015: two hosts consume the same release; each keeps its own desired state."""
+    stack = h.build_stack()
+    facade = AgentManagerCommandFacade(stack.service)
+    release = h.release(_V1)
+    stack.register(release)
+    hosts = (("app-a", "env-a"), ("app-b", "env-b"))
+    for app, env in hosts:
+        request = release.install_request(mutation_id=f"mut-install-{env}").model_copy(
+            update={"installation_id": f"inst-{env}"}
+        )
+        facade.install_agent(
+            application_id=app,
+            application_environment_id=env,
+            request=request,
+            principal=h.principal(),
+        )
+        facade.bind_agent(
+            application_id=app,
+            application_environment_id=env,
+            request=h.bind_request(binding_id=f"bind-{env}", mutation_id=f"mut-bind-{env}"),
+            principal=h.principal(),
+        )
+
+    facade.enable_agent(
+        application_id="app-a",
+        application_environment_id="env-a",
+        application_binding_id="bind-env-a",
+        request=SetAgentEnablementRequest(mutation_id="mut-enable-env-a", expected_revision=0),
+        principal=h.principal(),
+    )
+
+    installed = {
+        env: stack.service.list_installed(application_id=app, application_environment_id=env).installations
+        for app, env in hosts
+    }
+    assert [item.installation_id for item in installed["env-a"]] == ["inst-env-a"]
+    assert [item.installation_id for item in installed["env-b"]] == ["inst-env-b"]
+    assert installed["env-a"][0].package_digest == installed["env-b"][0].package_digest
+    enablement = {
+        env: [
+            binding.enablement
+            for binding in stack.service.list_bindings(application_id=app, application_environment_id=env).bindings
+        ]
+        for app, env in hosts
+    }
+    assert enablement == {"env-a": [True], "env-b": [False]}

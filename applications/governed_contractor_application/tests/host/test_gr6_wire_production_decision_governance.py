@@ -6,63 +6,11 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
-from applications.governed_contractor_application.host.production_external_work_composition import (
-    build_governed_external_work_production_runtime,
-)
-from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
-    compose_governed_contractor_host_runtime,
-)
-from applications.governed_contractor_application.tests.host.gr6_collaborative_work_test_support import (
-    gr6_fixture_authority_clock,
-    gr6_seeded_collaborative_work_repositories,
-)
-from external_contractor_adapter.external_work_adapter import (
-    META_CORRELATION_ID,
-    META_IDEMPOTENCY_KEY,
-    META_PROVIDER_ID,
-    META_SCOPE_DESCRIPTION,
-    META_SCOPE_DIGEST,
-    META_WORKSPACE_REF,
-)
-from external_contractor_adapter.external_contractor_adapter_agent import (
-    ExternalContractorAdapterAgent,
-)
-from external_contractor_adapter.side_effect_actions import (
-    ACTION_ACCEPT_QUOTE,
-    ACTION_CREATE_EXTERNAL_WORK,
-)
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from governed_contractor_application.host.agent_builders import (
-    build_governed_contractor_agent_builders,
-)
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.lifecycle_states import GovernedExternalWorkHostState
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from applications.governed_contractor_application.tests.host.durable_provider_invocation_test_store import (
-    DurableTestProviderInvocationStore,
-)
-from governed_contractor_application.host.stores import (
-    InMemoryContinuationStateStore,
-    InMemoryGovernedExecutionStore,
-    InMemoryPolicyBundleArtifactStore,
-    InMemoryProofReceiptStore,
-)
-from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
-from governed_contractor_application.manifest import build_governed_contractor_manifest
-from intergrax.applications._shared.production_process_composition import (
-    create_reference_production_process_composition,
-)
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
 from intergrax.contracts.decision_authorization import (
     DecisionGovernanceDecision,
@@ -101,6 +49,7 @@ from intergrax.contracts.external_work_provider_capabilities import (
     quote_first_partner_capability_fixture,
 )
 from intergrax.contracts.money import MoneyAmount
+from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
 from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.contracts.runtime_policy_bundle import (
     PolicyBundleRule,
@@ -113,17 +62,63 @@ from intergrax.runtime.execution_evidence.attestor import build_deterministic_te
 from intergrax.runtime.governance.decision_requirement_policy import (
     PermissiveDecisionRequirementPolicy,
 )
-from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+from starlette.testclient import TestClient
 from tests.unit.runtime.governance.gr3_test_support import (
     StaticActiveTaskScope,
     bound_gr3_active_execution,
     default_gr3_identity_bundle,
 )
 
+from applications.governed_contractor_application.host.production_external_work_composition import (
+    build_governed_external_work_production_runtime,
+)
+from applications.governed_contractor_application.tests.host.durable_provider_invocation_test_store import (
+    DurableTestProviderInvocationStore,
+)
+from applications.governed_contractor_application.tests.host.gr6_collaborative_work_test_support import (
+    gr6_seeded_collaborative_work_repositories,
+)
+from external_contractor_adapter.external_contractor_adapter_agent import (
+    ExternalContractorAdapterAgent,
+)
+from external_contractor_adapter.external_work_adapter import (
+    META_CORRELATION_ID,
+    META_IDEMPOTENCY_KEY,
+    META_PROVIDER_ID,
+    META_SCOPE_DESCRIPTION,
+    META_SCOPE_DIGEST,
+    META_WORKSPACE_REF,
+)
+from external_contractor_adapter.side_effect_actions import (
+    ACTION_ACCEPT_QUOTE,
+    ACTION_CREATE_EXTERNAL_WORK,
+)
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+from governed_contractor_application.host.agent_builders import (
+    build_governed_contractor_agent_builders,
+)
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    compose_governed_contractor_host_runtime,
+)
+from governed_contractor_application.host.lifecycle_states import GovernedExternalWorkHostState
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.stores import (
+    InMemoryContinuationStateStore,
+    InMemoryGovernedExecutionStore,
+    InMemoryPolicyBundleArtifactStore,
+    InMemoryProofReceiptStore,
+)
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
+)
+from governed_contractor_application.manifest import build_governed_contractor_manifest
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _DIGEST = "sha256:" + ("ef" * 32)
-_T0 = datetime(2026, 9, 16, 10, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 16, 10, 0, 0, tzinfo=UTC)
 _TENANT = "gr6wire-tenant"
 _WORKSPACE = "workspace-a"
 _PRINCIPAL = "gr6wire-user"
@@ -131,9 +126,7 @@ _PROVIDER = "gec3_deterministic_fake"
 _CREATE_IDEMP = "idem-gr6wire-create"
 _ACCEPT_IDEMP = "idem-gr6wire-accept"
 
-_PRODUCTION_COMPOSITION_PATH = (
-    Path(__file__).resolve().parents[2] / "host" / "production_external_work_composition.py"
-)
+_PRODUCTION_COMPOSITION_PATH = Path(__file__).resolve().parents[2] / "host" / "production_external_work_composition.py"
 
 
 def _test_policy_bundle() -> object:
@@ -155,26 +148,6 @@ def _test_policy_bundle() -> object:
             ),
         ),
         issued_at=_T0,
-    )
-
-
-def _seed_active_registry_projection(
-    composition,
-    *,
-    application_id: str,
-    application_environment_id: str,
-    projection,
-) -> None:
-    stores = composition.agent_platform_runtime.stores
-    stores.registry_projection_store.put(projection)
-    stores.serving_store.atomic_swap_serving_revision(
-        application_id=application_id,
-        application_environment_id=application_environment_id,
-        expected_current_revision_id=None,
-        expected_pointer_revision=0,
-        new_revision_id=projection.evidence.runtime_revision_id,
-        prior_revision_id=None,
-        committed_at=datetime.now(UTC),
     )
 
 
@@ -292,9 +265,7 @@ def _production_runtime(
     decision_requirement_policy: object | None = None,
 ):
     policy = decision_requirement_policy
-    execution_store, receipt_store, bundle_store, continuation_store, invocation_store = (
-        _in_memory_stores()
-    )
+    execution_store, receipt_store, bundle_store, continuation_store, invocation_store = _in_memory_stores()
     cw_repositories = gr6_seeded_collaborative_work_repositories(
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
@@ -566,9 +537,7 @@ def test_production_wire_fails_closed_when_policy_bundle_missing() -> None:
 def test_production_runtime_uses_injected_execution_store() -> None:
     task_id, run_id, _, _ = default_gr3_identity_bundle()
     fake = DeterministicExternalWorkFake()
-    execution_store, receipt_store, bundle_store, continuation_store, invocation_store = (
-        _in_memory_stores()
-    )
+    execution_store, receipt_store, bundle_store, continuation_store, invocation_store = _in_memory_stores()
     cw_repositories = gr6_seeded_collaborative_work_repositories(
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
@@ -598,14 +567,21 @@ def test_production_runtime_uses_injected_execution_store() -> None:
 def test_strict_host_composition_wires_agent_boundary_and_integration(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    request: pytest.FixtureRequest,
 ) -> None:
-    from testing_support.host_fixture_wiring import (
-        install_diagnostic_cursor_secret,
-        install_host_llm_stub,
+    from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher import (
+        _GCA_ENV,
+        _gca_environment,
+        _open_with_activation,
     )
 
-    install_host_llm_stub(monkeypatch)
-    install_diagnostic_cursor_secret(monkeypatch)
+    from applications.governed_contractor_application.tests.host.strict_serving_test_environment import (
+        close_strict_serving_session,
+        install_strict_serving_test_environment,
+        strict_serving_settings,
+    )
+
+    install_strict_serving_test_environment(monkeypatch, tmp_path)
 
     fake = DeterministicExternalWorkFake()
     bundle = _test_policy_bundle()
@@ -615,57 +591,28 @@ def test_strict_host_composition_wires_agent_boundary_and_integration(
         workspace_id=_WORKSPACE,
         principal_id=_PRINCIPAL,
     )
-    declarative_settings = replace(
-        GovernedContractorBackendSettings.from_env(),
-        runtime_policy_bundle=bundle,  # type: ignore[arg-type]
+    settings = strict_serving_settings(
+        tmp_path,
+        execution_tenant_id=_GCA_ENV,
+        runtime_policy_bundle=bundle,
     )
     host_runtime = compose_governed_contractor_host_runtime(
-        declarative_settings,
+        settings,
         integration=fake,
         task_scope=task_scope,
         collaborative_work_repositories=cw_repositories,
     )
-    settings = declarative_settings
-    composition = create_reference_production_process_composition(
-        provider_invocation_store=DurableTestProviderInvocationStore(),
-    )
-    manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(settings)
-    projection = build_test_registry_projection(
-        manifest,
-        env,
-        builders=build_governed_contractor_agent_builders(host_runtime),
-        revision_id="rev-gr6wire-strict-host",
-        settings=settings,
-    )
-    _seed_active_registry_projection(
-        composition,
-        application_id=manifest.app_id,
-        application_environment_id=env.profile_id,
-        projection=projection,
-    )
-    from intergrax.runtime.execution.continuation.persistence import (
-        ExecutionContinuationDurableBacking,
-        export_durable_continuation_state,
-        execution_continuation_state_store_from_durable_export,
-    )
-
-    platform = composition.agent_platform_runtime.platform_persistence
-    continuation_store = execution_continuation_state_store_from_durable_export(
-        export_durable_continuation_state(ExecutionContinuationDurableBacking()),
-    )
-    app = create_governed_contractor_backend_app(
-        registry_projection=projection,
-        process_composition=composition,
+    session = _open_with_activation(tmp_path, environment=_gca_environment())
+    request.addfinalizer(lambda: close_strict_serving_session(session))
+    app = create_governed_contractor_strict_production_asgi_app(
+        session,
         settings=settings,
         host_runtime=host_runtime,
-        document_store=platform.document_store,
-        key_value_cache=platform.kv_store,
-        trace_db_path=tmp_path / "trace.db",
-        runtime_events_db_path=tmp_path / "runtime_events.db",
-        checkpoints_db_path=tmp_path / "checkpoints.db",
-        execution_continuation_state_store=continuation_store,
     )
+    # The ASGI lifespan owns the harness threads; leave it before the session closes.
+    lifespan = TestClient(app)
+    lifespan.__enter__()
+    request.addfinalizer(lambda: lifespan.__exit__(None, None, None))
     harness = app.state.harness_runtime
     host_settings = harness.env_wiring.build_context.settings
     assert isinstance(host_settings, GovernedContractorBackendSettings)
@@ -675,10 +622,10 @@ def test_strict_host_composition_wires_agent_boundary_and_integration(
     assert app_runtime.meaningful_side_effect_authorization_boundary is not None
     assert app_runtime.decision_requirement_policy is not None
 
-    binding = manifest.agents[0]
-    agent = build_governed_contractor_agent_builders(host_runtime)[
-        ExternalContractorAdapterAgent
-    ](harness.env_wiring.build_context, binding)
+    binding = build_governed_contractor_manifest().agents[0]
+    agent = build_governed_contractor_agent_builders(host_runtime)[ExternalContractorAdapterAgent](
+        harness.env_wiring.build_context, binding
+    )
     assert isinstance(agent, ExternalContractorAdapterAgent)
 
     import asyncio
@@ -687,7 +634,8 @@ def test_strict_host_composition_wires_agent_boundary_and_integration(
 
     observation = asyncio.run(
         agent.perceive(
-            AgentStepContext(tenant_id="tenant-test", 
+            AgentStepContext(
+                tenant_id="tenant-test",
                 task_id="gr6wire-host-task",
                 run_id="gr6wire-host-run",
                 message="probe",

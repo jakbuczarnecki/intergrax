@@ -240,7 +240,7 @@ ToolRuntime
 
 > **A Skill can require a Tool; it cannot bypass ToolRuntime or Governance.**
 
-**Invariant:** skill-required `tool_ids` must be ⊆ host `ToolProfile` availability; Tier-3 composition validates requirements via `assert_skill_tool_requirements_for_profile()` and fails closed with actionable diagnostics when not (`skills/registry/tool_requirements.py`).
+**Invariant:** skill-required `tool_ids` must be ⊆ host `ToolProfile` availability; Tier-3 composition validates requirements via `assert_skill_tool_requirements_for_profile()` and fails closed with actionable diagnostics when not (`intergrax/skills/registry/tool_requirements.py`).
 
 ## Prompt and policy bridges (current as-built)
 
@@ -349,9 +349,9 @@ Catalog size proves composition-model scale - not P4/E4 platform maturity.
 
 ## Current maturity
 
-Architecture maturity: **A4**  
-Implementation maturity: **I4**  
-Production readiness: **P2**  
+Architecture maturity: **A4**
+Implementation maturity: **I4**
+Production readiness: **P2**
 Evidence maturity: **E3**
 
 - **A4** - Clear Skill / Tool / Agent / Integration boundary; stable `SkillManifest`; catalog vs registry vs profile split; deterministic resolver; dependency semantics; plugin/import model; adjacent-domain boundaries validated.
@@ -446,13 +446,13 @@ The sibling stores that still return a literal `True` for `is_durable` (profile 
 
 ---
 
-**Status:** Canonical architecture (domain pair 1:1)  
-**Last updated:** 2026-08-20 - Protocol v2 SKILLS audit target invariants; gate-tested **153** skills · **43** bundles (authoritative register); SK-BRIDGE helpers partial  
-**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)  
-**Plan (1:1):** [`plan/SKILLS.md`](../maintainers/plans/SKILLS.md)  
-**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)  
-**Author map:** [`guides/AGENT_CREATION_GUIDE.md`](../technical/guides/AGENT_CREATION_GUIDE.md) **Appendix J**  
-**Audit layers:** 12  
+**Status:** Canonical architecture (domain pair 1:1)
+**Last updated:** 2026-08-20 - Protocol v2 SKILLS audit target invariants; gate-tested **153** skills · **43** bundles (authoritative register); SK-BRIDGE helpers partial
+**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
+**Plan (1:1):** [`plan/SKILLS.md`](../maintainers/plans/SKILLS.md)
+**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
+**Author map:** [`guides/AGENT_CREATION_GUIDE.md`](../technical/guides/AGENT_CREATION_GUIDE.md) **Appendix J**
+**Audit layers:** 12
 **Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
 
 ## Cursor read scope (token budget)
@@ -531,29 +531,29 @@ Agent bind time (Tier-1)
 
 | Layer | Module | Responsibility |
 |-------|--------|----------------|
-| Catalog | `skills/registry/catalog.py` | Bundle metadata, `iter_bundles()`, `list_catalog_skill_ids()` |
-| Bootstrap | `skills/registry/bootstrap.py` | `register_default_skills(bundle_ids=…)` - shipped plugins |
-| Plugin wire | `skills/registry/plugin_register.py` | `register_skill_plugin()` → catalog + register fn |
-| Runtime registry | `skills/registry/runtime.py` | `SkillRegistry.register(manifest)` |
-| Profile factory | `skills/registry/factory.py` | `build_registry_from_profile(SkillProfile)` |
-| Resolver | `skills/resolver.py` | `SkillResolver` / `SkillResolverProtocol` → `ResolvedSkillPack` |
-| Contract merge | `skills/integration/contract_resolution.py` | `resolve_contract_tools()` |
-| Agent bind | `runtime/registry/agent_registry.py` | Merge skills at `register()` |
-| Tier-3 wiring | `applications/_shared/skill_wiring.py` | `build_application_skill_wiring()` |
-| Tool requirement validation | `skills/registry/tool_requirements.py` | `resolve_skill_tool_requirements`, `assert_skill_tool_requirements_satisfied` |
-| Composition guard | `applications/_shared/skill_tool_profile.py` | `assert_skill_tool_requirements_for_profile()` |
-| Runtime snapshot | `applications/_shared/catalog_runtime_bridge.py` | `RuntimeConfig.skill_profile` (TS-1) |
-| Prompt/policy bridge | `applications/_shared/skill_bridge_wiring.py` | `skill_prompt_metadata`, `merge_skill_policy_fragments` (helpers) |
-| Dynamic selection | `applications/_shared/skill_selection_wiring.py` | `resolve_skill_selection_hook()` |
+| Catalog | `intergrax/skills/registry/catalog.py` | Bundle metadata, `iter_bundles()`, `list_catalog_skill_ids()` |
+| Bootstrap | `intergrax/skills/registry/bootstrap.py` | `register_default_skills(bundle_ids=…)` - shipped plugins |
+| Plugin wire | `intergrax/skills/registry/plugin_register.py` | `register_skill_plugin()` → catalog + register fn |
+| Runtime registry | `intergrax/skills/registry/runtime.py` | `SkillRegistry.register(manifest)` |
+| Profile factory | `intergrax/skills/registry/factory.py` | `build_registry_from_profile(SkillProfile)` |
+| Resolver | `intergrax/skills/resolver.py` | `SkillResolver` / `SkillResolverProtocol` → `ResolvedSkillPack` |
+| Contract merge | `intergrax/skills/integration/contract_resolution.py` | `resolve_contract_tools()` |
+| Agent bind | `intergrax/runtime/registry/agent_registry.py` | Merge skills at `register()` |
+| Tier-3 wiring | `intergrax/applications/_shared/skill_wiring.py` | `build_application_skill_wiring()` |
+| Tool requirement validation | `intergrax/skills/registry/tool_requirements.py` | `resolve_skill_tool_requirements`, `assert_skill_tool_requirements_satisfied` |
+| Composition guard | `intergrax/applications/_shared/skill_tool_profile.py` | `assert_skill_tool_requirements_for_profile()` |
+| Runtime snapshot | `intergrax/applications/_shared/catalog_runtime_bridge.py` | `RuntimeConfig.skill_profile` (TS-1) |
+| Prompt/policy bridge | `intergrax/applications/_shared/skill_bridge_wiring.py` | `skill_prompt_metadata`, `merge_skill_policy_fragments` (helpers) |
+| Dynamic selection | `intergrax/applications/_shared/skill_selection_wiring.py` | `resolve_skill_selection_hook()` |
 
-**Shipped bundles (43):** `agent`, `billing`, `browser`, `cache`, `catalog`, `cloud_platform`, `code`, `codecraft`, `collaboration`, `context`, `cost`, `crm`, `data`, `dev`, `eval`, `filesystem`, `gitlab`, `graph`, `harness`, `health`, `hitl`, `http`, `identity`, `interaction`, `jira`, `knowledge`, `legal`, `local`, `memory`, `message_bus`, `metrics`, `ml`, `modality`, `notify`, `openai`, `ops`, `platform`, `rag`, `research`, `sandbox`, `storage`, `vector_store`, `workspace` - registered via `skills/registry/shipped_plugins.py`.  
+**Shipped bundles (43):** `agent`, `billing`, `browser`, `cache`, `catalog`, `cloud_platform`, `code`, `codecraft`, `collaboration`, `context`, `cost`, `crm`, `data`, `dev`, `eval`, `filesystem`, `gitlab`, `graph`, `harness`, `health`, `hitl`, `http`, `identity`, `interaction`, `jira`, `knowledge`, `legal`, `local`, `memory`, `message_bus`, `metrics`, `ml`, `modality`, `notify`, `openai`, `ops`, `platform`, `rag`, `research`, `sandbox`, `storage`, `vector_store`, `workspace` - registered via `intergrax/skills/registry/shipped_plugins.py`.
 `knowledge` remains **BETA**; all other shipped bundles **STABLE**.
 
 ---
 
 ### Tier-3 host pipeline
 
-Canonical entry: `wire_application_environment()` (`applications/_shared/environment_wiring.py`).
+Canonical entry: `wire_application_environment()` (`intergrax/applications/_shared/environment_wiring.py`).
 
 ```text
 wire_application_environment(manifest, env)
@@ -602,7 +602,7 @@ wire_application_environment(manifest, env)
 | `tags` | Discovery / governance labels |
 | `requires_skills` | Other `skill_id`s merged **before** this skill (transitive; cycle → error) |
 
-Package: `intergrax/skills/core/contracts.py`  
+Package: `intergrax/skills/core/contracts.py`
 Plugin protocol: `intergrax/skills/core/plugin.py` (`SkillPlugin`, entry point `intergrax.skills`)
 
 ---
@@ -662,7 +662,7 @@ registry.register(
 
 #### Resolution semantics (canonical)
 
-`resolve_contract_tools()` (`skills/integration/contract_resolution.py`):
+`resolve_contract_tools()` (`intergrax/skills/integration/contract_resolution.py`):
 
 1. Validate each `SkillManifest` in `contract.skills` exists in `SkillRegistry`.
 2. `SkillResolver.resolve_skills(contract.skills)` - expand `requires_skills`, merge metadata.
@@ -776,9 +776,9 @@ runtime.register(manifest)  # does NOT add a catalog bundle - host must enable e
 
 Invalid files raise `CursorSkillImportError` - no partial attach. Failed imports with `event_bus` emit `SKILL_IMPORT_FAILED`.
 
-Importer module: `skills/importers/cursor_skill_md.py` (`CursorSkillImporter`).
+Importer module: `intergrax/skills/importers/cursor_skill_md.py` (`CursorSkillImporter`).
 
-LangGraph packs: `skills/importers/langgraph_skill_pack.py` (`LangGraphSkillPackImporter`).
+LangGraph packs: `intergrax/skills/importers/langgraph_skill_pack.py` (`LangGraphSkillPackImporter`).
 
 ---
 
@@ -803,3 +803,7 @@ intergrax/skills/providers/<bundle>/
 ```
 
 Every shipped `skill_id` **must** have a filled `intergrax/skills/providers/<bundle>/<skill_id>/USAGE.md` (English). Gate: `test_skill_usage_docs.py`.
+
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+
+> **Tenant and security:** the cross-cutting tenant and security rules are not stated in this hub. Tenant/scope enters governance with every Execution (see [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md)); cross-platform tenant isolation is certified (TENANT-X scope) in [`TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`](../maintainers/qualification/TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md).

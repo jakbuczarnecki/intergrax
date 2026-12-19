@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.product_manifest_registry import iter_strict_product_manifests
 from intergrax.applications._shared.recovery_contract_wiring import (
     check_strict_product_recovery_contract,
@@ -25,6 +24,7 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     ReliabilityProfile,
 )
+from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.runtime.task.task import Task, TaskContext
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -63,7 +63,7 @@ def test_validate_recovery_contract_resume_requires_idempotency() -> None:
 def test_apply_reliability_task_defaults_attaches_recovery_contract() -> None:
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="demo.product")
     task = Task(
-        task_id="task-1",
+        task_id=mint_task_id(),
         tenant_id="t1",
         user_id="u1",
         message="hello",

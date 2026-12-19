@@ -5,7 +5,10 @@
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+import hashlib
+import json
+from collections.abc import Sequence
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
@@ -13,6 +16,21 @@ from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.tools.tool_gateway import RuntimeToolGateway
 from intergrax.runtime.nexus.tools.uaep_invocation_wiring import UAEPToolInvocationWiringResolver
 from intergrax.tools.invocation_wiring import ToolInvocationContext
+
+
+@runtime_checkable
+class _TenantScopedState(Protocol):
+    @property
+    def tenant_id(self) -> str: ...
+
+
+@runtime_checkable
+class _TaskScopedState(Protocol):
+    @property
+    def task_id(self) -> object: ...
+
+
+_ORDINAL_METADATA_KEY = "tool_call_ordinals"
 
 
 class BoundToolGateway:
@@ -27,9 +45,9 @@ class BoundToolGateway:
         self,
         exec_ctx: RuntimeExecutionContext,
         *,
-        allowed_tools: Optional[Sequence[str]] = None,
+        allowed_tools: Sequence[str] | None = None,
         trace_step: str = "UAEPToolGateway",
-        middleware: Optional[MiddlewarePipeline] = None,
+        middleware: MiddlewarePipeline | None = None,
     ) -> None:
         self._exec_ctx = exec_ctx
         self._allowed_tools = allowed_tools
@@ -50,7 +68,7 @@ class BoundToolGateway:
             step_id=request.step_id or self._trace_step,
             tool_id=request.tool_name,
             agent_id=request.agent_id,
-            tenant_id=getattr(state, "tenant_id", None),
+            tenant_id=state.tenant_id if isinstance(state, _TenantScopedState) else None,
             correlation_request_id=request.request_id,
             wiring_resolver=self._wiring_resolver,
         )
@@ -60,4 +78,24 @@ class BoundToolGateway:
             trace_step=self._trace_step,
             middleware=self._middleware,
         )
-        return await gateway.invoke(request, invocation_context=invocation_context)
+        return await gateway.invoke(
+            request,
+            invocation_context=invocation_context,
+            deterministic_request_id=self._deterministic_request_id(state, request),
+        )
+
+    def _deterministic_request_id(self, state: object, request: ToolRequest) -> str:
+        """Stable id: task, step, tool, argument digest and the ordinal of identical calls.
+
+        The ordinal counts identical (step, tool, arguments) calls in this execution context, so
+        two legitimate identical calls stay distinct; a resumed step re-executes with a fresh
+        context and derives the same ids again.
+        """
+        arguments = json.dumps(request.input, sort_keys=True, separators=(",", ":"), default=str)
+        key = "|".join((str(request.step_id), request.tool_name, arguments))
+        counters = self._exec_ctx.metadata.setdefault(_ORDINAL_METADATA_KEY, {})
+        ordinal = counters.get(key, 0)
+        counters[key] = ordinal + 1
+        task_id = str(state.task_id) if isinstance(state, _TaskScopedState) else ""
+        digest = hashlib.sha256(f"{task_id}|{key}|{ordinal}".encode()).hexdigest()
+        return f"tool_{digest[:12]}"

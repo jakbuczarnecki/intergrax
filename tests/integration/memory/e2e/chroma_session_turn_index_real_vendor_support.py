@@ -8,11 +8,8 @@ import os
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+
 import numpy as np
-from numpy.typing import NDArray
-
-from intergrax.knowledge.contracts import KnowledgeDocument
-
 from intergrax.applications._shared.session_turn_index_rag_adapters import (
     build_session_turn_index_creation_context,
 )
@@ -23,6 +20,7 @@ from intergrax.integrations.providers.vector_store.chroma.integration import (
     ChromaVectorStoreIntegration,
 )
 from intergrax.integrations.providers.vector_store.chroma.rag_store import ChromaVectorStore
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStore
 from intergrax.memory.session_turn_index_service import VectorSessionTurnIndexStore
 from intergrax.rag.bootstrap.rag_stack_bootstrap import RagStack, create_default_rag_stack
@@ -31,6 +29,8 @@ from intergrax.rag.embedding.contracts.embedding_result import EmbeddingResult
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+from intergrax.utils.attribute_access import optional
+from numpy.typing import NDArray
 
 _COLLECTION_PREFIX = "mem_audit_5f_"
 _EMBEDDING_DIM = 4
@@ -69,9 +69,7 @@ class DeterministicQualificationEmbeddingManager(BaseEmbeddingManager):
         rows: list[list[float]] = []
         for text in texts:
             seed = sum(ord(ch) for ch in text) % 997
-            rows.append(
-                [float((seed + index) % 17) / 17.0 for index in range(self._dimensions)]
-            )
+            rows.append([float((seed + index) % 17) / 17.0 for index in range(self._dimensions)])
         return np.array(rows, dtype=np.float32)
 
 
@@ -246,7 +244,7 @@ def chroma_topology_metadata(
             try:
                 import chromadb
 
-                chromadb_version = str(getattr(chromadb, "__version__", None) or "")
+                chromadb_version = str(optional(chromadb, "__version__", None) or "")
             except ImportError:
                 chromadb_version = None
             try:

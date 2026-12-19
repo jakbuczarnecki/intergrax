@@ -1,0 +1,19 @@
+id: billing.usage_tracker.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill billing.usage_tracker: Usage metering: list billing records, record usage events, and correlate run costs.
+        Tools of this skill: billing.list_usage, billing.record_usage, harness.get_run_cost. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - billing
+  description: "Pinned instruction of skill billing.usage_tracker"

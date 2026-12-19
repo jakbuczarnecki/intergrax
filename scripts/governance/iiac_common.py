@@ -115,42 +115,46 @@ def git_merge_base_is_ancestor(ancestor: str, descendant: str, repo: Path | None
     return proc.returncode == 0
 
 
-def product_paths_changed_between(base_sha: str, head_sha: str, repo: Path | None = None) -> list[str]:
+def changed_paths_strict(base_sha: str, head_sha: str, repo: Path | None = None) -> list[str]:
+    """All paths that differ between two commits: no rename detection, NUL-separated, quotePath off.
+
+    A rename therefore reports both the old and the new path and a non-ASCII path is not quoted.
+    Raises RuntimeError when git fails (callers must fail closed).
+    """
     proc = subprocess.run(
-        ["git", "diff", "--name-only", base_sha, head_sha],
+        [
+            "git",
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "core.quotePath=false",
+            "diff",
+            "--no-renames",
+            "--name-only",
+            "-z",
+            base_sha,
+            head_sha,
+        ],
         cwd=repo or REPO,
         capture_output=True,
-        text=True,
         check=False,
     )
     if proc.returncode != 0:
-        raise RuntimeError(proc.stderr.strip() or "git diff failed")
-    changed: list[str] = []
-    for line in proc.stdout.splitlines():
-        rel = line.strip().replace("\\", "/")
-        if any(rel.startswith(p) for p in PRODUCT_PATH_PREFIXES):
-            changed.append(rel)
-    return changed
+        detail = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(detail or "git diff failed")
+    return [raw.decode("utf-8", errors="replace").replace("\\", "/") for raw in proc.stdout.split(b"\0") if raw]
 
 
 def paths_changed_between(
     base_sha: str, head_sha: str, prefixes: tuple[str, ...], repo: Path | None = None
 ) -> list[str]:
-    proc = subprocess.run(
-        ["git", "diff", "--name-only", base_sha, head_sha],
-        cwd=repo or REPO,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(proc.stderr.strip() or "git diff failed")
-    changed: list[str] = []
-    for line in proc.stdout.splitlines():
-        rel = line.strip().replace("\\", "/")
-        if any(rel.startswith(p) for p in prefixes):
-            changed.append(rel)
-    return changed
+    """Paths under ``prefixes`` that differ between two commits (fail-closed, see ``changed_paths_strict``)."""
+    return [p for p in changed_paths_strict(base_sha, head_sha, repo=repo) if p.startswith(prefixes)]
+
+
+def product_paths_changed_between(base_sha: str, head_sha: str, repo: Path | None = None) -> list[str]:
+    """Product paths that differ between two commits; a rename reports the old path, git failure raises."""
+    return paths_changed_between(base_sha, head_sha, PRODUCT_PATH_PREFIXES, repo=repo)
 
 
 def normalize_identity(value: str) -> str:

@@ -9,35 +9,43 @@ import socket
 import subprocess
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import pytest
-
 from tests.qualification.dist_scale_x.evidence_manifest import (
+    UNDETECTED_ENV_LABEL,
     DistScaleXEvidenceManifest,
     catalog_integrity_digest,
     write_manifest,
 )
 from tests.qualification.dist_scale_x.evidence_schema import (
     DistScaleXEvidenceRecord,
-    DistScaleXMetricsSnapshot,
-    EvidenceDisposition,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 P2_POSTGRES_DSN_ENV = "INTERGRAX_POSTGRESQL_DSN"
-P2_DEFAULT_PG_DSN = "postgresql://intergrax:intergrax@localhost:5434/intergrax"
 P2_RABBIT_HOST = "localhost"
 P2_RABBIT_PORT = 5672
 P2_RABBIT_USER = "intergrax"
 P2_RABBIT_PASS = "intergrax"
 
-LOCK_ENV_DEFINITION = (
+_LOCK_ENV_BASE = (
     "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; "
-    "DSN postgresql://intergrax:intergrax@localhost:5434/intergrax"
+    "DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded)"
+)
+# A run on another environment (for example native PostgreSQL 17 without Docker) must say so in every record and
+# manifest; the locked label alone would claim the Docker profile. Set to a short free text, no secrets.
+P2_ACTUAL_ENV_LABEL_ENV = "DIST_SCALE_X_ACTUAL_ENV_LABEL"
+_ACTUAL_ENV_LABEL = os.environ.get(P2_ACTUAL_ENV_LABEL_ENV, "").strip()
+LOCK_ENV_DEFINITION = (
+    f"{_LOCK_ENV_BASE}; ACTUAL RUN ENVIRONMENT (out of locked profile): {_ACTUAL_ENV_LABEL}"
+    if _ACTUAL_ENV_LABEL
+    else f"{_LOCK_ENV_BASE}; PostgreSQL server version {UNDETECTED_ENV_LABEL}; "
+    f"ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; "
+    f"the locked profile is only claimed, not verified; set {P2_ACTUAL_ENV_LABEL_ENV} for any other environment)"
 )
 LOCK_TOPOLOGY_TEMPLATE = (
     "LKW-qual: DocumentStoreTaskWorker OS processes + PostgreSQL DocumentStore + RabbitMQ M; "
@@ -59,12 +67,30 @@ def code_sha() -> str:
 
 
 def resolve_pg_dsn() -> str:
-    return os.environ.get(P2_POSTGRES_DSN_ENV, P2_DEFAULT_PG_DSN).strip() or P2_DEFAULT_PG_DSN
+    """The DSN from the environment, or an empty string: there is no default and no invented credential."""
+    return os.environ.get(P2_POSTGRES_DSN_ENV, "").strip()
+
+
+def detect_pg_server_version(dsn: str | None = None) -> str | None:
+    """The server version the DSN really reaches (``SHOW server_version``), or None when it cannot be read."""
+    dsn = dsn or resolve_pg_dsn()
+    if not dsn:
+        return None
+    try:
+        import psycopg
+
+        with psycopg.connect(dsn, connect_timeout=3) as conn:
+            row = conn.execute("SHOW server_version").fetchone()
+        return str(row[0]).strip() if row and row[0] else None
+    except Exception:
+        return None
 
 
 def pg_port_open(dsn: str | None = None) -> bool:
     """PostgreSQL readiness — protocol handshake (TCP-only check is insufficient on Docker Desktop)."""
     dsn = dsn or resolve_pg_dsn()
+    if not dsn:
+        return False
     try:
         import psycopg
 

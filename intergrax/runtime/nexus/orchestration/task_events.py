@@ -5,13 +5,13 @@
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
+from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.structured_json_value import JsonObject, normalize_structured_json_object
 from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import (
@@ -31,12 +31,10 @@ class NexusRuntimeEventPublisher:
         self,
         event_bus: RuntimeEventBus,
         *,
-        current_task: Callable[[], Optional[Task]],
+        current_task: Callable[[], Task | None],
         execution_identity: ActiveExecutionIdentity,
         trace_reader: RunTraceReader | None = None,
-        runtime_event_store: EvidencePersistencePort
-        | RuntimeEventPersistence
-        | None = None,
+        runtime_event_store: EvidencePersistencePort | RuntimeEventPersistence | None = None,
     ) -> None:
         self._event_bus = event_bus
         self._current_task = current_task
@@ -44,7 +42,7 @@ class NexusRuntimeEventPublisher:
         self._trace_reader = trace_reader
         self._runtime_event_store = runtime_event_store
 
-    async def publish(self, event: RuntimeEvent, *, task: Optional[Task] = None) -> None:
+    async def publish(self, event: RuntimeEvent, *, task: Task | None = None) -> None:
         scoped_task = task or self._current_task()
         if scoped_task is not None:
             from intergrax.runtime.events.w3c_trace_context import inject_w3c_trace_on_event
@@ -105,9 +103,7 @@ class NexusRuntimeEventPublisher:
     ) -> None:
         run_id, attempt_id = self._execution_identity.require()
         notification_payload = (
-            normalize_structured_json_object(payload, field_name="task_state_payload")
-            if payload is not None
-            else None
+            normalize_structured_json_object(payload, field_name="task_state_payload") if payload is not None else None
         )
         event = runtime_event_from_task_notification(
             task,

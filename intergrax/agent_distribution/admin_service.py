@@ -114,7 +114,6 @@ from intergrax.agent_distribution.emergency_revocation_response import (
 from intergrax.agent_distribution.errors import (
     AgentDistributionError,
     AgentDistributionNotFoundError,
-    AgentPackageTrustError,
     BindingRevisionConflict,
     EffectiveRosterAuthorityConflict,
     EffectiveRosterAuthorityNotFound,
@@ -148,12 +147,15 @@ from intergrax.agent_distribution.materialization_service import (
     RuntimeMaterializationService,
 )
 from intergrax.agent_distribution.package_attestation import (
-    AgentPackageAttestationAlgorithm,
-    AgentPackageAttestationVerificationRequest,
     AgentPackageAttestationVerifier,
 )
 from intergrax.agent_distribution.package_trust import AgentPackageTrustCoordinator
 from intergrax.agent_distribution.resolver import DependencyResolver
+from intergrax.agent_distribution.revision_trust_admission import (
+    assert_revision_packages_trust_admissible,
+    assert_trust_record_attested,
+    reassert_stored_attestation,
+)
 from intergrax.agent_distribution.roster import (
     EffectiveRoster,
     ManifestDefaultAgentDeclaration,
@@ -188,9 +190,7 @@ from intergrax.agent_distribution.stores import (
 from intergrax.agent_distribution.trust import (
     AgentInstallationTrustRecord,
     AgentPackageTrustPolicy,
-    AgentPackageTrustReasonCode,
     AgentPackageTrustRevocationState,
-    AgentQualificationEvidenceKind,
 )
 from intergrax.agent_distribution.upgrade_admission import (
     evaluate_agent_upgrade_admission,
@@ -212,12 +212,15 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class PackageAttestationEnforcement:
-    """Composed attestation enforcement for install and upgrade (T-IGX-051-N Part A, EX-D1-01).
+    """Composed attestation enforcement for install, upgrade and revision admission (EX-D1-01).
 
     When an ``AgentPlatformAdminService`` is built with this value, ``install_agent`` and
     ``upgrade_agent`` verify every attestation material item of the request's trust record for the
     exact digest-pinned package before anything is written, and a record without verified material is
     refused when the trust policy forbids unsigned packages. The production factory always composes it.
+    ``build_application_revision`` and ``assert_revision_trust_admissible`` re-verify the material
+    stored with each enabled installation, so a withdrawn publisher key refuses the revision; an
+    installation that stores no material is not re-checked for it (RES-AB-5).
     ``None`` on the service is the explicit 'not composed' state of a direct construction: attestation
     material is then not verified (the behaviour before T-IGX-051-N).
     """
@@ -683,6 +686,17 @@ class AgentPlatformAdminService:
             operation="install_agent",
         )
         identity = self._resolve_install_identity(request)
+        # Concealment comes before every slot-dependent answer (replay, id conflict, occupied).
+        active_for_slot = self._installation_service.resolve_active_for_slot(
+            application_environment_id,
+            request.installation_slot_id,
+        )
+        if active_for_slot is not None:
+            self._assert_slot_not_owned_by_another_application(
+                application_id=application_id,
+                application_environment_id=application_environment_id,
+                record=active_for_slot,
+            )
         existing = self._installation_store.get_installation(request.installation_id)
         if existing is not None:
             if (
@@ -707,6 +721,16 @@ class AgentPlatformAdminService:
             installation_slot_id=request.installation_slot_id,
         )
         with slot_lock:
+            active_for_slot = self._installation_service.resolve_active_for_slot(
+                application_environment_id,
+                request.installation_slot_id,
+            )
+            if active_for_slot is not None:
+                self._assert_slot_not_owned_by_another_application(
+                    application_id=application_id,
+                    application_environment_id=application_environment_id,
+                    record=active_for_slot,
+                )
             existing = self._installation_store.get_installation(request.installation_id)
             if existing is not None:
                 if (
@@ -726,30 +750,8 @@ class AgentPlatformAdminService:
                     )
                 raise InstallationSlotConflict("installation id already used with different identity")
 
-            active_for_slot = self._installation_service.resolve_active_for_slot(
-                application_environment_id,
-                request.installation_slot_id,
-            )
-            if active_for_slot is not None and active_for_slot.installation_id != request.installation_id:
+            if active_for_slot is not None:
                 raise InstallationSlotConflict("slot occupied: use upgrade_agent with the expected active installation")
-            if active_for_slot is None:
-                current_revision = installation_absent_token(
-                    installation_slot_id=request.installation_slot_id,
-                )
-            else:
-                # An occupied slot belongs to the application that bound it (T-IGX-041-A, F-D1-05);
-                # an unoccupied slot has no owner yet, ownership is created by the later binding.
-                self._assert_installation_application_scope(
-                    application_id=application_id,
-                    application_environment_id=application_environment_id,
-                    record=active_for_slot,
-                )
-                current_revision = installation_state_token(
-                    installation_slot_id=active_for_slot.installation_slot_id,
-                    installation_id=active_for_slot.installation_id,
-                    installation_state=active_for_slot.installation_state.value,
-                    package_digest=active_for_slot.package_identity.package_digest,
-                )
             self._authorize_desired_state_mutation(
                 build_install_agent_mutation_request(
                     principal=principal,
@@ -759,7 +761,9 @@ class AgentPlatformAdminService:
                     installation_slot_id=request.installation_slot_id,
                     installation_id=request.installation_id,
                     package_digest=identity.package_digest,
-                    current_revision=current_revision,
+                    current_revision=installation_absent_token(
+                        installation_slot_id=request.installation_slot_id,
+                    ),
                 ),
                 operation="install_agent",
             )
@@ -838,58 +842,29 @@ class AgentPlatformAdminService:
         enforcement = self._package_attestation_enforcement
         if enforcement is None:
             return
-        signature_ref_ids = {
-            ref.evidence_id
-            for ref in trust_record.trust_evidence_refs
-            if ref.kind is AgentQualificationEvidenceKind.SIGNATURE_VERIFICATION
-        }
-        verified_ids: set[str] = set()
-        for item in trust_record.attestation_material:
-            try:
-                algorithm = AgentPackageAttestationAlgorithm(item.algorithm)
-            except ValueError as exc:
-                raise AgentPackageTrustError(
-                    "attestation material names an unsupported algorithm",
-                    reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-                ) from exc
-            if item.publisher_id != trust_record.publisher_identity_ref:
-                raise AgentPackageTrustError(
-                    "attestation material publisher does not match the trust record publisher",
-                    reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-                )
-            if item.attestation_id not in signature_ref_ids:
-                raise AgentPackageTrustError(
-                    "attestation material is not named by a signature verification evidence ref",
-                    reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-                )
-            result = enforcement.verifier.verify(
-                AgentPackageAttestationVerificationRequest(
-                    package_identity=package_identity,
-                    publisher_id=item.publisher_id,
-                    attestation_id=item.attestation_id,
-                    key_id=item.key_id,
-                    algorithm=algorithm,
-                    signature_b64=item.signature_b64,
-                )
-            )
-            if not result.verified or result.publisher_id != trust_record.publisher_identity_ref:
-                raise AgentPackageTrustError(
-                    "attestation material failed verification for the digest-pinned package",
-                    reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-                )
-            verified_ids.add(item.attestation_id)
-        if not policy.forbid_unsigned_or_unqualified:
+        assert_trust_record_attested(
+            trust_record,
+            package_identity,
+            policy,
+            verifier=enforcement.verifier,
+        )
+
+    def _reassert_stored_attestation(
+        self,
+        trust_record: AgentInstallationTrustRecord,
+        package_identity: AgentPackageIdentity,
+        policy: AgentPackageTrustPolicy,
+    ) -> None:
+        """Re-verify stored attestation material (EX-D1-01) when enforcement is composed."""
+        enforcement = self._package_attestation_enforcement
+        if enforcement is None:
             return
-        if not verified_ids:
-            raise AgentPackageTrustError(
-                "the trust policy forbids a package without verified attestation material",
-                reason_code=AgentPackageTrustReasonCode.UNSIGNED_FORBIDDEN.value,
-            )
-        if signature_ref_ids - verified_ids:
-            raise AgentPackageTrustError(
-                "a signature verification evidence ref is not backed by verified attestation material",
-                reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-            )
+        reassert_stored_attestation(
+            trust_record,
+            package_identity,
+            policy,
+            verifier=enforcement.verifier,
+        )
 
     def _require_install_project_metadata(
         self,
@@ -2140,30 +2115,16 @@ class AgentPlatformAdminService:
         coordinator, revocation-state, policy and time sources. Unlike the build-time check,
         an enabled entry without an installation or without a trust record is a denial.
         """
-        roster = self._effective_roster_authority.require_for_revision(revision)
-        policy = self._package_trust_policy_source()
-        evaluated_at = self._package_trust_evaluation_time_source()
-        revocation_state = self._package_trust_revocation_state_source()
-        for entry in roster.entries:
-            if not entry.effective_enablement:
-                continue
-            installation = (
-                self._installation_store.get_installation(entry.active_installation_id)
-                if entry.active_installation_id is not None
-                else None
-            )
-            if installation is None or installation.trust_record is None:
-                raise AgentPackageTrustError(
-                    "enabled roster entry lacks an installation trust record",
-                    reason_code=AgentPackageTrustReasonCode.MISSING_REQUIRED_EVIDENCE.value,
-                )
-            self._package_trust_coordinator.assert_install_admission(
-                trust_record=installation.trust_record,
-                package_identity=installation.package_identity,
-                revocation_state=revocation_state,
-                policy=policy,
-                evaluated_at=evaluated_at,
-            )
+        assert_revision_packages_trust_admissible(
+            revision,
+            roster_authority=self._effective_roster_authority,
+            installation_store=self._installation_store,
+            coordinator=self._package_trust_coordinator,
+            policy=self._package_trust_policy_source(),
+            evaluated_at=self._package_trust_evaluation_time_source(),
+            revocation_state=self._package_trust_revocation_state_source(),
+            verify_attestation=self._reassert_stored_attestation,
+        )
 
     def _assert_runtime_revision_trust_admission(
         self,
@@ -2190,6 +2151,7 @@ class AgentPlatformAdminService:
                 policy=policy,
                 evaluated_at=evaluated_at,
             )
+            self._reassert_stored_attestation(installation.trust_record, installation.package_identity, policy)
 
     def _emit_events(
         self,
@@ -2282,6 +2244,25 @@ class AgentPlatformAdminService:
             manifest_defaults=self._manifest_defaults,
             durable_bindings=bindings,
         )
+
+    def _assert_slot_not_owned_by_another_application(
+        self,
+        *,
+        application_id: str,
+        application_environment_id: str,
+        record: AgentInstallationRecord,
+    ) -> None:
+        """Hide an occupied slot for applications that did not bind it (F-D1-05, G-12).
+
+        A slot nobody has bound yet has no owner, so there is nothing to conceal.
+        """
+        owners = {
+            binding.application_id
+            for binding in self._binding_store.list_bindings_for_slot(record.installation_slot_id)
+            if binding.application_environment_id == application_environment_id
+        }
+        if owners and application_id not in owners:
+            raise AgentDistributionNotFoundError(f"installation slot {record.installation_slot_id} was not found")
 
     def _assert_installation_application_scope(
         self,

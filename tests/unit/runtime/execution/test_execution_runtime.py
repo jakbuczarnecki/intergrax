@@ -564,6 +564,7 @@ async def test_resume_root_execution_id_matches_identity_through_lifecycle(
         tenant_id="t1",
         resume_token="rt_resume",
         task_state=TaskState.WAITING_FOR_HUMAN,
+        task_snapshot=task.model_dump(mode="json"),
         runtime=minimal_runtime_checkpoint(
             task_id=task.task_id,
             run_id=run_id,

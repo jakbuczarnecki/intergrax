@@ -1,0 +1,310 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""ECS-S2-01-GATE-R1 (F2): a ledger row's head must contain the latest change of its path.
+
+Seeded negatives run on throwaway git repositories. The real-repository test compares the violations
+with the exact set of paths whose row is still missing or stale (empty since ECS-S2-01-RP6).
+"""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+from tests.qualification.roadmap_replay_x import _row_head_freshness as fresh
+from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDeltaDisposition
+
+_PATH = "intergrax/runtime/mod.py"
+
+# ECS-S2-01-RP6 rowed every path that was pending here at its fixed base 20d1d3815909. AFS-W2-08-P53 rowed the paths
+# that changed on development after that base (PRs 1915, 1920-1922, 1925-1927, 1929, 1931), each with a replay of its
+# evidence file. One path stays pending because its replay cannot run here: the PostgreSQL adapter replay
+# (test_postgresql_bounded_fetch, test_postgresql_cancel_bound) needs `psycopg`, which is not installed (#1929).
+# Derived from the gate functions at the merged HEAD, not copied.
+KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
+    {
+        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",  # #1929
+    }
+)
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
+_PENDING_PATHS: frozenset[str] = frozenset(v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS) | (
+    KNOWN_PENDING_RP4_UNROWED_PATHS
+)
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.check_output(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args],
+        cwd=repo,
+        text=True,
+    ).strip()
+
+
+def _commit(repo: Path, rel: str, text: str, message: str) -> str:
+    target = repo / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8", newline="\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    path = tmp_path / "r"
+    path.mkdir()
+    _git(path, "init", "-q", "-b", "main")
+    return path
+
+
+def _row(head: str, path: str = _PATH) -> ProdDeltaDisposition:
+    return ProdDeltaDisposition(path=path, disposition="d", regression_evidence="e", qualification_head_sha=head)
+
+
+def _violations(repo: Path, base: str, *rows: ProdDeltaDisposition) -> tuple[str, ...]:
+    latest = fresh.latest_change_commits(repo, base)
+    return fresh.row_head_freshness_violations(repo, rows, latest)
+
+
+def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str]) -> tuple[ProdDeltaDisposition, ...]:
+    """Drop the AFS-W3-22-P27 rows that re-pin a path of the batch under test (a later row would cover it again)."""
+    from tests.qualification.roadmap_replay_x._afs_w3_22_p27_prod_delta import AFS_W3_22_P27_PROD_DELTA_ROWS
+
+    p27_keys = {(head, path) for head, path, _, _ in AFS_W3_22_P27_PROD_DELTA_ROWS if path in paths}
+    return tuple(r for r in rows if (r.qualification_head_sha, r.path) not in p27_keys)
+
+
+def test_row_at_the_latest_commit_is_green(repo: Path) -> None:
+    base = _commit(repo, "README.md", "x\n", "base")
+    _commit(repo, _PATH, "a = 1\n", "add")
+    last = _commit(repo, _PATH, "a = 2\n", "change")
+    assert _violations(repo, base, _row(last)) == ()
+
+
+def test_row_written_before_a_later_change_is_red(repo: Path) -> None:
+    base = _commit(repo, "README.md", "x\n", "base")
+    first = _commit(repo, _PATH, "a = 1\n", "add")
+    _commit(repo, _PATH, "a = 2\n", "later change")
+    assert _violations(repo, base, _row(first)) == (f"stale_row_head:{_PATH}",)
+
+
+def test_any_covering_row_is_enough(repo: Path) -> None:
+    base = _commit(repo, "README.md", "x\n", "base")
+    first = _commit(repo, _PATH, "a = 1\n", "add")
+    last = _commit(repo, _PATH, "a = 2\n", "change")
+    assert _violations(repo, base, _row(first), _row(last)) == ()
+
+
+def test_squashed_branch_tip_with_identical_blob_is_covered(repo: Path) -> None:
+    base = _commit(repo, "README.md", "x\n", "base")
+    _git(repo, "switch", "-q", "-c", "pr")
+    tip = _commit(repo, _PATH, "a = 2\n", "pr tip")
+    _git(repo, "switch", "-q", "main")
+    _commit(repo, _PATH, "a = 2\n", "squash")
+    assert fresh.head_covers(repo, tip, _git(repo, "rev-parse", "HEAD"), _PATH) == "blob"
+    assert _violations(repo, base, _row(tip)) == ()
+
+
+def test_squashed_branch_tip_with_different_blob_is_red(repo: Path) -> None:
+    base = _commit(repo, "README.md", "x\n", "base")
+    _git(repo, "switch", "-q", "-c", "pr")
+    tip = _commit(repo, _PATH, "a = 1\n", "pr tip")
+    _git(repo, "switch", "-q", "main")
+    _commit(repo, _PATH, "a = 2\n", "squash with a later edit")
+    assert _violations(repo, base, _row(tip)) == (f"stale_row_head:{_PATH}",)
+
+
+def test_row_head_not_in_the_repository_is_reported_not_assumed(repo: Path) -> None:
+    base = _commit(repo, "README.md", "x\n", "base")
+    _commit(repo, _PATH, "a = 1\n", "add")
+    assert _violations(repo, base, _row("1" * 40)) == (f"row_head_unavailable:{_PATH}",)
+
+
+def test_path_without_row_is_listed_but_not_a_freshness_violation(repo: Path) -> None:
+    base = _commit(repo, "README.md", "x\n", "base")
+    _commit(repo, _PATH, "a = 1\n", "add")
+    latest = fresh.latest_change_commits(repo, base)
+    assert fresh.row_head_freshness_violations(repo, (), latest) == ()
+    assert fresh.rows_missing_for_changed_paths(repo, (), latest) == (_PATH,)
+
+
+def test_paths_outside_the_product_roots_are_ignored(repo: Path) -> None:
+    base = _commit(repo, "README.md", "x\n", "base")
+    _commit(repo, "docs/note.md", "n\n", "docs")
+    assert fresh.latest_change_commits(repo, base) == {}
+
+
+def test_real_ledger_matches_the_exact_known_set() -> None:
+    repo_root = Path(__file__).resolve().parents[3]
+    latest = fresh.latest_change_commits(repo_root)
+    violations = frozenset(fresh.row_head_freshness_violations(repo_root, latest=latest))
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, latest=latest))
+    assert violations == KNOWN_PENDING_RP4_VIOLATIONS, sorted(violations ^ KNOWN_PENDING_RP4_VIOLATIONS)
+    assert unrowed == KNOWN_PENDING_RP4_UNROWED_PATHS, sorted(unrowed ^ KNOWN_PENDING_RP4_UNROWED_PATHS)
+
+
+def test_real_ledger_without_the_rp4_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository: dropping the RP4 rows brings back exactly their four paths."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp4_prod_delta import ECS_S2_01_RP4_PROD_DELTA_BATCHES
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp4_paths = {path for path, _, _ in ECS_S2_01_RP4_PROD_DELTA_BATCHES}
+    assert len(rp4_paths) == 4
+    rows = tuple(r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.path not in rp4_paths)
+    latest = fresh.latest_change_commits(repo_root)
+    missing = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    assert missing == rp4_paths | KNOWN_PENDING_RP4_UNROWED_PATHS
+
+
+def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository: dropping the RP5 rows brings back exactly the 5 paths they cover
+    (on top of the pending paths of other owners), 4 as stale row heads (an older row exists: the two EC03 paths,
+    search_controller, root_execution_port) and 1 as unrowed path (experiment_budget). Every other path is covered by a
+    P46 row or owned by another item, so RP5 does not row it a second time."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import (
+        ECS_S2_01_RP5_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP5_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import ECS_S2_01_RP6_QUALIFICATION_HEAD
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp5_paths = {path for path, _, _ in ECS_S2_01_RP5_PROD_DELTA_BATCHES}
+    assert len(ECS_S2_01_RP5_PROD_DELTA_BATCHES) == len(rp5_paths) == 5
+    # RP6 re-rowed a path of RP5 whose latest change came after the RP5 head; dropping RP5 must drop that row too.
+    rows = tuple(
+        r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+        if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
+        and not (r.qualification_head_sha == ECS_S2_01_RP6_QUALIFICATION_HEAD and r.path in rp5_paths)
+    )
+    rows = _without_p27_rows_for(rows, rp5_paths)
+    latest = fresh.latest_change_commits(repo_root)
+    # An RP5 path may be pending again (changed after the RP5 head); the seeded negative still counts it as RP5's.
+    pending_stale = {v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS} - rp5_paths
+    stale = (
+        frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
+        - pending_stale
+    )
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest)) - KNOWN_PENDING_RP4_UNROWED_PATHS
+    assert stale | unrowed == rp5_paths, sorted((stale | unrowed) ^ rp5_paths)
+    assert not stale & unrowed
+    assert (len(stale), len(unrowed)) == (4, 1)
+
+
+def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository (RP6): dropping the RP6 rows brings back exactly the paths they cover.
+
+    Every RP6 path was stale (an older row exists with a head before the latest change) or unrowed (no row) at the
+    RP6 base; none of them is covered by an older row any more, so the gate reports each of them and nothing else.
+    """
+    from tests.qualification.roadmap_replay_x._afs_w2_08_p53_prod_delta import AFS_W2_08_P53_PROD_DELTA_ROWS
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import (
+        ECS_S2_01_RP6_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP6_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import (
+        ECS_S2_01_RP7_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP7_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp6_paths = {path for path, _, _ in ECS_S2_01_RP6_PROD_DELTA_BATCHES}
+    assert len(ECS_S2_01_RP6_PROD_DELTA_BATCHES) == len(rp6_paths) == 145
+    rp7_paths = {path for path, _, _ in ECS_S2_01_RP7_PROD_DELTA_BATCHES}
+    # The P53 rows re-pin paths changed after the RP6 base; they are dropped too (the pending set is then the
+    # RP6 paths, the P53 paths and the paths pending for an unrunnable replay).
+    p53_keys = {(head, path) for head, path, _, _ in AFS_W2_08_P53_PROD_DELTA_ROWS}
+    p53_paths = {path for _, path in p53_keys}
+    # The RP7 rows re-pin paths changed after the P53 rows; they are dropped as well.
+    rows = tuple(
+        r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+        if r.qualification_head_sha not in {ECS_S2_01_RP6_QUALIFICATION_HEAD, ECS_S2_01_RP7_QUALIFICATION_HEAD}
+        and (r.qualification_head_sha, r.path) not in p53_keys
+    )
+    rows = _without_p27_rows_for(rows, rp6_paths | p53_paths | rp7_paths)
+    latest = fresh.latest_change_commits(repo_root)
+    stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    # the P53, RP7 and pending paths stay red as well (their RP6 rows are older than the later change)
+    expected = rp6_paths | p53_paths | rp7_paths | _PENDING_PATHS
+    assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
+    assert not stale & unrowed
+    assert (len(stale), len(unrowed)) == (59, 154)
+
+
+def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
+    """Seeded negative: an RP6 row whose head predates the latest change of its path is reported as stale."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import ECS_S2_01_RP6_QUALIFICATION_HEAD
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
+    victim = "applications/local_workspace_application/tests/serving/test_knowledge_query_policy_http.py"
+    rows = tuple(
+        ProdDeltaDisposition(
+            path=r.path,
+            disposition=r.disposition,
+            regression_evidence=r.regression_evidence,
+            qualification_head_sha=older if r.path == victim else r.qualification_head_sha,
+        )
+        if r.qualification_head_sha == ECS_S2_01_RP6_QUALIFICATION_HEAD
+        else r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+    )
+    latest = fresh.latest_change_commits(repo_root)
+    found = fresh.row_head_freshness_violations(repo_root, rows, latest)
+    assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)
+
+
+def test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository (RP7): dropping the RP7 rows brings back exactly the 12 paths they
+    cover (10 stale row heads, 2 unrowed paths) on top of the pending path, and nothing else."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import (
+        ECS_S2_01_RP7_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP7_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp7_paths = {path for path, _, _ in ECS_S2_01_RP7_PROD_DELTA_BATCHES}
+    assert len(ECS_S2_01_RP7_PROD_DELTA_BATCHES) == len(rp7_paths) == 12
+    rows = tuple(
+        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP7_QUALIFICATION_HEAD
+    )
+    rows = _without_p27_rows_for(rows, rp7_paths)
+    latest = fresh.latest_change_commits(repo_root)
+    stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    expected = rp7_paths | _PENDING_PATHS
+    assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
+    assert not stale & unrowed
+    assert (len(stale), len(unrowed)) == (11, 2)
+
+
+def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
+    """Seeded negative: an RP7 row whose head predates the latest change of its path is reported as stale."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import ECS_S2_01_RP7_QUALIFICATION_HEAD
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
+    victim = "intergrax/runtime/nexus/uaep/uaep_executor.py"
+    rows = tuple(
+        ProdDeltaDisposition(
+            path=r.path,
+            disposition=r.disposition,
+            regression_evidence=r.regression_evidence,
+            qualification_head_sha=older if r.path == victim else r.qualification_head_sha,
+        )
+        if r.qualification_head_sha == ECS_S2_01_RP7_QUALIFICATION_HEAD
+        else r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+    )
+    latest = fresh.latest_change_commits(repo_root)
+    found = fresh.row_head_freshness_violations(repo_root, rows, latest)
+    assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)

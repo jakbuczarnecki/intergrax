@@ -6,7 +6,7 @@ Use, modification, or distribution without written permission is prohibited.
 
 # Token Optimization - Cache-prefix Stabilization Architecture and Contract Addendum
 
-**Status:** Helper-level contracts and policy **Done / Closed** (`TOKEN-OPT-5A`–`TOKEN-OPT-5E`); runtime wiring and universal proof planned under **TOKEN-10**
+**Status:** Helper-level contracts and policy **Done / Closed** (`TOKEN-OPT-5A`–`TOKEN-OPT-5E`); for TOKEN-10 status see [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.md)
 
 **Parent feature architecture:** [`TOKEN_OPTIMIZATION.md`](TOKEN_OPTIMIZATION.md) (§8.3.1 Cache-prefix stabilization)
 
@@ -260,7 +260,7 @@ Do not claim mixed character/token estimates as measured savings.
 
 ## 8. In-cache compaction (TOKEN-10E - architecture defined / ready for review)
 
-Promoted from future commentary to explicit planned phase. Cross-domain lifecycle architecture frozen under **CTX-UCL-ARCH-1** ([`UNIFIED_CONTEXT_LIFECYCLE.md`](../../architecture/UNIFIED_CONTEXT_LIFECYCLE.md)); **TOKEN-10E-ARCH-1** superseded. Runtime implementation has **not** started and is **blocked** pending UCL foundation.
+Promoted from future commentary to explicit planned phase. Cross-domain lifecycle architecture frozen under **CTX-UCL-ARCH-1** ([`UNIFIED_CONTEXT_LIFECYCLE.md`](../../architecture/UNIFIED_CONTEXT_LIFECYCLE.md)); **TOKEN-10E-ARCH-1** superseded. TOKEN-10E is recorded ACCEPTED / CLOSED in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.md).
 
 **Logical meaning (not provider KV-cache mutation):**
 

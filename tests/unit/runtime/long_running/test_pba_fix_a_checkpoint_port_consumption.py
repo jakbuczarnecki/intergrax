@@ -31,6 +31,7 @@ from intergrax.runtime.long_running.checkpoint_revision import (
 )
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
     TaskCheckpointReader,
@@ -281,7 +282,7 @@ def test_a5_worker_runtime_accepts_fake_port() -> None:
     assert runtime.host_execution is not None
 
 
-def test_a6_worker_bootstrap_contract_accepts_fake_port() -> None:
+def test_a6_worker_bootstrap_contract_accepts_fake_port(tmp_path: Path) -> None:
     bootstrap_path = _REPO_ROOT / "intergrax/runtime/task/worker_bootstrap.py"
     source = bootstrap_path.read_text(encoding="utf-8")
     assert "SQLiteTaskCheckpointStore" not in source
@@ -306,10 +307,10 @@ def test_a6_worker_bootstrap_contract_accepts_fake_port() -> None:
         production_mode=False,
     )
     assert registry is not None
+    from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
     from intergrax.runtime.observability.memory_causal_evidence_persistence import (
         InMemoryCausalEvidencePersistence,
     )
-    from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 
     app = create_nexus_celery_worker_app(
         app_name="pba-fix-a",
@@ -320,7 +321,7 @@ def test_a6_worker_bootstrap_contract_accepts_fake_port() -> None:
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         task_always_eager=True,
-        kv_store=DispatcherTestKVStore(),
+        kv_store=SqliteDistributedKVStore(tmp_path / "kv.db"),
         causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
         production_mode=False,
     )
@@ -389,7 +390,7 @@ async def test_r1_2_bridge_restore_with_fake_reader() -> None:
             resume_task,
             checkpoint_store=fake,
             publish=_publish,
-            notification_adapter=None,
+            notification_adapter=LoggingNotificationAdapter(),
             run_id=run_id,
         )
     assert resume_task.message == "long-running work"
@@ -424,7 +425,7 @@ async def test_r1_3_bridge_checkpoint_with_fake_persistence() -> None:
                 task,
                 checkpoint_store=fake,
                 publish=_publish,
-                notification_adapter=None,
+                notification_adapter=LoggingNotificationAdapter(),
                 progress_message="step complete",
                 run_id=run_id,
                 attempt_id=attempt_id,

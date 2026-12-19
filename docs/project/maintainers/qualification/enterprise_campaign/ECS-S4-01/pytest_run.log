@@ -1,0 +1,97 @@
+........................................                                 [100%]
+=================================== PASSES ====================================
+__________ test_sched_q1_due_occurrence_invokes_host_execution_port ___________
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+_______ test_sched_restart_after_failed_dispatch_does_not_execute_twice _______
+------------------------------ Captured log call ------------------------------
+ERROR    intergrax.runtime.long_running.scheduler:scheduler.py:221 scheduled resume sched_5aa3685999764de1 failed; its claim is left to the lease (at-most-once)
+Traceback (most recent call last):
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\scheduler.py", line 214, in _process_due_schedules
+    processed += await self._process_claimed_schedule(claim, now)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\scheduler.py", line 279, in _process_claimed_schedule
+    await self._execute_resume(
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\scheduler.py", line 543, in _execute_resume
+    result = await self._resume_executor.resume_task(task, checkpoint=checkpoint)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\scheduler.py", line 568, in resume_task
+    return await self._host_execution.execute(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\unittest\mock.py", line 2291, in _execute_mock_call
+    raise effect
+RuntimeError: host crashed mid-resume
+______ test_sched_notification_delivery_failure_does_not_lose_the_resume ______
+------------------------------ Captured log call ------------------------------
+ERROR    intergrax.runtime.long_running.scheduler:scheduler.py:542 scheduler notification for task task_bdb3c0a3f6fc44739ac2068c6c2028c3 failed; resume proceeds
+Traceback (most recent call last):
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\scheduler.py", line 528, in _execute_resume
+    await LongRunningCoordinator.notify_progress(
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\coordinator.py", line 264, in notify_progress
+    await notifier.notify(
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\tests\qualification\sched_01\test_sched_01_gates.py", line 560, in notify
+    raise ConnectionError("webhook down")
+ConnectionError: webhook down
+____________ test_sched_scheduler_without_notifier_never_executes _____________
+------------------------------ Captured log call ------------------------------
+ERROR    intergrax.runtime.long_running.scheduler:scheduler.py:221 scheduled resume sched_6222ac91174840c2 failed; its claim is left to the lease (at-most-once)
+Traceback (most recent call last):
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\scheduler.py", line 214, in _process_due_schedules
+    processed += await self._process_claimed_schedule(claim, now)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\scheduler.py", line 279, in _process_claimed_schedule
+    await self._execute_resume(
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\scheduler.py", line 528, in _execute_resume
+    await LongRunningCoordinator.notify_progress(
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\coordinator.py", line 260, in notify_progress
+    notifier, channel = _resolve_long_running_notifier(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\intergrax\runtime\long_running\coordinator.py", line 64, in _resolve_long_running_notifier
+    raise IntegrationConfigurationError(
+intergrax.integrations.contracts.base.IntegrationConfigurationError: long-running notification requires an injected adapter or explicit notify_channel
+_________________ test_timeout_without_ledger_no_side_effects _________________
+------------------------------ Captured log call ------------------------------
+WARNING  intergrax.runtime.long_running.scheduler:scheduler.py:436 Skipping expired human timeout for checkpoint ckpt_a3f4dfa7b30b40c7: scheduler ledger is not configured
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-a0340d14fc1b6c01f\.tmp\session\s4_01\junit.xml -
+=========================== short test summary info ===========================
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q1_due_occurrence_invokes_host_execution_port
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q2_schedule_survives_store_reopen
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q3_tenant_mismatch_blocks_resume
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q4_schedule_id_stable_across_reads
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q7_misfire_late_due_fires_once
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q8_scheduler_retry_preserves_checkpoint_identity
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q10_custom_schedule_store_provider
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q11_fake_clock_boundaries
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q12_cancelled_pending_not_dispatched
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q13_production_wiring_resumes_through_host_task_execution_port
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q14_scheduling_core_import_layer_gate
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q15_no_alternate_execution_engine_in_scheduler_core
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q6_stale_fence_cannot_complete_a_reclaimed_schedule
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_restart_after_failed_dispatch_does_not_execute_twice
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_notification_delivery_failure_does_not_lose_the_resume
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_scheduler_without_notifier_never_executes
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_host_wiring_without_adapter_resumes_in_lab
+PASSED tests/qualification/sched_01/test_sched_01_gates.py::test_sched_host_wiring_product_without_binding_fails_at_composition
+PASSED tests/qualification/sched_01/test_sched_01_qualification_batch.py::test_sched_01_catalog_covers_sched_q1_through_sched_q15
+PASSED tests/qualification/sched_01/test_sched_01_qualification_batch.py::test_sched_01_frozen_scheduler_integrity_regression_paths
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_atomic_due_claim_exactly_one_winner
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_two_schedulers_single_resume_call
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_losing_worker_does_not_notify
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_active_claim_blocks_second_owner
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_fenced_completion_rejected
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_current_owner_completes
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_expired_running_becomes_uncertain_no_second_resume
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_cancel_active_running_rejected
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_paused_checkpoint_is_timeout_eligible
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_timeout_without_ledger_no_side_effects
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_timeout_claim_precedes_notify_and_resume
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_scheduled_resume_persistence_has_no_unfenced_mark_completed
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_scheduler_ledger_has_no_record_action_terminal_api
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_active_ledger_claim_cannot_complete_without_claim
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_valid_ledger_claim_completes
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_active_running_claim_cannot_complete_without_claim
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_two_schedulers_one_timeout_resume
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_timeout_claim_before_notify
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_timeout_stale_completion_rejected
+PASSED tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_timeout_crash_uncertainty_no_second_resume
+40 passed in 77.77s (0:01:17)

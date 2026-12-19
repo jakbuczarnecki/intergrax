@@ -8,8 +8,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import pytest
-from pydantic import BaseModel, ConfigDict
-
 from intergrax.autonomous_work.worker_capability_fulfillment_coordinator import (
     WorkerCapabilityFulfillmentCoordinator,
 )
@@ -80,6 +78,7 @@ from intergrax.contracts.tools.qualified_tool_invocation import (
     QualifiedToolInvocationMaterialResult,
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
@@ -121,6 +120,7 @@ from intergrax.tools.qualified_marketplace_tool_execution_intent_repository impo
     DocumentStoreQualifiedMarketplaceToolExecutionIntentRepository,
 )
 from intergrax.tools.qualified_tool_invocation_resolver import DefaultQualifiedToolInvocationResolver
+from pydantic import BaseModel, ConfigDict
 from testing_support.canonical_me14_echo_tool import (
     ME14_DIGEST_V1,
     ME14_PACKAGE_REFERENCE_V1,
@@ -401,6 +401,7 @@ def _build_coordinator(
     dispatch, _, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     execution = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
     resume = WorkerQualifiedCapabilityResumeCoordinator(
@@ -438,9 +439,7 @@ def _execution_request_id_for(recovery_decision_id: str, domain_ref: str) -> str
 
 
 def test_canonical_fulfillment_path_first_execution_dispatched() -> None:
-    store, intent_repo, binding_provider, activation_resolver, materializer, domain_ref, _ = (
-        _marketplace_stack()
-    )
+    store, intent_repo, binding_provider, activation_resolver, materializer, domain_ref, _ = _marketplace_stack()
     invoker = _RecordingInvoker()
     recovery_decision_id = "recovery:gap02:p3:a"
     coordinator = _build_coordinator(
@@ -461,9 +460,7 @@ def test_canonical_fulfillment_path_first_execution_dispatched() -> None:
 
 
 def test_canonical_two_executions_one_physical_activation() -> None:
-    store, intent_repo, binding_provider, activation_resolver, materializer, domain_ref, _ = (
-        _marketplace_stack()
-    )
+    store, intent_repo, binding_provider, activation_resolver, materializer, domain_ref, _ = _marketplace_stack()
     invoker = _RecordingInvoker()
     recovery_a = "recovery:gap02:p3:exec-a"
     recovery_b = "recovery:gap02:p3:exec-b"

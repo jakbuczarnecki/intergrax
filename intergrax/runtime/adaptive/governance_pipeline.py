@@ -70,7 +70,9 @@ class AdaptationGovernancePipeline:
 
 
 def validate_evaluation_assets_bundle(bundle: EvaluationAssetBundle) -> bool:
-    """Stage-4 helper: ensure golden asset bundle references are internally consistent."""
+    """Stage-4 helper: references are consistent and every golden dataset is bound to content."""
+    if any(dataset.content_digest is None for dataset in bundle.datasets):
+        return False
     try:
         EvaluationAssetBundle.model_validate(bundle.model_dump())
     except ValueError:

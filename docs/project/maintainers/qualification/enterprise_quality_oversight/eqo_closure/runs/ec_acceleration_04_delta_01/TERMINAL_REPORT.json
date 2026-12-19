@@ -1,0 +1,45 @@
+{
+  "session_name": "INTEGRAX | ENTERPRISE CAMPAIGN EQO | PRE-FCS | IGX-SDD | EC04 DELTA-01 AUTHORIZED DELIVERY",
+  "terminal_status": "EC_PRE_FCS_OWNER_IMPLEMENTATION_BATCH_PUBLISHED_FOR_INDEPENDENT_ACCEPTANCE",
+  "published_sha": "23393b4ab5af0142fa60da58946b39273de84395",
+  "remote_development_sha_verified": "23393b4ab",
+  "owner_ticket": "governance/tickets/T-IGX-097-B.md",
+  "requirements_disposition": {
+    "EC04-R01": "PASS",
+    "EC04-R02": "PASS",
+    "EC04-R03": "PASS",
+    "EC04-R04": "FAIL",
+    "EC04-R05": "FAIL",
+    "EC04-R06": "NOT_RUN",
+    "EC04-R07": "NOT_RUN",
+    "EC04-R08": "NOT_RUN",
+    "EC04-R09": "NOT_RUN",
+    "EC04-R10": "NOT_RUN",
+    "EC04-R11": "NOT_RUN",
+    "EC04-R12": "PASS",
+    "EC04-R13": "PASS",
+    "EC04-R14": "BLOCKED",
+    "EC04-R15": "NOT_RUN",
+    "EC04-R16": "NOT_RUN",
+    "EC04-R17": "NOT_RUN",
+    "EC04-R18": "NOT_RUN",
+    "EC04-R19": "NOT_RUN",
+    "EC04-R20": "PASS"
+  },
+  "residuals": [
+    "GCA smoke run: ProductionRuntimeToolInvokerCompositionError",
+    "R6 lifecycle: SandboxCompositionError (sandbox root)",
+    "Packages C–H: COMPAT-X, REPLAY-X, W4, EDER steward, Campaign C, roadmap canonical delivery pending owner batches"
+  ],
+  "wbs_151": {
+    "task_count": 151,
+    "distribution_unchanged_from_ec03": {
+      "EXECUTED_PENDING_AUDIT": 27,
+      "PARTIAL": 86,
+      "BLOCKED": 38,
+      "ACCEPTED": 0,
+      "OPEN": 0
+    }
+  },
+  "c01_c25_headline": "C03 PARTIALLY_MET uplift on OTLP/P2C; C05 still awaits EDER steward apply; C07/C09/C10 NOT_MET unchanged"
+}

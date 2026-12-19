@@ -1,0 +1,19 @@
+id: harness.run_exporter.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill harness.run_exporter: Harness run export: bundle export with events and run metadata.
+        Tools of this skill: harness.export_run_bundle, harness.get_run_events, harness.get_run. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - harness
+  description: "Pinned instruction of skill harness.run_exporter"

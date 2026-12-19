@@ -1,0 +1,19 @@
+id: eval.observation_browser.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill eval.observation_browser: Eval observation browser: list observations, record new, and correlate traces.
+        Tools of this skill: eval.list_observations, eval.record_observation, observability.query_traces. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - eval
+  description: "Pinned instruction of skill eval.observation_browser"

@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
 from tests.qualification.compat_x._compat_x_ast_signals import parse_module
 from tests.qualification.compat_x._compat_x_persisted_types import (
     DurableAccessDirection,
@@ -169,9 +170,7 @@ def _enclosing_function(tree: ast.Module, lineno: int) -> str | None:
     best: ast.FunctionDef | ast.AsyncFunctionDef | None = None
     for node in tree.body:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            if node.lineno <= lineno and (
-                best is None or node.lineno >= best.lineno
-            ):
+            if node.lineno <= lineno and (best is None or node.lineno >= best.lineno):
                 if hasattr(node, "end_lineno") and node.end_lineno and lineno <= node.end_lineno:
                     best = node
                 elif best is None or node.lineno > best.lineno:
@@ -181,7 +180,7 @@ def _enclosing_function(tree: ast.Module, lineno: int) -> str | None:
             for item in node.body:
                 if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
                     if item.lineno <= lineno:
-                        end = getattr(item, "end_lineno", None) or item.lineno + 500
+                        end = optional(item, "end_lineno", None) or item.lineno + 500
                         if lineno <= end:
                             return f"{node.name}.{item.name}"
     if best is not None:
@@ -311,12 +310,7 @@ def discover_durable_candidates_in_source(
         )
 
     wire_without_durable = (
-        has_sqlite
-        or has_postgres
-        or has_document_store
-        or has_file_persist
-        or has_redis
-        or has_pickle
+        has_sqlite or has_postgres or has_document_store or has_file_persist or has_redis or has_pickle
     )
     seen_ids: set[str] = set()
 
@@ -357,7 +351,7 @@ def discover_durable_candidates_in_source(
         call_name = _call_name(node)
         if call_name is None:
             continue
-        lineno = getattr(node, "lineno", 0)
+        lineno = optional(node, "lineno", 0)
         fn = _enclosing_function(tree, lineno)
 
         if call_name in (
@@ -417,11 +411,7 @@ def discover_durable_candidates_in_source(
 
         if call_name in ("write_text", "write_bytes", "read_text"):
             if has_file_persist:
-                direction = (
-                    DurableAccessDirection.READ
-                    if call_name == "read_text"
-                    else DurableAccessDirection.WRITE
-                )
+                direction = DurableAccessDirection.READ if call_name == "read_text" else DurableAccessDirection.WRITE
                 cid = f"file.io::{module_path}::{lineno}::{call_name}"
                 add(
                     DurableBoundaryCandidate(
@@ -454,9 +444,7 @@ def discover_durable_candidates_in_source(
 
         if call_name in _REDIS_WRITE_ATTRS and has_redis:
             signal = (
-                DurableStorageSignal.REDIS_HASH_WRITE
-                if call_name == "hset"
-                else DurableStorageSignal.REDIS_KV_WRITE
+                DurableStorageSignal.REDIS_HASH_WRITE if call_name == "hset" else DurableStorageSignal.REDIS_KV_WRITE
             )
             cid = f"redis.write::{module_path}::{lineno}::{call_name}"
             add(
@@ -629,7 +617,7 @@ def discover_durable_candidates_in_source(
     if "DocumentRecord(" in source and has_document_store:
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and _call_name(node) == "DocumentRecord":
-                lineno = getattr(node, "lineno", 0)
+                lineno = optional(node, "lineno", 0)
                 cid = f"document.record::{module_path}::{lineno}"
                 add(
                     DurableBoundaryCandidate(

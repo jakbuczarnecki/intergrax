@@ -23,6 +23,7 @@ from intergrax.runtime.long_running.checkpoint_revision import (
     StaleCheckpointWriteError,
 )
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.paused_row_isolation import read_paused_checkpoints
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.long_running.scheduled_resume import (
@@ -40,7 +41,14 @@ from intergrax.runtime.long_running.scheduler_claim import (
     ScheduledResumeScheduleConflictError,
     SchedulerActionClaim,
 )
+from intergrax.runtime.long_running.uncertain_reconciler import StartedMarker, UncertainOutcome
+from intergrax.runtime.long_running.uncertain_store_support import (
+    collect_uncertain_entries,
+    started_marker_from_row,
+    uncertain_target_status,
+)
 from intergrax.runtime.task.task_state import TaskState
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 logger = logging.getLogger(__name__)
 
@@ -75,13 +83,18 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
         self._db_path = db_path
         self._ensure_schema()
 
+    @property
+    def survives_process_restart(self) -> bool:
+        """Declared durability of this checkpoint backend (file-backed SQLite; ``:memory:`` is not durable)."""
+        return str(self._db_path) != ":memory:"
+
     def _connection(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self._db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
     def _ensure_schema(self) -> None:
-        with self._connection() as conn:
+        with locked_schema_migration(self._connection()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS task_checkpoints (
@@ -128,7 +141,9 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
                     created_at_utc TEXT NOT NULL,
                     owner_id TEXT,
                     lease_expires_at_utc TEXT,
-                    fence INTEGER NOT NULL DEFAULT 0
+                    fence INTEGER NOT NULL DEFAULT 0,
+                    started_fence INTEGER,
+                    started_count INTEGER
                 );
                 """
             )
@@ -143,6 +158,11 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
                 conn.execute(
                     "ALTER TABLE scheduled_resumes ADD COLUMN fence INTEGER NOT NULL DEFAULT 0",
                 )
+            if "started_fence" not in scheduled_columns:
+                # Nullable on purpose: a pre-existing row reads as "unknown" (None), never "not started".
+                conn.execute("ALTER TABLE scheduled_resumes ADD COLUMN started_fence INTEGER")
+            if "started_count" not in scheduled_columns:
+                conn.execute("ALTER TABLE scheduled_resumes ADD COLUMN started_count INTEGER")
             conn.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_scheduled_resumes_due
@@ -456,7 +476,7 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
         params = paused_states + paused_states
         with self._connection() as conn:
             rows = conn.execute(query, params).fetchall()
-        return [self._row_to_checkpoint(row) for row in rows]
+        return read_paused_checkpoints(rows, self._row_to_checkpoint, logger)
 
     def schedule(self, entry: ScheduledResume) -> ScheduledResume:
         validated = validate_scheduled_resume_for_persistence(entry)
@@ -466,8 +486,8 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
                     """
                     INSERT INTO scheduled_resumes (
                         schedule_id, task_id, tenant_id, resume_token, run_at_utc,
-                        status, resume_metadata_json, created_at_utc
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        status, resume_metadata_json, created_at_utc, started_count
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
                     """,
                     (
                         validated.schedule_id,
@@ -660,6 +680,106 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
                 (ScheduledResumeStatus.PENDING.value, before_utc_iso, limit),
             ).fetchall()
         return [self._row_to_scheduled_resume(row) for row in rows]
+
+    def list_uncertain(self, limit: int, *, tenant_id: str | None = None) -> list[ScheduledResume]:
+        """UNCERTAIN rows, oldest first (``UncertainScheduleSource``); ``tenant_id`` narrows to one tenant."""
+        if limit < 1:
+            return []
+        clause = "" if tenant_id is None else " AND tenant_id = ?"
+        base: tuple[object, ...] = (ScheduledResumeStatus.UNCERTAIN.value,)
+        if tenant_id is not None:
+            base += (tenant_id,)
+
+        def fetch_page(offset: int, size: int) -> list[sqlite3.Row]:
+            with self._connection() as conn:
+                return conn.execute(
+                    f"SELECT * FROM scheduled_resumes WHERE status = ?{clause} "
+                    "ORDER BY run_at_utc ASC, schedule_id ASC LIMIT ? OFFSET ?",
+                    (*base, size, offset),
+                ).fetchall()
+
+        return collect_uncertain_entries(fetch_page, self._row_to_scheduled_resume, limit)
+
+    def mark_execution_started(self, claim: ScheduledResumeClaim) -> None:
+        """Durable "execution started" marker (``StartedMarkerSource``), a second fenced conditional write.
+
+        Written by the scheduler before the one-shot ledger claim and the host hand-off. Applies only while the
+        row is RUNNING for this owner at this fence and no marker exists for this fence; else
+        ``StaleClaimError`` and the scheduler does not execute. ``started_count`` is incremented in SQL, so a
+        legacy row (NULL count) stays unknown (NULL) while its ``started_fence`` is still recorded.
+        """
+        with self._connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            updated = conn.execute(
+                """
+                UPDATE scheduled_resumes
+                SET started_fence = ?, started_count = started_count + 1
+                WHERE schedule_id = ?
+                  AND status = ?
+                  AND owner_id = ?
+                  AND fence = ?
+                  AND (started_fence IS NULL OR started_fence < ?)
+                """,
+                (
+                    claim.fence,
+                    claim.schedule_id,
+                    ScheduledResumeStatus.RUNNING.value,
+                    claim.owner_id,
+                    claim.fence,
+                    claim.fence,
+                ),
+            )
+            if updated.rowcount != 1:
+                conn.rollback()
+                raise StaleClaimError(
+                    f"Stale execution-started marker rejected for schedule_id={claim.schedule_id} fence={claim.fence}.",
+                )
+            conn.commit()
+
+    def read_started_marker(self, schedule_id: str) -> StartedMarker | None:
+        """Started marker of a schedule row; ``None`` is unknown (no row, or a legacy row with a NULL count).
+
+        A failing read raises.
+        """
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT started_fence, started_count FROM scheduled_resumes WHERE schedule_id = ?",
+                (schedule_id,),
+            ).fetchone()
+        return started_marker_from_row(row)
+
+    def resolve_uncertain(
+        self,
+        schedule_id: str,
+        *,
+        expected_fence: int,
+        outcome: UncertainOutcome,
+        tenant_id: str | None = None,
+    ) -> bool:
+        """Fenced transition out of UNCERTAIN; False (nothing changed) when the race was lost."""
+        target = uncertain_target_status(outcome)
+        clause = "" if tenant_id is None else " AND tenant_id = ?"
+        params: tuple[object, ...] = (
+            target.value,
+            schedule_id,
+            ScheduledResumeStatus.UNCERTAIN.value,
+            expected_fence,
+        )
+        if tenant_id is not None:
+            params += (tenant_id,)
+        with self._connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            updated = conn.execute(
+                "UPDATE scheduled_resumes SET status = ?, owner_id = NULL, lease_expires_at_utc = NULL "
+                f"WHERE schedule_id = ? AND status = ? AND fence = ?{clause}",
+                params,
+            )
+            applied = updated.rowcount == 1
+            if applied:
+                conn.commit()
+            else:
+                conn.rollback()
+        return applied
 
     def cancel(self, schedule_id: str) -> None:
         with self._connection() as conn:

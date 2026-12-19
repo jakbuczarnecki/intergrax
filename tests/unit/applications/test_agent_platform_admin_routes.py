@@ -4,20 +4,21 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
+from intergrax.agent_distribution.control_plane_governance import (
+    StaticApplicationEnvironmentTenantResolver,
+)
 from intergrax.applications._shared.agent_platform_admin_routes import (
     mount_agent_platform_admin_routes,
 )
-from intergrax.applications._shared.harness_auth import HarnessAuthState
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations.contracts.identity_provider import (
     AGENT_PLATFORM_ADMIN_ROLE,
     IdentityUser,
-)
-from intergrax.agent_distribution.control_plane_governance import (
-    StaticApplicationEnvironmentTenantResolver,
 )
 from tests.unit.agent_distribution.test_agent_platform_admin_service import (
     _DIGEST,
@@ -49,7 +50,7 @@ class _FakeIdentityProvider:
     def verify_token(self, token: str) -> IdentityUser:
         if token != self._valid_token:
             raise ValueError("invalid token")
-        return IdentityUser(user_id="admin-user", roles=self._roles)
+        return IdentityUser(user_id="admin-user", tenant_id="local-dev", roles=self._roles)
 
     def userinfo(self, token: str) -> IdentityUser:
         return self.verify_token(token)
@@ -65,11 +66,17 @@ def _client(
 ) -> tuple[TestClient, object]:
     stack = build_admin_stack(with_catalog=with_catalog)
     stack.service._environment_tenant_resolver = (  # type: ignore[attr-defined]
-        StaticApplicationEnvironmentTenantResolver("default")
+        StaticApplicationEnvironmentTenantResolver("local-dev")
     )
     app = FastAPI()
     if dev_auth:
         app.state.harness_auth = HarnessAuthState(require_api_key=False)
+    else:
+        app.state.harness_auth = HarnessAuthState(
+            require_api_key=True,
+            resolved_api_key=(os.getenv("INTERGRAX_HARNESS_API_KEY") or "").strip() or None,
+            api_key_principal_tenant_id="local-dev",
+        )
     mount_agent_platform_admin_routes(app, admin_service=stack.service)
     return TestClient(app), stack
 
@@ -379,10 +386,7 @@ def test_missing_auth_blocks_enable_disable_build_activate_rollback(
         ).status_code
         == 401
     )
-    assert (
-        client.post(f"{_PREFIX}/revisions/build", json=_build_payload("rev-17")).status_code
-        == 401
-    )
+    assert client.post(f"{_PREFIX}/revisions/build", json=_build_payload("rev-17")).status_code == 401
     assert (
         client.post(
             f"{_PREFIX}/revisions/activate",

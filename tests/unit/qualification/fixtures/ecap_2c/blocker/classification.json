@@ -1,0 +1,24 @@
+{
+  "schema": "intergrax.ecap_2c_classification.v1",
+  "audit_sha": "1111111111111111111111111111111111111111",
+  "findings": [
+    {
+      "finding_id": "F-INFO-1",
+      "class": "N/A_WITH_EVIDENCE"
+    },
+    {
+      "finding_id": "F-DEBT-1",
+      "class": "TRACKED_FREEZE_DEBT",
+      "disposition": "fixture disposition",
+      "expires_on": "2027-06-30"
+    },
+    {
+      "finding_id": "F-WARN-1",
+      "class": "NONBLOCKING_FUTURE_IMPROVEMENT"
+    },
+    {
+      "finding_id": "F-BLOCK-1",
+      "class": "IN_SCOPE_BLOCKER"
+    }
+  ]
+}

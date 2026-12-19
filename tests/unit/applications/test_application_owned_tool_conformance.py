@@ -5,8 +5,9 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
+from intergrax.applications._shared.application_composition_context import (
+    composition_for_factory_context,
+)
 from intergrax.applications._shared.application_owned_tool_conformance import (
     application_owned_tool_declarations,
     assert_application_owned_tool_conformance,
@@ -14,22 +15,21 @@ from intergrax.applications._shared.application_owned_tool_conformance import (
     validate_application_owned_tool_conformance,
 )
 from intergrax.applications._shared.environment_wiring import wire_application_environment
-from intergrax.applications._shared.application_composition_context import (
-    composition_for_factory_context,
-)
 from intergrax.applications._shared.registry_snapshot import resolve_registry_snapshot
 from intergrax.applications.contracts.application_owned_tools import ApplicationOwnedToolDeclaration
+from intergrax.applications.contracts.application_package import ApplicationPackageClosureError
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications.contracts.application_package import ApplicationPackageClosureError
 from intergrax.applications.contracts.errors import ApplicationManifestConformanceError
 from intergrax.applications.contracts.manifest import ApplicationManifest
-from intergrax.tools.core.contracts import ToolContract
 from intergrax.contracts.execution_identity import mint_run_id
+from intergrax.skills.contracts.skill_profile import SkillProfile
+from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolProfile, ToolRegistry
 from intergrax.tools.registry.catalog import list_catalog_tool_ids
 from intergrax.tools.tool_executor import ToolHandler
+from pydantic import BaseModel
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -80,7 +80,8 @@ def _custom_env() -> ApplicationEnvironmentProfile:
     return ApplicationEnvironmentProfile.lab_defaults(
         profile_id="custom_tool_demo.scaffold",
     ).model_copy(
-        update={"tool_profile": ToolProfile(enabled=[_CUSTOM_TOOL_ID])},
+        # Lab default skills need catalog tools this restricted ToolProfile does not offer.
+        update={"tool_profile": ToolProfile(enabled=[_CUSTOM_TOOL_ID]), "skill_profile": SkillProfile()},
     )
 
 

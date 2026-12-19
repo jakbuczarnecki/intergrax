@@ -7,11 +7,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from scripts.maintenance.check_environment_conformance import (
+    _run_uv,
+    _uv_path,
     evaluate_base_provenance,
-    evaluate_pyvenv_cfg,
     evaluate_pythonpath,
+    evaluate_pyvenv_cfg,
     evaluate_venv_paths,
     profile_contract,
 )
@@ -20,21 +21,14 @@ pytestmark = [pytest.mark.unit, pytest.mark.no_ci]
 
 
 @pytest.mark.parametrize("profile", ["local", "ci"])
-def test_venv_paths_accept_repository_venv_and_reject_external_paths(
-    tmp_path: Path, profile: str
-) -> None:
+def test_venv_paths_accept_repository_venv_and_reject_external_paths(tmp_path: Path, profile: str) -> None:
     assert profile_contract(profile).name == profile
     venv_root = tmp_path / ".venv"
     executable = venv_root / "Scripts" / "python.exe"
 
     assert evaluate_venv_paths(executable, venv_root, venv_root)[0] is True
-    assert (
-        evaluate_venv_paths(tmp_path / "system" / "python.exe", venv_root, venv_root)[0]
-        is False
-    )
-    assert (
-        evaluate_venv_paths(executable, tmp_path / "other-venv", venv_root)[0] is False
-    )
+    assert evaluate_venv_paths(tmp_path / "system" / "python.exe", venv_root, venv_root)[0] is False
+    assert evaluate_venv_paths(executable, tmp_path / "other-venv", venv_root)[0] is False
 
 
 @pytest.mark.parametrize("profile", ["local", "ci"])
@@ -56,9 +50,7 @@ def test_ci_keeps_shared_venv_isolation_and_has_intentional_baseline() -> None:
     local = profile_contract("local")
     ci = profile_contract("ci")
 
-    assert {"PYTEST", "PYDANTIC", "FASTAPI"} <= {
-        name for name, *_ in ci.dependencies
-    }
+    assert {"PYTEST", "PYDANTIC", "FASTAPI"} <= {name for name, *_ in ci.dependencies}
     assert "RUFF" in {name for name, *_ in local.dependencies}
     assert "RUFF" not in {name for name, *_ in ci.dependencies}
 
@@ -140,3 +132,35 @@ def test_conda_base_interpreter_is_rejected(tmp_path: Path) -> None:
 
     assert ok is False
     assert "Conda/Anaconda" in detail
+
+
+def _isolate_uv(monkeypatch: pytest.MonkeyPatch, home: Path) -> None:
+    monkeypatch.setattr("shutil.which", lambda _name: None)
+    monkeypatch.delenv("UV", raising=False)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+
+
+def test_uv_path_uses_uv_env_variable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _isolate_uv(monkeypatch, tmp_path / "home")
+    fake = tmp_path / "custom-uv"
+    fake.write_text("")
+    monkeypatch.setenv("UV", str(fake))
+    assert _uv_path() == fake.resolve()
+
+
+@pytest.mark.parametrize("name", ["uv", "uv.exe"])
+def test_uv_path_uses_local_bin(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = tmp_path / "home"
+    (home / ".local" / "bin").mkdir(parents=True)
+    fake = home / ".local" / "bin" / name
+    fake.write_text("")
+    _isolate_uv(monkeypatch, home)
+    assert _uv_path() == fake.resolve()
+
+
+def test_uv_path_none_found_keeps_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _isolate_uv(monkeypatch, tmp_path / "home")
+    monkeypatch.setenv("UV", str(tmp_path / "missing"))
+    assert _uv_path() is None
+    with pytest.raises(RuntimeError, match="uv is not available on PATH"):
+        _run_uv(tmp_path, ["--version"])

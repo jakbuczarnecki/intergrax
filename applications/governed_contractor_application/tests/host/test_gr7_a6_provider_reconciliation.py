@@ -9,34 +9,7 @@ from datetime import UTC, datetime
 from typing import get_type_hints
 
 import pytest
-
-from applications.governed_contractor_application.host.provider_invocation_reconciliation import (
-    GovernedExternalWorkProviderReconciliation,
-)
-from applications.governed_contractor_application.tests.host.durable_provider_invocation_test_store import (
-    DurableTestProviderInvocationStore,
-)
-from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
-    _CREATE_IDEMP,
-    _DIGEST,
-    _PRINCIPAL,
-    _PROVIDER,
-    _TENANT,
-    _build_runtime,
-    _create_step,
-)
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
-from external_contractor_adapter.external_effect_contracts import (
-    external_work_effect_contract_for_action,
-)
-from external_contractor_adapter.external_work_reconciliation_plugin import (
-    external_task_correlation_from_invocation,
-)
-from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from governed_contractor_application.host.stores import InMemoryProofReceiptStore
 from intergrax.contracts.enterprise_reliability import (
     EnterpriseReliabilityCapabilityKind,
     EnterpriseReliabilityPlugin,
@@ -59,8 +32,12 @@ from intergrax.contracts.enterprise_reliability.repeat_eligibility import (
     ExternalEffectRepeatPolicyRequest,
     evaluate_external_effect_repeat_eligibility,
 )
-from intergrax.contracts.external_work import ExternalWorkStatus, QuoteAcceptanceEvidence
-from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
+from intergrax.contracts.external_work import (
+    ExternalTaskCorrelation,
+    ExternalWorkSnapshot,
+    ExternalWorkStatus,
+    QuoteAcceptanceEvidence,
+)
 from intergrax.contracts.external_work_provider_capabilities import (
     quote_first_partner_capability_fixture,
 )
@@ -70,12 +47,40 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationOutcome,
     ProviderInvocationStatus,
 )
+from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
 from intergrax.runtime.enterprise_reliability import (
     EnterpriseReliabilityPluginGatewayImpl,
     InMemoryEnterpriseReliabilityPluginRegistry,
     reconcile_durable_provider_invocation_unknown,
 )
 from tests.unit.runtime.governance.gr3_test_support import default_gr3_identity_bundle
+
+from applications.governed_contractor_application.host.provider_invocation_reconciliation import (
+    GovernedExternalWorkProviderReconciliation,
+)
+from applications.governed_contractor_application.tests.host.durable_provider_invocation_test_store import (
+    DurableTestProviderInvocationStore,
+)
+from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
+    _CREATE_IDEMP,
+    _DIGEST,
+    _PRINCIPAL,
+    _PROVIDER,
+    _TENANT,
+    _build_runtime,
+    _create_step,
+)
+from external_contractor_adapter.external_effect_contracts import (
+    external_work_effect_contract_for_action,
+)
+from external_contractor_adapter.external_work_reconciliation_plugin import (
+    external_task_correlation_from_invocation,
+)
+from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+from governed_contractor_application.host.stores import InMemoryProofReceiptStore
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -152,6 +157,7 @@ def _unknown_outcome(invocation_id: str) -> ProviderInvocationOutcome:
         status=ProviderInvocationStatus.UNKNOWN,
         completed_at=_T0,
         error_code="PROVIDER_OUTCOME_UNCERTAIN",
+        tenant_id=_TENANT,
     )
 
 
@@ -186,6 +192,7 @@ def _accept_invocation(create_inv: ProviderInvocation) -> ProviderInvocation:
         idempotency_key=_ACCEPT_IDEM,
         request_digest="digest-accept",
         started_at=_T0,
+        tenant_id=_TENANT,
     )
 
 
@@ -201,6 +208,7 @@ def _cancel_invocation(create_inv: ProviderInvocation) -> ProviderInvocation:
         idempotency_key="idem-gr7a6-cancel",
         request_digest="digest-cancel",
         started_at=_T0,
+        tenant_id=_TENANT,
     )
 
 
@@ -220,6 +228,7 @@ def test_create_unknown_reconciliation_not_available_no_probe() -> None:
         correlation_id="corr-c",
         request_digest="d",
         started_at=_T0,
+        tenant_id=_TENANT,
     )
     outcome = _unknown_outcome(inv.invocation_id)
     gateway = EnterpriseReliabilityPluginGatewayImpl(InMemoryEnterpriseReliabilityPluginRegistry())
@@ -368,27 +377,24 @@ def test_cancel_unknown_still_unknown_when_probe_shows_accepted() -> None:
     assert run.result.verdict is not ProviderInvocationReconciliationVerdict.CONFIRMED_FAILED
 
 
-@dataclass(frozen=True, slots=True)
-class _GetWorkStatusOverrideIntegration:
+class _GetWorkStatusOverrideFake(DeterministicExternalWorkFake):
     """Test double — overrides observed status without mutating provider state."""
 
-    _inner: DeterministicExternalWorkFake
-    _status: ExternalWorkStatus
+    observed_status: ExternalWorkStatus | None = None
 
-    def get_work(self, correlation):
-        snapshot = self._inner.get_work(correlation)
-        return snapshot.model_copy(update={"status": self._status})
-
-    def __getattr__(self, name: str):
-        return getattr(self._inner, name)
+    def get_work(self, correlation: ExternalTaskCorrelation) -> ExternalWorkSnapshot:
+        snapshot = super().get_work(correlation)
+        if self.observed_status is None:
+            return snapshot
+        return snapshot.model_copy(update={"status": self.observed_status})
 
 
 def test_accept_unknown_still_unknown_when_probe_shows_failed() -> None:
-    fake = DeterministicExternalWorkFake()
+    fake = _GetWorkStatusOverrideFake()
     create_inv = _create_external_task(fake)
     accept_inv = _accept_invocation(create_inv)
-    integration = _GetWorkStatusOverrideIntegration(fake, ExternalWorkStatus.FAILED)
-    stack = _reconciliation_stack(integration)
+    fake.observed_status = ExternalWorkStatus.FAILED
+    stack = _reconciliation_stack(fake)
     caps = quote_first_partner_capability_fixture(provider_id=_PROVIDER)
     run = stack.reconcile_unknown(
         invocation=accept_inv,
@@ -400,11 +406,11 @@ def test_accept_unknown_still_unknown_when_probe_shows_failed() -> None:
 
 
 def test_cancel_unknown_still_unknown_when_probe_shows_failed() -> None:
-    fake = DeterministicExternalWorkFake()
+    fake = _GetWorkStatusOverrideFake()
     create_inv = _create_external_task(fake)
     cancel_inv = _cancel_invocation(create_inv)
-    integration = _GetWorkStatusOverrideIntegration(fake, ExternalWorkStatus.FAILED)
-    stack = _reconciliation_stack(integration)
+    fake.observed_status = ExternalWorkStatus.FAILED
+    stack = _reconciliation_stack(fake)
     caps = quote_first_partner_capability_fixture(provider_id=_PROVIDER)
     run = stack.reconcile_unknown(
         invocation=cancel_inv,
@@ -416,8 +422,8 @@ def test_cancel_unknown_still_unknown_when_probe_shows_failed() -> None:
 
 
 def test_governed_external_work_reconciliation_build_is_strongly_typed() -> None:
-    from pathlib import Path
     import inspect
+    from pathlib import Path
 
     source = Path(
         inspect.getfile(GovernedExternalWorkProviderReconciliation),
@@ -472,7 +478,7 @@ def test_original_unknown_outcome_preserved_in_store() -> None:
         capabilities=caps,
         tenant_id=_TENANT,
     )
-    assert store.get_outcome(accept_inv.invocation_id).status is ProviderInvocationStatus.UNKNOWN
+    assert store.get_outcome(accept_inv.invocation_id, tenant_id=_TENANT).status is ProviderInvocationStatus.UNKNOWN
 
 
 def test_non_unknown_outcome_skips_probe() -> None:
@@ -487,6 +493,7 @@ def test_non_unknown_outcome_skips_probe() -> None:
             invocation_id=accept_inv.invocation_id,
             status=ProviderInvocationStatus.SUCCEEDED,
             completed_at=_T0,
+            tenant_id=_TENANT,
         ),
         capabilities=caps,
         tenant_id=_TENANT,
@@ -627,6 +634,7 @@ def test_pluginability_custom_probe_without_core_change() -> None:
         correlation_id="corr-custom",
         request_digest="d",
         started_at=_T0,
+        tenant_id=_TENANT,
     )
     registry = InMemoryEnterpriseReliabilityPluginRegistry()
     custom = _CustomProbePlugin()

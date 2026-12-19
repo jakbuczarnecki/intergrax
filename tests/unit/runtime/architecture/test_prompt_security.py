@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.prompt_security import (
     PromptDefenseProfile,
     PromptInjectionRule,
     PromptRiskLevel,
     inspect_prompt_for_injection,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_prompt_security_blocks_critical_injection_pattern() -> None:

@@ -13,17 +13,15 @@ from intergrax.llm.messages import ChatMessage, MessageRole
 from intergrax.memory.contracts.session_turn_index import (
     SessionTurnIndexEmbeddingPort,
     SessionTurnIndexHit,
-    SessionTurnIndexMetadataFilter,
     SessionTurnIndexStore,
     SessionTurnIndexVectorScope,
-    SessionTurnIndexVectorUpsertRecord,
     SessionTurnIndexVectorstorePort,
 )
+from intergrax.memory.memory_vector_errors import MemoryTenantScopeViolationError
 from intergrax.memory.memory_vector_namespace import (
     EPISODIC_INDEX_DOMAIN,
     resolve_memory_index_collection,
 )
-from intergrax.memory.memory_vector_errors import MemoryTenantScopeViolationError
 
 
 def _normalize_message_role(value: object) -> MessageRole:
@@ -93,10 +91,12 @@ class VectorSessionTurnIndexStore(SessionTurnIndexStore):
         embedding_port: SessionTurnIndexEmbeddingPort,
         vectorstore_port: SessionTurnIndexVectorstorePort,
         index_roles: Sequence[str] = ("user", "assistant"),
-        tenant_id: str = "default",
+        tenant_id: str,
         vector_index_namespace: str | None = None,
         workspace_id: str | None = None,
     ) -> None:
+        if not tenant_id.strip():
+            raise ValueError("tenant_id must be non-empty")
         self._embedding_port = embedding_port
         self._vectorstore_port = vectorstore_port
         self._index_roles = tuple(index_roles)

@@ -7,10 +7,11 @@ from __future__ import annotations
 import inspect
 import re
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
 from intergrax.contracts.execution_identity import (
     TaskId,
@@ -24,10 +25,14 @@ from intergrax.runtime.execution.attempt_lifecycle import (
 )
 from intergrax.runtime.long_running.checkpoint_revision import (
     CheckpointRevisionRequiredError,
+    StaleCheckpointWriteError,
 )
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
+)
+from intergrax.runtime.long_running.postgresql_task_checkpoint_store import (
+    PostgreSQLTaskCheckpointStore,
 )
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.task.task import Task, TaskState
@@ -55,33 +60,23 @@ _FORBIDDEN_FRAMEWORK_NAMES = (
 _MANDATORY_SUITES: tuple[tuple[str, list[str]], ...] = (
     (
         "R1 Final",
-        [
-            "tests/unit/runtime/architecture/test_npsc5e_r1_final_retry_attempt_qualification.py"
-        ],
+        ["tests/unit/runtime/architecture/test_npsc5e_r1_final_retry_attempt_qualification.py"],
     ),
     (
         "R2 Original",
-        [
-            "tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py"
-        ],
+        ["tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py"],
     ),
     (
         "R2-H1",
-        [
-            "tests/unit/runtime/architecture/test_npsc5e_r2_h1_authority_stale_checkpoint_closure.py"
-        ],
+        ["tests/unit/runtime/architecture/test_npsc5e_r2_h1_authority_stale_checkpoint_closure.py"],
     ),
     (
         "R2-H2",
-        [
-            "tests/unit/runtime/architecture/test_npsc5e_r2_h2_checkpoint_revision_stale_writer_protection.py"
-        ],
+        ["tests/unit/runtime/architecture/test_npsc5e_r2_h2_checkpoint_revision_stale_writer_protection.py"],
     ),
     (
         "P0A",
-        [
-            "tests/unit/runtime/architecture/test_npsc5e_p0a_execution_lineage_baseline_qualification.py"
-        ],
+        ["tests/unit/runtime/architecture/test_npsc5e_p0a_execution_lineage_baseline_qualification.py"],
     ),
     (
         "DG_001 lineage",
@@ -92,9 +87,7 @@ _MANDATORY_SUITES: tuple[tuple[str, list[str]], ...] = (
     ),
     (
         "NPSC-5D Final",
-        [
-            "tests/unit/runtime/architecture/test_npsc5d_final_multi_agent_governance_qualification.py"
-        ],
+        ["tests/unit/runtime/architecture/test_npsc5d_final_multi_agent_governance_qualification.py"],
     ),
     (
         "HITL R3",
@@ -106,9 +99,7 @@ _MANDATORY_SUITES: tuple[tuple[str, list[str]], ...] = (
     ),
     (
         "NPSC-5B",
-        [
-            "tests/unit/runtime/architecture/test_npsc5b_final_production_fanout_fanin_qualification.py"
-        ],
+        ["tests/unit/runtime/architecture/test_npsc5b_final_production_fanout_fanin_qualification.py"],
     ),
     (
         "NPSC-5C",
@@ -234,6 +225,14 @@ def test_coordinator_provider_neutral_no_sqlite_reference() -> None:
     assert "expected_revision=task.runtime.orchestration.checkpoint_revision" in source
 
 
+_CANONICAL_CHECKPOINT_STORES = frozenset(
+    {
+        "intergrax/runtime/long_running/store.py",
+        "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+    }
+)
+
+
 def test_no_direct_sqlite_checkpoint_insert_outside_store() -> None:
     production_roots = (
         _REPO_ROOT / "intergrax",
@@ -245,12 +244,66 @@ def test_no_direct_sqlite_checkpoint_insert_outside_store() -> None:
         if not root.exists():
             continue
         for path in root.rglob("*.py"):
-            if path.name == "store.py" and "long_running" in path.parts:
+            if path.relative_to(_REPO_ROOT).as_posix() in _CANONICAL_CHECKPOINT_STORES:
                 continue
             text = path.read_text(encoding="utf-8-sig")
             if "INSERT INTO task_checkpoints" in text:
                 hits.append(str(path.relative_to(_REPO_ROOT)))
     assert hits == []
+
+
+class _PgCursor:
+    def __init__(self, row: dict[str, int] | None) -> None:
+        self._row = row
+
+    def fetchone(self) -> dict[str, int] | None:
+        return self._row
+
+
+class _PgStreamSession:
+    """Answers the revision lookup of a stream that already holds one checkpoint revision."""
+
+    def __init__(self, current_revision: int) -> None:
+        self._current_revision = current_revision
+        self.statements: list[str] = []
+
+    def execute(self, sql: str, params: tuple[object, ...] | None = None) -> _PgCursor:
+        del params
+        statement = " ".join(sql.split())
+        self.statements.append(statement)
+        if statement.startswith("SELECT checkpoint_revision FROM task_checkpoints"):
+            return _PgCursor({"checkpoint_revision": self._current_revision})
+        return _PgCursor(None)
+
+
+class _PgStreamProvider:
+    tenant_schema = "npsc5e_h2_q1"
+
+    def __init__(self, session: _PgStreamSession) -> None:
+        self._session = session
+
+    @contextmanager
+    def transaction(self) -> Iterator[_PgStreamSession]:
+        yield self._session
+
+
+@pytest.mark.parametrize(
+    ("expected_revision", "error"),
+    [(None, CheckpointRevisionRequiredError), (2, StaleCheckpointWriteError)],
+    ids=["revision-missing", "revision-stale"],
+)
+def test_postgresql_checkpoint_store_refuses_unguarded_insert(
+    expected_revision: int | None,
+    error: type[Exception],
+) -> None:
+    session = _PgStreamSession(current_revision=3)
+    store = PostgreSQLTaskCheckpointStore(
+        provider=_PgStreamProvider(session),  # type: ignore[arg-type]
+    )
+    with pytest.raises(error):
+        store.save(_paused_checkpoint(), expected_revision=expected_revision)
+    assert any(s.startswith("SELECT checkpoint_revision") for s in session.statements)
+    assert not any(s.startswith("INSERT INTO task_checkpoints") for s in session.statements)
 
 
 def test_no_second_checkpoint_framework() -> None:

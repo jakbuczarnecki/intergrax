@@ -60,6 +60,6 @@ effective_autonomy = min(
 
 **Tier-3 debt:** product hosts without `mount_harness_task_routes` require client to set `autonomy_level` on task create or resume payload.
 
-**Plan:** [`plan/RELIABILITY_FAILURE_AND_HITL.md`](../plan/RELIABILITY_FAILURE_AND_HITL.md) Phase REL-ADV (**Done**); surface parity → H-APP-WIRING.1.
+**Plan:** [`plan/RELIABILITY_FAILURE_AND_HITL.md`](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) Phase REL-ADV (**Done**); surface parity → H-APP-WIRING.1.
 
 ---

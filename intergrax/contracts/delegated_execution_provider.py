@@ -14,7 +14,7 @@ import json
 from dataclasses import asdict, dataclass, is_dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Final, Generic, Literal, Protocol, TYPE_CHECKING, TypeVar, runtime_checkable
+from typing import TYPE_CHECKING, Final, Literal, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -36,13 +36,9 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationStatus,
 )
 
-SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1: Final = (
-    "delegated_execution_capabilities.v1"
-)
+SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1: Final = "delegated_execution_capabilities.v1"
 SCHEMA_DELEGATED_EXECUTION_CONTEXT_V1: Final = "delegated_execution_context.v1"
-SCHEMA_DELEGATED_EXECUTION_BUDGET_PROJECTION_V1: Final = (
-    "delegated_execution_budget_projection.v1"
-)
+SCHEMA_DELEGATED_EXECUTION_BUDGET_PROJECTION_V1: Final = "delegated_execution_budget_projection.v1"
 SCHEMA_DELEGATED_EXECUTION_OPERATION_V1: Final = "delegated_execution_operation.v1"
 _NON_EMPTY = Field(min_length=1)
 
@@ -122,9 +118,7 @@ class DelegatedExecutionCapabilities(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["delegated_execution_capabilities.v1"] = (
-        SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1
-    )
+    schema_version: Literal["delegated_execution_capabilities.v1"] = SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1
     provider_id: str = _NON_EMPTY
     supports_cancel: bool = False
     supports_pause: bool = False
@@ -148,17 +142,24 @@ class DelegatedExecutionContext(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["delegated_execution_context.v1"] = (
-        SCHEMA_DELEGATED_EXECUTION_CONTEXT_V1
-    )
+    schema_version: Literal["delegated_execution_context.v1"] = SCHEMA_DELEGATED_EXECUTION_CONTEXT_V1
     execution_id: ExecutionId
     parent_execution_id: ExecutionId
     run_id: RunId
     attempt_id: AttemptId
+    tenant_id: str = _NON_EMPTY
     authority: ParentExecutionAuthority
     effective_delegation: EffectiveDelegationAuthority | None = None
     budget: DelegatedExecutionBudgetProjection
     correlation_id: str | None = None
+
+    @field_validator("tenant_id")
+    @classmethod
+    def _strip_tenant_id(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("tenant_id must be non-empty")
+        return normalized
 
     @field_validator("execution_id", mode="before")
     @classmethod
@@ -194,9 +195,7 @@ class DelegatedExecutionOperationMetadata(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["delegated_execution_operation.v1"] = (
-        SCHEMA_DELEGATED_EXECUTION_OPERATION_V1
-    )
+    schema_version: Literal["delegated_execution_operation.v1"] = SCHEMA_DELEGATED_EXECUTION_OPERATION_V1
     operation: str = _NON_EMPTY
     task_id: str = _NON_EMPTY
     correlation_id: str | None = None
@@ -212,7 +211,7 @@ class DelegatedExecutionOperationMetadata(BaseModel):
 
 
 @dataclass(frozen=True, slots=True)
-class DelegatedExecutionRequest(Generic[RequestT]):
+class DelegatedExecutionRequest[RequestT]:
     """Typed provider dispatch carrier for an already-admitted child execution."""
 
     context: DelegatedExecutionContext
@@ -221,7 +220,7 @@ class DelegatedExecutionRequest(Generic[RequestT]):
 
 
 @dataclass(frozen=True, slots=True)
-class DelegatedExecutionOutcome(Generic[ResultT]):
+class DelegatedExecutionOutcome[ResultT]:
     """Neutral provider outcome envelope for runtime adaptation.
 
     ``invocation_binding`` is platform-owned enrichment minted on the
@@ -354,7 +353,19 @@ def digest_delegated_execution_request(
     operation: DelegatedExecutionOperationMetadata,
     payload_digest: str,
 ) -> str:
-    """Stable request digest for provider invocation evidence."""
+    """Stable request digest for provider invocation evidence.
+
+    ``tenant_id`` is deliberately NOT part of the material (V3-INFO-N8, ECS-S5-42-P32). The digest is
+    persisted inside ``ProviderInvocation`` of every ``DelegatedExecutionInvocationBinding`` (correlation,
+    continuation, control and status records) and re-verified by the binding validator on every load, so
+    adding the tenant would make the digest of an unfinished execution persisted before the change read
+    as a mismatch (lost or repeated work), and an old-form fallback would have to accept the very digest
+    the change wants to retire. The omission has no cross-tenant effect: the digest is only compared
+    against a value recomputed from the same stored invocation (tenant taken from ``inv.tenant_id``), it
+    is never compared across records, ``execution_id`` is minted per child, and every lookup of a binding
+    is tenant-scoped (a record of another tenant reads as not found). Pinned by
+    ``test_request_digest_is_tenant_independent_and_every_lookup_is_tenant_scoped``.
+    """
     material = {
         "execution_id": str(context.execution_id),
         "parent_execution_id": str(context.parent_execution_id),
@@ -390,6 +401,7 @@ def mint_delegated_provider_invocation(
     )
     return ProviderInvocation(
         invocation_id=invocation_id,
+        tenant_id=context.tenant_id,
         provider_id=provider_id,
         operation=operation.operation,
         task_id=operation.task_id,
@@ -403,7 +415,7 @@ def mint_delegated_provider_invocation(
     )
 
 
-def delegated_success_outcome(
+def delegated_success_outcome[ResultT](
     *,
     result: ResultT,
     provider_invocation: ProviderInvocation,

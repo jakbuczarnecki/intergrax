@@ -13,7 +13,14 @@ import uuid
 from pathlib import Path
 
 import pytest
-
+from testing_support.dist_scale_x_p3_wl6_celery_app import (
+    P3_CELERY_TASK,
+    WL6_RETRY_POLICY,
+    build_wl6_celery_app,
+    read_wl6_celery_metrics,
+    set_fault_injection,
+)
+from tests.qualification.dist_scale_x._p3_storm_check import check_wl6_storm_metrics
 from tests.qualification.dist_scale_x._p3_support import (
     WL6_DRAIN_CAP_SECONDS,
     WL6_FAULT_SECONDS,
@@ -23,13 +30,6 @@ from tests.qualification.dist_scale_x._p3_support import (
     write_p3_manifest,
 )
 from tests.qualification.dist_scale_x.evidence_schema import DistScaleXMetricsSnapshot
-from testing_support.dist_scale_x_p3_wl6_celery_app import (
-    P3_CELERY_TASK,
-    WL6_RETRY_POLICY,
-    build_wl6_celery_app,
-    read_wl6_celery_metrics,
-    set_fault_injection,
-)
 
 pytestmark = [pytest.mark.qualification, pytest.mark.integration, pytest.mark.network]
 
@@ -103,10 +103,7 @@ def test_p3_wl06_rabbit_m_celery_dispatcher_retry_storm() -> None:
     async_results = []
     target_submissions = 60
     fault_start = time.monotonic()
-    while (
-        logical_submissions < target_submissions
-        and time.monotonic() - fault_start < WL6_FAULT_SECONDS
-    ):
+    while logical_submissions < target_submissions and time.monotonic() - fault_start < WL6_FAULT_SECONDS:
         tenant = _TENANTS[logical_submissions % len(_TENANTS)]
         logical_id = f"wl6-{logical_submissions:05d}"
         logical_submissions += 1
@@ -140,18 +137,12 @@ def test_p3_wl06_rabbit_m_celery_dispatcher_retry_storm() -> None:
 
     _terminate_all(procs)
     metrics = read_wl6_celery_metrics(state_db)
-    physical = metrics.get("physical_attempts", 0)
-    dispatcher_retries = metrics.get("dispatcher_retries", 0)
-    effects = metrics.get("semantic_effects", 0)
-    amp = physical / float(max(logical_submissions, 1))
-
-    assert logical_submissions > 40
-    assert effects == logical_submissions, (
-        f"semantic effects {effects} != logical submissions {logical_submissions}"
-    )
-    assert physical >= logical_submissions
-    assert dispatcher_retries > 0, "canonical RetryPolicy must schedule retries under fault load"
-    assert amp < 50.0
+    counts = check_wl6_storm_metrics(metrics, logical_submissions)
+    physical = counts.physical
+    dispatcher_retries = counts.dispatcher_retries
+    effects = counts.effects
+    duplicate_effects = counts.duplicate_effects
+    amp = counts.amplification
 
     topology = (
         "P3 WL-6 RabbitMQ M (AMQP broker); retry_owner=queueing.worker.dispatcher.RetryPolicy "
@@ -165,7 +156,8 @@ def test_p3_wl06_rabbit_m_celery_dispatcher_retry_storm() -> None:
         suffix="wl06-rabbit",
         workload_id="WL-6",
         dimension_ids=("C", "E"),
-        duration_seconds=WL6_FAULT_SECONDS + min(
+        duration_seconds=WL6_FAULT_SECONDS
+        + min(
             WL6_DRAIN_CAP_SECONDS,
             time.monotonic() - drain_start,
         ),
@@ -178,6 +170,7 @@ def test_p3_wl06_rabbit_m_celery_dispatcher_retry_storm() -> None:
                 "physical_attempts": float(physical),
                 "dispatcher_retries_scheduled": float(dispatcher_retries),
                 "semantic_effects": float(effects),
+                "duplicate_effects": float(duplicate_effects),
             },
         ),
     )

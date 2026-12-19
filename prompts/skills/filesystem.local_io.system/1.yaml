@@ -1,0 +1,19 @@
+id: filesystem.local_io.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill filesystem.local_io: Local filesystem IO: read/write text, glob paths, and list directories.
+        Tools of this skill: filesystem.read_text, filesystem.write_text, filesystem.glob, filesystem.list. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - filesystem
+  description: "Pinned instruction of skill filesystem.local_io"

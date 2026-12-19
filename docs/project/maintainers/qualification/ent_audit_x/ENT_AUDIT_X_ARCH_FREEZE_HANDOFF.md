@@ -54,6 +54,8 @@
 3. **Path B / FRZ-PRD-*** — live qualification slice **OPEN** (PROD-Q)  
 4. No cryptographic independence claim — **process_enforced** only  
 
+> Note 2026-12-12: limitation 2 (**F-W3-001**) has since been fixed in code (`verify_b5_publication_tree` accepts the `freeze_normal_at_` prefix; known-red register KR-26). The list above is the original handoff text.
+
 ## EVOL predecessor pins
 
 | Role | SHA |

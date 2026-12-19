@@ -4,29 +4,22 @@
 
 from __future__ import annotations
 
-from typing import Tuple
 from unittest.mock import Mock, patch
 
 import pytest
-
 from celery import Celery
-
 from intergrax.distributed.contracts.rate_limiter import (
     DistributedRateLimiter,
     RateLimitResult,
 )
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
-from intergrax.runtime.background_execution.identity_persistence import (
-    wire_background_execution_identity_persistence,
-)
-from tests.unit.queueing.worker.dispatcher_test_kv import (
-    DispatcherTestKVStore,
-    dispatcher_test_causal_persistence,
-)
 from intergrax.queueing.worker.rate_limit_event import RateLimitEvent
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.queueing.worker.retry_policy import RetryPolicy
-
+from tests.unit.queueing.worker.dispatcher_test_kv import (
+    dispatcher_test_admission,
+    dispatcher_test_causal_persistence,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -67,9 +60,10 @@ def test_rate_limited_triggers_retry() -> None:
 
     rate_limiter = DenyRateLimiter()
 
-    def rate_limit_config(_: str) -> Tuple[int, float]:
+    def rate_limit_config(_: str) -> tuple[int, float]:
         return (10, 1.0)
 
+    admission = dispatcher_test_admission()
     register_dispatcher_task(
         app=app,
         registry=registry,
@@ -77,9 +71,9 @@ def test_rate_limited_triggers_retry() -> None:
         rate_limiter=rate_limiter,
         retry_policy=retry_policy,
         rate_limit_config=rate_limit_config,
-        identity_persistence=wire_background_execution_identity_persistence(
-            kv_store=DispatcherTestKVStore(),
-        ),
+        identity_persistence=admission.identity_persistence,
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
         causal_evidence_persistence=dispatcher_test_causal_persistence(),
     )
 
@@ -102,7 +96,6 @@ def test_rate_limited_triggers_retry() -> None:
     assert 3.5 <= kwargs["countdown"] <= 4.2
 
 
-
 def test_rate_limited_retry_applies_jitter() -> None:
     app = Celery("test_app_jitter", broker="memory://", backend="rpc://")
 
@@ -111,9 +104,10 @@ def test_rate_limited_retry_applies_jitter() -> None:
 
     rate_limiter = DenyRateLimiter()
 
-    def rate_limit_config(_: str) -> Tuple[int, float]:
+    def rate_limit_config(_: str) -> tuple[int, float]:
         return (10, 1.0)
 
+    admission = dispatcher_test_admission()
     register_dispatcher_task(
         app=app,
         registry=registry,
@@ -121,9 +115,9 @@ def test_rate_limited_retry_applies_jitter() -> None:
         rate_limiter=rate_limiter,
         retry_policy=retry_policy,
         rate_limit_config=rate_limit_config,
-        identity_persistence=wire_background_execution_identity_persistence(
-            kv_store=DispatcherTestKVStore(),
-        ),
+        identity_persistence=admission.identity_persistence,
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
         causal_evidence_persistence=dispatcher_test_causal_persistence(),
     )
 
@@ -158,11 +152,12 @@ def test_rate_limit_event_hook_is_emitted() -> None:
 
     rate_limiter = DenyRateLimiter()
 
-    def rate_limit_config(_: str) -> Tuple[int, float]:
+    def rate_limit_config(_: str) -> tuple[int, float]:
         return (10, 1.0)
 
     rate_limit_hook = Mock()
 
+    admission = dispatcher_test_admission()
     register_dispatcher_task(
         app=app,
         registry=registry,
@@ -171,9 +166,9 @@ def test_rate_limit_event_hook_is_emitted() -> None:
         retry_policy=retry_policy,
         rate_limit_config=rate_limit_config,
         on_rate_limited=rate_limit_hook,
-        identity_persistence=wire_background_execution_identity_persistence(
-            kv_store=DispatcherTestKVStore(),
-        ),
+        identity_persistence=admission.identity_persistence,
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
         causal_evidence_persistence=dispatcher_test_causal_persistence(),
     )
 

@@ -8,4 +8,4 @@
 
 **Evidence:** `.tmp/proof/ent-audit-x/<run-id>/`; baseline `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json` (operator-promoted).
 
-**Stage status @ implementation:** product runner EXISTS; FRZ-AUD-01..10 and Protocol 03 B6 remain **OPEN** until independent acceptance.
+**Stage status:** decided by the roadmap row `ENT-AUDIT-X`. Historical, at implementation: product runner EXISTS; FRZ-AUD-01..10 and Protocol 03 B6 OPEN.

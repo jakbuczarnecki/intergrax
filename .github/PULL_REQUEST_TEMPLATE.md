@@ -43,11 +43,13 @@ Before submitting substantial work, read [docs/project/community/COLLABORATION.m
 ## Test evidence
 
 ```bash
-# Paste command output
-uv run pytest -m gate -q
+# Paste command output of the targeted tests that map to the changed paths
+uv run pytest <changed-area test files> -q
 ```
 
-- [ ] Gate tests pass
+Full gates (`-m gate`, governance suites, enterprise and full profiles) run in CI on the head SHA; locally they are Operator mode only.
+
+- [ ] Targeted tests pass (CI gate is green on the head SHA)
 - [ ] `python scripts/maintenance/check_harness_no_getattr.py` (if harness touched)
 - [ ] `python scripts/maintenance/check_harness_guardrail_wiring.py` (if guardrails / integrations touched)
 - [ ] Agent tests pass (if agent touched)

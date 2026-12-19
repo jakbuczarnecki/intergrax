@@ -1,0 +1,35 @@
+{
+  "instance": "ECS-S5-21",
+  "prereg_check": {
+    "command": "sha256sum -c <inst>/PREREGISTRATION.sha256 (in enterprise_campaign dir)",
+    "exit": 0,
+    "output": "ECS-S5-21/PREREGISTRATION.md: OK\nECS-S5-21/probes.py: OK\n_s5_probe_lib.py: OK"
+  },
+  "head": "a45aa6ecf26cbea5d8b87a239fe56e0d5175aa9e",
+  "origin_development": "3f2dc796e0d253b0ec39c2f52bad8a0e918f0567",
+  "product_tree_diff_vs_origin_development": "empty",
+  "runs": [
+    {
+      "n": 1,
+      "command": "uv run pytest tests/unit/runtime/execution/test_decision_durable_recovery.py tests/unit/runtime/resilience/test_decision_durable_recovery_w3_c4.py tests/unit/runtime/resilience/test_decision_durable_recovery_admission.py tests/qualification/trace_x/test_trace_x_p6_adversarial_bundle.py tests/qualification/trace_x/test_trace_x_p6_restart_resume_directory_prefix.py tests/qualification/harness_01/test_harness_01_gates.py -q --tb=line -p no:cacheprovider --junitxml=.tmp/proof/ECS-S5-21/run1/junit.xml",
+      "exit_code": 4,
+      "start_utc": "2026-12-10T17:48:10.723512+00:00",
+      "end_utc": "2026-12-10T17:51:49.565795+00:00",
+      "output_log": "cmd1.log",
+      "output_sha256": "eae605610a4c41b9ef2affd1ea22543c677f414bd8afe8b30d7f8505309820bf"
+    },
+    {
+      "n": 2,
+      "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-21/probes.py .tmp/proof/ECS-S5-21/run1/static_results.json",
+      "exit_code": 0,
+      "start_utc": "2026-12-10T17:51:49.575473+00:00",
+      "end_utc": "2026-12-10T17:53:28.784328+00:00",
+      "output_log": "cmd2.log",
+      "output_sha256": "8bf827d97a61161c0f65b6729cd52b6df04cd31bad47085bac5498d0eabd7b60"
+    }
+  ],
+  "artifacts": {
+    "junit.xml": "f36b9c564ba3fc727fed11f55ed927aae6353282f5e85ed33d7a54e31c95589f",
+    "static_results.json": "8bf827d97a61161c0f65b6729cd52b6df04cd31bad47085bac5498d0eabd7b60"
+  }
+}

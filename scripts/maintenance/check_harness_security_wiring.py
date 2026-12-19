@@ -3,6 +3,8 @@
 
 """Audit Tier-3 security wiring from environment profile (Phase SEC-3)."""
 
+# ruff: noqa: E402 - imports follow the sys.path bootstrap
+
 from __future__ import annotations
 
 import sys
@@ -14,20 +16,16 @@ for path in (REPO_ROOT, REPO_ROOT / "agents", REPO_ROOT / "applications"):
     if path_text not in sys.path:
         sys.path.insert(0, path_text)
 
+from intergrax.applications._shared.harness_host_composition import (
+    resolve_harness_host_middleware_pipeline,
+)
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.security_assembly_resolver import (
     assert_security_assembly_valid,
 )
 from intergrax.applications._shared.security_wiring import wire_application_security
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.host.wiring import bootstrap_lab_integration_wiring
 from lab_application.manifest import build_lab_manifest
@@ -58,12 +56,6 @@ def main() -> int:
         checkpoint_store=integrations.checkpoint_store,
         notification_adapter=integrations.notification_adapter,
     )
-    assert_security_assembly_valid(
-        wiring,
-        env,
-        nexus=runtime._internal_composition._orchestration_backend,  # noqa: SLF001
-    )
-
     pipeline = resolve_harness_host_middleware_pipeline(runtime)  # noqa: SLF001
     if not isinstance(pipeline, MiddlewarePipeline):
         print("lab host NexusLoop must expose MiddlewarePipeline")

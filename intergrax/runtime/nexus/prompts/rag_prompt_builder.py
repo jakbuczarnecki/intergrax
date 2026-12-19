@@ -5,15 +5,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Protocol, TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from intergrax.llm.messages import ChatMessage
+
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 from intergrax.runtime.nexus.context.context_builder import (
-    RetrievedChunk,
     BuiltContext,
+    RetrievedChunk,
 )
 
 
@@ -24,7 +25,8 @@ class RagPromptBundle:
 
     - context_messages: system-level messages injecting retrieved document context.
     """
-    context_messages: List[ChatMessage]
+
+    context_messages: list[ChatMessage]
 
 
 class RagPromptBuilder(Protocol):
@@ -38,8 +40,7 @@ class RagPromptBuilder(Protocol):
     - how retrieved chunks are formatted and injected as messages.
     """
 
-    def build_rag_prompt(self, built: BuiltContext) -> RagPromptBundle:
-        ...
+    def build_rag_prompt(self, built: BuiltContext) -> RagPromptBundle: ...
 
 
 class DefaultRagPromptBuilder(RagPromptBuilder):
@@ -59,26 +60,20 @@ class DefaultRagPromptBuilder(RagPromptBuilder):
         self._config = config
         self._prompt_registry = prompt_registry
 
-
     def build_rag_prompt(self, built: BuiltContext) -> RagPromptBundle:
-        context_messages: List[ChatMessage] = []
+        context_messages: list[ChatMessage] = []
 
         if built.retrieved_chunks:
             localized = self._prompt_registry.resolve_localized(
                 prompt_id="rag_context",
             )
 
-            rag_context_text = self._format_rag_context(
-                built.retrieved_chunks
-            )
+            rag_context_text = self._format_rag_context(built.retrieved_chunks)
 
             context_messages.append(
                 ChatMessage(
                     role="user",
-                    content=(
-                        f"{localized.system}\n\n"
-                        f"{rag_context_text}"
-                    ),
+                    content=(f"{localized.system}\n\n{rag_context_text}"),
                 )
             )
 
@@ -86,8 +81,7 @@ class DefaultRagPromptBuilder(RagPromptBuilder):
             context_messages=context_messages,
         )
 
-
-    def _format_rag_context(self, chunks: List[RetrievedChunk]) -> str:
+    def _format_rag_context(self, chunks: list[RetrievedChunk]) -> str:
         """
         Build a compact, model-friendly text block from retrieved chunks.
 
@@ -100,14 +94,10 @@ class DefaultRagPromptBuilder(RagPromptBuilder):
         if not chunks:
             return ""
 
-        lines: List[str] = []
+        lines: list[str] = []
 
         for ch in chunks:
-            source_name = (
-                ch.metadata.get("source_name")
-                or ch.metadata.get("attachment_id")
-                or "document"
-            )
+            source_name = ch.metadata.get("source_name") or ch.metadata.get("attachment_id") or "document"
             lines.append(f"Source: {source_name}")
             lines.append("Excerpt:")
             lines.append(ch.text)

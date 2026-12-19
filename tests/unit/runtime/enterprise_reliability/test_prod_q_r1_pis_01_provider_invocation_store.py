@@ -9,11 +9,10 @@ import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from applications.governed_contractor_application.host.provider_invocation_lifecycle import (
     GovernedProviderInvocationDispatchGate,
 )
@@ -36,10 +35,11 @@ from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store i
     SQLiteProviderInvocationStore,
     open_provider_invocation_store_at,
 )
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit]
 
-_T0 = datetime(2026, 10, 13, 10, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 10, 13, 10, 0, 0, tzinfo=UTC)
 
 
 def _invocation(invocation_id: str = "inv-pis-01") -> ProviderInvocation:
@@ -51,6 +51,7 @@ def _invocation(invocation_id: str = "inv-pis-01") -> ProviderInvocation:
         run_id="run-1",
         request_digest="sha256:" + ("cd" * 32),
         started_at=_T0,
+        tenant_id="tenant-a",
     )
 
 
@@ -60,6 +61,7 @@ def _outcome(invocation_id: str = "inv-pis-01") -> ProviderInvocationOutcome:
         status=ProviderInvocationStatus.SUCCEEDED,
         completed_at=_T0,
         response_digest="sha256:" + ("ef" * 32),
+        tenant_id="tenant-a",
     )
 
 
@@ -72,15 +74,11 @@ def sqlite_store(tmp_path: Path) -> SQLiteProviderInvocationStore:
 
 def test_pis_n1_equivalent_repeated_intent(sqlite_store: SQLiteProviderInvocationStore) -> None:
     inv = _invocation()
-    assert sqlite_store.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.INSERTED
-    )
-    assert sqlite_store.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP
-    )
+    assert sqlite_store.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.INSERTED)
+    assert sqlite_store.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP)
     sqlite_store.put_invocation(inv)
     persist_provider_invocation_intent(sqlite_store, inv)
-    assert sqlite_store.get_invocation(inv.invocation_id) == inv
+    assert sqlite_store.get_invocation(inv.invocation_id, tenant_id="tenant-a") == inv
 
 
 def test_pis_n2_conflicting_intent(sqlite_store: SQLiteProviderInvocationStore) -> None:
@@ -162,8 +160,8 @@ from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store i
     open_provider_invocation_store_at,
 )
 store = open_provider_invocation_store_at(Path(r"{db_path}"))
-assert store.get_invocation("inv-restart") is not None
-assert store.get_outcome("inv-restart") is not None
+assert store.get_invocation("inv-restart", tenant_id="tenant-a") is not None
+assert store.get_outcome("inv-restart", tenant_id="tenant-a") is not None
 store.close()
 """
     subprocess.run(
@@ -246,7 +244,7 @@ def test_pis_n13_uncertain_commit_no_dispatch(
     with pytest.raises(ProviderInvocationPersistenceError):
         gate.dispatch_after_intent_persisted(inv, _execute)
     assert calls == 0
-    assert boundary_store.get_invocation(inv.invocation_id) is None
+    assert boundary_store.get_invocation(inv.invocation_id, tenant_id="tenant-a") is None
     boundary_store.close()
 
 
@@ -258,13 +256,13 @@ class _CommitBoundaryTestStore(SQLiteProviderInvocationStore):
 
     @classmethod
     def _connection_commit(cls, conn: sqlite3.Connection) -> None:
-        if getattr(cls, "_active_fail_commit", False):
+        if optional(cls, "_active_fail_commit", False):
             raise sqlite3.OperationalError("simulated commit failure at boundary")
         super()._connection_commit(conn)
 
     @classmethod
     def _connection_rollback(cls, conn: sqlite3.Connection) -> None:
-        if getattr(cls, "_active_noop_rollback", False):
+        if optional(cls, "_active_noop_rollback", False):
             return
         super()._connection_rollback(conn)
 
@@ -299,13 +297,13 @@ def test_pis_n14_malformed_invocation_json_fails_closed(
 ) -> None:
     conn = _open_raw_sqlite(sqlite_store.db_path)
     conn.execute(
-        "INSERT INTO provider_invocation_intents (invocation_id, payload) VALUES (?, ?)",
+        "INSERT INTO provider_invocation_intents (invocation_id, tenant_id, payload) VALUES (?, 'tenant-a', ?)",
         ("inv-bad-json", "{not-json"),
     )
     conn.commit()
     conn.close()
     with pytest.raises(ProviderInvocationPersistenceError, match="corrupt"):
-        sqlite_store.get_invocation("inv-bad-json")
+        sqlite_store.get_invocation("inv-bad-json", tenant_id="tenant-a")
 
 
 def test_pis_n15_malformed_outcome_json_fails_closed(
@@ -313,13 +311,13 @@ def test_pis_n15_malformed_outcome_json_fails_closed(
 ) -> None:
     conn = _open_raw_sqlite(sqlite_store.db_path)
     conn.execute(
-        "INSERT INTO provider_invocation_outcomes (invocation_id, payload) VALUES (?, ?)",
+        "INSERT INTO provider_invocation_outcomes (invocation_id, tenant_id, payload) VALUES (?, 'tenant-a', ?)",
         ("inv-bad-outcome", "[]"),
     )
     conn.commit()
     conn.close()
     with pytest.raises(ProviderInvocationPersistenceError, match="corrupt|invalid"):
-        sqlite_store.get_outcome("inv-bad-outcome")
+        sqlite_store.get_outcome("inv-bad-outcome", tenant_id="tenant-a")
 
 
 def test_pis_n16_invalid_typed_invocation_payload_fails_closed(
@@ -327,7 +325,7 @@ def test_pis_n16_invalid_typed_invocation_payload_fails_closed(
 ) -> None:
     conn = _open_raw_sqlite(sqlite_store.db_path)
     conn.execute(
-        "INSERT INTO provider_invocation_intents (invocation_id, payload) VALUES (?, ?)",
+        "INSERT INTO provider_invocation_intents (invocation_id, tenant_id, payload) VALUES (?, 'tenant-a', ?)",
         (
             "inv-bad-typed",
             '{"schema_version":"provider_invocation.v1","invocation_id":"x"}',
@@ -336,7 +334,7 @@ def test_pis_n16_invalid_typed_invocation_payload_fails_closed(
     conn.commit()
     conn.close()
     with pytest.raises(ProviderInvocationPersistenceError, match="invalid"):
-        sqlite_store.get_invocation("inv-bad-typed")
+        sqlite_store.get_invocation("inv-bad-typed", tenant_id="tenant-a")
 
 
 def test_pis_n17_missing_schema_metadata_fails_closed(tmp_path: Path) -> None:
@@ -461,7 +459,7 @@ def test_pis_n21_commit_boundary_marks_uncertain_when_row_survives(
     store.close()
     reopened = open_provider_invocation_store_at(db_path)
     with pytest.raises(ProviderInvocationPersistenceError, match="uncertain"):
-        reopened.get_invocation(inv.invocation_id)
+        reopened.get_invocation(inv.invocation_id, tenant_id="tenant-a")
     reopened.close()
 
 
@@ -532,7 +530,7 @@ def test_pis_n23_uncertainty_marker_persistence_failure_surfaces(
 
     assert not _uncertain_write_meta_present(db_path)
     with pytest.raises(ProviderInvocationPersistenceError, match="uncertain"):
-        store.get_invocation(inv.invocation_id)
+        store.get_invocation(inv.invocation_id, tenant_id="tenant-a")
     store.close()
 
 
@@ -551,10 +549,8 @@ def test_pis_n24_restart_after_marker_persistence_failure_no_durable_seal(
     store.close()
 
     reopened = open_provider_invocation_store_at(db_path)
-    assert reopened.get_invocation(inv.invocation_id) is None
-    assert reopened.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.INSERTED
-    )
+    assert reopened.get_invocation(inv.invocation_id, tenant_id="tenant-a") is None
+    assert reopened.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.INSERTED)
     reopened.close()
 
 
@@ -575,7 +571,7 @@ def test_pis_n25_outcome_ambiguous_commit_marks_uncertain_on_reopen(
     store.close()
     reopened = open_provider_invocation_store_at(db_path)
     with pytest.raises(ProviderInvocationPersistenceError, match="uncertain"):
-        reopened.get_outcome(outcome.invocation_id)
+        reopened.get_outcome(outcome.invocation_id, tenant_id="tenant-a")
     assert _uncertain_write_meta_present(db_path)
     reopened.close()
 
@@ -592,7 +588,7 @@ def test_pis_n26_outcome_rollback_failure_marks_uncertain_in_process(
     class _RollbackFailOnOutcome(_CommitBoundaryTestStore):
         @classmethod
         def _connection_rollback(cls, conn: sqlite3.Connection) -> None:
-            if getattr(cls, "_active_outcome_rollback_fail", False):
+            if optional(cls, "_active_outcome_rollback_fail", False):
                 raise sqlite3.OperationalError("simulated outcome rollback failure")
             super()._connection_rollback(conn)
 
@@ -608,7 +604,7 @@ def test_pis_n26_outcome_rollback_failure_marks_uncertain_in_process(
     with pytest.raises(ProviderInvocationPersistenceError):
         rb_store.put_outcome(outcome)
     with pytest.raises(ProviderInvocationPersistenceError, match="uncertain"):
-        rb_store.get_outcome(outcome.invocation_id)
+        rb_store.get_outcome(outcome.invocation_id, tenant_id="tenant-a")
     rb_store.close()
 
 
@@ -616,15 +612,11 @@ def test_pis_n27_safe_repeated_intent_admission_after_reopen(tmp_path: Path) -> 
     db_path = tmp_path / "intent-reopen.db"
     inv = _invocation("inv-reopen-admit")
     store_a = open_provider_invocation_store_at(db_path)
-    assert store_a.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.INSERTED
-    )
+    assert store_a.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.INSERTED)
     store_a.close()
 
     store_b = open_provider_invocation_store_at(db_path)
-    assert store_b.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP
-    )
+    assert store_b.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP)
     store_b.close()
 
 

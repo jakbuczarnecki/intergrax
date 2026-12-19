@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 
 class VectorStoreCountInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
 
 
 class VectorStoreCountOutput(BaseModel):
@@ -17,7 +17,7 @@ class VectorStoreCountOutput(BaseModel):
 
 
 class VectorStoreDeleteInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
     document_ids: list[str] = Field(..., min_length=1, max_length=200)
 
 
@@ -28,7 +28,7 @@ class VectorStoreDeleteOutput(BaseModel):
 
 
 class VectorStoreListCollectionsInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
 
 
 class VectorStoreListCollectionsOutput(BaseModel):
@@ -38,7 +38,7 @@ class VectorStoreListCollectionsOutput(BaseModel):
 
 
 class VectorStoreHealthInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
 
 
 class VectorStoreHealthOutput(BaseModel):

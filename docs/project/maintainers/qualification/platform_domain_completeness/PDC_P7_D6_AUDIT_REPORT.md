@@ -184,3 +184,14 @@ Known reds were not re-reported: EBH-7 identity gate, the five `roadmap_replay_x
 ## 6. Repair routing (not done by the auditor)
 
 Per OD-PDC-IIAC-SCOPE a different session repairs in a D6 ticket, then a fresh auditor re-audits (loop 1 of 2). Recommended order: F-D6-01 and F-D6-02 (audit trail), F-D6-05 (provenance binding), F-D6-06 and F-D6-07 (test-side gates), then the orchestrator decision on F-D6-04.
+
+## Post-audit register updates (2026-12-15)
+
+The findings below are marked updated: the gap register records the passing test result for the row named. The findings themselves are unchanged and no row status changes.
+
+| Row | Findings updated | Test result recorded in `PDC_GAP_REGISTER.md` |
+| --- | --- | --- |
+| PDC-D6-R009 | F-D6-04 | `tests/qualification/pdc_x/d6/test_xd06_credential_revocation.py` 5 passed @ `3427b4280` |
+| PDC-D6-R016 | F-D6-04, F-D6-05, F-D6-13 | `tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py` 14 passed @ `3427b4280` |
+| PDC-D6-R020 | F-D6-01, F-D6-02, F-D6-03, F-D6-04 | `tests/qualification/pdc_x/d6/test_d6_audit_trail_durable.py` 14 passed @ `3427b4280` |
+| PDC-D6-R024 | F-D6-04, F-D6-10 | `tests/qualification/pdc_x/d6/test_d6_security_config_fail_closed.py` 10 passed @ `3427b4280` |

@@ -29,6 +29,7 @@ async def _run(tmp_path: Path, *, user_id: str):
         trace_db=tmp_path / "trace.db",
         tenant_id="t1",
         user_id=user_id,
+        workspace_id="w1",
     )
     record = session.register(
         RegisterExperimentRequest(
@@ -64,5 +65,5 @@ def test_admission_hook_refuses_a_blank_user() -> None:
     task = Task(tenant_id="t1", user_id="", message="x")
     with pytest.raises(ValueError, match="user_id"):
         admit_certified_internal_harness_root_governance_identity(task)
-    ok = Task(tenant_id="t1", user_id="u1", message="x")
+    ok = Task(tenant_id="t1", user_id="u1", message="x", metadata={"workspace_id": "w1"})
     assert admit_certified_internal_harness_root_governance_identity(ok).principal_id == "u1"

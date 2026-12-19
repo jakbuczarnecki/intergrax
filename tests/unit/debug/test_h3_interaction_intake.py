@@ -80,7 +80,7 @@ def test_debug_interaction_intake_json_only():
             description="echo stub for interaction intake",
         )
     )
-    app = create_debug_app(registry=registry)
+    app = create_debug_app(registry=registry, workspace_id="w1")
     with TestClient(app) as client:
         response = client.post(
             "/debug/interactions/intake",
@@ -112,7 +112,7 @@ def test_debug_interaction_intake_form_execute():
             description="echo stub for interaction intake",
         )
     )
-    app = create_debug_app(registry=registry)
+    app = create_debug_app(registry=registry, workspace_id="w1")
     with TestClient(app) as client:
         response = client.post(
             "/debug/interactions/intake",

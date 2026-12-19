@@ -47,3 +47,13 @@ def test_beta_vector_adapter_soak_passes_with_injected_store(slug: str, factory:
     )
     assert result.passed is True, result.reason
     assert result.reason == "ok"
+
+
+def test_vectorstore_soak_without_query_rounds_is_not_a_pass() -> None:
+    result = run_beta_adapter_soak(
+        create_milvus_vector_store,
+        slug="milvus",
+        config=SoakConfig(document_count=3, query_rounds=0),
+    )
+    assert result.passed is False
+    assert result.reason == "not_run:no_query_rounds"

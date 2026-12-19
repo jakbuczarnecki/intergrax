@@ -15,15 +15,28 @@ class ContextEngineImportError(ImportError):
     """Raised when ``engine_ref`` cannot be resolved."""
 
 
+class ContextEngineRefNotPermittedError(Exception):
+    """``engine_ref`` is not permitted by host composition (not an ``ImportError`` on purpose)."""
+
+
 def load_context_engine(
     engine_ref: str,
     *,
     registry: ContextPluginRegistry,
 ) -> ContextEngine:
-    """Instantiate a ``ContextEngine`` from ``package.module.Class``."""
-    module_path, _, class_name = engine_ref.rpartition(".")
-    if not module_path or not class_name:
+    """Instantiate a ``ContextEngine`` from ``package.module.Class``.
+
+    The reference must be well-formed and exactly permitted on ``registry`` (trusted plugin
+    registration) before any import happens; otherwise it is refused without importing.
+    """
+    parts = engine_ref.split(".")
+    if len(parts) < 2 or not all(part.isidentifier() for part in parts):
         raise ValueError(f"Invalid engine_ref: {engine_ref!r}")
+    if not registry.is_engine_ref_permitted(engine_ref):
+        raise ContextEngineRefNotPermittedError(
+            f"engine_ref {engine_ref!r} is not permitted by host composition",
+        )
+    module_path, _, class_name = engine_ref.rpartition(".")
 
     try:
         module = importlib.import_module(module_path)
@@ -50,4 +63,4 @@ def load_context_engine(
     return instance
 
 
-__all__ = ["ContextEngineImportError", "load_context_engine"]
+__all__ = ["ContextEngineImportError", "ContextEngineRefNotPermittedError", "load_context_engine"]

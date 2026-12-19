@@ -80,9 +80,7 @@ class DelegatedCorrelationQueryCursorCodec:
             schema_version=_CURSOR_SCHEMA,
             query_fingerprint=delegated_correlation_query_fingerprint(query),
             last_persisted_at=last_persisted_at,
-            last_execution_id=(
-                str(last_execution_id) if last_execution_id is not None else None
-            ),
+            last_execution_id=(str(last_execution_id) if last_execution_id is not None else None),
             document_store_cursor=document_store_cursor,
         )
         canonical = self._canonical_payload(payload)
@@ -149,9 +147,7 @@ class DelegatedCorrelationQueryCursorCodec:
                 DELEGATED_EXECUTION_QUERY_INVALID_CURSOR_MESSAGE,
             )
         last_execution_id = (
-            validate_execution_id(payload.last_execution_id)
-            if payload.last_execution_id is not None
-            else None
+            validate_execution_id(payload.last_execution_id) if payload.last_execution_id is not None else None
         )
         return (
             payload.last_persisted_at,
@@ -165,17 +161,12 @@ def delegated_correlation_query_fingerprint(
 ) -> str:
     """Stable fingerprint for cursor binding (excludes page_size and cursor)."""
     payload = {
-        "parent_execution_id": (
-            str(query.parent_execution_id) if query.parent_execution_id is not None else None
-        ),
+        "tenant_id": query.tenant_id,
+        "parent_execution_id": (str(query.parent_execution_id) if query.parent_execution_id is not None else None),
         "provider_id": query.provider_id,
         "run_id": str(query.run_id) if query.run_id is not None else None,
-        "persisted_from": (
-            query.persisted_from.isoformat() if query.persisted_from is not None else None
-        ),
-        "persisted_to": (
-            query.persisted_to.isoformat() if query.persisted_to is not None else None
-        ),
+        "persisted_from": (query.persisted_from.isoformat() if query.persisted_from is not None else None),
+        "persisted_to": (query.persisted_to.isoformat() if query.persisted_to is not None else None),
     }
     return json.dumps(payload, sort_keys=True, separators=(",", ":"))
 

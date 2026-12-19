@@ -50,6 +50,10 @@ class OnlineEvaluationTenantBoundaryError(PermissionError):
     """A tenant tried to read or write another tenant's (or an untenanted) observation."""
 
 
+class OnlineEvaluationObservationUnavailableError(OnlineEvaluationTenantBoundaryError, KeyError):
+    """The id is not readable in this tenant scope: absent and foreign ids are indistinguishable."""
+
+
 class OnlineEvaluationRegistryLockOwnershipWarning(RuntimeWarning):
     """Release found a foreign owner token on the lock file; the lock was left in place."""
 
@@ -82,8 +86,14 @@ def _require_tenant(tenant_id: str) -> str:
     return tenant_id
 
 
+def _tenant_of(observation: OnlineEvaluationObservation) -> str | None:
+    if isinstance(observation, TenantOnlineEvaluationObservation):
+        return observation.tenant_id
+    return None
+
+
 def _stamp(observation: OnlineEvaluationObservation, tenant_id: str | None) -> TenantOnlineEvaluationObservation:
-    existing = getattr(observation, "tenant_id", None)
+    existing = _tenant_of(observation)
     if tenant_id is not None and existing is not None and existing != tenant_id:
         raise OnlineEvaluationTenantBoundaryError("observation belongs to a different tenant than the registry scope")
     payload = observation.model_dump()
@@ -96,17 +106,11 @@ def _resolve_observation(
     observation_id: str,
     tenant_id: str,
 ) -> OnlineEvaluationObservation:
-    """The caller's own row wins; an id held only by another tenant is denied (F-D5-12)."""
-    foreign = False
+    """The caller's own row wins; an absent and a foreign id are refused alike (F-D5-12)."""
     for item in observations:
-        if item.observation_id != observation_id:
-            continue
-        if getattr(item, "tenant_id", None) == tenant_id:
+        if item.observation_id == observation_id and _tenant_of(item) == tenant_id:
             return item
-        foreign = True
-    if foreign:
-        raise OnlineEvaluationTenantBoundaryError("cross-tenant observation read denied")
-    raise KeyError(observation_id)
+    raise OnlineEvaluationObservationUnavailableError(f"evaluation observation is not readable: {observation_id}")
 
 
 class OnlineEvaluationRegistry(Protocol):
@@ -146,7 +150,7 @@ class InMemoryOnlineEvaluationRegistry:
     def list_observations_for_tenant(self, tenant_id: str) -> list[OnlineEvaluationObservation]:
         _require_tenant(tenant_id)
         with self._lock:
-            return [item for item in self._observations if getattr(item, "tenant_id", None) == tenant_id]
+            return [item for item in self._observations if _tenant_of(item) == tenant_id]
 
     def get_observation(self, observation_id: str, *, tenant_id: str) -> OnlineEvaluationObservation:
         _require_tenant(tenant_id)
@@ -156,7 +160,7 @@ class InMemoryOnlineEvaluationRegistry:
     def clear_tenant(self, tenant_id: str) -> None:
         _require_tenant(tenant_id)
         with self._lock:
-            self._observations = [item for item in self._observations if getattr(item, "tenant_id", None) != tenant_id]
+            self._observations = [item for item in self._observations if _tenant_of(item) != tenant_id]
 
 
 class FileOnlineEvaluationRegistry:

@@ -8,7 +8,7 @@ OUTPUT_BUDGET: terse default (≤12 lines) - outcome, paths, SHA; full report on
 Phase HEP - Harness Evidence Pack step implementation.
 STEP=C13
 SCOPE=EVID-CORE-FU-01A
-Canonical plan: docs/project/maintainers/plans/HARNESS_EVIDENCE_PACK.md
+Reference plan: docs/project/maintainers/plans/HARNESS_EVIDENCE_PACK.md (execution scope of a campaign or layer: its delivery specification in docs/project/maintainers/delivery-specifications/)
 Edit STEP= and SCOPE= lines above per operator step (C13–C16, EVID-* IDs).
 Rules: tier boundaries AGENTS.md; no §6.3 unless approved; commits only on request.
 Repository artifacts: English. Operator chat: session language.

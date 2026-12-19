@@ -5,17 +5,19 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
+from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY, ACPSessionHostContext
 from intergrax.agents.authoring.patterns.reflex import ReflexAgent
 from intergrax.agents.authoring.runtime_tool_helpers import exec_ctx_from_step, invoke_catalog_tool
+from intergrax.applications._shared.acp_runtime_session_hooks import (
+    build_nexus_acp_runtime_session_hooks,
+)
 from intergrax.contracts.acp_metadata_keys import AcpMetadataKey, AcpStructuredDataKey
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunStatus, TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.orchestration.run_artifact_bundle_builder import build_run_artifact_bundle
@@ -53,6 +55,11 @@ def _stub_build_context(_agent: ReflexAgent, _request: RuntimeRequest) -> Runtim
         config=config,
         session_manager=build_in_memory_session_manager(),
     )
+
+
+def _nexus_session_host() -> ACPSessionHostContext:
+    # Catalog exec ctx is host-injected (HARNESS-01): the Agent layer defaults to none.
+    return ACPSessionHostContext(runtime_session_hooks=build_nexus_acp_runtime_session_hooks())
 
 
 class _ShadowWriteReflexAgent(ReflexAgent):
@@ -109,13 +116,18 @@ async def test_acp_run_propagates_shadow_workspace_id(tmp_path) -> None:
         identity=RequestIdentity(tenant_id="tenant-a", user_id="user-1"),
         metadata={
             AcpMetadataKey.SESSION_ENABLED: True,
+            ACP_HOST_CONTEXT_KEY: _nexus_session_host(),
             SHADOW_WORKSPACE_FLAG: True,
             RUNTIME_SHADOW_MANAGER_METADATA_KEY: shadow_manager,
             "allowed_tools": [WORKSPACE_WRITE_FILE_TOOL_ID],
         },
     )
 
-    with canonical_governed_execution_scope("acp-shadow-run"):
+    with canonical_governed_execution_scope(
+        "acp-shadow-run",
+        governance_tenant_id="tenant-a",
+        governance_principal_id="user-1",
+    ):
         result = await agent.run(request)
 
     assert result.status == AgentRunStatus.SUCCEEDED
@@ -140,13 +152,18 @@ async def test_agent_engine_merges_acp_shadow_workspace_id_into_execution_result
         message="write draft",
         metadata={
             AcpMetadataKey.SESSION_ENABLED: True,
+            ACP_HOST_CONTEXT_KEY: _nexus_session_host(),
             SHADOW_WORKSPACE_FLAG: True,
             RUNTIME_SHADOW_MANAGER_METADATA_KEY: shadow_manager,
             "allowed_tools": [WORKSPACE_WRITE_FILE_TOOL_ID],
         },
     )
 
-    with canonical_governed_execution_scope("acp-shadow-merge"):
+    with canonical_governed_execution_scope(
+        "acp-shadow-merge",
+        governance_tenant_id="tenant-a",
+        governance_principal_id="user-1",
+    ):
         execution = await AgentEngine.run_agent_with_result(agent, runtime_request)
 
     assert execution.structured_data.get(SHADOW_WORKSPACE_ID_KEY)

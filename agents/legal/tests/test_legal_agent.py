@@ -1,12 +1,12 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
-from legal.legal_agent import LegalAgent
-from legal.contract import build_agent_contract
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunStatus
-from testing_support.builder import canonical_execution_identity_scope
+from intergrax.dev_support.execution_identity_scope import canonical_agent_run_smoke_scope
+
+from legal.contract import build_agent_contract
+from legal.legal_agent import LegalAgent
 
 
 @pytest.mark.asyncio
@@ -15,7 +15,7 @@ from testing_support.builder import canonical_execution_identity_scope
 async def test_legal_agent_typed_run_smoke():
     agent = LegalAgent()
     contract = build_agent_contract()
-    with canonical_execution_identity_scope("agent-smoke"):
+    with canonical_agent_run_smoke_scope("agent-smoke", tenant_id="t1", principal_id="u1"):
         result = await agent.run(
             AgentRunRequest(
                 input="scaffold smoke",

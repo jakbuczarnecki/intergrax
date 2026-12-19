@@ -6,18 +6,15 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
 from intergrax.integrations.contracts.conversation_channel import (
     ConversationAddress,
-    ConversationChannelBackend,
     ConversationDeliveryReceipt,
     ConversationEventHandler,
-    ConversationEventKind,
     InboundConversationEvent,
     OutboundConversationMessage,
 )
@@ -148,7 +145,7 @@ class FakeConversationBackend:
         return ConversationDeliveryReceipt(
             message_id="msg-1",
             address=message.address,
-            delivered_at=datetime.now(timezone.utc),
+            delivered_at=datetime.now(UTC),
         )
 
     def health(self) -> HealthStatus | bool:
@@ -268,9 +265,7 @@ def test_taxonomy_preserves_notification_primary_and_adds_conversation() -> None
         assert SLUG_CATEGORY[slug] == "notification_channel"
         assert categories_for_provider(slug) == ("notification_channel", "conversation_channel")
         assert SECONDARY_PROVIDER_CATEGORIES[slug] == ("conversation_channel",)
-        assert provider_import_path(slug) == (
-            f"intergrax.integrations.providers.notification_channel.{slug}"
-        )
+        assert provider_import_path(slug) == (f"intergrax.integrations.providers.notification_channel.{slug}")
         assert provider_import_path(slug, "conversation_channel") == (
             f"intergrax.integrations.providers.conversation_channel.{slug}"
         )

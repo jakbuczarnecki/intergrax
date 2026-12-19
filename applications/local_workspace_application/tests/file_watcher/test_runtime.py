@@ -8,8 +8,6 @@ import math
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.queueing.contracts.task_queue import (
     TaskHandle,
     TaskQueue,
@@ -19,6 +17,8 @@ from intergrax.queueing.contracts.task_queue import (
 )
 from intergrax.tools.providers.message_bus.contracts import MessageBusEnqueueOutput
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import ValidationError
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     LkwBackgroundIngestJob,
@@ -52,6 +52,7 @@ def _abs(tmp_path: Path, name: str) -> Path:
 def _config(tmp_path: Path, **overrides: object) -> FileWatcherRuntimeConfig:
     payload: dict[str, object] = {
         "tenant_id": "tenant-a",
+        "principal_id": "operator-a",
         "workspace_id": "workspace-a",
         "collection_id": "collection-a",
         "allowed_roots": frozenset({str(tmp_path.resolve())}),
@@ -355,9 +356,7 @@ def test_maximum_wait_enqueues_during_continuous_writes(tmp_path: Path) -> None:
     assert result.status == "enqueued"
     assert len(enqueuer.jobs) == 1
     assert enqueuer.jobs[0].source_paths == (str(path),)
-    assert enqueuer.jobs[0].change_token == file_change_token(
-        (_snap(path, size=4, mtime=4),)
-    )
+    assert enqueuer.jobs[0].change_token == file_change_token((_snap(path, size=4, mtime=4),))
 
 
 def test_multi_path_batch_single_enqueue(tmp_path: Path) -> None:
@@ -743,9 +742,7 @@ def test_missing_message_bus_returns_safe_enqueue_failed(tmp_path: Path) -> None
 
 
 def test_runtime_boundary_contract_static() -> None:
-    source = (
-        Path(__file__).resolve().parents[2] / "file_watcher" / "runtime.py"
-    ).read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[2] / "file_watcher" / "runtime.py").read_text(encoding="utf-8")
     for required in (
         "enqueue_background_ingest_job",
         "build_file_watcher_ingest_job",

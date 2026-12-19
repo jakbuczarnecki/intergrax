@@ -3,7 +3,6 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from intergrax.contracts import vendor_attribute_access as attribute_access
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
@@ -11,6 +10,7 @@ from collections.abc import Sequence
 import numpy as np
 from numpy.typing import NDArray
 
+from intergrax.contracts import vendor_attribute_access as attribute_access
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     MetadataFilter,
     VectorStoreContractError,
@@ -72,9 +72,7 @@ class VectorStore(ABC):
         limit: int = 10_000,
     ) -> Sequence[str]:
         """List persisted vector IDs within scope matching the metadata filter."""
-        raise VectorStoreContractError(
-            "provider does not support scoped metadata listing"
-        )
+        raise VectorStoreContractError("provider does not support scoped metadata listing")
 
     def list_source_record_ids(
         self,
@@ -89,8 +87,8 @@ class VectorStore(ABC):
     def list_collections(self) -> list[str]:
         """Return logical collection names exposed by this store (default: single active collection)."""
         name = attribute_access.optional(self, "collection_name", None)
-        if name is None and hasattr(self, "cfg"):
-            cfg = attribute_access.optional(self, "cfg")
+        if name is None:
+            cfg = attribute_access.optional(self, "cfg", None)
             name = attribute_access.optional(cfg, "collection_name", None)
         if name:
             return [str(name)]

@@ -9,10 +9,11 @@ import os
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.config.forbidden_generation_model_env import (
     FORBIDDEN_GENERATION_MODEL_ENV_NAMES,
 )
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
+
 from local_workspace_application.model_runtime_proof.aggregation import (
     index_invariance_passes,
     provider_qualification_passes,
@@ -25,8 +26,8 @@ from local_workspace_application.model_runtime_proof.config import (
 )
 from local_workspace_application.model_runtime_proof.contracts import (
     BASIC_GENERATION_MARKER,
-    EmbeddingIdentityRecord,
     FIXTURE_MARKER,
+    EmbeddingIdentityRecord,
     IndexIdentityRecord,
     IndexInvarianceResult,
     ProofFailureCode,
@@ -54,12 +55,45 @@ from local_workspace_application.model_runtime_proof.safety import (
     safe_error_excerpt,
 )
 from local_workspace_application.model_runtime_proof.stages import (
+    _resolve_tool_choice,
     run_grounded_ask,
     validate_tool_call,
-    _resolve_tool_choice,
+)
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    LKW_PROOF_INGEST_OPERATION,
+    use_offline_embedding,
+)
+from local_workspace_application.tests.lkw_test_composition import (
+    durable_runtime_document_store_resolver,
+    use_lkw_strict_composition,
 )
 
 pytestmark = pytest.mark.unit
+
+
+def _use_proof_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Strict LKW composition plus the composed trust admission the reference lifecycle requires.
+
+    Reference deploy/activate refuses a composition whose revision trust admission is NOT_COMPOSED
+    (W-09). The proof builds the same bare reference composition as the LKW reference host, so, like
+    the host bootstrap tests, it composes an admitting trust hook; the refusal itself stays enforced
+    and covered by the launcher tests.
+    """
+    use_lkw_strict_composition(monkeypatch)
+    from local_workspace_application.model_runtime_proof import runner as proof_runner
+    from local_workspace_application.model_runtime_proof import runtime as proof_runtime
+
+    # A strict host refuses a volatile store; the proof resolves its store through the product resolver,
+    # so, like the other LKW host tests, the tests inject an explicit file-backed durable store.
+    resolve_durable = durable_runtime_document_store_resolver()
+    monkeypatch.setattr(proof_runtime, "resolve_lkw_runtime_document_store", resolve_durable)
+    monkeypatch.setattr(proof_runner, "resolve_lkw_runtime_document_store", resolve_durable)
+    original_create = proof_runtime.create_reference_production_process_composition
+    monkeypatch.setattr(
+        proof_runtime,
+        "create_reference_production_process_composition",
+        lambda *args, **kwargs: with_admitting_trust_admission(original_create(*args, **kwargs)),
+    )
 
 
 def test_proof_config_validation_rejects_empty_model() -> None:
@@ -128,9 +162,7 @@ def test_safe_error_excerpt_bounded() -> None:
 
 
 def test_assert_no_secret_leak_detects_token() -> None:
-    assert (
-        assert_no_secret_leak({"token": "Bearer abc"}) == "proof_secret_leak_detected"
-    )
+    assert assert_no_secret_leak({"token": "Bearer abc"}) == "proof_secret_leak_detected"
 
 
 def test_validate_tool_call_accepts_llm_tool_call_arguments_json() -> None:
@@ -319,18 +351,20 @@ class _FakeAdapter:
                 LLMToolCall(
                     id="call-1",
                     name="local.workspace.search",
-                    arguments_json=json.dumps(
-                        {"workspace_id": "ws-proof", "query": FIXTURE_MARKER}
-                    ),
+                    arguments_json=json.dumps({"workspace_id": "ws-proof", "query": FIXTURE_MARKER}),
                 ),
             ),
         )
 
 
 def test_orchestration_with_fake_providers(
-    monkeypatch: pytest.MonkeyPatch, tmp_path
+    monkeypatch: pytest.MonkeyPatch, tmp_path, otlp_loopback_endpoint: str
 ) -> None:
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    _use_proof_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    # The proof client is unauthenticated: intake needs the operator-declared principal.
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
+    use_offline_embedding(monkeypatch)
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",
@@ -339,7 +373,7 @@ def test_orchestration_with_fake_providers(
         tenant_id="tenant-proof",
         data_home=str(tmp_path / "proof-data"),
         timeout_seconds=60.0,
-        vector_store="inmemory",
+        vector_store="qdrant",
         require_live_providers=False,
         vllm_provisioning_classification="committed_compose_sufficient",
     )
@@ -378,6 +412,80 @@ def test_orchestration_with_fake_providers(
     result = asyncio.run(runner.run())
     assert result.fixture.workspace_id is not None
     assert result.index_invariance.no_reindex is StageStatus.PASS
+
+
+def test_strict_ingest_without_provisioned_governance_is_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, otlp_loopback_endpoint: str
+) -> None:
+    """Same composition as the orchestration node but nothing provisioned: ingest stays refused.
+
+    The product provisions the indexing profile when a workspace is created; this test removes exactly
+    that step (a deployment whose workspaces predate it), so the refusal of unprovisioned ingest stays pinned.
+    """
+    from local_workspace_application.host import host_runtime_composition
+
+    monkeypatch.setattr(host_runtime_composition, "provision_lkw_indexing_governance", lambda *a, **k: None)
+    _use_proof_strict_composition(monkeypatch)
+    # An embedding provider is available, so a refusal below cannot be a missing provider.
+    use_offline_embedding(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
+    config = ModelRuntimeProofConfig(
+        ollama_model="fake",
+        vllm_model="fake",
+        ollama_base_url="http://127.0.0.1:11434",
+        vllm_base_url="http://127.0.0.1:8100/v1",
+        tenant_id="tenant-proof",
+        data_home=str(tmp_path / "proof-data"),
+        timeout_seconds=60.0,
+        vector_store="qdrant",
+        require_live_providers=False,
+        vllm_provisioning_classification="committed_compose_sufficient",
+    )
+    import asyncio
+
+    from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+
+    seen_operations: list[object] = []
+    original_get_operation = ManagedWorkspaceRepository.get_operation
+
+    def _recording_get_operation(self, *, tenant_id: str, operation_id: str):
+        operation = original_get_operation(self, tenant_id=tenant_id, operation_id=operation_id)
+        if operation is not None:
+            seen_operations.append(operation)
+        return operation
+
+    monkeypatch.setattr(ManagedWorkspaceRepository, "get_operation", _recording_get_operation)
+
+    from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
+    from intergrax.contracts.runtime_policy import PolicyAction
+
+    from local_workspace_application.workspaces.models import WorkspaceOperationStatus
+
+    gate_results: list[object] = []
+    original_evaluate = CollaborativeWorkEnforcementGate.evaluate
+
+    def _recording_evaluate(self, request):
+        outcome = original_evaluate(self, request)
+        gate_results.append(outcome)
+        return outcome
+
+    monkeypatch.setattr(CollaborativeWorkEnforcementGate, "evaluate", _recording_evaluate)
+
+    result = asyncio.run(ModelRuntimeProofRunner(config).run())
+    # The refusal is the governance denial for the ingest operation, not a missing embedding
+    # provider or another indexing failure: the enforcement gate found no operation profile.
+    ingest_results = [item for item in gate_results if item.operation_id == LKW_PROOF_INGEST_OPERATION]
+    assert ingest_results
+    for item in ingest_results:
+        assert item.composition.decision.action is PolicyAction.DENY
+        assert item.composition.decision.policy_rule_id == "collaborative_work.operation_profile.missing"
+    assert seen_operations[-1].status is WorkspaceOperationStatus.FAILED
+    assert seen_operations[-1].error_code == "managed_file_indexing_failed"
+    assert result.overall_status is ProofOverallStatus.FAIL
+    assert result.fixture.workspace_id is None
+    assert result.fixture.indexing_operations == 0
+    assert any("indexing_operation_incomplete" in item for item in result.limitations)
 
 
 def test_load_config_reads_flag(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -534,14 +642,12 @@ async def test_grounded_ask_fails_when_run_not_persisted(
     assert status == 200
 
 
-def test_runner_uses_canonical_resolver(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+def test_runner_uses_canonical_resolver(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _use_proof_strict_composition(monkeypatch)
     calls: list[str] = []
 
-    def _fake_resolve(env):
-        calls.append("resolve")
+    def _fake_resolve(env, *, tenant_id):
+        calls.append(tenant_id)
         return _FakeAdapter()
 
     monkeypatch.setattr(
@@ -563,12 +669,12 @@ def test_runner_uses_canonical_resolver(
         tenant_id="tenant-proof",
         data_home=str(tmp_path / "proof-data"),
         timeout_seconds=60.0,
-        vector_store="inmemory",
+        vector_store="qdrant",
         require_live_providers=False,
     )
     session = build_proof_runtime_session(config, provider="ollama")
     try:
-        assert calls == ["resolve"]
+        assert calls == ["tenant-proof"]
         assert session.llm_adapter is not None
         assert session.ask_service.llm_adapter is session.llm_adapter
     finally:
@@ -578,16 +684,16 @@ def test_runner_uses_canonical_resolver(
 def test_global_document_store_resolver_unchanged_after_session_close(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from local_workspace_application.serving import workspace_routes
     from local_workspace_application.model_runtime_proof.config import (
         ModelRuntimeProofConfig,
     )
     from local_workspace_application.model_runtime_proof.runtime import (
         build_proof_runtime_session,
     )
+    from local_workspace_application.serving import workspace_routes
 
     original = workspace_routes.resolve_managed_workspace_document_store
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    _use_proof_strict_composition(monkeypatch)
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",
@@ -596,7 +702,7 @@ def test_global_document_store_resolver_unchanged_after_session_close(
         tenant_id="tenant-proof",
         data_home=str(tmp_path / "proof-data"),
         timeout_seconds=60.0,
-        vector_store="inmemory",
+        vector_store="qdrant",
         require_live_providers=False,
     )
     session = build_proof_runtime_session(config, provider=None)
@@ -605,6 +711,48 @@ def test_global_document_store_resolver_unchanged_after_session_close(
     finally:
         session.close()
     assert workspace_routes.resolve_managed_workspace_document_store is original
+
+
+def test_proof_composition_without_durable_store_fails_closed_and_restores_env(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from intergrax.applications.contracts.profile_resolution.errors import (
+        EffectiveProfileRevisionError,
+    )
+
+    # Strict composition, but the product resolver stays real: without a MongoDB URI it yields the
+    # volatile reference store, which the strict host must refuse (no silent downgrade).
+    from local_workspace_application.model_runtime_proof import runtime as proof_runtime
+    from local_workspace_application.model_runtime_proof.config import (
+        ModelRuntimeProofConfig,
+    )
+    from local_workspace_application.model_runtime_proof.runtime import (
+        build_proof_runtime_session,
+    )
+    from local_workspace_application.workspaces.document_store_factory import (
+        resolve_lkw_runtime_document_store,
+    )
+
+    _use_proof_strict_composition(monkeypatch)
+    monkeypatch.setattr(proof_runtime, "resolve_lkw_runtime_document_store", resolve_lkw_runtime_document_store)
+    monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
+    monkeypatch.delenv("LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND", raising=False)
+    config = ModelRuntimeProofConfig(
+        ollama_model="fake",
+        vllm_model="fake",
+        ollama_base_url="http://127.0.0.1:11434",
+        vllm_base_url="http://127.0.0.1:8100/v1",
+        tenant_id="tenant-proof",
+        data_home=str(tmp_path / "proof-data"),
+        timeout_seconds=60.0,
+        vector_store="qdrant",
+        require_live_providers=False,
+    )
+    tracked = ("LKW_DATA_HOME", "LOCAL_WORKSPACE_HOST_TENANT_ID", "INTERGRAX_SQLITE_DATA_DIR", "INTERGRAX_QDRANT_URL")
+    before = {key: os.environ.get(key) for key in tracked}
+    with pytest.raises(EffectiveProfileRevisionError):
+        build_proof_runtime_session(config, provider=None)
+    assert {key: os.environ.get(key) for key in tracked} == before
 
 
 def test_repository_state_clean_when_porcelain_empty(
@@ -643,9 +791,7 @@ def test_repository_state_task_owned_only(
         "local_workspace_application.model_runtime_proof.repository_state._git_porcelain",
         lambda repo_root=None: GitPorcelainResult(
             available=True,
-            lines=(
-                " M applications/local_workspace_application/model_runtime_proof/runner.py",
-            ),
+            lines=(" M applications/local_workspace_application/model_runtime_proof/runner.py",),
         ),
     )
     state = capture_repository_state()
@@ -744,9 +890,7 @@ def test_repository_state_unavailable_on_rev_parse_failure(
 def test_vllm_provisioning_defaults_to_unverified(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv(
-        "LKW_MODEL_RUNTIME_PROOF_VLLM_PROVISIONING_CLASSIFICATION", raising=False
-    )
+    monkeypatch.delenv("LKW_MODEL_RUNTIME_PROOF_VLLM_PROVISIONING_CLASSIFICATION", raising=False)
     from local_workspace_application.model_runtime_proof.config import (
         load_vllm_provisioning_classification_from_env,
     )
@@ -787,10 +931,8 @@ def test_vllm_provisioning_unsupported_value_invalid(
     assert ProofFailureCode.CONFIG_INVALID in config.validate()
 
 
-def test_unverified_vllm_provisioning_blocks_pass(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+def test_unverified_vllm_provisioning_blocks_pass(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _use_proof_strict_composition(monkeypatch)
 
     async def _fake_qualify(self, *, provider, fixture, index_identity):
         return ProviderQualificationResult(
@@ -824,7 +966,7 @@ def test_unverified_vllm_provisioning_blocks_pass(
         tenant_id="tenant-proof",
         data_home=str(tmp_path / "proof-data"),
         timeout_seconds=60.0,
-        vector_store="inmemory",
+        vector_store="qdrant",
         require_live_providers=False,
         vllm_provisioning_classification="unverified",
     )
@@ -1077,10 +1219,7 @@ def test_atomic_evidence_replacement_on_pass(tmp_path: Path) -> None:
     assert "lkw.model_runtime_portability.proof.v2" in markdown_text
     assert f"proof_id: `{result.proof_id}`" in markdown_text
     assert payload["provider_results"]["ollama"]["configured_model"] == "qwen2.5:14b"
-    assert (
-        payload["provider_results"]["vllm"]["configured_model"]
-        == "Qwen/Qwen2.5-3B-Instruct"
-    )
+    assert payload["provider_results"]["vllm"]["configured_model"] == "Qwen/Qwen2.5-3B-Instruct"
     digest = payload["provider_results"]["ollama"]["server_model_digest"]
     assert digest
     assert f"server_model_digest: `{digest}`" in markdown_text
@@ -1126,9 +1265,7 @@ def test_evidence_publication_rolls_back_on_post_publication_validation_failure(
     _assert_no_evidence_residue(tmp_path)
 
 
-def test_invalidation_rolls_back_when_second_unlink_fails(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_invalidation_rolls_back_when_second_unlink_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from local_workspace_application.model_runtime_proof.report import (
         invalidate_canonical_evidence,
     )
@@ -1250,11 +1387,7 @@ def test_ollama_health_requires_exact_model_digest(
         lambda **kwargs: type(
             "Resolver",
             (),
-            {
-                "resolve": lambda self, model: type(
-                    "Caps", (), {"resolved": True, "capabilities": ()}
-                )()
-            },
+            {"resolve": lambda self, model: type("Caps", (), {"resolved": True, "capabilities": ()})()},
         )(),
     )
 

@@ -61,12 +61,12 @@ def _signed_teams_body(*, token: str, payload: dict) -> tuple[bytes, dict[str, s
 def test_debug_interaction_intake_teams_activity_json():
     registry = AgentRegistry()
     registry.register(_echo_stub())
-    app = create_debug_app(registry=registry)
+    app = create_debug_app(registry=registry, workspace_id="w1")
     payload = _teams_activity_payload(text="<at>Intergrax</at> echo.basic hello teams")
     with TestClient(app) as client:
         response = client.post(
             "/debug/interactions/intake",
-            params={"tenant": "fallback", "execute": "false"},
+            params={"tenant": "tenant-abc", "execute": "false"},
             json=payload,
         )
     assert response.status_code == 200
@@ -83,12 +83,12 @@ def test_debug_interaction_intake_teams_activity_json():
 def test_debug_interaction_intake_teams_execute():
     registry = AgentRegistry()
     registry.register(_echo_stub())
-    app = create_debug_app(registry=registry)
+    app = create_debug_app(registry=registry, workspace_id="w1")
     payload = _teams_activity_payload(text="<at>Intergrax</at> echo.basic run via teams")
     with TestClient(app) as client:
         response = client.post(
             "/debug/interactions/intake",
-            params={"execute": "true"},
+            params={"tenant": "tenant-abc", "execute": "true"},
             json=payload,
         )
     assert response.status_code == 200

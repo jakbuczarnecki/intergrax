@@ -28,6 +28,7 @@ from intergrax.runtime.execution.root_execution_transport_detachment_supervision
 )
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
+from intergrax.utils.attribute_access import optional
 from tests.qualification.mcp_server_x.test_mcp_server_x_p7_failure_injection_l2 import (
     _boundary,
     _HangingHost,
@@ -351,7 +352,7 @@ async def test_slow_catalog_registry_read_does_not_block_other_calls() -> None:
     original_list = ToolRegistry.list
 
     def _slow_list(self: ToolRegistry):  # type: ignore[no-untyped-def]
-        if getattr(self, "_rc_slow", False):
+        if optional(self, "_rc_slow", False):
             time.sleep(1.0)
         return original_list(self)
 

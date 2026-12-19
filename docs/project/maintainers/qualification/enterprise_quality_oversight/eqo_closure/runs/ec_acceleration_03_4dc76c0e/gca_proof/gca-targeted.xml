@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="3" failures="0" skipped="0" tests="40" time="16.280" timestamp="2026-11-28T17:29:38.493704+01:00" hostname="DESKTOP-ICFD1HR"><testcase classname="applications.governed_contractor_application.tests.host.test_governed_contractor_host_smoke" name="test_governed_contractor_backend_health" time="0.654"><error message="failed on setup with &quot;intergrax.contracts.agent_binding_errors.AgentImportError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist&quot;">intergrax\applications\_shared\agent_resolution.py:51: in resolve_agent_type
+    require_import_allowed(
+intergrax\applications\_shared\import_allowlist.py:75: in require_import_allowed
+    raise ImportPathNotAllowedError(f"{purpose}: import of {path!r} is outside the allowlist")
+E   intergrax.applications._shared.import_allowlist.ImportPathNotAllowedError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist
+
+The above exception was the direct cause of the following exception:
+applications\governed_contractor_application\tests\host\test_governed_contractor_host_smoke.py:118: in strict_gca_client
+    session = _open_with_activation(tmp_path, environment=_gca_environment())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\applications\governed_contractor\test_prod_q_r1_r7_d4_strict_production_gca_launcher.py:532: in _open_with_activation
+    _activate_bundle(
+tests\unit\applications\test_production_registry_startup_ac3_final.py:440: in _activate_bundle
+    launcher.deploy_and_activate(
+intergrax\applications\_shared\production_lifecycle.py:238: in deploy_and_activate
+    return run_deploy_and_activate(
+intergrax\applications\_shared\deploy_activate_pipeline.py:279: in run_deploy_and_activate
+    committed = activation.commit_activation(
+intergrax\agent_distribution\activation.py:292: in commit_activation
+    self._projection_coordinator.prepare_projection(runtime_revision_id)
+intergrax\applications\_shared\registry_projection.py:580: in prepare_projection
+    projection = build_registry_projection(bundle)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\registry_projection.py:478: in build_registry_projection
+    registry = build_application_registry(
+intergrax\applications\_shared\wiring.py:587: in build_application_registry
+    _register_binding(
+intergrax\applications\_shared\wiring.py:451: in _register_binding
+    agent = invoke_canonical_agent_factory(resolved_factory, ctx, binding, composition=composition)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\wiring.py:178: in invoke_canonical_agent_factory
+    return _validate_factory_result(result, factory, binding, import_policy=_import_policy_for_context(ctx))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\wiring.py:151: in _validate_factory_result
+    expected = resolve_agent_type_from_binding(
+intergrax\applications\_shared\agent_resolution.py:82: in resolve_agent_type_from_binding
+    return resolve_agent_type(
+intergrax\applications\_shared\agent_resolution.py:58: in resolve_agent_type
+    raise AgentImportError(str(exc)) from exc
+E   intergrax.contracts.agent_binding_errors.AgentImportError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist</error></testcase><testcase classname="applications.governed_contractor_application.tests.host.test_governed_contractor_host_smoke" name="test_governed_contractor_backend_lists_agents" time="0.420"><error message="failed on setup with &quot;intergrax.contracts.agent_binding_errors.AgentImportError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist&quot;">intergrax\applications\_shared\agent_resolution.py:51: in resolve_agent_type
+    require_import_allowed(
+intergrax\applications\_shared\import_allowlist.py:75: in require_import_allowed
+    raise ImportPathNotAllowedError(f"{purpose}: import of {path!r} is outside the allowlist")
+E   intergrax.applications._shared.import_allowlist.ImportPathNotAllowedError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist
+
+The above exception was the direct cause of the following exception:
+applications\governed_contractor_application\tests\host\test_governed_contractor_host_smoke.py:118: in strict_gca_client
+    session = _open_with_activation(tmp_path, environment=_gca_environment())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\applications\governed_contractor\test_prod_q_r1_r7_d4_strict_production_gca_launcher.py:532: in _open_with_activation
+    _activate_bundle(
+tests\unit\applications\test_production_registry_startup_ac3_final.py:440: in _activate_bundle
+    launcher.deploy_and_activate(
+intergrax\applications\_shared\production_lifecycle.py:238: in deploy_and_activate
+    return run_deploy_and_activate(
+intergrax\applications\_shared\deploy_activate_pipeline.py:279: in run_deploy_and_activate
+    committed = activation.commit_activation(
+intergrax\agent_distribution\activation.py:292: in commit_activation
+    self._projection_coordinator.prepare_projection(runtime_revision_id)
+intergrax\applications\_shared\registry_projection.py:580: in prepare_projection
+    projection = build_registry_projection(bundle)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\registry_projection.py:478: in build_registry_projection
+    registry = build_application_registry(
+intergrax\applications\_shared\wiring.py:587: in build_application_registry
+    _register_binding(
+intergrax\applications\_shared\wiring.py:451: in _register_binding
+    agent = invoke_canonical_agent_factory(resolved_factory, ctx, binding, composition=composition)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\wiring.py:178: in invoke_canonical_agent_factory
+    return _validate_factory_result(result, factory, binding, import_policy=_import_policy_for_context(ctx))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\wiring.py:151: in _validate_factory_result
+    expected = resolve_agent_type_from_binding(
+intergrax\applications\_shared\agent_resolution.py:82: in resolve_agent_type_from_binding
+    return resolve_agent_type(
+intergrax\applications\_shared\agent_resolution.py:58: in resolve_agent_type
+    raise AgentImportError(str(exc)) from exc
+E   intergrax.contracts.agent_binding_errors.AgentImportError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist</error></testcase><testcase classname="applications.governed_contractor_application.tests.host.test_governed_contractor_host_smoke" name="test_governed_contractor_backend_run" time="0.406"><error message="failed on setup with &quot;intergrax.contracts.agent_binding_errors.AgentImportError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist&quot;">intergrax\applications\_shared\agent_resolution.py:51: in resolve_agent_type
+    require_import_allowed(
+intergrax\applications\_shared\import_allowlist.py:75: in require_import_allowed
+    raise ImportPathNotAllowedError(f"{purpose}: import of {path!r} is outside the allowlist")
+E   intergrax.applications._shared.import_allowlist.ImportPathNotAllowedError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist
+
+The above exception was the direct cause of the following exception:
+applications\governed_contractor_application\tests\host\test_governed_contractor_host_smoke.py:118: in strict_gca_client
+    session = _open_with_activation(tmp_path, environment=_gca_environment())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\applications\governed_contractor\test_prod_q_r1_r7_d4_strict_production_gca_launcher.py:532: in _open_with_activation
+    _activate_bundle(
+tests\unit\applications\test_production_registry_startup_ac3_final.py:440: in _activate_bundle
+    launcher.deploy_and_activate(
+intergrax\applications\_shared\production_lifecycle.py:238: in deploy_and_activate
+    return run_deploy_and_activate(
+intergrax\applications\_shared\deploy_activate_pipeline.py:279: in run_deploy_and_activate
+    committed = activation.commit_activation(
+intergrax\agent_distribution\activation.py:292: in commit_activation
+    self._projection_coordinator.prepare_projection(runtime_revision_id)
+intergrax\applications\_shared\registry_projection.py:580: in prepare_projection
+    projection = build_registry_projection(bundle)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\registry_projection.py:478: in build_registry_projection
+    registry = build_application_registry(
+intergrax\applications\_shared\wiring.py:587: in build_application_registry
+    _register_binding(
+intergrax\applications\_shared\wiring.py:451: in _register_binding
+    agent = invoke_canonical_agent_factory(resolved_factory, ctx, binding, composition=composition)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\wiring.py:178: in invoke_canonical_agent_factory
+    return _validate_factory_result(result, factory, binding, import_policy=_import_policy_for_context(ctx))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+intergrax\applications\_shared\wiring.py:151: in _validate_factory_result
+    expected = resolve_agent_type_from_binding(
+intergrax\applications\_shared\agent_resolution.py:82: in resolve_agent_type_from_binding
+    return resolve_agent_type(
+intergrax\applications\_shared\agent_resolution.py:58: in resolve_agent_type
+    raise AgentImportError(str(exc)) from exc
+E   intergrax.contracts.agent_binding_errors.AgentImportError: resolve_agent_type: import of 'external_contractor_adapter.external_contractor_adapter_agent' is outside the allowlist</error></testcase><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_real_gca_bundle_binds_one_identity_and_actual_factory" time="0.570" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_real_gca_bundle_missing_or_mismatched_revision_fails_closed[governed_contractor-missing-revision-runtime revision not found]" time="0.054" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_real_gca_bundle_missing_or_mismatched_revision_fails_closed[app_a-rev-prod-a-runtime revision application_id mismatch]" time="0.036" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_authorized_production_opener_builds_valid_lifecycle" time="0.135" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_active_state_served_after_reconciliation" time="0.627" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_gca_owned_host_store_closed_after_close_process_resources" time="0.179" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_gca_owned_host_store_close_failure_propagates_and_releases_slot" time="0.315" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_gca_owned_host_store_closed_after_reconciliation_failure" time="0.202" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_strict_session_close_closes_owned_gca_host_store" time="0.583" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_session_close_drains_colocated_execution_admission" time="0.536" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_explicit_activation_uses_d2_launcher" time="0.547" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_gca_factory_consumes_validated_handoff" time="0.566" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_asgi_startup_only_after_preconditions" time="0.612" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_asgi_shutdown_releases_owned_resources" time="0.588" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_missing_governance" time="0.002" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_governance_deny_blocks_activation" time="0.339" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_missing_serving_pointer_after_open" time="0.183" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_fake_adapter_rejected" time="0.003" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_duplicate_process_lifecycle" time="0.550" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_stale_physical_unit_after_serving" time="0.479" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_03_legacy_main_run_fail_closed" time="0.001" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_21_activation_intent_scope_mismatch_before_lifecycle" time="0.095" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_r2_startup_failure_cleanup_success_preserves_primary_and_releases_slot" time="0.458" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_r2_session_close_drain_failure_still_closes_process_resources" time="0.679" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_r2_session_close_drain_and_cleanup_failure_preserves_both_errors" time="0.675" /><testcase classname="tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher" name="test_d4_r2_startup_failure_cleanup_failure_preserves_both_errors" time="0.164" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_production_bundle_uses_real_venv_resolver" time="0.064" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_production_bundle_rejects_reference_locator" time="0.033" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_production_projection_uses_historical_roster_not_current_desired_state" time="0.035" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_production_bundle_lock_mismatch_fails_closed" time="0.031" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_no_active_revision_fails_closed" time="0.024" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_reference_manifest_bundle_cannot_rescue_production_artifact_mismatch" time="0.031" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_production_e2e_activate_and_serve_real_artifact" time="0.092" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_ready_n_plus_one_does_not_switch_serving" time="0.141" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_commit_n_plus_one_switches_serving" time="0.150" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_same_process_composition_lifecycle_and_serving_share_stores" time="0.087" /><testcase classname="tests.unit.applications.test_production_registry_startup_ac3_final" name="test_resolve_production_artifact_root_round_trip" time="0.012" /></testsuite></testsuites>

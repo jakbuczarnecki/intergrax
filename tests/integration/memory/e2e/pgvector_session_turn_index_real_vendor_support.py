@@ -11,9 +11,6 @@ from dataclasses import dataclass
 from urllib.parse import urlparse, urlunparse
 
 import numpy as np
-from langchain_core.documents import Document
-from numpy.typing import NDArray
-
 from intergrax.applications._shared.session_turn_index_rag_adapters import (
     build_session_turn_index_creation_context,
 )
@@ -32,6 +29,9 @@ from intergrax.rag.embedding.contracts.embedding_result import EmbeddingResult
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+from intergrax.utils.attribute_access import optional
+from langchain_core.documents import Document
+from numpy.typing import NDArray
 
 DSN_ENV = "INTERGRAX_PGVECTOR_DSN"
 DIMENSION_ENV = "INTERGRAX_PGVECTOR_DIMENSION"
@@ -71,9 +71,7 @@ class DeterministicQualificationEmbeddingManager(BaseEmbeddingManager):
         rows: list[list[float]] = []
         for text in texts:
             seed = sum(ord(ch) for ch in text) % 997
-            rows.append(
-                [float((seed + index) % 17) / 17.0 for index in range(self._dimensions)]
-            )
+            rows.append([float((seed + index) % 17) / 17.0 for index in range(self._dimensions)])
         return np.array(rows, dtype=np.float32)
 
 
@@ -123,9 +121,7 @@ def _assert_pgvector_extension(integration: PgvectorVectorStoreIntegration) -> N
     if connection is None:
         raise RuntimeError("pgvector connection not open")
     with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
-        )
+        cursor.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
         row = cursor.fetchone()
     if not row or not row[0]:
         raise RuntimeError("pgvector extension not installed")
@@ -260,7 +256,7 @@ def pgvector_topology_metadata(
             try:
                 import psycopg
 
-                driver_version = getattr(psycopg, "__version__", None)
+                driver_version = optional(psycopg, "__version__", None)
                 if driver_version is not None:
                     driver_version = str(driver_version)
             except ImportError:
@@ -269,9 +265,7 @@ def pgvector_topology_metadata(
                 with connection.cursor() as cursor:
                     cursor.execute("SHOW server_version")
                     postgres_version = str(cursor.fetchone()[0])
-                    cursor.execute(
-                        "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
-                    )
+                    cursor.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
                     ext_row = cursor.fetchone()
                     pgvector_version = str(ext_row[0]) if ext_row and ext_row[0] else None
                     cursor.execute(
@@ -334,10 +328,10 @@ def assert_pgvector_backend_unavailable(dsn: str) -> None:
         return
     except Exception as exc:
         error_type = type(exc)
-        if (
-            error_type.__module__.startswith(("psycopg", "psycopg2"))
-            and error_type.__name__ in {"OperationalError", "InterfaceError"}
-        ):
+        if error_type.__module__.startswith(("psycopg", "psycopg2")) and error_type.__name__ in {
+            "OperationalError",
+            "InterfaceError",
+        }:
             return
         raise
     raise AssertionError("expected pgvector backend to be unavailable for probe DSN")

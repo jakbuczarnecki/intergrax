@@ -23,6 +23,7 @@ from intergrax.llm_adapters._shared.strict_tool_enforcement import (
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.finish_reason import LLMFinishReason
+from intergrax.llm_adapters.contracts.image_captioning import ImageCaption
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.contracts.native_tool_choice import (
     NativeForcedFunctionChoice,
@@ -146,6 +147,11 @@ class NativeOllamaAdapter(BaseLLMAdapter):
 
         self.provider = LLMProvider.OLLAMA
         self.model = resolved_model
+
+    def describe_image(self, image_path: str) -> ImageCaption:
+        from intergrax.llm_adapters.providers.ollama_vision import describe_with_ollama
+
+        return describe_with_ollama(image_path=image_path, model=self.model)
 
     @property
     def context_window_tokens(self) -> int:

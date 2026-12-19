@@ -8,11 +8,12 @@ from __future__ import annotations
 import importlib
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Protocol, runtime_checkable
 
-from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.integrations.contracts.base import IntegrationStatus
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     MetadataFilter,
     VectorStoreRecord,
@@ -30,6 +31,18 @@ STABLE_PROD_SLO_SLUGS: tuple[str, ...] = (
 BETA_PROMOTION_CANDIDATE_SLUGS: tuple[str, ...] = ("pinecone", "milvus", "vespa")
 
 _SLUG_MANIFEST_MODULE = "intergrax.integrations.providers.vector_store.{slug}.manifest"
+
+
+@runtime_checkable
+class _AcceptsRecords(Protocol):
+    """Write capability a factory result must declare to be soaked (VectorStore or integration facade)."""
+
+    def add_records(
+        self,
+        records: Sequence[VectorStoreRecord],
+        *,
+        scope: VectorStoreScope,
+    ) -> Sequence[str] | None: ...
 
 
 @dataclass(frozen=True)
@@ -105,7 +118,11 @@ def run_vectorstore_soak(
     Used by gate unit tests (in-memory harness) and integration probes for stable backends.
     """
     cfg = config or SoakConfig()
-    bound_store = attribute_access.optional(store, "rag_store", store)
+    if cfg.query_rounds < 1:
+        return SoakResult(passed=False, slug=slug, reason="not_run:no_query_rounds")
+    bound_store: object = store
+    while (inner := attribute_access.optional(bound_store, "rag_store", None)) is not None:
+        bound_store = inner
     bound_cfg = attribute_access.optional(bound_store, "cfg", None)
     tenant_id = str(
         attribute_access.optional(bound_store, "_tenant_id", None)
@@ -315,6 +332,7 @@ def run_beta_adapter_soak(
     Run soak through a beta catalog factory with injected in-memory ``VectorStore``.
 
     Validates adapter delegation without requiring live vendor infrastructure.
+    Fails closed with a ``not_run:*`` reason when the factory yields no adapter to soak.
     """
     from intergrax.integrations.providers.vector_store.inmemory.bundle import (
         create_inmemory_vector_store,
@@ -322,9 +340,15 @@ def run_beta_adapter_soak(
 
     harness_store = create_inmemory_vector_store(tenant_id=f"beta-soak-{slug}")
     try:
-        store = factory(vector_store=harness_store)  # type: ignore[operator]
-    except (AssertionError, TypeError, ValueError):
-        store = harness_store
-    if store is not harness_store and not hasattr(store, "add_records"):
-        store = harness_store
+        store = factory(store=harness_store)  # type: ignore[operator]
+    except Exception as exc:
+        return SoakResult(passed=False, slug=slug, reason=f"not_run:factory_failed:{exc!r}")
+    if store is harness_store:
+        return SoakResult(passed=False, slug=slug, reason="not_run:factory_returned_harness_store")
+    if not isinstance(store, _AcceptsRecords):
+        return SoakResult(
+            passed=False,
+            slug=slug,
+            reason=f"not_run:not_a_vector_store:{type(store).__name__}",
+        )
     return run_vectorstore_soak(store, config=config, slug=slug)

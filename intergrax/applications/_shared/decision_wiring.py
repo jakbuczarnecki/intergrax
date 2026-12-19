@@ -15,10 +15,11 @@ from intergrax.applications._shared.application_decision_composition import (
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.environment_profile.sub_profiles import DecisionProfile
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.decision_flow_gate import DecisionFlowGate
+from intergrax.contracts.decision_verification_stage import VerificationStageRegistration
 from intergrax.contracts.host_orchestration_application_wiring_target import (
     HostOrchestrationApplicationWiringTarget,
 )
-from intergrax.contracts.decision_flow_gate import DecisionFlowGate
 from intergrax.runtime.decision_verification_composition import ToolWiringEvalVerificationBridge
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
@@ -96,6 +97,7 @@ def wire_application_decision(
     environment: ApplicationEnvironmentProfile,
     capability: str | None = None,
     eval_bridge: ToolWiringEvalVerificationBridge | None = None,
+    extra_verification_stages: tuple[VerificationStageRegistration[AgentExecutionResult], ...] = (),
 ) -> ApplicationDecisionWiring:
     """Materialize one reusable Decision flow gate from explicit composition spec."""
     contract = registry.get_contract(agent_id)
@@ -105,6 +107,7 @@ def wire_application_decision(
         spec=spec,
         capability=capability,
         eval_bridge=eval_bridge,
+        extra_verification_stages=extra_verification_stages,
     )
     return ApplicationDecisionWiring(
         gate=composed.gate,

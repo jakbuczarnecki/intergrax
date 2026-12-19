@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 
 from intergrax.runtime.capacity.contracts import CapacitySignal, ScalingTarget
 from intergrax.runtime.capacity.events import PublishFn, publish_capacity_signal_collected
@@ -18,8 +18,10 @@ class CapacitySignalCollector:
         *,
         publish: PublishFn | None = None,
         queue_depth_provider: Callable[[], float] | None = None,
+        tenant_id: str | None = None,
     ) -> None:
         self._publish = publish
+        self._tenant_id = tenant_id
         self._queue_depth_provider = queue_depth_provider
         self._backpressure_count = 0
 
@@ -51,5 +53,5 @@ class CapacitySignalCollector:
             )
         if self._publish is not None:
             for signal in signals:
-                publish_capacity_signal_collected(self._publish, signal)
+                publish_capacity_signal_collected(self._publish, signal, tenant_id=self._tenant_id)
         return signals

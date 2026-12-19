@@ -7,6 +7,8 @@ from __future__ import annotations
 import itertools
 from dataclasses import dataclass, fields
 
+from intergrax.utils.attribute_access import optional
+
 from testing_support.change_safety.contracts.enums import WorkflowEvolutionDecision
 from testing_support.change_safety.contracts.verdicts import WorkflowEvolutionVerdict
 from testing_support.change_safety.data.loaders import load_evol_x_data_document
@@ -46,7 +48,7 @@ def load_workflow_matrix() -> tuple[dict[str, object], ...]:
 
 
 def _matches(change: WorkflowChange, when: dict[str, bool]) -> bool:
-    return all(getattr(change, key) == value for key, value in when.items())
+    return all(optional(change, key) == value for key, value in when.items())
 
 
 def classify_workflow_change(change: WorkflowChange) -> WorkflowEvolutionVerdict:

@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Literal
 
 import pytest
-
 from intergrax.applications._shared.hosted_application_diagnostic_wiring import (
     HostedApplicationDiagnosticEventPublisher,
     HostedDiagnosticTenantBinding,
@@ -48,7 +47,10 @@ from intergrax.integrations._shared.in_memory_document_store import (
     InMemoryDocumentStore,
 )
 from intergrax.queueing.worker.execution import execute_logical_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.required_audit_evidence import (
     admit_background_execution_handler,
@@ -57,24 +59,32 @@ from intergrax.runtime.background_execution.transport_ref import (
     BackgroundTransportExecutionRef,
 )
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
-from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
 from intergrax.runtime.execution.boundary import (
     ExecutionBoundary,
     ExecutionIdentityBinding,
 )
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.child import ChildExecutionRunner
+from intergrax.runtime.execution.harness_task_execution_port import (
+    build_harness_root_task_execution_port,
+)
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
+from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
-from intergrax.runtime.execution.harness_task_execution_port import (
-    build_harness_root_task_execution_port,
-)
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 from intergrax.tools.execution_models import ToolExecutionResult
+from testing_support.admitted_root_governance_identity import (
+    lab_admitted_root_governance_identity_for_task,
+)
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    build_diagnostic_orchestrator_stack_for_tests,
+    query_all_problems_for_tenant,
+)
+from testing_support.runtime_events import with_preferred_canonical_payload
 from tests.integration.runtime.test_terminal_diagnostic_production_e2e import (
     _build_diagnostic_nexus_loop,
 )
@@ -82,14 +92,6 @@ from tests.unit.applications.scenario_runtime_test_support import (
     build_valid_minimal_lab_scenario_fixture,
     echo_agent_registry,
 )
-from testing_support.runtime.diagnostics.problem_persistence_test_support import (
-    build_diagnostic_orchestrator_stack_for_tests,
-    query_all_problems_for_tenant,
-)
-from testing_support.admitted_root_governance_identity import (
-    lab_admitted_root_governance_identity_for_task,
-)
-from testing_support.runtime_events import with_preferred_canonical_payload
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -160,13 +162,9 @@ def _repo_root() -> Path:
     return Path(__file__).resolve().parents[4]
 
 
-_CANONICAL_ORCHESTRATOR_MINT_FILE = (
-    _repo_root() / "intergrax/applications/_shared/diagnostic_composition.py"
-)
+_CANONICAL_ORCHESTRATOR_MINT_FILE = _repo_root() / "intergrax/applications/_shared/diagnostic_composition.py"
 _CANONICAL_ORCHESTRATOR_MINT_FUNCTION = "build_diagnostic_orchestrator_from_composition"
-_RUNTIME_WIRING_FILE = (
-    _repo_root() / "intergrax/applications/_shared/diagnostic_runtime_wiring.py"
-)
+_RUNTIME_WIRING_FILE = _repo_root() / "intergrax/applications/_shared/diagnostic_runtime_wiring.py"
 
 
 def _typed_violating_runtime_event(
@@ -260,9 +258,7 @@ def _direct_diagnostic_orchestrator_mint_sites(path: Path) -> list[_DiagnosticOr
 
         def visit_Call(self, node: ast.Call) -> None:
             func = node.func
-            is_mint = (
-                isinstance(func, ast.Name) and func.id == "DiagnosticOrchestrator"
-            ) or (
+            is_mint = (isinstance(func, ast.Name) and func.id == "DiagnosticOrchestrator") or (
                 isinstance(func, ast.Attribute) and func.attr == "DiagnosticOrchestrator"
             )
             if is_mint:
@@ -318,9 +314,7 @@ async def test_df4_standard_task_uses_nexus_terminal_diagnostic_bridge(
         bridge_calls.append((args, kwargs))
         return original_invoke(*args, **kwargs)
 
-    monkeypatch.setattr(
-        bridge_module, "invoke_terminal_execution_diagnostics", _capture_bridge
-    )
+    monkeypatch.setattr(bridge_module, "invoke_terminal_execution_diagnostics", _capture_bridge)
     runner = UnifiedTaskRunner(
         build_harness_root_task_execution_port(loop),
         admitted_governance_identity_for_task=lab_admitted_root_governance_identity_for_task,
@@ -355,9 +349,7 @@ async def test_df4_scenario_task_preserves_run_and_uses_terminal_diagnostics(
 
     adapter = MeteringFakeLLMAdapter()
 
-    def _resolve(
-        env: object, agent_override: object | None = None, **_: object
-    ) -> object:
+    def _resolve(env: object, agent_override: object | None = None, **_: object) -> object:
         del env
         return agent_override or adapter
 
@@ -401,9 +393,7 @@ async def test_df4_scenario_task_preserves_run_and_uses_terminal_diagnostics(
 
 
 def test_df4_background_worker_passes_identity_without_remint() -> None:
-    source = (
-        _repo_root() / "intergrax/runtime/task/nexus_worker_execution.py"
-    ).read_text(encoding="utf-8")
+    source = (_repo_root() / "intergrax/runtime/task/nexus_worker_execution.py").read_text(encoding="utf-8")
     assert "mint_run_id" not in source
     assert "mint_task_id" not in source
     assert "execution_identity.run_id" in source
@@ -428,9 +418,7 @@ def test_df4_background_task_uses_shared_terminal_diagnostic_path(
             captured.append(run_id)
         return original_invoke(*args, **kwargs)
 
-    monkeypatch.setattr(
-        bridge_module, "invoke_terminal_execution_diagnostics", _capture_bridge
-    )
+    monkeypatch.setattr(bridge_module, "invoke_terminal_execution_diagnostics", _capture_bridge)
     runner = UnifiedTaskRunner(
         build_harness_root_task_execution_port(loop),
         admitted_governance_identity_for_task=lab_admitted_root_governance_identity_for_task,
@@ -445,6 +433,7 @@ def test_df4_background_task_uses_shared_terminal_diagnostic_path(
         execution_id=mint_execution_id(),
     )
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -530,12 +519,8 @@ async def test_df4_child_execution_preserves_parent_run_and_attempt() -> None:
 
 
 @pytest.mark.asyncio
-async def test_df4_hosted_application_uses_injected_orchestrator_subject_scope() -> (
-    None
-):
-    orchestrator, persistence, _read_service, _ = (
-        build_diagnostic_orchestrator_stack_for_tests()
-    )
+async def test_df4_hosted_application_uses_injected_orchestrator_subject_scope() -> None:
+    orchestrator, persistence, _read_service, _ = build_diagnostic_orchestrator_stack_for_tests()
     captured_requests: list[object] = []
     original_run = orchestrator.run
 
@@ -578,10 +563,9 @@ async def test_df4_hosted_application_uses_injected_orchestrator_subject_scope()
 
 
 def test_df4_hosted_publisher_does_not_construct_orchestrator() -> None:
-    wiring_source = (
-        _repo_root()
-        / "intergrax/applications/_shared/hosted_application_diagnostic_wiring.py"
-    ).read_text(encoding="utf-8")
+    wiring_source = (_repo_root() / "intergrax/applications/_shared/hosted_application_diagnostic_wiring.py").read_text(
+        encoding="utf-8"
+    )
     assert "DiagnosticOrchestrator(" not in wiring_source
     assert "build_diagnostic_orchestrator" not in wiring_source
     assert "wire_problem_persistence" not in wiring_source
@@ -619,22 +603,14 @@ def test_df4_scenario_runtime_has_no_separate_diagnostic_engine() -> None:
     rel = path.relative_to(_repo_root()).as_posix()
     violations: list[str] = []
     for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.Name)
-            and node.id in _SCENARIO_RUNTIME_FORBIDDEN_SYMBOLS
-        ):
+        if isinstance(node, ast.Name) and node.id in _SCENARIO_RUNTIME_FORBIDDEN_SYMBOLS:
             violations.append(f"{rel}:{node.lineno} references {node.id}")
-        if (
-            isinstance(node, ast.Attribute)
-            and node.attr in _SCENARIO_RUNTIME_FORBIDDEN_SYMBOLS
-        ):
+        if isinstance(node, ast.Attribute) and node.attr in _SCENARIO_RUNTIME_FORBIDDEN_SYMBOLS:
             violations.append(f"{rel}:{node.lineno} references .{node.attr}")
     assert violations == []
 
 
-def test_df4_only_central_wiring_mints_diagnostic_orchestrator_in_applications_shared() -> (
-    None
-):
+def test_df4_only_central_wiring_mints_diagnostic_orchestrator_in_applications_shared() -> None:
     shared_root = _repo_root() / "intergrax/applications/_shared"
     mint_sites: list[_DiagnosticOrchestratorMintSite] = []
     for path in shared_root.rglob("*.py"):
@@ -642,9 +618,7 @@ def test_df4_only_central_wiring_mints_diagnostic_orchestrator_in_applications_s
 
     assert len(mint_sites) == 1
     site = mint_sites[0]
-    assert site.rel_path == _CANONICAL_ORCHESTRATOR_MINT_FILE.relative_to(
-        _repo_root()
-    ).as_posix()
+    assert site.rel_path == _CANONICAL_ORCHESTRATOR_MINT_FILE.relative_to(_repo_root()).as_posix()
     assert site.enclosing_function == _CANONICAL_ORCHESTRATOR_MINT_FUNCTION
 
     runtime_wiring_source = _RUNTIME_WIRING_FILE.read_text(encoding="utf-8")
@@ -667,10 +641,9 @@ def _echo_registry() -> AgentRegistry:
 
 def test_df4_hosted_publisher_accepts_orchestrator_via_constructor_only() -> None:
     tree = ast.parse(
-        (
-            _repo_root()
-            / "intergrax/applications/_shared/hosted_application_diagnostic_wiring.py"
-        ).read_text(encoding="utf-8"),
+        (_repo_root() / "intergrax/applications/_shared/hosted_application_diagnostic_wiring.py").read_text(
+            encoding="utf-8"
+        ),
     )
     init_assigns_orchestrator = False
     constructs_orchestrator = False

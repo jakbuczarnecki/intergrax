@@ -10,15 +10,14 @@ from pathlib import Path
 from typing import get_type_hints
 
 import pytest
-
 from intergrax.contracts.event_delivery import (
     EventDeliveryPolicy,
     ObservabilityExportPayload,
 )
-from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.contracts.observability_export import OtlpTransportPort
-from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.observability_export import OtlpTransportPort
+from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.observability.event_delivery import (
     BoundedEventSink,
     OtlpEventExportSink,
@@ -29,6 +28,7 @@ from intergrax.runtime.observability.exporters.distributed.collector_transport i
     CollectorTransport,
 )
 from intergrax.runtime.observability.exporters.otlp.otlp_transport import OtlpTransport
+from intergrax.utils.attribute_access import optional
 from testing_support.runtime_events import runtime_event_test_identity
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -160,15 +160,11 @@ def test_g3_collector_transport_export_parameter() -> None:
     tree = _read_ast(
         "intergrax/runtime/observability/exporters/distributed/collector_transport.py",
     )
-    assert (
-        _class_export_param(tree, "CollectorTransport") == "ObservabilityExportPayload"
-    )
+    assert _class_export_param(tree, "CollectorTransport") == "ObservabilityExportPayload"
 
 
 def test_g4_transport_export_bodies_no_dynamic_probing() -> None:
-    otlp_tree = _read_ast(
-        "intergrax/runtime/observability/exporters/otlp/otlp_transport.py"
-    )
+    otlp_tree = _read_ast("intergrax/runtime/observability/exporters/otlp/otlp_transport.py")
     collector_tree = _read_ast(
         "intergrax/runtime/observability/exporters/distributed/collector_transport.py",
     )
@@ -182,17 +178,12 @@ def test_g5_otlp_event_export_sink_passes_payload_to_transport() -> None:
 
 
 def test_g6_contracts_observability_export_no_runtime_imports() -> None:
-    assert (
-        _contracts_imports_runtime("intergrax/contracts/observability_export.py") == []
-    )
+    assert _contracts_imports_runtime("intergrax/contracts/observability_export.py") == []
 
 
 def test_runtime_hints_match_observability_export_payload() -> None:
     assert get_type_hints(OtlpTransport.export)["payload"] is ObservabilityExportPayload
-    assert (
-        get_type_hints(CollectorTransport.export)["payload"]
-        is ObservabilityExportPayload
-    )
+    assert get_type_hints(CollectorTransport.export)["payload"] is ObservabilityExportPayload
 
 
 @pytest.mark.asyncio
@@ -240,5 +231,5 @@ async def test_replaceable_recording_transport_receives_canonical_payload() -> N
         "w3c_traceparent",
         "w3c_tracestate",
     ):
-        assert getattr(received, field) == getattr(expected, field)
+        assert optional(received, field) == optional(expected, field)
     bus.close()

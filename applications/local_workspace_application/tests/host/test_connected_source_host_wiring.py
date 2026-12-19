@@ -11,10 +11,52 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.integrations._shared.in_memory_document_store import (
+    InMemoryDocumentStore,
+)
+from intergrax.integrations.contracts.base import HealthStatus, IntegrationCategory
+from intergrax.integrations.contracts.conversation_channel import (
+    ConversationDeliveryReceipt,
+    ConversationEventHandler,
+    OutboundConversationMessage,
+)
+from intergrax.integrations.providers.conversation_channel.slack.integration import (
+    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
+    SlackConversationChannelIntegration,
+)
+from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
+    SlackConversationInventoryPage,
+    SlackConversationKind,
+    SlackConversationSummary,
+)
+from intergrax.integrations.providers.conversation_channel.slack.tenant_connection_factory import (
+    SlackTenantConnectionIntegrationFactory,
+)
+from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
+from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError
+from intergrax.runtime.vendor_knowledge.provider_composition import (
+    VendorKnowledgeLegacyLocalBootstrap,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
+    DocumentStoreTenantConnectionRepository,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connection_factory_registry import (
+    TenantConnectionIntegrationFactoryRegistry,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connections import (
+    TenantConnection,
+    TenantConnectionAdministrativeStatus,
+)
+
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.slack_companion.companion import COMPONENT_NAME
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (
+    ResolvedMaterialTestFactory,
+    lkw_strict_host,  # noqa: F401
+    use_lkw_strict_composition,
+)
 from local_workspace_application.workspaces.connected_source_host_wiring import (
     ConnectedSourceReadinessState,
     build_connected_source_host_bundle,
@@ -44,44 +86,7 @@ from local_workspace_application.workspaces.knowledge_inspection_operations_serv
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.service import ManagedWorkspaceService
 
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
-from intergrax.integrations.contracts.base import HealthStatus, IntegrationCategory
-from intergrax.integrations.contracts.conversation_channel import (
-    ConversationDeliveryReceipt,
-    ConversationEventHandler,
-    OutboundConversationMessage,
-)
-from intergrax.integrations.providers.conversation_channel.slack.integration import (
-    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
-    SlackConversationChannelIntegration,
-)
-from intergrax.integrations.providers.conversation_channel.slack.tenant_connection_factory import (
-    SlackTenantConnectionIntegrationFactory,
-)
-from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
-    SlackConversationInventoryPage,
-    SlackConversationKind,
-    SlackConversationSummary,
-)
-from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
-from intergrax.runtime.vendor_knowledge.provider_composition import (
-    VendorKnowledgeLegacyLocalBootstrap,
-)
-from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
-    DocumentStoreTenantConnectionRepository,
-)
-from intergrax.runtime.vendor_knowledge.tenant_connection_factory_registry import (
-    TenantConnectionIntegrationFactoryRegistry,
-)
-from intergrax.runtime.vendor_knowledge.tenant_connections import (
-    TenantConnection,
-    TenantConnectionAdministrativeStatus,
-)
-from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError
-
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _TENANT = "tenant-a"
 _CONNECTION = "conn.slack"
@@ -163,8 +168,8 @@ class _OtherProviderIntegration:
     integration_kind = IntegrationCategory.ISSUE_TRACKER.value
 
 
-class _OtherProviderFactory:
-    def create_integration(self, **kwargs: object) -> object:
+class _OtherProviderFactory(ResolvedMaterialTestFactory):
+    def create_integration_with_resolved_credential(self, **kwargs: object) -> object:
         _ = kwargs
         return _OtherProviderIntegration()
 
@@ -200,9 +205,7 @@ def _host_services(store: InMemoryDocumentStore, settings: LocalWorkspaceBackend
         service,
         config,
         {
-            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (
-                CreateIndexedSourceMutationHandler()
-            ),
+            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (CreateIndexedSourceMutationHandler()),
         },
     )
     indexing = WorkspaceDocumentIndexingService(repo, task_executor=object())  # type: ignore[arg-type]
@@ -236,10 +239,7 @@ def test_build_connected_source_host_bundle_shares_slack_integration() -> None:
 
     assert bundle.wiring is not None
     assert bundle.slack_integration is integration
-    assert (
-        bundle.hybrid_ask_connection_registry
-        is bundle.wiring.connection_registry
-    )
+    assert bundle.hybrid_ask_connection_registry is bundle.wiring.connection_registry
     resolved = bundle.wiring.connection_registry.resolve(
         tenant_id=_TENANT,
         connection_ref=_CONNECTION,
@@ -298,9 +298,7 @@ def test_host_rehydrates_all_durable_connections_without_slack_settings(
             ),
         ]
     )
-    secrets = _RecordingSecretsStore(
-        missing={"secrets/tenant-a/other"} if not other_available else set()
-    )
+    secrets = _RecordingSecretsStore(missing={"secrets/tenant-a/other"} if not other_available else set())
 
     bundle = build_connected_source_host_bundle(
         settings=settings,
@@ -438,7 +436,7 @@ def test_create_local_workspace_backend_app_wires_connected_source(
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
 
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_MCP", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_SCHEDULER", "false")
     monkeypatch.setenv("DATA_HOME", str(data_home))
@@ -491,7 +489,9 @@ def test_create_local_workspace_backend_app_wires_connected_source(
         include_mcp=False,
         include_scheduler=False,
     )
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
 
     with TestClient(app):
         wiring = app.state.lkw_connected_source_wiring
@@ -562,10 +562,7 @@ def test_connected_source_readiness_state_matrix(
     assert isinstance(bundle.hybrid_ask_connection_registry, KnowledgeConnectionRegistry)
     if expected_state is ConnectedSourceReadinessState.READY:
         assert bundle.wiring is not None
-        assert (
-            bundle.hybrid_ask_connection_registry
-            is bundle.wiring.connection_registry
-        )
+        assert bundle.hybrid_ask_connection_registry is bundle.wiring.connection_registry
     else:
         assert bundle.wiring is None
 
@@ -585,12 +582,8 @@ def test_connected_source_host_bundles_isolate_hybrid_ask_registries() -> None:
         slack_tenant_id="tenant-b",
         connected_source_slack_connection_ref="conn.slack.b",
     )
-    repo_a, service_a, config_a, mutation_a, indexing_a, settings_a = _host_services(
-        store_a, settings_a
-    )
-    repo_b, service_b, config_b, mutation_b, indexing_b, settings_b = _host_services(
-        store_b, settings_b
-    )
+    repo_a, service_a, config_a, mutation_a, indexing_a, settings_a = _host_services(store_a, settings_a)
+    repo_b, service_b, config_b, mutation_b, indexing_b, settings_b = _host_services(store_b, settings_b)
     integration_a = SlackConversationChannelIntegration.from_backend(
         _FakeBackend(),  # type: ignore[arg-type]
         enabled=True,
@@ -619,20 +612,11 @@ def test_connected_source_host_bundles_isolate_hybrid_ask_registries() -> None:
         slack_integration=integration_b,
     )
 
-    assert (
-        bundle_a.hybrid_ask_connection_registry
-        is not bundle_b.hybrid_ask_connection_registry
-    )
+    assert bundle_a.hybrid_ask_connection_registry is not bundle_b.hybrid_ask_connection_registry
     assert bundle_a.wiring is not None
     assert bundle_b.wiring is not None
-    assert (
-        bundle_a.hybrid_ask_connection_registry
-        is bundle_a.wiring.connection_registry
-    )
-    assert (
-        bundle_b.hybrid_ask_connection_registry
-        is bundle_b.wiring.connection_registry
-    )
+    assert bundle_a.hybrid_ask_connection_registry is bundle_a.wiring.connection_registry
+    assert bundle_b.hybrid_ask_connection_registry is bundle_b.wiring.connection_registry
 
 
 @pytest.mark.parametrize(
@@ -669,7 +653,7 @@ def test_create_local_workspace_backend_app_connected_source_readiness_states(
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
 
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_MCP", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_SCHEDULER", "false")
     monkeypatch.setenv("DATA_HOME", str(data_home))
@@ -711,7 +695,9 @@ def test_create_local_workspace_backend_app_connected_source_readiness_states(
         include_mcp=False,
         include_scheduler=False,
     )
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
 
     with TestClient(app):
         readiness = app.state.lkw_connected_source_readiness

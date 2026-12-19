@@ -127,6 +127,17 @@ class IntegrationConfigurationProvenanceRequirementPayloadV1(RuntimeEventPayload
     provenance_mode: str = ""
 
 
+class PolicyEnforcementAuditPayloadV1(RuntimeEventPayload):
+    """Operational record of a runtime policy gate outcome; not governance evidence."""
+
+    schema_id = "policy_enforcement_audit.v1"
+
+    phase: str = ""
+    action: str = ""
+    reason: str = ""
+    policy_rule_id: str = ""
+
+
 class PolicyDecisionSpinePayloadV1(RuntimeEventPayload):
     schema_id = "policy_decision_spine.v1"
 

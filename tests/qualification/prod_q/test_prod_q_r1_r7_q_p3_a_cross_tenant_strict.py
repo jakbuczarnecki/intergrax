@@ -9,12 +9,6 @@ from typing import Final
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from starlette.testclient import TestClient
-
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.host.strict_production_serving import (
-    create_governed_contractor_strict_production_asgi_app,
-)
 from intergrax.agent_distribution.control_plane_governance import (
     StaticApplicationEnvironmentTenantResolver,
     authorize_scoped_control_plane_mutation,
@@ -29,11 +23,11 @@ from intergrax.applications._shared.harness_control_plane_policy_wiring import (
 from intergrax.applications._shared.production_control_plane_governance_wiring import (
     ProductionControlPlaneGovernance,
 )
-from intergrax.applications._shared.registry_projection_input_bundle import (
-    reference_admission_mutation_id,
-)
 from intergrax.applications._shared.production_process_lifecycle import (
     open_production_process_lifecycle,
+)
+from intergrax.applications._shared.registry_projection_input_bundle import (
+    reference_admission_mutation_id,
 )
 from intergrax.applications._shared.strict_production_serving_launcher import (
     StrictProductionActivationIntent,
@@ -44,33 +38,42 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
-from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
+from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from starlette.testclient import TestClient
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
 )
-from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
-    with_qualified_strict_external_work_provider_pin,
-)
 from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import (
     load_d4_launcher_module,
     repo_root,
+)
+from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
+    with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
     _QUAL_USER,
     strict_http_auth_headers,
     with_strict_http_api_keys,
 )
+from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission import (
+    _patch_gca_strict_http_wiring_for_tmp_path,
+)
 from tests.unit.applications.test_production_registry_startup_ac3_final import (
     _APP,
     _ENV,
-    _ac3_revision_bound_strict_external_work_host_manifest,
     _activation_request,
+)
+
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
 )
 
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
@@ -79,9 +82,7 @@ _EXPECTED_START_HEAD: Final = "5d6d688fb006807beca151599210fc14b5510956"
 _TENANT_A: Final = "p3a-tenant-a"
 _TENANT_B: Final = "p3a-tenant-b"
 _RUN_ROUTE_SUFFIX: Final = "/run"
-_INNER_DELEGATE = (
-    "intergrax.runtime.execution.host_task.TaskBoundAgenticDelegate.execute"
-)
+_INNER_DELEGATE = "intergrax.runtime.execution.host_task.TaskBoundAgenticDelegate.execute"
 
 
 @pytest.fixture(autouse=True)
@@ -175,48 +176,6 @@ def _run_request_json(tenant_id: str) -> dict[str, str]:
     }
 
 
-def _strict_http_environment_profile(
-    _settings: GovernedContractorBackendSettings,
-) -> ApplicationEnvironmentProfile:
-    from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
-        build_dependency_concurrency_admission_for_tool_ids,
-    )
-
-    profile = ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
-    return profile.model_copy(
-        update={
-            "observability_profile": profile.observability_profile.model_copy(
-                update={"otel_enabled": False},
-            ),
-            "reliability_profile": profile.reliability_profile.model_copy(
-                update={
-                    "dependency_concurrency_admission": (
-                        build_dependency_concurrency_admission_for_tool_ids(
-                            ("qualification-http-tool",),
-                        )
-                    ),
-                },
-            ),
-        },
-    )
-
-
-def _patch_gca_strict_http_wiring(monkeypatch: pytest.MonkeyPatch, d4) -> None:
-    d4._patch_gca_manifest_for_ac3_serving(monkeypatch)
-    for module in (
-        "governed_contractor_application.host.main",
-        "governed_contractor_application.host.factory",
-    ):
-        monkeypatch.setattr(
-            f"{module}.build_governed_contractor_manifest",
-            _ac3_revision_bound_strict_external_work_host_manifest,
-        )
-        monkeypatch.setattr(
-            f"{module}.build_governed_contractor_environment_profile",
-            _strict_http_environment_profile,
-        )
-
-
 def test_p3t01_cross_tenant_activation_blocked_before_handoff(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
@@ -243,9 +202,7 @@ def test_p3t01_cross_tenant_activation_blocked_before_handoff(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=d4._composition_builder(tmp_path),
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -291,6 +248,7 @@ def test_p3t01_cross_tenant_activation_blocked_before_handoff(
                 deployment_adapter=adapter,
                 activation_intent=intent,
                 composition_builder=d4._composition_builder(tmp_path),
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
     finally:
@@ -325,9 +283,8 @@ def test_p3t01_legitimate_tenant_b_state_unchanged_after_cross_tenant_attempt(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=d4._composition_builder(tmp_path),
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle_baseline, locator_baseline, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -351,6 +308,7 @@ def test_p3t01_legitimate_tenant_b_state_unchanged_after_cross_tenant_attempt(
         governance=governance_b,
         deployment_adapter=adapter,
         composition_builder=d4._composition_builder(tmp_path),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
     stores = baseline_session.composition.agent_platform_runtime.stores
@@ -386,6 +344,7 @@ def test_p3t01_legitimate_tenant_b_state_unchanged_after_cross_tenant_attempt(
             deployment_adapter=adapter,
             activation_intent=intent,
             composition_builder=d4._composition_builder(tmp_path),
+            application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
             missing_continuation_file_policy="empty",
         )
 
@@ -401,7 +360,7 @@ def test_p3t02_wrong_tenant_http_does_not_invoke_inner_execution(
     assert err is None, f"integration import blocked: {err}"
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
-    _patch_gca_strict_http_wiring(monkeypatch, d4)
+    _patch_gca_strict_http_wiring_for_tmp_path(monkeypatch, d4, tmp_path)
 
     environment = _serving_environment()
     storage, adapter = d4._storage_and_adapter(tmp_path)
@@ -420,9 +379,8 @@ def test_p3t02_wrong_tenant_http_does_not_invoke_inner_execution(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=d4._composition_builder(tmp_path),
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -444,11 +402,12 @@ def test_p3t02_wrong_tenant_http_does_not_invoke_inner_execution(
         governance=governance_b,
         deployment_adapter=adapter,
         composition_builder=d4._composition_builder(tmp_path),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
     inner_mock = AsyncMock(return_value=_completed_task_result())
     try:
-        from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
+        from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (  # noqa: E501
             _test_policy_bundle,
         )
 
@@ -463,6 +422,7 @@ def test_p3t02_wrong_tenant_http_does_not_invoke_inner_execution(
                     include_task_control=False,
                     default_agent_id="search",
                     runtime_policy_bundle=_test_policy_bundle(),
+                    **strict_post_run_governance_settings_fields(tmp_path),
                 ),
                 execution_tenant_id=authoritative_host_tenant,
             ),

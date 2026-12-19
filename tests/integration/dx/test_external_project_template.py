@@ -13,7 +13,7 @@ import pytest
 
 @pytest.mark.gate
 def test_external_project_template_py_compile() -> None:
-    template = Path(__file__).resolve().parents[3] / "intergrax" / "scaffold" / "external_project"
+    template = Path(__file__).resolve().parents[3] / "intergrax" / "applications" / "harness" / "external_project"
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / "demo_harness"
         shutil.copytree(template, target)

@@ -4,15 +4,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from intergrax.llm_adapters.routing.contracts import RoutingEvaluation
-from intergrax.runtime.events.trace_bridge import trace_event_to_runtime_event
 from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
     validate_run_id,
     validate_task_id,
 )
+from intergrax.llm_adapters.routing.contracts import RoutingEvaluation
+from intergrax.runtime.events.trace_bridge import trace_event_to_runtime_event
 from intergrax.runtime.kernel.step_kernel import StepKernelContext
 from intergrax.runtime.nexus.tracing.adapters.llm_routing_attempt import (
     LLMRoutingRuleDiagV1,
@@ -36,7 +36,7 @@ def record_acp_routing_rule_evaluation(
         event_id=f"acp-routing-{len(kernel_ctx.events)}",
         run_id=resolved_run_id,
         seq=len(kernel_ctx.events),
-        ts_utc=datetime.now(timezone.utc).isoformat(),
+        ts_utc=datetime.now(UTC).isoformat(),
         level=TraceLevel.INFO,
         component=TraceComponent.ENGINE,
         step="llm_routing_rule",

@@ -1,5 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
+# ruff: noqa: E501 - generated markdown templates keep one source line per document line
 
 """ADR README and TEMPLATE scaffolds for Harness, Tier-2 agents, and Tier-3 applications."""
 
@@ -249,7 +250,7 @@ def render_application_adr_readme(*, pkg: str, short: str, display: str) -> str:
 
 
 def write_harness_adr_scaffold(*, root: Path, force: bool = False) -> Path:
-    adr_dir = root / "docs" / "adr"
+    adr_dir = root / "docs" / "project" / "technical" / "adr"
     _write_adr_file(
         adr_dir / ADR_README,
         render_harness_adr_readme(),
@@ -280,7 +281,7 @@ def write_agent_adr_scaffold(*, agent_dir: Path, slug: str, force: bool = False)
         render_adr_template(
             prefix=prefix,
             title_hint="Short agent decision title",
-            related_hint=f"[`ARCHITECTURE.md`](../ARCHITECTURE.md) · [`IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md)",
+            related_hint="[`ARCHITECTURE.md`](../ARCHITECTURE.md) · [`IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md)",
         ),
         force=force,
     )
@@ -307,7 +308,7 @@ def write_application_adr_scaffold(
         render_adr_template(
             prefix=prefix,
             title_hint="Short application decision title",
-            related_hint=f"[`ARCHITECTURE.md`](../ARCHITECTURE.md) · [`IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md)",
+            related_hint="[`ARCHITECTURE.md`](../ARCHITECTURE.md) · [`IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md)",
         ),
         force=force,
     )

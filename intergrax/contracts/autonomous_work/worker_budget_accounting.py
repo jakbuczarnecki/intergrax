@@ -30,11 +30,11 @@ from intergrax.contracts.autonomous_work.profile_reference import (
     BudgetProfileRef,
     validate_budget_profile_ref,
 )
+from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
 from intergrax.contracts.execution_identity import (
     ExecutionId,
     validate_execution_id,
 )
-from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
 
 
 class WorkerAccountingWindowKind(StrEnum):
@@ -90,15 +90,14 @@ class WorkerBudgetPolicy:
     daily_proactive_evaluation_limit: int | None = None
 
     def __post_init__(self) -> None:
-        for field_name in (
-            "daily_execution_limit",
-            "monthly_execution_limit",
-            "max_concurrent_executions",
-            "daily_recovery_execution_limit",
-            "daily_codecraft_execution_limit",
-            "daily_proactive_evaluation_limit",
+        for field_name, value in (
+            ("daily_execution_limit", self.daily_execution_limit),
+            ("monthly_execution_limit", self.monthly_execution_limit),
+            ("max_concurrent_executions", self.max_concurrent_executions),
+            ("daily_recovery_execution_limit", self.daily_recovery_execution_limit),
+            ("daily_codecraft_execution_limit", self.daily_codecraft_execution_limit),
+            ("daily_proactive_evaluation_limit", self.daily_proactive_evaluation_limit),
         ):
-            value = getattr(self, field_name)
             if value is not None:
                 require_non_negative_int(value, label=field_name)
 

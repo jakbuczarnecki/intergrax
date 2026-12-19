@@ -57,6 +57,7 @@ SCHED_01_Q_CATALOG: tuple[Sched01QEvidence, ...] = (
         (
             _pcm("test_fenced_completion_rejected"),
             _pcm("test_active_claim_blocks_second_owner"),
+            _nid("test_sched_01_gates.py", "test_sched_q6_stale_fence_cannot_complete_a_reclaimed_schedule"),
         ),
     ),
     Sched01QEvidence(
@@ -72,7 +73,10 @@ SCHED_01_Q_CATALOG: tuple[Sched01QEvidence, ...] = (
     Sched01QEvidence(
         "SCHED-Q9",
         "Uncertain claim after lease expiry prevents duplicate logical resume",
-        (_pcm("test_expired_running_becomes_uncertain_no_second_resume"),),
+        (
+            _pcm("test_expired_running_becomes_uncertain_no_second_resume"),
+            _nid("test_sched_01_gates.py", "test_sched_restart_after_failed_dispatch_does_not_execute_twice"),
+        ),
     ),
     Sched01QEvidence(
         "SCHED-Q10",

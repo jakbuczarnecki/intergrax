@@ -31,16 +31,15 @@ from intergrax.applications._shared.runtime_inspection.redaction import (
     safe_profile_resolution_view,
     sanitize_extension_evidence,
 )
-from intergrax.applications.contracts.capability_health import (
-    CapabilityHealthProjectionContext,
-)
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.capability_dependency.dependency import CapabilityRef
 from intergrax.applications.contracts.capability_dependency.validation import (
     CapabilityDependencyValidationResult,
 )
+from intergrax.applications.contracts.capability_health import (
+    CapabilityHealthProjectionContext,
+)
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.profile_resolution.activation import (
-    ActiveEffectiveProfileRevisionBinding,
     ActiveEffectiveProfileRevisionStore,
 )
 from intergrax.applications.contracts.profile_resolution.execution_binding import (
@@ -65,8 +64,7 @@ from intergrax.applications.contracts.runtime_inspection.inconsistency import (
     InspectionInconsistency,
     InspectionInconsistencyKind,
 )
-from intergrax.context.provider_lifecycle import ContextProviderExecutionPinningStore
-from intergrax.skills.execution_binding import SkillExecutionPinningStore
+from intergrax.applications.contracts.runtime_inspection.provider import RuntimeInspectionProvider
 from intergrax.applications.contracts.runtime_inspection.results import (
     CapabilityInspectionResult,
     ExecutionInspectionResult,
@@ -74,7 +72,9 @@ from intergrax.applications.contracts.runtime_inspection.results import (
     RevisionCompareResult,
     RevisionInspectionResult,
 )
+from intergrax.context.provider_lifecycle import ContextProviderExecutionPinningStore
 from intergrax.contracts.execution_identity import ExecutionId
+from intergrax.skills.execution_binding import SkillExecutionPinningStore
 from intergrax.skills.registry.runtime import SkillRegistry
 
 
@@ -179,9 +179,10 @@ class RuntimeInspectionService:
         contributions = tuple(
             invoke_provider_safely(
                 provider,
-                method_name="contribute_profile",
-                resolution=resolution,
-                configured_profile_ref=configured_profile_ref,
+                lambda item: item.contribute_profile(
+                    resolution=resolution,
+                    configured_profile_ref=configured_profile_ref,
+                ),
             )
             for provider in self._providers
         )
@@ -225,17 +226,16 @@ class RuntimeInspectionService:
                     ),
                 )
             completeness = (
-                InspectionCompleteness.COMPLETE
-                if revision is not None
-                else InspectionCompleteness.UNAVAILABLE
+                InspectionCompleteness.COMPLETE if revision is not None else InspectionCompleteness.UNAVAILABLE
             )
         contributions = tuple(
             invoke_provider_safely(
                 provider,
-                method_name="contribute_revision",
-                revision_id=revision_id,
-                scope=scope,
-                revision=revision,
+                lambda item: item.contribute_revision(
+                    revision_id=revision_id,
+                    scope=scope,
+                    revision=revision,
+                ),
             )
             for provider in self._providers
         )
@@ -250,9 +250,7 @@ class RuntimeInspectionService:
             revision_id=revision_id,
             scope=scope,
             revision=revision,
-            safe_revision=(
-                safe_effective_profile_revision_view(revision) if revision is not None else None
-            ),
+            safe_revision=(safe_effective_profile_revision_view(revision) if revision is not None else None),
             completeness=completeness,
             inconsistencies=tuple(inconsistencies),
             explanations=explanations,
@@ -313,9 +311,10 @@ class RuntimeInspectionService:
         contributions = tuple(
             invoke_provider_safely(
                 provider,
-                method_name="contribute_revision_compare",
-                from_revision=from_revision,
-                to_revision=to_revision,
+                lambda item: item.contribute_revision_compare(
+                    from_revision=from_revision,
+                    to_revision=to_revision,
+                ),
             )
             for provider in self._providers
         )
@@ -373,13 +372,14 @@ class RuntimeInspectionService:
         contributions = tuple(
             invoke_provider_safely(
                 provider,
-                method_name="contribute_execution",
-                tenant_id=tenant_id,
-                execution_id=execution_id,
-                scope_application_id=scope_application_id,
-                scope_tenant_id=scope_tenant_id,
-                binding=binding,
-                pinned_revision=pinned_revision,
+                lambda item: item.contribute_execution(
+                    tenant_id=tenant_id,
+                    execution_id=execution_id,
+                    scope_application_id=scope_application_id,
+                    scope_tenant_id=scope_tenant_id,
+                    binding=binding,
+                    pinned_revision=pinned_revision,
+                ),
             )
             for provider in self._providers
         )
@@ -399,9 +399,7 @@ class RuntimeInspectionService:
             binding=binding,
             pinned_revision=pinned_revision,
             safe_pinned_revision=(
-                safe_effective_profile_revision_view(pinned_revision)
-                if pinned_revision is not None
-                else None
+                safe_effective_profile_revision_view(pinned_revision) if pinned_revision is not None else None
             ),
             completeness=completeness,
             inconsistencies=tuple(inconsistencies),
@@ -429,11 +427,7 @@ class RuntimeInspectionService:
         )
         required_failures = tuple(
             sorted(
-                (
-                    failure
-                    for failure in validation.required_failures
-                    if failure.owner.canonical_key == capability_key
-                ),
+                (failure for failure in validation.required_failures if failure.owner.canonical_key == capability_key),
                 key=lambda item: (
                     item.dependency.canonical_key,
                     item.requirement.value,
@@ -458,9 +452,10 @@ class RuntimeInspectionService:
         contributions = tuple(
             invoke_provider_safely(
                 provider,
-                method_name="contribute_capability",
-                capability_key=capability_key,
-                validation=validation,
+                lambda item: item.contribute_capability(
+                    capability_key=capability_key,
+                    validation=validation,
+                ),
             )
             for provider in self._providers
         )

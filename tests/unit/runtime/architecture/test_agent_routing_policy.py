@@ -11,6 +11,8 @@ from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_routing_policy import evaluate_agent_routing
 from intergrax.runtime.task.task import Task, TaskContext
 
+pytestmark = pytest.mark.gate
+
 
 class _StubAgent:
     def __init__(self, contract: AgentContract) -> None:

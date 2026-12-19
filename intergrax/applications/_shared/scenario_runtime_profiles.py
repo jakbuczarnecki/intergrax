@@ -16,10 +16,13 @@ from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.integrations.registry.reference_document_store import (
     create_reference_in_memory_document_store,
 )
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 
 
-class ScenarioRuntimeMode(str, Enum):
+class ScenarioRuntimeMode(str, Enum):  # noqa: UP042 - keep str() output unchanged
     """Canonical scenario runtime storage posture."""
 
     LAB = "lab"
@@ -121,6 +124,7 @@ def build_scenario_production_runtime(
     trace_db_path: Path | None = None,
     document_store: Any | None = None,
     settings: Any = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> Any:
     """
     Build a production-attached scenario runtime with explicit durable configuration.
@@ -139,9 +143,7 @@ def build_scenario_production_runtime(
         )
     validate_scenario_tenant_id(tenant_id)
     if runtime_events_db_path is None:
-        raise ScenarioRuntimeBuildError(
-            "runtime_events_db_path is required for production-attached scenario runtime"
-        )
+        raise ScenarioRuntimeBuildError("runtime_events_db_path is required for production-attached scenario runtime")
 
     return build_scenario_runtime_from_environment(
         environment=environment,
@@ -156,6 +158,7 @@ def build_scenario_production_runtime(
         require_runtime_event_persistence=True,
         workspace=None,
         runtime_mode=ScenarioRuntimeMode.PRODUCTION_ATTACHED,
+        memory_admission_evidence=memory_admission_evidence,
     )
 
 

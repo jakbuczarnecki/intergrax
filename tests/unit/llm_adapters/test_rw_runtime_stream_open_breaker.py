@@ -29,6 +29,7 @@ from intergrax.runtime.resilience.dependency_attempt_execution_boundary import (
 from intergrax.runtime.resilience.local_dependency_concurrency_admission import (
     LocalDependencyConcurrencyAdmission,
 )
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -204,7 +205,7 @@ def test_control_permits_are_released_exactly_once_on_every_path() -> None:
         # A consumer that stops early must release the permit when the stream is closed.
         early = adapter.open_stream()
         iterator = iter(early)
-        close = getattr(iterator, "close", None)
+        close = optional(iterator, "close", None)
         if callable(close):
             close()
 

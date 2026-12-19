@@ -21,6 +21,7 @@ from intergrax.integrations.providers.governance_approval.knowledge_read import 
     GovernanceApprovalReadError,
     GovernanceApprovalSnapshotV1,
 )
+from intergrax.utils.egress_http_clients import build_egress_async_client
 
 _MAX_RESPONSE_BYTES: Final[int] = 65_536
 
@@ -58,7 +59,7 @@ class HttpxGovernanceApprovalReadClient(GovernanceApprovalReadClient):
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self._config = config
-        self._client = client or httpx.AsyncClient(
+        self._client = client or build_egress_async_client(
             base_url=config.base_url,
             timeout=httpx.Timeout(config.timeout_seconds),
             follow_redirects=False,

@@ -1,5 +1,5 @@
-# Tê Artur Czarnecki. All rights reserved.
-# Intergrax framework ÔÇô proprietary and confidential.
+# Â© Artur Czarnecki. All rights reserved.
+# Intergrax framework â€” proprietary and confidential.
 
 """Unit tests for provider-neutral remote resource discovery boundary."""
 
@@ -11,8 +11,6 @@ from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
 from intergrax.runtime.vendor_knowledge.errors import (
@@ -45,6 +43,7 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnectionNotFound,
     TenantConnectionService,
 )
+from pydantic import ValidationError
 from tests.unit.runtime.vendor_knowledge.test_tenant_connection_document_store import (
     ConditionalInMemoryDocumentStore,
 )
@@ -163,7 +162,9 @@ class _MalformedProvider:
         return self.return_value  # type: ignore[return-value]
 
 
-def _assert_invalid_provider_response(exc_info: pytest.ExceptionInfo[VendorKnowledgeError], *, secret: str = "") -> None:
+def _assert_invalid_provider_response(
+    exc_info: pytest.ExceptionInfo[VendorKnowledgeError], *, secret: str = ""
+) -> None:
     assert exc_info.value.code is VendorKnowledgeErrorCode.INVALID_PROVIDER_RESPONSE
     if secret:
         assert secret not in str(exc_info.value)
@@ -190,10 +191,27 @@ def _stack(provider: Any = None, clock: Callable[[], datetime] | None = None) ->
         discovery_registry=discovery_registry,
         clock=clock,
     )
-    return service, TenantConnectionService(tenant_id="tenant-1", repository=repo), repo, catalog, connection_registry, discovery_registry, recording, store
+    return (
+        service,
+        TenantConnectionService(tenant_id="tenant-1", repository=repo),
+        repo,
+        catalog,
+        connection_registry,
+        discovery_registry,
+        recording,
+        store,
+    )
 
 
-def _wire(service: TenantRemoteResourceDiscoveryService, admin: TenantConnectionService, catalog: TenantLiveCapabilityCatalog, connection_registry: KnowledgeConnectionRegistry, *, connection: TenantConnection | None = None, register_capability: bool = True) -> None:
+def _wire(
+    service: TenantRemoteResourceDiscoveryService,
+    admin: TenantConnectionService,
+    catalog: TenantLiveCapabilityCatalog,
+    connection_registry: KnowledgeConnectionRegistry,
+    *,
+    connection: TenantConnection | None = None,
+    register_capability: bool = True,
+) -> None:
     admin.create(connection or _connection())
     if register_capability:
         catalog.register(_descriptor())
@@ -208,7 +226,9 @@ def _wire(service: TenantRemoteResourceDiscoveryService, admin: TenantConnection
 
 @pytest.mark.unit
 def test_valid_models_and_capability_sorting() -> None:
-    assert _candidate(supported_capability_ids=(" beta.read ", "alpha.read", "alpha.read")).supported_capability_ids == ("alpha.read", "beta.read")
+    assert _candidate(
+        supported_capability_ids=(" beta.read ", "alpha.read", "alpha.read")
+    ).supported_capability_ids == ("alpha.read", "beta.read")
     descriptor = RemoteResourceDescriptorV1(
         connection_ref="conn-1",
         remote_resource_id="res-1",
@@ -228,8 +248,32 @@ def test_valid_models_and_capability_sorting() -> None:
 @pytest.mark.parametrize(
     ("factory", "kwargs"),
     [
-        (RemoteResourceCandidateV1, {"remote_resource_id": "res-1", "resource_type": "mailbox", "safe_display_label": "Inbox", "availability": RemoteResourceAvailabilityV1.AVAILABLE, "unexpected": "nope"}),
-        (RemoteResourceDescriptorV1, {"connection_ref": "conn-1", "remote_resource_id": "res-1", "provider_id": "ms365_graph", "integration_kind": IntegrationCategory.COLLABORATION_SUITE, "source_kind": "mailbox", "resource_type": "mailbox", "safe_display_label": "Inbox", "availability": RemoteResourceAvailabilityV1.AVAILABLE, "discovered_at": _utc_now(), "snapshot_version": "snap-1", "unexpected": "nope"}),
+        (
+            RemoteResourceCandidateV1,
+            {
+                "remote_resource_id": "res-1",
+                "resource_type": "mailbox",
+                "safe_display_label": "Inbox",
+                "availability": RemoteResourceAvailabilityV1.AVAILABLE,
+                "unexpected": "nope",
+            },
+        ),
+        (
+            RemoteResourceDescriptorV1,
+            {
+                "connection_ref": "conn-1",
+                "remote_resource_id": "res-1",
+                "provider_id": "ms365_graph",
+                "integration_kind": IntegrationCategory.COLLABORATION_SUITE,
+                "source_kind": "mailbox",
+                "resource_type": "mailbox",
+                "safe_display_label": "Inbox",
+                "availability": RemoteResourceAvailabilityV1.AVAILABLE,
+                "discovered_at": _utc_now(),
+                "snapshot_version": "snap-1",
+                "unexpected": "nope",
+            },
+        ),
     ],
 )
 def test_unknown_fields_rejected(factory: type, kwargs: dict[str, Any]) -> None:
@@ -260,13 +304,23 @@ def test_model_string_validation(field_name: str, value: str) -> None:
         field_name: value,
     }
     with pytest.raises(ValidationError):
-        RemoteResourceCandidateV1(**kwargs) if field_name != "snapshot_version" else RemoteResourceDiscoveryPageV1(snapshot_version=value)
+        RemoteResourceCandidateV1(**kwargs) if field_name != "snapshot_version" else RemoteResourceDiscoveryPageV1(
+            snapshot_version=value
+        )
 
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
     "unsafe",
-    ["Authorization: secret", "Authorization=secret", "Bearer abc.def.ghi", "api_key=secret", "api-key: secret", "https://user:pass@example.test/path", "https://example.test/path?access_token=secret"],
+    [
+        "Authorization: secret",
+        "Authorization=secret",
+        "Bearer abc.def.ghi",
+        "api_key=secret",
+        "api-key: secret",
+        "https://user:pass@example.test/path",
+        "https://example.test/path?access_token=secret",
+    ],
 )
 def test_safe_text_secret_patterns_rejected(unsafe: str) -> None:
     with pytest.raises(ValidationError):
@@ -316,14 +370,23 @@ def test_registry_identity_duplicate_and_missing() -> None:
     registry = RemoteResourceDiscoveryRegistry()
     provider = _default_provider(pages={})
     registry.register(provider)
-    assert registry.resolve(provider_id="ms365_graph", integration_kind=IntegrationCategory.COLLABORATION_SUITE, source_kind="mailbox") is provider
+    assert (
+        registry.resolve(
+            provider_id="ms365_graph", integration_kind=IntegrationCategory.COLLABORATION_SUITE, source_kind="mailbox"
+        )
+        is provider
+    )
     with pytest.raises(ValueError, match="already registered"):
         registry.register(provider)
     with pytest.raises(VendorKnowledgeError) as exc_info:
-        registry.resolve(provider_id="ms365_graph", integration_kind=IntegrationCategory.COLLABORATION_SUITE, source_kind="missing")
+        registry.resolve(
+            provider_id="ms365_graph", integration_kind=IntegrationCategory.COLLABORATION_SUITE, source_kind="missing"
+        )
     assert exc_info.value.code is VendorKnowledgeErrorCode.ADAPTER_NOT_FOUND
     registry.register(_default_provider(source_kind="channel", pages={}))
-    assert registry.registered_source_kinds(provider_id="ms365_graph", integration_kind=IntegrationCategory.COLLABORATION_SUITE) == ("channel", "mailbox")
+    assert registry.registered_source_kinds(
+        provider_id="ms365_graph", integration_kind=IntegrationCategory.COLLABORATION_SUITE
+    ) == ("channel", "mailbox")
 
 
 @pytest.mark.unit
@@ -344,7 +407,11 @@ async def test_connection_boundary(setup: str, exception_type: type[Exception]) 
     elif setup == "cross_tenant":
         repo.create(_connection(tenant_id="tenant-2"))
     else:
-        status = TenantConnectionAdministrativeStatus.DISABLED if setup == "disabled" else TenantConnectionAdministrativeStatus.REVOKED
+        status = (
+            TenantConnectionAdministrativeStatus.DISABLED
+            if setup == "disabled"
+            else TenantConnectionAdministrativeStatus.REVOKED
+        )
         repo.create(_connection(administrative_status=status))
     with pytest.raises(exception_type):
         await service.list_remote_resources(connection_ref="conn-1", source_kind="mailbox")
@@ -382,7 +449,14 @@ async def test_runtime_integration_and_safe_connection() -> None:
 @pytest.mark.asyncio
 async def test_page_tokens_preserved() -> None:
     token = " opaque-token "
-    provider = _default_provider(pages={token: RemoteResourceCandidatePageV1(resources=(), snapshot_version="snap-1"), None: RemoteResourceCandidatePageV1(resources=(_candidate(),), next_page_token=" next ", snapshot_version="snap-1")})
+    provider = _default_provider(
+        pages={
+            token: RemoteResourceCandidatePageV1(resources=(), snapshot_version="snap-1"),
+            None: RemoteResourceCandidatePageV1(
+                resources=(_candidate(),), next_page_token=" next ", snapshot_version="snap-1"
+            ),
+        }
+    )
     service, admin, _, catalog, connection_registry, _, recording, _ = _stack(provider)
     _wire(service, admin, catalog, connection_registry)
     await service.list_remote_resources(connection_ref="conn-1", source_kind="mailbox", page_token=token)
@@ -396,7 +470,9 @@ async def test_page_tokens_preserved() -> None:
 @pytest.mark.asyncio
 async def test_limit_validation(limit: int) -> None:
     resources = tuple(_candidate(remote_resource_id=f"res-{index}") for index in range(min(limit, 2) or 1))
-    provider = _default_provider(pages={None: RemoteResourceCandidatePageV1(resources=resources, snapshot_version="snap-1")})
+    provider = _default_provider(
+        pages={None: RemoteResourceCandidatePageV1(resources=resources, snapshot_version="snap-1")}
+    )
     service, admin, _, catalog, connection_registry, _, _, _ = _stack(provider)
     if limit in (1, 100):
         _wire(service, admin, catalog, connection_registry)
@@ -418,7 +494,14 @@ async def test_limit_validation(limit: int) -> None:
 @pytest.mark.unit
 @pytest.mark.asyncio
 async def test_provider_failures_and_malformed_output() -> None:
-    over_limit = _default_provider(pages={None: RemoteResourceCandidatePageV1(resources=(_candidate(remote_resource_id="a"), _candidate(remote_resource_id="b")), snapshot_version="snap-1")})
+    over_limit = _default_provider(
+        pages={
+            None: RemoteResourceCandidatePageV1(
+                resources=(_candidate(remote_resource_id="a"), _candidate(remote_resource_id="b")),
+                snapshot_version="snap-1",
+            )
+        }
+    )
     service, admin, _, catalog, connection_registry, _, _, _ = _stack(over_limit)
     _wire(service, admin, catalog, connection_registry)
     with pytest.raises(VendorKnowledgeError) as exc_info:
@@ -436,7 +519,14 @@ async def test_provider_failures_and_malformed_output() -> None:
     malformed = _default_provider(
         pages={
             None: RemoteResourceCandidatePageV1.model_construct(
-                resources=(RemoteResourceCandidateV1.model_construct(remote_resource_id="", resource_type="mailbox", safe_display_label="Inbox", availability=RemoteResourceAvailabilityV1.AVAILABLE),),
+                resources=(
+                    RemoteResourceCandidateV1.model_construct(
+                        remote_resource_id="",
+                        resource_type="mailbox",
+                        safe_display_label="Inbox",
+                        availability=RemoteResourceAvailabilityV1.AVAILABLE,
+                    ),
+                ),
                 snapshot_version="snap-1",
             )
         }
@@ -501,9 +591,7 @@ async def test_capability_intersection_and_catalog_validation() -> None:
         )
     )
     page = await service.list_remote_resources(connection_ref="conn-1", source_kind="mailbox")
-    assert page.resources[0].supported_capability_ids == (
-        "vendor.ms365_graph.mailbox.read",
-    )
+    assert page.resources[0].supported_capability_ids == ("vendor.ms365_graph.mailbox.read",)
 
     class _BadCatalog(TenantLiveCapabilityCatalog):
         def list_capabilities(self, **kwargs: Any) -> tuple[LiveCapabilityDescriptorV1, ...]:
@@ -560,7 +648,9 @@ async def test_deduplication_sorting_and_ephemeral_behavior() -> None:
             )
         }
     )
-    service, admin, repo, catalog, connection_registry, _, _, store = _stack(provider, clock=lambda: datetime(2020, 1, 1, tzinfo=UTC))
+    service, admin, repo, catalog, connection_registry, _, _, store = _stack(
+        provider, clock=lambda: datetime(2020, 1, 1, tzinfo=UTC)
+    )
     _wire(service, admin, catalog, connection_registry)
     before = repo.get(tenant_id="tenant-1", connection_ref="conn-1")
     rows_before = len(store._rows)
@@ -571,7 +661,12 @@ async def test_deduplication_sorting_and_ephemeral_behavior() -> None:
     assert len(store._rows) == rows_before
 
     conflict = _default_provider(
-        pages={None: RemoteResourceCandidatePageV1(resources=(_candidate(safe_display_label="One"), _candidate(safe_display_label="Two")), snapshot_version="snap-1")}
+        pages={
+            None: RemoteResourceCandidatePageV1(
+                resources=(_candidate(safe_display_label="One"), _candidate(safe_display_label="Two")),
+                snapshot_version="snap-1",
+            )
+        }
     )
     service, admin, _, catalog, connection_registry, _, _, _ = _stack(conflict)
     _wire(service, admin, catalog, connection_registry)

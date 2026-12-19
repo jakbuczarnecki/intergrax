@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import tempfile
 import threading
 import time
 from datetime import UTC, datetime
@@ -28,7 +29,7 @@ from intergrax.background_tasks.registry import TaskRegistry
 from intergrax.background_tasks.state_store import TaskResultStore, TaskStateStore
 from intergrax.background_tasks.worker_runtime import WorkerRuntime
 from intergrax.contracts.idempotency_store import IdempotencyStore
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.hosting import (
     HostedApplicationProfile,
     InstancePolicy,
@@ -52,7 +53,7 @@ from intergrax.hosting.shutdown import (
     SystemMonotonicClock,
 )
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskResult, TaskStatus
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import TaskExecutionRegistry, mark_background_task_without_external_side_effects
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
@@ -76,43 +77,24 @@ class _Output(BaseModel):
     done: bool = True
 
 
-class _RecordingKV(DistributedKVStore):
-    """In-memory KV that counts writes, so a refused request can be shown to write nothing."""
+class _RecordingKV(SqliteDistributedKVStore):
+    """Genuinely durable (file-backed SQLite) KV for strict admission compositions."""
 
     def __init__(self) -> None:
-        self._data: dict[tuple[str, str], bytes] = {}
+        self._workdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        super().__init__(Path(self._workdir.name) / "kv.db")
         self.writes = 0
 
-    def get(self, tenant_id: str, key: str) -> bytes | None:
-        return self._data.get((tenant_id, key))
-
     def set(self, tenant_id: str, key: str, value: bytes, *, ttl_seconds: int | None = None) -> None:
-        del ttl_seconds
         self.writes += 1
-        self._data[(tenant_id, key)] = value
+        super().set(tenant_id, key, value, ttl_seconds=ttl_seconds)
 
     def delete(self, tenant_id: str, key: str) -> None:
         self.writes += 1
-        self._data.pop((tenant_id, key), None)
-
-    def compare_and_set(
-        self,
-        tenant_id: str,
-        key: str,
-        expected: bytes | None,
-        new_value: bytes,
-        *,
-        ttl_seconds: int | None = None,
-    ) -> bool:
-        current = self.get(tenant_id, key)
-        if expected is None and current is not None:
-            return False
-        if expected is not None and current != expected:
-            return False
-        self.set(tenant_id, key, new_value, ttl_seconds=ttl_seconds)
-        return True
+        super().delete(tenant_id, key)
 
 
+@mark_background_task_without_external_side_effects
 class _Handler:
     """Records the transport run id of every call; the calls can be held open."""
 

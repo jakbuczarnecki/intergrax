@@ -11,16 +11,20 @@ All composition roots use ``bundle.create_ms365_graph_*`` or
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.collaboration_suite import CollaborationSuite
 from intergrax.integrations.providers.collaboration_suite.ms365_graph.adapter import _Ms365GraphCollaborationSuite
-from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import Ms365GraphCollaborationSuiteIntegration
 from intergrax.integrations.providers.collaboration_suite.ms365_graph.client import GraphRestClient
 from intergrax.integrations.providers.collaboration_suite.ms365_graph.config import (
     DEFAULT_TIMEOUT_SECONDS,
     Ms365GraphIntegrationConfig,
+)
+from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
+    Ms365GraphCollaborationSuiteIntegration,
 )
 
 
@@ -28,6 +32,7 @@ def _fetch_access_token(config: Ms365GraphIntegrationConfig) -> str:
     import httpx
 
     timeout = float(config.timeout_seconds or DEFAULT_TIMEOUT_SECONDS)
+    assert_outbound_egress_permitted(config.token_url)
     response = httpx.post(
         config.token_url,
         data={
@@ -49,11 +54,11 @@ def _fetch_access_token(config: Ms365GraphIntegrationConfig) -> str:
 
 
 def _create_http_client(config: Ms365GraphIntegrationConfig) -> Any:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     token = _fetch_access_token(config)
     timeout = float(config.timeout_seconds or DEFAULT_TIMEOUT_SECONDS)
-    return httpx.Client(
+    return build_egress_client(
         base_url=config.graph_base_url.rstrip("/"),
         timeout=timeout,
         follow_redirects=False,
@@ -65,10 +70,10 @@ def _create_http_client(config: Ms365GraphIntegrationConfig) -> Any:
 
 
 def _create_download_http_client(config: Ms365GraphIntegrationConfig) -> Any:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     timeout = float(config.timeout_seconds or DEFAULT_TIMEOUT_SECONDS)
-    return httpx.Client(
+    return build_egress_client(
         timeout=timeout,
         follow_redirects=False,
         headers={
@@ -80,20 +85,20 @@ def _create_download_http_client(config: Ms365GraphIntegrationConfig) -> Any:
 def open_graph_rest_client(
     config: Ms365GraphIntegrationConfig,
     *,
-    http_client: Optional[Any] = None,
-    http_client_factory: Optional[Callable[[Ms365GraphIntegrationConfig], Any]] = None,
-    access_token: Optional[str] = None,
-    download_http_client: Optional[Any] = None,
-    download_http_client_factory: Optional[Callable[[Ms365GraphIntegrationConfig], Any]] = None,
+    http_client: Any | None = None,
+    http_client_factory: Callable[[Ms365GraphIntegrationConfig], Any] | None = None,
+    access_token: str | None = None,
+    download_http_client: Any | None = None,
+    download_http_client_factory: Callable[[Ms365GraphIntegrationConfig], Any] | None = None,
 ) -> GraphRestClient:
     created_graph_client = False
     if http_client is None:
         created_graph_client = True
         if access_token is not None:
-            import httpx
+            from intergrax.utils.egress_http_clients import build_egress_client
 
             timeout = float(config.timeout_seconds or DEFAULT_TIMEOUT_SECONDS)
-            http_client = httpx.Client(
+            http_client = build_egress_client(
                 base_url=config.graph_base_url.rstrip("/"),
                 timeout=timeout,
                 follow_redirects=False,
@@ -118,13 +123,13 @@ def open_graph_rest_client(
 def open_ms365_graph_collaboration_suite(
     config: Ms365GraphIntegrationConfig,
     *,
-    implementation: Optional[CollaborationSuite] = None,
-    client: Optional[GraphRestClient] = None,
-    http_client: Optional[Any] = None,
-    http_client_factory: Optional[Callable[[Ms365GraphIntegrationConfig], Any]] = None,
-    access_token: Optional[str] = None,
-    download_http_client: Optional[Any] = None,
-    download_http_client_factory: Optional[Callable[[Ms365GraphIntegrationConfig], Any]] = None,
+    implementation: CollaborationSuite | None = None,
+    client: GraphRestClient | None = None,
+    http_client: Any | None = None,
+    http_client_factory: Callable[[Ms365GraphIntegrationConfig], Any] | None = None,
+    access_token: str | None = None,
+    download_http_client: Any | None = None,
+    download_http_client_factory: Callable[[Ms365GraphIntegrationConfig], Any] | None = None,
 ) -> Ms365GraphCollaborationSuiteIntegration:
     if implementation is not None:
         if isinstance(implementation, Ms365GraphCollaborationSuiteIntegration):

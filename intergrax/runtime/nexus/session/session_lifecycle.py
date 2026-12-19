@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 from intergrax.runtime.nexus.session.session_storage import SessionStorage
@@ -20,17 +20,17 @@ class SessionLifecycleCoordinator:
         *,
         tenant_id: str,
         session_id: str,
-    ) -> Optional[ChatSession]:
+    ) -> ChatSession | None:
         return await self._storage.get_session(tenant_id=tenant_id, session_id=session_id)
 
     async def create_session(
         self,
         *,
         tenant_id: str,
-        session_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        workspace_id: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        session_id: str | None = None,
+        user_id: str | None = None,
+        workspace_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> ChatSession:
         return await self._storage.create_session(
             tenant_id=tenant_id,
@@ -46,7 +46,7 @@ class SessionLifecycleCoordinator:
         user_id: str,
         session_id: str,
         tenant_id: str,
-        workspace_id: Optional[str] = None,
+        workspace_id: str | None = None,
     ) -> ChatSession:
         session = await self.get_session(tenant_id=tenant_id, session_id=session_id)
         if session is not None:
@@ -73,6 +73,6 @@ class SessionLifecycleCoordinator:
         self,
         user_id: str,
         *,
-        limit: Optional[int] = None,
-    ) -> List[ChatSession]:
+        limit: int | None = None,
+    ) -> list[ChatSession]:
         return await self._storage.list_sessions_for_user(user_id, limit=limit)

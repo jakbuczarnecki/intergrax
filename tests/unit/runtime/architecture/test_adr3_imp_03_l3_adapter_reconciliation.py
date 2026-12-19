@@ -12,7 +12,6 @@ from typing import cast
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.tool_request import ToolResponse, ToolResponseStatus
 from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
@@ -132,9 +131,9 @@ def test_adr3_imp_03_r1_nexus_adapter_does_not_import_agents_persistence() -> No
 
 
 def test_adr3_imp_03_r1_no_duplicate_per_call_identity_protocol() -> None:
-    binding_source = (
-        _REPO / "intergrax" / "agents" / "persistence" / "declarative_run_binding.py"
-    ).read_text(encoding="utf-8")
+    binding_source = (_REPO / "intergrax" / "agents" / "persistence" / "declarative_run_binding.py").read_text(
+        encoding="utf-8"
+    )
     assert "PerCallExecutionIdentityDeclarativeToolInvoker" not in binding_source
 
 
@@ -221,9 +220,14 @@ def test_adr3_imp_03_runtime_state_projection_from_explicit_invoke_args() -> Non
 
 def test_adr3_imp_03_bind_run_does_not_mutate_execution_identity_on_binding() -> None:
     invoker = _catalog_invoker(_RecordingRuntimeToolInvoker())
+    # Per-run binding lives in a ContextVar (run_binding()); the shared `binding` stays
+    # unchanged by design. Concurrent isolation of two runs' users is covered by
+    # tests/unit/agents/persistence/test_catalog_declarative_invoker.py
+    # ::test_concurrent_runs_keep_their_own_user_binding.
+    shared = invoker.binding
     before = CatalogDeclarativeRunBinding(
-        user_id=invoker.binding.user_id,
-        declarative_hitl_grant=invoker.binding.declarative_hitl_grant,
+        user_id=shared.user_id,
+        declarative_hitl_grant=shared.declarative_hitl_grant,
     )
     invoker.bind_run(
         run_id=str(mint_run_id()),
@@ -232,9 +236,14 @@ def test_adr3_imp_03_bind_run_does_not_mutate_execution_identity_on_binding() ->
         tenant_id="ignored",
         user_id="session-user",
     )
-    assert invoker.binding.user_id == "session-user"
-    assert not hasattr(invoker.binding, "run_id")
-    assert before.declarative_hitl_grant == invoker.binding.declarative_hitl_grant
+    assert invoker.run_binding().user_id == "session-user"
+    assert invoker.binding is shared
+    assert invoker.binding == before
+    assert invoker.binding.user_id != "session-user"
+    for attr in _BINDING_IDENTITY_ATTRS:
+        assert not hasattr(invoker.binding, attr)
+        assert not hasattr(invoker.run_binding(), attr)
+    assert invoker.run_binding().declarative_hitl_grant == before.declarative_hitl_grant
 
 
 @pytest.mark.asyncio

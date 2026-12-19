@@ -26,15 +26,15 @@ from intergrax.runtime.long_running.postgresql_task_checkpoint_store import (
 )
 from intergrax.runtime.task.task import Task, TaskState
 from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
-
+from tests.qualification.dist_scale_x._worker_dsn import require_worker_dsn
+from tests.qualification.dist_scale_x.p4_persistence_op import mint_qual_task_id
 from tests.qualification.dist_scale_x.p4_pg_state_inspection import inspect_p4_durable_state
 from tests.qualification.dist_scale_x.p4_staged_persistence import (
     BOUNDARY_SYNC,
     execute_staged_boundary,
-    handle_to_json,
     handle_from_json,
+    handle_to_json,
 )
-from tests.qualification.dist_scale_x.p4_persistence_op import mint_qual_task_id
 
 
 def _write_phase(dsn: str, schema: str, tenant_id: str, sync: Path, state: Path) -> None:
@@ -54,7 +54,7 @@ def _write_phase(dsn: str, schema: str, tenant_id: str, sync: Path, state: Path)
 def _recover_phase(state: Path, out: Path) -> None:
     handle = handle_from_json(state.read_text(encoding="utf-8"))
     before = inspect_p4_durable_state(
-        dsn=handle.dsn,
+        dsn=require_worker_dsn(),
         schema=handle.schema,
         tenant_id=handle.tenant_id,
         task_id=handle.task_id,
@@ -64,7 +64,7 @@ def _recover_phase(state: Path, out: Path) -> None:
         event_id=handle.event_id,
     )
     config = PostgreSQLIntegrationConfig.from_env().model_copy(
-        update={"dsn": handle.dsn, "tenant_schema": handle.schema},
+        update={"dsn": require_worker_dsn(), "tenant_schema": handle.schema},
     )
     store = PostgreSQLTaskCheckpointStore(config=config)
     task = Task(
@@ -94,7 +94,7 @@ def _recover_phase(state: Path, out: Path) -> None:
     finally:
         reset_active_execution_identity(token)
     after = inspect_p4_durable_state(
-        dsn=handle.dsn,
+        dsn=require_worker_dsn(),
         schema=handle.schema,
         tenant_id=handle.tenant_id,
         task_id=handle.task_id,
@@ -120,7 +120,6 @@ def _recover_phase(state: Path, out: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dsn", required=True)
     parser.add_argument("--schema", required=True)
     parser.add_argument("--tenant-id", default="tenant-h")
     parser.add_argument("--mode", choices=("write", "recover"), required=True)
@@ -131,7 +130,7 @@ def main() -> None:
     state = Path(args.state_file)
     if args.mode == "write":
         sync = Path(args.sync_file)
-        _write_phase(args.dsn, args.schema, args.tenant_id, sync, state)
+        _write_phase(require_worker_dsn(), args.schema, args.tenant_id, sync, state)
         time.sleep(300)
         return
     _recover_phase(state, Path(args.out))

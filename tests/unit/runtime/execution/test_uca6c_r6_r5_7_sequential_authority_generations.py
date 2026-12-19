@@ -8,26 +8,13 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
-from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
-    bootstrap_uca6c_code_exec_catalog_tools,
-)
-from intergrax.runtime.codecraft.qualified_capability_execution_wiring import (
-    build_codecraft_qualified_capability_execution_composition,
-)
-from intergrax.applications._shared.policy_wiring import wire_policy_bundle
-from intergrax.runtime.execution.execution_bound_catalog_tool_composition import (
-    build_execution_bound_catalog_tool_composition,
-)
-from intergrax.runtime.wiring.agent_runtime_governance_factory import (
-    build_agent_runtime_governance_boundary,
-)
 from intergrax.applications._shared.agent_runtime_governance_wiring import (
     capability_grants_from_application_manifest,
 )
-from intergrax.runtime.tools.scope_policy import StaticToolScopePolicy
-from intergrax.runtime.sandbox.isolation_gate import sandbox_availability_provider
+from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
+    bootstrap_uca6c_code_exec_catalog_tools,
+)
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
@@ -42,20 +29,16 @@ from intergrax.contracts.collaborative_work import (
     CollaborativeWorkEnforcementResult,
     PolicyCompositionResult,
 )
-from intergrax.contracts.execution_continuation import ExecutionContinuationLookup
 from intergrax.contracts.execution.suspended_operation.authority_scope import (
     SuspendedOperationAuthorityScope,
-)
-from intergrax.contracts.execution.suspended_operation.reentry import (
-    ExecutionSuspendedWorkReentryDisposition,
 )
 from intergrax.contracts.execution.suspended_operation.descriptor import (
     SuspendedOperationMaterializationState,
 )
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
-from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
-from intergrax.tools.execution_models import ToolExecutionRequest
-from intergrax.tools.tool_executor import ToolExecutor
+from intergrax.contracts.execution.suspended_operation.reentry import (
+    ExecutionSuspendedWorkReentryDisposition,
+)
+from intergrax.contracts.execution_continuation import ExecutionContinuationLookup
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -76,27 +59,26 @@ from intergrax.contracts.policy_enforcement_mode import PolicyEnforcementMode
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.core.plugins.admission import DomainPluginLoadReport
 from intergrax.core.plugins.discovery import EP_POLICY_RULES
-from intergrax.runtime.policy.policy_bundle import (
-    DeclarativePolicyRuntime,
-    RuntimePolicyBundle,
+from intergrax.runtime.codecraft.qualified_capability_execution_wiring import (
+    build_codecraft_qualified_capability_execution_composition,
 )
-from intergrax.runtime.policy.rules.evaluation import (
-    PolicyEnforcementMode as DeclarativeEnforcementMode,
-)
-from intergrax.runtime.policy.rules.provenance import PolicyBundleProvenance
-from intergrax.runtime.policy.rules.registry import PolicyRuleRegistry
-from intergrax.runtime.policy.rules.schema import (
-    DeclarativePolicyRule,
-    PolicyRuleAction,
+from intergrax.runtime.execution.execution_bound_catalog_tool_composition import (
+    build_execution_bound_catalog_tool_composition,
 )
 from intergrax.runtime.execution.suspended_operation.authorized_resume_reentry import (
     resume_authorized_continuation_with_suspended_work_reentry,
 )
-from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
-    InternalOrchestrationContinuation,
-)
 from intergrax.runtime.execution.suspended_operation.pause_required import (
     ExecutionSuspendedWorkPauseRequired,
+)
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
+from intergrax.runtime.governance.active_governed_execution_task import (
+    bind_governed_execution_task,
+    reset_governed_execution_task,
 )
 from intergrax.runtime.human.agent_governance_human_approval_grant import (
     AgentGovernanceHumanApprovalGrantCoordinator,
@@ -112,17 +94,34 @@ from intergrax.runtime.human.governed_continuation_grant import (
 )
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import HumanPauseCoordinator
-from intergrax.runtime.governance.active_governed_execution_task import (
-    bind_governed_execution_task,
-    reset_governed_execution_task,
+from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
+    InternalOrchestrationContinuation,
 )
-from intergrax.runtime.governance.active_execution_governance_identity import (
-    ActiveExecutionGovernanceIdentity,
-    bind_active_execution_governance_identity,
-    reset_active_execution_governance_identity,
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
+from intergrax.runtime.policy.policy_bundle import (
+    DeclarativePolicyRuntime,
+    RuntimePolicyBundle,
 )
+from intergrax.runtime.policy.rules.evaluation import (
+    PolicyEnforcementMode as DeclarativeEnforcementMode,
+)
+from intergrax.runtime.policy.rules.provenance import PolicyBundleProvenance
+from intergrax.runtime.policy.rules.registry import PolicyRuleRegistry
+from intergrax.runtime.policy.rules.schema import (
+    DeclarativePolicyRule,
+    PolicyRuleAction,
+)
+from intergrax.runtime.sandbox.isolation_gate import sandbox_availability_provider
 from intergrax.runtime.task.task import Task, TaskState
+from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+from intergrax.runtime.tools.scope_policy import StaticToolScopePolicy
+from intergrax.runtime.wiring.agent_runtime_governance_factory import (
+    build_agent_runtime_governance_boundary,
+)
+from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.sandbox.bundle import CODE_EXEC_TOOL_ID
+from intergrax.tools.tool_executor import ToolExecutor
+from pydantic import BaseModel
 from tests.unit.autonomous_work.test_uca6c_r4_real_codecraft_execution import (
     _TASK_ID,
     _TENANT,
@@ -202,11 +201,7 @@ def _declarative_policy_bundle(
     always_require_hitl: bool,
     counting_handler: _DeclarativeRequireHitlOnceHandler | None = None,
 ) -> RuntimePolicyBundle:
-    env = (
-        _r57_env_profile()
-        if always_require_hitl
-        else uca6c_strict_sandbox_env_profile()
-    )
+    env = _r57_env_profile() if always_require_hitl else uca6c_strict_sandbox_env_profile()
     bundle = wire_policy_bundle(env)
     if always_require_hitl:
         return bundle
@@ -326,16 +321,10 @@ def _build_handler(
         agent_registry=registry,
     )
     guard = inner_guard or _RecordingGuard(allow=True)
-    resolved_policy = (
-        policy_bundle if policy_bundle is not None else wire_policy_bundle(env)
-    )
+    resolved_policy = policy_bundle if policy_bundle is not None else wire_policy_bundle(env)
     idem = idempotency_store or InMemoryIdempotencyStore()
     base_executor = RegistryToolExecutor(registry=tool_wiring.registry)
-    counting_executor = (
-        tool_executor
-        if tool_executor is not None
-        else _CountingToolExecutor(base_executor)
-    )
+    counting_executor = tool_executor if tool_executor is not None else _CountingToolExecutor(base_executor)
     if not isinstance(counting_executor, _CountingToolExecutor):
         counting_executor = _CountingToolExecutor(counting_executor)
     composition = build_execution_bound_catalog_tool_composition(
@@ -354,9 +343,7 @@ def _build_handler(
         document_store=r6_kwargs["document_store"],
         continuation_dependencies=r6_kwargs["continuation_dependencies"],
         reentry_claim_owner_id="uca6c:worker-uca6c-qualified",
-        durable_wiring_binding_resolver=r6_kwargs.get(
-            "durable_wiring_binding_resolver"
-        ),
+        durable_wiring_binding_resolver=r6_kwargs.get("durable_wiring_binding_resolver"),
         task_checkpoint_store=r6_kwargs["task_checkpoint_store"],
         idempotency_store=idem,
         tool_executor=counting_executor,
@@ -419,17 +406,10 @@ def _approve_current_pause(
         execution_id=str(execution_id),
     )
     declarative_pending = task.runtime.governance.declarative_hitl_pending
-    if (
-        declarative_pending is not None
-        and declarative_pending.pause_id == pause_record.pause_id
-    ):
+    if declarative_pending is not None and declarative_pending.pause_id == pause_record.pause_id:
         DeclarativeHitlGrantCoordinator.create_grant_from_pending(task)
     agent_pending = task.runtime.governance.agent_governance_hitl_pending
-    if (
-        agent_pending is not None
-        and checkpoint_store is not None
-        and agent_pending.pause_id == pause_record.pause_id
-    ):
+    if agent_pending is not None and checkpoint_store is not None and agent_pending.pause_id == pause_record.pause_id:
         AgentGovernanceHumanApprovalGrantCoordinator.persist_available_grant_from_human_approve(
             task,
             checkpoint_store=checkpoint_store,
@@ -437,18 +417,15 @@ def _approve_current_pause(
         )
     if task.runtime.governance.human_request is not None:
         GovernedContinuationGrantCoordinator.create_grant_from_approval(task)
-    _resumed, reentry_result = (
-        resume_authorized_continuation_with_suspended_work_reentry(
-            task,
-            authorized,
-            capability=hitl,
-            reentry_coordinator=hitl.suspended_work_reentry_coordinator,
-        )
+    _resumed, reentry_result = resume_authorized_continuation_with_suspended_work_reentry(
+        task,
+        authorized,
+        capability=hitl,
+        reentry_coordinator=hitl.suspended_work_reentry_coordinator,
     )
     if (
         reentry_result is not None
-        and reentry_result.disposition
-        is ExecutionSuspendedWorkReentryDisposition.PAUSED_FOR_NEXT_AUTHORITY
+        and reentry_result.disposition is ExecutionSuspendedWorkReentryDisposition.PAUSED_FOR_NEXT_AUTHORITY
     ):
         task.state = TaskState.WAITING_FOR_HUMAN
         task.sync_metadata()
@@ -480,11 +457,9 @@ def test_three_authority_generations_without_backend_when_declarative_always_req
     tmp_path: Path,
 ) -> None:
     mse_port = _MseRequireHumanOncePort()
-    handler, composition, side_effects, craft_id, hitl, checkpoint_store, _, _, _ = (
-        _build_handler(
-            tmp_path,
-            mse_port,
-        )
+    handler, composition, side_effects, craft_id, hitl, checkpoint_store, _, _, _ = _build_handler(
+        tmp_path,
+        mse_port,
     )
     reentry = composition.suspended_work_reentry_coordinator
     assert reentry is not None
@@ -512,10 +487,7 @@ def test_three_authority_generations_without_backend_when_declarative_always_req
         assert gen1.agent_governance_pause is not None
         d1 = gen1.descriptor
         assert d1.pause_generation == 1
-        assert (
-            d1.authority_scope
-            is SuspendedOperationAuthorityScope.AGENT_RUNTIME_GOVERNANCE
-        )
+        assert d1.authority_scope is SuspendedOperationAuthorityScope.AGENT_RUNTIME_GOVERNANCE
         assert d1.invocation_scope_id.startswith("agr_")
         suspended_id = d1.suspended_operation_id
         fingerprint = d1.logical_invocation_fingerprint
@@ -535,10 +507,7 @@ def test_three_authority_generations_without_backend_when_declarative_always_req
         assert d2 is not None
         assert d2.suspended_operation_id == suspended_id
         assert d2.pause_generation == 2
-        assert (
-            d2.authority_scope
-            is SuspendedOperationAuthorityScope.DECLARATIVE_GOVERNANCE
-        )
+        assert d2.authority_scope is SuspendedOperationAuthorityScope.DECLARATIVE_GOVERNANCE
         assert d2.invocation_scope_id.startswith("dhr_")
         assert d2.continuation_id != c1
         assert side_effects == []
@@ -556,10 +525,7 @@ def test_three_authority_generations_without_backend_when_declarative_always_req
         d3 = store.load_active_for_logical_invocation(fingerprint)
         assert d3 is not None
         assert d3.pause_generation == 3
-        assert (
-            d3.authority_scope
-            is SuspendedOperationAuthorityScope.MEANINGFUL_SIDE_EFFECT
-        )
+        assert d3.authority_scope is SuspendedOperationAuthorityScope.MEANINGFUL_SIDE_EFFECT
         assert (
             d3.invocation_scope_id == CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID
             or d3.invocation_scope_id.startswith(
@@ -582,10 +548,7 @@ def test_three_authority_generations_without_backend_when_declarative_always_req
         d4 = store.load_active_for_logical_invocation(fingerprint)
         assert d4 is not None
         assert d4.pause_generation == 4
-        assert (
-            d4.authority_scope
-            is SuspendedOperationAuthorityScope.DECLARATIVE_GOVERNANCE
-        )
+        assert d4.authority_scope is SuspendedOperationAuthorityScope.DECLARATIVE_GOVERNANCE
         assert d4.invocation_scope_id.startswith("dhr_")
         assert d4.suspended_operation_id == suspended_id
         assert d4.continuation_id not in {c1, c2, c3}
@@ -689,25 +652,22 @@ def test_eventual_backend_when_each_authority_requires_human_once(
             checkpoint_store=checkpoint_store,
         )
         assert final_reentry is not None
-        assert (
-            final_reentry.disposition
-            is ExecutionSuspendedWorkReentryDisposition.COMPLETED
-        )
+        assert final_reentry.disposition is ExecutionSuspendedWorkReentryDisposition.COMPLETED
         assert final_reentry.tool_result is not None
         assert final_reentry.tool_result.success is True
         assert side_effects == []
         assert backend.calls == 1
         assert guard.calls >= 1
-        assert mse_port.calls == 2
-        assert counting.matching_evaluations == 3
+        # One REQUIRE_HUMAN evaluation, then two for the single resumed attempt: at preparation and
+        # again after the dependency admission wait, immediately before the backend submit.
+        assert mse_port.calls == 3
+        # Same two checkpoints: one pause, one ALLOW while MSE pauses, two for the resumed attempt.
+        assert counting.matching_evaluations == 4
         active = store.load_active_for_logical_invocation(fingerprint)
         assert active is None
         terminal = store.load(suspended_id)
         assert terminal is not None
-        assert (
-            terminal.materialization_state
-            is SuspendedOperationMaterializationState.CONSUMED
-        )
+        assert terminal.materialization_state is SuspendedOperationMaterializationState.CONSUMED
         assert d1.suspended_operation_id == suspended_id
         for gen in (d1, d2, d3):
             _assert_four_ids_match(gen, run_id=run_id, fingerprint=fingerprint)

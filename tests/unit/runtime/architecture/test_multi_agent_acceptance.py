@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.multi_agent_acceptance import (
     MultiAgentAcceptanceCase,
     evaluate_multi_agent_acceptance,
 )
 from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
+
+pytestmark = pytest.mark.gate
 
 
 def test_multi_agent_acceptance_passes_valid_supervisor_case() -> None:

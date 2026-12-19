@@ -159,7 +159,8 @@ def save_environment_registry(path: Path, registry: EnvironmentRegistry) -> None
 def _bootstrap_registry_validation() -> None:
     from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
 
-    bootstrap_application_integration_catalog()
+    # Registry validation has no provenance policy, so it never discovers entry points.
+    bootstrap_application_integration_catalog(discover_entry_points=False)
 
 
 def load_application_registry(path: Path) -> ApplicationRegistry:
@@ -204,11 +205,7 @@ def get_application(repo_root: Path, app_id: str) -> ApplicationRegistryEntry | 
 def list_environments(repo_root: Path, *, app_id: str | None = None) -> list[EnvironmentRegistryEntry]:
     """Return environment registry entries, optionally filtered by app."""
     path = environment_registry_path(repo_root)
-    registry = (
-        load_environment_registry(path)
-        if path.is_file()
-        else build_environment_registry(repo_root)
-    )
+    registry = load_environment_registry(path) if path.is_file() else build_environment_registry(repo_root)
     if app_id is None:
         return registry.entries
     return registry.list_for_app(app_id)
@@ -217,11 +214,7 @@ def list_environments(repo_root: Path, *, app_id: str | None = None) -> list[Env
 def get_environment(repo_root: Path, environment_id: str) -> EnvironmentRegistryEntry | None:
     """Return one environment registry entry."""
     path = environment_registry_path(repo_root)
-    registry = (
-        load_environment_registry(path)
-        if path.is_file()
-        else build_environment_registry(repo_root)
-    )
+    registry = load_environment_registry(path) if path.is_file() else build_environment_registry(repo_root)
     return registry.get(environment_id)
 
 
@@ -252,10 +245,7 @@ def format_application_entry(entry: ApplicationRegistryEntry) -> str:
     health = "n/a"
     if entry.health is not None and entry.health.environments:
         health = f"{entry.health.environments[0].overall:.2f}"
-    return (
-        f"{entry.app_id:16} {entry.current_version:8} health={health:5} "
-        f"owner={entry.ownership.owner.team}"
-    )
+    return f"{entry.app_id:16} {entry.current_version:8} health={health:5} owner={entry.ownership.owner.team}"
 
 
 def format_environment_entry(entry: EnvironmentRegistryEntry) -> str:

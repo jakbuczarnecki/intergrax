@@ -26,6 +26,13 @@ if not exist "%ENV_FILE%" (
     echo Created %ENV_FILE% from .env.example
 )
 
+rem A PRODUCT host refuses to start without the critical-action signing key; generate it into .env if absent.
+uv run python "%SCRIPT_DIR%lkw_env_signing_key.py" "%ENV_FILE%"
+if errorlevel 1 (
+    popd >nul
+    exit /b 1
+)
+
 set "LKW_COMPOSE_PROJECT=lkw-core-platform-proof"
 set "LKW_COMPOSE_BASE=%BASE_COMPOSE%"
 set "LKW_COMPOSE_DOCKER_DIR=%DOCKER_DIR%"

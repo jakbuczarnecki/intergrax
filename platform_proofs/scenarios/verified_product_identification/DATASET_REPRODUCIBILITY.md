@@ -168,8 +168,8 @@ Expect ~30+ minutes for dataset build and substantially longer for full 3.77M em
 ## 26. Quick Start using prebuilt package
 
 ```bash
-uv run python setup_data.py
-uv run python bootstrap.py --mode verify --max-records 64
+uv run python scripts/build/setup_data.py
+uv run python scripts/operator/bootstrap.py --mode verify --max-records 64
 ```
 
 See [README.md](README.md) Quick Start section.

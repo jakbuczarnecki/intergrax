@@ -6,9 +6,11 @@ Use, modification, or distribution without written permission is prohibited.
 
 # Token Optimization - Multi-layer Feature Plan
 
+> Note: the CI scripts `scripts/check_token_optimization_contracts.py`, `scripts/check_output_policy_wiring.py`, `scripts/check_memory_compression_receipts.py` and `scripts/check_compression_receipts.py` named in the slices below are not present in the tree (historical plan text); only `scripts/check_token_regression_benchmarks.py` exists.
+
 **Status:** Implemented foundation and execution engine; **TOKEN-10E ACCEPTED / CLOSED**; **TOKEN-10F ACCEPTED / CLOSED**; **TOKEN-10F-EVIDENCE-EXTENSION ACCEPTED / CLOSED**; **TOKEN-10G CLOSED**; **TOKEN-10H CLOSED (NOT QUALIFIED: MODEL_BEHAVIOR_MISMATCH, 14/16, STABLE)**; **TOKEN-10I BLOCKED_HARDWARE_CAPACITY_FINAL**.
 **Feature architecture (1:1):** [`../architecture/TOKEN_OPTIMIZATION.md`](../architecture/TOKEN_OPTIMIZATION.md)  
-**Source audit instruction:** [`../../../audit_results/TOKEN_OPTIMIZATION.md`](../../../audit_results/TOKEN_OPTIMIZATION.md)
+**Source audit instruction:** [`../../../audit_results/TOKEN_OPTIMIZATION.md`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md)
 **Primary anchor domain:** `CONTEXT_ENGINEERING`  
 **Related domains:** `LLM_ADAPTERS`, `TOOLS`, `MEMORY`, `RAG`, `OBSERVABILITY`, `UNIFIED_EXECUTION_RUNTIME`, `AGENT_CONTRACTS_AND_ASSEMBLY`, `ADAPTIVE_HARNESS_INTELLIGENCE`
 
@@ -63,7 +65,7 @@ This file coordinates cross-layer delivery. Concrete implementation rows must st
 | `TOKEN-6` telemetry and regression gates | `docs/project/maintainers/plans/OBSERVABILITY.md` plus affected domain plans |
 | `TOKEN-7` adaptive optimization | `docs/project/maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md` |
 
-**LKW proof workload:** LKW is a **later product client and product proof** for Token Optimization - not the owner of Token Optimization mechanisms. The universal platform proof (**TOKEN-10A**–**TOKEN-10G**) must complete before LKW product proof (**LKW-PF6-A**–**C**). Token Optimization is a cross-layer platform capability owned by runtime and domain plans. **LKW-PF6-0** proof design is **Done / Closed** (§LKW-PF6-0 below); **TOKEN-ARCH-0** engine architecture is **Done / Closed**; **TOKEN-1** through **TOKEN-9** are closed per their closeout records. Active roadmap: **TOKEN-10** (§TOKEN-10 below). See [`applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md`](../../../applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md) for LKW-PF6 scheduling.
+**LKW proof workload:** LKW is a **later product client and product proof** for Token Optimization - not the owner of Token Optimization mechanisms. The universal platform proof (**TOKEN-10A**–**TOKEN-10G**) must complete before LKW product proof (**LKW-PF6-A**–**C**). Token Optimization is a cross-layer platform capability owned by runtime and domain plans. **LKW-PF6-0** proof design is **Done / Closed** (§LKW-PF6-0 below); **TOKEN-ARCH-0** engine architecture is **Done / Closed**; **TOKEN-1** through **TOKEN-9** are closed per their closeout records. Active roadmap: **TOKEN-10** (§TOKEN-10 below). See [`applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md`](../../../../applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md) for LKW-PF6 scheduling.
 
 ---
 
@@ -73,7 +75,7 @@ This file coordinates cross-layer delivery. Concrete implementation rows must st
 
 **Maturity level:** proof design only - does not close `LKW-PF6` platform proof.
 
-**Purpose:** Define exactly what the LKW Token Optimization proof must demonstrate before **TOKEN-1A** code starts. This section is the canonical source; [`applications/local_workspace_application/docs/PLATFORM_PROOF_LOOP.md`](../../../applications/local_workspace_application/docs/PLATFORM_PROOF_LOOP.md) §10 and [`applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md`](../../../applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md) §LKW-PF6-0 closeout mirror it for LKW scheduling.
+**Purpose:** Define exactly what the LKW Token Optimization proof must demonstrate before **TOKEN-1A** code starts. This section is the canonical source; [`applications/local_workspace_application/docs/PLATFORM_PROOF_LOOP.md`](../../../../applications/local_workspace_application/docs/PLATFORM_PROOF_LOOP.md) §10 and [`applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md`](../../../../applications/local_workspace_application/docs/IMPLEMENTATION_PLAN.md) §LKW-PF6-0 closeout mirror it for LKW scheduling.
 
 **Narrative:** Intergrax proves that agent applications can be built as configurable, observable, cost-aware runtime systems - not hand-wired demos.
 
@@ -3076,27 +3078,27 @@ feat: add token optimization contracts and receipts
 
 ## Protocol v2 remediation - TOKEN_OPTIMIZATION (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/TOKEN_OPTIMIZATION.md`](../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/TOKEN_OPTIMIZATION.md`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-TOKEN-OPTIMIZATION-PERSIST.
 
 #### TOKEN-MEASUREMENT-EVIDENCE-INTEGRITY - canonical measurement, receipt identity, observability authority
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-TOKEN_OPTIMIZATION-01`](../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md), [`04`](../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md), [`05`](../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md)
+**Findings:** [`AUDIT-20260818-TOKEN_OPTIMIZATION-01`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md), [`04`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md), [`05`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md)
 
 **Acceptance intent:**
 
 - Token savings, receipts, and emitted evidence use truthful canonical measurement units; character counts are never labeled `MEASURED` tokens.
 - Execution-scoped receipt/evidence identity is distinct from transformation/content fingerprint.
 - Effective `TokenOptimizationPolicy.emit_observability` binds to canonical HOS emission; no disconnected second emission-policy truth.
-- Cross-link [`LLM_ADAPTERS`](../../maintainers/plans/LLM_ADAPTERS.md) and [`OBSERVABILITY`](../../maintainers/plans/OBSERVABILITY.md) / [`OBSERVABILITY_EVIDENCE`](../../maintainers/plans/OBSERVABILITY_EVIDENCE.md).
+- Cross-link [`LLM_ADAPTERS`](../../maintainers/plans/LLM_ADAPTERS.md) and [`OBSERVABILITY`](../../maintainers/plans/OBSERVABILITY.md) / [`OBSERVABILITY_EVIDENCE` audit](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md).
 
 #### TOKEN-PROTECTED-TRANSFORMATION-INTEGRITY - occurrence-aware preservation and mandatory validation
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-TOKEN_OPTIMIZATION-02`](../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md), [`03`](../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md)
+**Findings:** [`AUDIT-20260818-TOKEN_OPTIMIZATION-02`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md), [`03`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md)
 
 **Acceptance intent:**
 
@@ -3108,7 +3110,7 @@ feat: add token optimization contracts and receipts
 
 **Priority:** P2
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-TOKEN_OPTIMIZATION-06`](../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md)
+**Findings:** [`AUDIT-20260818-TOKEN_OPTIMIZATION-06`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md)
 
 **Acceptance intent:**
 
@@ -3119,7 +3121,7 @@ feat: add token optimization contracts and receipts
 
 - Revalidate each finding against then-current `development` HEAD before implementation.
 - Historical TOKEN closeout rows (TOKEN-1..9, TOKEN-10E/F/F-EVIDENCE-EXTENSION, TOKEN-10G/H evidence) remain historical delivery facts.
-- Implementer may advance finding status only through **IMPLEMENTED**; independent verification required for **VERIFIED**; **CLOSED** per [`AUDIT_REMEDIATION_PROTOCOL.md`](../../audit_results/AUDIT_REMEDIATION_PROTOCOL.md).
+- Implementer may advance finding status only through **IMPLEMENTED**; independent verification required for **VERIFIED**; **CLOSED** per [`AUDIT_REMEDIATION_PROTOCOL.md`](../../../audit_results/AUDIT_REMEDIATION_PROTOCOL.md).
 
 ---
 

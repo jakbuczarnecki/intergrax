@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 
 from intergrax.contracts.delegated_execution_query import (
@@ -16,8 +17,10 @@ from intergrax.contracts.delegated_invocation_correlation import (
     DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE,
     DelegatedInvocationCorrelationCompositionError,
     DelegatedInvocationCorrelationDurabilityMode,
+    DelegatedInvocationCorrelationIntegrityError,
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
+    correlation_record_tenant_id,
 )
 from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.integrations.contracts.document_store import (
@@ -27,10 +30,11 @@ from intergrax.integrations.contracts.document_store import (
     validate_document_query_limit,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_persistence import (
-    InMemoryDelegatedInvocationCorrelationBackend,
-    InMemoryDelegatedInvocationCorrelationStore,
     _DOCUMENT_PARTITION,
     _QUERY_PERSISTED_AT,
+    _QUERY_TENANT_ID,
+    InMemoryDelegatedInvocationCorrelationBackend,
+    InMemoryDelegatedInvocationCorrelationStore,
     _document_to_correlation,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_query_cursor import (
@@ -55,6 +59,8 @@ def record_matches_query_filters(
     query: DelegatedInvocationCorrelationQuery,
 ) -> bool:
     binding = record.binding
+    if correlation_record_tenant_id(record) != query.tenant_id:
+        return False
     if query.parent_execution_id is not None:
         if binding.parent_execution_id != query.parent_execution_id:
             return False
@@ -110,6 +116,19 @@ def _finalize_query_page(
     )
 
 
+def _legacy_payload_tenant_hint(document: DocumentRecord) -> str | None:
+    """Best-effort tenant of an undecodable legacy payload (no ``query_tenant_id``); ``None`` if unknowable."""
+    raw = document.data.get("correlation")
+    if not isinstance(raw, str):
+        return None
+    try:
+        payload = json.loads(raw)
+        tenant = payload["binding"]["provider_invocation"]["tenant_id"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return tenant if isinstance(tenant, str) and tenant else None
+
+
 def _collect_from_documents(
     documents: tuple[DocumentRecord, ...],
     *,
@@ -118,7 +137,20 @@ def _collect_from_documents(
 ) -> tuple[list[DelegatedInvocationCorrelationRecord], bool]:
     candidates: list[DelegatedInvocationCorrelationRecord] = []
     for document in documents:
-        record = _document_to_correlation(document)
+        indexed_tenant = document.data.get(_QUERY_TENANT_ID)
+        if isinstance(indexed_tenant, str) and indexed_tenant and indexed_tenant != query.tenant_id:
+            # Another tenant's row: never decode its payload, so its corruption
+            # cannot break this tenant's page. Rows of the same tenant are decoded and fail closed.
+            continue
+        try:
+            record = _document_to_correlation(document)
+        except DelegatedInvocationCorrelationIntegrityError:
+            # Legacy row (no index field) that does not decode: it is skipped only when its raw payload
+            # names another tenant. Same tenant or unknowable tenant: fail closed.
+            hint = _legacy_payload_tenant_hint(document) if not isinstance(indexed_tenant, str) else None
+            if hint is not None and hint != query.tenant_id:
+                continue
+            raise
         if not record_matches_query_filters(record, query):
             continue
         if keyset_after is not None and not record_after_cursor(
@@ -153,22 +185,16 @@ class InMemoryDelegatedInvocationCorrelationQueryStore(
     ) -> DelegatedInvocationCorrelationQueryStorePage:
         validate_document_query_limit(query.page_size)
         candidates = [
-            record
-            for record in self._backend.snapshot_records()
-            if record_matches_query_filters(record, query)
+            record for record in self._backend.snapshot_records() if record_matches_query_filters(record, query)
         ]
         candidates.sort(key=correlation_query_order_key, reverse=True)
-        keyset_after: tuple[datetime, ExecutionId] | None = None
         if query.cursor is not None:
-            last_persisted_at, last_execution_id, _document_cursor = (
-                decode_delegated_correlation_query_cursor(
-                    codec=self._cursor_codec,
-                    query=query,
-                    cursor=query.cursor,
-                )
+            last_persisted_at, last_execution_id, _document_cursor = decode_delegated_correlation_query_cursor(
+                codec=self._cursor_codec,
+                query=query,
+                cursor=query.cursor,
             )
             if last_persisted_at is not None and last_execution_id is not None:
-                keyset_after = (last_persisted_at, last_execution_id)
                 candidates = [
                     record
                     for record in candidates
@@ -223,12 +249,10 @@ class DocumentStoreDelegatedInvocationCorrelationQueryStore(
         keyset_after: tuple[datetime, ExecutionId] | None = None
         backend_cursor: str | None = None
         if query.cursor is not None:
-            last_persisted_at, last_execution_id, backend_cursor = (
-                decode_delegated_correlation_query_cursor(
-                    codec=self._cursor_codec,
-                    query=query,
-                    cursor=query.cursor,
-                )
+            last_persisted_at, last_execution_id, backend_cursor = decode_delegated_correlation_query_cursor(
+                codec=self._cursor_codec,
+                query=query,
+                cursor=query.cursor,
             )
             if last_persisted_at is not None and last_execution_id is not None:
                 keyset_after = (last_persisted_at, last_execution_id)

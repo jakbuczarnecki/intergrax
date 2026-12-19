@@ -15,14 +15,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, Protocol, cast
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    field_validator,
-    model_validator,
-)
-
 from intergrax.hosting.control import HostedApplicationControlCoordinator
 from intergrax.hosting.shutdown import MonotonicClock, SystemMonotonicClock
 from intergrax.hosting.signals import (
@@ -31,6 +23,14 @@ from intergrax.hosting.signals import (
 )
 from intergrax.integrations.contracts.message_bus import MessageBus
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
 from local_workspace_application.file_watcher.checkpoint import (
     FileWatcherCheckpoint,
     JsonFileWatcherCheckpointStore,
@@ -112,14 +112,10 @@ class FileWatcherSidecarConfig(BaseModel):
     @classmethod
     def _validate_poll_interval(cls, value: object) -> float:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError(
-                "poll_interval_seconds must be a finite number greater than 0"
-            )
+            raise ValueError("poll_interval_seconds must be a finite number greater than 0")
         number = float(value)
         if not math.isfinite(number) or number <= 0.0:
-            raise ValueError(
-                "poll_interval_seconds must be a finite number greater than 0"
-            )
+            raise ValueError("poll_interval_seconds must be a finite number greater than 0")
         return number
 
     @field_validator("checkpoint_path")
@@ -137,9 +133,7 @@ class FileWatcherSidecarResult(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    schema_version: Literal["lkw.file_watcher_sidecar_result.v1"] = (
-        "lkw.file_watcher_sidecar_result.v1"
-    )
+    schema_version: Literal["lkw.file_watcher_sidecar_result.v1"] = "lkw.file_watcher_sidecar_result.v1"
 
     exit_kind: FileWatcherSidecarExitKind
     exit_code: int
@@ -188,13 +182,9 @@ class FileWatcherSidecarResult(BaseModel):
             if self.exit_code != 1:
                 raise ValueError("checkpoint_failed requires exit_code == 1")
             if self.error_id != "checkpoint_write_failed":
-                raise ValueError(
-                    "checkpoint_failed requires error_id == checkpoint_write_failed"
-                )
+                raise ValueError("checkpoint_failed requires error_id == checkpoint_write_failed")
             if self.final_checkpoint_saved:
-                raise ValueError(
-                    "checkpoint_failed requires final_checkpoint_saved is False"
-                )
+                raise ValueError("checkpoint_failed requires final_checkpoint_saved is False")
             return self
         if self.exit_kind == "runtime_failed":
             if self.exit_code != 1:
@@ -230,9 +220,7 @@ def _canonical_watch_roots(roots: frozenset[str]) -> frozenset[str]:
     for root in roots:
         stripped = str(root).strip()
         if not stripped:
-            raise FileWatcherSidecarConfigurationError(
-                "file_watcher_roots_not_configured"
-            )
+            raise FileWatcherSidecarConfigurationError("file_watcher_roots_not_configured")
         resolved = Path(stripped).expanduser().resolve(strict=False)
         canonical.add(str(resolved))
     if not canonical:
@@ -256,9 +244,7 @@ def _resolve_absolute_data_home(
         else:
             resolved = (base / candidate).resolve(strict=False)
     except (OSError, RuntimeError, ValueError):
-        raise FileWatcherSidecarConfigurationError(
-            "file_watcher_data_home_invalid"
-        ) from None
+        raise FileWatcherSidecarConfigurationError("file_watcher_data_home_invalid") from None
     if not resolved.is_absolute():
         raise FileWatcherSidecarConfigurationError("file_watcher_data_home_invalid")
     return resolved
@@ -277,9 +263,7 @@ def build_file_watcher_sidecar_config(
     workspace_id = settings.file_watcher_workspace_id.strip()
     collection_id = settings.file_watcher_collection_id.strip()
     if not tenant_id or not workspace_id or not collection_id:
-        raise FileWatcherSidecarConfigurationError(
-            "file_watcher_identity_not_configured"
-        )
+        raise FileWatcherSidecarConfigurationError("file_watcher_identity_not_configured")
 
     roots = _canonical_watch_roots(_resolve_file_watcher_watch_roots(settings))
 
@@ -293,9 +277,7 @@ def build_file_watcher_sidecar_config(
 
     max_wait = float(settings.file_watcher_max_batch_wait_seconds)
     if not _is_finite_positive(max_wait) or max_wait < debounce:
-        raise FileWatcherSidecarConfigurationError(
-            "file_watcher_max_batch_wait_invalid"
-        )
+        raise FileWatcherSidecarConfigurationError("file_watcher_max_batch_wait_invalid")
 
     priority = settings.file_watcher_priority.strip()
     if priority not in _VALID_PRIORITIES:
@@ -308,11 +290,14 @@ def build_file_watcher_sidecar_config(
     try:
         checkpoint_path = file_watcher_checkpoint_path(absolute_data_home)
     except RuntimeError:
-        raise FileWatcherSidecarConfigurationError(
-            "file_watcher_data_home_invalid"
-        ) from None
+        raise FileWatcherSidecarConfigurationError("file_watcher_data_home_invalid") from None
+
+    principal_id = settings.file_watcher_principal_id.strip()
+    if not principal_id:
+        raise FileWatcherSidecarConfigurationError("file_watcher_principal_id_required")
 
     runtime_config = FileWatcherRuntimeConfig(
+        principal_id=principal_id,
         tenant_id=tenant_id,
         workspace_id=workspace_id,
         collection_id=collection_id,
@@ -390,16 +375,10 @@ class FileWatcherSidecar:
                 exit_kind="runtime_failed",
                 exit_code=1,
                 error_id="signal_restore_failed",
-                restored_from_checkpoint=(
-                    result.restored_from_checkpoint if result is not None else False
-                ),
+                restored_from_checkpoint=(result.restored_from_checkpoint if result is not None else False),
                 cycles_completed=result.cycles_completed if result is not None else 0,
-                last_cycle_status=(
-                    result.last_cycle_status if result is not None else None
-                ),
-                final_checkpoint_saved=(
-                    result.final_checkpoint_saved if result is not None else False
-                ),
+                last_cycle_status=(result.last_cycle_status if result is not None else None),
+                final_checkpoint_saved=(result.final_checkpoint_saved if result is not None else False),
             )
         assert result is not None
         return result
@@ -607,12 +586,8 @@ def build_local_workspace_file_watcher_sidecar(
         config=config.runtime_config,
         wiring_context=wiring_context,
     )
-    checkpoint_store: FileWatcherCheckpointStore = JsonFileWatcherCheckpointStore(
-        config.checkpoint_path
-    )
-    resolved_control = control or HostedApplicationControlCoordinator(
-        clock=_UtcWallClock()
-    )
+    checkpoint_store: FileWatcherCheckpointStore = JsonFileWatcherCheckpointStore(config.checkpoint_path)
+    resolved_control = control or HostedApplicationControlCoordinator(clock=_UtcWallClock())
     resolved_bridge = signal_bridge or PortableForegroundSignalAdapter(
         coordinator=resolved_control,
         enable_sighup_restart=False,

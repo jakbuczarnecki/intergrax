@@ -11,13 +11,21 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_offline_lexical_embedding,
+)
+from local_workspace_application.tests.lkw_test_composition import (
+    LKW_TEST_HOST_TENANT_ID,
+    allow_client_named_tenants,
+    lkw_strict_host,  # noqa: F401
+    use_lkw_strict_composition,
+)
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 
@@ -37,14 +45,18 @@ def workspace_root(tmp_path: Path) -> Path:
 def api_client(
     workspace_root: Path,
     monkeypatch: pytest.MonkeyPatch,
+    otlp_loopback_endpoint: str,
 ):
-    store = InMemoryDocumentStore()
     data_home = workspace_root.parent / "lkw-data"
     sqlite_dir = workspace_root.parent / "sqlite"
     shadow_dir = workspace_root.parent / "shadow"
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    # No HTTP auth on this host: sync enqueue requires an explicitly configured originating principal.
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
+    use_offline_lexical_embedding(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -54,12 +66,13 @@ def api_client(
     monkeypatch.setenv("INTERGRAX_SQLITE_DATA_DIR", str(sqlite_dir))
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
-    monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda document_store=None: store,
-    )
     settings = LocalWorkspaceBackendSettings.from_env()
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
+    allow_client_named_tenants(app)
+    # The store the strict host really composes (durable runtime store), not an injected double.
+    store = app.state.lkw_managed_workspace_repository.document_store
     with TestClient(app) as client:
         yield client, store, workspace_root
 
@@ -189,7 +202,7 @@ def test_nonexistent_workspace_and_source_404(api_client) -> None:
 
 def test_sync_search_idempotency_and_workspace_isolation(api_client) -> None:
     client, _, workspace_root = api_client
-    tenant = _unique_tenant("tenant-a")
+    tenant = LKW_TEST_HOST_TENANT_ID  # ingest governance exists only for the host-bound tenant
     tenant_b = _unique_tenant("tenant-b")
     marker_a = f"LKW_MANAGED_MARKER_ALPHA_{uuid.uuid4().hex[:8]}"
     marker_b = f"LKW_MANAGED_MARKER_BETA_{uuid.uuid4().hex[:8]}"
@@ -258,20 +271,14 @@ def test_sync_search_idempotency_and_workspace_isolation(api_client) -> None:
         json={"query": "payment obligations", "limit": 10},
     )
     assert semantic_a.status_code == 200, semantic_a.text
-    assert any(
-        item.get("file_name") == "invoice-alpha.txt"
-        for item in semantic_a.json()["results"]
-    )
+    assert any(item.get("file_name") == "invoice-alpha.txt" for item in semantic_a.json()["results"])
     semantic_b = client.post(
         f"{_PREFIX}/workspaces/{ws1['workspace_id']}/search",
         headers=_headers(tenant),
         json={"query": "outstanding invoices", "limit": 10},
     )
     assert semantic_b.status_code == 200, semantic_b.text
-    assert any(
-        item.get("file_name") == "payment-beta.txt"
-        for item in semantic_b.json()["results"]
-    )
+    assert any(item.get("file_name") == "payment-beta.txt" for item in semantic_b.json()["results"])
 
     second = client.post(
         f"{_PREFIX}/workspaces/{ws1['workspace_id']}/sources/{source['source_id']}/sync",
@@ -311,7 +318,7 @@ def test_local_folder_search_returns_verified_document_and_isolates_workspace(
     api_client,
 ) -> None:
     client, store, workspace_root = api_client
-    tenant = _unique_tenant("tenant")
+    tenant = LKW_TEST_HOST_TENANT_ID  # ingest governance exists only for the host-bound tenant
     marker = f"LKW_VERIFIED_LOCAL_MARKER_{uuid.uuid4().hex[:8]}"
     path = workspace_root / "verified-local.txt"
     path.write_text(f"Verified local evidence: {marker}", encoding="utf-8")
@@ -349,9 +356,7 @@ def test_local_folder_search_returns_verified_document_and_isolates_workspace(
         json={"query": marker, "limit": 10},
     )
     assert visible.status_code == 200, visible.text
-    matching = [
-        hit for hit in visible.json()["results"] if marker in hit["snippet"]
-    ]
+    matching = [hit for hit in visible.json()["results"] if marker in hit["snippet"]]
     assert matching, visible.json()
     hit = matching[0]
     assert hit["document_id"] == expected_ref.document_id

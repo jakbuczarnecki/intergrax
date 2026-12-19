@@ -8,9 +8,9 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request,
 from pydantic import ValidationError
 
 from intergrax.agent_distribution.admin_models import (
+    ActivateRuntimeRevisionRequest,
     ActivationResultView,
     ActivationStatusView,
-    ActivateRuntimeRevisionRequest,
     AgentPlatformAdminBlockedError,
     AgentPlatformAdminGovernanceBlockedError,
     AgentStatusView,
@@ -52,7 +52,9 @@ from intergrax.agent_distribution.errors import (
     RuntimeRevisionLifecycleError,
     RuntimeRollbackError,
 )
-from intergrax.applications._shared.harness_auth import (
+from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.http_auth.harness_auth import (
     _expected_api_key_for_request,
     _harness_auth_state_from_request,
     _identity_provider_from_request,
@@ -61,12 +63,13 @@ from intergrax.applications._shared.harness_auth import (
     resolve_harness_authenticated_principal,
     verify_harness_bearer_identity,
 )
-from intergrax.applications._shared.harness_principal import harness_principal_to_request_identity
-from intergrax.contracts.agent_run import RequestIdentity
-from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.http_auth.harness_principal import harness_principal_to_request_identity
 from intergrax.integrations.contracts.identity_provider import (
     identity_user_has_agent_platform_admin_authority,
 )
+
+# Explicit local-dev tenant, reachable only through the opt-in local-dev auth bypass (no credentials configured).
+LOCAL_DEV_ADMIN_TENANT_ID = "local-dev"
 
 _CONFLICT_ERRORS = (
     BindingRevisionConflict,
@@ -177,7 +180,7 @@ def resolve_agent_platform_admin_request_identity(
     state = _harness_auth_state_from_request(request)
     if _local_dev_auth_bypass_allowed(state):
         return RequestIdentity(
-            tenant_id="default",
+            tenant_id=LOCAL_DEV_ADMIN_TENANT_ID,
             user_id="local-dev-admin",
             principal_type=PrincipalType.USER,
             auth_subject="local-dev-admin",

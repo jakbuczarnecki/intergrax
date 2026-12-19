@@ -30,7 +30,13 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 # CRITICAL reserved capacity, atomic non-critical admission; qualified re-freeze @ ``1c21eb774…``.
 # HARDENING_9_NPSC5F_EVENT_DELIVERY_QOS_R2_R3: R2 shutdown linearization (``f6b4b542b``),
 # R3 fail-closed pending enqueue drain timeout (``eba9f6bff``); qualified re-freeze @ ``eba9f6bff…``.
-NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "eba9f6bff1e19c14e9590ff22fb6312e27463450"
+# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
+# see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
+# 63 drift commits. EXCEPTION recorded in the V5 record: dc8ab5ade, b3c616515 and 010691b82 moved former step and
+# model-call diagnostics from MANDATORY to BEST_EFFORT persistence (platform.diagnostic.trace, DEBUG retention).
+# Accepted by the Operator decision of 2026-12-13: see the V5 record and row ``AF-PKG2-PR1727`` in
+# ``ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md``.
+NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 NPSC_5E_FINAL_SHA = "fabdcfe931dfd3a0b22d35cbf06ac94b2b0176f7"
 NPSC_5F_R1_FINAL_SHA = "455c09f342f995ac0a6fcb03ffef2f4d3e36a447"
@@ -79,6 +85,11 @@ _QUALIFIED_COMPATIBLE_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/observability/functional_evidence/",
     "intergrax/runtime/observability/functional_evidence",
     "intergrax/runtime/observability/application_execution_stage_signal",
+    # AFS-W2-08-P61: two exact files from PR 1830 (564af5d48), qualified compatible in
+    # ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V6.md``. Exact paths only; the baseline SHA is not moved
+    # and the rest of ``intergrax/runtime/observability/reconstruction/`` stays BREAKING.
+    "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+    "intergrax/runtime/observability/reconstruction/policy_provenance_projection.py",
     "testing_support/npsc5f_final_evidence_plane_drift.py",
     "testing_support/npsc5f_final_",
     "testing_support/npsc5f_r",
@@ -124,18 +135,14 @@ def is_qualified_compatible_qualification_path(path: str) -> bool:
     normalized = _normalize_repo_path(path)
     if not normalized:
         return False
-    return any(
-        normalized.startswith(prefix) for prefix in _QUALIFIED_COMPATIBLE_PREFIXES
-    )
+    return any(normalized.startswith(prefix) for prefix in _QUALIFIED_COMPATIBLE_PREFIXES)
 
 
 def is_explicitly_unrelated_path(path: str) -> bool:
     normalized = _normalize_repo_path(path)
     if not normalized:
         return True
-    return any(
-        normalized.startswith(prefix) for prefix in _EXPLICITLY_UNRELATED_PREFIXES
-    )
+    return any(normalized.startswith(prefix) for prefix in _EXPLICITLY_UNRELATED_PREFIXES)
 
 
 def classify_evidence_plane_drift_path(path: str) -> EvidencePlaneDriftClass:
@@ -155,13 +162,9 @@ def classify_evidence_plane_drift_path(path: str) -> EvidencePlaneDriftClass:
 def classify_evidence_plane_drift(
     changed_paths: Iterable[str],
 ) -> list[ClassifiedEvidencePlaneDrift]:
-    ordered = sorted(
-        {_normalize_repo_path(path) for path in changed_paths if path.strip()}
-    )
+    ordered = sorted({_normalize_repo_path(path) for path in changed_paths if path.strip()})
     return [
-        ClassifiedEvidencePlaneDrift(
-            path=path, classification=classify_evidence_plane_drift_path(path)
-        )
+        ClassifiedEvidencePlaneDrift(path=path, classification=classify_evidence_plane_drift_path(path))
         for path in ordered
     ]
 

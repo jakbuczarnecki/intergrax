@@ -12,13 +12,14 @@ import pytest
 from pydantic import BaseModel
 
 if TYPE_CHECKING:
-    from intergrax.runtime.governance.governance_evidence_recorder import (
-        GovernanceEvidenceRecorder,
-    )
     from intergrax.runtime.governance.governance_evidence_persistence import (
         InMemoryGovernanceEvidencePersistence,
     )
+    from intergrax.runtime.governance.governance_evidence_recorder import (
+        GovernanceEvidenceRecorder,
+    )
 
+from intergrax.agents.authoring.step_outcome import StepOutcome
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile.root import (
     ApplicationEnvironmentProfile,
@@ -27,6 +28,7 @@ from intergrax.applications.contracts.environment_profile.sub_profiles import (
     PolicyRulesProfile,
 )
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
+from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.execution_identity import (
     ActiveExecutionIdentity,
     bind_active_execution_identity,
@@ -37,8 +39,8 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.contracts.governed_execution_governance_evidence import (
-    GovernedExecutionEvaluationPoint,
     GovernanceDecisionEvidenceFact,
+    GovernedExecutionEvaluationPoint,
 )
 from intergrax.contracts.policy_enforcement_mode import PolicyEnforcementMode
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
@@ -47,6 +49,7 @@ from intergrax.contracts.runtime_policy_context import (
     PreModelPolicyContext,
 )
 from intergrax.llm.messages import ChatMessage
+from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,
@@ -62,20 +65,21 @@ from intergrax.runtime.governance.post_run_governance_bridge import (
 )
 from intergrax.runtime.interrupts.handler import ExecutionInterruptHandler
 from intergrax.runtime.kernel.step_kernel import HarnessKernel, StepKernelContext
-from intergrax.agents.authoring.step_outcome import StepOutcome
-from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
+from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
+    DeclarativePolicyViolationError,
+)
 from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
 from intergrax.runtime.nexus.orchestration.planning_runner import NexusPlanningRunner
-from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 from intergrax.runtime.nexus.task_classifier import TaskClassification
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.runtime.nexus.tools.tool_runtime import ToolInvocationPlan, ToolRuntime
+from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.policy.pre_model_policy_evaluation import (
     enforce_pre_model_before_structured_inference,
@@ -88,6 +92,9 @@ from intergrax.runtime.replay.policy import PolicyDecisionType
 from intergrax.runtime.replay.regression import RegressionSignals
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
 from intergrax.runtime.tools.scope_policy import ToolScopePolicy
 from intergrax.tools.execution_models import ToolExecutionRequest
@@ -96,10 +103,6 @@ from intergrax.tools.unified.constants import (
     RAG_RETRIEVE_TOOL_ID,
     WEBSEARCH_QUERY_TOOL_ID,
 )
-from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
-    DeclarativePolicyViolationError,
-)
-from intergrax.runtime.events.event_bus import RuntimeEventBus
 from testing_support.builder import (
     FakeLLMAdapter,
     build_in_memory_session_manager,
@@ -182,9 +185,7 @@ class _OkHandler:
 
 class _ClassifyOk:
     def classify(self, task: Task) -> Task:
-        task.runtime.classification.value = (
-            TaskClassification.SINGLE_AGENT_DEFAULT.value
-        )
+        task.runtime.classification.value = TaskClassification.SINGLE_AGENT_DEFAULT.value
         return task
 
 
@@ -254,7 +255,7 @@ def _tool_runtime_state(
         websearch_executor=MagicMock(),
         websearch_prompt_builder=MagicMock(),
     )
-    ctx.governance_evidence_recorder = cast(GovernanceEvidenceRecorder, recorder)
+    ctx.governance_evidence_recorder = cast("GovernanceEvidenceRecorder", recorder)
     return RuntimeState(
         context=ctx,
         request=RuntimeRequest(
@@ -389,11 +390,7 @@ def test_gr13_agentic_agent_decision_emits_fact(gr13_evidence_store) -> None:
         agent_id=_AGENT,
     )
     assert resolution.policy_decision.action is PolicyAction.ALLOW
-    fact = next(
-        f
-        for f in store.facts
-        if f.evaluation_point is GovernedExecutionEvaluationPoint.AGENT_DECISION
-    )
+    fact = next(f for f in store.facts if f.evaluation_point is GovernedExecutionEvaluationPoint.AGENT_DECISION)
     assert_gr13_fact_identity(
         fact,
         evaluation_point=GovernedExecutionEvaluationPoint.AGENT_DECISION,
@@ -417,11 +414,7 @@ def test_gr13_agentic_interrupt_emits_fact(gr13_evidence_store) -> None:
         run_id=str(mint_run_id()),
         agent_id=_AGENT,
     )
-    fact = next(
-        f
-        for f in store.facts
-        if f.evaluation_point is GovernedExecutionEvaluationPoint.INTERRUPT
-    )
+    fact = next(f for f in store.facts if f.evaluation_point is GovernedExecutionEvaluationPoint.INTERRUPT)
     assert fact.evaluation_point is GovernedExecutionEvaluationPoint.INTERRUPT
     assert fact.decision in {
         PolicyAction.ALLOW,
@@ -476,9 +469,7 @@ def test_gr13_agentic_post_run_emits_fact(gr13_evidence_store) -> None:
     run_id = str(mint_run_id())
 
     class _PostRun:
-        def evaluate(
-            self, tenant_id: str, run_id: str, agent_id: str
-        ) -> GovernanceEvaluation:
+        def evaluate(self, tenant_id: str, run_id: str, agent_id: str) -> GovernanceEvaluation:
             _ = tenant_id
             return GovernanceEvaluation(
                 decision=ReplayPolicyDecision(
@@ -554,6 +545,7 @@ async def test_gr13_orchestration_pre_model_emits_fact(gr13_evidence_store) -> N
             task_id=str(task.task_id),
             state=TaskState.FAILED,
             answer=answer,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         )
 
     noop_hitl = cast(NexusHitlRunner, MagicMock())
@@ -635,9 +627,7 @@ def test_gr13_orchestration_post_run_emits_fact(gr13_evidence_store) -> None:
     run_id = str(mint_run_id())
 
     class _PostRun:
-        def evaluate(
-            self, tenant_id: str, run_id: str, agent_id: str
-        ) -> GovernanceEvaluation:
+        def evaluate(self, tenant_id: str, run_id: str, agent_id: str) -> GovernanceEvaluation:
             _ = tenant_id
             return GovernanceEvaluation(
                 decision=ReplayPolicyDecision(
@@ -707,9 +697,7 @@ def test_gr13_require_human_still_blocks_after_evidence(gr13_evidence_store) -> 
 
 @pytest.mark.unit
 def test_gr13_recorder_absence_does_not_grant_permission() -> None:
-    handler = ExecutionInterruptHandler(
-        _DenyContinue(), governance_evidence_recorder=None
-    )
+    handler = ExecutionInterruptHandler(_DenyContinue(), governance_evidence_recorder=None)
     resolution = handler.resolve_decision(
         AgentDecision(type=AgentDecisionType.CONTINUE, reason="ok"),
         task_id=str(mint_task_id()),

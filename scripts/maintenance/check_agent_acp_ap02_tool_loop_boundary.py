@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-import sys
+import ast
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +28,33 @@ ALLOWED_RUN_BOUNDED_TOOL_LOOP_IMPORTERS: frozenset[str] = frozenset(
         "intergrax/runtime/nexus/tools/plan_context_invocation.py",
     }
 )
+
+_BOUNDED_TOOL_LOOP_PREFIX = "run_bounded_tool_loop"
+
+
+def references_bounded_tool_loop(source: str) -> bool:
+    """
+    True when code names the bounded tool loop: import, call, attribute, definition
+    or a bare-identifier string (dynamic lookup). Prose in comments, docstrings and
+    error messages is not a reference.
+    """
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Name):
+            name = node.id
+        elif isinstance(node, ast.Attribute):
+            name = node.attr
+        elif isinstance(node, ast.alias):
+            name = node.name.rsplit(".", 1)[-1]
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            name = node.name
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            name = node.value
+        else:
+            continue
+        if name.startswith(_BOUNDED_TOOL_LOOP_PREFIX) and name.isidentifier():
+            return True
+    return False
+
 
 def _rel(path: Path) -> str:
     return path.relative_to(REPO_ROOT).as_posix()
@@ -68,7 +95,7 @@ def main() -> int:
         if rel == "intergrax/runtime/nexus/tools/tool_loop.py":
             continue
         text = path.read_text(encoding="utf-8")
-        if "run_bounded_tool_loop" not in text:
+        if not references_bounded_tool_loop(text):
             continue
         if rel not in ALLOWED_RUN_BOUNDED_TOOL_LOOP_IMPORTERS:
             violations.append(

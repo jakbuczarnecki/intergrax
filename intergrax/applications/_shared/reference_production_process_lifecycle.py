@@ -107,13 +107,19 @@ class ReferenceProductionProcessLifecycle:
     def provider_invocation_store(self) -> ProviderInvocationStore | None:
         return self.composition.provider_invocation_store
 
+    def _mark_continuation_closed(self) -> None:
+        self._continuation_closed = True
+
+    def _mark_invocation_closed(self) -> None:
+        self._invocation_closed = True
+
     def close_process_resources(self) -> None:
         """Release lifecycle-owned continuation and invocation resources exactly once."""
         cleanup_errors: list[BaseException] = []
         if not self._continuation_closed:
             err = _close_owned_resource(
                 self._owned_continuation_store.close,
-                mark_closed=lambda: setattr(self, "_continuation_closed", True),
+                mark_closed=self._mark_continuation_closed,
             )
             if err is not None:
                 cleanup_errors.append(err)
@@ -121,7 +127,7 @@ class ReferenceProductionProcessLifecycle:
         if owned_invocation is not None and not self._invocation_closed:
             err = _close_owned_resource(
                 owned_invocation.close,
-                mark_closed=lambda: setattr(self, "_invocation_closed", True),
+                mark_closed=self._mark_invocation_closed,
             )
             if err is not None:
                 cleanup_errors.append(err)
@@ -191,8 +197,7 @@ def open_reference_production_process_lifecycle(
     """
     if provider_invocation_db is not None and provider_invocation_store is not None:
         raise ReferenceProductionProcessLifecycleError(
-            "provider_invocation_db and provider_invocation_store are mutually exclusive; "
-            "supply one binding only",
+            "provider_invocation_db and provider_invocation_store are mutually exclusive; supply one binding only",
         )
 
     owned_invocation: SQLiteProviderInvocationStore | None = None
@@ -223,8 +228,7 @@ def open_reference_production_process_lifecycle(
         if composition_builder is not None:
             if resolved_invocation is None:
                 raise ReferenceProductionProcessLifecycleError(
-                    "composition_builder requires provider_invocation_db or "
-                    "provider_invocation_store",
+                    "composition_builder requires provider_invocation_db or provider_invocation_store",
                 )
             composition = composition_builder(continuation_store, resolved_invocation)
         else:

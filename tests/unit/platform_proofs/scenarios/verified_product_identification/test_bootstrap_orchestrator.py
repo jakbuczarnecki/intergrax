@@ -3,15 +3,29 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass, fields, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from intergrax.utils.attribute_access import optional
 
 pytest.importorskip("pyarrow")
 
+from intergrax.integrations.contracts.base import HealthStatus
+from intergrax.integrations.contracts.vector_index_administration import (
+    VectorIndexDescription,
+    VectorIndexIdentity,
+    VectorSearchCapability,
+)
+from intergrax.integrations.contracts.vector_store import VectorStoreScope
+from intergrax.integrations.registry.bootstrap import (
+    register_default_integrations,
+    reset_default_integrations_state,
+)
+from intergrax.integrations.registry.catalog import clear_catalog
+from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
+from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     EMBEDDING_CONFIGURATION_VERSION,
     VpiEmbeddingConfiguration,
@@ -21,6 +35,12 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
 )
 from platform_proofs.scenarios.verified_product_identification.embedding_materialization.manifest.model import (
     EmbeddingArtifactState,
+)
+from platform_proofs.scenarios.verified_product_identification.ingest.source_reader.parquet_dataset import (
+    iter_dataset_rows,
+)
+from platform_proofs.scenarios.verified_product_identification.integrations.search_store.platform_bootstrap_adapter import (  # noqa: E501
+    PlatformSearchIndexBootstrapAdapter,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.config import (
     DatasetVerificationMode,
@@ -33,10 +53,8 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.ports import (
     CatalogIngestBatch,
     CatalogIngestBatchResult,
-    CatalogIngestRecord,
     SearchIndexIngestBatch,
     SearchIndexIngestBatchResult,
-    SearchIndexIngestRecord,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.results import (
     EmbeddingProbeResult,
@@ -59,37 +77,17 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
     VpiBootstrapDependencies,
     VpiBootstrapOrchestrator,
 )
-from tests.unit.platform_proofs.scenarios.verified_product_identification.bootstrap_artifact_test_support import (
-    FakeArtifactReader,
-    artifact_record_for_wdc_row,
-    reader_from_records,
-)
-from platform_proofs.scenarios.verified_product_identification.integrations.search_store.platform_bootstrap_adapter import (
-    PlatformSearchIndexBootstrapAdapter,
-)
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.validation.embedding_gate import (
     EmbeddingReadinessProbe,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.validation.ready_gate import (
     evaluate_ready_gate,
 )
-from platform_proofs.scenarios.verified_product_identification.ingest.source_reader.parquet_dataset import (
-    iter_dataset_rows,
+from tests.unit.platform_proofs.scenarios.verified_product_identification.bootstrap_artifact_test_support import (
+    FakeArtifactReader,
+    artifact_record_for_wdc_row,
+    reader_from_records,
 )
-from intergrax.integrations.contracts.base import HealthStatus
-from intergrax.integrations.contracts.vector_index_administration import (
-    VectorIndexDescription,
-    VectorIndexIdentity,
-    VectorSearchCapability,
-)
-from intergrax.integrations.contracts.vector_store import VectorStoreScope
-from intergrax.integrations.registry.bootstrap import (
-    register_default_integrations,
-    reset_default_integrations_state,
-)
-from intergrax.integrations.registry.catalog import clear_catalog
-from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
-from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 
 pytestmark = pytest.mark.unit
 
@@ -108,9 +106,7 @@ REPO_ROOT = Path(__file__).resolve().parents[5]
 VPI_BOOTSTRAP_ROOT = (
     REPO_ROOT / "platform_proofs" / "scenarios" / "verified_product_identification" / "storage_bootstrap"
 )
-VPI_INTEGRATIONS_ROOT = (
-    REPO_ROOT / "platform_proofs" / "scenarios" / "verified_product_identification" / "integrations"
-)
+VPI_INTEGRATIONS_ROOT = REPO_ROOT / "platform_proofs" / "scenarios" / "verified_product_identification" / "integrations"
 ORCHESTRATOR_PATH = (
     REPO_ROOT
     / "platform_proofs"
@@ -148,7 +144,7 @@ def _sample_manifest(**overrides: object) -> VpiBootstrapManifest:
     )
     if not overrides:
         return base
-    values = {item.name: getattr(base, item.name) for item in fields(base)}
+    values = {item.name: optional(base, item.name) for item in fields(base)}
     values.update(overrides)
     return VpiBootstrapManifest(**values)
 
@@ -165,15 +161,11 @@ class FakeCatalogPort:
     _ingested_offer_ids: set[str] = field(default_factory=set)
 
     def probe_readiness(self) -> ValidationReport:
-        return ValidationReport.from_checks(
-            (ValidationCheck("postgresql_reachable", ValidationStatus.PASS, "ok"),)
-        )
+        return ValidationReport.from_checks((ValidationCheck("postgresql_reachable", ValidationStatus.PASS, "ok"),))
 
     def prepare(self, manifest: VpiBootstrapManifest) -> ValidationReport:
         self.prepare_calls += 1
-        return ValidationReport.from_checks(
-            (ValidationCheck("postgresql_schema_ready", ValidationStatus.PASS, "ok"),)
-        )
+        return ValidationReport.from_checks((ValidationCheck("postgresql_schema_ready", ValidationStatus.PASS, "ok"),))
 
     def ingest_batch(self, batch: CatalogIngestBatch) -> CatalogIngestBatchResult:
         if self.fail_on_batch == batch.batch_ordinal:
@@ -221,15 +213,11 @@ class FakeSearchPort:
     point_count: int = 0
 
     def probe_readiness(self) -> ValidationReport:
-        return ValidationReport.from_checks(
-            (ValidationCheck("search_index_reachable", ValidationStatus.PASS, "ok"),)
-        )
+        return ValidationReport.from_checks((ValidationCheck("search_index_reachable", ValidationStatus.PASS, "ok"),))
 
     def prepare(self, manifest: VpiBootstrapManifest) -> ValidationReport:
         _ = manifest
-        return ValidationReport.from_checks(
-            (ValidationCheck("search_index_created", ValidationStatus.PASS, "ok"),)
-        )
+        return ValidationReport.from_checks((ValidationCheck("search_index_created", ValidationStatus.PASS, "ok"),))
 
     def ingest_batch(self, batch: SearchIndexIngestBatch) -> SearchIndexIngestBatchResult:
         if self.fail_on_batch == batch.batch_ordinal:
@@ -280,9 +268,7 @@ class FakeEmbeddingPort:
 
     def embed_batch(self, texts) -> tuple[tuple[float, ...], ...]:
         self.embed_calls += 1
-        return tuple(
-            tuple(float(index + 1) for _ in range(self.dimension)) for index, _ in enumerate(texts)
-        )
+        return tuple(tuple(float(index + 1) for _ in range(self.dimension)) for index, _ in enumerate(texts))
 
     def close(self) -> None:
         return None
@@ -349,9 +335,7 @@ def _artifact_reader_for_dataset(
     **manifest_overrides: object,
 ) -> FakeArtifactReader:
     target_rows = max_records if max_records is not None else row_count
-    records = tuple(
-        artifact_record_for_wdc_row(index) for index in range(target_rows)
-    )
+    records = tuple(artifact_record_for_wdc_row(index) for index in range(target_rows))
     return reader_from_records(
         records,
         dataset_record_count=row_count,
@@ -392,7 +376,7 @@ def _write_tiny_parquet(path: Path, *, row_count: int) -> None:
     records = []
     for index in range(row_count):
         records.append(
-            '{"id":"%s","title":"relay module","identifiers":[{"gtin":"%s"}],"keyValuePairs":{"voltage":"24V"}}'
+            '{"id":"%s","title":"relay module","identifiers":[{"gtin":"%s"}],"keyValuePairs":{"voltage":"24V"}}'  # noqa: UP031
             % (1000 + index, 1000000000000 + index)
         )
     table = pa.table({"record_json": records})
@@ -572,9 +556,7 @@ def test_dataset_checksum_mismatch_fails_closed() -> None:
 def test_deterministic_batching(tmp_path: Path) -> None:
     dataset_path = tmp_path / "rows.parquet"
     _write_tiny_parquet(dataset_path, row_count=5)
-    batches = list(
-        iter_dataset_rows(dataset_path, batch_size=2, start_row_index=0, max_records=4)
-    )
+    batches = list(iter_dataset_rows(dataset_path, batch_size=2, start_row_index=0, max_records=4))
     assert len(batches) == 2
     assert batches[0][1][0].global_row_index == 0
     assert batches[1][1][-1].global_row_index == 3
@@ -583,9 +565,7 @@ def test_deterministic_batching(tmp_path: Path) -> None:
 def test_partial_final_batch_when_max_records_not_batch_aligned(tmp_path: Path) -> None:
     dataset_path = tmp_path / "rows.parquet"
     _write_tiny_parquet(dataset_path, row_count=10)
-    batches = list(
-        iter_dataset_rows(dataset_path, batch_size=4, start_row_index=0, max_records=5)
-    )
+    batches = list(iter_dataset_rows(dataset_path, batch_size=4, start_row_index=0, max_records=5))
     assert len(batches) == 2
     assert len(batches[0][1]) == 4
     assert len(batches[1][1]) == 1
@@ -622,15 +602,11 @@ def test_checkpoint_advances_only_after_successful_batch(tmp_path: Path) -> None
 def test_alternate_fake_ports_without_orchestrator_changes(tmp_path: Path) -> None:
     class AltCatalog(FakeCatalogPort):
         def prepare(self, manifest: VpiBootstrapManifest) -> ValidationReport:
-            return ValidationReport.from_checks(
-                (ValidationCheck("alt_catalog", ValidationStatus.PASS, "alt"),)
-            )
+            return ValidationReport.from_checks((ValidationCheck("alt_catalog", ValidationStatus.PASS, "alt"),))
 
     class AltSearch(FakeSearchPort):
         def prepare(self, manifest: VpiBootstrapManifest) -> ValidationReport:
-            return ValidationReport.from_checks(
-                (ValidationCheck("alt_search", ValidationStatus.PASS, "alt"),)
-            )
+            return ValidationReport.from_checks((ValidationCheck("alt_search", ValidationStatus.PASS, "alt"),))
 
     orchestrator = _orchestrator(
         tmp_path,
@@ -823,10 +799,7 @@ def test_ready_fast_path_validates_artifact_without_model(tmp_path: Path) -> Non
     report = orchestrator.run()
     assert report.final_state is BootstrapState.READY
     assert report.validation is not None
-    assert any(
-        check.name == "artifact_input.embedding_artifact_ready"
-        for check in report.validation.checks
-    )
+    assert any(check.name == "artifact_input.embedding_artifact_ready" for check in report.validation.checks)
 
 
 class _RestartIndexAdmin:
@@ -870,9 +843,7 @@ def test_ready_fast_path_validates_persisted_qdrant_without_prepare(tmp_path: Pa
         point_count=2,
         dense_dimension=8,
         dense_metric="cosine",
-        present_capabilities=frozenset(
-            {VectorSearchCapability.DENSE, VectorSearchCapability.SPARSE_LEXICAL}
-        ),
+        present_capabilities=frozenset({VectorSearchCapability.DENSE, VectorSearchCapability.SPARSE_LEXICAL}),
         dense_channel_name="dense",
         sparse_lexical_channel_name="sparse",
     )
@@ -943,9 +914,9 @@ def _iter_production_python_files(*roots: Path):
 
 
 def test_no_vendor_sdk_import_in_platform_search_adapter() -> None:
-    adapter_source = (
-        VPI_INTEGRATIONS_ROOT / "search_store" / "platform_bootstrap_adapter.py"
-    ).read_text(encoding="utf-8")
+    adapter_source = (VPI_INTEGRATIONS_ROOT / "search_store" / "platform_bootstrap_adapter.py").read_text(
+        encoding="utf-8"
+    )
     assert "qdrant_client" not in adapter_source
     assert "QdrantClient" not in adapter_source
 
@@ -954,11 +925,7 @@ def test_no_reflection_in_vpi_bootstrap_production_code() -> None:
     forbidden_names = {"getattr", "setattr", "hasattr", "inspect"}
     for path in _iter_production_python_files(VPI_BOOTSTRAP_ROOT, VPI_INTEGRATIONS_ROOT):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        names = {
-            node.id
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
-        }
+        names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)}
         assert forbidden_names.isdisjoint(names), f"forbidden reflection in {path}"
 
 

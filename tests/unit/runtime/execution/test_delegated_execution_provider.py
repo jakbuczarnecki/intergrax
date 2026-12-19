@@ -5,12 +5,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from pydantic import BaseModel, ConfigDict
-
 from intergrax.contracts.delegated_execution_provider import (
     DelegatedExecutionBudgetBounds,
     DelegatedExecutionBudgetMode,
@@ -58,10 +56,11 @@ from intergrax.runtime.execution.delegated_execution.local_provider import (
     LocalDelegatedExecutionProvider,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from pydantic import BaseModel, ConfigDict
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
 _DIGEST = "sha256:" + ("ab" * 32)
 
 
@@ -104,6 +103,7 @@ def _context(
         authority=authority or ParentExecutionAuthority.scoped(("tools.read",)),
         effective_delegation=effective,
         budget=budget or _budget_projection(),
+        tenant_id="tenant-delegated",
     )
 
 
@@ -131,6 +131,7 @@ def _request(
 def _invocation(**overrides: object) -> ProviderInvocation:
     ctx = _context()
     base = {
+        "tenant_id": "tenant-delegated",
         "invocation_id": "inv-local-1",
         "provider_id": "local_delegated_execution",
         "operation": "execute_delegate",
@@ -147,6 +148,7 @@ def _invocation(**overrides: object) -> ProviderInvocation:
 
 def _provider_outcome(**overrides: object) -> ProviderInvocationOutcome:
     base = {
+        "tenant_id": "tenant-delegated",
         "invocation_id": "inv-local-1",
         "status": ProviderInvocationStatus.SUCCEEDED,
         "completed_at": _T0,
@@ -232,6 +234,7 @@ def test_malformed_execution_identity_rejected() -> None:
             attempt_id=mint_attempt_id(),
             authority=ParentExecutionAuthority.unknown(),
             budget=_budget_projection(),
+            tenant_id="tenant-delegated",
         )
 
 
@@ -501,6 +504,7 @@ def test_context_projection_from_uer_grant() -> None:
         authority=ParentExecutionAuthority.scoped(("tools.read",)),
         effective_delegation=None,
         budget_grant=grant,
+        tenant_id="tenant-delegated",
     )
     assert ctx.execution_id == child
     assert ctx.budget.allocation_mode is DelegatedExecutionBudgetMode.RESERVED
@@ -555,3 +559,68 @@ def test_error_taxonomy_types() -> None:
     assert issubclass(DelegatedExecutionTransportError, DelegatedExecutionProviderError)
     assert issubclass(DelegatedExecutionCapabilityError, DelegatedExecutionProviderError)
     assert issubclass(DelegatedExecutionContractError, DelegatedExecutionProviderError)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("delegate_type", "failure_code"),
+    [
+        (_RaisingDelegate, "PROVIDER_EXECUTION_FAILED"),
+        (_TransportDelegate, "TRANSPORT_TIMEOUT"),
+        (_IOErrorDelegate, "TRANSPORT_IO"),
+    ],
+)
+async def test_ecs_s5_42_p26_f8_failure_after_delegate_started_is_unknown(
+    delegate_type: type, failure_code: str
+) -> None:
+    provider = LocalDelegatedExecutionProvider(delegate_type())
+    outcome = await provider.execute(_request())
+    assert outcome.failure_code == failure_code
+    assert outcome.provider_outcome is not None
+    assert outcome.provider_outcome.status is ProviderInvocationStatus.UNKNOWN
+    assert outcome.provider_outcome.error_code == failure_code
+
+
+def test_request_digest_is_tenant_independent_and_every_lookup_is_tenant_scoped() -> None:
+    """V3-INFO-N8 (ECS-S5-42-P32): the digest omits tenant_id on purpose; see the function docstring.
+
+    Persisted bindings carry the digest and the binding validator recomputes it on every load, so a digest that
+    included the tenant would turn every unfinished execution persisted before the change into a mismatch. The
+    omission is harmless because the digest is only compared with a value recomputed from the same stored
+    invocation, and every binding lookup is tenant-scoped (``test_s2c_t5_wrong_tenant_reads_as_not_found``).
+    """
+    from intergrax.contracts.delegated_execution_invocation_binding import (
+        mint_delegated_execution_invocation_binding,
+    )
+    from intergrax.contracts.delegated_invocation_correlation import (
+        DelegatedInvocationCorrelationRecord,
+        correlation_record_in_tenant,
+    )
+
+    base = _context()
+    operation = _operation()
+    payload_digest = digest_delegated_execution_payload(EchoPayload(value="x"))
+    bindings = {}
+    for tenant in ("tenant-a", "tenant-b"):
+        ctx = base.model_copy(update={"tenant_id": tenant})
+        digest = digest_delegated_execution_request(context=ctx, operation=operation, payload_digest=payload_digest)
+        assert digest == digest_delegated_execution_request(
+            context=base, operation=operation, payload_digest=payload_digest
+        )
+        invocation = _invocation(
+            tenant_id=tenant,
+            run_id=str(ctx.run_id),
+            request_digest=digest,
+        )
+        bindings[tenant] = mint_delegated_execution_invocation_binding(
+            context=ctx,
+            operation=operation,
+            payload_digest=payload_digest,
+            provider_invocation=invocation,
+        )
+        # A persisted binding re-validates unchanged: the stored digest is the unchanged form.
+        assert type(bindings[tenant]).model_validate(bindings[tenant].model_dump()) == bindings[tenant]
+
+    record = DelegatedInvocationCorrelationRecord(binding=bindings["tenant-a"], persisted_at=_T0)
+    assert correlation_record_in_tenant(record, "tenant-a") is record
+    assert correlation_record_in_tenant(record, "tenant-b") is None

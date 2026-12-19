@@ -956,6 +956,8 @@ DRAFT
   → VERIFIED
 ```
 
+Precedence (AHS-W0-01 decision C-4, [decision record](../../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md)): the §13.4 status enum and `AgentCandidateStatus` prevail; `VERIFIED` is not a candidate status. To be corrected in this diagram at the next edit of this document.
+
 Failure paths:
 
 ```text
@@ -1550,6 +1552,10 @@ Existing AHI reuse is explicit.
 No code implemented.
 ```
 
+Obligation ids for phases AHI-ADAS-10 through AHI-ADAS-40: the plan satellite §6 register is authoritative. The task bullets below carry no ids.
+
+Precedence (AHS-W0-01 decision C-1, [decision record](../../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md)): the plan satellite §6 ids are authoritative for every phase 00-90; the task lists of this §30 for phases 00 and 50-90 are descriptive. To be replaced by a pointer at the next edit of this document.
+
 ### Phase AHI-ADAS-10 - Contracts and Archive
 
 Purpose:
@@ -1561,14 +1567,14 @@ Define core data contracts and candidate archive.
 Tasks:
 
 ```text
-AHI-ADAS-10.1 Add AgentDesignObjective.
-AHI-ADAS-10.2 Add AgentDesignSearchRun.
-AHI-ADAS-10.3 Add AgentCandidateDraft.
-AHI-ADAS-10.4 Add AgentCandidateRecord.
-AHI-ADAS-10.5 Add AgentCandidateEvaluationResult.
-AHI-ADAS-10.6 Add AgentDesignArchive protocol.
-AHI-ADAS-10.7 Add in-memory archive.
-AHI-ADAS-10.8 Add SQLite archive.
+- Add AgentDesignObjective.
+- Add AgentDesignSearchRun.
+- Add AgentCandidateDraft.
+- Add AgentCandidateRecord.
+- Add AgentCandidateEvaluationResult.
+- Add AgentDesignArchive protocol.
+- Add in-memory archive.
+- Add SQLite archive.
 ```
 
 Acceptance:
@@ -1592,13 +1598,13 @@ Materialize candidate agents safely through existing scaffold.
 Tasks:
 
 ```text
-AHI-ADAS-20.1 Add AgentScaffoldBridge.
-AHI-ADAS-20.2 Add sandbox output location.
-AHI-ADAS-20.3 Add AgentStaticGate.
-AHI-ADAS-20.4 Add forbidden import checks.
-AHI-ADAS-20.5 Add AgentContract validation.
-AHI-ADAS-20.6 Add capability validation.
-AHI-ADAS-20.7 Add smoke test presence validation.
+- Add AgentScaffoldBridge.
+- Add sandbox output location.
+- Add AgentStaticGate.
+- Add forbidden import checks.
+- Add AgentContract validation.
+- Add capability validation.
+- Add smoke test presence validation.
 ```
 
 Acceptance:
@@ -1621,14 +1627,14 @@ Evaluate candidate agents against baseline.
 Tasks:
 
 ```text
-AHI-ADAS-30.1 Add AgentCandidateEvaluator.
-AHI-ADAS-30.2 Add baseline runner.
-AHI-ADAS-30.3 Add candidate runner.
-AHI-ADAS-30.4 Add golden scenario adapter.
-AHI-ADAS-30.5 Add negative scenario adapter.
-AHI-ADAS-30.6 Add adversarial scenario adapter.
-AHI-ADAS-30.7 Add utility scoring.
-AHI-ADAS-30.8 Add evaluation report.
+- Add AgentCandidateEvaluator.
+- Add baseline runner.
+- Add candidate runner.
+- Add golden scenario adapter.
+- Add negative scenario adapter.
+- Add adversarial scenario adapter.
+- Add utility scoring.
+- Add evaluation report.
 ```
 
 Acceptance:
@@ -1652,13 +1658,13 @@ Orchestrate candidate generation and search lifecycle.
 Tasks:
 
 ```text
-AHI-ADAS-40.1 Add AgentDesignSearchController.
-AHI-ADAS-40.2 Add AgentDesignContext.
-AHI-ADAS-40.3 Add AgentDesignStrategy protocol.
-AHI-ADAS-40.4 Add RuleBasedVariantStrategy.
-AHI-ADAS-40.5 Add MetaAgentSearchStrategy stub.
-AHI-ADAS-40.6 Add search budget policy.
-AHI-ADAS-40.7 Add stop conditions.
+- Add AgentDesignSearchController.
+- Add AgentDesignContext.
+- Add AgentDesignStrategy protocol.
+- Add RuleBasedVariantStrategy.
+- Add MetaAgentSearchStrategy stub.
+- Add search budget policy.
+- Add stop conditions.
 ```
 
 Acceptance:
@@ -1844,4 +1850,4 @@ Enterprise audit follow-ups (Phase **AHI-ADAS-00**) - **Done** (2026-06-22):
 | 2 | Phase AHI-ADAS in plan hub | Done | [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md#phase-ahi-adas--agent-design-search-proposed) |
 | 3 | ADR - ADAS inside AHI | Done | [ADR-ADAPT-002](../../technical/adr/entries/2026-06-22/ADR-ADAPT-002.md) |
 | 4 | Enterprise contract / evidence / retention / active-registration detail | Done | §13.0, §13.7, §19.1, §22.1 (this document) |
-| 5 | Architecture audit before runtime implementation | **Next** | Run Mode I / slice audit before **AHI-ADAS-10** code |
+| 5 | Architecture audit before runtime implementation | Historical (not claimed as passed; AHI-ADAS-10 code is merged; see plan satellite §6 note) | Corrected per [AHS-W0-01 decision record](../../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md), C-5 |

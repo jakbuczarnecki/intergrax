@@ -4,18 +4,17 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.contracts.idempotency_store import IdempotencyStore
-from intergrax.runtime.transport.config import (
-    TransportConfig,
-    KafkaTransportConfig,
-    RabbitMQTransportConfig,
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.runtime.observability.causal_evidence_persistence import (
+    CausalEvidencePersistence,
 )
 from intergrax.runtime.transport.bundle import TransportBundle
-
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.runtime.transport.config import (
+    RabbitMQTransportConfig,
+    TransportConfig,
+)
 
 
 def build_transport(
@@ -23,9 +22,10 @@ def build_transport(
     config: TransportConfig,
     execution_registry: TaskExecutionRegistry,
     kv_store: DistributedKVStore,
-    idempotency_store: Optional[IdempotencyStore],
+    idempotency_store: IdempotencyStore | None,
     queue_name: str,
-    consumer_group: Optional[str] = None,
+    causal_evidence_persistence: CausalEvidencePersistence,
+    consumer_group: str | None = None,
 ) -> TransportBundle:
     """
     Build and wire transport components for selected backend.
@@ -43,6 +43,7 @@ def build_transport(
             kv_store=kv_store,
             execution_registry=execution_registry,
             idempotency_store=idempotency_store,
+            causal_evidence_persistence=causal_evidence_persistence,
             topic=queue_name,
             consumer_group=consumer_group or "intergrax-default",
             bootstrap_servers=config.kafka.bootstrap_servers,
@@ -60,6 +61,7 @@ def build_transport(
             kv_store=kv_store,
             execution_registry=execution_registry,
             idempotency_store=idempotency_store,
+            causal_evidence_persistence=causal_evidence_persistence,
             queue=queue_name,
             host=rmq_cfg.host,
             port=rmq_cfg.port,

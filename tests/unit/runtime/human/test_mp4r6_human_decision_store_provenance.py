@@ -5,25 +5,23 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.applications._shared.harness_principal import (
-    HarnessAuthenticatedPrincipal,
-    harness_principal_to_approver_evidence,
-)
+from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.human_approver import (
     HumanApproverAuthMode,
     HumanApproverEvidence,
     local_development_approver_evidence,
 )
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.http_auth.harness_principal import (
+    HarnessAuthenticatedPrincipal,
+    harness_principal_to_approver_evidence,
+)
 from intergrax.runtime.codecraft.ownership import (
     CodeCraftSessionOwnership,
     codecraft_exec_hitl_notes,
     resolve_codecraft_exec_authorization,
 )
 from intergrax.runtime.human.models import (
-    EscalationTarget,
     HumanResponseVerdict,
     build_human_decision_record,
 )

@@ -21,6 +21,7 @@ _DOCS_DIR = _LKW_ROOT / "docs"
 _SENTRY_OVERLAY = _DOCKER_DIR / "docker-compose.sentry.yml"
 _SENTRY_SERVICES_FRAGMENT = _DOCKER_DIR / "sentry.services.yml"
 _SENTRY_CONF = _DOCKER_DIR / "sentry" / "sentry.conf.py"
+_BOOTSTRAP_SH = _DOCKER_DIR / "sentry" / "bootstrap" / "bootstrap.sh"
 _SENTRY_PROOF_DIR = _DOCKER_DIR / "sentry-proof"
 _SENTRY_PROOF_PLACEHOLDER = _SENTRY_PROOF_DIR / "generated.env.placeholder"
 _SENTRY_PROOF_START_SCRIPT = _DOCKER_DIR / "start-local-workspace-sentry-proof.sh"
@@ -89,7 +90,7 @@ def test_run_local_docker_all_sh_uses_explicit_proof_compose_project() -> None:
     script = _RUN_LOCAL_DOCKER_ALL_SH.read_text(encoding="utf-8")
     assert f"LKW_COMPOSE_PROJECT:-{_CORE_PROOF_COMPOSE_PROJECT}" in script
     assert "compose -p" in script
-    assert f'"${{LKW_COMPOSE_PROJECT}}"' in script
+    assert '"${LKW_COMPOSE_PROJECT}"' in script
 
 
 def test_check_lkw_platform_proof_status_ps1_uses_explicit_proof_compose_project() -> None:
@@ -112,7 +113,7 @@ def test_product_quick_start_compose_project_untouched() -> None:
     bat = _BUILD_LOCAL_DOCKER_BAT.read_text(encoding="utf-8")
     sh = _BUILD_LOCAL_DOCKER_SH.read_text(encoding="utf-8")
     assert f"COMPOSE_PROJECT_NAME={_PRODUCT_COMPOSE_PROJECT}" in bat
-    assert f"COMPOSE_PROJECT_NAME=\"{_PRODUCT_COMPOSE_PROJECT}\"" in sh
+    assert f'COMPOSE_PROJECT_NAME="{_PRODUCT_COMPOSE_PROJECT}"' in sh
     assert _CORE_PROOF_COMPOSE_PROJECT not in bat
     assert _CORE_PROOF_COMPOSE_PROJECT not in sh
 
@@ -166,18 +167,14 @@ def test_sentry_snuba_bootstrap_before_api_and_upgrade() -> None:
     services = _SENTRY_SERVICES_FRAGMENT.read_text(encoding="utf-8")
     assert "sentry-snuba-bootstrap:" in services
 
-    bootstrap_block = services.split("sentry-snuba-bootstrap:", 1)[1].split(
-        "\n  sentry-snuba-api:", 1
-    )[0]
+    bootstrap_block = services.split("sentry-snuba-bootstrap:", 1)[1].split("\n  sentry-snuba-api:", 1)[0]
     assert "command: bootstrap --force" in bootstrap_block
     assert "sentry-clickhouse:" in bootstrap_block
     assert "sentry-kafka:" in bootstrap_block
     assert "sentry-redis:" in bootstrap_block
     assert 'restart: "no"' in bootstrap_block
 
-    api_block = services.split("sentry-snuba-api:", 1)[1].split(
-        "\n  sentry-snuba-errors-consumer:", 1
-    )[0]
+    api_block = services.split("sentry-snuba-api:", 1)[1].split("\n  sentry-snuba-errors-consumer:", 1)[0]
     assert "sentry-snuba-bootstrap:" in api_block
     assert "condition: service_completed_successfully" in api_block
 
@@ -311,9 +308,7 @@ def test_sentry_conf_wires_secret_key_from_env() -> None:
     assert "SECRET_KEY" in conf
     assert "SENTRY_SECRET_KEY" in conf
     assert 'SENTRY_OPTIONS["system.secret-key"]' in conf
-    assert _LOCAL_PROOF_SECRET in conf or _LOCAL_PROOF_SECRET in _SENTRY_SERVICES_FRAGMENT.read_text(
-        encoding="utf-8"
-    )
+    assert _LOCAL_PROOF_SECRET in conf or _LOCAL_PROOF_SECRET in _SENTRY_SERVICES_FRAGMENT.read_text(encoding="utf-8")
 
 
 def test_sentry_conf_secret_key_not_empty_literal() -> None:
@@ -324,18 +319,8 @@ def test_sentry_conf_secret_key_not_empty_literal() -> None:
 
 
 def test_docs_mention_canonical_all_in_one_startup() -> None:
-    sentry_doc = (
-        _PROJECT_ROOT
-        / "docs"
-        / "project"
-        / "technical"
-        / "applications"
-        / "local_workspace_application"
-        / "SENTRY_OBSERVABILITY.md"
-    ).read_text(encoding="utf-8")
-    platform_proof = (
-        _PROJECT_ROOT / "docs" / "project" / "proofs" / "LKW_PLATFORM_PROOF.md"
-    ).read_text(encoding="utf-8")
+    sentry_doc = (_DOCS_DIR / "SENTRY_OBSERVABILITY.md").read_text(encoding="utf-8")
+    platform_proof = (_DOCS_DIR / "proof" / "LKW_PLATFORM_PROOF.md").read_text(encoding="utf-8")
     win_cmd = "applications\\local_workspace_application\\scripts\\run-local-docker-all.bat"
     posix_cmd = "applications/local_workspace_application/scripts/run-local-docker-all.sh"
 
@@ -363,8 +348,8 @@ def test_kafka_overlay_configures_real_background_task_stack() -> None:
     assert "../.proof_docs:/data/user_docs:rw" in text
     assert "PLAINTEXT_HOST://127.0.0.1:9094" in text
     assert '"9094:9094"' in text
-    assert 'INTERGRAX_EMBEDDING_PROVIDER: ollama' in text
-    assert 'INTERGRAX_EMBEDDING_MODEL: nomic-embed-text' in text
+    assert "INTERGRAX_EMBEDDING_PROVIDER: ollama" in text
+    assert "INTERGRAX_EMBEDDING_MODEL: nomic-embed-text" in text
 
 
 def _compose_config_json(compose_files: list[Path]) -> dict:
@@ -390,9 +375,7 @@ def test_mongodb_overlay_extends_local_workspace_without_background_worker() -> 
     assert "lkw-mongodb:27017" in text
     assert "lkw-mongodb:" in text
 
-    resolved = _compose_config_json(
-        [_DOCKER_DIR / "docker-compose.yml", _DOCKER_DIR / "docker-compose.mongodb.yml"]
-    )
+    resolved = _compose_config_json([_DOCKER_DIR / "docker-compose.yml", _DOCKER_DIR / "docker-compose.mongodb.yml"])
     assert "lkw-background-worker" not in resolved["services"]
 
 
@@ -405,9 +388,7 @@ def test_kafka_overlay_worker_has_durable_mongodb_publication_authority() -> Non
     assert "lkw-mongodb:" in worker_block
     assert "condition: service_healthy" in worker_block
 
-    resolved = _compose_config_json(
-        [_DOCKER_DIR / "docker-compose.yml", _DOCKER_DIR / "docker-compose.kafka.yml"]
-    )
+    resolved = _compose_config_json([_DOCKER_DIR / "docker-compose.yml", _DOCKER_DIR / "docker-compose.kafka.yml"])
     worker = resolved["services"]["lkw-background-worker"]
     environment = worker.get("environment", {})
     assert environment.get("INTERGRAX_MONGODB_URI", "").startswith("mongodb://")
@@ -442,18 +423,13 @@ def test_compose_matrix_base_mongodb_kafka_and_combined() -> None:
 
     combined_worker = combined["services"]["lkw-background-worker"]
     assert combined_worker.get("image") or combined_worker.get("build")
-    assert (
-        combined_worker["environment"]["INTERGRAX_MONGODB_URI"]
-        == worker["environment"]["INTERGRAX_MONGODB_URI"]
-    )
+    assert combined_worker["environment"]["INTERGRAX_MONGODB_URI"] == worker["environment"]["INTERGRAX_MONGODB_URI"]
     assert "lkw-mongodb" in combined["services"]
 
 
 def test_application_hosting_compose_set_is_valid() -> None:
     """Mirror phase_application_hosting compose_files: base + mongodb only."""
-    _compose_config_json(
-        [_DOCKER_DIR / "docker-compose.yml", _DOCKER_DIR / "docker-compose.mongodb.yml"]
-    )
+    _compose_config_json([_DOCKER_DIR / "docker-compose.yml", _DOCKER_DIR / "docker-compose.mongodb.yml"])
 
 
 def test_background_task_proof_helper_implements_reviewer_contract() -> None:

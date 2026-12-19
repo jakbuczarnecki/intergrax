@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.events.event_catalog import (
     EVENT_CATALOG,
     EVENT_OPS_FILTER_HINTS,
@@ -57,7 +56,7 @@ def test_consolidated_platform_kinds_removed_from_spine() -> None:
     for entry in PLATFORM_KIND_CATALOG.values():
         _, _, flat_name = entry.kind.rpartition(".")
         assert flat_name not in spine_values
-    assert len(PLATFORM_KIND_CATALOG) == 22
+    assert len(PLATFORM_KIND_CATALOG) == 23
 
 
 def test_retention_class_audit_for_tool_events() -> None:

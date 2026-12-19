@@ -68,6 +68,8 @@ class FailoverLLMAdapter(BaseLLMAdapter):
     Uses the primary adapter for context window and token estimation.
     """
 
+    igx_delegates_model_calls = True
+
     def __init__(
         self,
         adapters: Sequence[LLMAdapter],
@@ -109,6 +111,10 @@ class FailoverLLMAdapter(BaseLLMAdapter):
         self.model_name_for_token_estimation = primary.model or None
         self.routing_attempts: list[LLMRoutingAttemptRecord] = []
         self.routing_attempt_observer = routing_attempt_observer
+
+    @property
+    def wrapped_adapter(self) -> LLMAdapter:
+        return self._chain[0].adapter
 
     @property
     def context_window_tokens(self) -> int:

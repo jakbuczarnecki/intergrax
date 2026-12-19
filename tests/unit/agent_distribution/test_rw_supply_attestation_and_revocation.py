@@ -14,11 +14,14 @@ there with an assertion. Every refusal is captured with ``_capture`` and checked
 
 from __future__ import annotations
 
+import base64
 import dataclasses
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -26,6 +29,7 @@ from intergrax.agent_distribution.admin_models import (
     ActivateRuntimeRevisionRequest,
     AgentUpgradeOutcome,
     InstallationMutationResult,
+    SetAgentEnablementRequest,
     UpgradeAgentRequest,
     UpgradeAgentResult,
 )
@@ -48,6 +52,7 @@ from intergrax.agent_distribution.errors import (
 )
 from intergrax.agent_distribution.events import AgentDistributionEvent
 from intergrax.agent_distribution.identity import AgentPackageIdentity
+from intergrax.agent_distribution.in_memory_stores import InMemoryAgentInstallationStore
 from intergrax.agent_distribution.installation import InstallationState
 from intergrax.agent_distribution.materialization_service import RuntimeMaterializationService
 from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
@@ -63,6 +68,7 @@ from intergrax.agent_distribution.trust import (
     AgentQualificationEvidenceKind,
     AgentTrustEvidenceRef,
 )
+from intergrax.applications._shared import strict_production_serving_launcher as strict_launcher
 from intergrax.applications._shared.production_agent_platform_runtime import ProductionAgentPlatformRuntime
 from intergrax.applications._shared.production_lifecycle import ProductionLifecycleLauncher
 from intergrax.applications._shared.production_process_composition import (
@@ -83,6 +89,7 @@ from intergrax.runtime.security.security_audit_trail import (
     SecurityAuditSink,
     SecurityAuditTrail,
 )
+from intergrax.utils.attribute_access import optional
 from testing_support import canonical_agent_lifecycle_composition as canonical_module
 from testing_support.agent_package_attestation import sign_package_attestation_statement
 from testing_support.agent_platform_admin_harness import (
@@ -95,8 +102,6 @@ from testing_support.canonical_agent_lifecycle_composition import default_stage1
 from testing_support.enterprise_agent_lifecycle_composition import EnterpriseAgentLifecycleProofStack
 from tests.qualification.pdc_x.d1 import _d1_harness as h
 from tests.qualification.pdc_x.d1_repair import _support as s
-
-from governed_contractor_application.host import single_node_profile_v1_strict_startup as strict_startup
 
 if TYPE_CHECKING:
     from intergrax.applications._shared.production_agent_capability_runtime import (
@@ -376,6 +381,170 @@ def test_sup_01d_valid_attestation_admitted() -> None:
     assert stack.installation_states()[h.installation_id(s.V11)] is InstallationState.INSTALLED_ACTIVE
 
 
+class _RotatablePublisherKeys:
+    """Publisher key provider whose key can be withdrawn after an install (key revocation)."""
+
+    def __init__(self, signer: _Signer) -> None:
+        self.keys = {(_PUBLISHER, _KEY_ID): signer.public_key_bytes}
+
+    def resolve_verification_key(self, publisher_id: str, key_id: str) -> bytes | None:
+        return self.keys.get((publisher_id, key_id))
+
+
+def _installed_and_enabled(signer: _Signer) -> tuple[_FactoryStack, _RotatablePublisherKeys]:
+    keys = _RotatablePublisherKeys(signer)
+    trust = dataclasses.replace(
+        _non_lab_trust(signer), attestation_verifier=Ed25519PackageAttestationVerifier(key_provider=keys)
+    )
+    stack = _factory_stack(trust)
+    release = h.release(s.V1)
+    _install(stack, release, _signed_record(release, signer))
+    _bind(stack)
+    stack.admin.enable_binding(
+        application_id=h.APP,
+        application_environment_id=h.ENV,
+        application_binding_id="bind-search",
+        request=SetAgentEnablementRequest(mutation_id="mut-enable", expected_revision=0),
+        principal=h.principal(),
+    )
+    return stack, keys
+
+
+def _build(stack: _FactoryStack, revision_id: str) -> None:
+    stack.admin.build_application_revision(
+        application_id=h.APP,
+        application_environment_id=h.ENV,
+        request=h.build_request(revision_id),
+        principal=h.principal(),
+    )
+
+
+def test_sup_01e_revision_admission_reverifies_attestation() -> None:
+    stack, keys = _installed_and_enabled(_throwaway_signer())
+    _build(stack, "rev-1")
+    revision = stack.runtime.stores.revision_store.get_revision("rev-1")
+    assert revision is not None
+    stack.admin.assert_revision_trust_admissible(revision)
+
+    keys.keys.clear()
+    caught = _capture(lambda: stack.admin.assert_revision_trust_admissible(revision))
+
+    assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
+
+
+def test_sup_01f_revision_build_reverifies_attestation() -> None:
+    stack, keys = _installed_and_enabled(_throwaway_signer())
+
+    keys.keys.clear()
+    caught = _capture(lambda: _build(stack, "rev-1"))
+
+    assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
+    assert stack.runtime.stores.revision_store.get_revision("rev-1") is None
+
+
+def _replace_stored_material(stack: _FactoryStack, replace_material: Callable[[tuple], tuple]) -> None:
+    records = stack.runtime.distribution_state.installations
+    for installation_id, record in list(records.items()):
+        trust_record = record.trust_record
+        assert trust_record is not None and trust_record.attestation_material
+        material = replace_material(trust_record.attestation_material)
+        records[installation_id] = record.model_copy(
+            update={"trust_record": trust_record.model_copy(update={"attestation_material": material})}
+        )
+
+
+def _strict_serving_admission(
+    stack: _FactoryStack, monkeypatch: pytest.MonkeyPatch, trust_file: Path
+) -> Callable[[], None]:
+    """The revision admission the strict serving launcher builds without an application composition."""
+    from intergrax.applications._shared.strict_production_serving_launcher import (
+        _serving_revision_admission_builder,
+    )
+    from intergrax.applications._shared.strict_serving_package_trust import (
+        load_strict_serving_package_trust_from_env,
+    )
+
+    revision = stack.runtime.stores.revision_store.get_revision("rev-1")
+    assert revision is not None
+    monkeypatch.setenv("INTERGRAX_STRICT_PRODUCTION_PACKAGE_TRUST_FILE", str(trust_file))
+    build = _serving_revision_admission_builder(load_strict_serving_package_trust_from_env())
+    admit = build(
+        cast("Any", SimpleNamespace(agent_capability_runtime=None, agent_platform_runtime=stack.runtime)),
+        cast(
+            "Any",
+            SimpleNamespace(installation_store=InMemoryAgentInstallationStore(stack.runtime.distribution_state)),
+        ),
+    )
+    return lambda: admit(revision)
+
+
+def _write_trust_file(path: Path, *public_keys: bytes) -> None:
+    keys = [
+        {"publisher_id": _PUBLISHER, "key_id": _KEY_ID, "public_key_b64": base64.b64encode(key).decode("ascii")}
+        for key in public_keys
+    ]
+    path.write_text(
+        json.dumps(
+            {
+                "revocation_state": {"revoked_package_digests": []},
+                "max_qualification_age_seconds": None,
+                "publisher_keys": keys,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("withdrawal", ["key_removed", "key_replaced"])
+def test_sup_01g_strict_serving_path_reverifies_attestation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, withdrawal: str
+) -> None:
+    signer = _throwaway_signer()
+    stack, _keys = _installed_and_enabled(signer)
+    _build(stack, "rev-1")
+    trust_file = tmp_path / "package_trust.json"
+    _write_trust_file(trust_file, signer.public_key_bytes)
+    admit = _strict_serving_admission(stack, monkeypatch, trust_file)
+    admit()
+
+    replacement = () if withdrawal == "key_removed" else (_throwaway_signer().public_key_bytes,)
+    _write_trust_file(trust_file, *replacement)
+    caught = _capture(admit)
+
+    assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
+
+
+def test_sup_01h_strict_serving_path_refuses_tampered_attestation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    signer = _throwaway_signer()
+    stack, _keys = _installed_and_enabled(signer)
+    _build(stack, "rev-1")
+    trust_file = tmp_path / "package_trust.json"
+    _write_trust_file(trust_file, signer.public_key_bytes)
+    admit = _strict_serving_admission(stack, monkeypatch, trust_file)
+    _replace_stored_material(
+        stack,
+        lambda material: (material[0].model_copy(update={"signature_b64": base64.b64encode(bytes(64)).decode()}),),
+    )
+
+    caught = _capture(admit)
+
+    assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
+
+
+def test_sup_01i_record_without_stored_material_is_not_rechecked() -> None:
+    """RES-AB-5: an installation that stores no attestation material passes revision admission."""
+    stack, keys = _installed_and_enabled(_throwaway_signer())
+    _build(stack, "rev-1")
+    revision = stack.runtime.stores.revision_store.get_revision("rev-1")
+    assert revision is not None
+    _replace_stored_material(stack, lambda material: ())
+    keys.keys.clear()
+
+    stack.admin.assert_revision_trust_admissible(revision)
+
+
 # --------------------------------------------------------------------------- NT-RW-SUP-02 (EX-D1-02)
 
 
@@ -478,7 +647,7 @@ class _LauncherScenario:
             (services.projection_input_store, "register"),
             (services.activation_service, "prepare_candidate"),
         ):
-            monkeypatch.setattr(owner, name, self._recording(name, getattr(owner, name)))
+            monkeypatch.setattr(owner, name, self._recording(name, optional(owner, name)))
 
     def _compose_revocation_source(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from intergrax.applications._shared.production_agent_capability_runtime import (
@@ -548,26 +717,11 @@ def test_sup_02c_revoked_digest_refused_reference_launcher(tmp_path: Path, monke
     assert scenario.traffic_revision() is None
 
 
-class _LoaderReached(RuntimeError):
-    pass
-
-
-def test_sup_02d_strict_startup_refuses_lab_trust_composition(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_sup_02d_strict_launcher_refuses_lab_trust_composition(tmp_path: Path) -> None:
     from intergrax.applications._shared.production_agent_capability_runtime import (
         AgentCapabilityApplicationComposition,
     )
 
-    reached: list[str] = []
-
-    def _sentinel_loader(**_: object) -> object:
-        reached.append("profile_loader")
-        raise _LoaderReached("profile loader reached")
-
-    monkeypatch.setattr(
-        strict_startup,
-        "load_validate_and_admit_single_node_production_profile_v1_from_env",
-        _sentinel_loader,
-    )
     lab_composition: AgentCapabilityApplicationComposition = canonical_module._build_application_composition(
         default_stage15_proof_config(),
         tmp_path,
@@ -576,16 +730,17 @@ def test_sup_02d_strict_startup_refuses_lab_trust_composition(tmp_path: Path, mo
     )
 
     caught = _capture(
-        lambda: strict_startup.open_gca_strict_production_serving_session_from_single_node_production_profile_v1(
-            environment=cast("strict_startup.StrictProductionServingEnvironment", object()),
-            governance=cast("strict_startup.ProductionControlPlaneGovernance", object()),
-            deployment_adapter=cast("strict_startup.RuntimeDeploymentAdapter", object()),
+        lambda: strict_launcher.open_strict_production_serving_session(
+            storage=cast("strict_launcher.StrictProductionProcessStorage", object()),
+            environment=cast("strict_launcher.StrictProductionServingEnvironment", object()),
+            governance=cast("strict_launcher.ProductionControlPlaneGovernance", object()),
+            deployment_adapter=cast("strict_launcher.RuntimeDeploymentAdapter", object()),
             application_composition=lab_composition,
         )
     )
 
-    assert reached == []
-    assert isinstance(caught, ValueError) and "package_trust" in str(caught)
+    assert isinstance(caught, strict_launcher.StrictProductionServingLauncherError)
+    assert "package_trust" in str(caught)
 
 
 # --------------------------------------------------------------------------- NT-RW-SUP-03 (EX-D1-04)

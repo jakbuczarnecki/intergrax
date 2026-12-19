@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Final
 
 import pytest
+from intergrax.utils.attribute_access import optional
 from tests.qualification.ebh_5._dual_slug_rpl_e_operational import assert_rpl_e_category_operational_surface
 from tests.qualification.ebh_5._package_c_v2_dual_slug_catalog import IntegrationDualSlugCatalogEntry
 from tests.qualification.ebh_5._proof_validation import pytest_test_function_exists
@@ -53,8 +54,8 @@ def _assert_rpl_e_provider_identity(
     inst_b: object,
     entry: IntegrationDualSlugCatalogEntry,
 ) -> None:
-    assert getattr(inst_a, "provider_id", "").strip().lower() == entry.slug_a.strip().lower()
-    assert getattr(inst_b, "provider_id", "").strip().lower() == entry.slug_b.strip().lower()
+    assert optional(inst_a, "provider_id", "").strip().lower() == entry.slug_a.strip().lower()
+    assert optional(inst_b, "provider_id", "").strip().lower() == entry.slug_b.strip().lower()
 
 
 def _assert_rpl_e_wrong_slug_fail_closed(
@@ -78,9 +79,9 @@ def _assert_rpl_e_wrong_slug_fail_closed(
 
 def _assert_rpl_e_relational_operational(inst_a: object, inst_b: object) -> None:
     for inst in (inst_a, inst_b):
-        connect = getattr(inst, "connect", None)
-        execute = getattr(inst, "execute", None)
-        close = getattr(inst, "close", None)
+        connect = optional(inst, "connect", None)
+        execute = optional(inst, "execute", None)
+        close = optional(inst, "close", None)
         assert callable(connect) and callable(execute) and callable(close)
         connect()
         execute("SELECT 1")

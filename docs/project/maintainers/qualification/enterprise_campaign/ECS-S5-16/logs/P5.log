@@ -1,0 +1,5 @@
+...s..s...s..s.......................................................... [100%]
+=========================== short test summary info ===========================
+SKIPPED [2] tests\qualification\ebh_7\test_ebh_7_w6_tenant_e2e_behavioral_gates.py:27: async/governed_execution proofs run in tenant_platform_e2e module
+SKIPPED [2] tests\qualification\ebh_7\test_ebh_7_w6_tenant_e2e_behavioral_gates.py:29: proof requires tmp_path — run in dedicated fixture test
+68 passed, 4 skipped in 131.16s (0:02:11)

@@ -6,7 +6,7 @@
 
 > **Orchestration defines HOW work is structured. Nexus decides WHAT EXECUTES NEXT. Unified Execution Runtime owns HOW each Execution behaves.**
 
-> **Owner mapping (EQO-A remediation note, as of 2026-11-16; assignment to existing owners decided by the Operator):** Nexus is a private sub-runtime of the Execution plane, not a peer domain: all 74 Python files outside `intergrax/runtime/nexus/` that import it (a `from`/`import intergrax.runtime.nexus...` statement; tests, docs and notebooks excluded) are under `intergrax/runtime/execution/`; four other files (`reference_harness.py`, `default_inventory.py`, `isolation_gate.py`, `legal_application/serving/schemas.py`) mention it only in docstrings or string literals. The closure owners for the plane are the freeze-checklist rows FRZ-EXE-01..07 and the roadmap stages `GOV-X2`, `HARNESS-FINAL` and `EBH-4`. This is an assignment to existing owners, not a new stage or FRZ family, and it is not a coverage proof: whether those records cover the paths below at the current head is established only by replay evidence.
+> **Owner mapping (EQO-A remediation note, as of 2026-11-16; assignment to existing owners decided by the Operator):** Nexus is a private sub-runtime of the Execution plane, not a peer domain: all 74 Python files outside `intergrax/runtime/nexus/` that import it (a `from`/`import intergrax.runtime.nexus...` statement; tests, docs and notebooks excluded) are under `intergrax/runtime/execution/`; four other files (`reference_harness.py`, `default_inventory.py`, `isolation_gate.py`, `applications/legal_application/serving/schemas.py`) mention it only in docstrings or string literals. The closure owners for the plane are the freeze-checklist rows FRZ-EXE-01..07 and the roadmap stages `GOV-X2`, `HARNESS-FINAL` and `EBH-4`. This is an assignment to existing owners, not a new stage or FRZ family, and it is not a coverage proof: whether those records cover the paths below at the current head is established only by replay evidence.
 
 | `intergrax/runtime/nexus/` sub-package | Python files | Owner document |
 | -------------------------------------- | ------------ | -------------- |
@@ -504,7 +504,7 @@ Configuration surfaces (not frozen internal class APIs):
 - `OrchestrationProfile` - planner, classifier, merge, parallelism, resilience
 - Planners (`TaskPlanner`, `EngineBackedNexusPlanner`, graph-spec seeding)
 - Merge policy / `FinalResponseComposerProfile`
-- Host wiring (`nexus_factory`, `orchestration_wiring`)
+- Host wiring (`host_orchestration_backend_spec_builder`, `orchestration_wiring`)
 
 Authoring: [`satellites/ORCHESTRATION_production_gates.md`](satellites/ORCHESTRATION_production_gates.md#56-platform-interaction--multi-agent-configuration-canon) §56.
 
@@ -586,7 +586,7 @@ Child Execution request/admission boundary; Execution-centric graph executor; to
 **Plan (1:1):** [`plan/NEXUS_EXECUTION_FLOW.md`](../maintainers/plans/NEXUS_EXECUTION_FLOW.md)
 **Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
 **Audit layers:** 8, 9, 10 (flow narrative) · cognition depth: [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) §7–§10
-**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)  
+**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
 **Last updated:** 2026-08-26 - UE-DOC-0.5 alignment with frozen UEA (NEXUS-INV, Execution-centric target)
 
 ### Cursor read scope (token budget)
@@ -673,7 +673,7 @@ All three converge through `ToolRuntime` for side effects and `PolicyEngine` for
 |------|----------------------|----------|
 | `execution_mode=strict` | Required | `ApplicationEnvironmentProfile` |
 | W-OPS SLO hooks | Trace + task lifecycle events persisted | `observability_profile` + OTEL slug |
-| Reference host presets | `harness_production_stack` or product manifest | `applications/*/manifest.py` |
+| Reference host presets | `harness_production_stack` or product manifest | `applications/<app>/manifest.py` |
 | Planner fail-fast | `planner_kind=engine` requires `llm_adapter` in wiring context | `test_orchestration_wiring.py` |
 | Partial results policy | `ResiliencePolicy.allow_partial_result` honored in graph runner | `test_graph_runner_resilience.py::test_graph_runner_honors_allow_partial_result_lifecycle` |
 | Queue worker (optional) | `INCLUDE_QUEUE_WORKER=true` for async intake | ORCH-MAINT-01 lab scaffold default |
@@ -751,9 +751,9 @@ flowchart TB
 | Lab harness | `lab_fastapi.py` | Yes |
 | MCP server | `mcp_nexus_server.py` | Yes |
 | Eval runner | `nexus_eval_runner.py` | Yes |
-| Long-running scheduler resume | `long_running/scheduler.py` | Yes (resume token) |
-| Scaffold `new-agent` smoke | `scaffold/new_agent.py` | Yes (direct `handle_task`) |
-| Debug HITL service | `debug/hitl_service.py` | Yes |
+| Long-running scheduler resume | `intergrax/runtime/long_running/scheduler.py` | Yes (resume token) |
+| Scaffold `new-agent` smoke | `intergrax/scaffold/new_agent.py` | Yes (direct `handle_task`) |
+| Debug HITL service | `intergrax/debug/hitl_service.py` | Yes |
 
 ```text
 RuntimeRequest / HTTP payload
@@ -770,11 +770,13 @@ RuntimeRequest / HTTP payload
 ApplicationManifest
     → wire_application_environment()
     → AgentRegistry.register(agents…)
-    → build_nexus_loop_from_environment(registry, env, …)
-    → UnifiedTaskRunner(nexus_loop)
+    → build_host_orchestration_loop_init_spec_from_environment(registry, env=env, …)
+    → materialize_host_orchestration_backend(registry, spec)  # runtime/execution owns NexusLoop
+    → build_environment_host_task_execution(orchestration, …)
+    → UnifiedTaskRunner(host_execution)
 ```
 
-Key wiring: `intergrax/applications/_shared/nexus_factory.py`, `orchestration_wiring.py`, `harness_host_runtime.py`.
+Key wiring: `intergrax/applications/_shared/host_orchestration_backend_spec_builder.py`, `intergrax/applications/_shared/orchestration_wiring.py`, `intergrax/applications/_shared/harness_host_runtime.py`, `intergrax/runtime/execution/environment_orchestration_materialization.py`, `intergrax/runtime/execution/environment_host_task_execution.py`. The earlier application-layer `nexus_factory.py` was removed: applications build the spec, and the Execution Engine constructs the loop.
 
 ### 3.1 Application interaction scenarios (CURRENT orchestrated harness path)
 
@@ -1078,3 +1080,5 @@ AgentGraph()
 `plan_to_execution_graph()` - `intergrax/runtime/nexus/execution/graph_builder.py`
 
 Each `PlanStep` → `ExecutionNode` with `depends_on`, optional `delegation`.
+
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

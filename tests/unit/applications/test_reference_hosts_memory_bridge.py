@@ -7,27 +7,27 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.agents.reference_harness import LabHarnessContext, default_reference_harness
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.memory_wiring import resolve_memory_platform_wiring
 from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
-from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
 from intergrax.memory.contracts.provider_identity import BUILTIN_SQLITE_USER_PROFILE_ID
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
+from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
+from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 from tests.unit.applications.test_mem_audit5a_production_provider_admission import (
     _durability_for_provider,
     _evidence_for_provider,
 )
-from legal_application.host.wiring import build_legal_environment_profile
-from legal_application.host.settings import LegalBackendSettings
+
 from lab_application.host.settings import LabApplicationSettings
+from legal_application.host.settings import LegalBackendSettings
+from legal_application.host.wiring import build_legal_environment_profile
 from poc_template_application.manifest import build_poc_template_manifest
 from research_application.host.wiring import build_research_environment_profile
-from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -89,6 +89,7 @@ def test_reference_hosts_sqlite_memory_wiring(tmp_path: Path) -> None:
     }
     wiring = resolve_memory_platform_wiring(
         env,
+        tenant_id="tenant-ref",
         qualification_evidence_registry=_evidence_for_provider(BUILTIN_SQLITE_USER_PROFILE_ID),
         durability_evidence_registry=_durability_for_provider(BUILTIN_SQLITE_USER_PROFILE_ID),
     )

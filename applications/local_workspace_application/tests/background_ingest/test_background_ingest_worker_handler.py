@@ -4,11 +4,8 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
-
-from intergrax.queueing.contracts.task_queue import TaskStatus
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.background_execution.bootstrap import bootstrap_background_execution
 from intergrax.runtime.background_execution.identity_persistence import (
@@ -17,8 +14,12 @@ from intergrax.runtime.background_execution.identity_persistence import (
 from intergrax.runtime.background_execution.transport_ref import (
     BackgroundTransportExecutionRef,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.runtime.task.task import Task, TaskResult as RuntimeTaskResult, TaskState
+from intergrax.runtime.task.task import Task, TaskState
+from intergrax.runtime.task.task import TaskResult as RuntimeTaskResult
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     encode_background_ingest_job,
@@ -94,15 +95,28 @@ class _FakeRunner:
             task_id=task.task_id,
             run_id=run_id,
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="indexed",
             agent_id=task.agent_id,
             metadata={"ingest_summary": {"used": True, "reason": "ingest_complete"}},
         )
 
 
+class _ReportSink:
+    def __init__(self) -> None:
+        self.reports: list[tuple[str, str, bytes]] = []
+
+    def require_retention(self, tenant_id: str) -> None:
+        return None
+
+    def write_ingest_report(self, *, identity, workspace_id: str, agent_id: str, report: bytes) -> None:
+        self.reports.append((identity.tenant_id, workspace_id, report))
+
+
 def test_worker_handler_registers_and_returns_tool_execution_result() -> None:
     registry = TaskExecutionRegistry()
-    register_background_ingest_worker_handler(registry, _FakeRunner())
+    sink = _ReportSink()
+    register_background_ingest_worker_handler(registry, _FakeRunner(), sink)
     job = _sample_job()
     handler = registry.get_handler(LKW_BACKGROUND_INGEST_TASK_NAME)
 
@@ -121,11 +135,12 @@ def test_worker_handler_registers_and_returns_tool_execution_result() -> None:
     assert result.output is not None
     assert result.output.answer == "indexed"
     assert result.output.schema_version == "lkw.background_ingest_worker.v1"
+    assert [(tenant, workspace) for tenant, workspace, _ in sink.reports] == [(job.tenant_id, job.workspace_id)]
 
 
 def test_worker_handler_returns_failure_for_invalid_payload() -> None:
     registry = TaskExecutionRegistry()
-    register_background_ingest_worker_handler(registry, _FakeRunner())
+    register_background_ingest_worker_handler(registry, _FakeRunner(), _ReportSink())
     handler = registry.get_handler(LKW_BACKGROUND_INGEST_TASK_NAME)
 
     result = handler(

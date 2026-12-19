@@ -1,0 +1,19 @@
+id: collaboration.meeting_brief.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill collaboration.meeting_brief: Meeting brief from calendar, user profile, and workspace draft.
+        Tools of this skill: collaboration.list_calendar, collaboration.get_user, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - collaboration
+  description: "Pinned instruction of skill collaboration.meeting_brief"

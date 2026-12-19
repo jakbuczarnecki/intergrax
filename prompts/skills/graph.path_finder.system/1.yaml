@@ -1,0 +1,19 @@
+id: graph.path_finder.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill graph.path_finder: Graph path exploration with node fetch and session memory.
+        Tools of this skill: graph.run_query, graph.get_node, memory.read. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - graph
+  description: "Pinned instruction of skill graph.path_finder"

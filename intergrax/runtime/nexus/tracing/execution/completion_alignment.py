@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Mapping, cast
+from typing import Any, cast
 
 from intergrax.contracts.execution_identity import RunId, validate_run_id
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload

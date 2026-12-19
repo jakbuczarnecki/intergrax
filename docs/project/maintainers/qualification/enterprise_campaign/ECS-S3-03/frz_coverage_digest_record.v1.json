@@ -1,0 +1,13 @@
+{
+  "schema_version": "ecs_s3_03_digest_record.v1",
+  "task": "ECS-S3-03",
+  "manifest_check_count": 91,
+  "default_fallback_check_ids": [],
+  "regenerated_manifest_digest": "81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab",
+  "regenerated_frz_coverage_digest": "0a75fd4a413d3878f29dbf8729d4770e37d90986ba0006b260f17b1ffa4c0b39",
+  "frz_coverage_digest_basis": "sha256 of json.dumps(frz_coverage_artifact(manifest, strict=True), sort_keys=True, separators=(',', ':'))",
+  "pinned_baseline_manifest_digest": "0fe966e43a10a561c38222b6cff30269e906633e61862d76aa29c1775e691b8b",
+  "pinned_baseline_path": "tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json",
+  "pin_matches_regenerated": false,
+  "pin_re_promotion": "HELD: decision D-5, see D5_PIN_DECISION_REQUEST.md"
+}

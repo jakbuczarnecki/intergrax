@@ -1,0 +1,9 @@
+REPLAY 26 {'applications': 3, 'intergrax': 23}
+REPLAY refined 26 missing modules set()
+EDER 1073 {'severity': {'MEDIUM': 156, 'LOW': 94, 'HIGH': 14, 'INFO': 121, 'BLOCKER': 6, 'UNRATED': 682}, 'next_track': {'DOC_PATCH': 222, 'DECISION': 133, 'REQUALIFY': 20, 'ACCEPTED_LIMITATION': 199, 'VERIFY_TEST': 45, 'CODE_FIX': 31, 'UNCLASSIFIED': 423}, 'current_head_status': {'UNKNOWN': 215, 'CHANGED': 595, 'UNCHANGED': 263}, 'lifecycle_state': {'INGESTED': 1073}, 'owner_vocabulary_status': {'CONFIRMED': 1073}, 'needs_independent_audit': {'no': 417, 'yes': 174, 'tbd': 482}} proposals 1073
+W4 Counter({'MISSING_OWNER_AUTHORIZATION': 57, 'ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION': 19, 'ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE': 15, 'EXACT_BLOCKER': 4})
+W4 authorized batch reuse [('W2-B1', True, Counter({'BYTE_IDENTICAL_TO_DELIVERED_CORRECTION': 13})), ('W2-B2', True, Counter({'BYTE_IDENTICAL_TO_DELIVERED_CORRECTION': 4})), ('W2-B3', True, Counter({'BYTE_IDENTICAL_TO_DELIVERED_CORRECTION': 5, 'LATER_OWNER_DELTA_REQUIRES_REVIEW_NOT_OVERWRITE': 1}))]
+C18 Counter({'FULL_REQUAL_REQUIRED': 12, 'TARGETED_REPLAY': 5, 'NO_PRODUCT_DELTA': 1}) selection 91 True
+W3 12 findings51 Counter({'FAIL': 8, 'BLOCKED': 4})
+KR28 Counter({'defekt': 8, 'nieustalony': 6, 'stale_gate': 5, 'brak_SDK': 3, 'srodowisko': 2, 'fixture': 1, 'live_only': 1, 'regresja': 1, 'kolejnosc': 1}) W2 13
+TASK151 {'ACCEPTED': 0, 'EXECUTED_PENDING_AUDIT': 27, 'PARTIAL': 86, 'OPEN': 0, 'BLOCKED': 38} C25 Counter({'PARTIALLY_MET': 15, 'NOT_MET': 5, 'NOT_VERIFIED': 5})

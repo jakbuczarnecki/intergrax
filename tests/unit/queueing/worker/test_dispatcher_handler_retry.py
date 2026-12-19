@@ -4,25 +4,25 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
 import pytest
 from celery import Celery
 from celery.exceptions import Retry
-
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
-from intergrax.runtime.background_execution.identity_persistence import (
-    wire_background_execution_identity_persistence,
-)
-from tests.unit.queueing.worker.dispatcher_test_kv import (
-    DispatcherTestKVStore,
-    dispatcher_test_causal_persistence,
-)
 from intergrax.queueing.worker.execution import RetryableHandlerError
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
+from tests.unit.queueing.worker.dispatcher_test_kv import (
+    dispatcher_test_admission,
+    dispatcher_test_causal_persistence,
+)
 
 pytestmark = pytest.mark.unit
+
 
 class _DummyOutput(BaseModel):
     value: str
@@ -30,6 +30,7 @@ class _DummyOutput(BaseModel):
 
 class FakeRegistry(TaskExecutionRegistry):
     def get_handler(self, logical_task_name: str):
+        @mark_background_task_without_external_side_effects
         def handler(
             *,
             tenant_id: str,
@@ -62,15 +63,16 @@ def test_dispatcher_retries_on_retryable_handler_error() -> None:
         retry_on_handler_exception=True,
     )
 
+    admission = dispatcher_test_admission()
     register_dispatcher_task(
         app=app,
         registry=registry,
         idempotency_store=None,
         lock_ttl_seconds=None,
         retry_policy=retry_policy,
-        identity_persistence=wire_background_execution_identity_persistence(
-            kv_store=DispatcherTestKVStore(),
-        ),
+        identity_persistence=admission.identity_persistence,
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
         causal_evidence_persistence=dispatcher_test_causal_persistence(),
     )
 
