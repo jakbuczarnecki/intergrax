@@ -260,11 +260,11 @@ _TRACKED_DEBT: Final[tuple[HardcodingFindingRecord, ...]] = (
         concern_ids=("governance.decision_exposure",),
         violated_invariant="FRZ-TYP-03",
         remediation_class=RemediationClass.ADR,
-        status=FindingStatus.CANDIDATE_RESOLVED,
+        status=FindingStatus.RESOLVED,
         evidence_sha=evidence_git_head_sha(),
         notes=(
-            "Historical EBH-6 wave RATIFIED → Path B remediated @ HEAD (NexusLoop typing aligned); "
-            "pending E01-PRE-01 / Protocol 03 independent acceptance — not EBH-6 CLOSED"
+            "Historical EBH-6 wave RATIFIED → Path B remediated and independently accepted (AFS-W7-11, "
+            "audits #1/#2); named residual FRZ-TYP-03-R-Q2D2-HOST-BINDING — not EBH-6 CLOSED"
         ),
     ),
     HardcodingFindingRecord(

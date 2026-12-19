@@ -269,10 +269,10 @@ _BUNDLE_CATALOG: Final[dict[EvidenceBundleId, EvidenceBundle]] = {
             "tests/qualification/ebh_6/test_ebh_6_q2d2_dual_path.py"
             "::test_ebh6_q2d2_path_b_remediation_proves_registered_violation_removed",
             "tests/qualification/ebh_6/test_ebh_6_b3_exit_gates.py"
-            "::test_ebh6_b3_q2d2_semantic_core_f_pending_independent_acceptance",
+            "::test_ebh6_b3_q2d2_semantic_core_f_independently_accepted",
         ),
         ImplementerReview.ACCEPTED,
-        "Path B remediated @ HEAD — PASS_CANDIDATE pending independent audit (not FINDING).",
+        "Path B remediated @ HEAD — PASS_CANDIDATE, independently accepted (AFS-W7-11; not FINDING).",
     ),
     EvidenceBundleId.PLATFORM_FAIL_CLOSED: EvidenceBundle(
         EvidenceBundleId.PLATFORM_FAIL_CLOSED,

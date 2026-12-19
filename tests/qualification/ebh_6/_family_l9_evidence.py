@@ -160,7 +160,7 @@ FAMILY_L9_EVIDENCE: Final[tuple[FamilyL9EvidenceBundle, ...]] = (
         "Not global FRZ-TYP PASS",
         FamilyL9EvidenceDisposition.SCOPED_CANDIDATE,
         "Path B remediation gate + ADE fail-closed replay + APP-TYP seam registry gate.",
-        "EBH6-DEBT-Q2-D2 CANDIDATE-RESOLVED — independent Protocol 03 acceptance still required.",
+        "EBH6-DEBT-Q2-D2 RESOLVED — independently accepted (AFS-W7-11).",
     ),
     _b(
         "PLG",

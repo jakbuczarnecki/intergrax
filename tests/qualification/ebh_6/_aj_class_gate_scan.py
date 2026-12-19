@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -79,8 +80,7 @@ _LIFECYCLE = (
     "::test_stage15_proof_files_avoid_forbidden_lifecycle_bypass_fragments"
 )
 _B3_Q2D2 = (
-    "tests/qualification/ebh_6/test_ebh_6_b3_exit_gates.py"
-    "::test_ebh6_b3_q2d2_semantic_core_f_pending_independent_acceptance"
+    "tests/qualification/ebh_6/test_ebh_6_b3_exit_gates.py::test_ebh6_b3_q2d2_semantic_core_f_independently_accepted"
 )
 _CONTRACTS_TYPING_CSP = (
     "tests/qualification/ebh_6/test_ebh_6_contracts_typing_qualification.py"
@@ -321,6 +321,17 @@ def scan_class_f_typing_seam(layer: str) -> None:
     assert typed >= 1, f"T-CLS-F: no typing seam markers in {layer}"
 
 
+_AUTHORITATIVE_WORD: Final = re.compile(r"(?<!\w)authoritative(?!\w)", re.IGNORECASE)
+
+
+def class_g_violates_non_authority(text: str, rel: str) -> bool:
+    """Metrics prose claiming "authoritative" as a standalone word, without the non-authoritative exemption."""
+    lowered = text.lower()
+    if "metrics" not in lowered or _AUTHORITATIVE_WORD.search(text) is None:
+        return False
+    return not ("non-authoritative" in lowered or "observability" in rel)
+
+
 def scan_class_g_obs_non_authority(layer: str) -> None:
     if layer == "observability_diagnostics":
         _invoke_reuse_gate(_W5_SINK)
@@ -330,8 +341,7 @@ def scan_class_g_obs_non_authority(layer: str) -> None:
     for path in files:
         text = _read_py(path)
         rel = path.relative_to(_REPO_ROOT).as_posix()
-        if "metrics" in text.lower() and "authoritative" in text.lower():
-            assert "non-authoritative" in text.lower() or "observability" in rel, rel
+        assert not class_g_violates_non_authority(text, rel), rel
 
 
 def _l3_entrypoint_resolvable(layer: str, entrypoint: str, call_chain: tuple[str, ...]) -> bool:
@@ -483,7 +493,7 @@ def _default_proves(layer: str, detection_class: str) -> str:
         from tests.qualification.ebh_6._q2d2_technical_qualification import assess_path_b_remediation
 
         if assess_path_b_remediation().remediation_complete:
-            return "EBH6-DEBT-Q2-D2 — Path B FRZ-TYP-03 remediation @ HEAD; pending independent E01 / Protocol 03."
+            return "EBH6-DEBT-Q2-D2 — Path B FRZ-TYP-03 remediation @ HEAD; independently accepted (AFS-W7-11)."
         return "EBH6-DEBT-Q2-D2 / FRZ-TYP-03 — tracked typing seam pending Path B or acceptance."
     from tests.qualification.ebh_6._t2_evidence_bundles import bundle_for_pair
 
