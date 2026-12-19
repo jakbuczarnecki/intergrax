@@ -27,10 +27,12 @@ from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.sandbox_profile import SandboxProfile
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
+from intergrax.integrations.contracts.ref import normalize_integration_binding
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, iter_entries
 from intergrax.integrations.registry.catalog_manifests import INMEMORY, QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.rag.embedding.contracts.runtime_binding import EmbeddingProviderConfigurationError
 from intergrax.tools.contracts.tool_profile import ToolProfile
 from intergrax.tools.registry.bootstrap import register_default_tools, reset_default_tools_bootstrap
 from intergrax.tools.registry.catalog import (
@@ -49,6 +51,9 @@ def _strict_product_manifest() -> ApplicationManifest:
     env = ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS)
     env = env.model_copy(
         update={
+            "integration_profile": env.integration_profile.model_copy(
+                update={"embedding_provider": normalize_integration_binding("ollama")},
+            ),
             "sandbox": SandboxProfile(enable_exec_tool=True),
             "observability_profile": env.observability_profile.model_copy(
                 update={"otlp_export_endpoint": ""},
@@ -115,7 +120,7 @@ def test_package_gate_qualification_cleans_up_on_exception(tmp_path: Path) -> No
 
 def test_package_gate_metadata_preserves_source_sandbox_policy() -> None:
     explicit_root = Path("/tmp/explicit-sandbox-root")
-    source = ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS)
+    source = _with_embedding_binding(ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS), "ollama")
     source = source.model_copy(
         update={
             "sandbox": SandboxProfile(root=explicit_root, enable_exec_tool=False),
@@ -151,11 +156,21 @@ def test_package_gate_integration_profile_lab_balanced_uses_inmemory_vector_stor
     assert not profile.options
 
 
+def _with_embedding_binding(env: ApplicationEnvironmentProfile, slug: str) -> ApplicationEnvironmentProfile:
+    profile = env.integration_profile.model_copy(
+        update={"embedding_provider": normalize_integration_binding(slug)},
+    )
+    return env.model_copy(update={"integration_profile": profile})
+
+
 def test_package_gate_integration_profile_lab_strict_uses_stable_qdrant() -> None:
-    env = _env_with_posture(
-        ApplicationEnvironmentProfile.lab_defaults(),
-        profile=ApplicationProfile.LAB,
-        mode=ExecutionMode.STRICT,
+    env = _with_embedding_binding(
+        _env_with_posture(
+            ApplicationEnvironmentProfile.lab_defaults(),
+            profile=ApplicationProfile.LAB,
+            mode=ExecutionMode.STRICT,
+        ),
+        "ollama",
     )
     profile = package_gate_integration_profile(env)
     assert profile.vector_store is not None
@@ -166,12 +181,43 @@ def test_package_gate_integration_profile_lab_strict_uses_stable_qdrant() -> Non
     assert profile.embedding_provider.resolved_slug() == "ollama"
 
 
+def test_package_gate_integration_profile_strict_without_explicit_embedding_raises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("INTERGRAX_INTEGRATION_EMBEDDING_PROVIDER", raising=False)
+    env = _env_with_posture(
+        ApplicationEnvironmentProfile.lab_defaults(),
+        profile=ApplicationProfile.LAB,
+        mode=ExecutionMode.STRICT,
+    )
+    assert env.integration_profile.embedding_provider is None
+    with pytest.raises(EmbeddingProviderConfigurationError):
+        package_gate_integration_profile(env)
+
+
+def test_package_gate_integration_profile_strict_uses_explicit_embedding_binding() -> None:
+    env = _with_embedding_binding(
+        _env_with_posture(
+            ApplicationEnvironmentProfile.lab_defaults(),
+            profile=ApplicationProfile.LAB,
+            mode=ExecutionMode.STRICT,
+        ),
+        "openai",
+    )
+    profile = package_gate_integration_profile(env)
+    assert profile.embedding_provider is not None
+    assert profile.embedding_provider.resolved_slug() == "openai"
+
+
 def test_package_gate_metadata_strict_integration_profile_uses_stable_vector_store() -> None:
     clear_catalog()
     reset_default_integrations_state()
     register_default_integrations(preset="full")
     try:
-        product_env = ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS)
+        product_env = _with_embedding_binding(
+            ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS),
+            "ollama",
+        )
         profile = package_gate_integration_profile(product_env)
         assert profile.vector_store is not None
         assert profile.vector_store.resolved_slug() == QDRANT.slug
@@ -216,14 +262,14 @@ def test_package_gate_metadata_yields_stable_package_checksum() -> None:
 
 
 def test_product_requires_sandbox_without_qualification_fallback() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(tool_ids=["sandbox.exec"])
+    env = _with_embedding_binding(ApplicationEnvironmentProfile.product_defaults(tool_ids=["sandbox.exec"]), "ollama")
     assert product_requires_sandbox(env)
     with pytest.raises(SandboxCompositionError):
         wire_sandbox_sessions(env.model_copy(update={"sandbox": None}))
 
 
 def _strict_product_env_with_tool_bundles(bundles: list[str]) -> ApplicationEnvironmentProfile:
-    env = ApplicationEnvironmentProfile.product_defaults()
+    env = _with_embedding_binding(ApplicationEnvironmentProfile.product_defaults(), "ollama")
     return env.model_copy(
         update={
             "tool_profile": ToolProfile(enabled_bundles=bundles),
@@ -288,7 +334,7 @@ def test_package_gate_register_all_catalog_registers_only_missing_bundles() -> N
     try:
         register_default_tools(bundle_ids=["eval"])
         eval_before = get_bundle("eval")
-        env = ApplicationEnvironmentProfile.product_defaults()
+        env = _with_embedding_binding(ApplicationEnvironmentProfile.product_defaults(), "ollama")
         env = env.model_copy(
             update={
                 "tool_profile": ToolProfile(register_all_catalog_bundles=True),
@@ -307,7 +353,7 @@ def test_package_gate_register_all_catalog_registers_only_missing_bundles() -> N
 
 
 def test_package_gate_metadata_stable_vector_store_preserves_source_integration() -> None:
-    source = ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS)
+    source = _with_embedding_binding(ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS), "ollama")
     original_vector_slug = None
     if source.integration_profile is not None and source.integration_profile.vector_store is not None:
         original_vector_slug = source.integration_profile.vector_store.resolved_slug()

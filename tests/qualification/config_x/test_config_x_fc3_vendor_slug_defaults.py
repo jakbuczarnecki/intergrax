@@ -26,10 +26,14 @@ from intergrax.runtime.interactions.verification.factory import (
 from intergrax.utils.attribute_access import optional
 from tests.qualification.config_x import _config_x_semantic_production_scan as scan
 from tests.qualification.config_x._config_x_semantic_production_scan import (
+    EXPECTED_OPENCV_DEFAULT_RESIDUALS,
     EXPECTED_RESIDUAL_FINGERPRINTS,
     FC3_SCOPED_PHYSICAL_PATHS,
     Fc3VendorDisposition,
     derive_fc3_vendor_values,
+    discover_fc3_lab_accessor_calls_without_opt_in,
+    discover_fc3_lab_accessor_calls_without_opt_in_in_source,
+    discover_fc3_opencv_default_residual_sites,
     discover_fc3_outside_scope_vendor_findings,
     discover_fc3_vendor_defaults_in_source,
     discover_fc3_vendor_defaults_inventory,
@@ -695,3 +699,41 @@ def test_corrective_environment(
     if request.node.callspec.id == "ENV-17":
         second = discover_fc3_vendor_defaults_in_source(source.replace("A='ollama'", "B='stub'"), "synthetic/second.py")
         assert second == (), second
+
+
+def test_nt_fc3_cx13_lab_accessor_without_opt_in_blocking() -> None:
+    src = (
+        "from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug\n"
+        "from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import lab_inmemory_vector_store_slug\n"
+        "def wire(env):\n"
+        "    binding = normalize(lab_embedding_provider_slug())\n"
+        "    return provider_authority.lab_inmemory_vector_store_slug()\n"
+    )
+    findings = discover_fc3_lab_accessor_calls_without_opt_in_in_source(src, "synthetic/cx13.py")
+    assert {f.semantic_field for f in findings} == {
+        "lab_embedding_provider_slug",
+        "provider_authority.lab_inmemory_vector_store_slug",
+    }
+    assert all(f.disposition is Fc3VendorDisposition.LAB_ACCESSOR_WITHOUT_OPT_IN for f in findings)
+    assert all(f.enclosing_symbol == "wire" for f in findings)
+
+
+def test_nt_fc3_cx14_lab_accessor_inside_opt_in_not_blocking() -> None:
+    src = (
+        "def wire():\n"
+        "    a = LabSelectorOptIn(selector=lab_embedding_provider_slug(), reason='r')\n"
+        "    b = base.LabSelectorOptIn(reason='r', selector=lab_inmemory_vector_store_slug())\n"
+        "    return a, b\n"
+    )
+    assert discover_fc3_lab_accessor_calls_without_opt_in_in_source(src, "synthetic/cx14.py") == ()
+
+
+def test_fc3_repo_lab_accessor_calls_all_inside_opt_in() -> None:
+    findings = discover_fc3_lab_accessor_calls_without_opt_in()
+    assert not findings, [(f.repo_path, f.source_line) for f in findings]
+
+
+def test_fc3_r21c_opencv_local_default_named_expected_residual() -> None:
+    assert len(EXPECTED_OPENCV_DEFAULT_RESIDUALS) == 2
+    expected = tuple((rel, 1) for rel, _ in EXPECTED_OPENCV_DEFAULT_RESIDUALS)
+    assert discover_fc3_opencv_default_residual_sites() == expected
