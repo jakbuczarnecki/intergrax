@@ -18,10 +18,11 @@ reasons (security, legal, …) reuse the same shape without quote-specific types
 
 from __future__ import annotations
 
-from typing import Any, Final, Literal, Mapping, Self
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation, field_validator, model_validator
 
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -45,6 +46,10 @@ from intergrax.contracts.policy_bundle_provenance import (
     validate_policy_bundle_provenance_complete_or_absent,
 )
 from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.contracts.structured_json_value import JsonObject, JsonValue
+
+if TYPE_CHECKING:
+    from intergrax.contracts.agent_decision import AgentDecision
 
 SCHEMA_GOVERNED_CONTINUATION_REQUEST_V1: Final = "governed_continuation_request.v1"
 SCHEMA_CONTINUATION_EVIDENCE_REFS_V1: Final = "continuation_evidence_refs.v1"
@@ -64,9 +69,7 @@ class ContinuationEvidenceRefs(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["continuation_evidence_refs.v1"] = (
-        SCHEMA_CONTINUATION_EVIDENCE_REFS_V1
-    )
+    schema_version: Literal["continuation_evidence_refs.v1"] = SCHEMA_CONTINUATION_EVIDENCE_REFS_V1
     reason: ContinuationReason
     hitl_decision_id: str | None = None
     interrupt_id: str | None = None
@@ -90,9 +93,7 @@ class GovernedContinuationRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["governed_continuation_request.v1"] = (
-        SCHEMA_GOVERNED_CONTINUATION_REQUEST_V1
-    )
+    schema_version: Literal["governed_continuation_request.v1"] = SCHEMA_GOVERNED_CONTINUATION_REQUEST_V1
     reason: ContinuationReason
     task_id: TaskId
     run_id: RunId
@@ -101,9 +102,7 @@ class GovernedContinuationRequest(BaseModel):
     source_agent_id: str = _NON_EMPTY
     source_step_id: str | None = None
     prompt: str = Field(min_length=1)
-    continuation_request_id: str = Field(
-        default_factory=lambda: f"gcr_{uuid4().hex[:12]}"
-    )
+    continuation_request_id: str = Field(default_factory=lambda: f"gcr_{uuid4().hex[:12]}")
     side_effect_scope_id: str | None = None
     side_effect_scope_digest: str | None = None
     operation_id: str | None = None
@@ -113,8 +112,8 @@ class GovernedContinuationRequest(BaseModel):
     policy_bundle_digest: str = ""
     resource_scope: str | None = None
     policy_action: PolicyAction | None = None
-    correlation: Mapping[str, Any] = Field(default_factory=dict)
-    context: Mapping[str, Any] = Field(default_factory=dict)
+    correlation: Annotated[Mapping[str, JsonValue], SkipValidation] = Field(default_factory=dict)
+    context: Annotated[Mapping[str, JsonValue], SkipValidation] = Field(default_factory=dict)
 
     @field_validator("continuation_request_id")
     @classmethod
@@ -232,24 +231,33 @@ def compose_continuation_interrupt(
     """Map a continuation request onto the existing ``ExecutionInterrupt`` model."""
     from intergrax.contracts.agent_decision import AgentDecisionType
 
-    metadata: dict[str, Any] = {
+    metadata: JsonObject = {
         META_CONTINUATION_REASON: request.reason.value,
         META_CONTINUATION_CORRELATION: dict(request.correlation),
         **dict(request.context),
     }
-    kwargs: dict[str, Any] = {
-        "interrupt_type": InterruptType.HUMAN_JUDGMENT_REQUIRED,
-        "source_agent_id": request.source_agent_id,
-        "source_step_id": request.source_step_id,
-        "task_id": request.task_id,
-        "run_id": request.run_id,
-        "blocking": True,
-        "recommended_action": AgentDecisionType.REQUEST_HUMAN,
-        "metadata": metadata,
-    }
     if interrupt_id is not None and interrupt_id.strip():
-        kwargs["interrupt_id"] = interrupt_id.strip()
-    return ExecutionInterrupt(**kwargs)
+        return ExecutionInterrupt(
+            interrupt_type=InterruptType.HUMAN_JUDGMENT_REQUIRED,
+            source_agent_id=request.source_agent_id,
+            source_step_id=request.source_step_id,
+            task_id=request.task_id,
+            run_id=request.run_id,
+            blocking=True,
+            recommended_action=AgentDecisionType.REQUEST_HUMAN,
+            metadata=metadata,
+            interrupt_id=interrupt_id.strip(),
+        )
+    return ExecutionInterrupt(
+        interrupt_type=InterruptType.HUMAN_JUDGMENT_REQUIRED,
+        source_agent_id=request.source_agent_id,
+        source_step_id=request.source_step_id,
+        task_id=request.task_id,
+        run_id=request.run_id,
+        blocking=True,
+        recommended_action=AgentDecisionType.REQUEST_HUMAN,
+        metadata=metadata,
+    )
 
 
 def compose_continuation_agent_decision(
@@ -308,7 +316,7 @@ def attach_continuation_refs_to_quote_acceptance(
     policy_decision_ref: str | None = None,
 ) -> QuoteAcceptanceEvidence:
     """Propagate governance identity into quote acceptance without deciding."""
-    updates: dict[str, Any] = {}
+    updates: dict[str, str] = {}
     if hitl_decision_id is not None:
         updates["hitl_decision_id"] = hitl_decision_id
     if interrupt_id is not None:

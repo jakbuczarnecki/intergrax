@@ -5,9 +5,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from intergrax.contracts.structured_json_value import JsonObject
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,5 +93,5 @@ class DeclarativeHitlDecisionPayload(BaseModel):
             policy_provenance_digest=signal.policy_provenance_digest,
         )
 
-    def to_audit_dict(self) -> dict[str, Any]:
+    def to_audit_dict(self) -> JsonObject:
         return self.model_dump(mode="json")
