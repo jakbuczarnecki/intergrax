@@ -73,14 +73,13 @@ def package_gate_integration_profile(env: ApplicationEnvironmentProfile) -> Inte
         QDRANT,
         SQLITE,
     )
-    from intergrax.integrations.contracts.ref import normalize_integration_binding
 
     if wiring_fails_closed(env):
         embedding_binding = env.integration_profile.embedding_provider
         if embedding_binding is None:
-            from intergrax.integrations._shared.config import read_integration_slug_from_env
+            from intergrax.integrations.registry.factory import build_profile_from_env
 
-            embedding_binding = normalize_integration_binding(read_integration_slug_from_env("embedding_provider"))
+            embedding_binding = build_profile_from_env().embedding_provider
         if embedding_binding is None:
             from intergrax.rag.embedding.contracts.runtime_binding import EmbeddingProviderConfigurationError
 
