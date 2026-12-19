@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -320,6 +321,17 @@ def scan_class_f_typing_seam(layer: str) -> None:
     assert typed >= 1, f"T-CLS-F: no typing seam markers in {layer}"
 
 
+_AUTHORITATIVE_WORD: Final = re.compile(r"(?<!\w)authoritative(?!\w)", re.IGNORECASE)
+
+
+def class_g_violates_non_authority(text: str, rel: str) -> bool:
+    """Metrics prose claiming "authoritative" as a standalone word, without the non-authoritative exemption."""
+    lowered = text.lower()
+    if "metrics" not in lowered or _AUTHORITATIVE_WORD.search(text) is None:
+        return False
+    return not ("non-authoritative" in lowered or "observability" in rel)
+
+
 def scan_class_g_obs_non_authority(layer: str) -> None:
     if layer == "observability_diagnostics":
         _invoke_reuse_gate(_W5_SINK)
@@ -329,8 +341,7 @@ def scan_class_g_obs_non_authority(layer: str) -> None:
     for path in files:
         text = _read_py(path)
         rel = path.relative_to(_REPO_ROOT).as_posix()
-        if "metrics" in text.lower() and "authoritative" in text.lower():
-            assert "non-authoritative" in text.lower() or "observability" in rel, rel
+        assert not class_g_violates_non_authority(text, rel), rel
 
 
 def _l3_entrypoint_resolvable(layer: str, entrypoint: str, call_chain: tuple[str, ...]) -> bool:
