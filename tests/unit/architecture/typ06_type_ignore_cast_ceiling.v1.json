@@ -1,0 +1,10 @@
+{
+  "schema_version": "typ06_type_ignore_cast_ceiling.v1",
+  "surface": "intergrax/contracts",
+  "authority": "OD-AF-11 frozen contract surface scope; AFS-W7-11 T-2 (FRZ-TYP-06)",
+  "ceilings": {
+    "cast": 0,
+    "type_ignore": 0
+  },
+  "justifications": []
+}

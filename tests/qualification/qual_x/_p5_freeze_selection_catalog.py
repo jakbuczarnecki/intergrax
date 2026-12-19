@@ -9,43 +9,26 @@ from enum import StrEnum
 
 QUAL_X_P5_START_HEAD: str = "8910f580d8c53a7eb6aac0c61029f9a752c26f3a"
 
-QUAL_X_P5_MANIFEST_OWNER_MODULE: str = (
-    "tests/qualification/qual_x/_p5_freeze_selection_catalog.py"
-)
+QUAL_X_P5_MANIFEST_OWNER_MODULE: str = "tests/qualification/qual_x/_p5_freeze_selection_catalog.py"
 QUAL_X_P5_MANIFEST_SEMANTIC_OWNER: str = "QUAL-X (freeze selection manifest)"
 
-_P5_TEST = (
-    "tests/qualification/qual_x/test_qual_x_p5_freeze_qualification_suite_assembly.py"
-)
+_P5_TEST = "tests/qualification/qual_x/test_qual_x_p5_freeze_qualification_suite_assembly.py"
+_REG04_TEST = "tests/qualification/qual_x/test_qual_x_reg04_allowlist_minimality.py"
 _P2_BATCH = "tests/qualification/qual_x/test_qual_x_p2_negative_ingress_matrix.py"
-_P3_BATCH = (
-    "tests/qualification/qual_x/test_qual_x_p3_inventory_allowlist_recovery_integrity.py"
-)
-_P4_BATCH = (
-    "tests/qualification/qual_x/test_qual_x_p4_determinism_environment_classification_reproducibility.py"
-)
+_P3_BATCH = "tests/qualification/qual_x/test_qual_x_p3_inventory_allowlist_recovery_integrity.py"
+_P4_BATCH = "tests/qualification/qual_x/test_qual_x_p4_determinism_environment_classification_reproducibility.py"
 
 _EBH_3 = "tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py"
 _EBH_2A = "tests/unit/architecture/test_ebh_2a_public_contract_boundary_gate.py"
 _EBH_2I = "tests/unit/architecture/test_ebh_2i_final_rescan_gate.py"
 _EBH_4 = "tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py"
 _HARDENING_3 = "tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py"
-_HARNESS_W5 = (
-    "tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py"
-)
-_UE_9BR1 = (
-    "tests/unit/runtime/architecture/test_ue_9br1_runtime_event_legacy_retirement_gate.py"
-)
-_EVIDENCE_PERSISTENCE_BOUNDARY = (
-    "tests/unit/runtime/events/test_evidence_persistence_boundary.py"
-)
-_EBH_2F = (
-    "tests/unit/runtime/architecture/test_ebh_2f_r2_integration_plugin_contract_typing_gate.py"
-)
+_HARNESS_W5 = "tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py"
+_UE_9BR1 = "tests/unit/runtime/architecture/test_ue_9br1_runtime_event_legacy_retirement_gate.py"
+_EVIDENCE_PERSISTENCE_BOUNDARY = "tests/unit/runtime/events/test_evidence_persistence_boundary.py"
+_EBH_2F = "tests/unit/runtime/architecture/test_ebh_2f_r2_integration_plugin_contract_typing_gate.py"
 _HARNESS_GATES = "tests/qualification/harness_01/test_harness_01_gates.py"
-_PROD_Q_LIVE_DIM_B = (
-    "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim8_cross_tenant_integrated_gate.py"
-)
+_PROD_Q_LIVE_DIM_B = "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim8_cross_tenant_integrated_gate.py"
 
 
 def _nid(module: str, test_name: str) -> str:
@@ -323,6 +306,7 @@ QUAL_X_P5_FREEZE_SELECTION_MANIFEST: tuple[QualXFreezeSelectionEntry, ...] = (
         evidence_status=QualXFreezeEvidenceStatus.COLLECTABLE_LINKAGE,
         acceptance_boundary="P3 batch @ exact SHA; FRZ-REG-04 platform scope still OPEN",
         depends_on=("QUAL-X-P5-F06-PERSISTENCE-RECOVERY",),
+        pytest_modules=(_REG04_TEST,),
         coordination_batch_module=_P3_BATCH,
     ),
     QualXFreezeSelectionEntry(
@@ -409,17 +393,14 @@ QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER: tuple[QualXFrzRegEvidenceLedgerRow, ...] = (
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-06",
         disposition_at_p5=(
-            "PARTIAL — P4 W2-C disposition COLLECTABLE_DETERMINISTIC_STATIC; storm @ 75b8f264…; "
-            "checklist OPEN"
+            "PARTIAL — P4 W2-C disposition COLLECTABLE_DETERMINISTIC_STATIC; storm @ 75b8f264…; checklist OPEN"
         ),
         p5_visibility="F09 via P4 catalog",
         owning_selection_ids=("QUAL-X-P5-F09-DETERMINISM",),
     ),
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-07",
-        disposition_at_p5=(
-            "FULL CLEAN-CHECKOUT PROOF CANDIDATE @ 9a175177… (535/535); P5 procedure remains PARTIAL"
-        ),
+        disposition_at_p5=("FULL CLEAN-CHECKOUT PROOF CANDIDATE @ 9a175177… (535/535); P5 procedure remains PARTIAL"),
         p5_visibility="F09 + QUAL_X_P5_CLEAN_CHECKOUT_PROCEDURE",
         owning_selection_ids=("QUAL-X-P5-F09-DETERMINISM", "QUAL-X-P5-F12-FREEZE-MANIFEST-INTEGRITY"),
     ),
@@ -492,10 +473,7 @@ def qual_x_p5_dimension_a_pytest_module_targets() -> tuple[str, ...]:
             ordered.append(module)
 
     for entry in QUAL_X_P5_FREEZE_SELECTION_MANIFEST:
-        if (
-            entry.qualification_dimension
-            is not QualXFreezeQualificationDimension.ARCHITECTURE_DIMENSION_A
-        ):
+        if entry.qualification_dimension is not QualXFreezeQualificationDimension.ARCHITECTURE_DIMENSION_A:
             continue
         for module in entry.pytest_modules:
             _add_module(module)
@@ -512,10 +490,7 @@ def qual_x_p5_mandatory_collectable_node_ids() -> tuple[str, ...]:
     for entry in QUAL_X_P5_FREEZE_SELECTION_MANIFEST:
         if entry.mandatory_status is not QualXFreezeMandatoryStatus.MANDATORY_COLLECTABLE_AT_HEAD:
             continue
-        if (
-            entry.qualification_dimension
-            is not QualXFreezeQualificationDimension.ARCHITECTURE_DIMENSION_A
-        ):
+        if entry.qualification_dimension is not QualXFreezeQualificationDimension.ARCHITECTURE_DIMENSION_A:
             continue
         for node_id in qual_x_p5_entry_pytest_node_ids(entry):
             if node_id not in seen:
@@ -570,45 +545,35 @@ class QualXFreezeCleanCheckoutProcedure:
 
 
 def _qual_x_p5_dimension_a_execution_command() -> str:
-    return "uv run pytest -p no:xdist " + " ".join(
-        qual_x_p5_dimension_a_pytest_module_targets()
-    )
+    return "uv run pytest -p no:xdist " + " ".join(qual_x_p5_dimension_a_pytest_module_targets())
 
 
-QUAL_X_P5_CLEAN_CHECKOUT_PROCEDURE: QualXFreezeCleanCheckoutProcedure = (
-    QualXFreezeCleanCheckoutProcedure(
-        code_revision_command="git rev-parse HEAD",
-        collection_command=(
-            "uv run pytest -p no:xdist --collect-only -q "
-            f"{_P5_TEST}"
+QUAL_X_P5_CLEAN_CHECKOUT_PROCEDURE: QualXFreezeCleanCheckoutProcedure = QualXFreezeCleanCheckoutProcedure(
+    code_revision_command="git rev-parse HEAD",
+    collection_command=(f"uv run pytest -p no:xdist --collect-only -q {_P5_TEST}"),
+    p5_integrity_execution_command=(f"uv run pytest -p no:xdist {_P5_TEST}"),
+    dimension_a_execution_command=_qual_x_p5_dimension_a_execution_command(),
+    verification_status=(
+        "PARTIAL — P5 integrity batch demonstrated on implementation worktree; "
+        "full Dimension A replay belongs to QUAL-X-FINAL with explicit env readiness"
+    ),
+    mandatory_qual_x_final_note=(
+        "QUAL-X-FINAL must execute dimension_a_execution_command @ pinned SHA "
+        "with INTERGRAX_RELATIONAL_DB set when relational tests are in scope; "
+        "no skip/xfail on mandatory nodes; Dimension B rows excluded from A acceptance"
+    ),
+    steps=(
+        QualXFreezeCleanCheckoutStep(1, "git fetch origin development && git rev-parse HEAD"),
+        QualXFreezeCleanCheckoutStep(2, "uv sync (existing lockfile; no Docker)"),
+        QualXFreezeCleanCheckoutStep(3, "Run collection_command for P5 integrity nodes"),
+        QualXFreezeCleanCheckoutStep(4, "Run p5_integrity_execution_command; expect exit 0"),
+        QualXFreezeCleanCheckoutStep(
+            5,
+            "QUAL-X-FINAL: run dimension_a_execution_command @ exact SHA (not claimed by P5)",
         ),
-        p5_integrity_execution_command=(
-            "uv run pytest -p no:xdist "
-            f"{_P5_TEST}"
+        QualXFreezeCleanCheckoutStep(
+            6,
+            "Archive logs under .tmp/session/QUAL-X-P5-<HEAD>/run.log",
         ),
-        dimension_a_execution_command=_qual_x_p5_dimension_a_execution_command(),
-        verification_status=(
-            "PARTIAL — P5 integrity batch demonstrated on implementation worktree; "
-            "full Dimension A replay belongs to QUAL-X-FINAL with explicit env readiness"
-        ),
-        mandatory_qual_x_final_note=(
-            "QUAL-X-FINAL must execute dimension_a_execution_command @ pinned SHA "
-            "with INTERGRAX_RELATIONAL_DB set when relational tests are in scope; "
-            "no skip/xfail on mandatory nodes; Dimension B rows excluded from A acceptance"
-        ),
-        steps=(
-            QualXFreezeCleanCheckoutStep(1, "git fetch origin development && git rev-parse HEAD"),
-            QualXFreezeCleanCheckoutStep(2, "uv sync (existing lockfile; no Docker)"),
-            QualXFreezeCleanCheckoutStep(3, "Run collection_command for P5 integrity nodes"),
-            QualXFreezeCleanCheckoutStep(4, "Run p5_integrity_execution_command; expect exit 0"),
-            QualXFreezeCleanCheckoutStep(
-                5,
-                "QUAL-X-FINAL: run dimension_a_execution_command @ exact SHA (not claimed by P5)",
-            ),
-            QualXFreezeCleanCheckoutStep(
-                6,
-                "Archive logs under .tmp/session/QUAL-X-P5-<HEAD>/run.log",
-            ),
-        ),
-    )
+    ),
 )
