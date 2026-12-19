@@ -21,12 +21,6 @@ from intergrax.applications.contracts.application_package import ApplicationDist
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 
-@pytest.fixture(autouse=True)
-def _explicit_gate_embedding_provider(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Package-gate wiring fails closed without an explicit embedding binding (CFG R8, AFS-W7-05 C-1).
-    monkeypatch.setenv("INTERGRAX_INTEGRATION_EMBEDDING_PROVIDER", "ollama")
-
-
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 

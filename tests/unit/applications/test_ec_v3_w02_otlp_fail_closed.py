@@ -19,15 +19,10 @@ from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.contracts.observability_export import ConfigurationError, ExporterKind
+from intergrax.integrations.contracts.ref import normalize_integration_binding
 from intergrax.runtime.observability.exporters.otlp.otlp_transport import OtlpTransport
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
-
-
-@pytest.fixture(autouse=True)
-def _explicit_gate_embedding_provider(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Package-gate wiring fails closed without an explicit embedding binding (CFG R8, AFS-W7-05 C-1).
-    monkeypatch.setenv("INTERGRAX_INTEGRATION_EMBEDDING_PROVIDER", "ollama")
 
 
 _OTLP_ENDPOINT = "http://127.0.0.1:0/v1/traces"
@@ -98,6 +93,9 @@ def test_package_gate_metadata_supplies_explicit_qualification_endpoint() -> Non
     source = ApplicationEnvironmentProfile.product_defaults()
     source = source.model_copy(
         update={
+            "integration_profile": source.integration_profile.model_copy(
+                update={"embedding_provider": normalize_integration_binding("ollama")},
+            ),
             "observability_profile": source.observability_profile.model_copy(
                 update={"otlp_export_endpoint": ""},
             ),
