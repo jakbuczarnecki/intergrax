@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Final
 from uuid import uuid4
@@ -42,9 +42,7 @@ _TERMINAL = frozenset(
     }
 )
 
-_ALLOWED: dict[
-    ExternalOperationAttemptLifecycle, frozenset[ExternalOperationAttemptLifecycle]
-] = {
+_ALLOWED: dict[ExternalOperationAttemptLifecycle, frozenset[ExternalOperationAttemptLifecycle]] = {
     ExternalOperationAttemptLifecycle.CREATED: frozenset(
         {
             ExternalOperationAttemptLifecycle.ADMITTED,
@@ -79,9 +77,7 @@ class ExternalOperationAttempt(BaseModel):
     task_id: TaskId | None = None
     attempt_id: AttemptId | None = None
     execution_id: ExecutionId | None = None
-    lifecycle: ExternalOperationAttemptLifecycle = (
-        ExternalOperationAttemptLifecycle.CREATED
-    )
+    lifecycle: ExternalOperationAttemptLifecycle = ExternalOperationAttemptLifecycle.CREATED
     provider_id: str | None = Field(default=None, min_length=1)
     admitted_at: datetime | None = None
     execution_started_at: datetime | None = None
@@ -94,9 +90,7 @@ class ExternalOperationAttempt(BaseModel):
             and self.admitted_at is None
             and self.lifecycle is not ExternalOperationAttemptLifecycle.CANCELLED
         ):
-            raise ValueError(
-                "terminal success/failure requires admission (CREATED → terminal forbidden)"
-            )
+            raise ValueError("terminal success/failure requires admission (CREATED → terminal forbidden)")
         return self
 
     @field_validator("task_id", mode="before")
@@ -140,18 +134,16 @@ class ExternalOperationAttempt(BaseModel):
     def transition(self, target: ExternalOperationAttemptLifecycle) -> ExternalOperationAttempt:
         allowed = _ALLOWED.get(self.lifecycle, frozenset())
         if target not in allowed and self.lifecycle != target:
-            raise ExternalOperationAttemptTransitionError(
-                f"cannot transition {self.lifecycle} → {target}"
-            )
-        now = datetime.now(timezone.utc)
-        updates: dict[str, object] = {"lifecycle": target}
+            raise ExternalOperationAttemptTransitionError(f"cannot transition {self.lifecycle} → {target}")
+        now = datetime.now(UTC)
+        updates: dict[str, datetime] = {}
         if target is ExternalOperationAttemptLifecycle.ADMITTED:
             updates["admitted_at"] = now
         elif target is ExternalOperationAttemptLifecycle.EXECUTING:
             updates["execution_started_at"] = now
         elif target in _TERMINAL:
             updates["terminal_at"] = now
-        return self.model_copy(update=updates)
+        return self.model_copy(update={"lifecycle": target, **updates})
 
     def bind_provider(self, provider_id: str) -> ExternalOperationAttempt:
         return self.model_copy(update={"provider_id": provider_id})

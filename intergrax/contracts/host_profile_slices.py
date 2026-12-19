@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation, field_validator
 
 from intergrax.contracts.adaptive_loop_kind import AdaptiveLoopKind
 from intergrax.contracts.agent_budget import BudgetReactionProfile
@@ -17,6 +17,7 @@ from intergrax.contracts.context_budget import ContextBudgetPolicy
 from intergrax.contracts.context_optimization_policy import ContextOptimizationPolicy
 from intergrax.contracts.intent_route import IntentRoute
 from intergrax.contracts.resilience_policy import ResiliencePolicy, default_resilience_policy
+from intergrax.contracts.structured_json_value import JsonObject
 from intergrax.contracts.utility_weights import UtilityWeights
 
 ContextEnginePreset = Literal[
@@ -36,7 +37,7 @@ class PolicyRulesProfile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rules_path: Path | None = None
-    inline_rules: list[dict[str, Any]] = Field(default_factory=list)
+    inline_rules: list[Annotated[JsonObject, SkipValidation]] = Field(default_factory=list)
 
 
 class GuardrailProfile(BaseModel):

@@ -10,12 +10,14 @@ safe for canonical digests and host attestation.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from datetime import datetime
-from typing import Any, Final, Literal, Mapping, Sequence
+from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
+from intergrax.contracts.structured_json_value import JsonObject, JsonValue
 
 SCHEMA_RUNTIME_POLICY_BUNDLE_V1: Final = "runtime_policy_bundle.v1"
 _NON_EMPTY = Field(min_length=1)
@@ -75,7 +77,7 @@ class ImmutableRuntimePolicyBundle(BaseModel):
             raise ValueError("must be non-empty")
         return normalized
 
-    def digest_payload(self) -> dict[str, Any]:
+    def digest_payload(self) -> JsonObject:
         """Canonical payload used for digest (excludes ``canonical_digest``)."""
         return {
             "schema_version": self.schema_version,
@@ -99,7 +101,7 @@ def build_immutable_runtime_policy_bundle(
     *,
     bundle_id: str,
     version: str,
-    rules: Sequence[PolicyBundleRule | Mapping[str, Any]],
+    rules: Sequence[PolicyBundleRule | Mapping[str, JsonValue]],
     issued_at: datetime,
 ) -> ImmutableRuntimePolicyBundle:
     """Build an immutable pack and stamp ``canonical_digest``."""
