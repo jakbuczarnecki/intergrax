@@ -44,6 +44,10 @@ Against the old G2'' the same script reported 35 changed held paths before the r
 
 FCS: re-pinned after the merge to the fix-pack merge commit on development (held paths equal G2'''), checkpoint 1.8 run there; named in a later addendum (OD-AF-29 option A, OD-AF-W4-01-R1 B5).
 
+## Squash-merge correction
+
+Pull request #2219 landed on development as the squash commit `a49ce3dd0f419f0f545218d03d377746681c0e25`, not as a merge commit, so `8055683a19dc4a393f209858c9c82f41dc9c6359` is not an ancestor of development. `git diff --stat 8055683a a49ce3dd` lists documentation files only (the SHA ladder, the held-path freeze record, this addendum and the final manifests); no held path differs. The held paths at `a49ce3dd` are therefore byte-identical to those at `8055683a`, and **G2''' = `a49ce3dd0f419f0f545218d03d377746681c0e25`**. The freeze record (`g2_sha`), the SHA ladder G2 row and the final manifests are re-pinned to it. Status stays PENDING OPERATOR RATIFICATION.
+
 ## Not decided here
 
 No change of the held-path set, no exception, no qualification status; no M3'' pin.
