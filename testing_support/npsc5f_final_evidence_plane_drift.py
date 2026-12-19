@@ -36,7 +36,9 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 # model-call diagnostics from MANDATORY to BEST_EFFORT persistence (platform.diagnostic.trace, DEBUG retention).
 # Accepted by the Operator decision of 2026-12-13: see the V5 record and row ``AF-PKG2-PR1727`` in
 # ``ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md``.
-NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
+# OD-AF-30 (AFS-W7-05): re-pinned to the fix-pack commit ``a49ce3dd0``, whose ``runtime_event.py`` follows ruled CTR-03;
+# see ``OD-AF-30-FIXPACK-REGRESSION-BASELINES-2026-12-19.md``.
+NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "a49ce3dd0f419f0f545218d03d377746681c0e25"
 
 NPSC_5E_FINAL_SHA = "fabdcfe931dfd3a0b22d35cbf06ac94b2b0176f7"
 NPSC_5F_R1_FINAL_SHA = "455c09f342f995ac0a6fcb03ffef2f4d3e36a447"
