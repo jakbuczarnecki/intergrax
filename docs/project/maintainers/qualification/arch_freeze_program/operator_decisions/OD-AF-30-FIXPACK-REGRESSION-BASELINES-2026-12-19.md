@@ -35,7 +35,9 @@ Rejected: B (a ruff exemption for `runtime_event.py` and a looser CTR-03 pin), b
 - The commit after G2'''' changes docs only: `held_path_freeze.v1.json` (`g2_sha` and one new history entry naming this record), the `G2` row of `ARCH_FREEZE_SHA_LADDER.md`, the republished final manifests and this section.
 - Pull request #2222 MUST be merged with a merge commit (not squash), so that G2'''' stays an ancestor of development.
 - FCS''' is proposed after a green full CI at the merge commit.
+- The re-pin uses the mechanism ruled in OD-AF-29 option A: the fix-pack integration pull request, with G2 = its last held-path commit (record [`OD-AF-29-W7-R21-HELD-PATH-FIXPACK-2026-12-19.md`](./OD-AF-29-W7-R21-HELD-PATH-FIXPACK-2026-12-19.md); addenda [`OD-AF-29-ADDENDUM-G2-TRIPLE-PRIME-2026-12-19.md`](./OD-AF-29-ADDENDUM-G2-TRIPLE-PRIME-2026-12-19.md) and [`OD-AF-29-ADDENDUM-2-G2-SQUASH-CORRECTION-2026-12-19.md`](./OD-AF-29-ADDENDUM-2-G2-SQUASH-CORRECTION-2026-12-19.md)).
+- The G2'''' re-pin is a reserved decision and is PENDING OPERATOR RATIFICATION. It is ratified by the Operator's merge of #2222 with a merge commit. The Operator's words quoted above cover the two baseline re-pins only, not the G2 re-pin.
 
 ## Not decided here
 
-No change of `held_path_freeze.v1.json`, the SHA ladder or the manifests; the G2 re-pin is a separate step after merge. No PASS claim, qualification status or FRZ row status.
+FCS''' (proposed after a green full CI at the merge commit), the M3'' pin, ENTRY and CLOSED; any PASS claim, qualification status or FRZ row status.
