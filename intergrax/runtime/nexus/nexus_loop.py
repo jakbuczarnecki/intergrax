@@ -229,6 +229,9 @@ if TYPE_CHECKING:
     from intergrax.runtime.execution.budget.policy import (
         ExecutionBudgetAllocationPolicy,
     )
+    from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
+        NexusDecisionExposureRunSession,
+    )
 
 
 class ProductionContextCompositionError(RuntimeError):
@@ -630,7 +633,7 @@ class NexusLoop:
         self._pending_deferred_persisted_trace_finalize = None
         self._decision_exposure_selection = None
         self._decision_flow_verify_graph_final = False
-        self._decision_exposure_session = None
+        self._decision_exposure_session: NexusDecisionExposureRunSession | None = None
 
     def set_hold_persisted_trace_finalize(self, hold: bool) -> None:
         """When True, graph success defers persisted trace finalize for scenario observability."""
@@ -1244,12 +1247,11 @@ class NexusLoop:
     def _with_decision_revision_records(self, result: TaskResult) -> TaskResult:
         from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
             DECISION_REVISION_RECORDS_METADATA_KEY,
-            NexusDecisionExposureRunSession,
             graph_final_decision_records,
         )
 
         session = self._decision_exposure_session
-        if type(session) is not NexusDecisionExposureRunSession or not session.graph_final_flow_results:
+        if session is None or not session.graph_final_flow_results:
             return result
         metadata = {
             **result.metadata,

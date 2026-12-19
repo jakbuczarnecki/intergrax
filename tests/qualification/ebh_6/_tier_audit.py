@@ -144,8 +144,7 @@ def format_tier_audit_dossier_section(handoff_sha: str) -> str:
         lines.append("")
     else:
         lines.append(
-            "**T1 count @ HEAD:** 0 — tier contract satisfied for implementer handoff "
-            "(Protocol 03 + OD-EBH6-Q2D2 still required).",
+            "**T1 count @ HEAD:** 0 — tier contract satisfied for implementer handoff (Protocol 03 still required).",
         )
         lines.append("")
     return "\n".join(lines)
