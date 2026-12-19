@@ -11,11 +11,13 @@ Not a quote model, payment model, or provider authorization layer.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import StrEnum
-from typing import Any, Final, Literal, Mapping
+from typing import Annotated, Final, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation, field_validator
 
+from intergrax.contracts.decision_governance_material import DecisionGovernanceMaterialRef
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
@@ -30,7 +32,7 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
     validate_task_id,
 )
-from intergrax.contracts.decision_governance_material import DecisionGovernanceMaterialRef
+from intergrax.contracts.structured_json_value import JsonValue
 from intergrax.contracts.validation import validate_content_digest
 
 SCHEMA_MEANINGFUL_SIDE_EFFECT_REQUEST_V1: Final = "meaningful_side_effect_request.v1"
@@ -60,9 +62,7 @@ class MeaningfulSideEffectRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["meaningful_side_effect_request.v1"] = (
-        SCHEMA_MEANINGFUL_SIDE_EFFECT_REQUEST_V1
-    )
+    schema_version: Literal["meaningful_side_effect_request.v1"] = SCHEMA_MEANINGFUL_SIDE_EFFECT_REQUEST_V1
     action: str = _NON_EMPTY
     kinds: tuple[MeaningfulSideEffectKind, ...] = Field(min_length=1)
     side_effect_scope_id: str = _NON_EMPTY
@@ -82,8 +82,8 @@ class MeaningfulSideEffectRequest(BaseModel):
         ),
     )
     external_target: str | None = None
-    correlation: Mapping[str, Any] = Field(default_factory=dict)
-    context: Mapping[str, Any] = Field(default_factory=dict)
+    correlation: Annotated[Mapping[str, JsonValue], SkipValidation] = Field(default_factory=dict)
+    context: Annotated[Mapping[str, JsonValue], SkipValidation] = Field(default_factory=dict)
     decision_governance_material: DecisionGovernanceMaterialRef | None = None
 
     @field_validator("action", "side_effect_scope_id")

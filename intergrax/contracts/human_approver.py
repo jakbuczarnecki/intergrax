@@ -5,14 +5,13 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
 from intergrax.contracts.agent_run_enums import PrincipalType
 
 
-class HumanApproverAuthMode(str, Enum):
+class HumanApproverAuthMode(str, Enum):  # noqa: UP042
     """Canonical auth provenance for human approver evidence."""
 
     IDENTITY_PROVIDER = "identity_provider"
@@ -55,7 +54,7 @@ def human_approval_event_payload(
     verdict: str,
     approver: HumanApproverEvidence,
     response_text: str | None = None,
-) -> dict[str, Any]:
+) -> dict[str, str]:
     """Safe forensic payload for HUMAN_APPROVAL_RECEIVED — no credential secrets."""
     return {
         "task_id": task_id,

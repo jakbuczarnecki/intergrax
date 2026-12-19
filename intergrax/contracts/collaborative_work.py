@@ -34,8 +34,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from intergrax.contracts.execution_provenance import ExecutionProvenanceRef
 from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectRequest
-from intergrax.contracts.validation import validate_content_digest
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.contracts.validation import validate_content_digest
 
 SCHEMA_COLLABORATIVE_PRINCIPAL_V1: Final = "collaborative_principal.v1"
 SCHEMA_WORKSPACE_MEMBERSHIP_V1: Final = "workspace_membership.v1"
@@ -47,15 +47,9 @@ SCHEMA_POLICY_COMPOSITION_APPLICABILITY_V1: Final = "policy_composition_applicab
 SCHEMA_POLICY_COMPOSITION_INPUT_V1: Final = "policy_composition_input.v1"
 SCHEMA_POLICY_COMPOSITION_RESULT_V1: Final = "policy_composition_result.v1"
 SCHEMA_COLLABORATIVE_POLICY_RULE_V1: Final = "collaborative_policy_rule.v1"
-SCHEMA_COLLABORATIVE_OPERATION_POLICY_PROFILE_V1: Final = (
-    "collaborative_operation_policy_profile.v1"
-)
-SCHEMA_COLLABORATIVE_WORK_ENFORCEMENT_REQUEST_V1: Final = (
-    "collaborative_work_enforcement_request.v1"
-)
-SCHEMA_COLLABORATIVE_WORK_ENFORCEMENT_RESULT_V1: Final = (
-    "collaborative_work_enforcement_result.v1"
-)
+SCHEMA_COLLABORATIVE_OPERATION_POLICY_PROFILE_V1: Final = "collaborative_operation_policy_profile.v1"
+SCHEMA_COLLABORATIVE_WORK_ENFORCEMENT_REQUEST_V1: Final = "collaborative_work_enforcement_request.v1"
+SCHEMA_COLLABORATIVE_WORK_ENFORCEMENT_RESULT_V1: Final = "collaborative_work_enforcement_result.v1"
 SCHEMA_WORK_ITEM_V1: Final = "work_item.v1"
 SCHEMA_ASSIGNMENT_V1: Final = "assignment.v1"
 SCHEMA_WORK_ITEM_TRANSITION_REQUEST_V1: Final = "work_item_transition_request.v1"
@@ -66,9 +60,7 @@ SCHEMA_CREATE_ASSIGNMENT_REQUEST_V1: Final = "create_assignment_request.v1"
 SCHEMA_TRANSITION_ASSIGNMENT_REQUEST_V1: Final = "transition_assignment_request.v1"
 SCHEMA_CREATE_WORK_ARTIFACT_REQUEST_V1: Final = "create_work_artifact_request.v1"
 SCHEMA_PUBLISH_WORK_ARTIFACT_VERSION_REQUEST_V1: Final = "publish_work_artifact_version_request.v1"
-SCHEMA_CREATE_WORK_ARTIFACT_FROM_EXECUTION_REQUEST_V1: Final = (
-    "create_work_artifact_from_execution_request.v1"
-)
+SCHEMA_CREATE_WORK_ARTIFACT_FROM_EXECUTION_REQUEST_V1: Final = "create_work_artifact_from_execution_request.v1"
 SCHEMA_PUBLISH_WORK_ARTIFACT_VERSION_FROM_EXECUTION_REQUEST_V1: Final = (
     "publish_work_artifact_version_from_execution_request.v1"
 )
@@ -258,11 +250,7 @@ class AuthorityDelegation(BaseModel):
 
     @model_validator(mode="after")
     def _reject_invalid_validity_window(self) -> AuthorityDelegation:
-        if (
-            self.valid_from is not None
-            and self.valid_until is not None
-            and self.valid_until <= self.valid_from
-        ):
+        if self.valid_from is not None and self.valid_until is not None and self.valid_until <= self.valid_from:
             raise ValueError("valid_until must be after valid_from")
         return self
 
@@ -312,9 +300,7 @@ class EffectiveAuthorityRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["effective_authority_request.v1"] = (
-        SCHEMA_EFFECTIVE_AUTHORITY_REQUEST_V1
-    )
+    schema_version: Literal["effective_authority_request.v1"] = SCHEMA_EFFECTIVE_AUTHORITY_REQUEST_V1
     tenant_id: str = _NON_EMPTY
     workspace_id: str = _NON_EMPTY
     acting_principal_id: str = _NON_EMPTY
@@ -373,16 +359,12 @@ class EffectiveAuthorityRequest(BaseModel):
             if self.delegation.workspace_id != self.workspace_id:
                 raise ValueError("delegation workspace_id must match request workspace_id")
             if self.delegation.delegate_principal_id != self.acting_principal_id:
-                raise ValueError(
-                    "delegation delegate_principal_id must match request acting_principal_id"
-                )
+                raise ValueError("delegation delegate_principal_id must match request acting_principal_id")
             if (
                 self.delegator_principal_id is not None
                 and self.delegation.delegator_principal_id != self.delegator_principal_id
             ):
-                raise ValueError(
-                    "delegation delegator_principal_id must match request delegator_principal_id"
-                )
+                raise ValueError("delegation delegator_principal_id must match request delegator_principal_id")
 
         return self
 
@@ -392,9 +374,7 @@ class EffectiveAuthorityDecision(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["effective_authority_decision.v1"] = (
-        SCHEMA_EFFECTIVE_AUTHORITY_DECISION_V1
-    )
+    schema_version: Literal["effective_authority_decision.v1"] = SCHEMA_EFFECTIVE_AUTHORITY_DECISION_V1
     decision: PolicyDecision
     denial_reason: EffectiveAuthorityDenialReason | None = None
 
@@ -454,9 +434,7 @@ class PolicyCompositionApplicability(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["policy_composition_applicability.v1"] = (
-        SCHEMA_POLICY_COMPOSITION_APPLICABILITY_V1
-    )
+    schema_version: Literal["policy_composition_applicability.v1"] = SCHEMA_POLICY_COMPOSITION_APPLICABILITY_V1
     workspace_policy: PolicyLayerApplicability = PolicyLayerApplicability.UNKNOWN
     resource_policy: PolicyLayerApplicability = PolicyLayerApplicability.UNKNOWN
     runtime_policy: PolicyLayerApplicability = PolicyLayerApplicability.UNKNOWN
@@ -631,9 +609,7 @@ class CollaborativeOperationPolicyProfile(BaseModel):
     def _validate_internal_consistency(self) -> CollaborativeOperationPolicyProfile:
         if self.meaningful_side_effect_requirement is OperationPolicyRequirement.REQUIRED:
             if self.runtime_policy_applicability is not PolicyLayerApplicability.REQUIRED:
-                raise ValueError(
-                    "meaningful side-effect requirement requires runtime policy REQUIRED"
-                )
+                raise ValueError("meaningful side-effect requirement requires runtime policy REQUIRED")
         if self.resource_requirement is OperationPolicyRequirement.REQUIRED:
             if self.resource_policy_applicability is not PolicyLayerApplicability.REQUIRED:
                 raise ValueError("resource requirement requires resource policy REQUIRED")
@@ -704,16 +680,12 @@ class CollaborativeWorkEnforcementRequest(BaseModel):
             if self.delegation.workspace_id != self.workspace_id:
                 raise ValueError("delegation workspace_id must match request workspace_id")
             if self.delegation.delegate_principal_id != self.acting_principal_id:
-                raise ValueError(
-                    "delegation delegate_principal_id must match request acting_principal_id"
-                )
+                raise ValueError("delegation delegate_principal_id must match request acting_principal_id")
             if (
                 self.delegator_principal_id is not None
                 and self.delegation.delegator_principal_id != self.delegator_principal_id
             ):
-                raise ValueError(
-                    "delegation delegator_principal_id must match request delegator_principal_id"
-                )
+                raise ValueError("delegation delegator_principal_id must match request delegator_principal_id")
 
         return self
 
@@ -859,10 +831,10 @@ def validate_assignment_state_transition(
 
 def is_work_item_reopen_transition(transition: WorkItemStateTransition) -> bool:
     """Return True when transition explicitly reopens a terminal WorkItem."""
-    return (
-        transition.to_state is _WORK_ITEM_REOPEN_TARGET
-        and transition.from_state in {WorkItemState.COMPLETED, WorkItemState.CANCELLED}
-    )
+    return transition.to_state is _WORK_ITEM_REOPEN_TARGET and transition.from_state in {
+        WorkItemState.COMPLETED,
+        WorkItemState.CANCELLED,
+    }
 
 
 class WorkItem(BaseModel):
@@ -965,9 +937,7 @@ class WorkItemTransitionRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["work_item_transition_request.v1"] = (
-        SCHEMA_WORK_ITEM_TRANSITION_REQUEST_V1
-    )
+    schema_version: Literal["work_item_transition_request.v1"] = SCHEMA_WORK_ITEM_TRANSITION_REQUEST_V1
     tenant_id: str = _NON_EMPTY
     workspace_id: str = _NON_EMPTY
     work_item_id: str = _NON_EMPTY
@@ -996,9 +966,7 @@ class AssignmentTransitionRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["assignment_transition_request.v1"] = (
-        SCHEMA_ASSIGNMENT_TRANSITION_REQUEST_V1
-    )
+    schema_version: Literal["assignment_transition_request.v1"] = SCHEMA_ASSIGNMENT_TRANSITION_REQUEST_V1
     tenant_id: str = _NON_EMPTY
     workspace_id: str = _NON_EMPTY
     assignment_id: str = _NON_EMPTY
@@ -1102,24 +1070,20 @@ def apply_assignment_transition(
         raise CollaborativeWorkLifecycleError(
             "expected_revision does not match current Assignment revision",
         )
-    if (
-        assignment.updated_at is not None
-        and updated_at is not None
-        and updated_at < assignment.updated_at
-    ):
+    if assignment.updated_at is not None and updated_at is not None and updated_at < assignment.updated_at:
         raise ValueError("updated_at must be greater than or equal to Assignment updated_at")
 
     validate_assignment_state_transition(
         from_state=assignment.state,
         to_state=request.target_state,
     )
-    updates: dict[str, object] = {
-        "state": request.target_state,
-        "revision": assignment.revision + 1,
-    }
-    if updated_at is not None:
-        updates["updated_at"] = updated_at
-    return assignment.model_copy(update=updates)
+    return assignment.model_copy(
+        update={
+            "state": request.target_state,
+            "revision": assignment.revision + 1,
+            **({"updated_at": updated_at} if updated_at is not None else {}),
+        }
+    )
 
 
 def mint_execution_link_id(*, idempotency_key: str | None = None) -> str:
@@ -1183,9 +1147,7 @@ class LinkWorkItemExecutionRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, arbitrary_types_allowed=True)
 
-    schema_version: Literal["link_work_item_execution_request.v1"] = (
-        SCHEMA_LINK_WORK_ITEM_EXECUTION_REQUEST_V1
-    )
+    schema_version: Literal["link_work_item_execution_request.v1"] = SCHEMA_LINK_WORK_ITEM_EXECUTION_REQUEST_V1
     tenant_id: str = _NON_EMPTY
     workspace_id: str = _NON_EMPTY
     work_item_id: str = _NON_EMPTY
@@ -1506,9 +1468,7 @@ class TransitionWorkItemRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["transition_work_item_request.v1"] = (
-        SCHEMA_TRANSITION_WORK_ITEM_REQUEST_V1
-    )
+    schema_version: Literal["transition_work_item_request.v1"] = SCHEMA_TRANSITION_WORK_ITEM_REQUEST_V1
     tenant_id: str = _NON_EMPTY
     workspace_id: str = _NON_EMPTY
     work_item_id: str = _NON_EMPTY
@@ -1650,9 +1610,7 @@ class TransitionAssignmentRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["transition_assignment_request.v1"] = (
-        SCHEMA_TRANSITION_ASSIGNMENT_REQUEST_V1
-    )
+    schema_version: Literal["transition_assignment_request.v1"] = SCHEMA_TRANSITION_ASSIGNMENT_REQUEST_V1
     tenant_id: str = _NON_EMPTY
     workspace_id: str = _NON_EMPTY
     assignment_id: str = _NON_EMPTY

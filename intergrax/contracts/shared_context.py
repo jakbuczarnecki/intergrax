@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation
+
+from intergrax.contracts.structured_json_value import JsonObject
 
 
 class SharedContextConflictError(ValueError):
@@ -53,21 +55,21 @@ class SharedContextView(BaseModel):
     memory_namespace: str = "shared"
     conflict_policy: SharedContextConflictPolicy = SharedContextConflictPolicy.OPTIMISTIC_LOCK
     artifacts: dict[str, SharedArtifactRef] = Field(default_factory=dict)
-    structured_outputs: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    structured_outputs: dict[str, Annotated[JsonObject, SkipValidation]] = Field(default_factory=dict)
     entry_versions: dict[str, int] = Field(default_factory=dict)
     updated_by: dict[str, str] = Field(default_factory=dict)
 
-    def get_structured_output(self, key: str) -> dict[str, Any] | None:
+    def get_structured_output(self, key: str) -> JsonObject | None:
         return self.structured_outputs.get(key)
 
-    def get(self, key: str) -> tuple[dict[str, Any] | None, int]:
+    def get(self, key: str) -> tuple[JsonObject | None, int]:
         """Return value and per-key version (architecture §40.5.2)."""
         return self.structured_outputs.get(key), self.entry_versions.get(key, 0)
 
     def publish(
         self,
         key: str,
-        value: dict[str, Any],
+        value: JsonObject,
         *,
         expected_version: int | None = None,
         updated_by: str = "",
@@ -75,26 +77,21 @@ class SharedContextView(BaseModel):
     ) -> PublishResult:
         current_version = self.entry_versions.get(key, 0)
         if strict_cas and expected_version is None:
-            raise SharedContextConflictError(
-                "STRICT shared context publish requires expected_version"
-            )
+            raise SharedContextConflictError("STRICT shared context publish requires expected_version")
         if (
             self.conflict_policy == SharedContextConflictPolicy.OPTIMISTIC_LOCK
             and expected_version is not None
             and expected_version != current_version
         ):
             raise SharedContextConflictError(
-                f"shared context key {key!r} version mismatch: "
-                f"expected {expected_version}, got {current_version}"
+                f"shared context key {key!r} version mismatch: expected {expected_version}, got {current_version}"
             )
         if (
             self.conflict_policy == SharedContextConflictPolicy.HITL_ON_CONFLICT
             and expected_version is not None
             and expected_version != current_version
         ):
-            raise SharedContextConflictError(
-                f"HITL required for shared context conflict on key {key!r}"
-            )
+            raise SharedContextConflictError(f"HITL required for shared context conflict on key {key!r}")
         self.structured_outputs[key] = value
         next_version = current_version + 1
         self.entry_versions[key] = next_version
@@ -107,7 +104,7 @@ class SharedContextView(BaseModel):
         self,
         key: str,
         expected_version: int,
-        new_value: dict[str, Any],
+        new_value: JsonObject,
         *,
         updated_by: str = "",
     ) -> bool:
@@ -125,7 +122,7 @@ class SharedContextView(BaseModel):
     def put_structured_output(
         self,
         key: str,
-        payload: dict[str, Any],
+        payload: JsonObject,
         *,
         expected_version: int | None = None,
     ) -> None:
