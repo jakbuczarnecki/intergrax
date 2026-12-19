@@ -14,7 +14,7 @@ PENDING OPERATOR RATIFICATION (ratified by the Operator's merge of the fix-pack 
 
 ## G2'''
 
-- **G2''' = `70ec32fd665caad708c41779cc2145bdf8424051`**, the last commit of the fix-pack pull request (branch `afs-w7-fixpack`) that changes a held path. Previous G2 (G2'') = `bcb445293091656b47c22d6589b23398c0c23666`. Reason: W7 re-entry held fix-pack (OD-AF-28 class C).
+- **G2''' = `07d5870298e3de7554a839194929755c35de9fb9`**, the last commit of the fix-pack pull request (branch `afs-w7-fixpack`) that changes a held path. Previous G2 (G2'') = `bcb445293091656b47c22d6589b23398c0c23666`. Reason: W7 re-entry held fix-pack (OD-AF-28 class C).
 - Every commit of the pull request after G2''' changes docs only: `held_path_freeze.v1.json` (`g2_sha` and a new history entry naming this file), the `G2` row of `ARCH_FREEZE_SHA_LADDER.md`, and this addendum.
 - EBH-7 pins: the `TEST_EXECUTION_SHA` / `EVIDENCE_PUBLICATION_SHA` pins of the EBH-7 files are at M3' `4ca3faaa6c935424ecfb4ac027ae6222317cb412` and are not G2 pins any more; they are not changed here. M3'' is pinned later by the Operator.
 
@@ -28,14 +28,14 @@ PENDING OPERATOR RATIFICATION (ratified by the Operator's merge of the fix-pack 
 | #2217 | `afs-w7-r-cfg` | `ea6b967289e49ec6a642da42b0ad90d9facffaff` |
 | #2216 | `afs-w7-r-ctr03` | `ed87d9783b58719d1e19ae6a6bf515817f7b9d48` |
 
-No merge conflicts. G2''' is the fifth merge commit.
+No merge conflicts. The fifth merge commit (`70ec32fd665caad708c41779cc2145bdf8424051`) was the first G2''' candidate. CI boundary-gates then rejected the direct import of `intergrax.integrations._shared.config` in `intergrax/applications/_shared/package_wiring.py` (CFG C-1 merge); the fix commit `07d5870298e3de7554a839194929755c35de9fb9` reads the binding through `intergrax.integrations.registry.factory.build_profile_from_env` (same `INTERGRAX_INTEGRATION_EMBEDDING_PROVIDER` variable, same error) and is the last held-path commit, hence G2'''.
 
 ## Held-path verification
 
 `uv run --no-sync python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD` at the docs-only head after the re-pin commit prints:
 
 ```text
-FREEZE_HOLD: 0 held path(s) changed since 70ec32fd665caad708c41779cc2145bdf8424051, 0 without a valid exception
+FREEZE_HOLD: 0 held path(s) changed since 07d5870298e3de7554a839194929755c35de9fb9, 0 without a valid exception
 ```
 
 Against the old G2'' the same script reported 35 changed held paths before the re-pin, which is the content of this fix-pack.
