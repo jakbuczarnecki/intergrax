@@ -109,10 +109,11 @@ async def handle_hard_budget_violation(
     profile = kernel_ctx.budget_reaction
     reaction = resolve_exceeded_reaction(violation, profile)
     payload = _budget_event_payload(violation, reaction=reaction)
+    event_payload: dict[str, Any] = dict(payload)
     await HarnessKernel.emit_runtime_event(
         kernel_ctx,
         RuntimeEventType.BUDGET_EXCEEDED,
-        payload,
+        event_payload,
     )
     if profile is not None:
         body = profile.user_message_template or (
@@ -123,7 +124,7 @@ async def handle_hard_budget_violation(
             profile,
             subject="budget_exceeded",
             body=body,
-            metadata=payload,
+            metadata=event_payload,
         )
     hook = kernel_ctx.budget_reaction_hook
     if hook is not None and isinstance(hook, BudgetReactionHook):
@@ -140,7 +141,7 @@ async def handle_hard_budget_violation(
     if reaction == BudgetExceededReaction.HITL:
         return StepOutcome.pause_hitl(
             f"budget exceeded ({violation.scope.value})",
-            governance_snapshot=payload,
+            governance_snapshot=event_payload,
         )
     if reaction == BudgetExceededReaction.DEGRADE_MODEL:
         kernel_ctx.budget_degrade_active = True
@@ -153,7 +154,7 @@ async def handle_hard_budget_violation(
                         f"{violation.scope.value} token budget exceeded (notify_only): "
                         f"{violation.tokens_total}/{violation.tokens_limit}"
                     ),
-                    details=payload,
+                    details=event_payload,
                 )
             ],
             terminal_reason=TerminalReason.BUDGET_EXCEEDED,
@@ -165,7 +166,7 @@ async def handle_hard_budget_violation(
                 message=(
                     f"{violation.scope.value} token budget exceeded: {violation.tokens_total}/{violation.tokens_limit}"
                 ),
-                details=payload,
+                details=event_payload,
             )
         ],
         terminal_reason=TerminalReason.BUDGET_EXCEEDED,
@@ -213,7 +214,7 @@ async def maybe_emit_budget_threshold(
         await HarnessKernel.emit_runtime_event(
             kernel_ctx,
             RuntimeEventType.BUDGET_THRESHOLD,
-            payload,
+            dict(payload),
         )
         hook = kernel_ctx.budget_reaction_hook
         if hook is not None and isinstance(hook, BudgetReactionHook):
