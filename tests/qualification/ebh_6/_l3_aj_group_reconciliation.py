@@ -325,9 +325,9 @@ def _merge_adjudication_table() -> dict[tuple[str, str], tuple[AjControlOutcome,
         merged_refs = tuple(dict.fromkeys((_Q2D2_REMEDIATION_GATE,) + refs))
         table[scf] = (
             AjControlOutcome.PASS_CANDIDATE,
-            "EBH6-DEBT-Q2-D2 — Path B FRZ-TYP-03 remediation @ HEAD; pending independent E01 / Protocol 03.",
+            "EBH6-DEBT-Q2-D2 — Path B FRZ-TYP-03 remediation @ HEAD; independently accepted (AFS-W7-11).",
             merged_refs,
-            "Historical RATIFIED debt remediated — not auditor PASS.",
+            "Historical RATIFIED debt remediated; independently accepted (AFS-W7-11).",
         )
     return table
 

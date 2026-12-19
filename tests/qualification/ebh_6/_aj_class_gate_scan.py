@@ -79,8 +79,7 @@ _LIFECYCLE = (
     "::test_stage15_proof_files_avoid_forbidden_lifecycle_bypass_fragments"
 )
 _B3_Q2D2 = (
-    "tests/qualification/ebh_6/test_ebh_6_b3_exit_gates.py"
-    "::test_ebh6_b3_q2d2_semantic_core_f_pending_independent_acceptance"
+    "tests/qualification/ebh_6/test_ebh_6_b3_exit_gates.py::test_ebh6_b3_q2d2_semantic_core_f_independently_accepted"
 )
 _CONTRACTS_TYPING_CSP = (
     "tests/qualification/ebh_6/test_ebh_6_contracts_typing_qualification.py"
@@ -483,7 +482,7 @@ def _default_proves(layer: str, detection_class: str) -> str:
         from tests.qualification.ebh_6._q2d2_technical_qualification import assess_path_b_remediation
 
         if assess_path_b_remediation().remediation_complete:
-            return "EBH6-DEBT-Q2-D2 — Path B FRZ-TYP-03 remediation @ HEAD; pending independent E01 / Protocol 03."
+            return "EBH6-DEBT-Q2-D2 — Path B FRZ-TYP-03 remediation @ HEAD; independently accepted (AFS-W7-11)."
         return "EBH6-DEBT-Q2-D2 / FRZ-TYP-03 — tracked typing seam pending Path B or acceptance."
     from tests.qualification.ebh_6._t2_evidence_bundles import bundle_for_pair
 

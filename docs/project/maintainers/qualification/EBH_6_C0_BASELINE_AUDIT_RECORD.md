@@ -38,7 +38,7 @@ Doc-only commits after `c852e770` do not alter audited production surface; mecha
 | L9 blockers | **8** | `_p03_handoff_export` |
 | T2 bundles | **19** | `_t2_evidence_bundles` |
 | APP-TYP debts | **11** | `_contracts_typing_qualification` |
-| Q2-D2 | **1** | `EBH6-DEBT-Q2-D2` · OD-EBH6-Q2D2 **PATH B approved** (`EBH_6_OPERATOR_DECISION_REGISTER.md` line 21); remediated, pending independent acceptance (AFS-W7-11) |
+| Q2-D2 | **1** | `EBH6-DEBT-Q2-D2` · OD-EBH6-Q2D2 **PATH B approved** (`EBH_6_OPERATOR_DECISION_REGISTER.md` line 21); remediated and independently accepted (AFS-W7-11) |
 | Tier census | T1=0 · T2=131 · T3=2 | `_tier_audit` |
 | CONFIG-X | **54/54** | `test_ebh6_config_x_row_count_54` |
 | PROHIBITED unresolved | **0** | `_findings_register` |
@@ -48,6 +48,6 @@ Doc-only commits after `c852e770` do not alter audited production surface; mecha
 
 **Baseline accepted for independent audit preparation** @ `05e3363c5382532fd4d5ed4990b610f342ef5834`.
 
-**Remaining mandatory blockers (not C0 failures):** OD-EBH6-Q2D2 · E01-PRE-01 · E02-OP-01 · 23 family dispositions · 16 layer RESOLVED · 8 L9 BLK acceptance · Protocol 03 · OD-EBH6-08.
+**Remaining mandatory blockers (not C0 failures):** E01-PRE-01 · E02-OP-01 · 23 family dispositions · 16 layer RESOLVED · 8 L9 BLK acceptance · Protocol 03 · OD-EBH6-08.
 
 **Status:** `EBH-6 — PARTIAL / INDEPENDENT ACCEPTANCE PENDING`

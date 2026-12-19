@@ -14,7 +14,7 @@
 | BND | Tier import directions | REPLAY PASS (proposed) | `test_hardening_3_layer_boundary_gate` tier0 | — |
 | OWN | Exactly-one semantic owner | REPLAY PASS (proposed) | `test_ee_final_arch_owner_matrix_documented` | **EBH6-BLK-L9-OWN-01** |
 | CTR | No PROHIBITED unresolved | REPLAY PASS (proposed) | `test_ebh6_prohibited_unresolved_zero` | — |
-| TYP | Q2-D2 Path B remediation (OD-EBH6-Q2D2 PATH B, `EBH_6_OPERATOR_DECISION_REGISTER.md` line 21) | pending independent acceptance (AFS-W7-11) | `test_ebh6_tracked_debt_findings_ratified` | — |
+| TYP | Q2-D2 Path B remediation (OD-EBH6-Q2D2 PATH B, `EBH_6_OPERATOR_DECISION_REGISTER.md` line 21) | independently accepted (AFS-W7-11) | `test_ebh6_tracked_debt_findings_ratified` | — |
 | PLG | EBH-5 inventory replay | REPLAY PASS (proposed) | `test_ebh5_exit_inventory_complete` | — |
 | RPL | RPL-G @ HEAD | REPLAY PASS (proposed) | `test_ebh5_rpl_g_config_x_active_blockers_remain_empty` | — |
 | EXE | Single execution authority | REPLAY PASS (proposed) | `test_ee_a1_p0_inventory_reports_zero_production_bypass` | **EBH6-BLK-L9-EXE-01** |

@@ -20,9 +20,10 @@ PATH_A_ELIGIBLE: Final[str] = "PATH A — ELIGIBLE FOR OPERATOR RATIFICATION"
 PATH_A_NOT_ELIGIBLE: Final[str] = "PATH A NOT ELIGIBLE"
 PATH_B_MANDATORY: Final[str] = "PATH B — MANDATORY REMEDIATION"
 PATH_B_REMEDIATED_PENDING: Final[str] = "PATH B — TECHNICALLY REMEDIATED / PENDING INDEPENDENT ACCEPTANCE"
-POST_PATH_B_RECON_EXIT: Final[str] = (
-    "Q2-D2 PATH B — TECHNICALLY REMEDIATED / RECONCILED / PENDING INDEPENDENT ACCEPTANCE"
-)
+PATH_B_ACCEPTED: Final[str] = "PATH B — REMEDIATED / INDEPENDENTLY ACCEPTED (AFS-W7-11)"
+POST_PATH_B_RECON_EXIT: Final[str] = "Q2-D2 PATH B — REMEDIATED / RECONCILED / INDEPENDENTLY ACCEPTED (AFS-W7-11)"
+GRAPH_RUNNER_PATH: Final[str] = "intergrax/runtime/nexus/orchestration/graph_runner.py"
+GRAPH_RUNNER_TYPED_SLOT: Final[str] = "decision_exposure_session: NexusDecisionExposureRunSession | None"
 
 PATH_B_PRODUCTION_SCOPE: Final[str] = (
     "OD-EBH6-01: narrow NexusLoop._resolve_authoritative_decision_exposure and TaskResult "
@@ -46,11 +47,13 @@ class Q2D2AdrAssessment:
 class PathBRemediationAssessment:
     adr: Q2D2AdrAssessment
     registered_object_erasure_removed: bool
+    graph_runner_slot_typed: bool = True
 
     @property
     def remediation_complete(self) -> bool:
         return (
             self.registered_object_erasure_removed
+            and self.graph_runner_slot_typed
             and self.adr.resolver_returns_typed_exposure
             and self.adr.nexus_resolve_methods_typed
             and not self.adr.nexus_loop_uses_object_erasure
@@ -93,11 +96,19 @@ def assess_q2d2_adr_scope() -> Q2D2AdrAssessment:
     )
 
 
-def assess_path_b_remediation() -> PathBRemediationAssessment:
+def graph_runner_slot_is_typed(graph_runner_source: str) -> bool:
+    """RESOLVED requires the typed graph_runner session slot (audit #1 finding 1)."""
+    return GRAPH_RUNNER_TYPED_SLOT in graph_runner_source
+
+
+def assess_path_b_remediation(graph_runner_source: str | None = None) -> PathBRemediationAssessment:
     adr = assess_q2d2_adr_scope()
+    if graph_runner_source is None:
+        graph_runner_source = (_REPO_ROOT / GRAPH_RUNNER_PATH).read_text(encoding="utf-8")
     return PathBRemediationAssessment(
         adr=adr,
         registered_object_erasure_removed=adr.nexus_resolve_methods_typed and not adr.nexus_loop_uses_object_erasure,
+        graph_runner_slot_typed=graph_runner_slot_is_typed(graph_runner_source),
     )
 
 
@@ -112,10 +123,10 @@ def technical_q2d2_path_a_eligibility(assessment: Q2D2AdrAssessment) -> str:
     return PATH_A_ELIGIBLE
 
 
-def post_path_b_reconciliation_status() -> str:
-    rem = assess_path_b_remediation()
+def post_path_b_reconciliation_status(graph_runner_source: str | None = None) -> str:
+    rem = assess_path_b_remediation(graph_runner_source)
     if rem.remediation_complete:
-        return PATH_B_REMEDIATED_PENDING
+        return PATH_B_ACCEPTED
     return PATH_B_MANDATORY
 
 

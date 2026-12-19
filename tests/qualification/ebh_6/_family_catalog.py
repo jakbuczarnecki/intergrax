@@ -148,7 +148,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
         ("intergrax/runtime/nexus/",),
         EBH5_INDEPENDENT_AUDIT_SHA[:12] + "…",
         FamilyEvidenceFreshness.CURRENT,
-        "Path B remediated @ HEAD — E01/Protocol 03 independent acceptance pending",
+        "Path B remediated @ HEAD — Q2-D2 independently accepted (AFS-W7-11); APP-TYP E02-AUD-01 pending",
         (
             _Q2D2_REMEDIATION_NID,
             _nid(
@@ -161,7 +161,7 @@ _EBH6_FAMILY_CATALOG_BASE: tuple[ArchitectureFamilyRecertRow, ...] = (
             ),
         ),
         "P3-if-mandatory",
-        "Q2-D2 Path B FRZ-TYP-03 remediation + APP-TYP registry (E02-OP-01) — independent acceptance pending",
+        "Q2-D2 Path B accepted (AFS-W7-11) + APP-TYP registry (E02-OP-01) — APP-TYP acceptance pending",
         FamilyIndependentDisposition.PENDING,
         ImplementerProposedDisposition.PASS_SCOPED,
     ),

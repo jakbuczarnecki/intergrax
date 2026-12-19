@@ -93,6 +93,7 @@ _TYPED_PATHS = (
 _OBJECT_TYPED = re.compile(
     r"(DecisionFlowResult|AuthoritativeDecisionExposure|ExposureAccepted)\[object\]"
     r"|\b\w*exposure\w*\s*:\s*object\b"
+    r"|\bsession\s*:\s*(object|Any)\b"
 )
 
 
@@ -112,6 +113,8 @@ def test_nt_wf_b01_no_object_typed_exposure_annotation_remains() -> None:
         "        self._decision_exposure_session: object = None",
         "def f(exposure: object) -> None: ...",
         "x: AuthoritativeDecisionExposure[object]",
+        "    session: object | None = None",
+        "def f(session: Any) -> None: ...",
     ],
 )
 def test_nt_wf_b01_seeded_object_slot_violation_is_detected(seeded: str) -> None:
