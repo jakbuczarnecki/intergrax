@@ -420,6 +420,8 @@ Evidence maturity: **E3**
 | `model_call_runtime_evidence_adapter.py` | `LLMAdapter` wrapper binding the model-input hash before outbound provider calls |
 | `model_context_attribution.py` | Typed model-call ↔ context-assembly attribution (TRACE-X-P4-R1) |
 
+Owner path: `intergrax/runtime/llm/`. Tier boundary (BND-03): this package is Tier-0/Tier-1 code under `intergrax/` and must not import `agents/` or `applications/`; gate tests: `tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py`; companion script: `scripts/maintenance/check_agents_no_tier3_imports.py` (Tier-2 agents must not import Tier-3 applications).
+
 ## Evidence / proof
 
 | Evidence class | What exists | What it does not prove |
