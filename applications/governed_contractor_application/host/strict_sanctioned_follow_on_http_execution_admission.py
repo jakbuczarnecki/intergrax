@@ -4,19 +4,16 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 
-from external_contractor_adapter.external_work_adapter import (
-    META_PRINCIPAL_ID,
-    META_TENANT_ID,
-)
-from governed_contractor_application.host.stores import GovernedExecutionStore
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
     RunId,
     TaskId,
     validate_execution_id,
+    validate_run_id,
 )
 from intergrax.contracts.sanctioned_external_work_operation import (
     META_PRIOR_EXECUTION_ID,
@@ -27,6 +24,12 @@ from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.task.task import Task, TaskResult
 
+from external_contractor_adapter.external_work_adapter import (
+    META_PRINCIPAL_ID,
+    META_TENANT_ID,
+)
+from governed_contractor_application.host.stores import GovernedExecutionStore
+
 
 @dataclass(frozen=True, slots=True)
 class _SanctionedFollowOnExecutionAdmission:
@@ -34,6 +37,16 @@ class _SanctionedFollowOnExecutionAdmission:
     run_id: RunId
     attempt_id: AttemptId
     execution_id: ExecutionId
+
+
+def follow_on_run_id(prior_run_id: RunId, operation: SanctionedExternalWorkMutationOperation) -> RunId:
+    """Deterministic run id of a follow-on, derived from the CREATE run it continues.
+
+    A run record is immutable and keyed by run, so an accept follow-on needs its own run id;
+    the derivation keeps it linked to the CREATE run and stable for a repeated follow-on.
+    """
+    digest = hashlib.sha256(f"{prior_run_id}:{operation.value}".encode()).hexdigest()[:32]
+    return validate_run_id(f"run_{digest}")
 
 
 def _optional_meta_str(metadata: dict[str, object], key: str) -> str | None:
@@ -82,14 +95,18 @@ def try_resolve_sanctioned_follow_on_execution_admission(
         return None
     return _SanctionedFollowOnExecutionAdmission(
         task_id=record.task_id,
-        run_id=record.run_id,
+        run_id=(
+            follow_on_run_id(record.run_id, operation)
+            if operation is SanctionedExternalWorkMutationOperation.ACCEPT_QUOTE
+            else record.run_id
+        ),
         attempt_id=record.attempt_id,
         execution_id=record.execution_id,
     )
 
 
 class StrictSanctionedExternalWorkFollowOnExecutionAdmissionPort:
-    """Reuses authoritative CREATE execution identity for accept/cancel strict HTTP /run."""
+    """Reuses the CREATE execution identity, with its own linked run id, for accept/cancel /run."""
 
     def __init__(
         self,
@@ -135,6 +152,7 @@ class StrictSanctionedExternalWorkFollowOnExecutionAdmissionPort:
 
 
 __all__ = [
+    "follow_on_run_id",
     "StrictSanctionedExternalWorkFollowOnExecutionAdmissionPort",
     "try_resolve_sanctioned_follow_on_execution_admission",
 ]

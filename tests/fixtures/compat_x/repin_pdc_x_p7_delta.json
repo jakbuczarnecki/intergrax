@@ -2744,15 +2744,15 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:416:2",
+      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:425:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:463:3",
+      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:472:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_validate:455:1",
+      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_validate:464:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
