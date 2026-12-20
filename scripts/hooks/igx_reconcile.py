@@ -2385,6 +2385,11 @@ def status_view(rec: dict, gdir: Path, session: str = "", root: Path | None = No
     return {"digest": digest(copy), "schedule": copy["schedule"], "outcome": decision.outcome}
 
 
+# uv never re-resolves uv.lock in an agent session: a stale lock fails the command instead of being rewritten and
+# committed (an installed-package change is the Operator's). Claude Code sets the same in .claude/settings.json.
+CURSOR_SESSION_ENV = {"UV_LOCKED": "1"}
+
+
 def main(argv: list[str]) -> int:
     """Hook entry: ``session-start`` (SessionStart) and ``subagent-stop`` (SubagentStop); both fail open."""
     if os.environ.get("IGX_HOOKS", "").strip().lower() == "off":  # the sweep and the epoch reset run in every goal mode
@@ -2408,9 +2413,12 @@ def main(argv: list[str]) -> int:
             payload = cursor_event(payload)
         if argv[1:2] == ["session-start"]:
             out = session_start(payload)
-            if out:
-                text = out["hookSpecificOutput"]["additionalContext"]
-                sys.stdout.write(json.dumps({"additional_context": text} if native else out))
+            if native:  # Cursor takes the session env from here (Claude Code: .claude/settings.json "env")
+                text = out["hookSpecificOutput"]["additionalContext"] if out else ""
+                extra = {"additional_context": text} if text else {}
+                sys.stdout.write(json.dumps({"env": CURSOR_SESSION_ENV, **extra}))
+            elif out:
+                sys.stdout.write(json.dumps(out))
         elif argv[1:2] == ["subagent-stop"]:
             with contextlib.suppress(Exception):  # settling is an extra: the worktree sweep must still run
                 settle_agent(payload)
