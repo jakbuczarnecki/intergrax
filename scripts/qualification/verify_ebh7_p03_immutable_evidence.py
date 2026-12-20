@@ -35,6 +35,10 @@ _EXECUTABLE_IDENTITY_ALLOWLIST_EXACT: frozenset[str] = frozenset(
         "scripts/qualification/render_ebh7_p03_artifact_digests.py",
         # Post-freeze ENT audit baseline (OD-AF-17, Operator D1=A): this exact data file only.
         "tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json",
+        # Layer-rule docs (OD-AF-28 R4, precedent OD-AF-17 option A): these exact non-executable docs only.
+        "docs/project/architecture/PLATFORM_FOUNDATION.md",
+        "docs/project/maintainers/architecture/LAYER_BOUNDARY_HARDENING.md",
+        "docs/project/architecture/DEPENDENCY_OWNERSHIP.md",
     }
 )
 

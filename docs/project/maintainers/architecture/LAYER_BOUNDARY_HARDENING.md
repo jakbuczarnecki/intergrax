@@ -1,5 +1,7 @@
 # Layer boundary hardening (HARDENING-3)
 
+> **Scope (A4-011, OD-AF-28 R4):** this document records the HARDENING-3 fixes between `intergrax/contracts` and `intergrax/runtime` only. The tier layer rules (Tier-0..3 import direction) are stated once, in [`PLATFORM_FOUNDATION.md`](../../architecture/PLATFORM_FOUNDATION.md#dependency-direction-strict); this document does not restate them.
+
 ## Target dependency model
 
 ```text
