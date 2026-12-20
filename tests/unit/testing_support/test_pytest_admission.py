@@ -182,10 +182,8 @@ def _heavy(args: list[str], mark: str = "", env: dict[str, str] | None = None, t
 def test_heavy_runs_are_refused_without_operator_mode(tmp_path: Path) -> None:
     (tmp_path / "tests/unit/governance").mkdir(parents=True)
     for args, mark in (
-        (["tests/unit/governance"], ""),
-        (["tests/unit/governance/"], ""),
-        (["-q", "tests/unit/governance", "-x"], "not slow"),
         (["tests/unit"], "gate and not no_ci"),
+        (["tests/unit/"], ""),
         (["tests"], "gate"),
         ([str(tmp_path)], "gate"),
     ):
@@ -202,9 +200,12 @@ def test_heavy_check_allows_targeted_runs_operator_mode_and_ci(tmp_path: Path) -
     assert _heavy(["tests/unit/governance/test_a.py::test_x", "tests/unit/governance/test_b.py"], tmp=tmp_path) is None
     (tmp_path / "tests/unit/runtime/sub").mkdir(parents=True)
     assert _heavy(["tests/unit/runtime/sub"], "gate", tmp=tmp_path) is None  # a leaf directory of one component
-    assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={adm.HEAVY_ENV: "1"}) is None
-    assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={"CI": "true"}) is None
-    assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={adm.HEAVY_ENV: "0"})  # only 1 is Operator mode
+    assert _heavy(["-q", "tests/unit/governance", "-x"], "not slow", tmp=tmp_path) is None  # one area per run
+    two = ["tests/unit/governance", "tests/unit/runtime"]
+    assert "multi-area" in (_heavy(two, tmp=tmp_path) or "")
+    assert _heavy(two, tmp=tmp_path, env={adm.HEAVY_ENV: "1"}) is None
+    assert _heavy(two, tmp=tmp_path, env={"CI": "true"}) is None
+    assert _heavy(two, tmp=tmp_path, env={adm.HEAVY_ENV: "0"})  # only 1 is Operator mode
 
 
 def test_hook_refuses_a_heavy_run_with_the_alternative(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -213,7 +214,7 @@ def test_hook_refuses_a_heavy_run_with_the_alternative(tmp_path: Path, monkeypat
         monkeypatch.delenv(name, raising=False)
 
     class Heavy:
-        args = ["tests/unit/governance"]
+        args = ["tests/unit"]
         rootpath = tmp_path
         option = type("O", (), {"markexpr": ""})()
         invocation_params = type("P", (), {"dir": tmp_path})()

@@ -3,8 +3,8 @@
 """Formal launchers keep their directory runs: their pytest child carries the checkpoint marker.
 
 One helper (``testing_support.checkpoint.child_env``) marks only the child environment. A direct directory run typed
-by an agent is governed by the root pytest hook: a whole area such as ``tests/qualification/evol_x`` is refused
-unless Operator mode, CI or a checkpoint applies; a file, a node id or a leaf directory is allowed.
+by an agent is governed by the root pytest hook: one area such as ``tests/qualification/evol_x`` is allowed, a
+whole tier or several areas in one run are refused unless Operator mode, CI or a checkpoint applies.
 """
 
 from __future__ import annotations
@@ -157,9 +157,11 @@ def test_push_gate_child_carries_the_checkpoint_and_the_process_is_untouched(
 
 
 def test_direct_qualification_area_run_by_an_agent_follows_the_documented_policy() -> None:
-    area = ["tests/qualification/evol_x"]
-    assert adm.heavy_run_reason(area, "", _ROOT, _ROOT, {})  # a whole area: refused for an agent
+    assert adm.heavy_run_reason(["tests/qualification/evol_x"], "", _ROOT, _ROOT, {}) is None  # one area: allowed
     assert adm.heavy_run_reason(["tests/qualification/evol_x/adapters"], "", _ROOT, _ROOT, {}) is None  # a leaf dir
+    area = ["tests/qualification/evol_x", "tests/qualification/ebh_5"]
+    assert adm.heavy_run_reason(area, "", _ROOT, _ROOT, {})  # two areas in one run: refused for an agent
+    assert adm.heavy_run_reason(["tests/qualification"], "", _ROOT, _ROOT, {})  # a whole tier: refused
     for env in ({CHECKPOINT_ENV: "launcher"}, {adm.HEAVY_ENV: "1"}, {"CI": "true"}):
         assert adm.heavy_run_reason(area, "", _ROOT, _ROOT, env) is None, env  # launcher, Operator, CI
     assert adm.heavy_run_reason(area, "", _ROOT, _ROOT, child_env(base={})) is None

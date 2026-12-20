@@ -52,16 +52,15 @@ def _reason(
         ["tests"],
         ["tests/unit"],
         ["tests/integration"],
-        ["tests/unit/governance"],
-        ["tests/unit/governance/"],
-        ["tests/unit/runtime", "tests/integration/providers"],
+        ["tests/unit/runtime", "tests/integration/providers"],  # more than one area in one run
+        ["tests/unit/governance", "tests/integration/providers"],
         ["intergrax"],
         ["agents"],
     ],
 )
 def test_broad_selection_is_refused_for_an_agent(layout: Path, args: list[str]) -> None:
     reason = _reason(layout, args)
-    assert reason and ("whole-layer" in reason or "without a test path" in reason), args
+    assert reason and ("whole-layer" in reason or "without a test path" in reason or "multi-area" in reason), args
 
 
 @pytest.mark.parametrize(
@@ -70,6 +69,9 @@ def test_broad_selection_is_refused_for_an_agent(layout: Path, args: list[str]) 
         ["tests/unit/governance/test_a.py"],
         ["tests/unit/governance/test_a.py::test_x", "tests/unit/runtime/core/test_b.py"],
         ["tests/unit/runtime/core"],  # a leaf directory of one component
+        ["tests/unit/governance"],  # one area directory per run
+        ["tests/unit/governance/", "tests/unit/governance/test_a.py"],
+        ["tests/unit/governance/test_a.py", "tests/unit/runtime/core/test_b.py"],  # files of two areas
         ["intergrax/runtime"],
         ["agents/local_search/tests"],
         ["-q", "-k", "x", "tests/unit/governance/test_a.py", "-x"],
@@ -98,7 +100,7 @@ def test_operator_mode_ci_checkpoint_nested_and_collect_only_pass(layout: Path) 
         assert _reason(layout, ["tests/unit"], env) is None, env
     assert _reason(layout, [], {adm.HEAVY_ENV: "0"})  # only 1 is Operator mode
     # the nested-run slot variable is no exemption: an agent could set it
-    assert _reason(layout, ["tests/unit/governance"], {adm.SLOT_ENV: "slot-0"})
+    assert _reason(layout, ["tests/unit"], {adm.SLOT_ENV: "slot-0"})
     assert _reason(layout, [], {adm.SLOT_ENV: "x"})
     # collect-only executes no test: any target
     assert _reason(layout, [], collect_only=True) is None
