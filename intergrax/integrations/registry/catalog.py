@@ -34,6 +34,30 @@ _REGISTRATION_SINK: contextvars.ContextVar[dict[str, IntegrationEntry] | None] =
 )
 
 
+# Process-wide on purpose: registration may run on worker threads, which do not inherit context variables.
+_UNRESTRICTED_REGISTRATION = [False]
+
+
+@contextlib.contextmanager
+def _registration_policy_scope(unrestricted: bool):
+    previous = _UNRESTRICTED_REGISTRATION[0]
+    _UNRESTRICTED_REGISTRATION[0] = unrestricted
+    try:
+        yield
+    finally:
+        _UNRESTRICTED_REGISTRATION[0] = previous
+
+
+def unrestricted_registration_for_tests():
+    """Test-only: lift the slug and override policy (FRZ-PLG-07). Production code must not call it."""
+    return _registration_policy_scope(True)
+
+
+def enforced_registration_policy():
+    """Apply the production slug and override policy, also inside an unrestricted test scope."""
+    return _registration_policy_scope(False)
+
+
 @contextlib.contextmanager
 def catalog_state_lock():
     with _CATALOG_STATE_LOCK:
@@ -86,11 +110,21 @@ def _refuse_categories_outside_layout(slug: str, categories: Iterable[Integratio
     from intergrax.integrations.providers.layout import SLUG_CATEGORY, categories_for_provider
 
     if slug not in SLUG_CATEGORY:
-        return
+        if _UNRESTRICTED_REGISTRATION[0]:
+            return
+        raise ValueError(f"Integration slug '{slug}' is outside the provider layout and cannot be registered.")
     allowed = set(categories_for_provider(slug))
     beyond = sorted({str(c) for c in categories} - allowed)
     if beyond:
         raise ValueError(f"Integration '{slug}' registers categories outside its provider layout: {beyond}")
+
+
+def _refuse_foreign_override(slug: str, replacement: IntegrationEntry, incumbent: IntegrationEntry | None) -> None:
+    """``override`` replaces only the owning row: the incumbent shares the replacement's provider identity."""
+    if incumbent is None or _UNRESTRICTED_REGISTRATION[0]:
+        return
+    if incumbent.env_prefix != replacement.env_prefix:
+        raise ValueError(f"Integration slug '{slug}' belongs to another provider; override is refused.")
 
 
 def register_integration(entry: IntegrationEntry, *, override: bool = False) -> None:
@@ -111,11 +145,13 @@ def register_integration(entry: IntegrationEntry, *, override: bool = False) -> 
     if sink is not None:
         if normalized_slug in sink and not override:
             raise ValueError(f"Integration slug '{normalized_slug}' is already registered.")
+        _refuse_foreign_override(normalized_slug, normalized_entry, sink.get(normalized_slug))
         sink[normalized_slug] = normalized_entry
         return
     with _CATALOG_STATE_LOCK:
         if normalized_slug in _CATALOG and not override:
             raise ValueError(f"Integration slug '{normalized_slug}' is already registered.")
+        _refuse_foreign_override(normalized_slug, normalized_entry, _CATALOG.get(normalized_slug))
         before_digest = compute_catalog_state_digest(_CATALOG)
         _CATALOG[normalized_slug] = normalized_entry
         _apply_material_change_if_digest_differs(before_digest)
