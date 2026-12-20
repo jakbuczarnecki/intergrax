@@ -170,7 +170,7 @@
 | PDC-D7-R021 | Horizontal scaling boundary documented (DIST-SCALE-X scoped) | PARTIAL | DOCUMENTATION_RECONCILIATION | — | PDC-P5-DOC | FRZ-REL-08 | YES |
 | PDC-D7-R022 | TaskRegistry/WorkerRuntime wraps TaskExecutionRegistry (layered, not duplicate); ownership unrecorded | PRESENT | DOCUMENTATION_RECONCILIATION | — | PDC-P3-01 ownership record | FRZ-OWN-01,FRZ-DOC-03 | YES |
 | PDC-D7-R023 | BACKGROUND_TASKS plan statuses stale; doc not registered in runtime hub (PDC-P1-F01) | PRESENT | DOCUMENTATION_RECONCILIATION | — | PDC-P5-DOC | FRZ-DOC-01,FRZ-DOC-03 | YES |
-| PDC-D8-R001 | Artifact taxonomy (business / execution evidence / context / temporary tool output) with one owner per class; no global storage engine | ABSENT | IMPLEMENTATION_COMPLETION | — | PDC-P5-D8 (ADR-PDC-08 accepted) | FRZ-OWN-01,FRZ-DOC-03 | YES |
+| PDC-D8-R001 | Artifact taxonomy (business / execution evidence / context / temporary tool output) with one owner per class; no global storage engine | ABSENT at P2; **PASS per P7** (reconciled AFS-W7-11: `PDC_P7_D8_AUDIT_REPORT.md:37`; not an FRZ row verdict) | IMPLEMENTATION_COMPLETION | — | PDC-P5-D8 (ADR-PDC-08 accepted) | FRZ-OWN-01,FRZ-DOC-03 | YES |
 | PDC-D8-R002 | Mandatory content digest on durable artifact refs (optional outside Collaborative Work) | PARTIAL | IMPLEMENTATION_COMPLETION | — | PDC-P5-D8 (ADR-PDC-08) | FRZ-REC-10,FRZ-AUD-05 | YES |
 | PDC-D8-R003 | Versioning (business artifacts certified; run artifacts unversioned) | PARTIAL | IMPLEMENTATION_COMPLETION | — | PDC-P5-D8 (ADR-PDC-08) | FRZ-CMP-03 | YES |
 | PDC-D8-R004 | Producer identity and execution lineage | PARTIAL | INTEGRATION_CORRECTION | — | PDC-P5-D8 | FRZ-TRC-01,FRZ-TRC-03 | YES |
