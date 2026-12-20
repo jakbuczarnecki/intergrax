@@ -103,7 +103,7 @@ Status counts in the checklist at generation: 109 x OPEN, 108 x PASS, 6 x PASS -
 | FRZ-TRC-03 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TRC-04 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TRC-05 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
-| FRZ-TRC-06 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
+| FRZ-TRC-06 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS. Limitation (OD-AF-38 ruling 1, X-1): two ProofReceipt models stay as distinct documented names (`intergrax/contracts/execution_evidence/receipt.py`, `intergrax/proofs/receipts/contracts.py`); provenance fields (source revision, dirty state, env fingerprint) are not carried. |
 | FRZ-TRC-07 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TRC-08 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TRC-09 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |

@@ -117,6 +117,19 @@ Every row carries one `red_class` in the JSON twin (field `red_class`, basis in 
 | KR-45 | FIXED | AFS-W3-22 | gate-tests is sharded; in CI run 49111376021 every shard ended inside the 15-minute limit (slowest 12m08s) and every failure is listed by node id |
 | KR-46 | FIXED | AFS-W3-22 | doctor --ci finished in CI run 49257787790 with 15/15 PASS, no [FAIL], about 2m35 for doctor; local host exceeds 600 s (known host limit) |
 
+## 2b. R21h Redis ENV entries (AFS-W7-05 D1)
+
+Source: OD-AF-29 R21h. These five entries are outside the 46-row table and its JSON twin on purpose: `tests/unit/docs/test_known_red_classification.py` pins the register at 46 rows, and a KR-47 row needs that pin changed (not part of D1; OPEN - D). The ids below are not `KR-nn` ids. They mark nodes that were **skipped, not red**, in the local STATE-X run P18 (`tests/qualification/state_x`, tree 2299d6c0, differing from M3'''' 62568be1 only in `tests/unit/governance/test_claude_surface_unchanged.py`): 747 passed, 6 skipped, 0 failed.
+
+- Common fields: class ENV; `env_proof` PENDING (cause visible in the skip message, no proving run with a Redis service); skip text `Redis unavailable for R3-R2 qualification: Timeout connecting to server` (`tests/qualification/state_x/_r3_r2_support.py:300`); reopen condition: Redis service available (same shape as R11); defined in `tests/qualification/state_x/_r3_r2_qualification_tests.py`.
+- R21h-ENV-01: `test_r3_r2_q25_redis_atomic_claim`.
+- R21h-ENV-02: `test_r3_r2_q26_redis_post_effect_uncertain`.
+- R21h-ENV-03: `test_r3_r2_q27_redis_completed_replay`.
+- R21h-ENV-04: `test_r3_r2_q28_redis_tenant_separation`.
+- R21h-ENV-05: `test_r3_r2_q29_redis_stale_fence_rejected`. Its baseline run (worktree at `4ed4c01d3ce5417fc902ace213d3a4f53c9064bc` under `.tmp/state-x-r1r1-baseline`, `test_state_x_final_r1_r1_soundness.py:168`, the sixth skip) is OPEN - E and was not run.
+- Rows FRZ-STA-04, FRZ-STA-05, FRZ-REC-01, FRZ-REC-04 and FRZ-REC-06 are mapped to non-Redis nodes that passed in P18; the map is in `w7_records/AFS_W7_D1_R21_RULING_RECORDS.md` (R21h). ENV is provisional until a proving run; no PASS is claimed by this section.
+- KR-15 note (G-24, kept out of the row so the 46-row twin stays equal): closing G-24 needs one single-process run of `tests/qualification/compat_x` together with `tests/contract/core`; that run was not made at M3'''' (OPEN - E).
+
 ## 3. Open points
 
 1. **Hidden reds.** At baseline `gate-tests` aborted at collection (`5 skipped, 40 errors`), so no test body ran in that job. Any red behind KR-01 to KR-03 is unmeasured; the register must be re-measured once the collection errors are removed.
