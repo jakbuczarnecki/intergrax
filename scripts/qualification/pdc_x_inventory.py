@@ -211,6 +211,7 @@ DOC_DOMAIN_RULES: Final[tuple[tuple[str, str], ...]] = (
     ("DECISION_VERIFICATION", "PDC-D5"),
     ("CRITIC_VERIFICATION", "PDC-D5"),
     ("E2E_SCENARIO", "PDC-D5"),
+    ("SECURITY_ARCHITECTURE", "PDC-D6"),
     ("BACKGROUND_TASKS", "PDC-D7"),
     ("COLLABORATIVE_WORK", "PDC-D8"),
     ("ARTIFACT_LIFECYCLE", "PDC-D8"),
@@ -537,6 +538,7 @@ DOMAIN_LINKS: Final[dict[str, dict[str, object]]] = {
     "PDC-D6": {
         "architecture": [
             "docs/project/architecture/GOVERNED_EXECUTION.md",
+            "docs/project/architecture/SECURITY_ARCHITECTURE.md",
             "docs/project/maintainers/architecture/EXECUTION_ENGINE_SECURITY_BOUNDARY_AND_THREAT_MODEL.md",
         ],
         "plans": ["docs/project/maintainers/plans/GOVERNED_EXECUTION.md"],
