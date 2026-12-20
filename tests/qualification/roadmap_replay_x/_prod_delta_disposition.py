@@ -81,6 +81,10 @@ from tests.qualification.roadmap_replay_x._afs_w3_22_prod_delta import (
     ECS_S5_39_MRP_PROD_DELTA_BATCHES,
     ECS_S5_39_MRP_QUALIFICATION_HEAD,
 )
+from tests.qualification.roadmap_replay_x._afs_w7_prod_delta import (
+    AFS_W7_PROD_DELTA_ROWS,
+    AFS_W7_QUALIFICATION_HEADS,
+)
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_POLICY_WIRING_PATH,
     EC03_LKW_REPLAY_QUALIFICATION_HEAD,
@@ -196,6 +200,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         *AFS_W2_08_P46_QUALIFICATION_HEADS,
         *AFS_W2_08_P53_QUALIFICATION_HEADS,
         *AFS_W3_22_P27_QUALIFICATION_HEADS,
+        *AFS_W7_QUALIFICATION_HEADS,
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
@@ -565,6 +570,15 @@ _AFS_W3_22_P27_ROWS: list[ProdDeltaDisposition] = [
     )
     for head, path, disposition, regression_evidence in AFS_W3_22_P27_PROD_DELTA_ROWS
 ]
+_AFS_W7_ROWS: list[ProdDeltaDisposition] = [
+    ProdDeltaDisposition(
+        path=path,
+        disposition=disposition,
+        regression_evidence=regression_evidence,
+        qualification_head_sha=head,
+    )
+    for head, path, disposition, regression_evidence in AFS_W7_PROD_DELTA_ROWS
+]
 
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     _CTRL_X_L2,
@@ -602,6 +616,7 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_AFS_W2_08_P46_ROWS,
     *_AFS_W2_08_P53_ROWS,
     *_AFS_W3_22_P27_ROWS,
+    *_AFS_W7_ROWS,
 )
 
 REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(
