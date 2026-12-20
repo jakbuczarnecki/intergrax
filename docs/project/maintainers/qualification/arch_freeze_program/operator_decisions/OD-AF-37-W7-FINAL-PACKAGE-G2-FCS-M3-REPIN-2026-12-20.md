@@ -10,7 +10,7 @@
 
 ## Status
 
-PENDING OPERATOR RATIFICATION (G2 re-pin and FCS/M3''''). Publication of this record is not evidence.
+RATIFIED (G2 re-pin and FCS/M3''''): Operator chat decision 2026-12-20T16:47:15Z, verbatim: "Zatwierdzam aktywację RB-2 przy G3 eb81d8fd i ratyfikuję OD-AF-37". Publication of this record is not evidence.
 
 ## Scope: the five fixes of this package
 
@@ -28,7 +28,7 @@ Proposed ladder: G2 = `eb81d8fd`; R = the RB-2 phase-2 docs commit re-binding II
 
 ## Conditions
 
-- FCS / M3'''' status: PENDING OPERATOR RATIFICATION.
+- FCS / M3'''' status: RATIFIED (Operator chat decision 2026-12-20T16:47:15Z, see Status); met only as stated below.
 - M3'''' is met only after the section 1.8 checkpoint at S (governance-fast push run and ci full at S) and the M3 qualification runs are green with known-red = ENV/OUT only.
 - Acceptance criteria are unchanged.
 
