@@ -7,12 +7,20 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from intergrax.applications._shared.roster_agent_contract_authority import ManifestAgentContractAuthority
+from intergrax.applications._shared.package_wiring import collect_application_dependencies
+from intergrax.applications._shared.roster_agent_contract_authority import (
+    ManifestAgentContractAuthority,
+    StrictAgentContractAuthorityError,
+)
 from intergrax.applications._shared.scenario_runtime_baseline import (
     build_scenario_runtime_from_environment,
     rebuild_scenario_runtime_from_composition,
     rewire_scenario_decision_wiring,
 )
+from intergrax.applications.contracts.application_capability_projection import resolve_binding_contract_id
+from intergrax.applications.contracts.application_host import ApplicationProfile
+from intergrax.applications.contracts.application_package import ApplicationDependencyKind
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.runtime.nexus.validation.validation_engine import NexusValidationEngine
 from platform_proofs.scenarios.ai_incident_investigation.application.investigator_contract import (
     INVESTIGATOR_AGENT_ID,
@@ -65,20 +73,31 @@ def test_the_scenario_runtime_builds_and_carries_its_rebuild_inputs() -> None:
     assert set(original.tool_ids()) <= set(merged.tool_ids())
 
 
-def test_without_a_contract_authority_a_reference_binding_is_still_refused(tmp_path: Path) -> None:
+def test_without_a_contract_authority_a_reference_binding_is_refused_in_strict_product() -> None:
     platform = _platform()
+    strict_product = platform.environment.model_copy(
+        update={"execution_mode": ExecutionMode.STRICT, "application_profile": ApplicationProfile.PRODUCT}
+    )
 
-    with pytest.raises(ValueError, match="AgentBinding requires agent_type or import_path"):
-        build_scenario_runtime_from_environment(
-            environment=platform.environment,
-            registry=platform.registry,
-            tenant_id=platform.tenant_id,
-            manifest=platform.manifest,
-            runtime_events_db_path=tmp_path / "events.db",
-            trace_db_path=tmp_path / "trace.db",
-            use_in_memory_trace=True,
-            application_tool_registry=platform.application_tool_registry,
-        )
+    with pytest.raises(
+        StrictAgentContractAuthorityError, match="STRICT agent contract resolution requires revision-bound authority"
+    ):
+        collect_application_dependencies(platform.manifest, strict_product)
+
+
+def test_under_the_lab_posture_a_reference_only_binding_becomes_an_unpinned_agent_dependency() -> None:
+    """PR #1698 (AFS-W2-08 P15): a contract-id-only reference carries no agent code, so outside STRICT PRODUCT
+    it is an AGENT dependency with version_constraint "*" instead of a refusal."""
+    platform = _platform()
+    bindings = platform.manifest.enabled_agents()
+    assert bindings
+    assert all(b.agent_type is None and b.import_path is None for b in bindings)
+
+    dependencies = collect_application_dependencies(platform.manifest, platform.environment)
+
+    agents = [d for d in dependencies if d.kind is ApplicationDependencyKind.AGENT]
+    assert [d.ref for d in agents] == [resolve_binding_contract_id(b) for b in bindings]
+    assert {d.version_constraint for d in agents} == {"*"}
 
 
 def test_an_explicit_authority_is_forwarded_to_the_environment_wiring(tmp_path: Path) -> None:
