@@ -41,7 +41,7 @@ Required by: OD-AF-28 R18 (`operator_decisions/OD-AF-28-W7-RULINGS-VARIANT-A-202
 | 24 | `PhysicalDelegationPolicyEvaluatorPort` | `intergrax/runtime/governance/physical_delegation_governance.py:22` | runtime/governance |
 | 25 | `MeaningfulSideEffectEvaluator` | `intergrax/runtime/policy/meaningful_side_effect.py:19` | runtime/policy |
 
-Count: 25 (1 contract `eval.Evaluator`, 24 domain ports). `agents/` and `applications/` contain no `*Evaluator(Protocol)` in product code. One test-only duplicate name exists outside the 25: `agents/external_contractor_adapter/tests/fakes/external_work_authorization_boundary.py:63` `MeaningfulSideEffectPolicyEvaluator(Protocol)` (test fake, not counted).
+Count: 25 (1 contract `eval.Evaluator`, 24 domain ports). `agents/` and `applications/` contain no `*Evaluator(Protocol)` in product code. One test-only duplicate name exists outside the 25: `agents/external_contractor_adapter/tests/fakes/external_work_authorization_boundary.py:63` `MeaningfulSideEffectPolicyEvaluator(Protocol)` (test fake, not counted). Out of scope (test support, not product): three `*Evaluator(Protocol)` in `testing_support/`: `decision_e2e/model_matrix/governance_controlled_model_routing/protocol.py:25` `PolicyEvaluator`, `decision_e2e/model_matrix/self_improvement_governance/protocol.py:29` `SelfImprovementPolicyEvaluator` and `:43` `EvolutionRiskEvaluator`.
 
 ## Sole D5-R005 contract
 

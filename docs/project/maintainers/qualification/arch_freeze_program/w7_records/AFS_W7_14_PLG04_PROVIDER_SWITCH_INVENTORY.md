@@ -22,9 +22,15 @@ Provider-keyed `if`/`elif` switches exist in product code (inventory below). The
 
 NT-WB-01 (`test_nt_wb_01_facade_creates_no_adapters`, line 46) and NT-WB-03 (`test_nt_wb_03_tier3_routing_record_is_consumed`, line 158) in `tests/unit/applications/test_wb_llm_resolver_delegation.py`: green in full unit run 50618067522 at aabbddf4.
 
-## Method
+## Method (pattern-based)
 
-`rg` over `intergrax/`, `agents/`, `applications/` (`*.py`, tests excluded) for `provider ==`/`!=` against string literals, `LLMProvider.<member>` / `VisionProvider.<member>` in `is`/`==`/`in` comparisons, `match provider`, and `case "<vendor>"`. The `match`/`case` forms returned 0 hits. Provider-identity checks on `provider_id` (context, memory, workspace connections) are not LLM or integration provider switches and are not listed.
+The inventory is pattern-based, not a proof of completeness. Patterns, run with `rg` over `*.py` outside tests:
+
+1. Discriminator `provider` compared with a string literal: `provider ==`/`!=` against `"..."`, `match provider`, `case "<vendor>"`, and `LLMProvider.<member>` / `VisionProvider.<member>` in `is`/`==`/`in` comparisons, over `intergrax/`, `agents/`, `applications/`.
+2. Widened discriminators `slug`, `vendor`, `vendor_id`, `provider_slug`, `provider_id`, `backend`, `backend_id`, `kind`: string-literal `==`/`!=` and `in {...}`/`(...)`/`[...]` comparisons over `intergrax/integrations`; `slug`/`vendor`/`vendor_id`/`provider_slug` over `intergrax/`, `agents/`, `applications/`.
+3. Dict dispatch: `_FACTORIES`/`_DISPATCH`/`_BUILDERS` tables and `[provider|slug|vendor](...)` calls over `intergrax/integrations`.
+
+Exclusions with reason: `provider_id` comparisons in `intergrax/context`, `intergrax/memory`, `applications/local_workspace_application/workspaces` (identity or scope matching between objects, not selection of a vendor implementation); `kind` in `slack/mapping.py:314,316` (Slack envelope type, listed below as non-provider). `match`/`case` forms: 0 hits.
 
 ## Inventory
 
@@ -39,6 +45,9 @@ NT-WB-01 (`test_nt_wb_01_facade_creates_no_adapters`, line 46) and NT-WB-03 (`te
 | `intergrax/integrations/_shared/p7/factories.py:268,270,275` | string `if/elif provider ==` | "argocd", "buildkite", "jenkins" |
 | `intergrax/integrations/_shared/p7/factories.py:322,331,340,351,370` | string `if provider ==` | "prefect" |
 | `intergrax/integrations/_shared/p7/factories.py:546,555,575` | string `if provider ==` | "salesforce" |
+| `intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:233,239,245,251,253,255` | string `if slug ==` chain | "llm_guard", "presidio", "guardrails_ai", "bedrock_guardrails", "nemo_guardrails", "llama_guard" |
+| `intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:257` | string `if slug in {...}` | "openguardrails", "lakera", "azure_content_safety" |
+| `intergrax/integrations/providers/llm_guardrail/_factory.py:27,41,75` | dict dispatch (`_GUARD_FACTORIES`, lookup `.get(slug)`) | 9 guardrail slugs; `_PROVIDER_OPTIONS_SLUGS` frozenset at line 40 |
 
 ### LLM provider switches
 
@@ -58,10 +67,13 @@ NT-WB-01 (`test_nt_wb_01_facade_creates_no_adapters`, line 46) and NT-WB-03 (`te
 | `applications/local_workspace_application/model_runtime_proof/index_identity.py:147` | string `provider == "unknown"` | embedding identity |
 | `applications/local_workspace_application/scripts/lkw_ollama_embedding_bootstrap.py:130,185` | string `provider != "ollama"` | script guard |
 | `applications/local_workspace_application/scripts/run-lkw-ask-workspace-live-proof.py:291` | string `llm_provider == "ollama"` | script branch |
+| `intergrax/llm_adapters/registry/profile.py:126` | string `slug not in {"ollama","vllm","llama_cpp"}` | api_key warning only, no activation |
+| `intergrax/speech_adapters/registry/profile.py:91` | string `slug == "elevenlabs"` | speech adapter, api_key check |
+| `intergrax/runtime/persistence/integration_profile_wiring.py:41` | string `slug != "sqlite"` | persistence profile guard |
 
 ### Backend selectors (adjacent, non-LLM, not integration providers)
 
-`intergrax/runtime/transport/bootstrap.py:36,52` (`config.backend` "kafka", "rabbitmq"); `intergrax/runtime/observability/{operator_wiring.py:119,sentry_export_wiring.py:31,elasticsearch_export_wiring.py:34}` (`config.backend_id`); `applications/local_workspace_application/host/settings.py:292,308,334`. Listed for completeness only.
+`intergrax/runtime/transport/bootstrap.py:36,52` (`config.backend` "kafka", "rabbitmq"); `intergrax/runtime/observability/{operator_wiring.py:119,sentry_export_wiring.py:31,elasticsearch_export_wiring.py:34}` (`config.backend_id`); `applications/local_workspace_application/host/settings.py:292,308,334`; `intergrax/integrations/providers/conversation_channel/slack/mapping.py:314,316` (`kind` "events_api", "interactive": Slack envelope type). Listed for completeness only.
 
 ## Drift check
 
