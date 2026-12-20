@@ -14,7 +14,7 @@
 | OD-EBH5-04-B | Lab adaptive SQLite (lab-only FIXED) | **APPROVED 2026-10-28** — `OPERATOR APPROVED — OD-EBH5-04 LAB ADAPTIVE SQLITE FIXED SUBSTRATE (LAB ONLY)` | Scope: `lab-adaptive-sqlite`; H_REFERENCE / not production-effective default |
 | OD-EBH5-04-C | Single-node profile v1 SQLite triad | **RATIFIED — SCOPED PROD-Q** (unchanged; prior qualification; ratification record: `EBH_5_ALLOWED_FIXED_SUBSTRATE_DECISIONS.md@87fe8016e:14`; nothing changed by this row) | `platform.single_node_profile_v1.sqlite_triad` |
 | OD-EBH5-05 | Accept DIST-SCALE historical vendor proofs @ scoped SHA | **RECOMMENDED** | message_bus L3 deferral |
-| OD-EBH5-06 | PROD-Q F02-14 isinstance debt disposition | **TRACKED DEBT** | FRZ-RPL-04 global only |
+| OD-EBH5-06 | PROD-Q F02-14 isinstance debt disposition | **TRACKED DEBT** (disposition note: Superseded by OD-AF-26 R5 (2026-12-19, PR #2206) and OD-AF-35 O8 (2026-12-20): promise withdrawn as fixed/internal; not tracked debt.) | FRZ-RPL-04 global only |
 | OD-EBH5-07 | Independent auditor + Protocol 03 | **CLOSED — INDEPENDENT AUDIT PASS (SCOPED)** @ **2026-10-28** — auditor ChatGPT; baseline `33ecf19cc020b112d9e586c87b49e819202f5d6d` — [`EBH_5_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md`](EBH_5_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md) | — |
 | OD-EBH5-08 | Roadmap §5 EBH-5 closure publication | **APPROVED 2026-10-28 — FORMAL PARENT CLOSURE PUBLICATION (SCOPED)** — [`EBH_5_OD_EBH5_08_CLOSURE_SIGNATURE_RECORD.md`](EBH_5_OD_EBH5_08_CLOSURE_SIGNATURE_RECORD.md) | Parent **CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)** |
 
