@@ -400,7 +400,8 @@
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000",
     "BASH_MAX_OUTPUT_LENGTH": "5000",
     "MAX_MCP_OUTPUT_TOKENS": "10000",
-    "ENABLE_TOOL_SEARCH": "true"
+    "ENABLE_TOOL_SEARCH": "true",
+    "UV_LOCKED": "1"
   },
   "hooks": {
     "PreToolUse": [
