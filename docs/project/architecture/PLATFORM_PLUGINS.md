@@ -376,6 +376,8 @@ Third-party authors install Python packages. Hosts and applications decide which
 
 **Two packages carry "plugin" in their path.** `intergrax/core/plugins/` (9 py files) is the entry-point plugin discovery and admission package (discovery owner: `discovery.py`). `intergrax/runtime/plugins/` (6 py files: `contract.py` with `RuntimePlugin`, `bootstrap.py`, `compatibility.py`, `default_plugins.py`, ...) holds the host-composed `RuntimePlugin` contract, its bootstrap and compatibility checks. They are distinct mechanisms; the table above lists `RuntimePlugin` under host-composed wiring.
 
+Owner paths: `intergrax/core/plugins/` (discovery and admission) and `intergrax/runtime/plugins/` (host-composed `RuntimePlugin` contract). Tier boundary (BND-03): this package is Tier-0/Tier-1 code under `intergrax/` and must not import `agents/` or `applications/`; gate tests: `tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py`; companion script: `scripts/maintenance/check_agents_no_tier3_imports.py` (Tier-2 agents must not import Tier-3 applications).
+
 **FACT:** `INTERGRAX_DISCOVER_PLUGINS` gates Tier-0 discovery in wiring helpers (default **off**). Vendor Knowledge and other domains use additional opt-in flags or explicit composition parameters.
 
 **FACT:** Third-party code is **trusted in-process Python** after installation. Discoverable ≠ production-qualified.
