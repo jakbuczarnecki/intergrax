@@ -992,6 +992,12 @@ DEBT_RANKS: dict[str, dict[str | None, int]] = {
 }
 # Criteria: written where empty, never rewritten.
 DEBT_CRITERIA_KEYS = ("closure_condition", "closure_condition_basis", "reopen_condition", "reopen_condition_basis")
+# An Operator ruling recorded by the agent: the row newly cites the ruling record at an exact commit
+# (`<path>.md#<anchor>@<40 hex>`) in acceptance_record or operator_ruling_ref; the independent review (C4) checks that
+# the record holds the Operator's ruling for that row. Such a row may change any field but the fixed keys; a removed
+# row and a change under an unchanged citation stay reserved.
+DEBT_RULING_REF_RE = re.compile(r"[A-Za-z0-9_./-]+\.md#[A-Za-z0-9_.-]+@[0-9a-f]{40}\b")
+DEBT_RULING_REF_KEYS = ("acceptance_record", "operator_ruling_ref")
 # Decision registers: a decision already made may be recorded as executed; nothing else about it changes.
 _DECIDED_RE = re.compile(r"\b(?:DECIDED|ACCEPTED|APPROVED|AUTHORI[SZ]ED|SIGNED)\b")
 _EXECUTED_RE = re.compile(r"\b(?:EXECUTED|IMPLEMENTED|DELIVERED|CLOSED|DONE)\b")
@@ -1284,9 +1290,23 @@ def _jsonl_rows(text: str) -> dict[str, dict[str, Any]]:
     return rows
 
 
-def _debt_field(rid: str, key: str, was: Any, value: Any, new_row: bool, operator_row: bool = False) -> str | None:
-    """Why setting ``key`` from ``was`` to ``value`` is not agent-recorded, or None."""
+def _debt_ruled(row: dict[str, Any], prior: dict[str, Any]) -> bool:
+    """The row newly cites an Operator ruling record at an exact commit: an old citation covers no later change."""
+    for key in DEBT_RULING_REF_KEYS:
+        ref = row.get(key)
+        if isinstance(ref, str) and DEBT_RULING_REF_RE.match(ref.strip()) and ref != prior.get(key):
+            return True
+    return False
+
+
+def _debt_field(
+    rid: str, key: str, was: Any, value: Any, new_row: bool, operator_row: bool = False, ruled: bool = False
+) -> str | None:
+    """Why setting ``key`` from ``was`` to ``value`` is not agent-recorded, or None. ``ruled``: the row newly cites an
+    Operator ruling record, so every field but the fixed keys may change."""
     if was == value:
+        return None
+    if ruled and key not in DEBT_FIXED_KEYS:
         return None
     if operator_row and key in DEBT_OWNER_KEYS:
         return f"row {rid}: {key} of an Operator-owned row is changed only by the Operator"
@@ -1314,7 +1334,8 @@ def _debt_field(rid: str, key: str, was: Any, value: Any, new_row: bool, operato
 
 def _classify_debt(old: str, new: str) -> str | None:
     """The debt register: rows may be added (a detected defect) and edited (triage, fix, verification), never removed.
-    Every changed field is on the allowlist above with an agent-set value; a closed row is verified, with evidence."""
+    Every changed field is on the allowlist above with an agent-set value, or the row records an Operator ruling
+    (``_debt_ruled``); a closed row is verified, with evidence."""
     before, after = _jsonl_rows(old), _jsonl_rows(new)
     if gone := sorted(set(before) - set(after)):
         return f"a row was removed: {gone[:4]}"
@@ -1323,7 +1344,8 @@ def _classify_debt(old: str, new: str) -> str | None:
         prior = was or {}
         for key in sorted(set(row) | set(prior)):
             operator_row = prior.get("owner_ref") == "OPERATOR"
-            if reason := _debt_field(rid, key, prior.get(key), row.get(key), was is None, operator_row):
+            ruled = _debt_ruled(row, prior)
+            if reason := _debt_field(rid, key, prior.get(key), row.get(key), was is None, operator_row, ruled):
                 return reason
         state, disposition = row.get("lifecycle_state"), row.get("disposition")
         newly_closed = state == "CLOSED" and prior.get("lifecycle_state") != "CLOSED"

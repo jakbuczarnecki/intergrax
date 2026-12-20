@@ -290,7 +290,7 @@ elevated:
     why: an ENV or OUT row tolerates a red test; a new FIX row records one
     check: known_red
   - path: docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl
-    why: an accepted, deferred or withdrawn row tolerates a debt; a new or closed row records one
+    why: a new or closed row records a debt; an accepted, deferred or withdrawn row cites the Operator's ruling record
     check: debt
   - path: docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
     why: an Operator decision register; the agent appends a new decision row and records execution status and notes
