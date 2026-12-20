@@ -2,7 +2,7 @@
   "schema_version": "held_path_freeze.v1",
   "status": "ACTIVE",
   "phase": "FREEZE_HOLD",
-  "g2_sha": "65347cf4264a10e001be6404d5bc083506d6df2b",
+  "g2_sha": "29b8ab4e326909d290aba898dd3ff098047680ef",
   "history": [
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-CLOSE-D1-G2-ESTABLISHMENT-2026-12-16.md"
@@ -24,6 +24,9 @@
     },
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-30-FIXPACK-REGRESSION-BASELINES-2026-12-19.md"
+    },
+    {
+      "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-32-M3PP-QUALIFICATION-FIXES-2026-12-20.md"
     }
   ],
   "exceptions": []
