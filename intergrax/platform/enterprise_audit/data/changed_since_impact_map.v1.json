@@ -1992,6 +1992,11 @@
       "ENT-A-TYP-01",
       "VBN-CONTRACT-LEAKAGE"
     ],
+    "intergrax/autonomous_work/work_stage_capability_loop.py": [
+      "ENT-A-EXE-01",
+      "ENT-A-EXE-02",
+      "ENT-A-REL-01"
+    ],
     "intergrax/background_tasks": [
       "ENT-A-AUD-01",
       "ENT-A-BND-01",
@@ -5750,6 +5755,11 @@
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
     ],
+    "intergrax/runtime/codecraft/orchestrator.py": [
+      "ENT-A-EXE-01",
+      "ENT-A-EXE-02",
+      "ENT-A-EXE-03"
+    ],
     "intergrax/runtime/codecraft/qualified_capability_execution_handler.py": [
       "ENT-A-AUD-01",
       "ENT-A-BND-01",
@@ -6400,6 +6410,11 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/runtime/diagnostics/diagnostic_subsystem_failure_evidence.py": [
+      "ENT-A-OBS-01",
+      "ENT-A-OBS-02",
+      "TEN-EVIDENCE"
     ],
     "intergrax/runtime/diagnostics/document_store_problem_persistence.py": [
       "ENT-A-AUD-01",
@@ -8469,6 +8484,11 @@
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
     ],
+    "intergrax/runtime/hooks/tool_hooks.py": [
+      "ENT-A-REL-01",
+      "ENT-A-REL-02",
+      "ENT-A-REL-03"
+    ],
     "intergrax/runtime/human": [
       "ENT-A-AUD-01",
       "ENT-A-BND-01",
@@ -8861,6 +8881,11 @@
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
     ],
+    "intergrax/runtime/middleware/pipeline.py": [
+      "ENT-A-REL-01",
+      "ENT-A-REL-02",
+      "ENT-A-REL-03"
+    ],
     "intergrax/runtime/nexus": [
       "ENT-A-AUD-01",
       "ENT-A-BND-01",
@@ -9098,6 +9123,11 @@
       "ENT-A-STA-03",
       "TEN-STATE",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/runtime/policy/declarative_enforcer.py": [
+      "ENT-A-GOV-01",
+      "ENT-A-GOV-02",
+      "ENT-A-GOV-03"
     ],
     "intergrax/runtime/policy/meaningful_side_effect_authorization.py": [
       "ENT-A-GOV-01",
@@ -9392,6 +9422,11 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/runtime/policy/side_effect_authorization_errors.py": [
+      "ENT-A-GOV-01",
+      "ENT-A-GOV-02",
+      "ENT-A-GOV-03"
     ],
     "intergrax/runtime/prediction/context/predictive_context_aggregator.py": [
       "ENT-A-AUD-01",
@@ -9884,7 +9919,16 @@
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
     ],
+    "intergrax/runtime/tools/idempotency_pre_effect_coordinator.py": [
+      "ENT-A-STA-01",
+      "ENT-A-STA-02"
+    ],
     "intergrax/runtime/tools/in_memory_idempotency_store.py": [
+      "ENT-A-STA-01",
+      "ENT-A-STA-02"
+    ],
+    "intergrax/runtime/tools/ledger_claim_heartbeat.py": [
+      "ENT-A-REC-02",
       "ENT-A-STA-01",
       "ENT-A-STA-02"
     ],
@@ -10171,6 +10215,11 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/runtime/workspace/shadow_workspace.py": [
+      "ENT-A-EXE-01",
+      "ENT-A-STA-01",
+      "TEN-STATE"
     ],
     "intergrax/scaffold": [
       "ENT-A-AUD-01",
@@ -10463,6 +10512,11 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/utils/contained_path.py": [
+      "ENT-A-SEC-01",
+      "ENT-A-SEC-02",
+      "ENT-A-SEC-03"
     ],
     "intergrax/utils/cooperative_cancellation.py": [
       "ENT-A-AUD-01",
