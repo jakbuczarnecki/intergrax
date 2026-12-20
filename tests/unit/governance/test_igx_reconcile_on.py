@@ -1088,3 +1088,15 @@ def test_cursor_session_start_output_and_conversation_note(
     assert "cg" in out["additional_context"] and "hookSpecificOutput" not in out
     note = json.loads(rc.cursor_conversation_file(root).read_text(encoding="utf-8"))
     assert note["conversation_id"] == "c1"
+    assert out["env"] == {"UV_LOCKED": "1"}
+
+
+def test_cursor_session_start_sets_uv_locked_without_a_goal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    payload = {"hook_event_name": "sessionStart", "conversation_id": "c2", "workspace_roots": [str(root)]}
+    capsys.readouterr()
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert rc.main(["igx_reconcile.py", "session-start"]) == 0
+    assert json.loads(capsys.readouterr().out)["env"] == {"UV_LOCKED": "1"}
