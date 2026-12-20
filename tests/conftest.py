@@ -13,6 +13,15 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(autouse=True)
+def _unrestricted_integration_registration():
+    """Tests register synthetic slugs; FRZ-PLG-07 policy tests override this fixture to run enforced."""
+    from intergrax.integrations.registry.catalog import _unrestricted_registration_for_tests
+
+    with _unrestricted_registration_for_tests():
+        yield
+
+
 def pytest_sessionstart(session: pytest.Session) -> None:
     """Resolve Task nested forward refs after RuntimeCheckpoint is fully defined."""
     from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
@@ -30,10 +39,7 @@ _SECURITY_DEFENSE_FIXTURE_PKG = (
     _REPO_ROOT / "tests" / "fixtures" / "plugin_packages" / "intergrax_security_defense_fixture"
 )
 _ACME_REFERENCE_VK_PLUGIN_PKG = (
-    _REPO_ROOT
-    / "examples"
-    / "platform_plugins"
-    / "intergrax_reference_vendor_knowledge_plugin"
+    _REPO_ROOT / "examples" / "platform_plugins" / "intergrax_reference_vendor_knowledge_plugin"
 )
 _REFERENCE_ENTERPRISE_PLUGIN_PKG = (
     _REPO_ROOT / "examples" / "platform_plugins" / "intergrax_reference_enterprise_plugin"
@@ -154,4 +160,3 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
 
     _p5_r2_cw_pass1_sessionfinish(session, exitstatus)
     _p6_pass1_sessionfinish(session, exitstatus)
-

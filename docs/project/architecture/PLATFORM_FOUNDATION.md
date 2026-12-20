@@ -99,7 +99,7 @@ This hub does **not** publish a single headline four-axis **A/I/P/E** score. Use
 | ---- | ---------------- |
 | **Architecture** | Four-tier model, dependency rules, and `SYS-INV-*` cross-layer invariants are canonical |
 | **Implementation** | Platform spine and Band-1 gate maintenance are active; feature backlog closed per plan §6.1 |
-| **Production** | Tier-boundary enforcement qualification **open** - verdict `CONDITIONALLY SOUND - ENFORCEMENT REMEDIATION REQUIRED` |
+| **Production** | Tier-boundary enforcement qualification **open** - verdict `CONDITIONALLY SOUND - ENFORCEMENT REMEDIATION REQUIRED` (audit-time verdict, not rewritten; current gate status: [Dependency Direction](#dependency-direction-strict), acceptance: FRZ-BND family, open until independent PASS at the freeze SHA) |
 | **Evidence** | CI gate suite, `uv run intergrax doctor --ci`, HEP smoke path - **not** universal production qualification |
 
 ## Evidence / proof
@@ -305,6 +305,8 @@ Tier-3 Applications  →  Tier-2 Agents  →  Tier-1 Nexus  →  Tier-0 Platform
 - Tier-1 MUST NOT import concrete agents or applications.
 - Tier-2 MUST NOT import applications.
 
+**One authoritative statement (A4-011, OD-AF-28 R4):** this section is the single authoritative statement of the layer rules and allowed dependency directions. [`AGENTS.md`](../../../AGENTS.md) (hard boundaries) is the agent-facing excerpt of the machine-checked subset (`intergrax/` -> `agents/`, `applications/`; `agents/` -> `applications/`), enforced by `tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py` and `scripts/maintenance/check_agents_no_tier3_imports.py`. [`LAYER_BOUNDARY_HARDENING.md`](../maintainers/architecture/LAYER_BOUNDARY_HARDENING.md) records the HARDENING-3 contracts/runtime fixes and [`DEPENDENCY_OWNERSHIP.md`](DEPENDENCY_OWNERSHIP.md) classifies package dependencies; neither restates the layer rules.
+
 **Subsystem package roots (EBH-2G-R1):** Tier-0 Integrations, Integration Contracts, Skills, and Tools package roots are **namespace boundaries**, not stable public SDK facades. Canonical API ownership belongs to explicit leaf modules; importing contracts must not trigger runtime composition or registry bootstrap. [ADR-EBH-2G-R1](../maintainers/architecture/ADR/ADR-EBH-2G-R1-SUBSYSTEM-PACKAGE-ROOT-LEAF-IMPORT-BOUNDARY.md).
 
 **Cross-layer invariants (canonical):** [`guides/SYSTEM_INVARIANTS.md`](../technical/guides/SYSTEM_INVARIANTS.md#cross-layer-system-invariants) (P2-ARCH-01) - MUST/MUST NOT rules across all tiers; `SYS-INV-*` index links to this §5 and domain pairs.
@@ -347,7 +349,7 @@ Accepted Protocol v2 audit layer [`TIER_LAYER_BOUNDARIES`](../../audit_results/2
 4. **Integration-path enforcement** - canonical boundary enforcement runs on the actual integration path relied on for development/PR qualification ([`AUDIT-20260818-TIER_LAYER_BOUNDARIES-01`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md)).
 5. **Consumer static-contract coverage** - static-contract/dynamic-reflection governance MUST cover material production consumer boundaries, including Tier-3 `applications/`, or have explicit typed exception ownership ([`AUDIT-20260818-TIER_LAYER_BOUNDARIES-05`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md)).
 
-Remediation tracked as **TL-FIX-A** in [plan §6.1ax TL-FIX-A](../maintainers/plans/PLATFORM_FOUNDATION.md#61ax-tl-fix-a--executable-tier-ownership-protocol-v221-2026-08-18). **Not implemented** by audit persistence.
+Remediation tracked as **TL-FIX-A** in [plan §6.1ax TL-FIX-A](../maintainers/plans/PLATFORM_FOUNDATION.md#61ax-tl-fix-a--executable-tier-ownership-protocol-v221-2026-08-18). **Not implemented** by audit persistence (the audit record itself changes no code). Implementation state of the closed-world tier gate: `scripts/maintenance/check_closed_world_tier_gate.py` with `tests/unit/architecture/test_closed_world_tier_gate.py`; certification stays with the FRZ-BND rows, not claimed here.
 
 <a id="protocol-v2-platform-foundation-target-invariants-2026-08-18"></a>
 
@@ -364,7 +366,7 @@ Accepted Protocol v2 audit layer [`PLATFORM_FOUNDATION`](../../audit_results/202
 
 PF-02 and PF-03 are **proof-runner integrity** defects. They do **not** invalidate the four-tier topology or justify redesigning tier ownership.
 
-Remediation: **TL-FIX-A** / §6.1ax (PF-01, PF-04) and **PF-PROOF-INTEGRITY** (PF-02, PF-03, PF-05) in [plan](../maintainers/plans/PLATFORM_FOUNDATION.md). **Not implemented** by audit persistence.
+Remediation: **TL-FIX-A** / §6.1ax (PF-01, PF-04) and **PF-PROOF-INTEGRITY** (PF-02, PF-03, PF-05) in [plan](../maintainers/plans/PLATFORM_FOUNDATION.md). **Not implemented** by audit persistence (the audit record itself changes no code); the layer rules stay in [Dependency Direction](#dependency-direction-strict) and acceptance in the FRZ-BND rows.
 
 <a id="protocol-v2-persistence-topology-target-invariants-2026-08-18"></a>
 
