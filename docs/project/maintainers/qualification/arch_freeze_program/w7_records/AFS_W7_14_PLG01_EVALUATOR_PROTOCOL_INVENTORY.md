@@ -37,8 +37,8 @@ Required by: OD-AF-28 R18 (`operator_decisions/OD-AF-28-W7-RULINGS-VARIANT-A-202
 | 20 | `Evaluator` | `intergrax/eval/evaluators.py:45` | eval (D5) |
 | 21 | `ExternalContractCompatibilityEvaluator` | `intergrax/integrations/contracts/external_contract_compatibility.py:536` | integrations |
 | 22 | `RoutingEvaluator` | `intergrax/llm_adapters/contracts/routing_evaluator.py:17` | llm_adapters (routing) |
-| 23 | `PhysicalDelegationPolicyEvaluatorPort` | `intergrax/runtime/governance/multi_agent_coordination_governance.py:36` | runtime/governance |
-| 24 | `PolicyEvaluatorPort (PhysicalDelegationPolicyEvaluatorPort)` | `intergrax/runtime/governance/physical_delegation_governance.py:22` | runtime/governance |
+| 23 | `MultiAgentCoordinationPolicyEvaluatorPort` | `intergrax/runtime/governance/multi_agent_coordination_governance.py:36` | runtime/governance |
+| 24 | `PhysicalDelegationPolicyEvaluatorPort` | `intergrax/runtime/governance/physical_delegation_governance.py:22` | runtime/governance |
 | 25 | `MeaningfulSideEffectEvaluator` | `intergrax/runtime/policy/meaningful_side_effect.py:19` | runtime/policy |
 
 Count: 25 (1 contract `eval.Evaluator`, 24 domain ports). `agents/` and `applications/` contain no `*Evaluator(Protocol)` in product code. One test-only duplicate name exists outside the 25: `agents/external_contractor_adapter/tests/fakes/external_work_authorization_boundary.py:63` `MeaningfulSideEffectPolicyEvaluator(Protocol)` (test fake, not counted).
