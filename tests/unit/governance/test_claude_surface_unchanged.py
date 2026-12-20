@@ -152,7 +152,9 @@ CLAUDE_SURFACE_PINS = {
     # 00cde52c -> ebc56fa4.
     # Engine remediation R3 (intentional): the heavy-run CI channel `igx_gov ci-run` and its `checks
     # ci:<profile>@<sha>` wait named next to the Operator-only broad-run rule (unchanged), ebc56fa4 -> 3cbbf952.
-    "agent-env/skills/igx-autonomy": "3cbbf95256a4aa33b404dcac494f51e5e13524a4",
+    # #2228 (intentional, Operator-merged): how agents record Operator rulings in registers, 3cbbf952 -> c9cbfa6f.
+    # #2233 (intentional, Operator-merged): agents may run one test area directory per pytest run, c9cbfa6f -> f210aa14.
+    "agent-env/skills/igx-autonomy": "f210aa1443d16ac35245dfdf4ab9686497d083c8",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -182,7 +184,8 @@ CLAUDE_SURFACE_PINS = {
     # needed and old tickets are reference only; wording compressed (Delivery order phrase, Test budget, Session
     # artifacts, Autonomy "advance"; the "Verification" pointer after /igx-autonomy in the Test budget line
     # dropped) to keep the always-on budget, no rule dropped, 48c3fe7b -> 292c1db4.
-    "agent-env/rules/intergrax-core.md": "292c1db4811bc928c2331ba14da9860804c6ea7e",
+    # #2233 (intentional, Operator-merged): one test area directory per pytest run, 292c1db4 -> bd079a73.
+    "agent-env/rules/intergrax-core.md": "bd079a737d53208c2f0033ec8638dfb60f317d27",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
@@ -211,7 +214,8 @@ CLAUDE_SURFACE_PINS = {
     # A4 (intentional): one hook process per shell call and per Read; hints folded into the guards.
     # Agent-env rebuild A (intentional): `igx_goal resume` asks like the stop guard `--takeover`, 05d685e5 -> 1a3a2d84.
     # Agent-env rebuild C (intentional): mode on, hook registrations 12 to 6, 1a3a2d84 -> 74eb150d.
-    ".claude/settings.json": "74eb150dbcdf943d6e9d7576fc7642b6b31ff00f",
+    # #2230 (intentional, Operator-merged): Claude Code agents run with UV_LOCKED=1, 74eb150d -> 23d6a398.
+    ".claude/settings.json": "23d6a3984ba1f4fadcb3ae5583a940bcd00051fb",
 }
 
 
