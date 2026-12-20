@@ -2,7 +2,7 @@
   "schema_version": "held_path_freeze.v1",
   "status": "ACTIVE",
   "phase": "FREEZE_HOLD",
-  "g2_sha": "aabbddf4e70cf9c4dc0e5526359434069af06b2d",
+  "g2_sha": "09972de31e538800d7b3236ff2eaa4b6b23f4b0e",
   "history": [
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-CLOSE-D1-G2-ESTABLISHMENT-2026-12-16.md"
@@ -36,23 +36,10 @@
     },
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-34-FCS-M3PPP-PIN-2026-12-20.md"
+    },
+    {
+      "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-36-PLG07-R22-REGISTRY-CLOSURE-2026-12-20.md"
     }
   ],
-  "exceptions": [
-    {
-      "id": "HPX-0001",
-      "paths": [
-        {
-          "path": "intergrax/integrations/registry/catalog.py",
-          "result": "18e0b83f7c1e615e8e3362c147d552ec84493243"
-        }
-      ],
-      "change_class": "C",
-      "adr": "docs/project/maintainers/qualification/arch_freeze_program/AFS_W7_14_PLG07_ADR.md",
-      "review": "docs/project/maintainers/qualification/arch_freeze_program/AFS_W7_14_PLG07_REVIEW.md",
-      "approval": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-36-PLG07-R22-REGISTRY-CLOSURE-2026-12-20.md",
-      "recertification": "docs/project/maintainers/qualification/arch_freeze_program/AFS_W7_14_PLG07_RECERTIFICATION.md",
-      "base_sha": "aabbddf4e70cf9c4dc0e5526359434069af06b2d"
-    }
-  ]
+  "exceptions": []
 }
