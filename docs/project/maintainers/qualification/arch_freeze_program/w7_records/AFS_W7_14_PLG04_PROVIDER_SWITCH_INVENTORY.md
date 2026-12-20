@@ -24,13 +24,15 @@ NT-WB-01 (`test_nt_wb_01_facade_creates_no_adapters`, line 46) and NT-WB-03 (`te
 
 ## Method (pattern-based)
 
-The inventory is pattern-based, not a proof of completeness. Patterns, run with `rg` over `*.py` outside tests:
+The inventory is pattern-based, not a proof of completeness. All searches ran with `rg` over `*.py` in `intergrax/`, `agents/`, `applications/`, excluding `**/tests/**` and `tests/**`.
 
-1. Discriminator `provider` compared with a string literal: `provider ==`/`!=` against `"..."`, `match provider`, `case "<vendor>"`, and `LLMProvider.<member>` / `VisionProvider.<member>` in `is`/`==`/`in` comparisons, over `intergrax/`, `agents/`, `applications/`.
-2. Widened discriminators `slug`, `vendor`, `vendor_id`, `provider_slug`, `provider_id`, `backend`, `backend_id`, `kind`: string-literal `==`/`!=` and `in {...}`/`(...)`/`[...]` comparisons over `intergrax/integrations`; `slug`/`vendor`/`vendor_id`/`provider_slug` over `intergrax/`, `agents/`, `applications/`.
-3. Dict dispatch: `_FACTORIES`/`_DISPATCH`/`_BUILDERS` tables and `[provider|slug|vendor](...)` calls over `intergrax/integrations`.
+1. Identifier sweep (full): `\b\w*(slug|vendor|provider|backend)\w*\s*(==|!=|not in|in)\s*["'{(]`. It returned 110 raw lines; every line was reviewed and either listed below or excluded with a reason.
+2. Enum members: `LLMProvider.<member>` / `VisionProvider.<member>` in `is`/`==`/`in` comparisons.
+3. `match provider`/`match slug` and `case "<vendor>"`: 0 hits.
+4. Dict-literal dispatch keyed by string names: multi-line `*_FACTORIES|_BUILDERS|_DISPATCH|_REGISTRY|_HANDLERS|_PROVIDERS|_BACKENDS|_VENDORS = {"name": ...` tables, and `<table>.get(<slug|vendor|provider|backend>)` / `[<slug|vendor|provider|backend>](...)` calls.
+5. Earlier narrower passes (`slug|vendor|vendor_id|provider_slug|provider_id|backend|backend_id|kind` string comparisons over `intergrax/integrations`) are covered by pattern 1 except the `kind` discriminator (`slack/mapping.py:314,316`, listed below).
 
-Exclusions with reason: `provider_id` comparisons in `intergrax/context`, `intergrax/memory`, `applications/local_workspace_application/workspaces` (identity or scope matching between objects, not selection of a vendor implementation); `kind` in `slack/mapping.py:314,316` (Slack envelope type, listed below as non-provider). `match`/`case` forms: 0 hits.
+Exclusions with reason (pattern 1 raw matches): (a) `provider_id` identity or scope matching, not vendor selection: `intergrax/context/**`, `intergrax/memory/contracts/provider_admission.py:257`, `applications/local_workspace_application/workspaces/tenant_connection_*`; (b) `*_vendor_knowledge_source_plugin` function names and call arguments under `intergrax/runtime/vendor_knowledge/**` (the `vendor` substring plus `(`, not a comparison); (c) `intergrax/contracts/external_work.py:470` enum value definition; (d) `intergrax/context/tracking/decision_evidence.py:31` dict key. Dict-literal tables `RUNTIME_SCHEMA_REGISTRY` (`runtime/schema/registry.py:24`), `DI_ONLY_CATEGORY_CONTRACT_REGISTRY` (`runtime/integrations/contract_metadata.py:29`) and `PROVIDER_CATEGORY_CONTRACT_REGISTRY` (`runtime/integrations/categories/__init__.py:107`) are keyed by schema or category names, not vendors, and are excluded. Dict dispatch keyed by vendor slug: `_GUARD_FACTORIES` only (listed). Registry `.get(provider_id|slug)` lookups (`model_runtime_proof/index_identity.py:33`, `capability_qualification/qualification_service.py:174`, `integrations/_shared/circuit_breaker_registry.py:23`, `runtime/integrations/registry_v2.py:227`) are lookups in runtime registries, not literal vendor dispatch, and are excluded.
 
 ## Inventory
 
@@ -48,6 +50,17 @@ Exclusions with reason: `provider_id` comparisons in `intergrax/context`, `inter
 | `intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:233,239,245,251,253,255` | string `if slug ==` chain | "llm_guard", "presidio", "guardrails_ai", "bedrock_guardrails", "nemo_guardrails", "llama_guard" |
 | `intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:257` | string `if slug in {...}` | "openguardrails", "lakera", "azure_content_safety" |
 | `intergrax/integrations/providers/llm_guardrail/_factory.py:27,41,75` | dict dispatch (`_GUARD_FACTORIES`, lookup `.get(slug)`) | 9 guardrail slugs; `_PROVIDER_OPTIONS_SLUGS` frozenset at line 40 |
+| `intergrax/runtime/persistence/integration_profile_wiring.py:41` | string `if slug != "sqlite"` | relational store selection |
+| `intergrax/runtime/persistence/integration_profile_wiring.py:101` | string `if doc_slug == "cassandra"` | document store selection |
+| `intergrax/runtime/persistence/integration_profile_wiring.py:123` | string `if obs_slug == "elasticsearch"` | observability backend selection |
+| `intergrax/applications/_shared/async_task_index_resolver.py:37` | string `integration_slug in ("sqlite","sql","redis")` | index default resolution |
+| `intergrax/runtime/transport/bootstrap.py:36,52` | string `config.backend ==` | "kafka", "rabbitmq" |
+| `intergrax/runtime/observability/operator_wiring.py:119` | string `config.backend_id != "otlp"` | export wiring guard |
+| `intergrax/runtime/observability/elasticsearch_export_wiring.py:34` | string `config.backend_id != "elasticsearch"` | export wiring guard |
+| `intergrax/runtime/observability/sentry_export_wiring.py:31` | string `config.backend_id != "sentry"` | export wiring guard |
+| `intergrax/runtime/capacity/production_adapters.py:190` | string `adapters.kubernetes_backend == "in_memory"` | capacity adapter selection |
+| `intergrax/applications/_shared/production_capacity_wiring.py:107` | string `adapters.kubernetes_backend == "live"` | capacity wiring |
+| `intergrax/applications/_shared/queue_worker_wiring.py:166` | enum `backend in (ProductionQueueBackend.RABBITMQ, .KAFKA)` | queue backend |
 
 ### LLM provider switches
 
@@ -70,10 +83,13 @@ Exclusions with reason: `provider_id` comparisons in `intergrax/context`, `inter
 | `intergrax/llm_adapters/registry/profile.py:126` | string `slug not in {"ollama","vllm","llama_cpp"}` | api_key warning only, no activation |
 | `intergrax/speech_adapters/registry/profile.py:91` | string `slug == "elevenlabs"` | speech adapter, api_key check |
 | `intergrax/runtime/persistence/integration_profile_wiring.py:41` | string `slug != "sqlite"` | persistence profile guard |
-
-### Backend selectors (adjacent, non-LLM, not integration providers)
-
-`intergrax/runtime/transport/bootstrap.py:36,52` (`config.backend` "kafka", "rabbitmq"); `intergrax/runtime/observability/{operator_wiring.py:119,sentry_export_wiring.py:31,elasticsearch_export_wiring.py:34}` (`config.backend_id`); `applications/local_workspace_application/host/settings.py:292,308,334`; `intergrax/integrations/providers/conversation_channel/slack/mapping.py:314,316` (`kind` "events_api", "interactive": Slack envelope type). Listed for completeness only.
+| `applications/local_workspace_application/scripts/run-lkw-ask-workspace-live-proof.py:293,606` | string `embedding_provider == "ollama"`, `vector_store_provider != "qdrant"` | proof script branches |
+| `applications/local_workspace_application/scripts/run-lkw-background-task-proof.py:502` | string `provider != "kafka"` | proof script guard |
+| `applications/local_workspace_application/workspaces/document_store_factory.py:26,41,45,57` | string `backend == "auto"`, `configured_backend in/== "mongodb"/"inmemory"` | document store backend selection |
+| `applications/local_workspace_application/host/settings.py:238,240,712` | string `document_store_backend in {"auto","mongodb","inmemory"}` / `== "inmemory"` | settings validation |
+| `applications/local_workspace_application/host/settings.py:292,308,334` | string `backend_id ==` chain | "otlp", "elasticsearch", "sentry" |
+| `applications/local_workspace_application/serving/workspace_routes.py:542` | string `settings.document_store_backend == "auto"` | route-level backend check |
+| `applications/local_workspace_application/serving/sentry_proof_routes.py:80` | string `config.backend_id != "sentry"` | proof route guard |
 
 ## Drift check
 
