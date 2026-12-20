@@ -1,7 +1,7 @@
 {
   "closure_criterion_promoted_count": 0,
   "closure_criterion_total": 25,
-  "comparison_revision": "2dc892d22b01effc730df01e396c1ee16da97021",
+  "comparison_revision": "d90d45576318edf533eccc9d0c24ffc1a6808565",
   "ec_owned_non_terminal_count": 158,
   "ec_owned_non_terminal_sample": [
     {
@@ -164,8 +164,8 @@
     "EDER_ROW": {
       "CLOSED": 78,
       "EXCEPTION_ACCEPTED": 244,
-      "INGESTED": 32,
-      "PLANNED": 211,
+      "INGESTED": 23,
+      "PLANNED": 220,
       "SUPERSEDED": 60,
       "TRIAGED": 226,
       "VERIFYING": 107,

@@ -4,14 +4,14 @@ Commission a **separate** reviewer (not the implementer). Do not weaken ECS-S5-0
 
 ## Subject
 
-Final reuse classification @ comparison revision `2dc892d22b01effc730df01e396c1ee16da97021` ([CLASSIFICATION_RECORD.md](CLASSIFICATION_RECORD.md), [classification.json](classification.json)).
+Final reuse classification @ comparison revision `20ce093db85b8ca13f1ccb24ff03dfcfc7a76d9e` ([CLASSIFICATION_RECORD.md](CLASSIFICATION_RECORD.md), [classification.json](classification.json)).
 
 ## Producer acceptance checklist (spec ECS-S5-43)
 
 | Criterion | Producer evidence |
 |---|---|
 | 0 unclassified | 122 items; unclassified 0 |
-| 0 INVALIDATED without rerun or exact blocker | 88 INVALIDATED; each has `exact_blocker` in JSON |
+| 0 INVALIDATED without rerun or exact blocker | 101 INVALIDATED; each has `exact_blocker` in JSON |
 | Equality evidence for every REUSED item | 0 REUSED (none claimed) |
 | Upstream deps named in spec | See [EVIDENCE.md](EVIDENCE.md) |
 
@@ -23,7 +23,7 @@ Final reuse classification @ comparison revision `2dc892d22b01effc730df01e396c1e
 
 ## Out of scope
 
-- Claiming P1 satisfied while 0 REUSED / 88 INVALIDATED remain without rebind
+- Claiming P1 satisfied while 0 REUSED / 101 INVALIDATED remain without rebind
 - Mutating classification dispositions without rerun at comparison revision
 
 ## P1 cross-link
