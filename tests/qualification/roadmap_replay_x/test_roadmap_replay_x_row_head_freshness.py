@@ -68,10 +68,13 @@ def _violations(repo: Path, base: str, *rows: ProdDeltaDisposition) -> tuple[str
 
 
 def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str]) -> tuple[ProdDeltaDisposition, ...]:
-    """Drop the AFS-W3-22-P27 rows that re-pin a path of the batch under test (a later row would cover it again)."""
+    """Drop the P27 and AFS-W7 rows that re-pin a path of the batch under test (a later row would cover it)."""
     from tests.qualification.roadmap_replay_x._afs_w3_22_p27_prod_delta import AFS_W3_22_P27_PROD_DELTA_ROWS
+    from tests.qualification.roadmap_replay_x._afs_w7_prod_delta import AFS_W7_PROD_DELTA_ROWS
 
-    p27_keys = {(head, path) for head, path, _, _ in AFS_W3_22_P27_PROD_DELTA_ROWS if path in paths}
+    p27_keys = {
+        (head, path) for head, path, _, _ in (*AFS_W3_22_P27_PROD_DELTA_ROWS, *AFS_W7_PROD_DELTA_ROWS) if path in paths
+    }
     return tuple(r for r in rows if (r.qualification_head_sha, r.path) not in p27_keys)
 
 
