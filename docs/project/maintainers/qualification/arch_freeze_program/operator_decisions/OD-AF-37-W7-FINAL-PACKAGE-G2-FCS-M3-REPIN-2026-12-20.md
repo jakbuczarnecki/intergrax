@@ -22,9 +22,9 @@ PENDING OPERATOR RATIFICATION (G2 re-pin and FCS/M3''''). Publication of this re
 
 ## G2 re-pin
 
-**G2 = `747f8e4698afb678125fee0f61e5972cd27542a3`** now, the last held-path commit of this branch (previous G2 = `e8356313cd0abf0f3a9612a7b4e8de94e3ac814b`). After the squash merge a squash-correction PR re-pins G2 to the squash commit S (OD-AF-36 addendum precedent).
+**G2 = `eb81d8fd5a9b476288756109799cf27eb298e986`** now, the last non-docs commit of this branch (previous G2 = `e8356313cd0abf0f3a9612a7b4e8de94e3ac814b`). The PR lands with a merge commit (`History: preserve`, `agent_merge.py` C7), so G2 stays an ancestor of development and no squash-correction PR follows. The final manifests and `FINAL_INDEX.json` are regenerated at G2.
 
-Proposed ladder: G2 = FCS = M3'''' = S; R = the docs-only squash-correction commit, with RB-2 phase 2 re-established so that `git diff G2 R` is docs only (N2 / I-3).
+Proposed ladder: G2 = `eb81d8fd`; R = the RB-2 phase-2 docs commit re-binding IIAC to G2, which follows on this branch and is prepared separately (until then the R row is unchanged and marked re-bind pending); FCS = M3'''' = the merge commit of this PR, recorded after it lands. Publication is not evidence.
 
 ## Conditions
 
