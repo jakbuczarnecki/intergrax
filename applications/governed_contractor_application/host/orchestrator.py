@@ -71,6 +71,9 @@ from intergrax.contracts.provider_invocation_store import (
 )
 from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
+from intergrax.contracts.sanctioned_external_work_operation import (
+    SanctionedExternalWorkMutationOperation,
+)
 from intergrax.runtime.attestation.canonical_json import stable_payload_hash
 from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_early_lifecycle import (
     emit_outcome_persisted,
@@ -132,6 +135,9 @@ from governed_contractor_application.host.stores import (
     GovernedExecutionStore,
     PolicyBundleArtifactStore,
     ProofReceiptStore,
+)
+from governed_contractor_application.host.strict_sanctioned_follow_on_http_execution_admission import (
+    follow_on_run_id,
 )
 
 META_PROVIDER_INVOCATION_ID = "provider_invocation_id"
@@ -232,6 +238,7 @@ class GovernedExternalWorkOrchestrator:
         run_id: str,
         execution_id: str | None,
         tenant_id: str | None,
+        follow_on_operation: SanctionedExternalWorkMutationOperation | None = None,
     ) -> _CanonicalExecutionIdentity:
         try:
             active_run, active_attempt = require_active_execution_identity()
@@ -245,7 +252,9 @@ class GovernedExternalWorkOrchestrator:
             raise ValueError("canonical_task_id_required")
         if active_task != requested_task:
             raise ValueError("task_id_mismatch")
-        if requested_run != active_run:
+        if requested_run != active_run and not (
+            follow_on_operation is not None and active_run == follow_on_run_id(requested_run, follow_on_operation)
+        ):
             raise ValueError("run_id_mismatch")
         if execution_id is not None:
             resolved_exec = validate_execution_id(execution_id)
@@ -453,16 +462,19 @@ class GovernedExternalWorkOrchestrator:
                 run_id=str(accept_run_id),
                 execution_id=execution_id,
                 tenant_id=tenant_id,
+                follow_on_operation=SanctionedExternalWorkMutationOperation.ACCEPT_QUOTE,
             )
         except ValueError as exc:
             return self._identity_gate_failure(
                 reason=str(exc),
                 execution_id=execution_id,
             )
+        follow_on_run = str(identity.run_id)
+        follow_on_correlation = create_result.snapshot.correlation.model_copy(update={"run_id": follow_on_run})
         invocation = self._new_invocation(
             action=ACTION_ACCEPT_QUOTE,
             task_id=create_result.snapshot.correlation.task_id,
-            run_id=str(accept_run_id),
+            run_id=follow_on_run,
             metadata=meta,
             started_at=started,
             external_task_id=create_result.snapshot.correlation.external_task_id,
@@ -471,7 +483,7 @@ class GovernedExternalWorkOrchestrator:
         meta[META_PROVIDER_INVOCATION_ID] = invocation.invocation_id
         self._execution_store.put_state(execution_id, GovernedExternalWorkHostState.EXECUTION_IN_PROGRESS)
         adapter_result = self._adapter.forward_quote_acceptance(
-            create_result.snapshot.correlation,
+            follow_on_correlation,
             acceptance,
             idempotency_key=idempotency_key,
             principal_id=principal_id,
@@ -499,7 +511,7 @@ class GovernedExternalWorkOrchestrator:
             principal_id=principal_id,
             tenant_id=tenant_id,
             task_id=create_result.snapshot.correlation.task_id,
-            run_id=str(accept_run_id),
+            run_id=follow_on_run,
             metadata=meta,
             deny_state=GovernedExternalWorkHostState.ACCEPT_POLICY_DENIED,
             event_id=event_id,
