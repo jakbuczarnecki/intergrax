@@ -210,6 +210,13 @@ REGISTER_EVIDENCE: Final[dict[str, str]] = {
     "PDC-D8-R008": "; **result:** `tests/qualification/pdc_x/d8/test_d8_retention.py` 19 passed @ `3427b4280` (run 2026-12-15, no product change)",
     "PDC-D1-R009": "; **reconciled:** the [`AGENT_DISTRIBUTION.md`](../../plans/AGENT_DISTRIBUTION.md) plan row (L327) reads RECONCILED (historical label: READY_FOR_INDEPENDENT_AUDIT)",
 }
+# Reconciliation annotations (not in the JSON twin): appended to the matrix 'Status' cell / the gap register 'Requirement' cell.
+MATRIX_STATUS_NOTE: Final[dict[str, str]] = {
+    "PDC-D8-R001": " at P2; **PASS per P7** (reconciled AFS-W7-11: `PDC_P7_D8_AUDIT_REPORT.md:37`; not an FRZ row verdict)",
+}
+REGISTER_REQUIREMENT_NOTE: Final[dict[str, str]] = {
+    "PDC-D1-R021": "; owning roadmap stage: PDC-X D1 for certification (`PDC_OWNERSHIP_MATRIX.md:15`, `PDC_ARCHITECTURE_DECISIONS.md:24` PDC-P3-D01; P7 PASS F-D1-18 `PDC_P7_D1_AUDIT_REPORT.md:70`); status: tracked under FRZ-DOC-03 (`PDC_DOMAIN_REQUIREMENTS_MATRIX.md:44`, class DOCUMENTATION_RECONCILIATION)",
+}
 _OD_REF = re.compile(r"OD-PDC-[A-Z0-9]+(?:-\d+)?")
 
 
@@ -2509,7 +2516,7 @@ def render_md(payload: dict[str, object]) -> str:
         owner = SHARED_OBLIGATIONS.get(r["REQUIREMENT_ID"])
         marker = f" — SUPERSEDED by {owner} (not counted)" if owner else ""
         out.append(
-            f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']} | {r['CURRENT_IMPLEMENTATION_STATUS']} | {r['GAP_CLASS']}{marker} | "
+            f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']} | {r['CURRENT_IMPLEMENTATION_STATUS']}{MATRIX_STATUS_NOTE.get(r['REQUIREMENT_ID'], '')} | {r['GAP_CLASS']}{marker} | "
             f"{cert} | {r['CORRECTIVE_TASK']} | {r['FRZ_IDS']} | {r['ARCH_FREEZE_BLOCKER']} |"
         )
     return "\n".join(out) + "\n"
@@ -2649,7 +2656,7 @@ def render_gaps(payload: dict[str, object]) -> str:
             "| --- | --- | --- | --- | --- |",
         ]
         out += [
-            f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']} | {r['GAP_CLASS']} | {r['TEST_CASE']}{REGISTER_EVIDENCE.get(r['REQUIREMENT_ID'], '')} | {r['DEPENDENCIES']} |"
+            f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']}{REGISTER_REQUIREMENT_NOTE.get(r['REQUIREMENT_ID'], '')} | {r['GAP_CLASS']} | {r['TEST_CASE']}{REGISTER_EVIDENCE.get(r['REQUIREMENT_ID'], '')} | {r['DEPENDENCIES']} |"
             for r in lanes[lane]
         ]
     out += [
