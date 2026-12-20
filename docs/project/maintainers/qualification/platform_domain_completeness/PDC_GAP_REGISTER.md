@@ -29,7 +29,7 @@
 | ID | Gap | Class | Test / evidence | Depends on |
 | --- | --- | --- | --- | --- |
 | PDC-D1-R020 | One owner for plugin discovery (core/plugins/discovery.py vs vendor_knowledge and rag entry-point loaders) | INTEGRATION_CORRECTION | tests/qualification/pdc_x/d1 single discovery owner gate | — |
-| PDC-D1-R021 | plug_03/plug_04/plug_final suites have no owning roadmap stage; owner stage: PDC-X D1 for certification (`PDC_OWNERSHIP_MATRIX.md:15`, `PDC_ARCHITECTURE_DECISIONS.md:24` PDC-P3-D01; P7 PASS F-D1-18 `PDC_P7_D1_AUDIT_REPORT.md:70`); no roadmap stage recorded as owner, open (FRZ-DOC-03) | DOCUMENTATION_RECONCILIATION | inventory ownership record | — |
+| PDC-D1-R021 | plug_03/plug_04/plug_final suites (no owning roadmap stage at P2 audit); owning roadmap stage: PDC-X D1 for certification (`PDC_OWNERSHIP_MATRIX.md:15`, `PDC_ARCHITECTURE_DECISIONS.md:24` PDC-P3-D01; P7 PASS F-D1-18 `PDC_P7_D1_AUDIT_REPORT.md:70`); status: tracked under FRZ-DOC-03 (`PDC_DOMAIN_REQUIREMENTS_MATRIX.md:44`, class DOCUMENTATION_RECONCILIATION) | DOCUMENTATION_RECONCILIATION | inventory ownership record | — |
 | PDC-D3-R023 | Context-window tables duplicated inside providers and ModelCatalog | INTEGRATION_CORRECTION | tests/qualification/pdc_x/d3 single context-window source | — |
 | PDC-D7-R022 | TaskRegistry/WorkerRuntime wraps TaskExecutionRegistry (layered, not duplicate); ownership unrecorded | DOCUMENTATION_RECONCILIATION | ownership matrix entry; **reconciled:** recorded in `PDC_OWNERSHIP_MATRIX.md` L27 (D7 row) | — |
 
