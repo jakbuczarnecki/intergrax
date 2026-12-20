@@ -327,6 +327,60 @@ def test_c08_accepting_lowering_or_removing_a_debt_row_is_operator(after: str) -
     assert outcome(verdict([DEBT], {DEBT: before}, {DEBT: after})) == "operator"
 
 
+# An Operator ruling recorded by the agent: the row newly cites the ruling record at an exact commit.
+RULING = "docs/q/enterprise_debt_register/OPERATOR_RULINGS_2026-12-20.md#r-1@" + "a" * 40
+RULING_2 = "docs/q/enterprise_debt_register/OPERATOR_RULINGS_2026-12-21.md#r-1@" + "b" * 40
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"disposition": "EXCEPTION_ACCEPTED", "lifecycle_state": "EXCEPTION_ACCEPTED"},
+        {"disposition": "DEFERRED_AS_STATED"},
+        {"severity": "LOW"},
+        {"closure_condition": "a new criterion"},
+        {"owner_ref": "agent"},
+        {"next_track": "ACCEPTED_LIMITATION"},
+        {"accepting_authority": "Operator", "exception_scope_ref": "x", "review_by_or_reopen": "2027-01-31"},
+    ],
+)
+@pytest.mark.parametrize("ref_key", ["acceptance_record", "operator_ruling_ref"])
+def test_c08_a_debt_change_citing_a_new_operator_ruling_is_elevated(change: dict, ref_key: str) -> None:
+    before = jsonl({**R_1, "owner_ref": "OPERATOR", "closure_condition": "old"})
+    after = jsonl({**R_1, "owner_ref": "OPERATOR", "closure_condition": "old", **change, ref_key: RULING})
+    assert outcome(verdict([DEBT], {DEBT: before}, {DEBT: after})) == "elevated"
+
+
+def test_c08_a_new_debt_row_citing_an_operator_ruling_is_elevated() -> None:
+    after = jsonl(R_1, {**R_1, "reg_id": "R-2", "disposition": "EXCEPTION_ACCEPTED", "acceptance_record": RULING})
+    assert outcome(verdict([DEBT], {DEBT: DEBT_BEFORE}, {DEBT: after})) == "elevated"
+
+
+@pytest.mark.parametrize(
+    ("before_row", "after_row"),
+    [
+        # An old citation does not cover a later change.
+        ({**R_1, "acceptance_record": RULING}, {**R_1, "acceptance_record": RULING, "severity": "LOW"}),
+        # Not a ruling reference: no record path, no anchor or no exact commit.
+        (R_1, {**R_1, "severity": "LOW", "acceptance_record": "Operator said so"}),
+        (R_1, {**R_1, "severity": "LOW", "acceptance_record": "docs/q/r.md@" + "a" * 40}),
+        (R_1, {**R_1, "severity": "LOW", "acceptance_record": "docs/q/r.md#r-1@abc123"}),
+        # A ruling never re-files a row, removes a citation or closes a row without verification evidence.
+        (R_1, {**R_1, "record_type": "DEBT_ENTRY", "acceptance_record": RULING}),
+        ({**R_1, "acceptance_record": RULING}, R_1),
+        (R_1, {**R_1, "lifecycle_state": "CLOSED", "acceptance_record": RULING}),
+    ],
+)
+def test_c08_a_debt_change_without_a_new_ruling_citation_stays_operator(before_row: dict, after_row: dict) -> None:
+    assert outcome(verdict([DEBT], {DEBT: jsonl(before_row)}, {DEBT: jsonl(after_row)})) == "operator"
+
+
+def test_c08_replacing_a_ruling_citation_with_a_new_one_is_elevated() -> None:
+    before = jsonl({**R_1, "disposition": "EXCEPTION_ACCEPTED", "acceptance_record": RULING})
+    after = jsonl({**R_1, "disposition": "DEFERRED_AS_STATED", "acceptance_record": RULING_2})
+    assert outcome(verdict([DEBT], {DEBT: before}, {DEBT: after})) == "elevated"
+
+
 @pytest.mark.parametrize(
     "after",
     [
