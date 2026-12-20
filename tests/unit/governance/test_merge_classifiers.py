@@ -697,3 +697,24 @@ def test_replay_pr_1603_evidence_labels_are_elevated() -> None:
     data = json.loads((FIXTURES / "pr1603_decision_register_replay.json").read_text(encoding="utf-8"))
     for name, pair in data["registers"].items():
         assert verdict("decisions", pair["before"], pair["after"]) is None, name
+
+
+# An appended decision row records an Operator chat decision; changing or removing a recorded one stays reserved.
+NEW_ROW = "| D-2 | adopt Y | DECIDED | Operator chat 2026-12-20 |\n"
+
+
+def test_an_appended_decision_row_is_elevated() -> None:
+    assert verdict("decisions", DECISIONS, DECISIONS + NEW_ROW) is None
+
+
+@pytest.mark.parametrize(
+    "new",
+    [
+        DECISIONS.replace("keep X", "keep Z"),  # a reworded decision
+        DECISIONS.replace("| D-1 | keep X | DECIDED | n |\n", ""),  # a removed decision
+        DECISIONS + "| D-1 | keep Z | DECIDED | n |\n",  # a second row under an existing ID
+        DECISIONS + NEW_ROW + "Text after the table.\n",  # prose added
+    ],
+)
+def test_changing_a_recorded_decision_stays_operator(new: str) -> None:
+    assert verdict("decisions", DECISIONS, new) is not None

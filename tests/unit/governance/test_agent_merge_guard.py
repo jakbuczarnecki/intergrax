@@ -875,7 +875,6 @@ def test_at_a05_allowlisted_pr_merges_and_post_merge_check_passes() -> None:
         "CLAUDE.md",
         ".githooks/x",
         "governance/POLICY-HIERARCHY.md",
-        "docs/project/maintainers/operator_decisions/DELEGATION-T-IGX-071-A-INT.md",
     ],
 )
 def test_at_a07_control_plane_classes_exit_3(path: str) -> None:

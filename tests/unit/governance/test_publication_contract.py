@@ -377,14 +377,18 @@ def test_c09_a_record_that_implements_a_decision_is_ordinary(path: str) -> None:
     "after",
     [
         OD_BEFORE.replace("| Not yet decided. | — | M4 | **OPEN** |", "| Do Y. | 2026-12-11 | chat | DECIDED |"),
-        OD_BEFORE + "| OD-AF-03 | New? | Do Z. | 2026-12-11 | chat | DECIDED |\n",
         OD_BEFORE.replace(OD_01, ""),
         OD_BEFORE.replace("Ratchet the frozen surfaces.", "Ratchet everything."),
         OD_BEFORE.replace("| **OPEN** |", "| DECIDED |"),
     ],
 )
-def test_c09_creating_or_changing_a_decision_is_operator(after: str) -> None:
+def test_c09_changing_a_recorded_decision_is_operator(after: str) -> None:
     assert outcome(verdict([OD_REGISTER], {OD_REGISTER: OD_BEFORE}, {OD_REGISTER: after})) == "operator"
+
+
+def test_c09_recording_a_new_operator_decision_row_is_elevated() -> None:
+    after = OD_BEFORE + "| OD-AF-03 | New? | Do Z. | 2026-12-11 | chat | DECIDED |\n"
+    assert outcome(verdict([OD_REGISTER], {OD_REGISTER: OD_BEFORE}, {OD_REGISTER: after})) == "elevated"
 
 
 OD_NOTES = (
@@ -426,8 +430,8 @@ def test_c10_a_policy_that_lowers_part_of_the_control_plane_floor_is_refused(car
         am.load_policy(text)
 
 
-def test_c09_a_new_operator_decision_instrument_is_operator() -> None:
-    assert path_outcome(f"{Q}mcp_server_x/operator_decisions/OD-MCP-99.md") == "operator"
+def test_c09_a_new_operator_decision_record_is_elevated() -> None:
+    assert path_outcome(f"{Q}mcp_server_x/operator_decisions/OD-MCP-99.md") == "elevated"
 
 
 # --- 10. an unauthorized Control Plane change cannot be merged autonomously ------------------------------------

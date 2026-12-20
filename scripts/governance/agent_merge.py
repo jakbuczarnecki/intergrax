@@ -1385,13 +1385,17 @@ def _executed_status(old: str, new: str) -> bool:
 
 def _classify_decisions(old: str, new: str) -> str | None:
     """An Operator decision register: every decision row stays, with every column unchanged except notes, blocks,
-    enables and evidence (appended to, without the words of a decision) and a decided status recorded as executed. A
-    new, removed or reworded decision, an opened, reopened or newly decided status, or text outside the tables added,
-    changed or removed (blank lines aside, and one evidence label line added to an unlabelled register) is refused."""
+    enables and evidence (appended to, without the words of a decision) and a decided status recorded as executed; a
+    new decision row under a new ID may be appended (the agent records a decision the Operator made in chat, and the
+    independent review checks that the row cites it). A removed or reworded decision, a second row under an existing
+    ID, an opened, reopened or newly decided status of an existing row, or text outside the tables added, changed or
+    removed (blank lines aside, and one evidence label line added to an unlabelled register) is refused."""
     before, prose_before = _md_register(old)
     after, prose_after = _md_register(new)
-    if set(before) != set(after) or any(len(before[k]) != len(after[k]) for k in before):
-        return "a decision row was added or removed: a new decision is the Operator's"
+    if not set(before) <= set(after) or any(len(before[k]) != len(after[k]) for k in before):
+        return "a decision row was removed or duplicated: rewording a recorded decision is the Operator's"
+    if any(k.startswith("LINE ") for k in set(after) - set(before)):
+        return "a new table row has no decision ID"
     added: dict[str, int] = {}
     for line in prose_after:
         added[line] = added.get(line, 0) + 1
