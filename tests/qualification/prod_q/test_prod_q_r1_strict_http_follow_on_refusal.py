@@ -29,10 +29,15 @@ def _owned_strict_http_invocation_session_lifecycle() -> None:
     close_registered_owned_strict_http_invocation_sessions()
 
 
-def test_strict_http_accept_follow_on_is_refused_before_any_provider_call(
+def test_strict_http_repeated_accept_follow_on_is_refused_before_any_provider_call(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
+    """T-IGX-281-A refusal guarantee, aligned to OD-AF-32 B2.
+
+    The first accept follow-on has its own linked run id and completes; a repeated accept
+    derives the same run id and is still refused as already recorded before any provider call.
+    """
     fixture = build_strict_http_invocation_qual_fixture(
         monkeypatch,
         tmp_path,
@@ -46,6 +51,23 @@ def test_strict_http_accept_follow_on_is_refused_before_any_provider_call(
             fixture,
             idempotency_key="idem-follow-on-setup-create",
         )
+        accept_before = provider.accept_calls
+
+        first = client.post(
+            fixture.run_url,
+            json=follow_up_strict_http_run_request_json(
+                fixture,
+                prerequisite,
+                operation=SanctionedExternalWorkMutationOperation.ACCEPT_QUOTE,
+                idempotency_key="idem-follow-on-first-accept",
+            ),
+            headers=strict_http_auth_headers(),
+        )
+        assert first.status_code == 200, first.text
+        assert "follow-on refused before execution" not in first.text
+        assert "completed" in first.text, first.text
+        assert provider.accept_calls == accept_before + 1
+
         calls_before = (provider.create_calls, provider.accept_calls, provider.cancel_calls)
         intents_before = list_intent_invocation_ids(fixture.provider_invocation_db)
 
@@ -55,7 +77,7 @@ def test_strict_http_accept_follow_on_is_refused_before_any_provider_call(
                 fixture,
                 prerequisite,
                 operation=SanctionedExternalWorkMutationOperation.ACCEPT_QUOTE,
-                idempotency_key="idem-follow-on-refused",
+                idempotency_key="idem-follow-on-repeated-accept",
             ),
             headers=strict_http_auth_headers(),
         )
