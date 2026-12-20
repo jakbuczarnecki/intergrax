@@ -1,5 +1,7 @@
 # Dependency ownership
 
+> **Scope (A4-011, OD-AF-28 R4):** this document classifies third-party package dependencies, not layer import direction. The layer rules are stated once, in [`PLATFORM_FOUNDATION.md`](PLATFORM_FOUNDATION.md#dependency-direction-strict).
+
 This is the compact ownership foundation for the DEP roadmap. It classifies
 dependencies by the runtime capability that owns them; a provider
 implementation does not make its dependency a default-core dependency.
