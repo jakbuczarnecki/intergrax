@@ -21,7 +21,13 @@ R22 ruling (option b): RATIFIED (Operator, 2026-12-20). G2 re-pin: PENDING OPERA
 
 ## G2 re-pin
 
-**G2'''''''' = `09972de31e538800d7b3236ff2eaa4b6b23f4b0e`**, the last held-path commit of the pull request of this item (previous G2''''''' = `aabbddf4e70cf9c4dc0e5526359434069af06b2d`). Reason: the product change above is a held-path change.
+**G2'''''''' = `407f0e9e86d0c0402ab7dad30bc506bdaee0161d`**, the last held-path commit of the pull request of this item (previous G2''''''' = `aabbddf4e70cf9c4dc0e5526359434069af06b2d`). Reason: three held-path changes in this pull request, each an I-2 return to W7:
+
+- `intergrax/integrations/registry/catalog.py` (commit `09972de31e`): PLG-07 R22 option b, the registry closure above.
+- `scripts/qualification/pdc_x_requirements.py` (cherry-picked from #2238, original commits `c77959f01a` and `ecfcf160d4`): the PDC generator fix for the #2234 generated-output drift that turned `tests/unit/governance/test_pdc_x_requirements.py::test_committed_outputs_are_current_and_valid` red on development (DOC-03 and DEBT-04..06 records, `AFS_W7_10_DEBT_DISPOSITIONS_R14_O5.md`).
+- `scripts/qualification/verify_ebh7_p03_immutable_evidence.py` (cherry-picked from #2239, original commits `4f9abe5877` and `ddcb2522ac`): the R4 allowlist entries per OD-AF-28 R4.
+
+The pin is the last of them.
 
 - The commit after it changes docs only: `held_path_freeze.v1.json` (`g2_sha` and one new history entry naming this record), the `G2` row of `ARCH_FREEZE_SHA_LADDER.md`, the republished final manifests, the register row and this record.
 - The pull request MUST be merged with a merge commit (not squash), so that the new G2 stays an ancestor of development.
