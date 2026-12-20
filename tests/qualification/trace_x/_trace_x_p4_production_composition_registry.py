@@ -83,7 +83,12 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/applications/_shared/runtime_config_bridge.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=136,
+        # Anchored on the call inside materialize_runtime_config, not on a bare line.
+        line_number=anchored_call_line(
+            "intergrax/applications/_shared/runtime_config_bridge.py",
+            "materialize_runtime_config",
+            "RuntimeConfig",
+        ),
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROOT,
         composition_anchor="materialize_runtime_config initial RuntimeConfig",
         inference_executor_supplied=False,
@@ -93,7 +98,12 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/applications/_shared/runtime_config_bridge.py",
         site_kind=ProductionCompositionSiteKind.SANCTIONED_LLM_ADAPTER_P4_WRAP,
-        line_number=165,
+        # Anchored on the call inside materialize_runtime_config, not on a bare line.
+        line_number=anchored_call_line(
+            "intergrax/applications/_shared/runtime_config_bridge.py",
+            "materialize_runtime_config",
+            "wrap_model_call_runtime_evidence",
+        ),
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROOT,
         composition_anchor="materialize_runtime_config canonical P4 wrap assignment",
         inference_executor_supplied=False,
