@@ -2,7 +2,7 @@
   "schema_version": "held_path_freeze.v1",
   "status": "ACTIVE",
   "phase": "FREEZE_HOLD",
-  "g2_sha": "29b8ab4e326909d290aba898dd3ff098047680ef",
+  "g2_sha": "4c31055ce0e62b054d867f93489153c2b52f5fbc",
   "history": [
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-CLOSE-D1-G2-ESTABLISHMENT-2026-12-16.md"
@@ -27,6 +27,12 @@
     },
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-32-M3PP-QUALIFICATION-FIXES-2026-12-20.md"
+    },
+    {
+      "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-33-G2-REPIN-GOVERNANCE-MERGE-POLICY-2026-12-20.md"
+    },
+    {
+      "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-33-G2-REPIN-GOVERNANCE-MERGE-POLICY-2026-12-20.md"
     }
   ],
   "exceptions": []
