@@ -103,7 +103,7 @@ Status counts in the checklist at generation: 109 x OPEN, 108 x PASS, 6 x PASS -
 | FRZ-TRC-03 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TRC-04 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TRC-05 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
-| FRZ-TRC-06 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
+| FRZ-TRC-06 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS. Limitation (OD-AF-38 ruling 1, X-1): two ProofReceipt models stay as distinct documented names (`intergrax/contracts/execution_evidence/receipt.py`, `intergrax/proofs/receipts/contracts.py`); provenance fields (source revision, dirty state, env fingerprint) are not carried. |
 | FRZ-TRC-07 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TRC-08 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TRC-09 | PASS | Traceability | TRACE-X, GOV-X1, GOV-X2 | - | PT-Q06, PT-Q12, PT-Q13, T-AF2-REQUAL-HIST-PASS |
@@ -239,7 +239,7 @@ Status counts in the checklist at generation: 109 x OPEN, 108 x PASS, 6 x PASS -
 | FRZ-FRZ-08 | OPEN | Freeze mechanics | ARCH-FREEZE | T-B7-FRZ-FRZ | T-AF2-MANIFESTS, T-B7-LOCK, T-AF2-REQUAL-HIST-PASS (FRZ-11), T-AF2-W8-INDEP-CONFIRM (01/02/09/10/13), T-B7-FRZ-FRZ |
 | FRZ-FRZ-09 | OPEN | Freeze mechanics | ARCH-FREEZE | T-B7-FRZ-FRZ | T-AF2-MANIFESTS, T-B7-LOCK, T-AF2-REQUAL-HIST-PASS (FRZ-11), T-AF2-W8-INDEP-CONFIRM (01/02/09/10/13), T-B7-FRZ-FRZ |
 | FRZ-FRZ-10 | OPEN | Freeze mechanics | ARCH-FREEZE | T-B7-FRZ-FRZ | T-AF2-MANIFESTS, T-B7-LOCK, T-AF2-REQUAL-HIST-PASS (FRZ-11), T-AF2-W8-INDEP-CONFIRM (01/02/09/10/13), T-B7-FRZ-FRZ |
-| FRZ-FRZ-11 | PASS - SCOPED | Freeze mechanics | ARCH-FREEZE | T-B7-FRZ-FRZ | T-AF2-MANIFESTS, T-B7-LOCK, T-AF2-REQUAL-HIST-PASS (FRZ-11), T-AF2-W8-INDEP-CONFIRM (01/02/09/10/13), T-B7-FRZ-FRZ |
+| FRZ-FRZ-11 | PASS (limitation OPEN-BP-01 via IIAC PASS_SCOPED; SCOPED) | Freeze mechanics | ARCH-FREEZE | T-B7-FRZ-FRZ | T-AF2-MANIFESTS, T-B7-LOCK, T-AF2-REQUAL-HIST-PASS (FRZ-11), T-AF2-W8-INDEP-CONFIRM (01/02/09/10/13), T-B7-FRZ-FRZ |
 | FRZ-FRZ-12 | OPEN | Freeze mechanics | ARCH-FREEZE | T-B7-FRZ-FRZ | T-AF2-MANIFESTS, T-B7-LOCK, T-AF2-REQUAL-HIST-PASS (FRZ-11), T-AF2-W8-INDEP-CONFIRM (01/02/09/10/13), T-B7-FRZ-FRZ |
 | FRZ-FRZ-13 | OPEN | Freeze mechanics | ARCH-FREEZE | T-B7-FRZ-FRZ | T-AF2-MANIFESTS, T-B7-LOCK, T-AF2-REQUAL-HIST-PASS (FRZ-11), T-AF2-W8-INDEP-CONFIRM (01/02/09/10/13), T-B7-FRZ-FRZ |
 | FRZ-AUD-01 | PASS | Continuous enterprise audit | ENT-AUDIT-X | T-B6-FRZ-AUD | PT-S01..S06, PT-AUD-ENFA, T-AF2-REQUAL-HIST-PASS |
@@ -251,7 +251,7 @@ Status counts in the checklist at generation: 109 x OPEN, 108 x PASS, 6 x PASS -
 | FRZ-AUD-07 | PASS | Continuous enterprise audit | ENT-AUDIT-X | T-B6-FRZ-AUD | PT-S01..S06, PT-AUD-ENFA, T-AF2-REQUAL-HIST-PASS |
 | FRZ-AUD-08 | PASS | Continuous enterprise audit | ENT-AUDIT-X | T-B6-FRZ-AUD | PT-S01..S06, PT-AUD-ENFA, T-AF2-REQUAL-HIST-PASS |
 | FRZ-AUD-09 | PASS | Continuous enterprise audit | ENT-AUDIT-X | T-B6-FRZ-AUD | PT-S01..S06, PT-AUD-ENFA, T-AF2-REQUAL-HIST-PASS |
-| FRZ-AUD-10 | PASS - COMPENSATING (SCOPED) | Continuous enterprise audit | ENT-AUDIT-X | T-B6-FRZ-AUD | PT-S01..S06, PT-AUD-ENFA, T-AF2-REQUAL-HIST-PASS |
+| FRZ-AUD-10 | PASS (LIVE per W7-02 re-audit; formerly COMPENSATING (SCOPED)) | Continuous enterprise audit | ENT-AUDIT-X | T-B6-FRZ-AUD | PT-S01..S06, PT-AUD-ENFA, T-AF2-REQUAL-HIST-PASS |
 | FRZ-TEN-01 | PASS | Tenant isolation | TENANT-X, EBH-7 | T-B7-TEN-REVAL | PT-Q04, PT-Q07, T-B7-TEN-REVAL |
 | FRZ-TEN-02 | PASS | Tenant isolation | TENANT-X, TRACE-X | T-B7-TEN-REVAL | PT-Q04, PT-Q07, T-B7-TEN-REVAL |
 | FRZ-TEN-03 | PASS | Tenant isolation | TENANT-X, GOV-X2, EBH-4 | T-B7-TEN-REVAL | PT-Q04, PT-Q07, T-B7-TEN-REVAL |
