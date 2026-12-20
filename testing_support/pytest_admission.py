@@ -25,8 +25,9 @@ Environment:
 
 - ``IGX_PYTEST_ADMISSION=off`` disables the check; it is also disabled when ``CI`` is set (GitHub runners).
 - ``IGX_OPERATOR_HEAVY_TESTS=1`` is the Operator mode switch: without it (and without ``CI``) a run that is broad by
-  construction (no test path, the repository root, a whole tier or ``tests/unit/<area>`` directory) is refused
-  (:func:`heavy_run_reason`); test files, node ids and narrower directories are never affected. This is the one check
+  construction (no test path, the repository root, a whole tier, or more than one ``tests/<tier>/<area>`` directory
+  in one run) is refused (:func:`heavy_run_reason`); test files, node ids, one area directory and narrower directories
+  are never affected. This is the one check
   every launcher passes (bare ``pytest``, ``python -m pytest``, gate scripts, IDE). ``IGX_TEST_CHECKPOINT`` is set only
   by ``igx_gov prepush`` and the push gate for their own runs (the agreed checkpoint).
 - ``IGX_PYTEST_ADMISSION_SLOT`` is set by the admitted run for its children; a nested pytest started by a test
@@ -423,7 +424,8 @@ def heavy_run_reason(
 
     ``args`` are the explicit test targets; ``markexpr`` is kept for callers: a marker never narrows a selection.
     Broad: no target at all (the whole tree, also with only ``-k`` / ``-m``), the repository root, ``tests``,
-    ``tests/<tier>``, ``tests/<tier>/<area>`` or a product tier root. Allowed: test files, node ids, narrower
+    ``tests/<tier>``, a product tier root, or more than one area directory (``tests/<tier>/<area>``) in one run.
+    Allowed: test files, node ids, one area directory per run (the slot and memory admission still apply), narrower
     directories, ``--collect-only`` (any target), ``CI``, Operator mode
     (``IGX_OPERATOR_HEAVY_TESTS=1``) and an agreed checkpoint (``IGX_TEST_CHECKPOINT``, set by ``igx_gov prepush``
     and the push gate for their own runs).
@@ -453,6 +455,7 @@ def heavy_run_reason(
     if not named:
         return "a run without a test path (the whole test tree)"
     base = root.resolve()
+    areas: set[tuple[str, ...]] = set()
     for path in named:
         if not path.is_dir():
             continue
@@ -462,6 +465,10 @@ def heavy_run_reason(
             continue
         if _broad_directory(rel):
             return f"a whole-layer run of {'/'.join(rel) or 'the repository root'}"
+        if len(rel) == 3 and rel[0] == "tests":
+            areas.add(rel)
+    if len(areas) > 1:
+        return f"a multi-area run ({', '.join(sorted('/'.join(a) for a in areas))}): one area directory per run"
     return None
 
 
@@ -498,12 +505,12 @@ def _refuse_heavy_run(config: pytest.Config) -> None:
 
 
 def _broad_directory(rel: tuple[str, ...]) -> bool:
-    """A directory that is a whole layer by construction: the repository root, ``tests``, ``tests/<tier>``,
-    ``tests/<tier>/<area>`` or a product tier root. A narrower directory names one component's tests."""
+    """A directory that is a whole layer by construction: the repository root, ``tests``, ``tests/<tier>`` or a product
+    tier root. ``tests/<tier>/<area>`` is one area (allowed alone, see ``heavy_run_reason``)."""
     if not rel:
         return True
     if rel[0] == "tests":
-        return len(rel) <= 3
+        return len(rel) <= 2
     return rel[0] in TIER_ROOTS and len(rel) <= 1
 
 

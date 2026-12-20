@@ -46,7 +46,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Test budget
 
-- Run the minimal sufficient targeted test files for the diff and SDD criteria, once per package (ladder, test-claim: `/igx-autonomy`). Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM; no xdist (`-n`). Broad runs (no path, whole tier/area, gate profiles beyond fast, `prepush --profile enterprise|full`) are Operator-mode (`IGX_OPERATOR_HEAVY_TESTS=1`), CI or the `igx_gov prepush` checkpoint.
+- Run the minimal sufficient targeted test files for the diff and SDD criteria, once per package (ladder, test-claim: `/igx-autonomy`). Max 10 concurrent `uv run pytest` machine-wide; start at >=3 GB free RAM; no xdist (`-n`). Broad runs (no path, a tier, >1 area per run, gate profiles beyond fast, `prepush --profile enterprise|full`) are Operator-mode (`IGX_OPERATOR_HEAVY_TESTS=1`), CI or the `igx_gov prepush` checkpoint.
 
 ## Token use
 
