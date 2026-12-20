@@ -9,37 +9,43 @@ Base: `origin/development` `112a1eb9f4ca1ddab5e39f05280770dfce8f073a`. Paths are
 - Only rows whose closing evidence is in the repository at the base SHA are written (CLOSED, `closed_at_sha` = base SHA). The register guard `reviewed_by` differs from `closed_by`; rows with `needs_independent_audit: yes` carry an `independent_audit_ref`.
 - Accepting (EXCEPTION_ACCEPTED), deferring and withdrawing a row is reserved to the Operator and is not written. Those rows stay open and are listed as proposals below.
 - No criterion, specification, ticket or Operator decision record is changed.
-- Edits: `EDER_REGISTER_EDITS_AFS_W7_10.jsonl` (register), `EDER_PARTIAL_INVENTORY_EDITS_AFS_W7_10.jsonl` (partial inventory); built by `build_eder_settlement_w7_10.py`, applied by `apply_eder_settlement_w7_10.py` (it reuses the `base_sha256` check of `apply_eder_agent_edits_p30.py`).
+- Edits: `EDER_REGISTER_EDITS_AFS_W7_10.jsonl` (register), applied by the existing `apply_eder_agent_edits_p30.py --edits ...` (its `base_sha256` check refuses the whole run on any mismatch); `EDER_PARTIAL_INVENTORY_EDITS_AFS_W7_10.jsonl` (the matching `partial:false` lines of the partial inventory, one per closed row).
+- `reviewed_by` names the concrete independent record that verified each closure (auditor or session as written in that record), not a generic claim; a row without such a record is not closed. `closed_by` names this settlement session and this record.
+- `closed_at_sha` = the base SHA `112a1eb9`, the commit at which the cited evidence was read. Earlier passes used the SHA of the commit holding their bucket or rulings record (W2-03 final pass, P27/P30 Operator passes); this settlement has no record commit of its own before the pull request is merged, so the SHA at which the evidence exists is used instead. The Operator or the reviewer may re-bind it.
 
 ## Counters
 
 | | before (112a1eb9) | after |
 | --- | --- | --- |
-| FIXED | 249 | 258 |
+| FIXED | 249 | 256 |
 | ACCEPTED-RESIDUAL | 598 | 598 |
 | N/A-EVIDENCED | 194 | 194 |
-| UNDISPOSED | 32 | 23 |
-| PARTIAL (inventory) | 33 | 24 (23 undisposed rows + EDER-D-0024, SUPERSEDED by the open EDER-D-0023) |
+| UNDISPOSED | 32 | 25 |
+| PARTIAL (inventory) | 33 | 26 (25 undisposed rows + EDER-D-0024, SUPERSEDED by the open EDER-D-0023) |
 | `freeze_ready` | false | false |
 
-## Rows closed (9)
+## Rows closed (7)
 
 | Row | Evidence (detail in the register row) |
 | --- | --- |
-| EDER-F-0025, EDER-F-0033 | W6-13 table row 2 and `w6_audits/AFS_W6_03_INDEPENDENT_VERDICT.md` (TOOL-LIFE-X CLOSED, independent auditor) |
-| EDER-F-0047 | W6-13 table row 10 (PDC-X CLOSED scoped, `PDC_INDEPENDENT_AUDIT.md` PASS_SCOPED) |
-| EDER-F-0050 | `w6_audits/AFS_W6_05_INDEPENDENT_VERDICT.md` (TRACE-X PASS 743, independent re-run); the W6-13 table does not list TRACE-X, so this closure rests on the W6-05 verdict (precedent EDER-D-0742) |
-| EDER-F-0064 | W6-13 table row 9 and `w6_audits/AFS_W6_06_INDEPENDENT_VERDICT.md` (MCP-SERVER-X delta PASS) |
-| EDER-D-0226 | W6-13 table row 8 and `w6_audits/AFS_W6_08_INDEPENDENT_VERDICT.md` (ENT-AUDIT-X closed by Operator waiver; HIST-85 FAIL 25/34 stands) |
-| EDER-D-0262 | W6-13 table "CLOSED 10/10" |
-| EDER-D-0177, EDER-D-0436 | `w7_records/AFS_W7_04_PT_VBN_VERDICT_RECORD.md` (7/7 PASS at M3', independent re-audit) and OD-AF-26 |
+| EDER-F-0025, EDER-F-0033 | W6-13 table row 2 and `w6_audits/AFS_W6_03_INDEPENDENT_VERDICT.md` (TOOL-LIFE-X CLOSED); reviewed_by: independent quality auditor, host session local_11da1461-1388-444e-977b-5f04f703d652 |
+| EDER-F-0047 | W6-13 table row 10 (PDC-X CLOSED scoped, `PDC_INDEPENDENT_AUDIT.md` PASS_SCOPED); reviewed_by: IA-GLOBAL session PDC-P8-IA-GLOBAL-INDEPENDENT-AUDITOR-6573093f-9178-4c2c-93a3-64b0a5b6c657 |
+| EDER-F-0064 | W6-13 table row 9 and `w6_audits/AFS_W6_06_INDEPENDENT_VERDICT.md` (MCP-SERVER-X delta PASS); reviewed_by: auditor local_11da1461-1388-444e-977b-5f04f703d652 |
+| EDER-D-0226 | W6-13 table row 8 and `w6_audits/AFS_W6_08_INDEPENDENT_VERDICT.md` (ENT-AUDIT-X closed by Operator waiver; HIST-85 FAIL 25/34 stands); reviewed_by: auditor local_11da1461-1388-444e-977b-5f04f703d652 |
+| EDER-D-0177, EDER-D-0436 | `w7_records/AFS_W7_04_PT_VBN_VERDICT_RECORD.md` (7/7 PASS at M3', independent re-audit) and OD-AF-26; reviewed_by: independent read-only igx-reviewer of `PT_VBN_INDEPENDENT_VERDICT.md` (2026-12-19) |
 
-## Rows left for the Operator (23): proposals
+Difference between D-0177/D-0436 and D-0010/D-0218 (checked in each closure_condition): D-0177 closes when AFS-W7-04 records 7/7 PASS for VBN 2.1-2.7 plus the SQLite annex at M3, and D-0436 when AFS-W7-04 produces the closing evidence; neither names the final FREEZE or FCS SHA, so the M3' W7-04 record satisfies them. D-0010 names FREEZE_SHA and D-0218 names FREEZE_CERTIFICATION_SHA, so they stay open and are proposals below.
+
+Moved out of the first delivery (review of #2258): EDER-F-0050 (its closure_condition names AFS-W6-13 at M3 and the W6-13 table does not list TRACE-X) and EDER-D-0262 (the W6-13 table has no single independent reviewer record for the "CLOSED 10/10" total). Both are proposals below.
+
+## Rows left for the Operator (25): proposals
 
 Common limit: the pins (G2, R, FCS, M3^5) are still moving (OD-AF-37..39 re-pins; the M3^5 pin, the section 1.8 checkpoint and the certifying run are not in the repository at the base SHA), and no AFS-W7-17 record exists. Recommendation per row (ruling type; reason; consequence):
 
 | Row | Recommended ruling | Reason | Consequence |
 | --- | --- | --- | --- |
+| EDER-D-0262 | accept the W6-13 table total as the closing evidence, or name a reviewer | the table states "CLOSED 10/10" but is not a single-auditor record; each per-row verdict is cited on the rows it covers | closes once a concrete independent reviewer record is named |
+| EDER-F-0050 | accept the W6-05 independent verdict as the closing evidence | `w6_audits/AFS_W6_05_INDEPENDENT_VERDICT.md` records TRACE-X PASS 743 by an independent re-run, but the row's closure_condition is bound to AFS-W6-13 at M3, whose table lacks TRACE-X | row can close on the W6-05 verdict once the Operator accepts it as the closing evidence (precedent EDER-D-0742) |
 | EDER-F-0053 | accept as limitation | P0/P2/P3 B6 closures and the Path B amendment are not among the ten W6-13 predecessors; no independent exact-SHA audit exists; B6 replay log not in tree | stays operator-scoped; needs an acceptance record and a review trigger |
 | EDER-F-0056 | accept as limitation | SKILL-X is CLOSED scoped (W6-13 row 1: catalog witness, no full GOV-X2 replay); the surface change after acceptance was not re-audited in W6 | scope note stays; reopen if SKILL-X claims go beyond EC9 |
 | EDER-D-0261 | accept as limitation | EXACT_BLOCKER matrix unchanged; follow-on predecessor work needs new tickets (D-W6-07 STOP) | blockers stay listed in the PRE-ENT matrix |
