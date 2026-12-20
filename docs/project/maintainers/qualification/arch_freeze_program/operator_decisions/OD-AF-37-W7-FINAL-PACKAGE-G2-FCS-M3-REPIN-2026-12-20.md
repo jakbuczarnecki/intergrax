@@ -35,3 +35,20 @@ Proposed ladder: G2 = `eb81d8fd`; R = the RB-2 phase-2 docs commit re-binding II
 ## Not decided here
 
 ENTRY, CLOSED, any PASS claim and any qualification status.
+
+## Addendum (2026-12-20T18:11:35Z)
+
+Operator chat decision 2026-12-20T18:11:35Z, verbatim: "Zatwierdzam addendum". It approves: **FCS = M3'''' = `62568be1ca2cd33e0d5365ce842372a41a72ce04`**; G2 (`eb81d8fd5a9b476288756109799cf27eb298e986`) and R are unchanged by this addendum.
+
+Reason: the ratified FCS candidate `2299d6c04af5ac19f0ed16a87492919cb277f0d9` (merge commit of #2247) failed the section 1.8 checkpoint: governance-fast push run 50655185995 had 1 failure (`tests/unit/governance/test_claude_surface_unchanged.py`, stale pins after #2228/#2230/#2233). #2248 (squash `62568be1`) re-pinned them; it changes only that test file and no held path.
+
+R = `82481db0ce991b045aaed8b5b558d22951e6cef6` (RB-2 phase-2 activation at G3; phase 1 `e9115ff0d91d6b644a91cf9efc7469335e98922e`; activation line "Approved IIAC policy activation IIAC-2026-11-05.1: operator @ 2026-12-20T16:47:15Z"; OD file `IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G3_2026-12-20.md`); `git diff --name-only G2 R` is docs only. AUDIT_EXECUTION_SHA = `eb81d8fd`; CERTIFICATION_PUBLICATION_SHA = `111050dc7504588a3195f68b115839799eb326e0`.
+
+Checkpoint section 1.8 evidence at `62568be1`:
+
+- governance-fast push run 50657969259: Regression gate success, artifact `governance-fast-62568be1ca2cd33e0d5365ce842372a41a72ce04-50657969259-1`.
+- ci full run 50658054834 success.
+- pt_b01 50658058501, pt_b02 50658062121, pt_v03 50658065644, ENT-AUDIT FULL 50658069016 and FREEZE 50658072582 success.
+- held-path-freeze 50657969205, arch-freeze-manifest-drift 50657969218, boundary-gates 50657969292 success.
+
+Ratification is not evidence; the checkpoint runs cited above are. Not decided: ENTRY, CLOSED, any PASS claim and any qualification status.
