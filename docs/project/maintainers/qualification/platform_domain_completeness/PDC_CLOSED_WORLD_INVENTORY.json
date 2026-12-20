@@ -45,7 +45,7 @@
     "PDC-D6": {
       "INSPECTED": 4,
       "INDEX_ONLY": 0,
-      "UNINSPECTED": 1
+      "UNINSPECTED": 2
     },
     "PDC-D7": {
       "INSPECTED": 9,
@@ -218,6 +218,7 @@
     "PDC-D6": {
       "architecture": [
         "docs/project/architecture/GOVERNED_EXECUTION.md",
+        "docs/project/architecture/SECURITY_ARCHITECTURE.md",
         "docs/project/maintainers/architecture/EXECUTION_ENGINE_SECURITY_BOUNDARY_AND_THREAT_MODEL.md"
       ],
       "plans": [
@@ -846,6 +847,12 @@
       "path": "docs/project/architecture/SCENARIO_1_P0_B_D1_AUTHORITATIVE_DECISION_RESULT_EXPOSURE.md",
       "category": "PLATFORM-FOUNDATION",
       "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "document",
+      "path": "docs/project/architecture/SECURITY_ARCHITECTURE.md",
+      "category": "PDC-D6",
+      "status": "UNINSPECTED"
     },
     {
       "kind": "document",
