@@ -243,6 +243,29 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # Entered the PDC wave diff through ECS-S5-42-P28 (#1943). The state_x family inventory lists it as a production
     # path of the idempotency state family, which the state_x p0 baseline gates read.
     ("intergrax/runtime/tools/in_memory_idempotency_store.py", ("ENT-A-STA-01", "ENT-A-STA-02")),
+    # AFS-W7-05: modules the PDC wave diff touched that no check named. Each maps to the gates that exercise its
+    # domain: ee_a1 execution engine ownership + harness_w4 tool boundedness for the stage loop and the codecraft
+    # orchestrator.
+    ("intergrax/autonomous_work/work_stage_capability_loop.py", ("ENT-A-EXE-01", "ENT-A-EXE-02", "ENT-A-REL-01")),
+    ("intergrax/runtime/codecraft/orchestrator.py", ("ENT-A-EXE-01", "ENT-A-EXE-02", "ENT-A-EXE-03")),
+    # harness_w5 typed observability transport gate + tenant_x r4 functional-evidence probe (failure evidence).
+    (
+        "intergrax/runtime/diagnostics/diagnostic_subsystem_failure_evidence.py",
+        ("ENT-A-OBS-01", "ENT-A-OBS-02", "TEN-EVIDENCE"),
+    ),
+    # harness_w4 tool boundedness + harness_01 tool budget and zero-bypass gates (tool hooks, middleware).
+    ("intergrax/runtime/hooks/tool_hooks.py", ("ENT-A-REL-01", "ENT-A-REL-02", "ENT-A-REL-03")),
+    ("intergrax/runtime/middleware/pipeline.py", ("ENT-A-REL-01", "ENT-A-REL-02", "ENT-A-REL-03")),
+    # gov_x2 governance catalog and proof-node gates (declarative policy enforcement and its authorization errors).
+    ("intergrax/runtime/policy/declarative_enforcer.py", ("ENT-A-GOV-01", "ENT-A-GOV-02", "ENT-A-GOV-03")),
+    ("intergrax/runtime/policy/side_effect_authorization_errors.py", ("ENT-A-GOV-01", "ENT-A-GOV-02", "ENT-A-GOV-03")),
+    # state_x idempotency state family (p0 inventory) + state_x r3 redelivery gate for the claim heartbeat.
+    ("intergrax/runtime/tools/idempotency_pre_effect_coordinator.py", ("ENT-A-STA-01", "ENT-A-STA-02")),
+    ("intergrax/runtime/tools/ledger_claim_heartbeat.py", ("ENT-A-STA-01", "ENT-A-STA-02", "ENT-A-REC-02")),
+    # ee_a1 execution ownership + state_x durable-state gate + tenant_x r4 state probe (shadow workspace).
+    ("intergrax/runtime/workspace/shadow_workspace.py", ("ENT-A-EXE-01", "ENT-A-STA-01", "TEN-STATE")),
+    # immutable security audit trail script + report redaction test (path containment helper).
+    ("intergrax/utils/contained_path.py", ("ENT-A-SEC-01", "ENT-A-SEC-02", "ENT-A-SEC-03")),
     # harness_w4 production tool boundedness + harness_01 budget gates + tenant_x r4 cross-tenant probe.
     (
         "intergrax/tools",

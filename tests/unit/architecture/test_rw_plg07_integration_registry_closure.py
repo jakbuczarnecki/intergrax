@@ -129,3 +129,19 @@ def test_plg07_registry_entry_point_plugin_with_non_layout_slug_is_refused() -> 
         clear_catalog()
         reset_default_integrations_state()
         reset_tier0_catalog_bootstrap_for_tests()
+
+
+def test_plg07_registry_full_preset_bootstraps_under_enforced_policy() -> None:
+    from intergrax.integrations.providers.layout import SLUG_CATEGORY
+    from intergrax.integrations.registry.bootstrap import register_default_integrations
+
+    sink: dict[str, IntegrationEntry] = {}
+    reset_default_integrations_state()
+    try:
+        with catalog._enforced_registration_policy_for_tests(), isolated_catalog_registration(sink):
+            register_default_integrations(preset="full")
+    finally:
+        reset_default_integrations_state()
+    assert sink
+    assert not sorted(set(sink) - set(SLUG_CATEGORY))
+    assert {"neptune", "orientdb", "arangodb"} <= set(sink)

@@ -1,0 +1,64 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W4-02",
+  "audit_type": "arch_freeze_rb2_g3_audit_scope",
+  "auditor_role": "independent-quality-auditor",
+  "auditor_session_id": "a43f7903eb12d85d8",
+  "policy_version": "IIAC-2026-11-05.1",
+  "verdict": "PASS",
+  "candidate": {
+    "audited_implementation_sha": "eb81d8fd5a9b476288756109799cf27eb298e986",
+    "audited_tree": "e304c3182c75a952232016278b9312ae7a717c1a",
+    "compare_base_sha": "6d88e7e381a9254ba2290d228ff741745fff3fec",
+    "prior_audited_sha": "bcb445293091656b47c22d6589b23398c0c23666"
+  },
+  "proofs": [
+    {
+      "id": "P1",
+      "title": "Product paths changed since G2 assessed for IIAC authority impact",
+      "result": "PASS",
+      "evidence": "git diff --stat bcb445293091656b47c22d6589b23398c0c23666 eb81d8fd5a9b476288756109799cf27eb298e986 -- intergrax agents applications: 40 files (typing/format modernisation plus bounded product-runtime fixes); none is imported by or alters an IIAC governance script; none is category 1 in IIAC_GLOBAL_AUTHORITY_IMPACT_MATRIX.json (32 category 2 inventory-neutral, 3 category 3, 1 category 4, 4 category 5; all PRESERVE-class)."
+    },
+    {
+      "id": "P2",
+      "title": "IIAC governance material paths unchanged since G2",
+      "result": "PASS",
+      "evidence": "git diff --stat bcb445293091656b47c22d6589b23398c0c23666 eb81d8fd5a9b476288756109799cf27eb298e986 -- scripts: 4 files (agent_merge.py, igx_reconcile.py, pdc_x_requirements.py, verify_ebh7_p03_immutable_evidence.py); no scripts/governance/iiac_*.py, verify_iiac_*.py, held_paths.py or iiac_activation_gate.py change."
+    },
+    {
+      "id": "P3",
+      "title": "Replay (a)",
+      "result": "PASS",
+      "evidence": "exit 0: 117 passed, 1 skipped in 834.77s (0:13:54)"
+    },
+    {
+      "id": "P4",
+      "title": "Replay (b)",
+      "result": "PASS",
+      "evidence": "exit 0: 82 passed in 327.64s (0:05:27)"
+    },
+    {
+      "id": "P5",
+      "title": "verify_iiac_policy_activation at G3",
+      "result": "PASS",
+      "evidence": "exit 0: IN_FORCE @ IIAC-2026-11-05.1 from 0ac6f06e94d2fd505ef352c96351d9f5b2c3c9db; product qualification IN_FORCE_PRODUCT_NOT_CERTIFIED (40 product paths since G2), as expected before the G3 re-bind."
+    }
+  ],
+  "commands": [
+    {
+      "command": "pytest (a) four governance files",
+      "exit_code": 0,
+      "passed": 117,
+      "failed": 0,
+      "skipped": 1
+    },
+    {
+      "command": "pytest (b) test_iiac_new_verifiers.py",
+      "exit_code": 0,
+      "passed": 82,
+      "failed": 0
+    }
+  ],
+  "findings": []
+}
