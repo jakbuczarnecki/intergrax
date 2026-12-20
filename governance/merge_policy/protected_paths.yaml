@@ -174,8 +174,6 @@ operator_reserved:
     why: activates the certification policy
   - path: docs/project/maintainers/qualification/IIAC_CERTIFICATION_AGENT_PUBLICATION_CONTRACT.md
     why: who may publish a certification
-  - path: docs/*/operator_decisions/*
-    why: Operator decision and delegation instruments; an agent cannot prove their provenance
   - path: docs/project/maintainers/qualification/enterprise_debt_register/exclusions.jsonl
     why: an exclusion accepts a debt as tolerated
   - path: docs/project/maintainers/qualification/enterprise_debt_register/register_schema.json
@@ -283,6 +281,10 @@ elevated:
   - path: uv.lock
     why: the locked packages every check and the guard install; any installed package change is reserved
     check: lock
+  # Operator decision records: the agent records a decision the Operator made in chat; the independent review
+  # (C4) checks that the record cites that reply. Rewording or removing a recorded decision stays reserved (check).
+  - path: docs/*/operator_decisions/*
+    why: an Operator decision or delegation record written by the agent from the Operator's chat reply
   # Registers: detecting, recording, fixing and confirming is autonomous; accepting or lowering is reserved.
   - path: docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json
     why: an ENV or OUT row tolerates a red test; a new FIX row records one
@@ -291,34 +293,34 @@ elevated:
     why: an accepted, deferred or withdrawn row tolerates a debt; a new or closed row records one
     check: debt
   - path: docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/DUP_X_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/EBH_5_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/EBH_6_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/EBH_7_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/ROADMAP_REPLAY_X_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/evol_x/EVOL_X_OPERATOR_DECISION_REGISTER_W1.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/scenario_factory_x/r2/SFX_R2_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/sef/ASF_SEF_OPERATOR_DECISION_REGISTER.md
-    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    why: an Operator decision register; the agent appends a new decision row and records execution status and notes
     check: decisions
   - path: docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json
     why: each entry tolerates an extractor limitation in the B1 closed-world gate; only line moves are recorded
