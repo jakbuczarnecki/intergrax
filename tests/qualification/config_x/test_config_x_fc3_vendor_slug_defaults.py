@@ -555,7 +555,9 @@ from unittest.mock import patch
 from intergrax.integrations.contracts.base import IntegrationEntry
 from intergrax.integrations.registry import bootstrap, catalog
 from tests.qualification.config_x import _config_x_semantic_production_scan as scan
-catalog.register_integration(IntegrationEntry(slug="custom-corrective", categories=(), factory=lambda **kw: None))
+import _pytest  # noqa: F401  (the registration policy scope is available to tests only; FRZ-PLG-07)
+with catalog._unrestricted_registration_for_tests():
+    catalog.register_integration(IntegrationEntry(slug="custom-corrective", categories=(), factory=lambda **kw: None))
 bootstrap._BOOTSTRAPPED = True
 before = catalog.catalog_snapshot()
 with catalog.catalog_state_lock():
