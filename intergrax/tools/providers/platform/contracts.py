@@ -12,8 +12,11 @@ class PlatformGetSecretInput(BaseModel):
 
 
 class PlatformGetSecretOutput(BaseModel):
+    """Existence result only: the raw secret value is never part of a tool result (FRZ-SEC-03)."""
+
     path: str
-    value: str
+    version: str | None = None
+    present: bool
 
 
 class PlatformPutSecretInput(BaseModel):
