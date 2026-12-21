@@ -54,6 +54,15 @@ SQLite annex: PASS, scoped by OD-AF-26 (54 touchpoints; split 5 adapter, 24 fixe
 
 - Dossier: the pins re-verified at M3 and G2, the sign block linked to this record, the five substrate cells "RATIFIED, scoped", the two formerly missing records cited as OD-AF-26 R1 and R2, and the "only row 9 migrates" statement limited to the 15 rows of section 3.2.
 
+## Independent auditor
+
+Added by AFS-W7-10 on 2026-12-21 at the coordinator's instruction; the facts below are the only ones stated here.
+
+- Auditor: agent `a82d388d1645469e7`, type `igx-reviewer` (read-only, no shell), dispatched 2026-12-21T18:12:15Z.
+- The dossier author is agent `a5535b56876d78d6c` and the author of this record is agent `ae55836ae472c901e`. The auditor wrote neither.
+
+Nothing further about the auditor is claimed here. No Operator ruling on its independence is recorded in this file.
+
 ## Acceptance
 
 The independent auditor's final line is quoted above. This record states that line and the evidence for it; it sets no status.

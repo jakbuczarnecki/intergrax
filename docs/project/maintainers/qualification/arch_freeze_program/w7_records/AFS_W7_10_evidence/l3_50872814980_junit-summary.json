@@ -1,0 +1,13 @@
+{
+  "errors": 0,
+  "f07_operational_gate_nodes": 8,
+  "failed": 0,
+  "passed": 757,
+  "protocol": "EBH-7-L3-JUNIT-SUMMARY",
+  "root_tag": "testsuites",
+  "skipped": 9,
+  "status": "PASS",
+  "suites": 1,
+  "tests": 766,
+  "xfailed": 0
+}
