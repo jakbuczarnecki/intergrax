@@ -23,7 +23,7 @@ Source: [`PDC_P7_D2_AUDIT_REPORT.md`](../../platform_domain_completeness/PDC_P7_
 
 | Requirement | Audit verdict | Basis quoted from the report |
 | --- | --- | --- |
-| PDC-D2-R010 (token budget and hard window; matrix text "CE-02 has no closure record") | PARTIAL | "ce_02 21 passed, deterministic and window math tested; but tool_calls payload is outside every budget count (probe P5)"; finding F-D2-01 |
+| PDC-D2-R010 (token budget and hard window; matrix text before this PR: "CE-02 has no closure record") | PARTIAL | "ce_02 21 passed, deterministic and window math tested; but tool_calls payload is outside every budget count (probe P5)"; finding F-D2-01 |
 | PDC-D2-R011 (hard trim keeps identity and linkage) | PASS | M1 and M2 mutants killed; end-to-end linkage tests pass; findings F-D2-01, F-D2-17 |
 | PDC-D2-R012 (durable compaction semantics) | PASS | "Round trip, restart, protected-region, drift and corruption tests pass (4 tests); reuses the CE-02/UCL path; negative cases use broad except escapes"; finding F-D2-18 |
 

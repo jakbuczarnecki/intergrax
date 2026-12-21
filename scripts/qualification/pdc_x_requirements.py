@@ -623,7 +623,7 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     Row(
         "PDC-D2-R010",
-        "Token budget and hard model-window enforcement (CE-02 has no closure record)",
+        "Token budget and hard model-window enforcement",
         "intergrax/runtime/nexus/context/context_compiler.py",
         "ContextCompiler, resolve_authoritative_model_budget",
         "PRESENT",

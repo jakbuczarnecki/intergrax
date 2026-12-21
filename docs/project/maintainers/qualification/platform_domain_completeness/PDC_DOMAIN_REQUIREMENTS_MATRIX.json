@@ -885,7 +885,7 @@
     {
       "REQUIREMENT_ID": "PDC-D2-R010",
       "DOMAIN_ID": "PDC-D2",
-      "REQUIREMENT": "Token budget and hard model-window enforcement (CE-02 has no closure record)",
+      "REQUIREMENT": "Token budget and hard model-window enforcement",
       "SEMANTIC_OWNER": "intergrax/runtime/nexus/context/context_compiler.py",
       "IMPLEMENTATION_PATH": "intergrax/runtime/nexus/context/context_compiler.py",
       "PUBLIC_CONTRACT": "ContextCompiler, resolve_authoritative_model_budget",
