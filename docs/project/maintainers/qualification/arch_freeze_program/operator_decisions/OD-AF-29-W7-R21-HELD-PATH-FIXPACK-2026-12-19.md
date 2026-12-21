@@ -78,3 +78,9 @@ No acceptance criterion is weakened by any ruling. The held-path method changes 
 ## Not decided here
 
 R22 (PLG-07 integration slug/override); the new G2, FCS and M3'' SHA values; any PASS claim, qualification status, FRZ row status, ENTRY or CLOSED; any change of code, test or gate by this record itself.
+
+## Record note (AFS-W7-05 documentation correction; the rulings above are unchanged)
+
+- R21a and R21g quote the pointer "FRZ-DEBT-04 (R14)" for CE-02. R14 is OD-AF-28 R14, the disposition of undisposed register entries under DEBT-04 and DEBT-05. Its prepared list ([`AFS_W7_10_DEBT_DISPOSITIONS_R14_O5.md`](../w7_records/AFS_W7_10_DEBT_DISPOSITIONS_R14_O5.md)) contains no CE-02 entry (PDC-D2-R010, R011 and R012 are not listed). The ruling text is quoted as given; read "(R14)" there as not reaching a CE-02 disposition. The CE-02 owner pointers are DP-38, ADR-PDC-02 and the closure record [`AFS_W7_05_CE02_CLOSURE_RECORD.md`](../w7_records/AFS_W7_05_CE02_CLOSURE_RECORD.md). The same "(R14)" appears in R21f for EX-D2-03 and EX-D8-02, whose rows are also not in that list; that is not corrected here.
+- R21g covers cancel parity only. It does not claim pause, resume or autonomy parity, and it does not cover any other runtime-control surface. The cancel parity test is to join the Q6 run; no recorded run contains it yet.
+- This note adds no status, verdict or Operator decision.

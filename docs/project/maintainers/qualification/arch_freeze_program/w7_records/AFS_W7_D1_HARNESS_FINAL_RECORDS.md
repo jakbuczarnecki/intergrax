@@ -84,10 +84,10 @@ Re-certification at M3^5 pending.
 | Item (source record section 15) | Classification in the source | Owner |
 |---|---|---|
 | HARNESS_TOP_TIER_GAP_AUDIT baseline PARTIAL rows | CLOSED - current-head evidence (W4-W8, SCHED-01, CE-01, EBH-3/4, TR-01, SESSION-01) | HARNESS |
-| CE-02 compaction initiative | TRACKED FREEZE DEBT | CE-02; assigned to PDC-X by ADR-PDC-02 and DP-38; FRZ-DEBT-04 (R14) |
+| CE-02 compaction initiative | TRACKED FREEZE DEBT | CE-02; assigned to PDC-X by ADR-PDC-02 and DP-38; closure record `AFS_W7_05_CE02_CLOSURE_RECORD.md`; the earlier "FRZ-DEBT-04 (R14)" pointer is not borne out, the R14 list holds no CE-02 entry |
 | Runtime Invariant Service roadmap GAP | CLOSED - current-head evidence (`intergrax/runtime/invariants/`) | HARNESS |
 | Global backup/restore | TRACKED FREEZE DEBT | STATE-X |
-| Cross-platform tenant | TRACKED FREEZE DEBT | TENANT-X |
+| Cross-platform tenant | TRACKED FREEZE DEBT (as the source classified it) | TENANT-X; since closed: `TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md` records TENANT-X-FINAL CLOSED / independently accepted at `5ccb72fccd4e3820ebdc9c18008afe6f7d59f558`. The source row is a historical classification and is not re-rated here. |
 
 - Section 16 of the source: IN-SCOPE BLOCKER 0, ENVIRONMENT/TEST ISSUE 0, unclassified 0 (as of the baseline).
 - The matrix delta for FRZ-HRN-07 ("a per-finding list with disposition and SHA ... no per-finding list exists and the row has

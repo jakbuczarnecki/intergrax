@@ -281,7 +281,7 @@ These invariants must be reflected in canonical documentation, code, conformance
 | K | Verified external event intake | PARTIAL | interactions/integrations + UER | generalization + durability |
 | L | Artifacts, attachments, spill | PARTIAL | artifacts/storage + CE + tools | consolidation |
 | M | Context compaction and retention | PARTIAL / TARGET | CE/UCL/token optimization | hardening |
-| N | Runtime invariant service | **GAP** | domain checks + diagnostics | shared runner, domain-owned rules |
+| N | Runtime invariant service | **CLOSED** (RI-01; as-built: `intergrax/runtime/invariants/`, see "As-built (RI-01 CLOSED)") | domain checks + diagnostics | shared runner, domain-owned rules (delivered) |
 | O | Dynamic orchestration | **PARTIAL** (topology exec) / **TARGET** (governed live reconfig) | Execution strategy / Nexus (private) + Governance | fan-out/fan-in/recovery shipped; proposal/governance path open |
 | P | Capability Skills + Instruction Skills | CURRENT / PARTIAL / GAP | Skills + CE | safety fixes + instructional type |
 | Q | Dynamic/reversible runtime registration | PARTIAL | Platform Plugins + domain registries | scoped runtime lifecycle only |
