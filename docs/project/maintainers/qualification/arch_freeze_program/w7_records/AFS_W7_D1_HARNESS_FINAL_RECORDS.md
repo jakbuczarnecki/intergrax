@@ -92,3 +92,18 @@ Re-certification at M3^5 pending.
 - Section 16 of the source: IN-SCOPE BLOCKER 0, ENVIRONMENT/TEST ISSUE 0, unclassified 0 (as of the baseline).
 - The matrix delta for FRZ-HRN-07 ("a per-finding list with disposition and SHA ... no per-finding list exists and the row has
   no SHA") is therefore not met by this record: this list has dispositions per item and no SHA per item.
+
+## 4. OD-AF-42 restatements (rulings 3 to 9; narrowing, not evidence)
+
+Source: [OD-AF-42](../operator_decisions/OD-AF-42-W7-HARNESS-SCOPE-AND-SECRET-RULINGS-2026-12-21.md) (Operator, 2026-12-21). Full text with file, line and test evidence:
+`docs/project/maintainers/qualification/HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md`, section "OD-AF-42 restatements (AFS-W7-05)". No row of section 1 changes
+classification and no FRZ-HRN row changes status; re-certification at M3^5 stays pending.
+
+- Row N (topology governance) and row Y (unified circuit breakers): outside freeze scope. What works: bounded topology execution with a mandatory slot
+  MSE check; three separate circuit breakers (integrations, RAG retriever, LLM adapters). What does not: governed topology proposal and acceptance; one shared breaker.
+- Rows T (inspection) and X (capability catalog): library capabilities; no production host wires `RuntimeInspectionService` or the capability discovery composition.
+- INV-4: limited to hash verification of the model input; no declared reconstruction level per request (gap outside the freeze).
+- INV-17: the agent-turn surfaces of CE-01 section 5; other model calls are in the gate inventory (`tests/qualification/ce_01/test_ce_01_model_call_site_inventory.py`).
+- INV-23: vendor names allowed in contracts; vendor SDK types prohibited.
+- INV-30: residual risk accepted by the Operator for the freeze: no sandboxed parse or content scanner for RAG (size limit only) and no visibility check in
+  shared context (a reader sees all keys).

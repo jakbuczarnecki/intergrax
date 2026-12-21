@@ -266,6 +266,8 @@ These invariants must be reflected in canonical documentation, code, conformance
 
 # 4. As-built program status matrix
 
+> **Historical (AFS-W7-05, OD-AF-42 ruling 8, 2026-12-21; [record](../maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-42-W7-HARNESS-SCOPE-AND-SECRET-RULINGS-2026-12-21.md)).** This matrix is a historical planning baseline and is not freeze scope: its non-closed rows are not requirements of the freeze and are not counted against it. Count checked against this tree: 37 rows (A to AI, DS, DIAG); 6 count as closed (A, I, N, Y, DS, DIAG) and 31 do not; criterion: a row counts as closed only if its status names CLOSED, FROZEN, QUALIFIED or ENTERPRISE and names none of PARTIAL, GAP, TARGET or OPTIONAL. Row AF ("FROZEN / PARTIAL") therefore counts as not closed and is one of the 31. The ruling names 32 non-closed rows; that was the count before row N was changed to CLOSED (RI-01), and the 32 is not restated here. Row N here is the runtime invariant service, not row N (agent / multi-agent) of the HARNESS-FINAL scorecard. The note changes no row and is not evidence for any row.
+
 | ID | Initiative | As-built status | Canonical owner / existing area | Change type |
 |---|---|---|---|---|
 | A | Unified Execution convergence | **FROZEN / ENTERPRISE** | UER / UEA | adoption audits + conformance only |

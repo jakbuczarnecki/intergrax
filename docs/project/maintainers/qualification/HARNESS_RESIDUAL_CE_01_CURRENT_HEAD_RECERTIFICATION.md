@@ -66,6 +66,14 @@ Tier-3 re-export: `intergrax/applications/_shared/context_wiring.py` delegates t
 
 **Unclassified certified surfaces:** 0.
 
+### Model call sites outside CE-01 section 5 (AFS-W7-05)
+
+Append-only; no classification above is changed. The table above lists the agent-turn surfaces of this certification. It is not a list of every model call: the closed-world scan of production modules under `intergrax/`, `agents/` and `applications/` (the `intergrax/llm_adapters` package excluded) is the gate `tests/qualification/ce_01/test_ce_01_model_call_site_inventory.py` (PR #2263). Its `EXPECTED_INVENTORY` is the only per-site list; this document does not copy it, so that two lists cannot diverge. `test_model_call_site_inventory_is_exact` turns red on a new, moved, renamed or removed call site.
+
+Operator ruling OD-AF-42 (3, 2026-12-21; [record](arch_freeze_program/operator_decisions/OD-AF-42-W7-HARNESS-SCOPE-AND-SECRET-RULINGS-2026-12-21.md)): INV-17 covers the agent-turn surfaces of the table above; every other model call is listed in the gate inventory. The ruling narrows the requirement; it is not evidence and certifies nothing.
+
+Counts in the inventory at the time of this note (47 entries): 25 `NOT_CE_ASSEMBLED` (own prompt, no `ContextEngine.assemble` in the path), 14 `NON_PRODUCTION` (qualification jobs, benchmarks, proofs), 6 `TRANSPORT_WRAPPER` (forward messages assembled by the caller; chain asserted statically only), 2 `INPUT_ORIGIN_NOT_DETERMINED` (`intergrax/runtime/nexus/tools/tool_planning_service.py`: `plan_native_round`, `plan_tools`), 0 `CE_ASSEMBLED`. The tool-planning turn is therefore not shown by this gate to cross Context Engineering; the table row "Bounded tool loop" above rests on the earlier evidence of this document, not on the gate. The inventory records facts and does not decide scope per site.
+
 ## Context construction inventory — production (§35)
 
 | Symbol | Production call sites | Classification |

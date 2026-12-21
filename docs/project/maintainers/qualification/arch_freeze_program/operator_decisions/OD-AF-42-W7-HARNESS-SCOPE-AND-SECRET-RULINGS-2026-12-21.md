@@ -27,8 +27,12 @@ RATIFIED (ruling 2 in variant D, all other rulings in option A): Operator chat d
 ## Conditions
 
 - Acceptance criteria are unchanged. Publication of this record is not evidence and no row is marked PASS by it.
-- Rulings 3-9 are recorded here. The AFS-W7-05 branch already contains these document changes: the production gates threat table (section 40.7) states the INV-30 limits of ruling 9 and has a gate test, and the harness certification and roadmap notes listed in the PR. Applying the remaining rulings (3-8 and the rest of 9) to other documents is left to a separate change on another branch.
+- Rulings 3-9 are recorded here. The AFS-W7-05 branch already contains these document changes: the production gates threat table (section 40.7) states the INV-30 limits of ruling 9 and has a gate test, and the harness certification and roadmap notes listed in the PR. Rulings 3-9 are applied to the documents by the AFS-W7-05 change `afs-w7-05-od42-docs` (harness certification, CE-01 recertification, roadmap section 4, HARNESS-FINAL records, production gates threat table), not by a separate change.
 
 ## Not decided here
 
 RB-2 activation, the G2, FCS and M3 pins, ENTRY, CLOSED, EDER statuses, any PASS claim and any qualification status.
+
+## Record note (2026-12-21)
+
+Ruling 8 names 32 non-closed rows in the section 4 matrix of the HARNESS evolution roadmap. That was the count before row N (runtime invariant service) was marked CLOSED (RI-01); the matrix now has 37 rows, of which 6 count as closed (A, I, N, Y, DS, DIAG) and 31 do not; criterion: a row counts as closed only if its status names CLOSED, FROZEN, QUALIFIED or ENTERPRISE and names none of PARTIAL, GAP, TARGET or OPTIONAL. Row AF ("FROZEN / PARTIAL") counts as not closed and is one of the 31. The ruling text above stays as given. This note changes no ruling and no status.
