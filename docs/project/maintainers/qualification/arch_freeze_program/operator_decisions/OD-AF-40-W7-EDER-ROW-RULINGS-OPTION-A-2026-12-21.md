@@ -66,3 +66,7 @@ EDER-D-0010, EDER-D-0218, EDER-D-0567, EDER-D-0568, EDER-D-0569, EDER-D-0571. Th
 ## Not decided here
 
 No PASS claim, no qualification status, no change of the SHA ladder, no ENTRY, no CLOSED claim for any FRZ row, and no `freeze_ready` claim. Acceptance criteria are unchanged. An accepted limitation is a recorded limitation, not a pass.
+
+## Answer time note (2026-12-21)
+
+The Operator's answer "Zatwierdzam opcję A" was given in chat at 2026-12-21T05:16:32Z (read from the session transcript, 2026-12-21); 05:20:42Z is the time the orchestrator recorded it. This note adds the time only and changes no ruling.
