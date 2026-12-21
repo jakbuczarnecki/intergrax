@@ -58,6 +58,8 @@ Facts:
 - The baseline holds 111 groups (111 non-empty lines): 93 pairs, 11 triples, 3 groups of four, 2 of five, 2 of seven members.
 - Neither file is edited by this record. The gate still fails any new duplicate group and any stale baseline line.
 
+**Correction (OD-AF-41 ruling 8, 2026-12-21):** the 11 S1 groups below are not distinct responsibilities. Ten have identical fields and bodies; `ExecutionBoundaryExportProfile` differs only in its docstring and field descriptions. They are accepted duplicates, a named bounded exception (baseline may only shrink). The sentence that follows stands for the other 100 groups only.
+
 Classification (ruled): the 111 groups are distinct responsibilities, not duplicate owners of one responsibility. The inventory of every group, with the structural pattern observed per group, is `AFS_W7_D2_03A_OWN02_CENSUS_CLASSIFICATION.md`. The pattern codes, counted per group (a group can carry several):
 
 | Code | Meaning | Groups |

@@ -17,7 +17,7 @@ RATIFIED (all eight rulings, option A): Operator chat decision 2026-12-20T20:47Z
 1. **ProofReceipt** (FRZ-TRC-06, FRZ-OWN-01; EDER-F-0152, DP-05, A4-039): the two ProofReceipt models stay as distinct documented names (`intergrax/contracts/execution_evidence/receipt.py`, `intergrax/proofs/receipts/contracts.py`). The provenance fields (source revision, dirty state, environment fingerprint) are an X-1 limitation of FRZ-TRC-06. Docs only.
 2. **Q-WA-10** (FRZ-BND-04): the five `_DEMO_PROOF_EXCEPTIONS` modules in `test_wa_integrations_shared_leakage.py` stay a named exception. Docs only.
 3. **A8-022 MCP-SERVER-X** (FRZ-BND-06): outside FRZ-BND-06, recorded as a limitation. Docs only.
-4. **OWN-02**: the 111 contract-census groups are classified as distinct responsibilities by a classification record (no `_RATIFIED` change). Docs only.
+4. **OWN-02**: the 111 contract-census groups are classified as distinct responsibilities by a classification record (no `_RATIFIED` change). Docs only. Corrected by OD-AF-41 ruling 8 for the 11 S1 same-name class pairs (accepted duplicates, not distinct responsibilities); this ruling stands for the other groups.
 5. **R10 StepRetryBudget** (FRZ-REL-02, FRZ-REL-07): an independent mechanism, owner record. Docs only.
 6. **R14, per entry**: PDC-D7-R006, D7-R007, D7-R008 and D8-R010 are each outside the frozen scope (DEBT-04, DEBT-05). Docs only.
 7. **PRD-12 owner**: part A belongs to ARCH-FREEZE, part B to PROD-Q (checklist l.95). Docs only.
