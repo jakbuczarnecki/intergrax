@@ -20,11 +20,11 @@ TRIAGE = QUAL / "arch_freeze_program/eder_triage"
 EDITS = TRIAGE / "EDER_REGISTER_EDITS_AFS_W2_03_P30_B.jsonl"
 REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 OPEN = {"INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "REOPENED"}
-DECIDED_FINAL = "w2_03_final"  # rows disposed later by the AFS-W2-03 final application carry this in closure_evidence
+DISPOSED_LATER_MARKERS = ("w2_03_final", "OD-AF-40-W7-EDER-ROW-RULINGS-OPTION-A")
 
 
 def _open_or_disposed_final(row: dict[str, Any]) -> bool:
-    return row["lifecycle_state"] in OPEN or DECIDED_FINAL in str(row.get("closure_evidence"))
+    return row["lifecycle_state"] in OPEN or any(m in str(row.get("closure_evidence")) for m in DISPOSED_LATER_MARKERS)
 
 
 COUNTS = {"C7": 2, "C5": 83, "WITHDRAWN": 45, "SUPERSEDED": 41, "HIGH": 25, "EXC": 11, "OPD04": 6, "OPD03": 5}
