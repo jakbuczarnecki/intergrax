@@ -2,16 +2,44 @@
 
 Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md
 Item: AFS-W7-05 (drafted before the M3^5 pin for AFS-W7-17). Date: 2026-12-21. Code read at `112a1eb9f4ca1ddab5e39f05280770dfce8f073a`.
+Rewritten 2026-12-21 at M3 = `026479a835588a281517cf302e390e6770b725bc` (AFS-W7-05); the code facts below were re-read at M3 and the runs cited are M3 runs. The text marked as earlier text keeps the first draft, which was read at `112a1eb9`.
 
-**Status: PROPOSED, not accepted: needs independent acceptance.**
+**Status: PROPOSED, not accepted: a fresh independent acceptance is OPEN. The earlier independent review rejected the first draft; this rewrite answers its reasons and has not been accepted.**
 
-This draft does not accept a residual, does not change a register row (`register.jsonl` is not edited), does not close any of the three entries and carries no PASS, closure or independence claim. The register rows carry their current dispositions: D-0296, D-0364, D-0344 and D-0393 are `EXCEPTION_ACCEPTED` (D-0364, D-0344 and D-0393 by the Operator under OD-AF-40; the earlier `TRIAGE_PENDING` state of D-0364 and D-0344 is superseded). D-0393 (trusted history-evidence inventory, LOW) is not drafted here; its independent audit is recorded as missing (EDER_INDEPENDENT_VERIFICATION_RECORD_AFS_W2_03_C.md). The Operator's exception does not replace the independent acceptance this record needs: independent acceptance of this record stays OPEN and is not claimed. Whether to accept a residual instead of closing evidence is the independent acceptor's and the Operator's decision, not the author's. Every "implemented" statement below is a code fact read at the SHA above; no test was run for this record, so nothing here is run evidence (final M3 run: OPEN - E).
+This draft does not accept a residual, does not change a register row (`register.jsonl` is not edited), does not close any of the three entries and carries no PASS, closure or independence claim. The register rows carry their current dispositions: D-0296, D-0364, D-0344 and D-0393 are `EXCEPTION_ACCEPTED` (D-0364, D-0344 and D-0393 by the Operator under OD-AF-40; the earlier `TRIAGE_PENDING` state of D-0364 and D-0344 is superseded). D-0393 is not drafted here. Correction 2026-12-21 (OD-AF-44 ruling 2, which swaps the reasons and reopen triggers of D-0364 and D-0393 back): D-0364 is the trusted history-evidence inventory that is not implemented; D-0393 is the stable CREATE identity, which is implemented, with an independent audit of it missing (EDER_INDEPENDENT_VERIFICATION_RECORD_AFS_W2_03_C.md). The earlier text above named the trusted history-evidence inventory under D-0393; that text is superseded. The Operator's exception does not replace the independent acceptance this record needs: independent acceptance of this record stays OPEN and is not claimed. Whether to accept a residual instead of closing evidence is the independent acceptor's and the Operator's decision, not the author's. Every "implemented" statement below is a code fact read at the SHA above; no test was run for this record, so nothing here is run evidence (final M3 run: OPEN - E).
+
+## 0. Position at M3 (2026-12-21)
+
+Operator decisions that bear on each entry:
+
+| Entry | Operator decision | What it covers | What it does not cover |
+|---|---|---|---|
+| EDER-D-0364 | OD-AF-40 group 1 (EXCEPTION_ACCEPTED); reason and reopen trigger as corrected by OD-AF-44 ruling 2 | A recorded limitation: the trusted history-evidence inventory is not implemented; Operator Q2 decided it scoped, no code before G2 (P26 record). Reopen if a trusted history-evidence claim is made | It does not replace the independent acceptance of this record, and it does not extend to a claim of anti-rollback protection for legacy PIS-only identities |
+| EDER-D-0296 | None. OD-AF-40 does not list D-0296 | The register row carries `EXCEPTION_ACCEPTED`, but no OD-AF-40 ruling covers it; this record states no Operator acceptance for it | The residual route for D-0296 needs its own independent acceptance and, if the Operator is to accept it, an Operator decision that is not in the repository at M3 |
+| EDER-D-0344 | OD-AF-40 group 1, among the live-environment-only rows (X-1 / PROD-Q); OD-AF-27 | A live-only limitation: OD-D03-A-02..10 stay not ratified; ratification stays with PROD-Q | The non-author check below was not performed and is not claimed |
+
+Positions of this record (propositions for the acceptor, not decisions):
+
+1. D-0364: the code at M3 shows the continuity contract, composition and adapters but no use of them by the CREATE dispatch gate (section 1). The residual route fits the facts: legacy-history CREATE admission is not enforced by trusted history evidence. The first alternative of the closure condition is not shown by the code.
+2. D-0296: the facts support a scoped residual (single node, single writer, one process; stream-close-only termination for Bedrock and Ollama; no exactly-once claim). No Operator decision covers it; this is open.
+3. D-0344: a live-only residual under OD-AF-40 and OD-AF-27. The non-author confirmation of the OD-01 class row, the parent row and the register status of 03/04/05/08 was not performed by the author of this record or by the earlier reviewer; it stays open.
+
+M3 runs that bear on the entries (local JUnit, explicit paths, 0 failures, 0 errors):
+
+- `prod_q_0`: 233 passed (strict HTTP host path); `prod_q_1`: 261 passed, 2 skipped, including `test_ig_f01_http_request_reentry_same_invocation_second_dispatch_denied` (D-0296 re-entry). JUnit sha256: `prod_q_0` `907a6059c0fa28bceb4377a0d0d63d1dff0a0a29d532989381c76364905a8d2e`, `prod_q_1` `1986b5b4a7df1f8d45412e32255928d660778669d0505798c10d93975da42052`.
+- Full gate run 50854742120 (success, taken from the order): selects the gate-marked tests `test_impl01_*` (5 nodes, `tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_stable_create_invocation_identity.py`) and `test_q2_*` (7 nodes, `..._dual_sqlite_restart_qualification_q2.py`) that bear on D-0393. No local JUnit of these nodes exists for this record, so they are cited through that run only.
+
+Residual-specific test: `tests/unit/architecture/test_rw_gates_production_only_bypass.py::test_nt_prd_08_2_pis_only_create_fails_provenance_inventory` (l.194), with `::test_nt_prd_08_2_bound_creates_and_other_operations_pass` (l.218) and `::test_nt_prd_08_2_unreadable_history_fails_without_creating_it` (l.236), drives `scripts/qualification/pis_create_provenance_inventory.py` and shows that legacy PIS-only CREATE identifiers are listed by an offline inventory and that the inventory exits 1. This is detection after the fact, not admission-time enforcement, so it supports the stated boundary and does not close D-0364. The module is gate-marked, so the full gate run selects it; it was not run separately for this record.
+
+For D-0296 and D-0344 no test is specific to the residual: for D-0296 the re-entry node above covers one same-invocation re-entry only; for D-0344 the entry is a ratification state, not code, and no test exists for it.
+
+Acceptance: OPEN. A fresh independent acceptance of this rewritten record is required for D-0364, D-0296 and D-0344. Nothing here is accepted, closed or marked PASS.
 
 ## 1. EDER-D-0364: implementation blocked on trusted history-evidence inventory
 
 Closure condition (`register.jsonl`, `closure_condition`): "Closes when the AFS-W7-17 evidence either shows the trusted history-evidence inventory extended beyond PIS-only with the CREATE gate using it (tracked record audited independently), or carries an ACCEPTED-RESIDUAL disposition for legacy-history CREATE admission backed by a residual qualification record produced in AFS-W7-17 and accepted independently. A scoped exception without that record does not close it."
 
-Implemented (code facts):
+Implemented (code facts, re-read at M3; the line numbers are unchanged from `112a1eb9`):
 - A history-continuity contract exists: `intergrax/contracts/governance/history_continuity.py` (activation policy `HistoryContinuityActivation` l.234, admission check `history_continuity_activation_is_admitted` l.291, `ContinuityHead` l.376, `WitnessSeal` l.395, `ContinuityResult` l.425).
 - A composition function exists: `intergrax/applications/_shared/history_continuity_composition.py:44` `compose_history_continuity_authority`; its docstring states it "does not open a cloud session and does not call the CREATE dispatch gate" and returns a deny-only authority when identity binding, credential or offline transport is missing.
 - Local and offline continuity adapters exist: `intergrax/runtime/governance/local_history_continuity.py`, `offline_history_continuity.py`; provider adapters `intergrax/runtime/governance/continuity_providers/spanner_sdk.py`, `azure_sdk.py`, `primary_register.py`, `witness_log.py`.
@@ -49,8 +77,8 @@ Boundary of a residual, if one is proposed: live-only (cloud account, IAM indepe
 
 ## 4. What an acceptor needs to decide
 
-1. For each entry, whether the closing evidence route or a residual route is taken; this draft proposes no choice.
+1. For each entry, whether the closing evidence route or a residual route is taken. Earlier text: "this draft proposes no choice". Superseded 2026-12-21: section 0 states the positions; the acceptor still decides.
 2. Whether the boundary text above is sufficient for each residual.
 3. Whether the open Operator items (OD-D03-A-02, 06, 07) are put to the Operator.
 
-Until an independent acceptance record exists, EDER-D-0364, EDER-D-0296 and EDER-D-0344 are unchanged.
+Until an independent acceptance record exists (acceptance: OPEN), EDER-D-0364, EDER-D-0296 and EDER-D-0344 are unchanged.

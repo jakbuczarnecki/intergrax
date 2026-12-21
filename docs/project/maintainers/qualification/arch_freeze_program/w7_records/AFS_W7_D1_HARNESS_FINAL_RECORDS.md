@@ -65,7 +65,7 @@ HRN-07 has no test (SUPERSEDED). Re-certification at M3^5 pending.
 | Row total | 149 | 102 | 83 | 68 | 0 | |
 
 - The map is a collection at `e1214d12`, not a result. A node present there may have been renamed or removed by M3''''.
-  OPEN - E: a collection at the final pin closes that.
+  OPEN - E: a collection at the final pin closes that. Superseded 2026-12-21: the five `OPEN - E (not run)` mechanisms ran at M3, see section 5.2.
 - The M3'''' runs that did execute (harness_01, harness_02, plug_03, plug_04) cover HRN-03 fully by node count (149 of 149) and
   HRN-04 partly (88 of 102; host_01 missing). HRN-05 and HRN-06 have no executed node at M3''''.
 - HRN-07: 0 nodes; the checklist row text (no open external-audit debt) rests on the list in section 3.
@@ -77,7 +77,7 @@ Re-certification at M3^5 pending.
 - The original external audit text is not in the repository. A search of the qualification tree finds only: the roadmap statement
   that such findings only motivate work (`docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` line 28), the row text FRZ-HRN-07 ("No open DeepSeek harness audit
   debt; vendor name in LLM config only - SUPERSEDED"), and `enterprise_campaign/ECS-S5-27/followup_dw3/DW3_INDEPENDENT_VERIFICATION.md:71` (FRZ-HRN-07 "STILL BLOCKED").
-  OPEN - D: the source text, or an Operator statement that it is withdrawn, is needed to enumerate findings one by one.
+  Superseded 2026-12-21 (OD-AF-41 ruling 6): the Operator withdrew the audit text as a source and accepted the disposition list below as the list for FRZ-HRN-07; the earlier "OPEN - D" no longer applies. Per-item SHAs are in section 5.4.
 - The only classification in the repository is section 15 of the source record. It is a gap reconciliation, not a per-finding
   list, and carries no SHA per item:
 
@@ -91,7 +91,7 @@ Re-certification at M3^5 pending.
 
 - Section 16 of the source: IN-SCOPE BLOCKER 0, ENVIRONMENT/TEST ISSUE 0, unclassified 0 (as of the baseline).
 - The matrix delta for FRZ-HRN-07 ("a per-finding list with disposition and SHA ... no per-finding list exists and the row has
-  no SHA") is therefore not met by this record: this list has dispositions per item and no SHA per item.
+  no SHA") is therefore not met by this record: this list has dispositions per item and no SHA per item. Superseded 2026-12-21: section 5.4 gives a SHA per item.
 
 ## 4. OD-AF-42 restatements (rulings 3 to 9; narrowing, not evidence)
 
@@ -107,3 +107,123 @@ classification and no FRZ-HRN row changes status; re-certification at M3^5 stays
 - INV-23: vendor names allowed in contracts; vendor SDK types prohibited.
 - INV-30: residual risk accepted by the Operator for the freeze: no sandboxed parse or content scanner for RAG (size limit only) and no visibility check in
   shared context (a reader sees all keys).
+
+## 5. Re-audit at M3 (2026-12-21, append-only)
+
+Subject: M3 = `026479a835588a281517cf302e390e6770b725bc`. Sections 1 to 4 above stay as history. This section adds M3 run references; it marks no FRZ-HRN row PASS and changes no status or requirement. Runs are local JUnit runs at M3 with explicit paths (digests in 5.3). A row without a cited run was not re-run as a row by this record.
+
+### 5.1 A-Z scorecard at M3
+
+| Cap | Classification (unchanged, as in section 1) | Run references at M3 |
+|---|---|---|
+| A | ENTERPRISE QUALIFIED | `harness_01_0` 134 passed (production bypass gates) |
+| B | ENTERPRISE QUALIFIED | `harness_01_0` invoker gates; `toolprov_0` 276 (4 skipped) and `toolprov_1` 223 passed |
+| C | ENTERPRISE QUALIFIED | `plug_03_0` 18, `plug_04_0` 4, `harness_01_0` vendor SDK import gates |
+| D | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
+| E | ENTERPRISE QUALIFIED | `session_01_0` 26 passed |
+| F | ENTERPRISE QUALIFIED | `ce_01_0` 20, `ce_02_0` 21 passed |
+| G | ENTERPRISE QUALIFIED | `x_integration_runtime`: `test_uaep_sandbox_tool_gateway` passed; the three `test_uaep_executor_sandbox_manager_posture` nodes are not in any M3 run |
+| H | ENTERPRISE QUALIFIED | `bg_01_0` 22 passed |
+| I | ENTERPRISE QUALIFIED | `sched_01_0` 20 passed |
+| J | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
+| K | ENTERPRISE QUALIFIED | `invrt` `test_background_causal_evidence_admission_paths` (11) |
+| L | ENTERPRISE QUALIFIED | `gr12_0` 86 and `gr12_1` 53 passed |
+| M | ENTERPRISE QUALIFIED | `x_qualification_memory_behavior` 5 passed |
+| N | ENTERPRISE QUALIFIED | `gr12_0`, `gr12_1`; the OD-AF-42 `r9_r3` nodes are in no M3 run |
+| O | ENTERPRISE QUALIFIED | no node mapped by this record (INV-27 is unmapped) |
+| P | OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE | `state_x_0..3`: 135, 440 (5 skipped), 88, 90 passed |
+| Q | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
+| R | ENTERPRISE QUALIFIED | `x_unit_rag`: the two cited nodes passed (`pgvector` case skipped) |
+| S | ENTERPRISE QUALIFIED | `config_x_0` 24, `config_x_1` 43, `config_x_2` 132 passed |
+| T | ENTERPRISE QUALIFIED | `inspect_01_0` 97 passed |
+| U | ENTERPRISE QUALIFIED | `invapp`: the three cancel-parity nodes passed; `ctrl_x_0` 79 passed |
+| V | ENTERPRISE QUALIFIED | `host_01_0` 20; `mcp_server_x_0` 109 and `mcp_server_x_1` 74 passed |
+| W | OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE | no node mapped by this record at M3 |
+| X | ENTERPRISE QUALIFIED | no node mapped; the OD-AF-42 nodes for this row are in no M3 run |
+| Y | ENTERPRISE QUALIFIED | no node mapped; the OD-AF-42 nodes for this row are in no M3 run |
+| Z | ENTERPRISE QUALIFIED | `sec` 21 passed |
+
+The later-owner pointers of section 1 (P to STATE-X, S to CONFIG-X, U and Y to CTRL-X) are carried, not closed. The text "OPEN - E: no row above was re-run" in section 1 is superseded for the rows with a run above.
+
+### 5.2 Per-mechanism node table at M3
+
+The HRN assignment columns of section 2 are the collection at `e1214d12ed70fa8330d3bbb82dfb12d964986ebf` and are not recomputed here. The M3 run counts replace the column "Run at M3''''":
+
+| Mechanism | Run at M3 | Result |
+|---|---|---|
+| `harness_01` | `harness_01_0` | 134 passed (the collection at `e1214d12` had 127 nodes in HRN-03) |
+| `harness_02` | `harness_02_0` | 18 passed |
+| `plug_03` | `plug_03_0` | 18 passed |
+| `plug_04` | `plug_04_0` | 4 passed |
+| `host_01` | `host_01_0` | 20 passed (the map had 14 in HRN-04) |
+| `ce_01` | `ce_01_0` | 20 passed (the map had 15 in HRN-05) |
+| `sched_01` | `sched_01_0` | 20 passed |
+| `bg_01` | `bg_01_0` | 22 passed |
+| `session_01` | `session_01_0` | 26 passed |
+
+GOV-X2 run (HRN-04 reference): `gr12_0` 86 and `gr12_1` 53 passed. STATE-X run (HRN-05 and HRN-06 reference): `state_x_0` 135, `state_x_1` 440 (435 passed, 5 skipped), `state_x_2` 88, `state_x_3` 90. HRN-07 has no node by design.
+
+### 5.3 JUnit digests (sha256 of the XML file; tests / failures / errors / skipped)
+
+| Run | Tests | Fail | Err | Skip | sha256 |
+|---|---|---|---|---|---|
+| `invapp` | 109 | 0 | 0 | 0 | `78d75703286c3a308c98987072c08aa911a914358606819df514d685822fa041` |
+| `invarch` | 39 | 0 | 0 | 0 | `512ecd50f9274890362580fed3c655633886a1fa394ada84b2f76f379d5b503c` |
+| `invuarch` | 25 | 0 | 0 | 0 | `1a29c2dd326dfc2c759c6487838677df1be86659153e37da0d9d4091d1b6913c` |
+| `invdist` | 26 | 0 | 0 | 0 | `715a330b840d7eed3ada720000fe409d0e073390c4e8d4135fe32aa9adda5cfa` |
+| `invcat` | 12 | 0 | 0 | 0 | `7c23c8d2c5c2e48cc6bfa90d261d0d53fee6d8670eb7d1421eb6ebd9a2e53091` |
+| `invint` | 3 | 0 | 0 | 0 | `38a6856e5c7f61f07cb32adef299f27e3d09916344e317f81fb172dc445f814a` |
+| `invrt` | 480 | 0 | 0 | 0 | `d868af363e3816bbd2daa520077f9b3172c6d80ef558d39cf57382b47d2f2ec0` |
+| `harness_01_0` | 134 | 0 | 0 | 0 | `2cbe98bcb59a6fd7d6aea80ae14dc248827bb94d9a1c7d3876679715cc28cf74` |
+| `harness_02_0` | 18 | 0 | 0 | 0 | `45131f5f067d31d26e6557aec9e939f53e494d06c876eb9f63490c06e33d05d5` |
+| `ce_01_0` | 20 | 0 | 0 | 0 | `6b1bc9adde7262f67766d99ff80682421502b037754de1dfbce85afed8fe8b32` |
+| `ce_02_0` | 21 | 0 | 0 | 0 | `28821bf5543a39acb02e7294ab099198533443b1bc3d53728efde5d09d0d73ac` |
+| `plug_03_0` | 18 | 0 | 0 | 0 | `88688b9ff75d61836ec07f43fba8618d87a5ffaa39d7783b76a2e302f6695dc0` |
+| `plug_04_0` | 4 | 0 | 0 | 0 | `1613ae76180ac853b3871c05a13f223febd47ed3d1380d5f76aac15e7348328d` |
+| `host_01_0` | 20 | 0 | 0 | 0 | `529c9030906b8fab692cf9966b18d60bad093f51f85b31d34140321f7a0560f5` |
+| `sched_01_0` | 20 | 0 | 0 | 0 | `92d728d0a1b6d697f929f21b0d6851c5452016ed7a3f067c3acd96ab20c3cfa3` |
+| `bg_01_0` | 22 | 0 | 0 | 0 | `dd4b42d11aaf245e43099546750ee8a3d640118efde63ea509f04de316983c90` |
+| `session_01_0` | 26 | 0 | 0 | 0 | `f519eeee81ec52faef806a94e1c85f610ea416e34fe58678d0e7a467d56d3de9` |
+| `state_x_0` | 135 | 0 | 0 | 0 | `f89c516247d6f3f09c95a88e06ff05c7062e0ba208c401d8b9f293e18370b465` |
+| `state_x_1` | 440 | 0 | 0 | 5 | `be8da1fe96758200cfb9868d3eb7784b0c6c503267a5732e26aed9ab4234899b` |
+| `state_x_2` | 88 | 0 | 0 | 0 | `d830130827141849b6498558e03ed8454ce6b57bda38a5fe4c9b73ad6132e7ba` |
+| `state_x_3` | 90 | 0 | 0 | 0 | `71574c9eac28b261039b856070d49fc85047a681a635abf1167c2a428ef8c2d3` |
+| `gr12_0` | 86 | 0 | 0 | 0 | `7d9f368770df683213c373d514342683c79629b9c2ac13eef097694858b538ac` |
+| `gr12_1` | 53 | 0 | 0 | 0 | `c324d936b496f487061cda09e845323c4833a4e3a465d1112e49f6069f5a1813` |
+| `strategy_0` | 74 | 0 | 0 | 0 | `89891347e5334a37113e8aee552861920bbe1c115bf70dcba2fd625cf8f2d91e` |
+| `strategy_1` | 121 | 0 | 0 | 0 | `43b7c82d2e94f641d7e3fa78982e60d0c905f67dc090faf982253003c269423c` |
+| `ctrl_x_0` | 79 | 0 | 0 | 0 | `2263d50cad6d799002b65170c479ed153d6f69dd9986bd99493a0d823b8afd27` |
+| `config_x_0` | 24 | 0 | 0 | 0 | `90cc8e3a7a5e742c04a2d4d76f471ee955a1bd24d84286dee10123d40aa645ae` |
+| `config_x_1` | 43 | 0 | 0 | 0 | `77fff8e4040a807adc4071f3095f2c7f0ec5adc4c6968ed1bb8965041a70eedb` |
+| `config_x_2` | 132 | 0 | 0 | 0 | `7492e504725744bb481ebd1e7607160fbc30a312934563831e6e74560384f4f8` |
+| `inspect_01_0` | 97 | 0 | 0 | 0 | `da95d528741498088bd742da7eeee6531c5a5b4c5a94d27e157491ec829e47b7` |
+| `sec` | 21 | 0 | 0 | 0 | `c63645332c47b733d06f0d50b92450f24cd00b8d5eae7a337bfd6859ed5f322a` |
+| `rt` | 53 | 0 | 0 | 0 | `7879ae3bd65eb2d92d1edfb6d8c94c0de37ef5d754bbe668f91a217246bec585` |
+| `toolprov_0` | 276 | 0 | 0 | 4 | `da2954f56064b6d4a67a87d6d2d3eb8ff426f7e2d52ef92069bb8f5e1e7eb76d` |
+| `toolprov_1` | 223 | 0 | 0 | 0 | `fce272356b9fc2417ca51c1b030e827fe542041fab3252699309260217b7bf84` |
+| `mcp_server_x_0` | 109 | 0 | 0 | 0 | `d6b93ca9f930c72c44d303aeee702a3b458cc4f8bdfdc53bde39f93a8afcc1de` |
+| `mcp_server_x_1` | 74 | 0 | 0 | 0 | `4c6b98c1c332f30cc4848f0caf0758651c58f0fa1b75c55ce615d04c4b80f7f2` |
+| `tenant_x_0` | 222 | 0 | 0 | 0 | `ce2ce0785c7e795e999009f7bb836d8074cd94f521a6623edb989f20c3fa17b5` |
+| `pdcx_3` | 333 | 0 | 0 | 0 | `ca9c0918cd9c6bd45e7f42c94658575da70987d8086fb8d4925579309798c5ac` |
+| `pdcx_4` | 235 | 0 | 0 | 0 | `703f8963c73d7f5a5582e0b18bacfdef911717d180ba332b0bda1a189bd06cc8` |
+| `x_qualification_memory_behavior` | 5 | 0 | 0 | 0 | `1655fe297b665b3c4c37455d6b51660739e62fbdea988bee3e4e62db705834dd` |
+| `x_unit_rag` | 595 | 0 | 0 | 3 | `7fff2b37892c100b4f3112f214c6db1b1093c847c25dfec3066ca28a2af2e404` |
+| `x_integration_runtime` | 92 | 0 | 0 | 11 | `219f26ca4886ee3f5b52ca4917b97cf805a7c244d28985c38ea1a9305eff984c` |
+| `x_conformance_runtime` | 92 | 0 | 0 | 0 | `9a070d79d2a8a6c818ae42cec0d3d4ff965bd065db5d7f03164cdeb8ff871011` |
+| `g_agents` | 4 | 0 | 0 | 0 | `a00e25fec04b5493f0d0bad1cb3600fc28af711d6a962223bbc2a84a489027d2` |
+
+Runs outside this table (`x_unit_runtime`, `x_integration_queueing`, `x_e2e_rag`, `x_integration_rag`, `x_integration_distributed`, `x_qualification_enterprise_campaign`, `eder_counters`) had failures in environment-bound areas and are cited by no row here.
+
+### 5.4 External audit list with SHAs (replaces "no SHA per item")
+
+Each item was checked by the M3 runs below (tree state `026479a835588a281517cf302e390e6770b725bc`); the classification text is the source's and is not re-rated. Source record SHAs: code baseline `3f799c13e27bf06c27eda661219c23fbd0db8e9e`, qualification evidence `6c084678fdd63617b2c5c051a3355315a938538c`.
+
+| Item | SHA bound | Evidence at that SHA |
+|---|---|---|
+| HARNESS_TOP_TIER_GAP_AUDIT baseline PARTIAL rows (CLOSED - current-head evidence) | `026479a835588a281517cf302e390e6770b725bc` | `harness_01_0` 134, `harness_02_0` 18, `sched_01_0` 20, `ce_01_0` 20, `session_01_0` 26 (and the W4-W8, EBH-3/4 and TR-01 areas only as far as the runs in 5.3 reach) |
+| CE-02 compaction initiative (TRACKED FREEZE DEBT) | `026479a835588a281517cf302e390e6770b725bc` | `ce_02_0` 21 passed; closure record `AFS_W7_05_CE02_CLOSURE_RECORD.md`; remains tracked debt |
+| Runtime Invariant Service roadmap GAP (CLOSED - current-head evidence) | `026479a835588a281517cf302e390e6770b725bc` | `invrt` 480, `invarch` 39, `invapp` 109 passed; package `intergrax/runtime/invariants/` present |
+| Global backup/restore (TRACKED FREEZE DEBT) | `026479a835588a281517cf302e390e6770b725bc` | `state_x_0..3` (STATE-X runs, 5.2); remains tracked debt |
+| Cross-platform tenant (historical classification) | `5ccb72fccd4e3820ebdc9c18008afe6f7d59f558` (TENANT-X-FINAL, per the TENANT-X certification) and `026479a835588a281517cf302e390e6770b725bc` | `tenant_x_0` 222 passed at M3 |
+
+OD-AF-41 ruling 6 accepts this list for FRZ-HRN-07; the status of the row is not changed by this record.
