@@ -47,7 +47,7 @@ Ticket [`governance/tickets/T-IGX-041-H.md`](../../../../governance/tickets/T-IG
 | Governed port | a returned DENY or approval-required decision denies; backend failures leave an outcome event | PDC-D8-R006, R016 |
 | Raw storage tools | refuse the Collaborative Work content key space | PDC-D8-R005, R006, R009 |
 
-**Declared exceptions (not repaired, reopen conditions in the architecture doc):** host composition of the artifact store, governance port, audit recorder and sweep trigger for the shipped hosts other than Legal and Local Workspace (both compose store, audit recorder and sweep: `legal_application/host/retention_wiring.py`, `local_workspace_application/host/artifact_retention.py`); an `AUDIT_EVIDENCE` producer; the spill resolver; tenant binding of the raw storage tools; principal or run binding of the capabilities; the LOW findings F-D8-09 (remainder), F-D8-10, F-D8-11, F-D8-13, F-D8-14, F-D8-15.
+**Declared exceptions (not repaired, reopen conditions in the architecture doc):** host composition of the artifact store, governance port, audit recorder and sweep trigger for the shipped hosts other than Legal and Local Workspace (both compose store, audit recorder and sweep: `legal_application/host/retention_wiring.py`, `local_workspace_application/host/artifact_retention.py`); an `AUDIT_EVIDENCE` producer; the spill resolver; per-call principal binding of the raw storage tool tenant (the tenant key prefix itself is enforced: OD-AF-28 R1); principal or run binding of the capabilities; the LOW findings F-D8-09 (remainder), F-D8-10, F-D8-11, F-D8-13, F-D8-14, F-D8-15.
 
 ## Open items outside the B-D8 write set
 
