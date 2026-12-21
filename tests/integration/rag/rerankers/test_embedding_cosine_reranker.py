@@ -8,8 +8,10 @@ import pytest
 
 pytest.importorskip("sentence_transformers", reason="requires the 'rag-local-embeddings' extra (sentence-transformers)")
 
+from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.rag.embedding.bootstrap.default_embedding_engine import create_default_embedding_pipeline
 from intergrax.rag.embedding.embedding_manager import EmbeddingManager
+from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 from intergrax.rag.rerankers.contracts.reranker_types import (
     RerankerResult,
 )
@@ -20,11 +22,16 @@ from tests.integration.rag.rerankers._datasets import candidates
 
 pytestmark = pytest.mark.integration
 
+_LAB_EMBEDDING_OPT_IN = LabSelectorOptIn(
+    selector=lab_embedding_provider_slug(),
+    reason="embedding cosine reranker integration: laboratory embedding provider",
+)
+
 
 def test_embedding_cosine_reranker_basic() -> None:
 
     embed_manager = EmbeddingManager(
-        pipeline=create_default_embedding_pipeline(),
+        pipeline=create_default_embedding_pipeline(lab_opt_in=_LAB_EMBEDDING_OPT_IN),
     )
 
     reranker = EmbeddingCosineReranker(embed_manager)
@@ -46,7 +53,7 @@ def test_embedding_cosine_reranker_basic() -> None:
 def test_embedding_cosine_reranker_limit() -> None:
 
     embed_manager = EmbeddingManager(
-        pipeline=create_default_embedding_pipeline(),
+        pipeline=create_default_embedding_pipeline(lab_opt_in=_LAB_EMBEDDING_OPT_IN),
     )
 
     reranker = EmbeddingCosineReranker(embed_manager)

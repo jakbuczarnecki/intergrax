@@ -7,19 +7,19 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
 from intergrax.core.plugins.admission import PluginAdmissionReasonCode
 from intergrax.core.plugins.discovery import (
     EP_RAG_CHUNKERS,
-    EP_RAG_RETRIEVERS,
     EP_RAG_RERANKERS,
+    EP_RAG_RETRIEVERS,
     reset_entry_point_spec_cache_for_tests,
 )
+from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.rag.bootstrap.entry_point_load import (
     collect_rag_plugin_load_evidence,
     register_rag_chunker_entry_points,
-    register_rag_retriever_entry_points,
     register_rag_reranker_entry_points,
+    register_rag_retriever_entry_points,
 )
 from intergrax.rag.document_splitters.contracts.base_chunking_strategy import (
     BaseChunkingStrategy,
@@ -30,6 +30,9 @@ from intergrax.rag.document_splitters.registry.strategy_registry import (
 from intergrax.rag.embedding.bootstrap.default_embedding_engine import (
     create_default_embedding_manager,
 )
+from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
+from intergrax.rag.rerankers.contracts.base_reranker import BaseReranker, BaseRerankerPlugin
+from intergrax.rag.rerankers.registry.reranker_registry import RerankerRegistry
 from intergrax.rag.retrievers.contracts.base_retriever import (
     BaseRetriever,
     BaseRetrieverPlugin,
@@ -37,13 +40,21 @@ from intergrax.rag.retrievers.contracts.base_retriever import (
     RetrieverQuery,
 )
 from intergrax.rag.retrievers.registry.retriever_registry import RetrieverRegistry
-from intergrax.rag.rerankers.contracts.base_reranker import BaseReranker, BaseRerankerPlugin
-from intergrax.rag.rerankers.registry.reranker_registry import RerankerRegistry
+from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import lab_inmemory_vector_store_slug
 from intergrax.rag.vectorstore.bootstrap.vectorstore_bootstrap import (
     create_default_vectorstore_manager,
 )
 
 pytestmark = pytest.mark.unit
+
+_LAB_VECTOR_STORE_OPT_IN = LabSelectorOptIn(
+    selector=lab_inmemory_vector_store_slug(),
+    reason="rag entry point load test: laboratory in-memory vector store",
+)
+_LAB_EMBEDDING_OPT_IN = LabSelectorOptIn(
+    selector=lab_embedding_provider_slug(),
+    reason="rag entry point load test: laboratory embedding provider",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -142,9 +153,7 @@ def test_collect_rag_evidence_discovery_disabled_returns_empty_reports() -> None
 def test_rag_load_failure_isolated_in_failed_bucket(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("broken_load", "not-a-valid-target", EP_RAG_CHUNKERS)]
-    )
+    entries = _EntryPoints([_EntryPoint("broken_load", "not-a-valid-target", EP_RAG_CHUNKERS)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
     report = register_rag_chunker_entry_points(
@@ -243,8 +252,11 @@ def _retriever_bootstrap_report(
         "entry_points",
         lambda: _EntryPoints(entries),
     )
-    vector_store = create_default_vectorstore_manager(tenant_id="tenant-rag-ep-test")
-    embedding_manager = create_default_embedding_manager()
+    vector_store = create_default_vectorstore_manager(
+        tenant_id="tenant-rag-ep-test",
+        lab_opt_in=_LAB_VECTOR_STORE_OPT_IN,
+    )
+    embedding_manager = create_default_embedding_manager(lab_opt_in=_LAB_EMBEDDING_OPT_IN)
     return register_rag_retriever_entry_points(
         RetrieverRegistry(),
         vector_store=vector_store,
@@ -358,7 +370,7 @@ def test_rag_reranker_factory_exception_is_failed(
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
     report = register_rag_reranker_entry_points(
         RerankerRegistry(),
-        embedding_manager=create_default_embedding_manager(),
+        embedding_manager=create_default_embedding_manager(lab_opt_in=_LAB_EMBEDDING_OPT_IN),
         discover_entry_points=True,
     )
 
