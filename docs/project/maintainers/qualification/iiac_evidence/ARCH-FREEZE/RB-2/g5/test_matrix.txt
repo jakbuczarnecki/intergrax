@@ -1,0 +1,20 @@
+IIAC ARCH-FREEZE RB-2 G5 Session B replay matrix
+Stage ID: IIAC-GOV-1 | Policy: IIAC-2026-11-05.1
+Audited commit: a07699795568a1778e1e7a49528eaccc4d3ee721 | tree: 4a3d510c0bc9ff22f3abbd9fd9d177b4d765d1d8
+auditor_session_id: ac51cd048bc553f11
+
+(a) uv run pytest tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_held_paths.py -q --basetemp .tmp/pt/rb2g5/a
+    exit 0 | 117 passed, 1 skipped in 671.90s (0:11:11)   (skip: symlink creation unavailable, test_iiac_activation_gate.py:448; same skip as G4)
+
+(b) uv run pytest tests/unit/governance/test_iiac_new_verifiers.py -q --basetemp .tmp/pt/rb2g5/b
+    exit 0 | 82 passed in 299.87s (0:04:59)   ((a) and (b) ran concurrently)
+
+(c) git diff --stat f44172574291fed6d0ed6a34847520c8be439077 a07699795568a1778e1e7a49528eaccc4d3ee721 -- intergrax agents applications : 8 files changed, 112 insertions(+), 54 deletions(-)
+    intergrax/applications/_shared/declarative_tool_wiring.py, intergrax/applications/_shared/integration_tool_profile.py, intergrax/skills/providers/platform/manifests.py, intergrax/skills/providers/platform/platform.secret_admin/USAGE.md, intergrax/skills/providers/platform/platform.secrets_flags/USAGE.md, intergrax/tools/providers/platform/bundle.py, intergrax/tools/providers/platform/contracts.py, intergrax/tools/providers/platform/service.py
+(d) git diff --stat f44172574291fed6d0ed6a34847520c8be439077 a07699795568a1778e1e7a49528eaccc4d3ee721 -- scripts .github : 3 files changed, 7 insertions(+), 7 deletions(-)
+    scripts/docs/generate_sk_exp2_usage.py, scripts/maintenance/scaffold_sk_exp4.py, scripts/qualification/pdc_x_requirements.py (no IIAC governance file; .github unchanged)
+(d2) git diff --stat G4 G5 -- pyproject.toml uv.lock : empty. No IIAC protocol doc path changed.
+
+(e) uv run python -m scripts.governance.verify_iiac_policy_activation : exit 0
+IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from e9115ff0d91d6b644a91cf9efc7469335e98922e
+IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_NOT_CERTIFIED (8 product paths since eb81d8fd5a9b476288756109799cf27eb298e986)

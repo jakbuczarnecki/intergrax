@@ -1,0 +1,32 @@
+{
+  "stage_id": "IIAC-GOV-1",
+  "session_designation": "IIAC-ARCH-FREEZE-RB2-G5-AUDIT-SCOPE-2026-12-21",
+  "certification_profile": "iiac-v1",
+  "policy_version": "IIAC-2026-11-05.1",
+  "campaign": "ARCH-FREEZE RB-2 re-bind (AFS-W7-05): G5 audit scope (proposal G5 awaiting Operator ratification)",
+  "specification": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md",
+  "audited_implementation_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721",
+  "audited_implementation_tree": "4a3d510c0bc9ff22f3abbd9fd9d177b4d765d1d8",
+  "prior_audited_sha": "f44172574291fed6d0ed6a34847520c8be439077",
+  "audited_write_set": [
+    "intergrax/applications/_shared/declarative_tool_wiring.py",
+    "intergrax/applications/_shared/integration_tool_profile.py",
+    "intergrax/skills/providers/platform/manifests.py",
+    "intergrax/skills/providers/platform/platform.secret_admin/USAGE.md",
+    "intergrax/skills/providers/platform/platform.secrets_flags/USAGE.md",
+    "intergrax/tools/providers/platform/bundle.py",
+    "intergrax/tools/providers/platform/contracts.py",
+    "intergrax/tools/providers/platform/service.py",
+    "scripts/docs/generate_sk_exp2_usage.py",
+    "scripts/maintenance/scaffold_sk_exp4.py",
+    "scripts/qualification/pdc_x_requirements.py"
+  ],
+  "audited_write_set_note": "Delta G4..G5 outside docs/ and tests/: product paths (intergrax agents applications): 8 files under intergrax/ (platform secret tools: tenant-scoped paths, presence-only get_secret, masked put value; declarative wiring fail-closed for product profile; SECRETS_STORE no longer auto-enables secret tools; manifest/USAGE wording); agents/ and applications/ top-level: none; scripts: 3 files (usage/scaffold wording generators, PDC-X requirement text). pyproject.toml, uv.lock, .github: unchanged. No IIAC governance file (scripts/governance/iiac_*.py, verify_iiac_*.py, held_paths.py, iiac_activation_gate.py) changed; no scripts/governance or .github file references any changed module (grep).",
+  "exclusions": [
+    "IIAC_POLICY_ACTIVATION_RECORD.json edit by auditor or implementer",
+    "Operator activation signature line authoring by auditor or implementer",
+    "ARCH-FREEZE ladder promotion (R/FCS/M3)",
+    "Operator ratification of the G5 pin (proposal only)"
+  ],
+  "role_separation_requirement": "auditor != implementer; auditor modified no tracked file, committed nothing, pushed nothing."
+}

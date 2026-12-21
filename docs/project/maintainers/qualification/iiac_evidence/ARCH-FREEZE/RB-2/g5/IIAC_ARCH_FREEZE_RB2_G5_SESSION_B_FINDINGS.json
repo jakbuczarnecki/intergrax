@@ -1,0 +1,32 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W7-05",
+  "audit_type": "arch_freeze_rb2_g5_audit_scope",
+  "auditor_role": "independent-quality-auditor",
+  "auditor_session_id": "ac51cd048bc553f11",
+  "policy_version": "IIAC-2026-11-05.1",
+  "verdict": "PASS",
+  "candidate": {
+    "audited_implementation_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721",
+    "audited_tree": "4a3d510c0bc9ff22f3abbd9fd9d177b4d765d1d8",
+    "prior_audited_sha": "f44172574291fed6d0ed6a34847520c8be439077"
+  },
+  "proofs": [
+    {"id": "P1", "title": "Product paths changed since G4 assessed for IIAC authority impact", "result": "PASS",
+     "evidence": "git diff --stat G4 G5 -- intergrax agents applications: 8 files under intergrax/ (platform secret tools, declarative wiring, integration tool profile, skill manifests/USAGE); each assessed in the dossier: tool authorization/contract behaviour or wording, none referenced by scripts/governance or .github (grep); no IIAC authority impact."},
+    {"id": "P2", "title": "IIAC governance material paths unchanged since G4", "result": "PASS",
+     "evidence": "git diff --stat G4 G5 -- scripts .github: 3 files (generate_sk_exp2_usage.py, scaffold_sk_exp4.py, pdc_x_requirements.py, +7/-7 wording); no scripts/governance/iiac_*.py, verify_iiac_*.py, held_paths.py or iiac_activation_gate.py change; pyproject.toml, uv.lock, .github unchanged."},
+    {"id": "P3", "title": "Replay (a)", "result": "PASS", "evidence": "exit 0: 117 passed, 1 skipped in 671.90s (0:11:11)"},
+    {"id": "P4", "title": "Replay (b)", "result": "PASS", "evidence": "exit 0: 82 passed in 299.87s (0:04:59)"},
+    {"id": "P5", "title": "verify_iiac_policy_activation at G5", "result": "PASS",
+     "evidence": "exit 0: IN_FORCE @ IIAC-2026-11-05.1 from e9115ff0d91d6b644a91cf9efc7469335e98922e; product qualification IN_FORCE_PRODUCT_NOT_CERTIFIED (8 product paths since eb81d8fd5a9b476288756109799cf27eb298e986), the pin move to G5 awaits Operator ratification."}
+  ],
+  "commands": [
+    {"command": "pytest (a) four governance files", "exit_code": 0, "passed": 117, "failed": 0, "skipped": 1},
+    {"command": "pytest (b) test_iiac_new_verifiers.py", "exit_code": 0, "passed": 82, "failed": 0},
+    {"command": "verify_iiac_policy_activation", "exit_code": 0}
+  ],
+  "findings": [],
+  "counts": {"BLOCKER": 0, "CRITICAL": 0, "MAJOR": 0, "MINOR": 0}
+}
