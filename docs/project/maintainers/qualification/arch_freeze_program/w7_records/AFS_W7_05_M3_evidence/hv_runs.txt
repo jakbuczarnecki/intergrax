@@ -1,0 +1,5 @@
+posture exit=0 14s sha=026479a835588a281517cf302e390e6770b725bc 4 passed in 1.14s :: tests/unit/agents/test_uaep_executor_sandbox_manager_posture.py
+r9r3 exit=0 14s sha=026479a835588a281517cf302e390e6770b725bc 11 passed in 7.62s :: tests/unit/runtime/architecture/test_gr10_r9_r3_canonical_topology_slot_mse.py tests/unit/runtime/architecture/test_gr10_r9_r2_mse_architecture_gates.py
+gca exit=0 19s sha=026479a835588a281517cf302e390e6770b725bc 12 passed in 2.13s :: tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2.py tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_stable_create_invocation_identity.py
+ntprd08 exit=0 22s sha=026479a835588a281517cf302e390e6770b725bc 9 passed in 15.58s :: tests/unit/architecture/test_rw_gates_production_only_bypass.py
+q18 exit=0 61s sha=026479a835588a281517cf302e390e6770b725bc 21 passed in 16.41s :: tests/qualification/trace_x/test_trace_x_p4_r2_qualification_gates.py

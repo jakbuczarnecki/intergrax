@@ -1,0 +1,28 @@
+sha=026479a835588a281517cf302e390e6770b725bc
+dima_qualification_harness_01 exit=0 41 passed in 95.64s (0:01:35)
+dima_qualification_qual_x exit=0 29 passed in 54.66s
+dima_unit_architecture exit=0 64 passed in 97.83s (0:01:37)
+dima_unit_runtime_architecture exit=0 49 passed in 15.25s
+dima_unit_runtime_events exit=0 23 passed in 1.97s
+dima_qualification_control_planes_ctrl_x exit=0 2 passed in 7.06s
+dima_qualification_existing_capability_configuration exit=0 3 passed in 0.60s
+dima_qualification_inspect_01 exit=0 2 passed in 1.58s
+dima_qualification_state_x exit=0 7 passed in 2.32s
+dima_qualification_tenant_x exit=0 4 passed in 85.98s (0:01:25)
+dima_qualification_trace_x exit=0 3 passed in 0.78s
+dima_unit_runtime_governance exit=0 9 passed in 11.49s
+dima_unit_runtime_nexus_tools exit=0 1 passed in 12.60s
+dima_unit_tools exit=0 3 passed in 5.85s
+delegated nodes=57 passed=57 not_passed=[]
+modules=11
+tests/qualification/harness_01/test_harness_01_gates.py
+tests/qualification/qual_x/test_qual_x_reg04_allowlist_minimality.py
+tests/unit/architecture/test_ebh_2a_public_contract_boundary_gate.py
+tests/unit/architecture/test_ebh_2i_final_rescan_gate.py
+tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py
+tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py
+tests/unit/runtime/architecture/test_ebh_2f_r2_integration_plugin_contract_typing_gate.py
+tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py
+tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py
+tests/unit/runtime/architecture/test_ue_9br1_runtime_event_legacy_retirement_gate.py
+tests/unit/runtime/events/test_evidence_persistence_boundary.py

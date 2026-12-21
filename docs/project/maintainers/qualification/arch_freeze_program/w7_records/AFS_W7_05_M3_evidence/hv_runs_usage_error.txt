@@ -1,0 +1,5 @@
+ntprd08 exit=4 16s sha=026479a835588a281517cf302e390e6770b725bc no tests ran in 7.87s :: tests/unit/architecture/test_rw_gates_production_only_bypass.py
+r9r3 exit=4 16s sha=026479a835588a281517cf302e390e6770b725bc no tests ran in 8.57s :: tests/unit/runtime/architecture/test_gr10_r9_r3_canonical_topology_slot_mse.py tests/unit/runtime/architecture/test_gr10_r9_r2_mse_architecture_gates.py
+posture exit=4 17s sha=026479a835588a281517cf302e390e6770b725bc no tests ran in 0.66s :: tests/unit/agents/test_uaep_executor_sandbox_manager_posture.py
+gca exit=4 21s sha=026479a835588a281517cf302e390e6770b725bc no tests ran in 0.72s :: tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2.py tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_stable_create_invocation_identity.py
+q18 exit=4 50s sha=026479a835588a281517cf302e390e6770b725bc no tests ran in 0.31s :: tests/qualification/trace_x/test_trace_x_p4_r2_qualification_gates.py

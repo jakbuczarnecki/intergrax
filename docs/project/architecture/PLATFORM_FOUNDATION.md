@@ -315,7 +315,7 @@ Tier-3 Applications  →  Tier-2 Agents  →  Tier-1 Nexus  →  Tier-0 Platform
 
 CI guards (no grandfather exceptions):
 
-- `scripts/check_no_upward_application_imports.py` - manually enumerated lower-tier roots (`SCAN_ROOTS`); does not automatically cover every current/future lower-tier package
+- `scripts/check_no_upward_application_imports.py` - scans all of `agents/` and `intergrax/` recursively, except `tests` directories and the Tier-3 namespace `intergrax/applications/`; new packages are covered automatically
 - `scripts/maintenance/check_intergrax_no_applications_imports.py`
 - `scripts/maintenance/check_agents_no_tier3_imports.py`
 
