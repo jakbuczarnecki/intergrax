@@ -38,9 +38,9 @@ All GitHub Actions runs are on head `026479a835588a281517cf302e390e6770b725bc`.
 | Regression gate (push) | run 50853932454 | success; artifact `governance-fast-026479a835588a281517cf302e390e6770b725bc-50853932454-1` |
 | ci full | run 50854742120 | success |
 | boundary-gates | run 50853932421 | success |
-| Local CHANGED-SINCE audit (AUD-09) | `AFS_W7_05_M3_evidence/audit_changed_since/` | exit 0, status PASS, mode CHANGED-SINCE, certifying_run True, 55 planned / 55 executed / 0 skipped, 0 failed checks, coverage label PARTIAL, baseline `38db01540ecb797108ae6d9a054f23205f96f675`, current SHA M3, duration 1456875 ms; report md sha256 `c6f5cf8c0e7d85425b186fbe67cf7e59b625eab1d4058fc3657ab77f54b3ad31`, report json sha256 `981d36db1ecc47cd433edcc593c8a5d3f153b104395fb01f838a8d9724a6d81f`; findings: none |
-| Local FAST audit (AUD-09) | not available when this record was written | PENDING: the run was still running and had produced no report or console output when last read; no result is claimed. |
-| Dimension A (delegated nodes) | `AFS_W7_05_M3_evidence/dima_runs.txt`, sha256 `71f5987c511f648caf18d29f16267cec055dfc8b1fc740c69da0e3731d47b2b1` | 14 runs, all exit 0; delegated nodes 57, passed 57, not passed none; 11 modules. Per-run JUnit sha256 in `AFS_W7_05_M3_RUN_INDEX.md` section 5. |
+| Local CHANGED-SINCE audit (AUD-09) | `AFS_W7_05_M3_evidence/audit_changed_since/` | exit 0, status PASS, mode CHANGED-SINCE, certifying_run True, 55 planned / 55 executed / 0 skipped, 0 failed checks, coverage label PARTIAL, baseline `38db01540ecb797108ae6d9a054f23205f96f675`, current SHA M3, duration 1456875 ms; report md sha256 `65c803d37c45dbbc5c7e53d107201d4e451c168a0c28bf60c05f886738d4abfc`, report json sha256 `981d36db1ecc47cd433edcc593c8a5d3f153b104395fb01f838a8d9724a6d81f`; findings: none |
+| Local FAST audit (AUD-09) | `AFS_W7_05_M3_evidence/audit_fast/` | exit 0, status PASS, mode FAST, certifying_run True, 91 planned / 91 executed / 0 skipped, 0 failed checks, coverage label PARTIAL, baseline `38db01540ecb797108ae6d9a054f23205f96f675`, current SHA M3, duration 2482937 ms; findings: none. The console log states "FAST is not full enterprise certification"; the report limitations are the same two as for CHANGED-SINCE (FRZ-PRD live qualification dimension remains OPEN; ECAP-P2) plus "FAST mode skips internal_pending and non-executable partial entrypoints". Report md sha256 `55a3bc7e323e9d0afc8d0417ae67d25379bd401f9312e680a7f221b1f2ad2a41`, report json sha256 `2c1d35ebd503237df1d9919af825b8a94bd4398d078e4d34a9821059283bea47`, console log sha256 `71c60f27eb14c3a528cb46c27106b0754c5a4dfd7d1f3e25efb442ebcbe3a0ba` (copies, LF). |
+| Dimension A (delegated nodes) | `AFS_W7_05_M3_evidence/dima_runs.txt`, sha256 `df71c4a997b53aa9efa85c9a9b986973efe01a0f98a3cb85171dbd14ed1f5bca` | 14 runs, all exit 0; delegated nodes 57, passed 57, not passed none; 11 modules. Per-run JUnit sha256 in `AFS_W7_05_M3_RUN_INDEX.md` section 5. |
 | Local run index | `AFS_W7_05_M3_RUN_INDEX.md` | every local run at M3 with command shape, exit code, counts and JUnit sha256; red cases and skips stated there |
 | AUD-10 live ruleset read | `AFS_W7_05_FRZ_AUD10_LIVE_RULESET_RECORD.md` | the FREEZE artifact lists FRZ-AUD-10 as not exercised (`stage_gate_only`); the record holds the live rulesets of 2026-12-21 with sha256 |
 | W7-03 ECAP section 2.C | `AFS_W7_03_ECAP_2C_VERDICT_RECORD.md` (this directory) and `AFS_W7_03_evidence/ECAP_2C_INDEPENDENT_VERDICT.md` | recorded there at its own SHA; not carried to M3 by this record |
@@ -53,7 +53,7 @@ The CHANGED-SINCE audit ran in the clean checkout of M3 described in `AFS_W7_05_
 
 ## Carried as stated, not resolved here
 
-- Coverage label of the local CHANGED-SINCE audit: PARTIAL.
+- Coverage label of the local CHANGED-SINCE and FAST audits: PARTIAL; FAST is not full certification.
 - ENT-AUDIT limitation: "Path B: FRZ-PRD live qualification dimension remains OPEN" (printed in the M3 reports).
 - ECAP-P2: a historical gate PASS at a scoped SHA does not imply current-HEAD PASS.
 - FRZ-AUD-10: the stage-gate-only listing in the FREEZE coverage file is unchanged by the live read.
@@ -110,7 +110,7 @@ An earlier local CHANGED-SINCE attempt exited 1. The only cause was that the loc
 
 ### Carried as stated, not resolved here
 
-- Coverage label of the local CHANGED-SINCE audit: PARTIAL.
+- Coverage label of the local CHANGED-SINCE and FAST audits: PARTIAL; FAST is not full certification.
 - ENT-AUDIT limitation: "Path B: FRZ-PRD live qualification dimension remains OPEN".
 - ECAP-P2: a historical gate PASS at a scoped SHA does not imply current-HEAD PASS.
 

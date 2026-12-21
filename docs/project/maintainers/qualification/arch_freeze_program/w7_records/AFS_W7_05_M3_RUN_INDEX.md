@@ -16,14 +16,14 @@ This record lists evidence only. It sets no row status and decides no requiremen
 
 ## 2. Evidence files kept beside this record
 
-In `AFS_W7_05_M3_evidence/` (copies, byte for byte, of the run logs):
+In `AFS_W7_05_M3_evidence/` (copies of the run logs; line endings normalized to LF, so the sha256 of a copy can differ from that of the source file):
 
 | File | sha256 |
 | --- | --- |
 | `runs.txt` | `237d6d4cc1b6b9c1300052506f4fd9337b33bf2af9eefe2ebf3ed7324d7bdfb8` |
 | `extra_runs.txt` | `ca389aa8e2f561cda0fb3ee9a3f50c2555562d36c15fb56b33d1d29a6d2b8b0e` |
 | `gap_runs.txt` | `74c348d9673476089a370741b1659b6235839c45e28f94c5b86563b7ef6fdc9c` |
-| `dima_runs.txt` | `71f5987c511f648caf18d29f16267cec055dfc8b1fc740c69da0e3731d47b2b1` |
+| `dima_runs.txt` | `df71c4a997b53aa9efa85c9a9b986973efe01a0f98a3cb85171dbd14ed1f5bca` |
 | `run_scopes.txt` | `a656ee251168bc041394708f308f94a6c8d6216eb4671c693b30883f6edf3068` |
 | `eder_counters.log` | `73475f05f81a9f026176dbc263a3ea1a7b9510590827ff260f0e4a45420023a1` |
 
@@ -303,7 +303,18 @@ Five groups, all exit 0, 57 passed, run in the same clean checkout of M3 (each l
 
 An earlier attempt of the groups `ntprd08`, `r9r3` and `posture` ended with exit 4 and `no tests ran`: a command-line error, 0 tests collected. It is not evidence of anything; its log (`hv_runs_usage_error.txt`) sha256 is `f5da765c74d43c1da6707d4ff67839c6a3fc29a70b64b1046cea51169ad514e8`.
 
-## 9. Not claimed
+## 9. Further runs at M3 (`inv_runs.txt`)
+
+Four groups, all exit 0, 219 passed (15 + 115 + 6 + 83), run in the same clean checkout of M3 (each log line carries `sha=026479a8...`). Log sha256 `7eaa1a91085623dbe4c01c5d009b1dadf9362d3bdf9b810c7905f14fb3c63cc1` (copy in `AFS_W7_05_M3_evidence/inv_runs.txt`, line endings normalized to LF). The tests are listed as run; which invariants they bear on is a matter of the harness certification and is not stated here.
+
+| Run | Exit | Result line | Command (explicit files) | JUnit sha256 |
+| --- | --- | --- | --- | --- |
+| `inv_08` | 0 | 15 passed in 4.44s | `uv run --no-sync python -m pytest tests/unit/runtime/architecture/test_eec1_execution_engine_cross_plane_certification.py -q -p no:randomly --junitxml=inv_08.xml` | `cdfce11574e0d1b85e7106510779d6f6c53ce2e9a991449fef51b5333078c07e` |
+| `inv_27u` | 0 | 115 passed in 15.25s | `uv run --no-sync python -m pytest tests/unit/runtime/human/test_human_request_v2.py tests/unit/runtime/long_running/test_p16_delayed_resume_human_gate.py tests/unit/runtime/test_decision_human_review.py tests/unit/runtime/human/test_g5c1_hitl_resume_authorization.py tests/unit/runtime/nexus/tools/test_declarative_hitl_acceptance.py tests/unit/runtime/nexus/tools/test_afs_w3_22_p23_autonomy_human_required.py tests/unit/runtime/architecture/test_gr10_r11_r4_exact_proposal_correlation.py -q -p no:randomly --junitxml=inv_27u.xml` | `1ba8ebd7bc962930880bd3eb7ae9991f8c5a1ba734459fadb01e23598ef4c3b1` |
+| `inv_27i` | 0 | 6 passed, 8 warnings in 2.46s | `uv run --no-sync python -m pytest tests/integration/runtime/long_running/test_long_running_scheduler_j4.py tests/integration/runtime/test_nexus_loop_human_request_v2.py tests/integration/runtime/test_declarative_policy_hitl_nexus_e2e.py -q -p no:randomly --junitxml=inv_27i.xml` | `e54ce1fff7d2ecc5d87cf11cdef3098709400159df54b4bcbe28a1c6e14143db` |
+| `inv_2330` | 0 | 83 passed in 41.88s | `uv run --no-sync python -m pytest tests/unit/agents/test_vendor_import_guard_b24.py tests/unit/integrations/test_integration_circuit_breaker.py tests/unit/llm_adapters/test_resilience.py tests/unit/rag/ingest/test_ingest_sync_size_policy.py tests/unit/rag/retrievers/test_retriever_engine_resilience.py tests/unit/agents/authoring/test_shared_context_view.py tests/qualification/ce_01/test_ce_01_model_call_site_inventory.py tests/unit/applications/test_effective_profile_activation.py tests/unit/applications/test_harness_host_prepare_before_publish.py tests/unit/applications/test_production_capability_discovery_architecture_gate.py tests/unit/applications/test_production_capability_discovery_composition.py -q -p no:randomly --junitxml=inv_2330.xml` | `c3930612ce7afdad9cb5f87cc2fff297e7498cd6616da8351f0c69c858ab4e5d` |
+
+## 10. Not claimed
 
 - No statement here that the environment-bound red cases pass in a provisioned environment.
 - No statement that any row, gate or the freeze is accepted or closed.
