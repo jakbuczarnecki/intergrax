@@ -23,6 +23,7 @@ REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 OLD = "ac2e9d148130d1129a61792fe2a944ecb607e743"
 NEW = "0f87e79c0332c7134a6492b402ba0cbe6b279fa4"
 SHA_REF = re.compile(r"[^\s@]+@[0-9a-f]{40}\b")
+DISPOSED_LATER_MARKERS = ("w2_03_final", "OD-AF-40-W7-EDER-ROW-RULINGS-OPTION-A")
 EXPECTED = {"SHAFIX": 101, "F1": 17, "F1X": 19, "RATIFY": 16, "D0171": 1, "Q": 2}
 LEFT_OUT = {
     "EDER-D-0740": "TRIAGED",  # live defect D-0742: the STATE-X suite does not collect
@@ -86,7 +87,7 @@ def test_committed_register_matches_the_edits_and_left_out_rows_are_untouched() 
         assert OLD not in json.dumps(row) and "{SIGNER}" not in json.dumps(row)
     for rid, state in LEFT_OUT.items():
         # a left-out row may later be disposed by the AFS-W2-03 final application (rulings record of 2026-12-18)
-        final = "w2_03_final" in str(rows[rid].get("closure_evidence"))
+        final = any(m in str(rows[rid].get("closure_evidence")) for m in DISPOSED_LATER_MARKERS)
         assert rows[rid]["lifecycle_state"] == state or final, rid
     # later Operator-tier PRs (P30 B) add further EXCEPTION_ACCEPTED rows; the 156 of P18/P27 stay accepted
     accepted = sum(1 for r in rows.values() if r["lifecycle_state"] == "EXCEPTION_ACCEPTED")
