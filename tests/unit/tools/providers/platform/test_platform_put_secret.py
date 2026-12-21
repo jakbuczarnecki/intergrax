@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.tools.providers.platform.contracts import PlatformPutSecretInput
 from intergrax.tools.providers.platform.service import platform_put_secret
 from intergrax.tools.registry.wiring import ToolWiringContext
@@ -27,10 +26,10 @@ class InMemorySecretsStore:
 
 def test_platform_put_secret_stores_value() -> None:
     store = InMemorySecretsStore()
-    ctx = ToolWiringContext(secrets_store=store)
+    ctx = ToolWiringContext(secrets_store=store, tenant_id="t1")
     out = platform_put_secret(ctx, PlatformPutSecretInput(path=" apps/demo/key ", value="secret"))
     assert out.stored is True
-    assert store.values["apps/demo/key"] == "secret"
+    assert store.values["tenants/t1/apps/demo/key"] == "secret"
 
 
 def test_platform_put_secret_not_configured() -> None:

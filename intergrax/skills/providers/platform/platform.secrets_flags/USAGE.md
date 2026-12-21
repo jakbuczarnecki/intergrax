@@ -4,11 +4,11 @@
 
 ## Purpose
 
-Runtime secrets and feature-flag evaluation.
+Secret presence checks and feature-flag evaluation.
 
 ## How it works
 
-platform.get_secret + evaluate_feature_flag bindings.
+platform.get_secret (presence check, never the value) + evaluate_feature_flag bindings.
 
 ## How to use
 
@@ -16,13 +16,13 @@ Restrict to HIGH risk agents on trusted hosts.
 
 ## What you get
 
-Governed secrets/flags without env leakage in agents.
+Governed secret presence and flags without secret values or env leakage in agents.
 
 ## Tools unlocked
 
 | `tool_id` | Role |
 |-----------|------|
-| `platform.get_secret` | Fetch secret by key |
+| `platform.get_secret` | Check secret presence by key (value is never returned) |
 | `platform.evaluate_feature_flag` | Evaluate feature flag |
 
 ## Related skills

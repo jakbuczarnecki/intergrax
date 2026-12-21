@@ -871,9 +871,9 @@ Alphabetical reference - all **150** first-party catalog tools (Phase O + M.6 P6
 | `notify.cancel_scheduled` | notify | notification | **Done** (T11) | `ScheduledNotificationBinding` - [USAGE](../../../../intergrax/tools/providers/notify/USAGE.md) |
 | `notify.dispatch_due` | notify | notification | **Done** (T12) | Tier-0 scheduled notification dispatcher - [USAGE](../../../../intergrax/tools/providers/notify/USAGE.md) |
 | `platform.evaluate_feature_flag` | platform | platform | **Done** | `FeatureFlagBackend` |
-| `platform.get_secret` | platform | platform | **Done** | `SecretsStore` |
-| `platform.put_secret` | platform | platform | **Done** | `SecretsStore` (CRITICAL risk) |
-| `platform.delete_secret` | platform | platform | **Done** | `SecretsStore` (CRITICAL risk) |
+| `platform.get_secret` | platform | platform | **Done** | `SecretsStore` (presence check only: returns path, version and `present`, never the value; tenant-bound, refuses without a runtime tenant) |
+| `platform.put_secret` | platform | platform | **Done** | `SecretsStore` (CRITICAL risk; value is a masked `SecretStr` in traces; tenant-bound) |
+| `platform.delete_secret` | platform | platform | **Done** | `SecretsStore` (CRITICAL risk; tenant-bound) |
 | `platform.get_workflow_run` | platform | platform | **Done** | `CiCdBackend` |
 | `platform.cancel_workflow_run` | platform | platform | **Done** | `CiCdBackend` |
 | `platform.list_workflow_runs` | platform | platform | **Done** | `CiCdBackend` |

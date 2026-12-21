@@ -3,10 +3,16 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from intergrax.integrations.contracts.ci_cd import CiCdBackend
 from intergrax.integrations.contracts.feature_flag import FeatureFlagBackend
 from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.tools.providers.platform.contracts import (
+    PlatformCancelWorkflowRunInput,
+    PlatformCheckSuiteOutput,
+    PlatformDeleteSecretInput,
+    PlatformDeleteSecretOutput,
     PlatformEvaluateFeatureFlagInput,
     PlatformFeatureFlagOutput,
     PlatformGetSecretInput,
@@ -14,14 +20,10 @@ from intergrax.tools.providers.platform.contracts import (
     PlatformGetWorkflowRunInput,
     PlatformListCheckSuitesInput,
     PlatformListCheckSuitesOutput,
-    PlatformCancelWorkflowRunInput,
-    PlatformDeleteSecretInput,
-    PlatformDeleteSecretOutput,
     PlatformListWorkflowRunsInput,
     PlatformListWorkflowRunsOutput,
     PlatformPutSecretInput,
     PlatformPutSecretOutput,
-    PlatformCheckSuiteOutput,
     PlatformWorkflowRunOutput,
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
@@ -36,19 +38,50 @@ PLATFORM_LIST_WORKFLOW_RUNS_TOOL_ID = "platform.list_workflow_runs"
 PLATFORM_CANCEL_WORKFLOW_RUN_TOOL_ID = "platform.cancel_workflow_run"
 
 
+SECRET_TENANT_PATH_PREFIX = "tenants/"
+
+
+class SecretTenantScopeRequiredError(RuntimeError):
+    """The secret tools run without a trusted runtime tenant, or the path escapes the tenant scope."""
+
+
+def _tenant_scoped_secret_path(ctx: ToolWiringContext, caller_path: str) -> str:
+    """Store path confined to the runtime tenant (``ctx.tenant_id``, bound by the host, never model input).
+
+    Fails closed without a tenant. The tenant is percent-encoded so it cannot contain the separator; a
+    caller path with an empty, ``.`` or ``..`` segment, a backslash or a leading ``/`` is refused, so it
+    cannot leave the tenant prefix.
+    """
+    tenant = (ctx.tenant_id or "").strip()
+    if not tenant:
+        raise SecretTenantScopeRequiredError("secret_tools_require_runtime_tenant")
+    path = caller_path.strip()
+    segments = path.split("/")
+    if not path or "\\" in path or any(segment in ("", ".", "..") for segment in segments):
+        raise SecretTenantScopeRequiredError("secret_path_outside_tenant_scope")
+    return f"{SECRET_TENANT_PATH_PREFIX}{quote(tenant, safe='')}/{path}"
+
+
 def platform_get_secret(ctx: ToolWiringContext, params: PlatformGetSecretInput) -> PlatformGetSecretOutput:
+    """Report whether the tenant-scoped secret exists; the raw value never reaches the tool result."""
     store: SecretsStore | None = ctx.secrets_store
     if store is None:
         raise RuntimeError("secrets_store_not_configured")
-    value = store.get_secret(params.path.strip(), version=params.version)
-    return PlatformGetSecretOutput(path=params.path.strip(), value=value)
+    store_path = _tenant_scoped_secret_path(ctx, params.path)
+    try:
+        value = store.get_secret(store_path, version=params.version)
+    except LookupError:
+        return PlatformGetSecretOutput(path=params.path.strip(), version=params.version, present=False)
+    present = bool(value)
+    del value
+    return PlatformGetSecretOutput(path=params.path.strip(), version=params.version, present=present)
 
 
 def platform_put_secret(ctx: ToolWiringContext, params: PlatformPutSecretInput) -> PlatformPutSecretOutput:
     store: SecretsStore | None = ctx.secrets_store
     if store is None:
         raise RuntimeError("secrets_store_not_configured")
-    store.put_secret(params.path.strip(), params.value)
+    store.put_secret(_tenant_scoped_secret_path(ctx, params.path), params.value.get_secret_value())
     return PlatformPutSecretOutput(path=params.path.strip(), stored=True)
 
 
@@ -56,7 +89,7 @@ def platform_delete_secret(ctx: ToolWiringContext, params: PlatformDeleteSecretI
     store: SecretsStore | None = ctx.secrets_store
     if store is None:
         raise RuntimeError("secrets_store_not_configured")
-    store.delete_secret(params.path.strip())
+    store.delete_secret(_tenant_scoped_secret_path(ctx, params.path))
     return PlatformDeleteSecretOutput(path=params.path.strip(), deleted=True)
 
 

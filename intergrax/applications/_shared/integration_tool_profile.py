@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.tools.providers.billing.service import BILLING_LIST_USAGE_TOOL_ID, BILLING_RECORD_USAGE_TOOL_ID
 from intergrax.tools.providers.browser.service import BROWSER_FETCH_PAGE_TOOL_ID
 from intergrax.tools.providers.cache.service import (
     CACHE_DELETE_TOOL_ID,
@@ -13,8 +14,6 @@ from intergrax.tools.providers.cache.service import (
     CACHE_LIST_KEYS_TOOL_ID,
     CACHE_SET_TOOL_ID,
 )
-from intergrax.tools.providers.billing.service import BILLING_LIST_USAGE_TOOL_ID, BILLING_RECORD_USAGE_TOOL_ID
-from intergrax.tools.providers.crm.service import CRM_GET_ACCOUNT_TOOL_ID, CRM_LIST_CONTACTS_TOOL_ID, CRM_LIST_TICKETS_TOOL_ID
 from intergrax.tools.providers.collaboration.service import (
     COLLABORATION_CREATE_EVENT_TOOL_ID,
     COLLABORATION_GET_MESSAGE_TOOL_ID,
@@ -24,8 +23,22 @@ from intergrax.tools.providers.collaboration.service import (
     COLLABORATION_REPLY_MESSAGE_TOOL_ID,
     COLLABORATION_SEND_MAIL_TOOL_ID,
 )
-from intergrax.tools.providers.database.service import DATABASE_DESCRIBE_SCHEMA_TOOL_ID, DATABASE_EXECUTE_TOOL_ID, DATABASE_QUERY_TOOL_ID
+from intergrax.tools.providers.crm.service import (
+    CRM_GET_ACCOUNT_TOOL_ID,
+    CRM_LIST_CONTACTS_TOOL_ID,
+    CRM_LIST_TICKETS_TOOL_ID,
+)
+from intergrax.tools.providers.database.service import (
+    DATABASE_DESCRIBE_SCHEMA_TOOL_ID,
+    DATABASE_EXECUTE_TOOL_ID,
+    DATABASE_QUERY_TOOL_ID,
+)
 from intergrax.tools.providers.graph.service import GRAPH_GET_NODE_TOOL_ID, GRAPH_RUN_QUERY_TOOL_ID
+from intergrax.tools.providers.identity.service import (
+    IDENTITY_GET_USER_TOOL_ID,
+    IDENTITY_LIST_TENANTS_TOOL_ID,
+    IDENTITY_VERIFY_TOKEN_TOOL_ID,
+)
 from intergrax.tools.providers.issues.service import (
     ISSUES_ADD_COMMENT_TOOL_ID,
     ISSUES_CREATE_ISSUE_TOOL_ID,
@@ -41,7 +54,11 @@ from intergrax.tools.providers.message_bus.service import (
     MESSAGE_BUS_LIST_TASKS_TOOL_ID,
     MESSAGE_BUS_PURGE_COMPLETED_TOOL_ID,
 )
-from intergrax.tools.providers.notify.service import NOTIFY_SCHEDULE_TOOL_ID, NOTIFY_SEND_BATCH_TOOL_ID, NOTIFY_SEND_TOOL_ID
+from intergrax.tools.providers.notify.service import (
+    NOTIFY_SCHEDULE_TOOL_ID,
+    NOTIFY_SEND_BATCH_TOOL_ID,
+    NOTIFY_SEND_TOOL_ID,
+)
 from intergrax.tools.providers.observability.service import (
     ERRORS_CAPTURE_TOOL_ID,
     LOGS_SEARCH_TOOL_ID,
@@ -54,32 +71,20 @@ from intergrax.tools.providers.pagerduty.service import (
     PAGERDUTY_ACKNOWLEDGE_INCIDENT_TOOL_ID,
     PAGERDUTY_TRIGGER_INCIDENT_TOOL_ID,
 )
-from intergrax.tools.providers.identity.service import (
-    IDENTITY_GET_USER_TOOL_ID,
-    IDENTITY_LIST_TENANTS_TOOL_ID,
-    IDENTITY_VERIFY_TOKEN_TOOL_ID,
-)
 from intergrax.tools.providers.platform.service import (
     PLATFORM_CANCEL_WORKFLOW_RUN_TOOL_ID,
-    PLATFORM_DELETE_SECRET_TOOL_ID,
     PLATFORM_EVALUATE_FEATURE_FLAG_TOOL_ID,
-    PLATFORM_GET_SECRET_TOOL_ID,
     PLATFORM_GET_WORKFLOW_RUN_TOOL_ID,
     PLATFORM_LIST_CHECK_SUITES_TOOL_ID,
     PLATFORM_LIST_WORKFLOW_RUNS_TOOL_ID,
-    PLATFORM_PUT_SECRET_TOOL_ID,
 )
 from intergrax.tools.providers.rag.ingest_job_service import RAG_SCHEDULE_INGEST_JOB_TOOL_ID
 from intergrax.tools.providers.rag.ingest_service import RAG_INGEST_TOOL_ID
 from intergrax.tools.providers.rag.rerank_service import RAG_RERANK_TOOL_ID
-from intergrax.tools.unified.constants import RAG_RETRIEVE_TOOL_ID
-from intergrax.tools.providers.websearch.fetch_batch_service import WEBSEARCH_FETCH_BATCH_TOOL_ID
-from intergrax.tools.providers.websearch.read_url_service import WEBSEARCH_READ_URL_TOOL_ID
-from intergrax.tools.providers.websearch.service import WEBSEARCH_TOOL_ID
 from intergrax.tools.providers.records.service import (
+    RECORDS_COUNT_TOOL_ID,
     RECORDS_DELETE_TOOL_ID,
     RECORDS_DESCRIBE_COLLECTION_TOOL_ID,
-    RECORDS_COUNT_TOOL_ID,
     RECORDS_GET_TOOL_ID,
     RECORDS_PUT_TOOL_ID,
     RECORDS_QUERY_TOOL_ID,
@@ -92,6 +97,9 @@ from intergrax.tools.providers.storage.service import (
     STORAGE_PRESIGNED_URL_TOOL_ID,
     STORAGE_PUT_TOOL_ID,
 )
+from intergrax.tools.providers.websearch.fetch_batch_service import WEBSEARCH_FETCH_BATCH_TOOL_ID
+from intergrax.tools.providers.websearch.read_url_service import WEBSEARCH_READ_URL_TOOL_ID
+from intergrax.tools.providers.websearch.service import WEBSEARCH_TOOL_ID
 from intergrax.tools.providers.workflow.service import (
     WORKFLOW_CANCEL_RUN_TOOL_ID,
     WORKFLOW_FETCH_LOGS_TOOL_ID,
@@ -101,7 +109,7 @@ from intergrax.tools.providers.workflow.service import (
 )
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.wiring import ToolWiringContext
-
+from intergrax.tools.unified.constants import RAG_RETRIEVE_TOOL_ID
 from intergrax.utils import attribute_access
 
 _CATEGORY_TOOL_IDS: dict[IntegrationCategory, tuple[str, ...]] = {
@@ -161,11 +169,9 @@ _CATEGORY_TOOL_IDS: dict[IntegrationCategory, tuple[str, ...]] = {
         RECORDS_COUNT_TOOL_ID,
     ),
     IntegrationCategory.BROWSER_AUTOMATION: (BROWSER_FETCH_PAGE_TOOL_ID,),
-    IntegrationCategory.SECRETS_STORE: (
-        PLATFORM_GET_SECRET_TOOL_ID,
-        PLATFORM_PUT_SECRET_TOOL_ID,
-        PLATFORM_DELETE_SECRET_TOOL_ID,
-    ),
+    # No tool ids: a configured secrets store never auto-enables platform.get/put/delete_secret (FRZ-SEC-03);
+    # they need an explicit ToolProfile entry.
+    IntegrationCategory.SECRETS_STORE: (),
     IntegrationCategory.FEATURE_FLAG: (PLATFORM_EVALUATE_FEATURE_FLAG_TOOL_ID,),
     IntegrationCategory.CI_CD: (
         PLATFORM_GET_WORKFLOW_RUN_TOOL_ID,
@@ -259,9 +265,7 @@ def apply_resolved_integration_tool_guardrails(
 
         accessor = _CONTEXT_ACCESSORS.get(category)
         if accessor is None:
-            raise ValueError(
-                f"apply_resolved_integration_tool_guardrails does not support {category!r}"
-            )
+            raise ValueError(f"apply_resolved_integration_tool_guardrails does not support {category!r}")
 
         resolved = _resolved_context_value(ctx, category)
         tool_id_set = set(tool_ids)

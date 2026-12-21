@@ -3,7 +3,25 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+import hashlib
+import hmac
+import secrets
+from typing import Annotated
+
+from pydantic import BaseModel, Field, PlainSerializer, SecretStr
+
+# Per-process key: the mask tells two different values apart (repeat guard, approval-argument digest) without
+# being an offline-guessable hash of the secret. A digest bound before a restart no longer matches (fails closed).
+_MASK_KEY = secrets.token_bytes(32)
+
+
+def _mask_secret(value: SecretStr) -> str:
+    tag = hmac.new(_MASK_KEY, value.get_secret_value().encode("utf-8"), hashlib.sha256).hexdigest()[:12]
+    return f"**secret:{tag}**"
+
+
+#: A secret tool argument: validates as a string, dumps (python and json, so traces and digests) only as a mask.
+MaskedSecretStr = Annotated[SecretStr, PlainSerializer(_mask_secret, return_type=str)]
 
 
 class PlatformGetSecretInput(BaseModel):
@@ -12,13 +30,16 @@ class PlatformGetSecretInput(BaseModel):
 
 
 class PlatformGetSecretOutput(BaseModel):
+    """Existence result only: the raw secret value is never part of a tool result (FRZ-SEC-03)."""
+
     path: str
-    value: str
+    version: str | None = None
+    present: bool
 
 
 class PlatformPutSecretInput(BaseModel):
     path: str = Field(..., min_length=1)
-    value: str = Field(..., min_length=1)
+    value: MaskedSecretStr = Field(..., min_length=1)
 
 
 class PlatformPutSecretOutput(BaseModel):

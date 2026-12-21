@@ -21,6 +21,7 @@ from intergrax.applications._shared.tool_life_execution_recovery_wiring import (
     ApplicationToolLifeExecutionRecoveryWiring,
 )
 from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.canonical_inner_governance import CanonicalInnerExecutionGuardPort
@@ -121,7 +122,9 @@ def build_declarative_invoker_for_application_host(
         return None
     production_mode = environment.execution_mode.value == "strict"
     governance: AgentRuntimeGovernancePort | None = None
-    if production_mode:
+    # A product profile is fail-closed like STRICT for tool authorization (AFS-W7-05): the per-agent capability
+    # grants are built for either posture, while ``production_mode`` (budget, admission, MSE) stays STRICT-only.
+    if wiring_fails_closed(environment):
         grants = capability_grants_from_application_manifest(
             manifest,
             tenant_id=tenant_id,

@@ -17,7 +17,7 @@ folder), which none of the cited runs collects.
 
 - Ruled (OD-AF-29 R21a): A4-024 and A4-030 are closed by the landed fixes. The non-production ambient read is ratified as
   documented laboratory selection that is never read when `production_mode=True`. PDC-D2-R012 (CE-02 NOT ENTERED) is outside
-  FRZ-STA-06 and is carried by FRZ-DEBT-04 (R14) and DP-38.
+  FRZ-STA-06 and is carried by FRZ-DEBT-04 (R14) and DP-38 (as ruled; the R14 list holds no CE-02 entry, see `AFS_W7_05_CE02_CLOSURE_RECORD.md` section 3).
 - The two ratified reads, at M3'''':
   - `intergrax/runtime/task_memory/store.py:79` (`os.environ.get(ENV_TASK_MEMORY_DB, ...)` in `resolve_task_memory_persistence`).
   - `intergrax/runtime/events/store.py:90` (`os.environ.get(ENV_RUNTIME_EVENTS_DB, ...)` in `resolve_runtime_event_persistence`).
@@ -107,7 +107,7 @@ Result of the proviso check:
 ## R21g - FRZ-HRN-08: row U transport parity and CE-02 (justification record)
 
 - Ruled (OD-AF-29 R21g): pause / resume / autonomy parity is reclassified as outside the frozen scope, with this justification
-  record. Only cancel parity is claimed. CE-02 stays with PDC-X and FRZ-DEBT-04 (R14). The recommendation was conditional on the
+  record. Only cancel parity is claimed. CE-02 stays with PDC-X and FRZ-DEBT-04 (R14; as ruled, the R14 list holds no CE-02 entry, see `AFS_W7_05_CE02_CLOSURE_RECORD.md` section 3). The recommendation was conditional on the
   frozen scope never having promised pause parity; the blanket approval confirms it.
 - Facts that justify it (`HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md`, section "Row U, CE-02 and FRZ-HRN traceability"):
   - Cancel parity between HTTP and MCP is tested by `tests/unit/applications/test_runtime_control_cancel_transport_parity.py`

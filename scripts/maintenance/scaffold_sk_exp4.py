@@ -261,7 +261,7 @@ EXTEND_MANIFESTS: dict[str, list[tuple]] = {
         (
             "platform.secret_admin",
             "PLATFORM_SECRET_ADMIN",
-            "Secret lifecycle admin: put, delete, and get runtime secrets.",
+            "Secret lifecycle admin: put, delete, and check presence of runtime secrets (never their values).",
             ("platform.put_secret", "platform.delete_secret", "platform.get_secret"),
             "HIGH",
             ("platform", "secrets", "admin"),

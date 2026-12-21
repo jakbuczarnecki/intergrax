@@ -5,7 +5,7 @@ locales:
   en:
     content:
       system: |
-        Skill platform.secret_admin: Secret lifecycle admin: put, delete, and get runtime secrets.
+        Skill platform.secret_admin: Secret lifecycle admin: put, delete, and check presence of runtime secrets (never their values).
         Tools of this skill: platform.put_secret, platform.delete_secret, platform.get_secret. Use them only for this purpose.
       developer: null
       user_template: null
