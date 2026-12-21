@@ -37,8 +37,9 @@ folder), which none of the cited runs collects.
   no read is a provider/vendor/model selector (those are gated by CONFIG-X FC-3)".
 - Inventory at M3'''' (counted by loading the gate module): `_CLASSIFIED` has 26 site entries with 31 declared accesses; the
   discovery scan of `intergrax/runtime/` finds 33 accesses. The difference is two reads that are in code but not in
-  `_CLASSIFIED` (rows 32-33 below). OPEN - E: until the gate classifies them it does not hold at this tree; that classification is
-  owned by the M3^5 package, not D1. OD-AF-29 quotes 33 reads; that is the discovery figure. This record tags all 33.
+  `_CLASSIFIED` (rows 32-33 below). Update at `112a1eb9` (AFS-W7-05): both readers are now classified INJECTABLE in
+  `tests/qualification/config_x/test_config_x_runtime_ambient_env_gate.py:28,33`. OPEN - E: the CONFIG-X run at final M3 has to confirm the gate
+  holds; the run at `112a1eb9` is candidate evidence, not final M3 evidence. OD-AF-29 quotes 33 reads; that is the discovery figure. This record tags all 33.
 - Gate classes (from the gate file): FALLBACK (explicit argument wins, environment when absent), INJECTABLE (whole mapping can
   be passed, `os.environ` default), AMBIENT (no argument replaces the value), PROOF (token-optimization proof tooling).
 - Tag vocabulary below: `mirror` = typed-profile mirror (an explicit argument or an injected mapping overrides the read);
@@ -76,8 +77,8 @@ folder), which none of the cited runs collects.
 | 29 | `token_optimization/proofs/vllm_prefix_cache_live.py` | `_resolve_env` | caller-supplied name, default value | PROOF | 1 | diagnostic | no |
 | 30 | `token_optimization/protected_regions.py` | `get_env_protected_terms` | `PROTECTED_TERMS_ENV_VAR` | INJECTABLE | 1 | mirror (`env=` parameter) | no |
 | 31 | `workspace/manager.py` | `resolve_shadow_root` | `INTERGRAX_SHADOW_ROOT` | FALLBACK | 1 | mirror | no |
-| 32 | `adaptive/agent_design_search/selection_report.py` | `build_report_store_from_environment` | `ENV_SELECTION_REPORT_DB`, `INTERGRAX_AGGREGATE_ACCOUNTING_DB` | not in `_CLASSIFIED` | 1 | mirror (`environ=`; with `production_mode=True` an unset path raises `DurableReportStoreRequired`; in-memory only when `production_mode=False`) | no |
-| 33 | `execution/budget/owner_accounting_factory.py` | `build_owner_accounting_from_environment` | `INTERGRAX_AGGREGATE_ACCOUNTING_DB` | not in `_CLASSIFIED` | 1 | mirror (`environ=`; same production posture) | no |
+| 32 | `adaptive/agent_design_search/selection_report.py` | `build_report_store_from_environment` | `ENV_SELECTION_REPORT_DB`, `INTERGRAX_AGGREGATE_ACCOUNTING_DB` | INJECTABLE at `112a1eb9` (gate l.28; was not in `_CLASSIFIED` at M3'''') | 1 | mirror (`environ=`; with `production_mode=True` an unset path raises `DurableReportStoreRequired`; in-memory only when `production_mode=False`) | no |
+| 33 | `execution/budget/owner_accounting_factory.py` | `build_owner_accounting_from_environment` | `INTERGRAX_AGGREGATE_ACCOUNTING_DB` | INJECTABLE at `112a1eb9` (gate l.33; was not in `_CLASSIFIED` at M3'''') | 1 | mirror (`environ=`; same production posture) | no |
 
 The first column numbers rows in the order of the gate table; rows 15-18 and 19-21 group several accesses of one site. The
 authoritative counts are those above (26 entries, 31 declared, 33 found).

@@ -73,13 +73,13 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2.2 remediation - INTERFACE_TASK_INTAKE (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md`](../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md`](../../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-INTERFACE-TASK-INTAKE-PERSIST.
 
 | Block | Status | Findings | Acceptance intent |
 |-------|--------|----------|-------------------|
-| **ITI-FIX-B** | ACCEPTED / PLANNED | [`AUDIT-20260818-INTERFACE_TASK_INTAKE-02`](../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) | Canonical distinct `TaskId`/`RunId` minting and propagation on every supported public intake surface; migrate all audited consumers; regression coverage proves no `RunId`-as-`TaskId` consumer path; canonical identity helper/factory reused; focused public-surface tests |
-| **ITI-FIX-C** | ACCEPTED / PLANNED | [`AUDIT-20260818-INTERFACE_TASK_INTAKE-03`](../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md), [`05`](../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) | Production interaction execution converges through `UnifiedTaskRunner` on **CURRENT orchestrated intake paths**; remove production reliance on direct-Nexus backward-compat path; typed `execute_prepared` interface; preserve readiness/enrichment semantics. **UE-DOC-0.5:** frozen UEA does **not** require every future Execution strategy to pass Nexus - remediation preserves runner guarantees during migration. |
+| **ITI-FIX-B** | ACCEPTED / PLANNED | [`AUDIT-20260818-INTERFACE_TASK_INTAKE-02`](../../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) | Canonical distinct `TaskId`/`RunId` minting and propagation on every supported public intake surface; migrate all audited consumers; regression coverage proves no `RunId`-as-`TaskId` consumer path; canonical identity helper/factory reused; focused public-surface tests |
+| **ITI-FIX-C** | ACCEPTED / PLANNED | [`AUDIT-20260818-INTERFACE_TASK_INTAKE-03`](../../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md), [`05`](../../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) | Production interaction execution converges through `UnifiedTaskRunner` on **CURRENT orchestrated intake paths**; remove production reliance on direct-Nexus backward-compat path; typed `execute_prepared` interface; preserve readiness/enrichment semantics. **UE-DOC-0.5:** frozen UEA does **not** require every future Execution strategy to pass Nexus - remediation preserves runner guarantees during migration. |
 
 **Remediation rules:**
 
@@ -91,13 +91,13 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2.2 remediation - IDENTITY_TRUST (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/IDENTITY_TRUST.md`](../../audit_results/2026-08-18/IDENTITY_TRUST.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/IDENTITY_TRUST.md`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-IDENTITY-TRUST-PERSIST.
 
 #### IDT-FIX-B - Delegated authority narrowing
 
 **Status:** `ACCEPTED / PLANNED`
-**Source:** [`AUDIT-20260818-IDENTITY_TRUST-02`](../../audit_results/2026-08-18/IDENTITY_TRUST.md)
+**Source:** [`AUDIT-20260818-IDENTITY_TRUST-02`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md)
 
 **Acceptance criteria:**
 
@@ -114,7 +114,7 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2.2 remediation - LLM_ADAPTERS + REASONING_PLANNING (2026-08-18)
 
-**Audit:** [`LLM_ADAPTERS`](../../audit_results/2026-08-18/LLM_ADAPTERS.md) · [`REASONING_PLANNING`](../../audit_results/2026-08-18/REASONING_PLANNING.md)
+**Audit:** [`LLM_ADAPTERS`](../../../audit_results/2026-08-18/LLM_ADAPTERS.md) · [`REASONING_PLANNING`](../../../audit_results/2026-08-18/REASONING_PLANNING.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-BATCH-PERSIST-2.
 
 | Block | Status | Findings | Acceptance intent |
@@ -133,14 +133,14 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2 remediation - END_TO_END_SYSTEM (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/END_TO_END_SYSTEM.md`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/END_TO_END_SYSTEM.md`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-END-TO-END-SYSTEM-PERSIST.
 
 #### E2E-EXECUTION-CONTEXT-INTEGRITY - configured runner + routing identity
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-END_TO_END_SYSTEM-01`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md), [`02`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md)
+**Findings:** [`AUDIT-20260818-END_TO_END_SYSTEM-01`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md), [`02`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md)
 
 **Acceptance intent:**
 
@@ -152,7 +152,7 @@ Load **only** the satellite matching your task or cited gap ID.
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-END_TO_END_SYSTEM-03`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md), [`05`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md)
+**Findings:** [`AUDIT-20260818-END_TO_END_SYSTEM-03`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md), [`05`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md)
 
 **Acceptance intent:**
 

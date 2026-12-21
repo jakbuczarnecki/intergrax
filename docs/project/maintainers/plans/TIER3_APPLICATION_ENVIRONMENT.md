@@ -121,13 +121,13 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2 remediation - TIER_LAYER_BOUNDARIES (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md`](../../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-TIER-LAYER-PERSIST.
 
 | Block | Status | Findings | Acceptance intent |
 |-------|--------|----------|-------------------|
-| **TL-FIX-C** | **Partly done** *(T-IGX-036-R moved the three `lkw_*` keys to `LkwHybridDaemonDeployment`; reconciled by T-IGX-041-D, 2026-11-15)* | [`AUDIT-20260818-TIER_LAYER_BOUNDARIES-03`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) | Generic deployment/profile contract contains no LKW-specific vocabulary; product-specific deployment configuration is application-owned or typed extension-owned; migrate consumers cleanly after revalidation. **Open:** `business_agents_deploy_enabled` remains a typed field of the generic profile; ownership is an Operator decision (IA-D4 F-D4-08) |
-| **TL-FIX-D** | **Done** *(PDC-X reconciliation PDC-D4-R016, 2026-11-12)* | [`AUDIT-20260818-TIER_LAYER_BOUNDARIES-04`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) | Public typed execution-adapter/run-service composition mechanism; Legal and Dispute Sim no longer assign `_execution_adapter` directly; focused tests prove inline + queued composition · **Evidence:** public typed `DefaultRunService.bind_execution_adapter` in [`intergrax/fastapi_core/runs/default_service.py`](../../../../intergrax/fastapi_core/runs/default_service.py); the Legal and Dispute Sim host factories call it ([`legal_application/host/factory.py`](../../../../applications/legal_application/host/factory.py), [`dispute_sim_application/host/factory.py`](../../../../applications/dispute_sim_application/host/factory.py)) instead of assigning `_execution_adapter` directly |
+| **TL-FIX-C** | **Partly done** *(T-IGX-036-R moved the three `lkw_*` keys to `LkwHybridDaemonDeployment`; reconciled by T-IGX-041-D, 2026-11-15)* | [`AUDIT-20260818-TIER_LAYER_BOUNDARIES-03`](../../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) | Generic deployment/profile contract contains no LKW-specific vocabulary; product-specific deployment configuration is application-owned or typed extension-owned; migrate consumers cleanly after revalidation. **Open:** `business_agents_deploy_enabled` remains a typed field of the generic profile; ownership is an Operator decision (IA-D4 F-D4-08) |
+| **TL-FIX-D** | **Done** *(PDC-X reconciliation PDC-D4-R016, 2026-11-12)* | [`AUDIT-20260818-TIER_LAYER_BOUNDARIES-04`](../../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) | Public typed execution-adapter/run-service composition mechanism; Legal and Dispute Sim no longer assign `_execution_adapter` directly; focused tests prove inline + queued composition · **Evidence:** public typed `DefaultRunService.bind_execution_adapter` in [`intergrax/fastapi_core/runs/default_service.py`](../../../../intergrax/fastapi_core/runs/default_service.py); the Legal and Dispute Sim host factories call it ([`legal_application/host/factory.py`](../../../../applications/legal_application/host/factory.py), [`dispute_sim_application/host/factory.py`](../../../../applications/dispute_sim_application/host/factory.py)) instead of assigning `_execution_adapter` directly |
 
 Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFORM_FOUNDATION.md) - not duplicated here.
 
@@ -141,13 +141,13 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 
 ### Protocol v2.2 remediation - INTERFACE_TASK_INTAKE (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md`](../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md`](../../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-INTERFACE-TASK-INTAKE-PERSIST.
 
 | Block | Status | Findings | Dependencies | Acceptance intent |
 |-------|--------|----------|--------------|-------------------|
-| **ITI-FIX-A** | ACCEPTED / PLANNED | [`AUDIT-20260818-INTERFACE_TASK_INTAKE-01`](../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md), [`04`](../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) | - | One canonical normalized intake contract; surface adapters become thin adapters; preserve typed intake semantics; bounded legacy metadata bridge only |
-| **ITI-FIX-D** | ACCEPTED / PLANNED | [`AUDIT-20260818-INTERFACE_TASK_INTAKE-06`](../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) | ITI-FIX-A, ITI-FIX-B, ITI-FIX-C | Replace flag-only intake parity proof with E2E product-host evidence: stream/chunks → `TaskEnvelope` → `Task` → `UnifiedTaskRunner` → `TaskResult`; cross-reference **ITI-FIX-C** for interaction runner convergence |
+| **ITI-FIX-A** | ACCEPTED / PLANNED | [`AUDIT-20260818-INTERFACE_TASK_INTAKE-01`](../../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md), [`04`](../../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) | - | One canonical normalized intake contract; surface adapters become thin adapters; preserve typed intake semantics; bounded legacy metadata bridge only |
+| **ITI-FIX-D** | ACCEPTED / PLANNED | [`AUDIT-20260818-INTERFACE_TASK_INTAKE-06`](../../../audit_results/2026-08-18/INTERFACE_TASK_INTAKE.md) | ITI-FIX-A, ITI-FIX-B, ITI-FIX-C | Replace flag-only intake parity proof with E2E product-host evidence: stream/chunks → `TaskEnvelope` → `Task` → `UnifiedTaskRunner` → `TaskResult`; cross-reference **ITI-FIX-C** for interaction runner convergence |
 
 **Qualification:** Historical AUDIT-IDEAL Done labels (including AUDIT-IDEAL-3.2) remain historical delivery facts. Protocol v2.2 accepted the new intake parity and normalization gaps above - do not silently rewrite historical Done history.
 
@@ -157,13 +157,13 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 
 ### Protocol v2.2 remediation - IDENTITY_TRUST (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/IDENTITY_TRUST.md`](../../audit_results/2026-08-18/IDENTITY_TRUST.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/IDENTITY_TRUST.md`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-IDENTITY-TRUST-PERSIST.
 
 #### IDT-FIX-A - Authenticated principal spine
 
 **Status:** `ACCEPTED / PLANNED`
-**Source:** [`AUDIT-20260818-IDENTITY_TRUST-01`](../../audit_results/2026-08-18/IDENTITY_TRUST.md), [`AUDIT-20260818-IDENTITY_TRUST-06`](../../audit_results/2026-08-18/IDENTITY_TRUST.md)
+**Source:** [`AUDIT-20260818-IDENTITY_TRUST-01`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md), [`AUDIT-20260818-IDENTITY_TRUST-06`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md)
 
 **Acceptance criteria:**
 
@@ -179,15 +179,15 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 
 ### Protocol v2.2 remediation - LLM_ADAPTERS (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/LLM_ADAPTERS.md`](../../audit_results/2026-08-18/LLM_ADAPTERS.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/LLM_ADAPTERS.md`](../../../audit_results/2026-08-18/LLM_ADAPTERS.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-BATCH-PERSIST-2.
 
 | Block | Status | Findings | Dependencies | Acceptance intent |
 |-------|--------|----------|--------------|-------------------|
-| **LLM-FIX-A** | ACCEPTED / PLANNED | [`AUDIT-20260818-LLM_ADAPTERS-01`](../../audit_results/2026-08-18/LLM_ADAPTERS.md), [`04`](../../audit_results/2026-08-18/LLM_ADAPTERS.md) | - | Universal PRE_MODEL/inference boundary for classifier, planner, and per-retry inference |
-| **LLM-FIX-B** | ACCEPTED / PLANNED | [`AUDIT-20260818-LLM_ADAPTERS-02`](../../audit_results/2026-08-18/LLM_ADAPTERS.md), [`05`](../../audit_results/2026-08-18/LLM_ADAPTERS.md) | - | Decision-to-execution model/provider binding; trace attributes actual runtime provider |
-| **LLM-FIX-C** | ACCEPTED / PLANNED | [`AUDIT-20260818-LLM_ADAPTERS-03`](../../audit_results/2026-08-18/LLM_ADAPTERS.md) | LLM-FIX-A | Governed failover: per-candidate authorization or pre-authorized immutable candidate set |
-| **LLM-FIX-D** | ACCEPTED / PLANNED | [`AUDIT-20260818-LLM_ADAPTERS-06`](../../audit_results/2026-08-18/LLM_ADAPTERS.md) | IDT-FIX-D | LLM execution identity closure on planning/classification paths |
+| **LLM-FIX-A** | ACCEPTED / PLANNED | [`AUDIT-20260818-LLM_ADAPTERS-01`](../../../audit_results/2026-08-18/LLM_ADAPTERS.md), [`04`](../../../audit_results/2026-08-18/LLM_ADAPTERS.md) | - | Universal PRE_MODEL/inference boundary for classifier, planner, and per-retry inference |
+| **LLM-FIX-B** | ACCEPTED / PLANNED | [`AUDIT-20260818-LLM_ADAPTERS-02`](../../../audit_results/2026-08-18/LLM_ADAPTERS.md), [`05`](../../../audit_results/2026-08-18/LLM_ADAPTERS.md) | - | Decision-to-execution model/provider binding; trace attributes actual runtime provider |
+| **LLM-FIX-C** | ACCEPTED / PLANNED | [`AUDIT-20260818-LLM_ADAPTERS-03`](../../../audit_results/2026-08-18/LLM_ADAPTERS.md) | LLM-FIX-A | Governed failover: per-candidate authorization or pre-authorized immutable candidate set |
+| **LLM-FIX-D** | ACCEPTED / PLANNED | [`AUDIT-20260818-LLM_ADAPTERS-06`](../../../audit_results/2026-08-18/LLM_ADAPTERS.md) | IDT-FIX-D | LLM execution identity closure on planning/classification paths |
 
 **Remediation rules:** same as TIER_LAYER_BOUNDARIES block above.
 
@@ -195,14 +195,14 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 
 ### Protocol v2 remediation - TIER3_APPLICATION_ENVIRONMENT (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md`](../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-TIER3-APPLICATION-ENVIRONMENT-PERSIST.
 
 #### T3-COMPOSITION-AUTHORITY-INTEGRITY - typed configuration authority and blocking conformance
 
 **Priority:** P0/P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-TIER3_APPLICATION_ENVIRONMENT-01`](../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md), [`04`](../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md), [`06`](../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md)
+**Findings:** [`AUDIT-20260818-TIER3_APPLICATION_ENVIRONMENT-01`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md), [`04`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md), [`06`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md)
 
 **Acceptance intent:**
 
@@ -216,19 +216,19 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-TIER3_APPLICATION_ENVIRONMENT-02`](../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md), [`03`](../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md)
+**Findings:** [`AUDIT-20260818-TIER3_APPLICATION_ENVIRONMENT-02`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md), [`03`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md)
 
 **Acceptance intent:**
 
 - Tier-3 reuses the canonical `RuntimeEventBus` from the runtime composition root; no silent local bus minting in canonical production wiring.
 - Task-scoped sandbox session materializes from canonical execution identity (tenant + TaskId / required scope); no synthetic `harness/bootstrap` runtime ownership in reusable production paths.
-- Cross-link [`OBSERVABILITY_EVIDENCE` plan](OBSERVABILITY_EVIDENCE.md) and [`IDENTITY_TRUST` audit](../../audit_results/2026-08-18/IDENTITY_TRUST.md) *(repointed from the missing `plans/IDENTITY_TRUST.md`; PDC-X reconciliation PDC-D6-R021, 2026-11-12)* / **IDT-FIX-A** - do not create parallel event or identity subsystems.
+- Cross-link [`OBSERVABILITY_EVIDENCE` plan](OBSERVABILITY_EVIDENCE.md) and [`IDENTITY_TRUST` audit](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) *(repointed from the missing `plans/IDENTITY_TRUST.md`; PDC-X reconciliation PDC-D6-R021, 2026-11-12)* / **IDT-FIX-A** - do not create parallel event or identity subsystems.
 
 #### T3-SNAPSHOT-PROVENANCE-INTEGRITY - Task/Run ↔ EnvironmentSnapshot binding
 
 **Priority:** P1/P2
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-TIER3_APPLICATION_ENVIRONMENT-05`](../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md)
+**Findings:** [`AUDIT-20260818-TIER3_APPLICATION_ENVIRONMENT-05`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md)
 
 **Acceptance intent:**
 
@@ -242,14 +242,14 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 
 ### Protocol v2 remediation - END_TO_END_SYSTEM (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/END_TO_END_SYSTEM.md`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/END_TO_END_SYSTEM.md`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-END-TO-END-SYSTEM-PERSIST.
 
 #### E2E-EXECUTION-CONTEXT-INTEGRITY - Tier-3 configured runner composition
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-END_TO_END_SYSTEM-01`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md), [`02`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md)
+**Findings:** [`AUDIT-20260818-END_TO_END_SYSTEM-01`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md), [`02`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md)
 **Owner:** Tier-3 host composition - primary delivery for tenant-aware LLM wiring and one configured runner passed to all surfaces.
 
 **Acceptance intent:**
@@ -265,14 +265,14 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 
 ### Protocol v2 remediation - SECURITY_BOUNDARIES (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/SECURITY_BOUNDARIES.md`](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/SECURITY_BOUNDARIES.md`](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-SECURITY-BOUNDARIES-PERSIST.
 
 #### SEC-AUTHORITY-BOUNDARY-INTEGRITY - one authentication authority and explicit admin authorization
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-SECURITY_BOUNDARIES-01`](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md), [`02`](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md)
+**Findings:** [`AUDIT-20260818-SECURITY_BOUNDARIES-01`](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md), [`02`](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md)
 
 **Acceptance intent:**
 
@@ -285,7 +285,7 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 
 **Priority:** P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-SECURITY_BOUNDARIES-04`](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md), [`05`](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md)
+**Findings:** [`AUDIT-20260818-SECURITY_BOUNDARIES-04`](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md), [`05`](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md)
 
 **Acceptance intent:**
 
@@ -304,8 +304,8 @@ Finding 05 remains owned by **TL-FIX-A** in [`PLATFORM_FOUNDATION` plan](PLATFOR
 **Status:** `ACCEPTED / PLANNED`
 **Priority:** P0
 **Type:** Meta-architecture / composition qualification concept
-**Source:** [`AUDIT-20260818-CROSS_LAYER_ARCHITECTURE-03`](../../audit_results/2026-08-18/CROSS_LAYER_ARCHITECTURE.md), [`AUDIT-20260818-CROSS_LAYER_ARCHITECTURE-05`](../../audit_results/2026-08-18/CROSS_LAYER_ARCHITECTURE.md)
-**Campaign:** [`docs/audit_results/2026-08-18/`](../../audit_results/2026-08-18/README.md)
+**Source:** [`AUDIT-20260818-CROSS_LAYER_ARCHITECTURE-03`](../../../audit_results/2026-08-18/CROSS_LAYER_ARCHITECTURE.md), [`AUDIT-20260818-CROSS_LAYER_ARCHITECTURE-05`](../../../audit_results/2026-08-18/CROSS_LAYER_ARCHITECTURE.md)
+**Campaign:** [`docs/audit_results/2026-08-18/`](../../../audit_results/2026-08-18/README.md)
 
 **Deliverable intent:**
 

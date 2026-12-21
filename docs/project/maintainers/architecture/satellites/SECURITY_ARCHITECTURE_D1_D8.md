@@ -19,7 +19,7 @@ This satellite gives one place to read how the runtime security controls fit the
 - the sandbox qualification boundary [`ADR_AW_7C_PROVIDER_NEUTRAL_PHYSICAL_SANDBOX_QUALIFICATION_BOUNDARY`](../ADR_AW_7C_PROVIDER_NEUTRAL_PHYSICAL_SANDBOX_QUALIFICATION_BOUNDARY.md) — physical sandbox and network egress scope;
 - the execution identity model [`EXECUTION_IDENTITY_AUTHORITY_MODEL`](../EXECUTION_IDENTITY_AUTHORITY_MODEL.md).
 
-> Link note: several hub documents under `docs/project/architecture/` link to `IDENTITY_TRUST.md`, which does not exist in the repository. Identity and trust for this satellite are covered by `EXECUTION_IDENTITY_AUTHORITY_MODEL` above and by the agent package trust mechanism in section 4. Repairing the hub links is outside the B-D6 write set and is reported to the integration owner.
+> Link note: several documents linked to `IDENTITY_TRUST.md` as if it were a file under `docs/project/architecture/` or `plans/`; that bare file does not exist there; the audit `docs/audit_results/2026-08-18/IDENTITY_TRUST.md` does exist. Identity and trust for this satellite are covered by `EXECUTION_IDENTITY_AUTHORITY_MODEL` above and by the agent package trust mechanism in section 4. Repairing the hub links is outside the B-D6 write set and is reported to the integration owner.
 
 ## 2. Security principles applied by B-D6
 

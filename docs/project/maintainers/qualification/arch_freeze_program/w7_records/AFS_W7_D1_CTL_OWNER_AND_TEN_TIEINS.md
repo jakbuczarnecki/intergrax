@@ -36,7 +36,7 @@ Result:
 
 Source for the tenant verdicts: `tests/qualification/control_planes/ctrl_x/catalog.py` (CTRL-X plane catalog). FRZ-TEN state at
 M3'''': 10 of 12 rows PASS, FRZ-TEN-11 and FRZ-TEN-12 open (`AFS_W7_06_TEN_ROW_RECORD_M3PPPP.md`; TEN-11: OPEN - E,
-PDC-D6-R017 / EX-D6-04; TEN-12: OPEN - T + D). Each tie-in states a fact; it does not turn the CTL row's tenant clause into a PASS.
+PDC-D6-R017 / EX-D6-04; TEN-12: OPEN - T + D). State at `112a1eb9` (AFS-W7-05; candidate evidence, not final M3 evidence): TEN-11 is provisional (the MCP exposure run for PDC-D6-R017, `mcp_server_x`, passed 183; the repeat at final M3 is OPEN - E); TEN-12: `TENANT_X_DELTA_PIN_SHA` moved to `62568be1ca2cd33e0d5365ce842372a41a72ce04` (OD-AF-38 ruling 8), run at final M3 OPEN - E. Each tie-in states a fact; it does not turn the CTL row's tenant clause into a PASS.
 
 - **FRZ-CTL-04 (CX-04 Evaluation).** The catalog verdict for the tenant clause is `NOT_APPLICABLE_WITH_EVIDENCE`. The cited nodes
   include `test_r2_eval_05_base_observation_tenant_id_contract` (`OnlineEvaluationObservation` carries an optional `tenant_id`;
@@ -51,7 +51,7 @@ PDC-D6-R017 / EX-D6-04; TEN-12: OPEN - T + D). Each tie-in states a fact; it doe
 - **FRZ-CTL-11 (CX-11 Capability Graph).** Tenant verdict `PASS`. Nodes: `test_validate_strict_capability_graph_deploy_blocks_experimental_agent`
   and `test_capability_graph_catalog_does_not_own_binding_identity_resolution`. The tenant clause rests on FRZ-TEN.
 - For CX-06, CX-07, CX-09 and CX-11 the tenant clause depends on FRZ-TEN, which has two open rows (TEN-11 MCP exposure
-  security, TEN-12 production delta). Until they close, the tie-in is "depends on", not "closed by".
+  security, TEN-12 production delta). Until they close, the tie-in is "depends on", not "closed by". (State at `112a1eb9`: TEN-11 provisional, TEN-12 pin moved; see the paragraph above.)
 
 ## 3. Catalog replay count (FRZ-CTL-05/08/10 text)
 

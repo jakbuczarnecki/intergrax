@@ -32,8 +32,8 @@
 **Status:** `ACCEPTED / PLANNED`
 **Priority:** P1
 **Type:** Arch / Wire / Proof
-**Findings:** [`AUDIT-20260818-PROVIDER_BACKEND_ABSTRACTION-01`](../../audit_results/2026-08-18/PROVIDER_BACKEND_ABSTRACTION.md)
-**Campaign:** [`docs/audit_results/2026-08-18/`](../../audit_results/2026-08-18/README.md)
+**Findings:** [`AUDIT-20260818-PROVIDER_BACKEND_ABSTRACTION-01`](../../../audit_results/2026-08-18/PROVIDER_BACKEND_ABSTRACTION.md)
+**Campaign:** [`docs/audit_results/2026-08-18/`](../../../audit_results/2026-08-18/README.md)
 
 **Outcome (planning only):**
 
@@ -54,13 +54,13 @@
 
 ### Protocol v2.2 remediation - IDENTITY_TRUST (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/IDENTITY_TRUST.md`](../../audit_results/2026-08-18/IDENTITY_TRUST.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/IDENTITY_TRUST.md`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-IDENTITY-TRUST-PERSIST.
 
 #### IDT-FIX-C - Human decision provenance
 
 **Status:** `ACCEPTED / PLANNED`
-**Source:** [`AUDIT-20260818-IDENTITY_TRUST-03`](../../audit_results/2026-08-18/IDENTITY_TRUST.md), [`AUDIT-20260818-IDENTITY_TRUST-04`](../../audit_results/2026-08-18/IDENTITY_TRUST.md)
+**Source:** [`AUDIT-20260818-IDENTITY_TRUST-03`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md), [`AUDIT-20260818-IDENTITY_TRUST-04`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md)
 
 **Acceptance criteria:**
 
@@ -240,7 +240,7 @@ Long-running **full** §26 (scheduler, UAEP mid-step) and Slack/Teams **full** �
 
 ### Protocol v2.2 remediation - EXECUTION_RUNTIME resume/cancel (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/EXECUTION_RUNTIME.md`](../../audit_results/2026-08-18/EXECUTION_RUNTIME.md)
+**Audit:** [`docs/audit_results/2026-08-18/EXECUTION_RUNTIME.md`](../../../audit_results/2026-08-18/EXECUTION_RUNTIME.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-BATCH-PERSIST-2.
 
 | Block | Status | Findings | Acceptance intent |
@@ -256,7 +256,7 @@ Cross-ref **UER-FIX-A/B/D** in [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTIO
 
 ### Protocol v2 - PCM-SIDE-EFFECT-COORDINATION-INTEGRITY (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md`](../../audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md)
+**Audit:** [`docs/audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md`](../../../audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md)
 **Status:** `ACCEPTED / PLANNED`
 **Priority:** P0
 **Findings:** PCM-02, PCM-03 (`AUDIT-20260818-PERSISTENCE_CONCURRENCY_MULTIHOST-02`, `-03`)
@@ -277,7 +277,7 @@ Cross-ref **UER-FIX-A/B/D** in [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTIO
 
 ### Protocol v2 - PCM-CHECKPOINT-SCHEDULER-INTEGRITY (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md`](../../audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md)
+**Audit:** [`docs/audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md`](../../../audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md)
 **Status:** `ACCEPTED / PLANNED`
 **Priority:** P0/P1
 **Findings:** PCM-04, PCM-05 (`AUDIT-20260818-PERSISTENCE_CONCURRENCY_MULTIHOST-04`, `-05`)
@@ -298,7 +298,7 @@ Cross-ref **UER-FIX-A/B/D** in [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTIO
 
 ### Protocol v2 - PCM-SCHEMA-EVOLUTION-INTEGRITY (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md`](../../audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md)
+**Audit:** [`docs/audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md`](../../../audit_results/2026-08-18/PERSISTENCE_CONCURRENCY_MULTIHOST.md)
 **Status:** `ACCEPTED / PLANNED`
 **Priority:** P2
 **Findings:** PCM-07 (`AUDIT-20260818-PERSISTENCE_CONCURRENCY_MULTIHOST-07`)
@@ -317,7 +317,7 @@ Cross-ref **UER-FIX-A/B/D** in [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTIO
 
 ### Protocol v2 - E2E-ASYNC-OUTCOME-INTEGRITY (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/END_TO_END_SYSTEM.md`](../../audit_results/2026-08-18/END_TO_END_SYSTEM.md)
+**Audit:** [`docs/audit_results/2026-08-18/END_TO_END_SYSTEM.md`](../../../audit_results/2026-08-18/END_TO_END_SYSTEM.md)
 **Status:** `ACCEPTED / PLANNED`
 **Priority:** P0/P1
 **Findings:** E2E-04, E2E-06 (`AUDIT-20260818-END_TO_END_SYSTEM-04`, `-06`)

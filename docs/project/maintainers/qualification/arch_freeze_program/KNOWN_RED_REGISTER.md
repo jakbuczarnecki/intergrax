@@ -126,7 +126,7 @@ Source: OD-AF-29 R21h. These five entries are outside the 46-row table and its J
 - R21h-ENV-02: `test_r3_r2_q26_redis_post_effect_uncertain`.
 - R21h-ENV-03: `test_r3_r2_q27_redis_completed_replay`.
 - R21h-ENV-04: `test_r3_r2_q28_redis_tenant_separation`.
-- R21h-ENV-05: `test_r3_r2_q29_redis_stale_fence_rejected`. Its baseline run (worktree at `4ed4c01d3ce5417fc902ace213d3a4f53c9064bc` under `.tmp/state-x-r1r1-baseline`, `test_state_x_final_r1_r1_soundness.py:168`, the sixth skip) is OPEN - E and was not run.
+- R21h-ENV-05: `test_r3_r2_q29_redis_stale_fence_rejected`. Correction (AFS-W7-05 M3^5): this entry does not cover the baseline skip. The sixth skip is a different node, `test_r1r1_q29_baseline_reproduction_performed` (`test_state_x_final_r1_r1_soundness.py:168`), which skips because the baseline worktree `.tmp/state-x-r1r1-baseline` is absent, not because Redis is unavailable. OD-AF-29 R21h rules for that node a separate action (create the baseline worktree at `4ed4c01d3ce5417fc902ace213d3a4f53c9064bc` and run it, class E); the run is OPEN - E and was not made.
 - Rows FRZ-STA-04, FRZ-STA-05, FRZ-REC-01, FRZ-REC-04 and FRZ-REC-06 are mapped to non-Redis nodes that passed in P18; the map is in `w7_records/AFS_W7_D1_R21_RULING_RECORDS.md` (R21h). ENV is provisional until a proving run; no PASS is claimed by this section.
 - KR-15 note (G-24, kept out of the row so the 46-row twin stays equal): closing G-24 needs one single-process run of `tests/qualification/compat_x` together with `tests/contract/core`; that run was not made at M3'''' (OPEN - E).
 

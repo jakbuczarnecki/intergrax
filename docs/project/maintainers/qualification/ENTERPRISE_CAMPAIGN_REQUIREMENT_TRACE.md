@@ -453,7 +453,7 @@ Source [master finding matrix](enterprise_quality_oversight/eqo_closure/EQO_A_RE
 | EQOA-A8-019 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Docs governance / feature owners | — | EXACT_BLOCKER |
 | EQOA-A8-020 | MEDIUM | WB12 / EC-17 | RAG / LCI owner; Token Optimization owner | — | — |
 | EQOA-A8-021 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator / roadmap owner | — | OWNER_DECISION_REQUIRED |
-| EQOA-A8-022 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | MCP-SERVER-X owner / PROD-Q | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-022 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | MCP-SERVER-X owner / PROD-Q | OD-AF-38 ruling 3 (2026-12-20): outside FRZ-BND-06, recorded as a limitation (docs only); the W4 status cell is unchanged. OD-AF-38 ruling 1 (ProofReceipt, A4-039) is a separate finding. | OWNER_DECISION_REQUIRED |
 | EQOA-A8-023 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Feature doc owners | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
 
 ## C01–C25 coverage

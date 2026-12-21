@@ -206,7 +206,7 @@ Detailed delivery for later trace phases may live in other canonical plans. OBSE
 
 ## Protocol v2 remediation - Observability evidence audit (2026-08-18)
 
-**Source:** Protocol v2 audit [`OBSERVABILITY_EVIDENCE`](../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md) - **FAIL**, 6 ACCEPTED findings (2026-08-20). Historical TRACE-1/ASOF/BITEMP **Done / Closed** rows above are **not** reopened.
+**Source:** Protocol v2 audit [`OBSERVABILITY_EVIDENCE`](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md) - **FAIL**, 6 ACCEPTED findings (2026-08-20). Historical TRACE-1/ASOF/BITEMP **Done / Closed** rows above are **not** reopened.
 
 <a id="obs-evidence-durability-integrity-2026-08-18"></a>
 
@@ -214,7 +214,7 @@ Detailed delivery for later trace phases may live in other canonical plans. OBSE
 
 **Priority:** P0/P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-01`](../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md), [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-02`](../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md)
+**Findings:** [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-01`](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md), [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-02`](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md)
 
 **Outcome (planning only):**
 
@@ -229,7 +229,7 @@ Detailed delivery for later trace phases may live in other canonical plans. OBSE
 
 **Priority:** P0/P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-03`](../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md)
+**Findings:** [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-03`](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md)
 
 **Outcome (planning only):**
 
@@ -242,12 +242,12 @@ Detailed delivery for later trace phases may live in other canonical plans. OBSE
 
 **Priority:** P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-04`](../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md), [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-05`](../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md), [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-06`](../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md)
+**Findings:** [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-04`](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md), [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-05`](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md), [`AUDIT-20260818-OBSERVABILITY_EVIDENCE-06`](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md)
 
 **Outcome (planning only):**
 
 - Full-run Unified Run Journal proves completeness, exposes pagination/continuation, or fails/marks truncated - reuse `load_positioned_run_journal_through()` completeness machinery; do not build another journal authority.
-- One tenant truth on append: persistence routing tenant and event tenant cannot diverge - coordinate [`IDENTITY_TRUST` audit](../../audit_results/2026-08-18/IDENTITY_TRUST.md) *(repointed from the missing `plans/IDENTITY_TRUST.md`; PDC-X reconciliation PDC-D6-R021, 2026-11-12)* remediation where applicable.
+- One tenant truth on append: persistence routing tenant and event tenant cannot diverge - coordinate [`IDENTITY_TRUST` audit](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) *(repointed from the missing `plans/IDENTITY_TRUST.md`; PDC-X reconciliation PDC-D6-R021, 2026-11-12)* remediation where applicable.
 - Explicit task ordering contract: do not use run-local `ExecutionEventPosition` as task-global coordinate - group runs, define task-level order, or document weaker semantics.
 
 ---

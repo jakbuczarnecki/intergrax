@@ -103,7 +103,7 @@ Foreign **Platform / ORCH / FLOW / FAUDIT** registers were removed from this hub
 
 ## Protocol v2 remediation - Critic verification audit (2026-08-18)
 
-**Source:** Protocol v2 audit [`CRITIC_VERIFICATION`](../../audit_results/2026-08-18/CRITIC_VERIFICATION.md) - **FAIL**, 6 ACCEPTED findings (2026-08-20). Historical CRIT-V / CVL-LC / AUDIT-IDEAL **Done** rows above are **not** reopened.
+**Source:** Protocol v2 audit [`CRITIC_VERIFICATION`](../../../audit_results/2026-08-18/CRITIC_VERIFICATION.md) - **FAIL**, 6 ACCEPTED findings (2026-08-20). Historical CRIT-V / CVL-LC / AUDIT-IDEAL **Done** rows above are **not** reopened.
 
 <a id="critic-semantic-authority-integrity-2026-08-18"></a>
 
@@ -111,7 +111,7 @@ Foreign **Platform / ORCH / FLOW / FAUDIT** registers were removed from this hub
 
 **Priority:** P0/P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-CRITIC_VERIFICATION-01`](../../audit_results/2026-08-18/CRITIC_VERIFICATION.md), [`AUDIT-20260818-CRITIC_VERIFICATION-02`](../../audit_results/2026-08-18/CRITIC_VERIFICATION.md), [`AUDIT-20260818-CRITIC_VERIFICATION-03`](../../audit_results/2026-08-18/CRITIC_VERIFICATION.md)
+**Findings:** [`AUDIT-20260818-CRITIC_VERIFICATION-01`](../../../audit_results/2026-08-18/CRITIC_VERIFICATION.md), [`AUDIT-20260818-CRITIC_VERIFICATION-02`](../../../audit_results/2026-08-18/CRITIC_VERIFICATION.md), [`AUDIT-20260818-CRITIC_VERIFICATION-03`](../../../audit_results/2026-08-18/CRITIC_VERIFICATION.md)
 
 **Outcome (planning only):**
 
@@ -125,13 +125,13 @@ Foreign **Platform / ORCH / FLOW / FAUDIT** registers were removed from this hub
 
 **Priority:** P0/P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-CRITIC_VERIFICATION-04`](../../audit_results/2026-08-18/CRITIC_VERIFICATION.md)
+**Findings:** [`AUDIT-20260818-CRITIC_VERIFICATION-04`](../../../audit_results/2026-08-18/CRITIC_VERIFICATION.md)
 
 **Outcome (planning only):**
 
 - Runtime critic reads/evidence bound to canonical tenant/task/run/attempt identity - not optional context maps or `"default"` fallbacks.
 - Missing tenant authority for tenant-scoped trajectory read fails closed.
-- Cross-link [`IDENTITY_TRUST` audit](../../audit_results/2026-08-18/IDENTITY_TRUST.md) (`IDT-FIX-A`, `IDT-FIX-D`) *(repointed from the missing `plans/IDENTITY_TRUST.md`; PDC-X reconciliation PDC-D6-R021, 2026-11-12)* and [`OBSERVABILITY`](OBSERVABILITY.md) (`OBS-JOURNAL-IDENTITY-INTEGRITY`) identity remediation where applicable.
+- Cross-link [`IDENTITY_TRUST` audit](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) (`IDT-FIX-A`, `IDT-FIX-D`) *(repointed from the missing `plans/IDENTITY_TRUST.md`; PDC-X reconciliation PDC-D6-R021, 2026-11-12)* and [`OBSERVABILITY`](OBSERVABILITY.md) (`OBS-JOURNAL-IDENTITY-INTEGRITY`) identity remediation where applicable.
 
 <a id="critic-contract-boundedness-integrity-2026-08-18"></a>
 
@@ -139,7 +139,7 @@ Foreign **Platform / ORCH / FLOW / FAUDIT** registers were removed from this hub
 
 **Priority:** P1/P2
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-CRITIC_VERIFICATION-05`](../../audit_results/2026-08-18/CRITIC_VERIFICATION.md), [`AUDIT-20260818-CRITIC_VERIFICATION-06`](../../audit_results/2026-08-18/CRITIC_VERIFICATION.md)
+**Findings:** [`AUDIT-20260818-CRITIC_VERIFICATION-05`](../../../audit_results/2026-08-18/CRITIC_VERIFICATION.md), [`AUDIT-20260818-CRITIC_VERIFICATION-06`](../../../audit_results/2026-08-18/CRITIC_VERIFICATION.md)
 
 **Outcome (planning only):**
 

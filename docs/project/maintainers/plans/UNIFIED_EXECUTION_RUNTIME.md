@@ -73,15 +73,15 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2 remediation - STRATEGIC_HARNESS_MODEL (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-INIT.
 
 | Block | Status | Findings | Scope |
 |-------|--------|----------|-------|
-| **SHM-FIX-A** | ACCEPTED / PLANNED | [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-01`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-02`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-03`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-04`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) | Equivalent governed step boundary for normal and resume; fail closed without kernel context |
-| **SHM-FIX-B** | ACCEPTED / PLANNED | [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-06`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-08`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-09`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) | AttemptId continuity across bridges; typed RuntimeExecutionContext at ACP boundary |
-| **SHM-FIX-C** | ACCEPTED / PLANNED | [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-05`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-07`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) | Structural production host/profile; remove product-shaped result promotion from core runtime |
-| **SHM-FIX-D** | ACCEPTED / PLANNED | [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-10`](../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) | Recertify mandatory-path and maturity claims after A–C verification |
+| **SHM-FIX-A** | ACCEPTED / PLANNED | [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-01`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-02`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-03`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-04`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) | Equivalent governed step boundary for normal and resume; fail closed without kernel context |
+| **SHM-FIX-B** | ACCEPTED / PLANNED | [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-06`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-08`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-09`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) | AttemptId continuity across bridges; typed RuntimeExecutionContext at ACP boundary |
+| **SHM-FIX-C** | ACCEPTED / PLANNED | [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-05`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md), [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-07`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) | Structural production host/profile; remove product-shaped result promotion from core runtime |
+| **SHM-FIX-D** | ACCEPTED / PLANNED | [`AUDIT-20260818-STRATEGIC_HARNESS_MODEL-10`](../../../audit_results/2026-08-18/STRATEGIC_HARNESS_MODEL.md) | Recertify mandatory-path and maturity claims after A–C verification |
 
 **Remediation rules:**
 
@@ -93,13 +93,13 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2.2 remediation - IDENTITY_TRUST (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/IDENTITY_TRUST.md`](../../audit_results/2026-08-18/IDENTITY_TRUST.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/IDENTITY_TRUST.md`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-IDENTITY-TRUST-PERSIST.
 
 #### IDT-FIX-D - Execution identity closure
 
 **Status:** `ACCEPTED / PLANNED`
-**Source:** [`AUDIT-20260818-IDENTITY_TRUST-05`](../../audit_results/2026-08-18/IDENTITY_TRUST.md)
+**Source:** [`AUDIT-20260818-IDENTITY_TRUST-05`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md)
 
 **Acceptance criteria:**
 
@@ -115,7 +115,7 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2.2 remediation - EXECUTION_RUNTIME (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/EXECUTION_RUNTIME.md`](../../audit_results/2026-08-18/EXECUTION_RUNTIME.md)
+**Audit:** [`docs/audit_results/2026-08-18/EXECUTION_RUNTIME.md`](../../../audit_results/2026-08-18/EXECUTION_RUNTIME.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-BATCH-PERSIST-2.
 
 | Block | Status | Findings | Acceptance intent |
@@ -130,14 +130,14 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ### Protocol v2 remediation - SECURITY_BOUNDARIES (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/SECURITY_BOUNDARIES.md`](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/SECURITY_BOUNDARIES.md`](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-SECURITY-BOUNDARIES-PERSIST.
 
 #### SEC-DATA-PROTECTION-INTEGRITY - encryption fail-closed and cryptographic honesty
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-SECURITY_BOUNDARIES-03`](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md)
+**Findings:** [`AUDIT-20260818-SECURITY_BOUNDARIES-03`](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md)
 
 **Acceptance intent:**
 
@@ -149,7 +149,7 @@ Load **only** the satellite matching your task or cited gap ID.
 
 **Priority:** P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-SECURITY_BOUNDARIES-06`](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md)
+**Findings:** [`AUDIT-20260818-SECURITY_BOUNDARIES-06`](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md)
 
 **Acceptance intent:**
 

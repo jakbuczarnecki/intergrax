@@ -3,7 +3,7 @@
 Item: AFS-W7-17 (package D2). Parent record: `AFS_W7_D2_03_OWN_TRC_BND_LIMITATIONS_RECORD.md` section 4 (ruling 4 of `OD-AF-38-W7-ROW-AUDIT-RULINGS-M3P5-2026-12-20.md`).
 Source: `tests/unit/architecture/rw_gates_contract_census_unratified.txt` (111 groups, one per line, in file order), read at `2f641205cc`; the file is unchanged by this package.
 Pattern codes (mechanical rules): S1 = same class name in different modules; S2 = a member sits under a `/contracts/` path or is named `*Port` / `*Protocol`; S3 = members in different top-level packages under `intergrax/`; S4 = none of S1-S3 (one package, different class names).
-Each group is classified as distinct responsibilities per the ruling; the module path of each member names its owning package. No `_RATIFIED` entry is added.
+CORRECTION (OD-AF-41 ruling 8, 2026-12-21): the 11 groups with pattern S1 (rows 6, 7, 11, 13, 14, 15, 16, 17, 18, 19, 35) are not distinct responsibilities; they are accepted duplicates, a named bounded exception (ten have identical fields and bodies; row 15 `ExecutionBoundaryExportProfile` differs only in docstring and field descriptions); the baseline may only shrink. The next sentence applies to the other 100 groups only. Each group is classified as distinct responsibilities per the ruling; the module path of each member names its owning package. No `_RATIFIED` entry is added.
 
 | # | members | pattern | classes (module::class) |
 | --- | --- | --- | --- |
