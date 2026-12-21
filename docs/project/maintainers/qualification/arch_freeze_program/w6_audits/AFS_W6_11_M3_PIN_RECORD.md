@@ -1,5 +1,7 @@
 # AFS-W6-11 M3' pin record (proposal for AFS-W6-12)
 
+**Update 2026-12-21 (AFS-W7-02): this record describes M3' `4ca3faaa6c935424ecfb4ac027ae6222317cb412`, which is no longer the current pin. The current EBH-7 pin is the Operator-ratified M3 `026479a835588a281517cf302e390e6770b725bc` (OD-AF-46, 2026-12-21T18:07:33Z; product tree = G2 `a07699795568a1778e1e7a49528eaccc4d3ee721`). L3 replay at that M3: run 50872814980 PASS. Independent B6 audit verdict at that M3: PASS (`../w7_records/AFS_W7_02_B6_M3_VERDICT_RECORD.md`). B6 acceptance at that M3: OPEN, awaiting the Operator's independence ruling for that M3; the rulings named in this record covered earlier pins only. The text below is kept as dated history (2026-12-18).**
+
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-11). Status: PROPOSAL pending the Operator decision (AFS-W6-12, OD-AF-14A). Re-bound from M3 = `26e8fa20c6d642f32b18fc2ea45d9a4691e6abf0` to M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412` after the Operator-approved post-M3 correction #2198 (history in section 9). The replay at M3' (section 5) is PASS; the independent B6 verdict at M3' (section 6) is PASS WITH CONDITIONS, condition (d) open for the Operator. M3' is not pinned until the Operator decides in AFS-W6-12. `ARCH_FREEZE_SHA_LADDER.md` is Operator-reserved and is not edited here.
 
 ## 1. Candidate

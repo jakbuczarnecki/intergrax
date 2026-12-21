@@ -1,0 +1,34 @@
+# AFS-W7-02 independent B6 audit at the ratified M3: verdict record
+
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W7-02). This record stores the auditor's verdict and its evidence. It is not an acceptance.
+
+## Status in two lines (kept separate)
+
+- **Audit verdict: PASS** at M3 = `026479a835588a281517cf302e390e6770b725bc` (merge of #2274, tree `a3487483837c9bbbac4b5aabcacaf42b5dbca9ac`, ratified by the Operator 2026-12-21T18:07:33Z, OD-AF-46), judged at development `dc4d4faeca772520fb09c9c4550aa36491a34499`.
+- **B6 acceptance: OPEN, awaiting the Operator's independence ruling for this M3.** Whether an AI auditor satisfies the RM@499 independence requirement at this M3 is not decided. The rulings R-W6-03-F03, OD-AF-14 point 3 and OD-AF-14A point 3 covered earlier pins only (4ca3faaa and 26e8fa20). The Operator has been asked and has not answered. Nothing in this record, and no machine-read field, states acceptance.
+
+## Verdict and evidence
+
+Verdict text (verbatim, one path scrubbed, see below): [`AFS_W7_02_B6_M3_evidence/B6_AUDIT_VERDICT.md`](./AFS_W7_02_B6_M3_evidence/B6_AUDIT_VERDICT.md). Evidence beside it in `AFS_W7_02_B6_M3_evidence/`; sha256 of each committed file in `SHA256SUMS.txt`. Auditor: independent AI auditor session (wrote none of the EBH-7 evidence; edited, committed and pushed no repository file). Local run: Windows 11, Python 3.12.11, uv 0.13.4, `uv sync --extra dev-ci --frozen`, one pytest process over the 58 arguments of `pytest_profile.command` (`pytest_profile_args.txt`). The GitHub replay (run 50872814980) ran on Linux.
+
+Numbers checked against the committed JUnit by the recorder (parsed `junit.xml`): 766 testcases, 757 passed, 9 skipped, 0 failures, 0 errors, 766 distinct ids. Equal to `junit-summary.json` (`PASS tests=766 passed=757 failed=0 errors=0 skipped=9 xfailed=0`), `pytest.log` (`757 passed, 9 skipped, 1 warning in 544.64s`), `pytest.exit` 0, `f10-attestation.json` (PASS, 71 nodes, 0 problems), `skip-disposition.json` (PASS, 9 of 9 registered) and `compare_with_ci_junit.txt` (local and remote both 766 / 757 / 9; missing 0, extra 0, outcome differences 0).
+
+Scrub: the local `junit.xml` (9 places) and `pytest.log` (warning and junit path lines) contained private absolute paths (drive, user project directory and worktree name). They were replaced by `<repo>/`. `B6_AUDIT_VERDICT.md` had one private proof-directory path, replaced by a pointer to the evidence directory. Line endings were normalised to LF (`pytest.log` had CRLF in some progress lines). No other change. No variable value, token or credential was present. Hashes of the originals before scrub and LF normalisation: `junit.xml` `c8378db04c5618915a78ebc72ac8a17c46839f2715d79ef80266ec853f048860`, `pytest.log` `f2500fc75c2b5b930fc0ec590f117d5bb6b7f62523a158f824a4b720976eb90f`, `B6_AUDIT_VERDICT.md` `1fee52add72a5e3e91fe10246e64fedb4b12f10b667c72a4ba083d14a2384cf0`; the committed hashes are in `SHA256SUMS.txt`. The other files were copied unchanged.
+
+## Auditor's notes that stay open (not closed by this verdict)
+
+- KR-52..KR-56 stay **PENDING-ENV** (5 rows, 22 environment nodes); no PROVEN-ENV is claimed until the service workflow run of OD-AF-45 ruling 2.
+- Six EDER rows and one partial marker are open (OD-AF-46).
+- The FRZ-PLG-02 wording is open (OD-AF-46).
+- EDER-D-0569 (independent re-execution of the EBH-7 replay suite) was performed by this audit; updating the debt row is for the ledger owner and is not done here.
+- The audit ran on Windows against the Linux replay; outcomes and skip messages were identical.
+
+## Lines that must change once the Operator rules on independence at this M3
+
+Nothing below was changed by this record. If the Operator rules that the AI auditor satisfies independence at M3 `026479a8`, record that ruling first as an Operator decision file, then:
+
+1. In this file, replace the line "B6 acceptance: OPEN, awaiting the Operator's independence ruling for this M3" with the ruling reference.
+2. In `ebh_7_p03_independent_replay/L3_REPLAY_RECORD.md` (lines 10 and 23), `ebh_7_p03_independent_replay/B6_EVIDENCE_CONSISTENCY_MATRIX.md` (lines 12 and 37), `ebh_7_p03_independent_replay/EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md` (lines 3 and 55), `EBH_7_SHA_LADDER.md` (lines 40 and 70) and the `last_replay.note` and `TEST_EXECUTION_NOTE` of `ebh_7_p03_independent_replay/MANIFEST.json`: each carries the phrase "B6 acceptance OPEN pending the Operator's independence ruling" (or "is OPEN pending ..."); replace it with the ruling reference.
+3. `ebh_7_p03_independent_replay/MANIFEST.json`: no field has acceptance meaning today and none was changed. `INDEPENDENT_ACCEPTANCE_BASELINE_SHA` (`dc18e36d9`) and `certification_banner` stay as they are unless the ruling states otherwise.
+4. `arch_freeze_program/w6_audits/AFS_W6_11_M3_PIN_RECORD.md` (the "Update 2026-12-21" paragraph at line 3) and `arch_freeze_program/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md` (the "Update 2026-12-21" paragraph at the end): "B6 acceptance ... OPEN" becomes the ruling reference.
+5. Regenerate `ebh_7_p03_independent_replay/ARTIFACT_DIGESTS.json` with `scripts/qualification/render_ebh7_p03_artifact_digests.py` after any of these edits, in a separate commit.
