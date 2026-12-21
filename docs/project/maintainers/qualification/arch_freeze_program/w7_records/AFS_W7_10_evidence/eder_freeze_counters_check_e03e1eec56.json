@@ -1,0 +1,21 @@
+{
+  "freeze_disposition": {
+    "ACCEPTED-RESIDUAL": 614,
+    "FIXED": 261,
+    "N/A-EVIDENCED": 195,
+    "UNDISPOSED": 3
+  },
+  "freeze_ready": false,
+  "partial": "ESTABLISHED_NONZERO",
+  "partial_inventory": {
+    "assessed": 1073,
+    "partial": 3,
+    "unassessed": 0
+  },
+  "rows": 1073,
+  "undisposed_by_disposition": {
+    "CURRENCY_UNVERIFIED": 1,
+    "DOC_PATCH_PENDING": 1,
+    "TRIAGE_PENDING": 1
+  }
+}
