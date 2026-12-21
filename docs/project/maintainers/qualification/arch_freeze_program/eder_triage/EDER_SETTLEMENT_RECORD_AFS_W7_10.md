@@ -65,3 +65,24 @@ Common limit: the pins (G2, R, FCS, M3^5) are still moving (OD-AF-37..39 re-pins
 ## Not claimed
 
 `freeze_ready` is not reached. No PASS, ENTRY or CLOSED claim for any FRZ row or qualification status is made here.
+
+## OD-AF-40: Operator option A applied (19 rows)
+
+The Operator ruled "Zatwierdzam opcję A" on 2026-12-21 (record `operator_decisions/OD-AF-40-W7-EDER-ROW-RULINGS-OPTION-A-2026-12-21.md`). Applied with `apply_eder_agent_edits_p30.py` from `EDER_REGISTER_EDITS_AFS_W7_10_OD_AF_40.jsonl`; the partial inventory lines are in `EDER_PARTIAL_INVENTORY_EDITS_AFS_W7_10_OD_AF_40.jsonl` (partial false, basis names OD-AF-40). Each row cites the record as `<path>#ruled-rows@4c51ddc41d15747ed8fbdbb3c44f3f97f4f5850f`.
+
+- EXCEPTION_ACCEPTED (16): EDER-F-0053, F-0056, F-0079, D-0023, D-0261, D-0264, D-0592, D-0595, D-0364, D-0393, D-0505, and (X-1 / PROD-Q live-only) D-0339, D-0340, D-0341, D-0344, D-0460.
+- CLOSED (2): EDER-F-0050 (W6-05 independent verdict), EDER-D-0262 (W6-13 table). reviewed_by is the W6 independent auditor session, closed_by is this application.
+- WITHDRAWN (1): EDER-D-0570.
+- Left for the M3^5 certifying run (6, UNDISPOSED): EDER-D-0010, D-0218, D-0567, D-0568, D-0569, D-0571.
+
+Counters (`eder_freeze_counters.py`), before and after:
+
+| Counter | Before | After |
+| --- | --- | --- |
+| ACCEPTED-RESIDUAL | 598 | 614 |
+| FIXED | 256 | 258 |
+| N/A-EVIDENCED | 194 | 195 |
+| UNDISPOSED | 25 | 6 |
+| partial (inventory true) | 26 | 7 |
+
+`freeze_ready` stays false. No PASS, ENTRY or CLOSED claim for any FRZ row or qualification status is made.
