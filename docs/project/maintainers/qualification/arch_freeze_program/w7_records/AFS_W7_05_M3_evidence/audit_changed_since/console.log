@@ -1,0 +1,10 @@
+--- Enterprise audit summary ---
+Mode: CHANGED-SINCE  certifying_run=True
+Git SHA: 026479a835588a281517cf302e390e6770b725bc
+Status: PASS  exit_code=0
+Checks executed/skipped/planned: 55/0/55
+Checks failed (executed): 0
+Coverage label: PARTIAL
+Duration ms: 1456875
+Report JSON: D:\Projekty\intergrax\.tmp\session\w7\ev_m3\audit\changed_since\enterprise_audit_report.json
+Report Markdown: D:\Projekty\intergrax\.tmp\session\w7\ev_m3\audit\changed_since\enterprise_audit_report.md
