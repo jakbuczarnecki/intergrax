@@ -34,7 +34,7 @@ The AFS-W7-05 branch changes these held paths after the pin `f44172574291fed6d0e
 
 ## Conditions
 
-- The Operator must ratify this SHA in chat; until then the pin is a proposal. Repeated RB-2 evidence and full CI follow the ratified pin.
+- The Operator must ratify this SHA in chat; until then the pin is a proposal. RB-2 evidence, full CI and local tests are collected at the proposed pin and are submitted with the ratification request (RB-2 activation and FCS/M3 on a concrete SHA). They take effect for the freeze only if the Operator ratifies that SHA; if the Operator does not, they are void. Correction (2026-12-21): this replaces the first published wording, "Repeated RB-2 evidence and full CI follow the ratified pin", which did not match the plan the Operator answered "tak" to (set the new G2, run RB-2 evidence, full CI and local tests, then return for ratification). The status of this record is unchanged: Proposed, not ratified.
 - If a held path changes again on this branch, this SHA is void and the pin is redone.
 - Acceptance criteria are unchanged.
 
