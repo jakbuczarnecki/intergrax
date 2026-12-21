@@ -39,6 +39,7 @@ from intergrax.tools.providers.interaction.contracts import (
 from intergrax.tools.providers.interaction.service import interaction_get_last_input, interaction_list_sessions
 from intergrax.tools.providers.notify.contracts import NotifyBatchMessageInput, NotifySendBatchInput
 from intergrax.tools.providers.notify.service import notify_send_batch
+from intergrax.tools.providers.storage.service import TenantScopeRequiredError
 from intergrax.tools.providers.websearch.invalidate_cache_contracts import WebsearchInvalidateCacheInput
 from intergrax.tools.providers.websearch.invalidate_cache_service import perform_websearch_invalidate_cache
 from intergrax.tools.providers.workflow.contracts import WorkflowCancelRunInput, WorkflowListRunsInput
@@ -279,8 +280,19 @@ def test_websearch_invalidate_cache() -> None:
     assert cache.calls == [("intergrax", False)]
 
 
-def test_harness_compare_and_export_run_bundle() -> None:
+@pytest.mark.gate
+def test_harness_compare_requires_wired_tenant() -> None:
     ctx = ToolWiringContext(trace_reader=InMemoryTraceReader())
+    with pytest.raises(TenantScopeRequiredError):
+        harness_compare_runs(
+            ctx,
+            HarnessCompareRunsInput(tenant_id="tenant-a", baseline_run_id="run-a", candidate_run_id="run-b"),
+        )
+
+
+@pytest.mark.gate
+def test_harness_compare_and_export_run_bundle() -> None:
+    ctx = ToolWiringContext(trace_reader=InMemoryTraceReader(), tenant_id="tenant-a")
     compare = harness_compare_runs(
         ctx,
         HarnessCompareRunsInput(

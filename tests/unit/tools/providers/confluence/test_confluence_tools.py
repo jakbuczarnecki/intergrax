@@ -4,8 +4,9 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.integrations.contracts.wiki_knowledge import WikiPageRecord, WikiSearchResult
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.confluence.bundle import register_confluence_tools
 from intergrax.tools.providers.confluence.contracts import ConfluenceGetPageInput, ConfluenceSearchPagesInput
@@ -16,9 +17,7 @@ from intergrax.tools.registry.factory import build_registry_from_profile
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
-from testing_support.builder import build_runtime_state_for_tests
+from testing_support.builder import build_runtime_state_for_tests, canonical_governed_execution_scope
 
 pytestmark = pytest.mark.unit
 
@@ -89,6 +88,7 @@ def test_confluence_tools_registered_in_catalog() -> None:
     )
 
 
+@pytest.mark.gate
 def test_confluence_get_page_via_runtime_invoker() -> None:
     ctx = ToolWiringContext(wiki_knowledge=FakeWikiKnowledge())
     registry = ToolRegistry()
@@ -103,11 +103,30 @@ def test_confluence_get_page_via_runtime_invoker() -> None:
         input=ConfluenceGetPageInput(page_id="999"),
     )
 
-    result = invoker.invoke(state=state, agent_id="agent", request=request)
+    with canonical_governed_execution_scope("wiki_run"):
+        result = invoker.invoke(state=state, agent_id="agent", request=request)
 
     assert result.success is True
     assert result.output is not None
     assert result.output.title == "Architecture overview"
+
+
+@pytest.mark.gate
+def test_confluence_get_page_via_runtime_invoker_requires_execution_identity() -> None:
+    ctx = ToolWiringContext(wiki_knowledge=FakeWikiKnowledge())
+    registry = ToolRegistry()
+    register_confluence_tools(registry, ctx)
+    invoker = RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry))
+    state = build_runtime_state_for_tests(run_id="wiki_run")
+    request = ToolExecutionRequest(
+        run_id="wiki_run",
+        step_id="step/1",
+        tool_id="confluence.get_page",
+        input=ConfluenceGetPageInput(page_id="999"),
+    )
+
+    with pytest.raises(RuntimeError, match="active execution identity required"):
+        invoker.invoke(state=state, agent_id="agent", request=request)
 
 
 def test_build_registry_enables_confluence_bundle() -> None:
