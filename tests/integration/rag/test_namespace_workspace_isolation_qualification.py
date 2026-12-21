@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Any
 
 import pytest
-
-from intergrax.utils import attribute_access
-
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import (
     InMemoryVectorStore,
 )
@@ -29,6 +27,7 @@ from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     VectorStoreScope,
 )
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+from intergrax.utils import attribute_access
 
 pytestmark = pytest.mark.gate
 
@@ -116,14 +115,8 @@ def _assert_exact_scope(scope: VectorStoreScope, document: KnowledgeDocument) ->
     )
 
 
-def test_inmemory_namespace_workspace_negative_gate_is_adversarial_and_symmetric() -> (
-    None
-):
-    assert all(
-        forbidden_score > 0.70
-        for _, marker, forbidden_score in FIXTURE
-        if marker != "ALLOWED_A1"
-    )
+def test_inmemory_namespace_workspace_negative_gate_is_adversarial_and_symmetric() -> None:
+    assert all(forbidden_score > 0.70 for _, marker, forbidden_score in FIXTURE if marker != "ALLOWED_A1")
 
     manager = _inmemory_manager()
     for scope, expected_marker, _ in FIXTURE:
@@ -131,9 +124,7 @@ def test_inmemory_namespace_workspace_negative_gate_is_adversarial_and_symmetric
         returned_markers = [hit.document.metadata["marker"] for hit in hits]
 
         assert returned_markers == [expected_marker]
-        assert set(returned_markers).isdisjoint(
-            {"FORBIDDEN_A2", "FORBIDDEN_B1", "FORBIDDEN_B2"} - {expected_marker}
-        )
+        assert set(returned_markers).isdisjoint({"FORBIDDEN_A2", "FORBIDDEN_B1", "FORBIDDEN_B2"} - {expected_marker})
         for hit in hits:
             _assert_exact_scope(scope, hit.document)
 
@@ -150,9 +141,7 @@ def test_inmemory_namespace_workspace_negative_gate_is_adversarial_and_symmetric
         MetadataFilter(conditions={"namespace": "knowledge-b"})
 
 
-def test_bound_manager_resolves_scope_and_fails_closed_on_namespace_or_workspace_escape() -> (
-    None
-):
+def test_bound_manager_resolves_scope_and_fails_closed_on_namespace_or_workspace_escape() -> None:
     manager = VectorstoreManager(
         InMemoryVectorStore(tenant_id=TENANT),
         scope=SCOPE_A1,
@@ -187,9 +176,7 @@ def test_retrieval_service_exposes_only_requested_scope_in_both_directions() -> 
         (SCOPE_A1, "ALLOWED_A1"),
         (SCOPE_B2, "FORBIDDEN_B2"),
     ):
-        result = service.retrieve(
-            RetrievalRequest(query="scope-qualified retrieval", scope=scope, top_k=4)
-        )
+        result = service.retrieve(RetrievalRequest(query="scope-qualified retrieval", scope=scope, top_k=4))
         assert result.used is True
         assert [chunk.text for chunk in result.chunks] == [expected_marker]
         assert "FORBIDDEN_A2" not in {chunk.text for chunk in result.chunks}
@@ -220,12 +207,19 @@ class _FakeQdrantClient:
     def get_collection(self, collection_name: str) -> dict[str, str]:
         del collection_name
         if not self.points:
-            raise RuntimeError("collection_not_found")
+            import httpx
+            from qdrant_client.http.exceptions import UnexpectedResponse
+
+            # The product treats only the real client's 404 UnexpectedResponse as "collection missing".
+            raise UnexpectedResponse(
+                status_code=404,
+                reason_phrase="Not Found",
+                content=b'{"status":{"error":"collection not found"}}',
+                headers=httpx.Headers(),
+            )
         return {"name": "fake"}
 
-    def create_collection(
-        self, *, collection_name: str, vectors_config: Any = None, **_: Any
-    ) -> None:
+    def create_collection(self, *, collection_name: str, vectors_config: Any = None, **_: Any) -> None:
         del collection_name, vectors_config
 
     def upsert(self, *, collection_name: str, points: Sequence[Any]) -> None:
@@ -245,9 +239,7 @@ class _FakeQdrantClient:
             match = condition.get("match") or {}
             return condition.get("key"), match.get("value")
         match = attribute_access.optional(condition, "match", None)
-        return attribute_access.optional(condition, "key", None), attribute_access.optional(
-            match, "value", None
-        )
+        return attribute_access.optional(condition, "key", None), attribute_access.optional(match, "value", None)
 
     def query_points(
         self,
@@ -303,10 +295,7 @@ def test_qdrant_scope_filter_is_exact_and_executes_server_side() -> None:
     _assert_exact_scope(SCOPE_A1, hits[0].document)
     conditions = {
         key: value
-        for key, value in (
-            _FakeQdrantClient._condition_value(condition)
-            for condition in client.query_filters[-1].must
-        )
+        for key, value in (_FakeQdrantClient._condition_value(condition) for condition in client.query_filters[-1].must)
     }
     assert conditions == {
         "tenant_id": TENANT,

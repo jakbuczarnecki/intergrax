@@ -96,7 +96,7 @@ def classification_errors(rows: list[dict]) -> list[str]:
 
 def test_every_known_red_is_classified_and_mapped() -> None:
     register = _load()
-    assert len(register["rows"]) == 46
+    assert len(register["rows"]) == 57
     assert classification_errors(register["rows"]) == []
 
 
@@ -116,7 +116,7 @@ def test_red_class_agrees_with_disposition() -> None:
 
 def test_no_row_is_out_without_an_operator_decision() -> None:
     out_rows = [row for row in _load()["rows"] if row["red_class"] == "OUT"]
-    assert [row["id"] for row in out_rows] == ["KR-12"]
+    assert [row["id"] for row in out_rows] == ["KR-12", "KR-47", "KR-48", "KR-49", "KR-50", "KR-51"]
     assert all(str(row.get("operator_decision", "")).strip() for row in out_rows)
 
 

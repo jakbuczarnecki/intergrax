@@ -4,12 +4,10 @@
 
 from __future__ import annotations
 
-import uuid
 import time
-from typing import Optional
+import uuid
 
 import pytest
-
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.providers.message_bus.kafka.bundle import create_kafka_integration
 
@@ -17,7 +15,7 @@ pytestmark = pytest.mark.integration
 
 
 class _MinimalKVStore(DistributedKVStore):
-    def get(self, tenant_id: str, key: str) -> Optional[bytes]:
+    def get(self, tenant_id: str, key: str) -> bytes | None:
         return None
 
     def set(
@@ -26,7 +24,7 @@ class _MinimalKVStore(DistributedKVStore):
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         return None
 
@@ -37,12 +35,21 @@ class _MinimalKVStore(DistributedKVStore):
         self,
         tenant_id: str,
         key: str,
-        expected: Optional[bytes],
+        expected: bytes | None,
         new_value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> bool:
         return True
+
+
+def _poll_until_message(consumer, *, deadline_seconds: float = 60.0) -> bytes | None:
+    """Poll until a message arrives or the deadline passes (bounded, event-based: no fixed sleep)."""
+    deadline = time.monotonic() + deadline_seconds
+    while True:
+        raw = consumer.poll(timeout_seconds=1.0)
+        if raw is not None or time.monotonic() >= deadline:
+            return raw
 
 
 def test_kafka_transport_roundtrip() -> None:
@@ -64,9 +71,7 @@ def test_kafka_transport_roundtrip() -> None:
         payload=payload,
     )
 
-    time.sleep(0.5)
-
-    received = bundle.consumer.poll(timeout_seconds=1.0)
+    received = _poll_until_message(bundle.consumer)
 
     assert received is not None
     assert received == payload

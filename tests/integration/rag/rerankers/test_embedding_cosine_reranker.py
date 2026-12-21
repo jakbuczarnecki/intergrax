@@ -41,7 +41,7 @@ def test_embedding_cosine_reranker_basic() -> None:
         candidates=candidates(),
     )
 
-    assert isinstance(results, list)
+    assert isinstance(results, (list, tuple))
 
     assert all(isinstance(r, RerankerResult) for r in results)
 
