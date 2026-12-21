@@ -10,7 +10,7 @@
   "certifier_agent_id": "certification-governance-agent",
   "audited_implementation_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721",
   "test_execution_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721",
-  "evidence_publication_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721",
+  "evidence_publication_sha": "b0bf3f90e6d8dd67d319af1b10b4a06715ac7058",
   "audit_execution_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721",
   "audit_report_digest": "02e14306eb5292d65b94262c831c99d22686d416208253c7be3f74191c0dc0a4",
   "audit_scope_manifest_digest": "85db2d661b1ed419b409c2038f7ec7a88c490d2339b0f0fdaf6378976d7fe31f",
@@ -21,9 +21,9 @@
     "LIM-scope: IIAC-GOV-1 RB-2 qualification at G5 a07699795568a1778e1e7a49528eaccc4d3ee721 (proposal awaiting Operator ratification)",
     "LIM-ladder: sets no ARCH-FREEZE ladder rung and performs no activation",
     "LIM-activation: the activation delegate is named in the OD record and must differ from the certifier",
-    "LIM-binding: implementer and certifier session ids and evidence/certification publication SHAs are bound by the certifier at publication"
+    "LIM-binding: implementer a402d8ebf5a620aee and certifier a03533454b99c0bba session ids bound by the certifier; evidence_publication_sha and certification_publication_sha rebound by the activation delegate to the publication commit b0bf3f90e6d8dd67d319af1b10b4a06715ac7058 (the commit that published the certified evidence), as the handoff record anticipates and the activation gate ACT-N09/ACT-N11 requires; audit_execution_sha stays at the audited G5 commit"
   ],
-  "certification_publication_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721",
+  "certification_publication_sha": "b0bf3f90e6d8dd67d319af1b10b4a06715ac7058",
   "assurance_level": "process_enforced",
   "product_qualification_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721",
   "handoff_record_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g5/IIAC_SESSION_HANDOFF_RECORD_ARCH_FREEZE_RB2_G5.md",

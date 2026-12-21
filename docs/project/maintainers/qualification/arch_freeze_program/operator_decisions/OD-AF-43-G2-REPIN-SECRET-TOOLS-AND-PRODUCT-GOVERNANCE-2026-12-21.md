@@ -4,13 +4,13 @@
 | --- | --- |
 | **Record ID** | OD-AF-43-G2-REPIN-SECRET-TOOLS-AND-PRODUCT-GOVERNANCE-2026-12-21 |
 | **Stage** | ARCH-FREEZE AFS-W7-05 |
-| **Basis** | Precedent: [`OD-AF-39-G2-REPIN-PDCX-INVENTORY-M3P5-2026-12-20.md`](./OD-AF-39-G2-REPIN-PDCX-INVENTORY-M3P5-2026-12-20.md). On 2026-12-21 the Operator answered "tak" to a question that said 1A (secret tools) and 2D (per-agent governance for PRODUCT hosts) change product code and therefore need "one new G2", repeated RB-2 evidence and full CI. The Operator has not seen or ratified a concrete SHA. |
+| **Basis** | Precedent: [`OD-AF-39-G2-REPIN-PDCX-INVENTORY-M3P5-2026-12-20.md`](./OD-AF-39-G2-REPIN-PDCX-INVENTORY-M3P5-2026-12-20.md). On 2026-12-21 the Operator answered "tak" to a question that said 1A (secret tools) and 2D (per-agent governance for PRODUCT hosts) change product code and therefore need "one new G2", repeated RB-2 evidence and full CI. The concrete SHA `a07699795568a1778e1e7a49528eaccc4d3ee721` was later put to the Operator and ratified, see Status. |
 | **Date** | 2026-12-21 |
 | **Transcribed by** | AFS-W7-05 implementer, on the orchestrator's instruction |
 
 ## Status
 
-Proposed; the SHA awaits Operator ratification in chat. Not ratified and not effective on merge. Publication of this record is not evidence.
+RATIFIED (G2 re-pin to `a07699795568a1778e1e7a49528eaccc4d3ee721`): Operator chat decision 2026-12-21T12:30:21Z, verbatim question: "Czy ratyfikujesz G2 `a0769979` (OD-AF-43) i zatwierdzasz aktywację RB-2 `IIAC-2026-11-05.1` przy tym G2?"; verbatim answer: "tak". The approval does not cover FCS, M3, ENTRY or CLOSED. The FCS and M3 values `62568be1ca2cd33e0d5365ce842372a41a72ce04` belong to the earlier G2 `eb81d8fd` and are stale for this G2. Publication of this record is not evidence.
 
 ## Scope
 
@@ -34,7 +34,7 @@ The AFS-W7-05 branch changes these held paths after the pin `f44172574291fed6d0e
 
 ## Conditions
 
-- The Operator must ratify this SHA in chat; until then the pin is a proposal. RB-2 evidence, full CI and local tests are collected at the proposed pin and are submitted with the ratification request (RB-2 activation and FCS/M3 on a concrete SHA). They take effect for the freeze only if the Operator ratifies that SHA; if the Operator does not, they are void. Correction (2026-12-21): this replaces the first published wording, "Repeated RB-2 evidence and full CI follow the ratified pin", which did not match the plan the Operator answered "tak" to (set the new G2, run RB-2 evidence, full CI and local tests, then return for ratification). The status of this record is unchanged: Proposed, not ratified.
+- The Operator ratified this SHA in chat (see Status); the sentence that follows is kept as history of the proposal stage. RB-2 evidence, full CI and local tests are collected at the proposed pin and are submitted with the ratification request (RB-2 activation and FCS/M3 on a concrete SHA). They take effect for the freeze only if the Operator ratifies that SHA; if the Operator does not, they are void. Correction (2026-12-21): this replaces the first published wording, "Repeated RB-2 evidence and full CI follow the ratified pin", which did not match the plan the Operator answered "tak" to (set the new G2, run RB-2 evidence, full CI and local tests, then return for ratification). The status of this record is unchanged: Proposed, not ratified.
 - If a held path changes again on this branch, this SHA is void and the pin is redone.
 - Acceptance criteria are unchanged.
 

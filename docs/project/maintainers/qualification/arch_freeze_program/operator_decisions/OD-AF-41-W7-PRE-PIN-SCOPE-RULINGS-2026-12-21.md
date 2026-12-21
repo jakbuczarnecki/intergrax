@@ -44,3 +44,7 @@ RATIFIED (all nine rulings, option A): Operator chat decision 2026-12-21, answer
 ## Not decided here
 
 RB-2 activation, the G2, FCS and M3 pins, ENTRY, CLOSED, EDER statuses, any PASS claim and any qualification status.
+
+## Answer time note (2026-12-21)
+
+The Operator's answer "Zatwierdzam wszystkie decyzje w wariancie rekomendowanym" was given in chat at 2026-12-21T06:24:01Z (read from the session transcript, 2026-12-21); this replaces the window "between 05:40Z and 06:24Z" in the basis. This note adds the time only and changes no ruling.

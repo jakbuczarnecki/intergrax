@@ -93,6 +93,10 @@ Result of the proviso check:
 - Reads that fit none of the three tags (`UNTAGGED`): rows 3, 4, 6, 9, 11 and 19-21.
 - OPEN - O: the Operator or auditor rules whether the `backend` selectors and the `UNTAGGED` reads are inside R21b "no hidden
   ambient state" as classified inventory entries, or need a tag of their own. Nothing in this record widens R21b.
+  Ruled (OD-AF-41 ruling 4, Operator, 2026-12-21; supersedes this open question): the `backend` selectors (rows 3, 7, 8 and
+  15-18) and the `UNTAGGED` reads (rows 3, 4, 6, 9, 11 and 19-21) are infrastructure endpoint or posture reads, not provider,
+  vendor or model selection. Row 3 is named explicitly: `INTERGRAX_KUBERNETES_URL` in
+  `intergrax/runtime/capacity/production_adapters.py:109` (`resolve_kubernetes_backend`). No row status changes.
 - OPEN - E: `tests/qualification/config_x` is not in any recorded M3'''' run (closed by one CONFIG-X run at the final pin).
 
 ## R21f - PDC-D2-R005 (FRZ-STA-05) and PDC-D8-R007 (FRZ-STA-07)
