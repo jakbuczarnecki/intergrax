@@ -122,14 +122,14 @@ Subject: M3 = `026479a835588a281517cf302e390e6770b725bc`. Sections 1 to 4 above 
 | D | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
 | E | ENTERPRISE QUALIFIED | `session_01_0` 26 passed |
 | F | ENTERPRISE QUALIFIED | `ce_01_0` 20, `ce_02_0` 21 passed |
-| G | ENTERPRISE QUALIFIED | `x_integration_runtime`: `test_uaep_sandbox_tool_gateway` passed; the three `test_uaep_executor_sandbox_manager_posture` nodes are not in any M3 run |
+| G | ENTERPRISE QUALIFIED | `x_integration_runtime`: `test_uaep_sandbox_tool_gateway` passed; `hv_posture` (clean checkout at M3): 4 passed, JUnit sha256 `73e5fa85e46a248501fa001ab8ad69aa72014afebe01ff4d79caed05a7349c23` (the `test_uaep_executor_sandbox_manager_posture` file) |
 | H | ENTERPRISE QUALIFIED | `bg_01_0` 22 passed |
 | I | ENTERPRISE QUALIFIED | `sched_01_0` 20 passed |
 | J | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
 | K | ENTERPRISE QUALIFIED | `invrt` `test_background_causal_evidence_admission_paths` (11) |
 | L | ENTERPRISE QUALIFIED | `gr12_0` 86 and `gr12_1` 53 passed |
 | M | ENTERPRISE QUALIFIED | `x_qualification_memory_behavior` 5 passed |
-| N | ENTERPRISE QUALIFIED | `gr12_0`, `gr12_1`; the OD-AF-42 `r9_r3` nodes are in no M3 run |
+| N | ENTERPRISE QUALIFIED | `gr12_0`, `gr12_1`; `hv_r9r3` (clean checkout at M3): 11 passed (the `r9_r3` and `r9_r2` MSE files), JUnit sha256 `e5551657ce1b43c14892e65219bc9674930c0c75e59a34b69229f85b52a7c93d` |
 | O | ENTERPRISE QUALIFIED | no node mapped by this record (INV-27 is unmapped) |
 | P | OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE | `state_x_0..3`: 135, 440 (5 skipped), 88, 90 passed |
 | Q | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
@@ -227,3 +227,15 @@ Each item was checked by the M3 runs below (tree state `026479a835588a281517cf30
 | Cross-platform tenant (historical classification) | `5ccb72fccd4e3820ebdc9c18008afe6f7d59f558` (TENANT-X-FINAL, per the TENANT-X certification) and `026479a835588a281517cf302e390e6770b725bc` | `tenant_x_0` 222 passed at M3 |
 
 OD-AF-41 ruling 6 accepts this list for FRZ-HRN-07; the status of the row is not changed by this record.
+
+### 5.5 Later runs at M3 (2026-12-21, clean checkout at `026479a835588a281517cf302e390e6770b725bc`, exit 0)
+
+| Run | Path | Tests | Fail | sha256 |
+|---|---|---|---|---|
+| `hv_posture` | `tests/unit/agents/test_uaep_executor_sandbox_manager_posture.py` | 4 | 0 | `73e5fa85e46a248501fa001ab8ad69aa72014afebe01ff4d79caed05a7349c23` |
+| `hv_q18` | `tests/qualification/trace_x/test_trace_x_p4_r2_qualification_gates.py` | 21 | 0 | `5b6de9fb5c788b6d114466f677470064e25cb62c632cb1342ae1b2110e16a59b` |
+| `hv_r9r3` | `tests/unit/runtime/architecture/test_gr10_r9_r3_canonical_topology_slot_mse.py`, `test_gr10_r9_r2_mse_architecture_gates.py` | 11 | 0 | `e5551657ce1b43c14892e65219bc9674930c0c75e59a34b69229f85b52a7c93d` |
+| `hv_gca` | the `test_impl01_*` and `test_q2_*` files of `tests/unit/applications/governed_contractor/` | 12 | 0 | `2eaddd50a1a4cb0e3a56ac55e56adaef663dfabd310bc872148c4353d795c932` |
+| `hv_ntprd08` | `tests/unit/architecture/test_rw_gates_production_only_bypass.py` | 9 | 0 | `b0af8c0cdbef19601b0eab9be7dcb08ef3992965424bb3083352d6650a751b91` |
+
+The earlier command-line attempt with 0 tests is not evidence and is not cited. In 5.1, rows G and N and the INV-4 note in the certification are updated from these runs. Nodes of INV-23 and INV-30 named by OD-AF-44, the INV-8 candidate and the INV-27 candidate named in the certification are still in no M3 run.
