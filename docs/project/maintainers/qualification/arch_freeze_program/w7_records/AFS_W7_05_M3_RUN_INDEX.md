@@ -207,7 +207,58 @@ delegated nodes=57 passed=57 not_passed=[]. The modules and delegated nodes are 
 
 ## 6. What is red and why
 
-Sum of the result lines of sections 3 and 4: 12095 passed, 25 failed, 8 errors (33 red), 129 skipped, 95 deselected (all in `x_vbn`). The verdicts quote 121 skips; the sum of the result lines is 129, and this record does not reconcile the two figures.
+Sum of the result lines of sections 3 and 4: 12095 passed, 25 failed, 8 errors (33 red), 129 skipped, 95 deselected (all in `x_vbn`).
+
+Skips: 129 is the raw sum over the JUnit files of sections 3 and 4; 121 is the number of unique (classname, name) pairs, because 8 nodes were run in two groups. Re-checked by a count over every `*.xml` of the evidence folder: raw 129, unique 121, and none of the 121 passed in another group. The runs of sections 5 and 8 contain no skips. Reasons of the 121 unique skipped tests (first reason per test):
+
+| Unique skipped tests | Skip reason (first 110 characters, env var names and paths masked) |
+| --- | --- |
+| 17 | PostgreSQL backend unavailable: IntegrationConfigurationError: PostgreSQL integration requires psycopg. Instal |
+| 17 | docker daemon unavailable for HARDEN-4F Mongo external proof |
+| 11 | reference substrate physical qualification requires Linux/WSL2 |
+| 6 | E2B credentials unavailable from environment |
+| 6 | P0-B: evaluator loop is not Scenario decision authority; revision proofs move to Decision System |
+| 5 | Redis unavailable for R3-R2 qualification: Timeout connecting to server |
+| 4 | opencv-python-headless runtime unavailable |
+| 4 | pgvector backend unavailable: SQL integration requires DSN or connection_string |
+| 4 | chroma backend unavailable: Chroma integration requires chromadb. Install with: Intergrax-ai[vector-chroma]. |
+| 2 | collection skipped |
+| 2 | requires the 'parsing-pdf' extra (PyMuPDF) |
+| 2 | requires the 'rag-langchain-loaders' extra (unstructured) |
+| 2 | COHERE_API_KEY not set |
+| 2 | JINA_API_KEY not set |
+| 2 | ChromaDB Rust backend crashes on Windows during upsert |
+| 2 | set <env var>=1 to run the Neo4j generation fencing qualification |
+| 2 | Redis unavailable: Error 10061 connecting to localhost:6379. Nie mona nawiza poczenia, poniewa komputer |
+| 2 | P0-B: post-hoc reconciliation is not on the Scenario decision authority path |
+| 2 | PostgreSQL qual infra unavailable |
+| 1 | R2 session report not present locally |
+| 1 | B6 acceptance published; canonical pre-B6 assertion no longer applies |
+| 1 | blockers resolved / B6 published; canonical pre-closure assertion no longer applies |
+| 1 | GROQ_API_KEY not set |
+| 1 | OPENAI_API_KEY not set |
+| 1 | ANTHROPIC_API_KEY not set |
+| 1 | Bedrock env not set |
+| 1 | <env var> not set |
+| 1 | vLLM not reachable at http://127.0.0.1:8000/v1: <urlopen error [WinError 10061] Nie mona nawiza poczenia, |
+| 1 | <env var> is not set |
+| 1 | <env var> is not set |
+| 1 | POSIX-only: owned process-group ID is the Popen PID under start_new_session |
+| 1 | Windows: after parent exit, bounded subprocess cannot verify owned descendant termination without a job-object |
+| 1 | symlink privilege varies on Windows CI hosts |
+| 1 | NETWORK test requires PDF corpus directory at: <path> |
+| 1 | <env var> is not enabled |
+| 1 | requires the 'rag-langchain-loaders' extra (langchain-community) |
+| 1 | requires the 'parsing-office' extra (pandas) |
+| 1 | vLLM embeddings not reachable at http://127.0.0.1:8101/v1: <urlopen error [WinError 10061] Nie mona nawiza |
+| 1 | set <env var>=1 to run the Neo4j generation fencing smoke |
+| 1 | set <env var>=1 to run the Neo4j live qualification |
+| 1 | set <env var>=1 to run the Chroma live qualification |
+| 1 | PgVector qualification requires <env var> and <env var> |
+| 1 | P0-B: legacy critic verdict is not Scenario decision authority |
+| 1 | requires the docling extra (docling-core) |
+| 1 | could not import 'fastembed': No module named 'fastembed' |
+| 1 | PgVector requires the explicit Docker-backed runtime in integration tests |
 
 - 33 red = 22 environment-bound + 11 out-of-environment, all registered in `known_red_register.v1.json`:
   - KR-52 to KR-56 (22, ENV): `x_integration_rag` 5 failed and 3 errors (Qdrant client double, Ollama; KR-52, KR-56), `x_integration_queueing` 4 (Kafka and RabbitMQ worker wiring; KR-53), `x_integration_distributed` 3 failed and 5 errors (Redis, PostgreSQL driver; KR-54), `x_unit_runtime` 1 (KR-55), `x_e2e_rag` 1 (KR-56). Status PENDING; the proof route is Operator decision OD-AF-45.
@@ -234,11 +285,25 @@ All on head `026479a835588a281517cf302e390e6770b725bc`, conclusion success when 
 | 50853932697 | held-path-freeze | success |
 | 50853932566 | manifest-drift | success |
 | 50853932388 | enterprise-debt-register | success |
-| 50868502521 | FREEZE (second run) | cited by the orchestrator; not read in this index; marked PENDING in `AFS_W7_05_FRZ11_AUDIT_REISSUE_RECORD.md` |
+| 50868502521 | FREEZE (second run) | read 2026-12-21: conclusion success, head `026479a835588a281517cf302e390e6770b725bc`, created 2026-12-21T18:23:09Z, job `ent-audit-nightly` success (step `Enterprise audit run (FREEZE real)` 18:24:34Z to 18:40:12Z); artifact `ent-audit-nightly-FREEZE`, digest `sha256:40cd8d6a45bea4d74c8fd2ec7576a674ffe1dfe3ab738da69e20ff0c8f1f9e40`, 7163 bytes |
 
 The JUnit sha256 values of the CI runs are taken from the downloaded artifacts of runs 50853932454, 50854163421, 50854169213 and 50854175555.
 
-## 8. Not claimed
+## 8. Additional runs at M3 (`hv_runs.txt`)
+
+Five groups, all exit 0, 57 passed, run in the same clean checkout of M3 (each line of the log carries `sha=026479a8...`). Log sha256 `31ca1f01aae3b1379fa84c809724c5327a016551fa0f3332fe7521d21b7a04eb` (copy in `AFS_W7_05_M3_evidence/hv_runs.txt`).
+
+| Run | Exit | Result line | Command (explicit files) | JUnit sha256 |
+| --- | --- | --- | --- | --- |
+| `hv_posture` | 0 | 4 passed in 1.14s | `uv run --no-sync python -m pytest tests/unit/agents/test_uaep_executor_sandbox_manager_posture.py -q -p no:randomly --junitxml=hv_posture.xml` | `73e5fa85e46a248501fa001ab8ad69aa72014afebe01ff4d79caed05a7349c23` |
+| `hv_r9r3` | 0 | 11 passed in 7.62s | `uv run --no-sync python -m pytest tests/unit/runtime/architecture/test_gr10_r9_r3_canonical_topology_slot_mse.py tests/unit/runtime/architecture/test_gr10_r9_r2_mse_architecture_gates.py -q -p no:randomly --junitxml=hv_r9r3.xml` | `e5551657ce1b43c14892e65219bc9674930c0c75e59a34b69229f85b52a7c93d` |
+| `hv_gca` | 0 | 12 passed in 2.13s | `uv run --no-sync python -m pytest tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2.py tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_stable_create_invocation_identity.py -q -p no:randomly --junitxml=hv_gca.xml` | `2eaddd50a1a4cb0e3a56ac55e56adaef663dfabd310bc872148c4353d795c932` |
+| `hv_ntprd08` | 0 | 9 passed in 15.58s | `uv run --no-sync python -m pytest tests/unit/architecture/test_rw_gates_production_only_bypass.py -q -p no:randomly --junitxml=hv_ntprd08.xml` | `b0af8c0cdbef19601b0eab9be7dcb08ef3992965424bb3083352d6650a751b91` |
+| `hv_q18` | 0 | 21 passed in 16.41s | `uv run --no-sync python -m pytest tests/qualification/trace_x/test_trace_x_p4_r2_qualification_gates.py -q -p no:randomly --junitxml=hv_q18.xml` | `5b6de9fb5c788b6d114466f677470064e25cb62c632cb1342ae1b2110e16a59b` |
+
+An earlier attempt of the groups `ntprd08`, `r9r3` and `posture` ended with exit 4 and `no tests ran`: a command-line error, 0 tests collected. It is not evidence of anything; its log (`hv_runs_usage_error.txt`) sha256 is `f5da765c74d43c1da6707d4ff67839c6a3fc29a70b64b1046cea51169ad514e8`.
+
+## 9. Not claimed
 
 - No statement here that the environment-bound red cases pass in a provisioned environment.
 - No statement that any row, gate or the freeze is accepted or closed.
