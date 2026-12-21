@@ -19,6 +19,9 @@ from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
     mark_background_task_without_external_side_effects,
 )
+from intergrax.runtime.observability.memory_causal_evidence_persistence import (
+    InMemoryCausalEvidencePersistence,
+)
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
 
@@ -26,6 +29,15 @@ pytestmark = pytest.mark.integration
 
 
 class InMemoryKVStore(DistributedKVStore):
+    """Declares restart durability: the worker admission path refuses a KV that does not.
+
+    The test subject is the broker transport, not KV durability, so the in-process double
+    stands in for the durable KV the worker contract requires."""
+
+    @property
+    def survives_process_restart(self) -> bool:
+        return True
+
     def __init__(self) -> None:
         self._data: dict[tuple[str, str], bytes] = {}
 
@@ -61,6 +73,15 @@ class InMemoryKVStore(DistributedKVStore):
         return True
 
 
+def _poll_until_message(consumer, *, deadline_seconds: float = 60.0) -> bytes | None:
+    """Poll until a message arrives or the deadline passes (bounded, event-based: no fixed sleep)."""
+    deadline = time.monotonic() + deadline_seconds
+    while True:
+        raw = consumer.poll(timeout_seconds=1.0)
+        if raw is not None or time.monotonic() >= deadline:
+            return raw
+
+
 class DummyOutput(BaseModel):
     value: str
 
@@ -79,6 +100,7 @@ def test_kafka_worker_end_to_end() -> None:
         run_id: str,
         payload: bytes,
         idempotency_key,
+        execution_identity,
     ) -> ToolExecutionResult[DummyOutput]:
         return ToolExecutionResult(
             success=True,
@@ -105,6 +127,7 @@ def test_kafka_worker_end_to_end() -> None:
         consumer_group=group_id,
         consumer=bundle.consumer,
         poll_timeout_seconds=0.2,
+        causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
     )
 
     queue = bundle.message_bus
@@ -120,9 +143,7 @@ def test_kafka_worker_end_to_end() -> None:
     handle = queue.enqueue(request=request)
     task_id = handle.task_id
 
-    time.sleep(0.5)
-
-    raw = bundle.consumer.poll(timeout_seconds=1.0)
+    raw = _poll_until_message(bundle.consumer)
     assert raw is not None
 
     worker.process_message(raw_payload=raw)

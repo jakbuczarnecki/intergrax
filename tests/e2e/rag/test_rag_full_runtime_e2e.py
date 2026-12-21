@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from intergrax.integrations.contracts.base import LabSelectorOptIn
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.document_loaders.bootstrap.default_loader import create_default_documents_loader
 from intergrax.rag.document_splitters.bootstrap.default_chunking_engine import (
     create_default_document_splitter,
@@ -22,7 +23,6 @@ from intergrax.rag.retrievers.contracts.base_retriever_manager import BaseRetrie
 from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import lab_inmemory_vector_store_slug
 from intergrax.rag.vectorstore.bootstrap.vectorstore_bootstrap import create_default_vectorstore_manager
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
-from langchain_core.documents import Document
 
 pytestmark = pytest.mark.e2e
 
@@ -46,8 +46,8 @@ class RagE2EPipeline:
 
     def __init__(self) -> None:
         self.dataset_path = Path("tests/fixtures/documents")
-        self.documents: list[Document] | None = None
-        self.chunked_documents: list[Document] | None = None
+        self.documents: list[KnowledgeDocument] | None = None
+        self.chunked_documents: list[KnowledgeDocument] | None = None
         self.embedding_manager: BaseEmbeddingManager | None = None
         self.vectorstore: BaseVectorstoreManager | None = None
         self.retriever: BaseRetrieverManager | None = None
@@ -58,7 +58,7 @@ class RagE2EPipeline:
 
     def load_dataset(self) -> None:
         loader = create_default_documents_loader()
-        documents: list[Document] = []
+        documents: list[KnowledgeDocument] = []
         for dataset_dir in (
             self.dataset_path / "pdf",
             self.dataset_path / "docx",
@@ -70,7 +70,7 @@ class RagE2EPipeline:
             if docs:
                 documents.extend(docs)
 
-        text_documents = [d for d in documents if d.page_content and d.page_content.strip()]
+        text_documents = [d for d in documents if d.content.strip()]
         assert text_documents
         self.documents = text_documents
 
@@ -137,7 +137,10 @@ class RagE2EPipeline:
         assert self.result.chunks[0].text.strip()
 
 
-def test_rag_full_runtime_e2e() -> None:
+def test_rag_full_runtime_e2e(monkeypatch: pytest.MonkeyPatch) -> None:
+    # create_default_document_splitter registers the semantic strategy through the environment-selected
+    # embedding provider (no laboratory opt-in is available on that path); select the same provider.
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", lab_embedding_provider_slug())
     pipeline = RagE2EPipeline()
     pipeline.load_dataset()
     pipeline.build_index()
