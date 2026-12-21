@@ -19,6 +19,7 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.core.security.security_configuration import (
+    LAB_OPT_IN_FORBIDDEN_IN_PRODUCT,
     PLUGIN_TRUST_POLICY_MISSING,
     SIGNING_SECRET_MISSING,
     SecurityConfigurationError,
@@ -132,3 +133,27 @@ def test_sup_09e_discovery_flag_read_from_the_passed_environ(tmp_path: Path, mon
         audit_evidence_persistence=_evidence(tmp_path),
     )
     assert [issue.reason_code for issue in issues] == [PLUGIN_TRUST_POLICY_MISSING]
+
+
+def test_afs_w7_05_product_profile_without_strict_execution_mode_is_refused(tmp_path: Path) -> None:
+    """A product profile in a non-strict execution mode must not pass: Tier-1 invokers key off strict mode."""
+    for mode in (ExecutionMode.BALANCED, ExecutionMode.EXPLORATORY):
+        env = ApplicationEnvironmentProfile.product_defaults()
+        env.execution_mode = mode
+        issues = validate_strict_security_configuration(
+            env,
+            environ={_SECRET_ENV: _strong_secret()},
+            audit_evidence_persistence=_evidence(tmp_path),
+            plugin_entry_points_enabled=False,
+        )
+        refusal = [issue for issue in issues if issue.item == "execution_mode"]
+        assert len(refusal) == 1, mode
+        assert refusal[0].reason_code == LAB_OPT_IN_FORBIDDEN_IN_PRODUCT
+
+    strict_issues = validate_strict_security_configuration(
+        ApplicationEnvironmentProfile.product_defaults(),
+        environ={_SECRET_ENV: _strong_secret()},
+        audit_evidence_persistence=_evidence(tmp_path),
+        plugin_entry_points_enabled=False,
+    )
+    assert "execution_mode" not in _items(strict_issues)

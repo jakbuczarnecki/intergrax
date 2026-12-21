@@ -218,6 +218,17 @@ def validate_strict_security_configuration(
     issues: list[SecurityConfigurationError] = []
     source = environ if environ is not None else os.environ
 
+    if env.application_profile is ApplicationProfile.PRODUCT and env.execution_mode is not ExecutionMode.STRICT:
+        # Tier-1 invokers only see strict versus non-strict execution mode, so a product profile that is
+        # not strict would run production wiring with the lab-grade tool posture (AFS-W7-05, Defect B).
+        issues.append(
+            SecurityConfigurationError(
+                item="execution_mode",
+                reason_code=LAB_OPT_IN_FORBIDDEN_IN_PRODUCT,
+                message="a product profile requires execution_mode strict",
+            )
+        )
+
     identity = env.identity_profile
     security = env.security_profile
     for item, enabled in (
