@@ -1,0 +1,18 @@
+diff_paths_count=15
+  allowlist: docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
+  allowlist: docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md
+  allowlist: docs/project/maintainers/qualification/EBH_7_B6_F10_ECAP_NORMATIVE_MATRIX.md
+  allowlist: docs/project/maintainers/qualification/EBH_7_ECAP_CURRENT_HEAD_AUDIT_REPORT.md
+  allowlist: docs/project/maintainers/qualification/EBH_7_SHA_LADDER.md
+  allowlist: docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-43-G2-REPIN-SECRET-TOOLS-AND-PRODUCT-GOVERNANCE-2026-12-21.md
+  allowlist: docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-44-INV-17-SINGLE-ROUND-EXCEPTION-AND-OD-AF-40-ERRATUM-2026-12-21.md
+  allowlist: docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-46-W7-FCS-M3-RATIFICATION-2026-12-21.md
+  allowlist: docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_01_02_M3_026479A8_LOCK_AND_RUN_RECORD.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/ARTIFACT_DIGESTS.json
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/B6_EVIDENCE_CONSISTENCY_MATRIX.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_CLOSURE_EVIDENCE_AUDIT_MATRIX.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/L3_REPLAY_RECORD.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/MANIFEST.json
+executable_tree_identity=PASS
+RESULT=PASS

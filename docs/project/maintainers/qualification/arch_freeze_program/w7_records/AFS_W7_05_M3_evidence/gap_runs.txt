@@ -1,0 +1,10 @@
+sha=026479a835588a281517cf302e390e6770b725bc clean checkout w7-m3ev
+g_vision exit=0 22s 18 passed in 3.77s :: pytest tests/unit/model_inference/test_fc3_vision_fail_closed.py
+g_mp4r7 exit=0 37s 11 passed in 17.72s :: pytest tests/unit/mp4r7/test_enterprise_integration_qualification.py
+g_agents exit=0 46s 4 passed in 10.34s :: pytest tests/unit/agents/test_uaep_executor_context_assembly_posture.py
+g_runtime exit=0 81s 41 passed in 61.10s (0:01:01) :: pytest tests/unit/runtime/governance/test_gr2_r3_root_execution_launcher.py tests/unit/runtime/nexus/test_od_037_guard_human_decision_persistence.py tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py tests/unit/runtime/notifications/test_fc3_notification_selector_fail_closed.py
+g_apps exit=0 96s 61 passed, 1 warning in 41.90s :: pytest tests/unit/applications/test_nt_ten_red_first_probes.py tests/unit/applications/test_wf_serving_tenant_fail_closed.py tests/unit/applications/test_serving_defaults_tenant_fail_closed.py tests/unit/applications/test_wf_tenant_evaluation_fail_closed.py tests/unit/applications/test_rw_tenant_online_evaluation_observation.py tests/unit/applications/test_rw_supply_host_strict_security_composition.py tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py
+g_evol_experiments exit=0 222s 25 passed in 201.18s (0:03:21) :: pytest tests/qualification/evol_x/experiments
+g_evol_frz exit=0 244s 22 passed in 223.29s (0:03:43) :: pytest tests/qualification/evol_x/frz
+g_evol_metrics exit=0 448s 26 passed in 426.23s (0:07:06) :: pytest tests/qualification/evol_x/metrics
+g_evol_gates exit=0 830s 219 passed in 810.05s (0:13:30) :: pytest tests/qualification/evol_x/gates

@@ -1,6 +1,8 @@
-# ARCH-FREEZE manifests: DRAFT (T-AF2-MANIFESTS, ticket T-IGX-050-G)
+# ARCH-FREEZE manifests (T-AF2-MANIFESTS, ticket T-IGX-050-G)
 
-> **DRAFT. Nothing in this folder is frozen, accepted, certified or promoted.** It does not change the status of FRZ-FRZ-05, FRZ-FRZ-06, FRZ-FRZ-07 or FRZ-FRZ-08, which stay as the FRZ checklist and the FRZ acceptance matrix record them. The final manifests are generated from the G2 tree in W5 (ticket T-IGX-052-B), then independently audited. This draft only gives the RW product train and the W5 generation a reviewed shape to start from.
+> **Status at M3 (2026-12-21).** The four final manifests (`layer_manifest.json`, `contract_manifest.json`, `ownership_manifest.json`, `composition_manifest.json`), `FINAL_INDEX.json` and `FINAL_SUMMARY.md` are published in this folder, generated from G2 `a07699795568a1778e1e7a49528eaccc4d3ee721` and drift-gated by `scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .`; the final summary says "Generated; not accepted". The `*.draft.json` files, `SUMMARY.md` and the text below describe the earlier draft (history); nothing here sets FRZ-FRZ-05..08, which stay as the acceptance matrix and the checklist record them, and no independent audit result is stated here. The record of the final generation is [`../AFS_W5_08_MANIFEST_FREEZE_RECORD.md`](../AFS_W5_08_MANIFEST_FREEZE_RECORD.md).
+>
+> Superseded 2026-12-21 (draft-era text, kept as history): "DRAFT. Nothing in this folder is frozen, accepted, certified or promoted. ... The final manifests are generated from the G2 tree in W5 (ticket T-IGX-052-B), then independently audited."
 
 | Item | Value |
 | --- | --- |
@@ -51,7 +53,7 @@ The script is kept here only as a **reference listing** (`GENERATOR_REFERENCE_LI
 
 ## Not included (needs the Operator, a later node or another session)
 
-- The drift gate is no longer missing (see above); the final manifests it compares (`FINAL_INDEX.json` and the four final JSON files) are not published until the W5 generation from the G2 tree.
+- Superseded 2026-12-21 (kept as history): "the final manifests it compares (`FINAL_INDEX.json` and the four final JSON files) are not published until the W5 generation from the G2 tree". They are published (generated from G2 `a07699795568a1778e1e7a49528eaccc4d3ee721`; see the status note at the top). Still not included: the independent audit rows.
 - The non-composition gates behind every `NOT_COMPOSED` mark (`T-AF2-RW-GATES`).
 - The reviewed public/internal contract split, and any path-level ownership that no register states. The ownership manifest records only owners that the three registers state; the matrix row for FRZ-FRZ-07 names the known gaps (security, sandbox, data lifecycle).
 - A named owner for each artefact. This draft does not assign one; the matrix names `T-B7-FRZ-FRZ` as accountable.

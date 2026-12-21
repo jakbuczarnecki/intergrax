@@ -1,0 +1,6 @@
+OS: MINGW64_NT-10.0-26300 
+Microsoft Windows [Version 10.0.26300.10251]
+python: Python 3.12.11
+uv: uv 0.13.4 (7456b60bc 2026-10-20 x86_64-pc-windows-msvc)
+uv.lock sha256: 9a266804689b3bafe5ce16cab4184bb48dc5f6b7663539097135883d95877541
+extras: dev-ci frozen
