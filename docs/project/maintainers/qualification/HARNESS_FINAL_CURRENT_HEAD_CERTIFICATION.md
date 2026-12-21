@@ -57,7 +57,7 @@ Full per-surface rows align with [`HARNESS_TOP_TIER_GAP_AUDIT.md`](HARNESS_TOP_T
 | B ToolRuntime | ToolRuntime | ToolExecutionRequest | tool profile + EP | RuntimeToolGateway | invoker allowlist closed | **ENTERPRISE QUALIFIED** |
 | C Plugin runtime | core/plugins | package_contract | profile install | EP load + admission | no vendor branch in core | **ENTERPRISE QUALIFIED** |
 | D Plugin trust | admission / qualification | manifest IO | operator / control plane | load-time admission | fail-closed admission | **ENTERPRISE QUALIFIED** |
-| E Session persistence | SESSION-01 SSOT | TaskCheckpointPersistence | host wiring | session_01 paths | split agent/task documented | **ENTERPRISE QUALIFIED** |
+| E Session persistence | SESSION-01 SSOT | TaskCheckpointPersistence | host wiring | session_01 paths | split agent/task documented; limit (AFS-W7-05): task checkpoints are durable (SQLite and PostgreSQL stores behind `TaskCheckpointPersistence`), a durable chat session store is required only when persistent memory is required (`memory_provider_admission.py`, `SESSION_STORAGE_NOT_DURABLE`), otherwise in-memory session storage is admitted | **ENTERPRISE QUALIFIED** |
 | F Context engineering | CONTEXT_ENGINEERING | ContextEngine | EE composition | CE-01 canonical paths | legacy fallback non-prod only | **ENTERPRISE QUALIFIED** |
 | G Sandbox | sandbox/ | SandboxProfile | profile | pre-tool gate | dev profiles isolated | **ENTERPRISE QUALIFIED** |
 | H Background execution | UER / host task | HostTaskExecutionPort | BG-01 composition | worker + host port | harness-only runner documented | **ENTERPRISE QUALIFIED** |
@@ -68,19 +68,19 @@ Full per-surface rows align with [`HARNESS_TOP_TIER_GAP_AUDIT.md`](HARNESS_TOP_T
 | M Memory | memory/ | governed recall/mutation | profile stores | governed paths | mem qual suites | **ENTERPRISE QUALIFIED** |
 | N Agent / multi-agent | UAEP / collaborative_work | agent ≠ execution | host | delegation boundary | topology governance → GOV-X2 scope | **ENTERPRISE QUALIFIED** |
 | O HITL | human / declarative HITL | pause contracts | governance | no implicit approval | INV-27 | **ENTERPRISE QUALIFIED** |
-| P Artifacts | storage + replay DTOs | artifact contracts | providers | tool spill | global retention/versioning → **STATE-X** | **OUTSIDE FROZEN PLATFORM SCOPE — WITH EVIDENCE** |
+| P Artifacts | storage + replay DTOs | artifact contracts | providers | tool spill | global retention/versioning → **STATE-X**; retention evidence is PDC-D8 / node W-10 (`AFS_W3_23_SERVING_AND_RETENTION_CLASSIFICATION.md`): sweep wired in the legal and Local Workspace (LKW) hosts only, retention period undecided (D-04 open), legal retention off by default (empty tenant list) | **OUTSIDE FROZEN PLATFORM SCOPE — WITH EVIDENCE** |
 | Q Secrets | integrations secrets_store | secret refs | profile bridge | late resolution | tenant refs | **ENTERPRISE QUALIFIED** |
 | R RAG / search | rag/ | retriever EPs | profile | tool + provider | tenant filters | **ENTERPRISE QUALIFIED** |
-| S Model runtime | llm_adapters | adapter contracts | profile routing | registry | CONFIG-X vendor matrix later | **ENTERPRISE QUALIFIED** |
+| S Model runtime | llm_adapters | adapter contracts | profile routing | registry | CONFIG-X vendor matrix later; activation evidence is the CONFIG-X `test_cx_q07_*` tests (`tests/qualification/config_x`, owner discovery for LLM provider selection); live vendors belong to PROD-Q Dimension B | **ENTERPRISE QUALIFIED** |
 | T Runtime inspection | inspection providers | read models | host compose | inspect_01 | not all domains expose reads | **ENTERPRISE QUALIFIED** (`inspect_01`) |
-| U Runtime control | execution boundary | cancel/pause ports | governance | typed outcomes | cancel transport parity only (OD-AF-29 R21g); pause, resume and autonomy parity outside frozen scope, see section "Row U, CE-02 and FRZ-HRN traceability" | **ENTERPRISE QUALIFIED** |
+| U Runtime control | execution boundary | cancel/pause ports | governance | typed outcomes | cancel transport parity only (OD-AF-29 R21g covers cancel parity and nothing else; its test is not yet in a recorded run); pause, resume and autonomy parity outside frozen scope, see section "Row U, CE-02 and FRZ-HRN traceability" | **ENTERPRISE QUALIFIED** |
 | V Host/API/SDK/MCP | HostTaskExecutionPort | host adapters | EE roots | HOST-01 convergence | Tier-3 Nexus imports = 0 | **ENTERPRISE QUALIFIED** |
 | W Developer experience | CLI/docs | — | tooling | local dev | plugin scale testing | **OUTSIDE FROZEN PLATFORM SCOPE — WITH EVIDENCE** |
 | X Capability catalog | marketplace | catalog governance | profile graph | search plugins | STRONG baseline | **ENTERPRISE QUALIFIED** |
 | Y Resilience | resilience/ | dependency boundary | policy | bulkheads + CB contract (EBH-3) | unified CB ops → CTRL-X | **ENTERPRISE QUALIFIED** |
 | Z Enterprise security | tenant + sandbox | threat-bounded claims | profile security | fail-closed strict mode | dev auth bypass non-prod only | **ENTERPRISE QUALIFIED** |
 
-No frozen-scope row uses PARTIAL/GAP/TARGET/DEFERRED/TBD.
+No frozen-scope row uses PARTIAL/GAP/TARGET/DEFERRED/TBD as its classification. Facts (AFS-W7-05; no verdict is raised): the residual column of row U names a parity limit (cancel parity only, pause, resume and autonomy parity outside frozen scope), and section 15 lists CE-02, global backup/restore and cross-platform tenant as TRACKED FREEZE DEBT. Those residuals are stated in their rows and in section 15; this sentence refers to the classification column only.
 
 > **PDC-X reconciliation note (PDC-D6-R025, 2026-11-12; added note, historical rows unchanged):** the **ENTERPRISE QUALIFIED** label on rows **D Plugin trust**, **Q Secrets** and **Z Enterprise security** is scoped to the HARNESS-FINAL invariant scope of this certification only. It is not a global security qualification: **FRZ-SEC-01..10 remain OPEN** and are tracked by PDC-X D6 in [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md).
 
@@ -122,6 +122,8 @@ No frozen-scope row uses PARTIAL/GAP/TARGET/DEFERRED/TBD.
 | INV-32 | PASS | caller tool scope narrowing |
 | INV-33 | PASS | immutable effective revisions |
 | INV-34 | PASS | inbound vs continuation contracts |
+
+Note (AFS-W7-05; no verdict above is changed): the INV-6 evidence `decision_flow` (`intergrax/runtime/decision_flow.py`) is a gate that returns a typed result with a host action and an accepted decision; the module contains no tool invocation or side-effect call, so the effect belongs to the host. Its test coverage is verification of that proposal-versus-permission result only: the governed-effect scenario (`tests/integration/decision_system/test_governed_side_effect.py`) writes to a test-support sandbox sink (`SandboxSideEffectStore`), not to a production effect, and the `decision_system` integration tests carry the `no_ci` marker (they are not part of the GitHub CI run). No effect is reached through this coverage.
 
 Canonical source: [`HARNESS_ARCHITECTURE_EVOLUTION_ROADMAP.md`](../../overview/HARNESS_ARCHITECTURE_EVOLUTION_ROADMAP.md) §3.
 
@@ -200,7 +202,7 @@ Recovery owners: EE + host port + continuation stores. Failure classes (restart,
 | CE-02 compaction initiative | **TRACKED FREEZE DEBT — OWNED BY CE-02** (not HARNESS-FINAL blocker; CE-01 owner satisfied) |
 | Runtime Invariant Service roadmap GAP | **CLOSED — current-head evidence** (`intergrax/runtime/invariants/`) |
 | Global backup/restore | **TRACKED FREEZE DEBT — OWNED BY STATE-X** |
-| Cross-platform tenant | **TRACKED FREEZE DEBT — OWNED BY TENANT-X** |
+| Cross-platform tenant | **TRACKED FREEZE DEBT — OWNED BY TENANT-X** (as classified when this record was written; TENANT-X is since closed, see the note at the end of this record) |
 
 ## 16. Unresolved findings
 
@@ -291,7 +293,7 @@ new PASS outside FRZ-HRN family = 0
 new FRZ-TEN PASS = 0
 ```
 
-**HOST-01 local tenant audit:** PASS · **HARNESS local tenant evidence:** ACCEPTED · **global FRZ-TEN PASS delta:** 0 · **TENANT-X:** NOT ENTERED
+**HOST-01 local tenant audit:** PASS · **HARNESS local tenant evidence:** ACCEPTED · **global FRZ-TEN PASS delta:** 0 · **TENANT-X:** NOT ENTERED (at the time of this record; see the note at the end)
 
 **Next mandatory stage:** GOV-X2 (implementation not entered)
 
@@ -313,7 +315,9 @@ Note (EQO-A remediation, as of 2026-11-17): gap statement only. The record text 
 
 - CE-02 compaction is assigned: [ADR-PDC-02](../architecture/ADR_PDC_02_CONTEXT_TRIM_FIDELITY_AND_MEMORY_RETENTION.md) (Accepted) closes it by requalifying `tests/qualification/ce_02` at the PDC audit SHA, and DP-38 assigns FRZ-HRN-08 to PDC-X. This is an assignment, not a closure claim.
 - FRZ-HRN-03..08 code baseline `3f799c13e27bf06c27eda661219c23fbd0db8e9e`, qualification evidence `6c084678fdd63617b2c5c051a3355315a938538c`. The tests run for these rows are the §13 selections (`tests/qualification/harness_01`, `harness_02`, `ce_01`, `sched_01`, `bg_01`, `session_01`, `plug_03`, `plug_04`, `host_01`); no per-row node ID mapping was recorded.
-- AFS-W7-05 restatement (OD-AF-29 R21g, 2026-12-19; classification unchanged, no new claim): row U claims **cancel parity between HTTP and MCP only**, tested by `tests/unit/applications/test_runtime_control_cancel_transport_parity.py`, which is to be part of the Q6 run (a run at final M3 is OPEN - E). Pause, resume and autonomy parity are reclassified as outside the frozen scope (the ruling confirms the frozen scope never promised pause parity); CE-02 stays with PDC-X and FRZ-DEBT-04 (R14). The bullet below is the earlier text and is read through this restatement.
+- AFS-W7-05 restatement (OD-AF-29 R21g, 2026-12-19; classification unchanged, no new claim): row U claims **cancel parity between HTTP and MCP only**, tested by `tests/unit/applications/test_runtime_control_cancel_transport_parity.py`, which is to be part of the Q6 run (a run at final M3 is OPEN - E). Pause, resume and autonomy parity are reclassified as outside the frozen scope (the ruling confirms the frozen scope never promised pause parity); CE-02 stays with PDC-X and FRZ-DEBT-04 (R14; the R14 list holds no CE-02 entry, so the owner pointers are DP-38, ADR-PDC-02 and [the CE-02 closure record](arch_freeze_program/w7_records/AFS_W7_05_CE02_CLOSURE_RECORD.md)). The bullet below is the earlier text and is read through this restatement.
 - Row U transport parity (earlier text): **open residual, pause only**. Cancel parity between HTTP and MCP is tested by `tests/unit/applications/test_runtime_control_cancel_transport_parity.py` (allowed, denied and cross-tenant cancel; not part of any recorded qualification run). No HTTP or MCP entry point exposes pause, and checkpoint resume and autonomy control are HTTP only, so parity for them cannot be tested. The CTRL-X record holds no transport or runtime-control parity item. Owner: PDC-X under FRZ-HRN-08; unblocks: a transport pause entry point, or an owner classification of pause and resume as outside transport parity.
 
 Note (ECS-S3-09, append-only; no status above is changed): a node-id mapping of FRZ-HRN-03..07 to the section 13 selections was produced later, collected at `e1214d12e`, in `enterprise_campaign/ECS-S3-09/FRZ_HRN_03_07_NODE_MAP.jsonl`. The HRN-04 assignment (gate files) is the producer's own, because section 7 names no test for that row; HRN-07 is superseded and has no test.
+
+Note (AFS-W7-05, append-only; no status above is changed): TENANT-X was entered and closed after this record. [`TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`](TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md) records TENANT-X-FINAL as CLOSED / independently accepted at `5ccb72fccd4e3820ebdc9c18008afe6f7d59f558`. The "OWNED BY TENANT-X" row in section 15 and the "NOT ENTERED" text in the FRZ result block are therefore historical and are read through this note. This note carries no FRZ-TEN row rating and no claim about the freeze program.

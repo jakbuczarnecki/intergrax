@@ -36,3 +36,7 @@
 ## Status note
 
 Accepted by OD-PDC-ADR-01 (Operator, 2026-11-12, recorded under T-IGX-036-E). This authorizes PDC-P4 design. Product merges follow OD-PDC-SEQ-01, approved 2026-11-12: merge after MCP-SERVER-X P8.
+
+## Closure record
+
+The CE-02 closure record requested in the Context section is [`AFS_W7_05_CE02_CLOSURE_RECORD.md`](../qualification/arch_freeze_program/w7_records/AFS_W7_05_CE02_CLOSURE_RECORD.md). It collects facts from the PDC-P7 audit of D2 and writes no verdict.
