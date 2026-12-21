@@ -2,17 +2,16 @@
 # Intergrax framework – proprietary and confidential.
 
 from pathlib import Path
-from typing import List
 
 import pytest
-from langchain_core.documents import Document
-
+from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.rag.document_loaders.bootstrap.default_loader import create_default_documents_loader
 from intergrax.rag.document_splitters.bootstrap.default_chunking_engine import (
     create_default_document_splitter,
 )
 from intergrax.rag.embedding.bootstrap.default_embedding_engine import create_default_embedding_manager
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
+from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.rerankers.bootstrap.reranker_bootstrap import create_default_reranker_manager
 from intergrax.rag.rerankers.contracts.base_reranker_manager import BaseRerankerManager
@@ -20,10 +19,22 @@ from intergrax.rag.retrieval.retrieval_request import RetrievalRequest
 from intergrax.rag.retrieval.retrieval_service import RetrievalService
 from intergrax.rag.retrievers.bootstrap.retriever_bootstrap import create_default_retriever_manager
 from intergrax.rag.retrievers.contracts.base_retriever_manager import BaseRetrieverManager
+from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import lab_inmemory_vector_store_slug
 from intergrax.rag.vectorstore.bootstrap.vectorstore_bootstrap import create_default_vectorstore_manager
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
+from langchain_core.documents import Document
 
 pytestmark = pytest.mark.e2e
+
+_TENANT_ID = "tenant-rag-e2e"
+_LAB_EMBEDDING_OPT_IN = LabSelectorOptIn(
+    selector=lab_embedding_provider_slug(),
+    reason="rag full runtime e2e: laboratory embedding provider",
+)
+_LAB_VECTOR_STORE_OPT_IN = LabSelectorOptIn(
+    selector=lab_inmemory_vector_store_slug(),
+    reason="rag full runtime e2e: laboratory in-memory vector store",
+)
 
 
 class RagE2EPipeline:
@@ -47,7 +58,7 @@ class RagE2EPipeline:
 
     def load_dataset(self) -> None:
         loader = create_default_documents_loader()
-        documents: List[Document] = []
+        documents: list[Document] = []
         for dataset_dir in (
             self.dataset_path / "pdf",
             self.dataset_path / "docx",
@@ -55,7 +66,7 @@ class RagE2EPipeline:
         ):
             if not dataset_dir.exists():
                 continue
-            docs = loader.load_documents(str(dataset_dir))
+            docs = loader.load_documents(str(dataset_dir), tenant_id=_TENANT_ID)
             if docs:
                 documents.extend(docs)
 
@@ -64,8 +75,11 @@ class RagE2EPipeline:
         self.documents = text_documents
 
     def build_index(self) -> None:
-        self.embedding_manager = create_default_embedding_manager()
-        self.vectorstore = create_default_vectorstore_manager()
+        self.embedding_manager = create_default_embedding_manager(lab_opt_in=_LAB_EMBEDDING_OPT_IN)
+        self.vectorstore = create_default_vectorstore_manager(
+            tenant_id=_TENANT_ID,
+            lab_opt_in=_LAB_VECTOR_STORE_OPT_IN,
+        )
         assert self.embedding_manager is not None
         assert self.vectorstore is not None
 

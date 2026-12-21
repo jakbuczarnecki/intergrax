@@ -795,11 +795,12 @@ def test_an_invalid_record_never_overrides_or_replaces_a_valid_one(tmp_path: Pat
     key = make_key(tmp_path, "k")
     root = tmp_path / "auth"
     pol = am.load_policy(auth_policy(key))
-    now = datetime.now(UTC)
     write_record(root, None, name="a_unsigned")
+    now = datetime.now(UTC)  # taken after the write: a record is never issued later than the evaluation time
     assert am.authorization_status(AuthRunner(g.make_pr()), pol, 42, g.HEAD, root, now)[0] == "invalid"
     write_record(root, key, name="b_valid")
     write_record(root, key, name="c_old", age=timedelta(hours=200))
+    now = datetime.now(UTC)
     assert am.authorization_status(AuthRunner(g.make_pr()), pol, 42, g.HEAD, root, now) == ("valid", "")
 
 

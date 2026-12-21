@@ -21,6 +21,7 @@ from platform_proofs.scenarios.ai_incident_investigation.application.investigato
     INVESTIGATOR_AGENT_ID,
     TELEMETRY_EVIDENCE_ID,
 )
+from platform_proofs.scenarios.ai_incident_investigation.application.scenario import STANDALONE_SCENARIO_TENANT_ID
 from platform_proofs.scenarios.ai_incident_investigation.application.tools import TOOL_TELEMETRY_READ
 from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle import build_runtime_bundle
 
@@ -32,7 +33,7 @@ def _build_runtime_state(bundle):
         agent_id=INVESTIGATOR_AGENT_ID,
         user_id="u",
         session_id="s",
-        tenant_id="t",
+        tenant_id=STANDALONE_SCENARIO_TENANT_ID,
         task_id=execution_identity.mint_task_id(),
         run_id=execution_identity.mint_run_id(),
         message="investigate",
@@ -78,7 +79,7 @@ async def test_run_step_executes_telemetry_once_via_tool_runtime() -> None:
         agent_id=INVESTIGATOR_AGENT_ID,
         user_id="u",
         session_id="s",
-        tenant_id="t",
+        tenant_id=STANDALONE_SCENARIO_TENANT_ID,
         task_id=execution_identity.mint_task_id(),
         run_id=execution_identity.mint_run_id(),
         message="investigate",

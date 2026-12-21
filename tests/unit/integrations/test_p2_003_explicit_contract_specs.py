@@ -13,7 +13,6 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.providers.conversation_channel.slack.contract_spec import (
@@ -47,18 +46,18 @@ from intergrax.integrations.registry.contract_spec import (
     B3_TYPED_CONTRACT_CATEGORIES,
     B4_TYPED_CONTRACT_CATEGORIES,
     B5_TYPED_CONTRACT_CATEGORIES,
-    typed_contract_categories,
     IntegrationContractSpec,
     declare_integration_contract,
+    typed_contract_categories,
 )
 from intergrax.integrations.registry.plugin_register import register_from_manifest, register_integration_plugin
-from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
-from intergrax.runtime.integrations.categories.collaboration import IssueTrackerIntegrationContract
-from intergrax.runtime.integrations.categories.messaging import MessageBusIntegrationContract
+from intergrax.runtime.integrations.categories._base import CategoryIntegrationConfig
 from intergrax.runtime.integrations.categories.automation import BrowserAutomationIntegrationContract
+from intergrax.runtime.integrations.categories.collaboration import IssueTrackerIntegrationContract
+from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
+from intergrax.runtime.integrations.categories.messaging import MessageBusIntegrationContract
 from intergrax.runtime.integrations.categories.search import SearchProviderIntegrationContract
 from intergrax.runtime.integrations.categories.security import FeatureFlagIntegrationContract
-from intergrax.runtime.integrations.categories._base import CategoryIntegrationConfig
 from intergrax.runtime.integrations.contracts import PlatformIntegrationCapability, PlatformIntegrationSecurityPosture
 from intergrax.runtime.integrations.registry_v2 import build_integration_registration
 
@@ -363,9 +362,7 @@ def test_no_staged_provider_specific_explicit_keys_remain() -> None:
 
 
 def test_plugin_register_has_no_provider_module_scanning() -> None:
-    source = (
-        REPO_ROOT / "intergrax" / "integrations" / "registry" / "plugin_register.py"
-    ).read_text(encoding="utf-8")
+    source = (REPO_ROOT / "intergrax" / "integrations" / "registry" / "plugin_register.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -374,9 +371,7 @@ def test_plugin_register_has_no_provider_module_scanning() -> None:
 
 
 def test_plugin_register_has_no_builtin_layout_dependency() -> None:
-    source = (
-        REPO_ROOT / "intergrax" / "integrations" / "registry" / "plugin_register.py"
-    ).read_text(encoding="utf-8")
+    source = (REPO_ROOT / "intergrax" / "integrations" / "registry" / "plugin_register.py").read_text(encoding="utf-8")
     assert "intergrax.integrations.providers.layout" not in source
     assert "SLUG_CATEGORY" not in source
     tree = ast.parse(source)
@@ -477,7 +472,13 @@ def test_b2_registration_does_not_execute_catalog_factory(
     category: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # conversation_channel rows are owned by notification_channel: the conversation register
+    # module only augments the owner row, so the owner module calls register_from_manifest.
     register_module = import_module(f"{provider_import_path(slug, category)}.register")
+    if not hasattr(register_module, "register_from_manifest"):
+        assert category == "conversation_channel", (slug, category)
+        register_module = import_module(f"{provider_import_path(slug, 'notification_channel')}.register")
+        assert hasattr(register_module, "register_from_manifest"), slug
     register_fn = b2_register_function(slug, category)
     from intergrax.integrations.registry import plugin_register
 
@@ -1018,7 +1019,9 @@ def test_secrets_store_registration_does_not_materialize_client(monkeypatch: pyt
 
 
 def test_b3_registry_v2_derives_from_explicit_specs() -> None:
-    from intergrax.integrations.providers.observability_backend.prometheus.register import register_prometheus_integration
+    from intergrax.integrations.providers.observability_backend.prometheus.register import (
+        register_prometheus_integration,
+    )
 
     register_prometheus_integration()
     registration = build_integration_registration("prometheus")
@@ -1258,7 +1261,10 @@ def test_partial_explicit_specs_missing_required_b4_category_fails() -> None:
 
 
 def test_llm_guardrail_is_category_gated_explicit_after_cutover() -> None:
-    from intergrax.integrations.providers.llm_guardrail.register_all import GUARD_SLUGS, register_llm_guardrail_integrations
+    from intergrax.integrations.providers.llm_guardrail.register_all import (
+        GUARD_SLUGS,
+        register_llm_guardrail_integrations,
+    )
 
     assert "llm_guardrail" in typed_contract_categories()
     register_llm_guardrail_integrations()
@@ -1656,5 +1662,3 @@ def test_b5_bootstrap_provider_sets_preserved() -> None:
         assert entry is not None, (slug, category)
         assert any(spec.category == category for spec in entry.contract_specs), (slug, category)
         clear_catalog()
-
-

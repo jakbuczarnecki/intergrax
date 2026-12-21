@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts import execution_identity
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.runtime.execution.active_execution_budget import bind_root_execution_budget
@@ -23,12 +22,13 @@ from platform_proofs.scenarios.ai_incident_investigation.application.evidence_ga
 from platform_proofs.scenarios.ai_incident_investigation.application.incident_scope import (
     IncidentScope,
 )
-from platform_proofs.scenarios.ai_incident_investigation.application.observability import (
-    IncidentBaselineEvidenceDiagV1,
-)
 from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
     INVESTIGATOR_AGENT_ID,
 )
+from platform_proofs.scenarios.ai_incident_investigation.application.observability import (
+    IncidentBaselineEvidenceDiagV1,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.scenario import STANDALONE_SCENARIO_TENANT_ID
 from platform_proofs.scenarios.ai_incident_investigation.application.scenario_contract import (
     STAFFING_PRELIMINARY_EVIDENCE_ID,
     WORKLOAD_EVIDENCE_ID,
@@ -53,7 +53,7 @@ def _build_runtime_state(bundle) -> tuple[RuntimeState, execution_identity.Execu
         agent_id=INVESTIGATOR_AGENT_ID,
         user_id="u",
         session_id="s",
-        tenant_id="t",
+        tenant_id=STANDALONE_SCENARIO_TENANT_ID,
         task_id=execution_identity.mint_task_id(),
         run_id=execution_identity.mint_run_id(),
         message="investigate",
@@ -105,18 +105,10 @@ async def test_baseline_invokes_staffing_schedule_when_planner_omits_it(
         is_revision=False,
     )
 
-    evidence_ids = {
-        str(node.get("evidence_id"))
-        for node in gathering.evidence_nodes
-        if node.get("evidence_id")
-    }
+    evidence_ids = {str(node.get("evidence_id")) for node in gathering.evidence_nodes if node.get("evidence_id")}
     assert str(STAFFING_PRELIMINARY_EVIDENCE_ID) in evidence_ids
     assert gathering.tool_execution_order.count(TOOL_STAFFING_SCHEDULE_READ) == 1
-    baseline_events = [
-        event
-        for event in state.trace_events
-        if event.step == "incident_baseline_evidence_acquisition"
-    ]
+    baseline_events = [event for event in state.trace_events if event.step == "incident_baseline_evidence_acquisition"]
     assert baseline_events
     payload = baseline_events[0].payload
     assert isinstance(payload, IncidentBaselineEvidenceDiagV1)
@@ -184,10 +176,7 @@ class _StaffingScheduleFailingInvoker:
         return self._registry
 
     def invoke(self, state: RuntimeState, request: object, agent_id: str | None = None) -> object:
-        if (
-            isinstance(request, ToolExecutionRequest)
-            and request.tool_id == TOOL_STAFFING_SCHEDULE_READ
-        ):
+        if isinstance(request, ToolExecutionRequest) and request.tool_id == TOOL_STAFFING_SCHEDULE_READ:
             return ToolExecutionResult.fail("tool_failure", "staffing schedule unavailable")
         return self._inner.invoke(state=state, request=request, agent_id=agent_id)
 
@@ -218,11 +207,7 @@ async def test_staffing_schedule_tool_failure_does_not_fabricate_evidence(
         is_revision=False,
     )
 
-    evidence_ids = {
-        str(node.get("evidence_id"))
-        for node in gathering.evidence_nodes
-        if node.get("evidence_id")
-    }
+    evidence_ids = {str(node.get("evidence_id")) for node in gathering.evidence_nodes if node.get("evidence_id")}
     assert str(STAFFING_PRELIMINARY_EVIDENCE_ID) not in evidence_ids
     assert str(WORKLOAD_EVIDENCE_ID) in evidence_ids
 
@@ -261,16 +246,8 @@ async def test_baseline_gathering_is_provider_independent(
         is_revision=False,
     )
 
-    first_ids = {
-        str(node.get("evidence_id"))
-        for node in first_gathering.evidence_nodes
-        if node.get("evidence_id")
-    }
-    second_ids = {
-        str(node.get("evidence_id"))
-        for node in second_gathering.evidence_nodes
-        if node.get("evidence_id")
-    }
+    first_ids = {str(node.get("evidence_id")) for node in first_gathering.evidence_nodes if node.get("evidence_id")}
+    second_ids = {str(node.get("evidence_id")) for node in second_gathering.evidence_nodes if node.get("evidence_id")}
     assert str(STAFFING_PRELIMINARY_EVIDENCE_ID) in first_ids
     assert str(STAFFING_PRELIMINARY_EVIDENCE_ID) in second_ids
     assert first_gathering.tool_execution_order.count(TOOL_STAFFING_SCHEDULE_READ) == 1

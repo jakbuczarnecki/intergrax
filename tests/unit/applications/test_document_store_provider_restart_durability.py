@@ -22,6 +22,7 @@ from intergrax.integrations.contracts.document_store_process_durability import (
     document_store_survives_process_restart,
 )
 from intergrax.integrations.providers.document_store.cassandra.adapter import _CassandraDocumentStore
+from intergrax.integrations.providers.document_store.cassandra.bundle import resolve_cassandra_config
 from intergrax.integrations.providers.document_store.mongodb.adapter import _MongoDBDocumentStore
 from intergrax.integrations.providers.document_store.mongodb.bundle import resolve_mongodb_config
 
@@ -34,7 +35,8 @@ def _mongo_store() -> Any:
 
 
 def _cassandra_store() -> Any:
-    return _CassandraDocumentStore(SimpleNamespace())  # type: ignore[arg-type]
+    config = resolve_cassandra_config(contact_points="stub.invalid", keyspace="d", table="c")
+    return _CassandraDocumentStore(SimpleNamespace(config=config))  # type: ignore[arg-type]
 
 
 def test_in_memory_store_does_not_declare_durability() -> None:

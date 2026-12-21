@@ -20,10 +20,14 @@ from intergrax.agent_distribution.admin_models import (
     SetAgentEnablementRequest,
 )
 from intergrax.agent_distribution.admin_service import AgentPlatformAdminService
+from intergrax.agent_distribution.agent_contract_authority import PackageAgentContractAuthorityRecord
 from intergrax.agent_distribution.agent_manager_query_service import (
     AgentManagerQueryService,
 )
-from intergrax.agent_distribution.agent_project_metadata import AgentProjectMetadata
+from intergrax.agent_distribution.agent_project_metadata import (
+    AgentPackageContractDeclaration,
+    AgentProjectMetadata,
+)
 from intergrax.agent_distribution.catalog import (
     AgentCatalogEntry,
     CatalogProviderKind,
@@ -109,6 +113,7 @@ from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from platform_proofs.scenarios.ai_incident_investigation.application.investigator_contract import (
     INVESTIGATOR_AGENT_ID,
     INVESTIGATOR_CAPABILITY,
+    incident_investigator_contract,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
     build_scenario_environment_profile,
@@ -406,6 +411,13 @@ class IncidentInvestigatorAgentPlatformProofStack:
                 INCIDENT_INVESTIGATOR_METADATA_REF: AgentProjectMetadata(
                     distribution_package_id=INCIDENT_INVESTIGATOR_DISTRIBUTION_PACKAGE_ID,
                     dependencies=(),
+                    declared_contracts=(
+                        AgentPackageContractDeclaration(
+                            contract_id=incident_investigator_contract().id,
+                            contract_version=incident_investigator_contract().version,
+                            capabilities=tuple(incident_investigator_contract().capabilities),
+                        ),
+                    ),
                 ),
             }
         )
@@ -475,6 +487,7 @@ class IncidentInvestigatorAgentPlatformProofStack:
             expected_policy_fingerprint=trust_fixture.policy.policy_fingerprint,
         )
         principal = admin_test_principal()
+        artifact_store_ref = f"store://artifacts/{INCIDENT_INVESTIGATOR_INSTALLATION_ID}"
         self.admin.install_agent(
             application_id=INCIDENT_INVESTIGATOR_APPLICATION_ID,
             application_environment_id=INCIDENT_INVESTIGATOR_ENVIRONMENT_ID,
@@ -483,9 +496,18 @@ class IncidentInvestigatorAgentPlatformProofStack:
                 installation_id=INCIDENT_INVESTIGATOR_INSTALLATION_ID,
                 installation_slot_id=INCIDENT_INVESTIGATOR_INSTALLATION_SLOT_ID,
                 package_identity=incident_investigator_package_identity(),
-                artifact_store_ref=f"store://artifacts/{INCIDENT_INVESTIGATOR_INSTALLATION_ID}",
+                artifact_store_ref=artifact_store_ref,
                 trust_record=decision.trust_record,
                 agent_project_metadata_ref=INCIDENT_INVESTIGATOR_METADATA_REF,
+                package_contract_authority=(
+                    PackageAgentContractAuthorityRecord.from_validated_contract(
+                        package_digest=INCIDENT_INVESTIGATOR_PACKAGE_DIGEST,
+                        distribution_package_id=INCIDENT_INVESTIGATOR_DISTRIBUTION_PACKAGE_ID,
+                        artifact_store_ref=artifact_store_ref,
+                        agent_project_metadata_ref=INCIDENT_INVESTIGATOR_METADATA_REF,
+                        contract=incident_investigator_contract(),
+                    ),
+                ),
             ),
             principal=principal,
         )

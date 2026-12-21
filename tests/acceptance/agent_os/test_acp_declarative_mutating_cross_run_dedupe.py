@@ -10,23 +10,28 @@ Ensures a committed idempotency key is replay-skipped on a new run_id when
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.agents.authoring.base import IntergraxAgent
 from intergrax.agents.authoring.step_outcome import StepOutcome
-from intergrax.agents.persistence.idempotency_store_wiring import (
-    wire_acp_run_request_with_idempotency_store,
-)
 from intergrax.agents.persistence.declarative_tool_executor import (
     CallableDeclarativeToolInvoker,
     DeclarativeToolInvokeResult,
 )
+from intergrax.agents.persistence.idempotency_store_wiring import (
+    wire_acp_run_request_with_idempotency_store,
+)
 from intergrax.agents.persistence.tool_invoker_wiring import wire_acp_run_request_with_tool_invoker
 from intergrax.contracts.acp_state import AcpSessionState
-from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel as ContractRiskLevel
+from intergrax.contracts.agent_contract_meta import AgentContract
+from intergrax.contracts.agent_contract_meta import AgentRiskLevel as ContractRiskLevel
 from intergrax.contracts.agent_run import AgentExecutionOptions, AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunStatus, SideEffectMode, TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
+from intergrax.contracts.execution_identity import mint_run_id
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
@@ -34,6 +39,7 @@ from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySe
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from pydantic import BaseModel
 from testing_support.builder import FakeLLMAdapter
 
 pytestmark = [pytest.mark.integration, pytest.mark.agent_os, pytest.mark.gate]
@@ -136,9 +142,16 @@ async def test_acceptance_05e_acp_declarative_cross_run_idempotency_dedupe() -> 
         wired = wire_acp_run_request_with_tool_invoker(base, invoker)
         return wire_acp_run_request_with_idempotency_store(wired, idempotency_store)
 
-    await agent.run(_request("acceptance-cross-run-1", max_steps=1))
-    assert invoke_count == 1
+    # PRE_MODEL governance (GR-10) requires an admitted identity for every ACP run.
+    governance_token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(tenant_id=TENANT, workspace_id="ws-acp-test", principal_id="u-acp"),
+    )
+    try:
+        await agent.run(_request(str(mint_run_id()), max_steps=1))
+        assert invoke_count == 1
 
-    result = await agent.run(_request("acceptance-cross-run-2", max_steps=10))
-    assert result.status == AgentRunStatus.SUCCEEDED
-    assert invoke_count == 1
+        result = await agent.run(_request(str(mint_run_id()), max_steps=10))
+        assert result.status == AgentRunStatus.SUCCEEDED
+        assert invoke_count == 1
+    finally:
+        reset_active_execution_governance_identity(governance_token)

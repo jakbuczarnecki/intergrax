@@ -5,25 +5,11 @@
 from __future__ import annotations
 
 import ast
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
-from intergrax.runtime.execution.deadline_scope import (
-    bind_active_execution_deadline_scope,
-    reset_active_execution_deadline_scope,
-)
 from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
-from intergrax.runtime.cancellation.coordinator import (
-    CANCELLATION_REQUESTED_KEY,
-)
-from intergrax.runtime.execution.protected_work_admission import (
-    CanonicalHardProtectedWorkAdmission,
-    StaticCancellationView,
-)
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -31,13 +17,25 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
     validate_run_id,
 )
+from intergrax.runtime.cancellation.coordinator import (
+    CANCELLATION_REQUESTED_KEY,
+)
+from intergrax.runtime.execution.deadline_scope import (
+    bind_active_execution_deadline_scope,
+    reset_active_execution_deadline_scope,
+)
+from intergrax.runtime.execution.protected_work_admission import (
+    CanonicalHardProtectedWorkAdmission,
+    StaticCancellationView,
+)
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.tools.execution_models import ToolExecutionRequest
 from testing_support.builder import build_runtime_state_for_tests, canonical_run_id_for_tests
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
+    _contract,
     _CountingExecutor,
     _In,
-    _contract,
 )
 
 pytestmark = pytest.mark.unit
@@ -48,7 +46,7 @@ _INVOKER = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.p
 
 def _expired_projection() -> ExecutionDeadlineProjection:
     return ExecutionDeadlineProjection(
-        deadline_at_utc=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        deadline_at_utc=datetime(2020, 1, 1, tzinfo=UTC),
         remaining_seconds=0.0,
         is_expired=True,
         global_deadline_monotonic=1.0,
@@ -139,14 +137,17 @@ def test_q08_cancelled_first_attempt_blocked() -> None:
 def test_q16_admission_before_idempotency_claim_structural() -> None:
     source = _INVOKER.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(_INVOKER))
-    invoke_methods = [
-        node
+    methods = {
+        node.name: ast.get_source_segment(source, node) or ""
         for node in ast.walk(tree)
-        if isinstance(node, ast.FunctionDef) and node.name == "invoke"
-    ]
-    assert invoke_methods
-    body = ast.get_source_segment(source, invoke_methods[0]) or ""
-    admission_pos = body.find("_protected_work_admission_tool_denial")
-    idempotency_pos = body.find("_requires_idempotency_coordination")
-    assert admission_pos != -1 and idempotency_pos != -1
-    assert admission_pos < idempotency_pos
+        if isinstance(node, ast.FunctionDef)
+    }
+    # ``invoke`` only sets up the call context and delegates to ``_invoke_prepared``.
+    assert "self._invoke_prepared(" in methods.get("invoke", "")
+    for name in ("_invoke_prepared", "invoke_sanctioned_physical_redrive"):
+        body = methods.get(name, "")
+        assert body, name
+        admission_pos = body.find("_protected_work_admission_tool_denial")
+        idempotency_pos = body.find("_requires_idempotency_coordination")
+        assert admission_pos != -1 and idempotency_pos != -1, name
+        assert admission_pos < idempotency_pos, name
