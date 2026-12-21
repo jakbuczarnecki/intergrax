@@ -104,3 +104,41 @@ Added on the review's instruction. Condition quoted: "Keep with update: P2-C HTT
 Evidence at M3: `tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py`, 7 cases, all passed, none skipped, in `.tmp/session/w7/ev_m3/prod_q_0.xml` (233 passed in the run, sha256 `907a6059c0fa28bceb4377a0d0d63d1dff0a0a29d532989381c76364905a8d2e`): `test_p2c_g00_qualification_baseline_ancestor`, `test_p2c_01_positive_http_admission_continuity`, `test_p2c_02_admission_deny_prevents_inner_execution`, `test_p2c_03_release_after_successful_execution`, `test_p2c_04_release_after_inner_execution_failure`, `test_p2c_05_identity_and_scope_continuity`, `test_p2c_06_request_tenant_mismatch_skips_execution_seam`. The run sha is `026479a8` (`runs.txt`).
 
 Conclusion: the test part is met by execution at M3, but the JUnit is not committed or bound to M3 in Git, no independent audit exists, and the row is not one of the six the Operator left for this step. Path: (1) commit the JUnit (or a log) for those 7 cases under `qualification/` with the M3 SHA and digest; (2) the OD-HIST03-B ruling is recorded by OD-AF-41 ruling 3; (3) an independent audit confirms; (4) then a register edit with `closed_at_sha` M3. Per the review, no other row is closed now; D-0070 stays as it is.
+
+## Update after the L3 replay at M3 (EDER-D-0567, D-0568, D-0571)
+
+Development now holds the L3 replay record at M3 (PR #2277, merge `dc4d4faeca772520fb09c9c4550aa36491a34499`). This branch merged it (`67c12734ab`). The earlier "NOT MET" conclusions for these three rows above are superseded by the facts below; D-0010, D-0218, D-0569 and D-0070 are not touched.
+
+Committed evidence, all under `arch_freeze_program/w7_records/AFS_W7_10_evidence/` (copied from `.tmp/proof/w7-02/l3-50872814980/ebh7-p03-l3-026479a8.../` and from the local F10 run at the merged tree; sha256 of the committed bytes):
+
+| file | sha256 |
+|---|---|
+| l3_50872814980_meta.txt | 2e44f7b5395afaa1868f6746e23e38f627c3cadf71a7b302e6d6b8c4eddf97e4 |
+| l3_50872814980_junit-summary.json | dba51ff22363bb5665c104097811e0fb6c9b5780259072ab71238c7af5282eb1 |
+| l3_50872814980_junit.xml | cfb36fda800c988afaa39c9637259b11dea16224cf63091873407fc0d7ac71c0 |
+| l3_50872814980_pytest.log | f233968be420234b4b8535f9fd369eafd082ace642c614aefdac4402ecdd2d12 |
+| l3_50872814980_skip-disposition.json | b8f431b47fdf64f508862ad99eede8fc1e662cc2b4ae7b76eb9331ccee3d310a |
+| l3_50872814980_f10-attestation.json | 3313775cb4aaf51951882e5d5e367da733c5568ab96fdf8e5476671edb3e7fea |
+| l3_50872814980_executable-identity.txt | 0ab1e3fe24bae2597551f838da18d2795cd00058ece592abd46a60c60b5a3e8f |
+| f10_test_at_m3.log | 3c04c00dfd2de13ba86f7bfb64472bdc7642412f04948cd91c79d749aea95db2 |
+| f10_test_at_m3.xml | 96c2afe211edba7ec422238eb2c8c8684c6decbf5b42e403cbed1df9bf075744 |
+
+What I opened: `meta.txt` (run 50872814980, test_execution_sha = evidence_publication_sha = `026479a8`, replay head `4b1d8d91`, pytest_exit_code 0, junit 766 tests / 757 passed / 0 failed / 0 errors / 9 skipped, skip_disposition PASS with 9 records, `qualification_status=COMPLETED_PASS`); `pytest.log` ("757 passed, 9 skipped"); `executable-identity.txt` (`executable_tree_identity=PASS`, 9 allowlisted docs paths, `RESULT=PASS`); `f10-attestation.json` (computed disposition NORMATIVELY QUALIFIED / READY FOR INDEPENDENT B6 ACCEPTANCE). The 9 skips are ACCEPTED_NA by the skip register, not evidence.
+
+### EDER-D-0567
+
+Condition: "The final pin replay (AFS-W6-11) passes and MANIFEST current TEST_EXECUTION_SHA equals the replayed pin; last_replay is FAILED_NOT_B6_PASS at HEAD." Met on the facts: the replay at M3 passed (above) and `MANIFEST.json` at the merged tree has TEST_EXECUTION_SHA = EVIDENCE_PUBLICATION_SHA = `026479a835588a281517cf302e390e6770b725bc`; `last_replay` is no longer present, so it no longer reads FAILED_NOT_B6_PASS.
+
+### EDER-D-0568
+
+Condition: "F10 normative matrix recomputed at the freeze pin (render AFS-W5-06) with C1 and C4 PASS; verified at AFS-W7-10." Met on the facts: `EBH_7_B6_F10_ECAP_NORMATIVE_MATRIX.md` is bound to `026479a8` with C1 30 PASS + 2 N/A and C4 11/11 (C1 to C5 all PASS); the replay's F10 attestation agrees; and I ran `tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py` at the merged tree (product tree = M3): 5 passed, 0 skipped (`f10_test_at_m3.log`), including `test_b6_f10_normative_certification_computed` and `test_b6_f10_matrix_markdown_matches_generated`, which failed before the re-pin.
+
+### EDER-D-0571
+
+Condition: "Closes when the AFS-W6-11 final pin absorbs the later product commits, the re-pinned replay is recorded and the commit count is recomputed at the pin; verified at AFS-W7-10." Met on the facts: the pin is M3 and the replay at it is recorded. Recomputed with `git rev-list --count <range> -- intergrax agents applications`: accepted pin `dc18e36d971c93c8f631fbc86f73149d1b81b4d7` to M3: 914 commits touching product paths (775 without merge commits), all absorbed by the pin; M3 to the merged tree: 0 product commits (12 commits, all outside those paths; `git diff --name-only M3 HEAD` over product, scripts, tests, testing_support and prompts paths is empty). The register title's "98" has no recorded definition and I could not reproduce it; the count above is my stated definition.
+
+### Why none of the three is closed here
+
+The coordinator asked me to close a row only if a real review covers it and to quote it. I found no such review. The text of the settlement record l.58 ("rows close by a follow-up register edit after the replay") is the implementer's own proposal, not a review; the independent review relayed for this record found errors in it and accepted only the D-0024 change; it did not judge these rows. The L3 replay record itself says "independent B6 audit PENDING". The settlement record rule is that `reviewed_by` names the concrete independent record that verified the closure, and a row without such a record is not closed. So D-0567, D-0568 and D-0571 stay open and their conditions are met on the facts.
+
+Register edit to apply when a review record exists, for each of the three rows: `lifecycle_state` CLOSED, `disposition` CLOSED_VERIFIED, `closure_evidence` = this section plus the files above, `closed_at_sha` = `026479a835588a281517cf302e390e6770b725bc`, `closed_by` = AFS-W7-10 implementer session (this record), `reviewed_by` = the concrete independent review record (not written by me), and the matching `partial_inventory.jsonl` lines `partial` false with this record as basis.
