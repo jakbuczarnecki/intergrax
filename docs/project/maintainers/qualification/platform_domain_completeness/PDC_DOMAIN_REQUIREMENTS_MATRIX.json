@@ -894,7 +894,7 @@
       "EXISTING_ACCEPTANCE_SHA": "—",
       "CURRENT_HEAD_DELTA": "— (no accepted certification)",
       "MANDATORY_GAP": "NO",
-      "CORRECTIVE_TASK": "PDC-P7-D2 replay of ce_02 (CE-02 closure via PDC)",
+      "CORRECTIVE_TASK": "PDC-P7-D2 replay of ce_02 (CE-02 closure record: docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_CE02_CLOSURE_RECORD.md)",
       "TEST_CASE": "ce_02",
       "FRZ_IDS": "FRZ-CTR-01,FRZ-REL-10",
       "SECURITY_IMPACT": "LOW",
@@ -905,7 +905,7 @@
       "AUDITED_SHA": "—",
       "EVIDENCE_PATH": ".tmp/proof/pdc-x-p2/replay.{log,xml}: ce_01 15p/0f/0s; ce_02 21p/0f/0s; memory_behavior 47p/0f/0s",
       "ARCH_FREEZE_BLOCKER": "NO",
-      "FINAL_DISPOSITION": "OPEN — closure via PDC-P7-D2 replay of ce_02 (CE-02 closure via PDC)",
+      "FINAL_DISPOSITION": "OPEN — closure via PDC-P7-D2 replay of ce_02 (CE-02 closure record: docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_CE02_CLOSURE_RECORD.md)",
       "GAP_CLASS": "CURRENT_HEAD_REQUALIFICATION"
     },
     {

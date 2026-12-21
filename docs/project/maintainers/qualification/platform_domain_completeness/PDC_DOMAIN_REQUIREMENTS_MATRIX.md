@@ -51,7 +51,7 @@
 | PDC-D2-R007 | Mandatory instructions survive compaction and degradation | PRESENT | ADVERSARIAL_COVERAGE_REQUIRED | — | PDC-P5-D2 | FRZ-CTR-01,FRZ-REG-03 | YES |
 | PDC-D2-R008 | Retrieval-poisoning filter consumed on both paths; RAG service fallback is fail-open (False when profile absent) | PARTIAL | INTEGRATION_CORRECTION | — | PDC-P5-D6 (shared with PDC-D6-R014) | FRZ-SEC-08,FRZ-CFG-02 | YES |
 | PDC-D2-R009 | Tool-output ingestion boundary | PRESENT | ADVERSARIAL_COVERAGE_REQUIRED | — | PDC-P5-D2 | FRZ-SEC-08 | YES |
-| PDC-D2-R010 | Token budget and hard model-window enforcement (CE-02 has no closure record) | PRESENT | CURRENT_HEAD_REQUALIFICATION | — | PDC-P7-D2 replay of ce_02 (CE-02 closure via PDC) | FRZ-CTR-01,FRZ-REL-10 | NO |
+| PDC-D2-R010 | Token budget and hard model-window enforcement (CE-02 has no closure record) | PRESENT | CURRENT_HEAD_REQUALIFICATION | — | PDC-P7-D2 replay of ce_02 (CE-02 closure record: docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_CE02_CLOSURE_RECORD.md) | FRZ-CTR-01,FRZ-REL-10 | NO |
 | PDC-D2-R011 | Degradation step TOKENIZER_HARD_TRIM drops entry_id/tool_calls/tool_call_id | PARTIAL | INTEGRATION_CORRECTION | — | PDC-P5-D2 (ADR-PDC-02) | FRZ-TRC-05,FRZ-REC-04 | YES |
 | PDC-D2-R012 | Durable compaction semantics (CE-02 PARTIAL in gap audit) | PARTIAL | ADVERSARIAL_COVERAGE_REQUIRED | — | PDC-P5-D2 (ADR-PDC-02) | FRZ-REC-04,FRZ-STA-06 | YES |
 | PDC-D2-R013 | Reconstruction and session continuity after restart | PRESENT | CURRENT_HEAD_REQUALIFICATION | STATE-X (3 files (long_running, persistence) @ 1ebd2ab4c2e6) | PDC-P7-D2 replay | FRZ-REC-01,FRZ-TRC-09 | NO |

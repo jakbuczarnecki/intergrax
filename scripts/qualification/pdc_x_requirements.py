@@ -629,7 +629,7 @@ ROWS: Final[tuple[Row, ...]] = (
         "PRESENT",
         "CURRENT_HEAD_REQUALIFICATION",
         None,
-        "PDC-P7-D2 replay of ce_02 (CE-02 closure via PDC)",
+        "PDC-P7-D2 replay of ce_02 (CE-02 closure record: docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_CE02_CLOSURE_RECORD.md)",
         "ce_02",
         "FRZ-CTR-01,FRZ-REL-10",
     ),
