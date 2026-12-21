@@ -249,4 +249,4 @@ The earlier command-line attempt with 0 tests is not evidence and is not cited. 
 | `inv_27i` | `test_long_running_scheduler_j4`, `test_nexus_loop_human_request_v2`, `test_declarative_policy_hitl_nexus_e2e` | 6 | 0 | `e54ce1fff7d2ecc5d87cf11cdef3098709400159df54b4bcbe28a1c6e14143db` |
 | `inv_2330` | the OD-AF-44 files for INV-23 and INV-30 (vendor import guard, circuit breaker, LLM resilience, ingest size policy, retriever resilience, shared context view, CE-01 call-site inventory, effective profile activation, harness host prepare-before-publish, production capability discovery) | 83 | 0 | `c3930612ce7afdad9cb5f87cc2fff297e7498cd6616da8351f0c69c858ab4e5d` |
 
-INV-27 is mapped path by path in the certification row; it is not called covered beyond what the test bodies assert, and three absence paths have no node.
+The same four runs are indexed in `AFS_W7_05_M3_RUN_INDEX.md` section 9 (command, exit code, JUnit digest). INV-27 is mapped path by path in the certification row; it is not called covered beyond what the test bodies assert, and three absence paths have no node.
