@@ -37,8 +37,8 @@ Group 1, accepted as a recorded limitation (EXCEPTION_ACCEPTED), 16 rows (the 11
 | EDER-D-0264 | G-SKILL limited (RM:410); F10, OD-HIST04-A/B/C, T-IGX-034-C/D/G are not covered by the W6-13 table | residuals recorded, not passed |
 | EDER-D-0592 | five predecessors ACCEPT_SCOPED; their EXACT_BLOCKERs are outside the W6-13 table | residuals recorded, not passed (as EDER-D-0264) |
 | EDER-D-0595 | roadmap row 426 rules G-SKILL a scoped limitation; no independent exact-SHA closure of G-SKILL | SKILL-X stays scoped |
-| EDER-D-0364 | CREATE identity is not implemented; Operator Q2 decided it scoped, no code before G2 (P26 record) | limitation recorded; reopen if CREATE identity is claimed |
-| EDER-D-0393 | trusted history-evidence inventory is not implemented; Operator Q2 decided it scoped, no code before G2 (P26 record) | limitation recorded; reopen if a trusted history-evidence claim is made |
+| EDER-D-0364 | CREATE identity is not implemented; Operator Q2 decided it scoped, no code before G2 (P26 record) | limitation recorded; reopen if CREATE identity is claimed  **Erratum (OD-AF-44, 2026-12-21): the reason and reopen trigger of this row were swapped with the other row; see [OD-AF-44](./OD-AF-44-INV-17-SINGLE-ROUND-EXCEPTION-AND-OD-AF-40-ERRATUM-2026-12-21.md). Corrected: trusted history-evidence inventory is not implemented; reopen if a trusted history-evidence claim is made.** |
+| EDER-D-0393 | trusted history-evidence inventory is not implemented; Operator Q2 decided it scoped, no code before G2 (P26 record) | limitation recorded; reopen if a trusted history-evidence claim is made  **Erratum (OD-AF-44, 2026-12-21): the reason and reopen trigger of this row were swapped with the other row; see [OD-AF-44](./OD-AF-44-INV-17-SINGLE-ROUND-EXCEPTION-AND-OD-AF-40-ERRATUM-2026-12-21.md). Corrected: stable CREATE identity is implemented (recorded run 23 passed at 1bf97ce8), an independent audit is missing; reopen if the stable CREATE identity is claimed as independently audited.** |
 | EDER-D-0505 | HARNESS-W4 replay at the closure SHA is an AFS-W7-17 item, not delivered | limitation recorded; if the replay is later run, the artefact must be preserved outside .tmp |
 | EDER-D-0339 | OD-D03-A-02..10 not ratified; D03-A/B/C blocked; live-only (PROD-Q, OD-AF-27) | ratification stays with PROD-Q |
 | EDER-D-0340 | OD-D03-A-02..10 not ratified; D03-A/B/C blocked; live-only (PROD-Q, OD-AF-27) | ratification stays with PROD-Q |
@@ -66,3 +66,7 @@ EDER-D-0010, EDER-D-0218, EDER-D-0567, EDER-D-0568, EDER-D-0569, EDER-D-0571. Th
 ## Not decided here
 
 No PASS claim, no qualification status, no change of the SHA ladder, no ENTRY, no CLOSED claim for any FRZ row, and no `freeze_ready` claim. Acceptance criteria are unchanged. An accepted limitation is a recorded limitation, not a pass.
+
+## Answer time note (2026-12-21)
+
+The Operator's answer "Zatwierdzam opcję A" was given in chat at 2026-12-21T05:16:32Z (read from the session transcript, 2026-12-21); 05:20:42Z is the time the orchestrator recorded it. This note adds the time only and changes no ruling.

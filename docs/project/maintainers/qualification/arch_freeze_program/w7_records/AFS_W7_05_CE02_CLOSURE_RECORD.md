@@ -44,6 +44,11 @@ Source: [`PDC_P7_D2_AUDIT_REPORT.md`](../../platform_domain_completeness/PDC_P7_
   ([`PDC_EXCEPTION_REGISTER.md`](../../platform_domain_completeness/PDC_EXCEPTION_REGISTER.md) row EX-D2-05; cited in
   [`PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md`](../../PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md)): `context/planner.py`
   sizes plan-record figures content-only.
+  Update (AFS-W7-13): the sizing half was changed after this record by commit `2a1f68886` (T-IGX-051-C, merge of PR #1003):
+  `context/planner.py` now sizes each ledger figure with `message_token_cost` (content plus tool-call payload; a code comment cites
+  EX-D2-05), and `AFS_W3_12_TRUST_ISOLATION_RECORD.md` records the RED-at-parent / GREEN-at-head runs for that commit. That is code
+  and a scoped test result, not an independent audit. Whether the planner enforces the window, the exception row text and the
+  rating are not decided here.
 - Not found: a per-domain D2 re-audit of the R010 repair, a re-issued per-row verdict for PDC-D2-R010, or a `tests/qualification/ce_02`
   run by an independent auditor after the repair. IA-GLOBAL replaced the per-domain re-audits (its section 1 table records that
   `DELEGATION-PDC-CLOSE.md` decision 2 did so). The Operator has no confirmation of an independent re-audit of the R010 repair
@@ -63,6 +68,7 @@ Source: [`PDC_P7_D2_AUDIT_REPORT.md`](../../platform_domain_completeness/PDC_P7_
 ## 4. Open facts
 
 - OPEN: an independent re-audit of the R010 repair at the final pin, and a `tests/qualification/ce_02` run at that pin.
-- OPEN: EX-D2-05 (planner ledger half).
+- OPEN: EX-D2-05 (planner ledger half), as written above; the sizing fix `2a1f68886` exists in the code (see the update in section 2),
+  and the exception row and its independent confirmation stay OPEN.
 - Findings F-D2-18 (broad `except` escapes in the R012 negative tests) and F-D2-17 (hard-budget drop order, repaired by `4397bfea03`) are
   carried as listed in the audit report; this record re-rates none of them.

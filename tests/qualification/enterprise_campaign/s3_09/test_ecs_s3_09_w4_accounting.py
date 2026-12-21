@@ -409,16 +409,39 @@ def test_a7_034_states_the_25_proposed_and_12_stale_rows_from_the_rating_log():
     assert "No severity is written" in text
 
 
+# The eight checklist rows whose status cell was off-vocabulary (SCOPED) when EQOA-A3-001 was written.
+_A3_001_OFF_VOCABULARY_FRZ_IDS = (
+    "FRZ-EVOL-01",
+    "FRZ-EVOL-06",
+    "FRZ-EVOL-07",
+    "FRZ-EVOL-08",
+    "FRZ-EVOL-09",
+    "FRZ-EVOL-10",
+    "FRZ-FRZ-11",
+    "FRZ-AUD-10",
+)
+
+
 def test_a3_001_names_all_eight_off_vocabulary_status_cells_of_the_matrix():
     lines = (QUAL / "PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md").read_text(encoding="utf-8").splitlines()
-    cells = [
-        c[0]
+    status_by_id = {
+        c[0]: c[4]
         for c in ([x.strip() for x in line.strip("| \n").split("|")] for line in lines if line.startswith("| FRZ-"))
-        if "SCOPED" in c[4]
-    ]
-    assert len(cells) == 8
+    }
+    expected = set(_A3_001_OFF_VOCABULARY_FRZ_IDS)
+    assert len(expected) == 8
+    missing = expected - set(status_by_id)
+    assert not missing, f"checklist rows missing: {sorted(missing)}"
+    scoped = {i for i, status in status_by_id.items() if "SCOPED" in status}
+    # No ninth SCOPED row may appear unnoticed.
+    assert scoped <= expected, f"unexpected SCOPED rows: {sorted(scoped - expected)}"
+    # A row relabelled after a re-audit must be a clean PASS, not PARTIAL or COMPENSATING.
+    for frz_id in sorted(expected - scoped):
+        status = status_by_id[frz_id]
+        assert status.startswith("PASS"), f"{frz_id} left SCOPED without a PASS status: {status!r}"
+        assert "PARTIAL" not in status and "COMPENSATING" not in status, f"{frz_id}: {status!r}"
     text = rows_by_id()["EQOA-A3-001"]["blocker"]["text"]
-    assert all(cell in text for cell in cells)
+    assert all(frz_id in text for frz_id in _A3_001_OFF_VOCABULARY_FRZ_IDS)
     assert "and others" not in text
 
 
