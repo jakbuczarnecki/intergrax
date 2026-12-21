@@ -35,4 +35,4 @@ RB-2 activation, the G2, FCS and M3 pins, ENTRY, CLOSED, EDER statuses, any PASS
 
 ## Record note (2026-12-21)
 
-Ruling 8 names 32 non-closed rows in the section 4 matrix of the HARNESS evolution roadmap. That was the count before row N (runtime invariant service) was marked CLOSED (RI-01); the matrix now has 37 rows, of which 31 are not closed. The ruling text above stays as given. This note changes no ruling and no status.
+Ruling 8 names 32 non-closed rows in the section 4 matrix of the HARNESS evolution roadmap. That was the count before row N (runtime invariant service) was marked CLOSED (RI-01); the matrix now has 37 rows, of which 6 count as closed (A, I, N, Y, DS, DIAG) and 31 do not; criterion: a row counts as closed only if its status names CLOSED, FROZEN, QUALIFIED or ENTERPRISE and names none of PARTIAL, GAP, TARGET or OPTIONAL. Row AF ("FROZEN / PARTIAL") counts as not closed and is one of the 31. The ruling text above stays as given. This note changes no ruling and no status.
