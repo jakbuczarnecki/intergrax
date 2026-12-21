@@ -265,6 +265,31 @@ def test_a7_033_closes_only_with_all_14_entries_mapped_to_confirmed_register_row
     )
 
 
+# Two of the 12 rows the record names as unrated were rated later by the Operator residual ruling record
+# (OPERATOR_DELEGATED_RULINGS_2026-12-18_EDER_RESIDUAL.md, PR 2174, applied to the register by PR 2175 / f9a7d0ac4a).
+# The exception is by id, with the expected value, and is accepted only with the matching OWNER_RATED log entry.
+LATER_RATED = {"EDER-D-0393": "LOW", "EDER-D-0177": "HIGH"}
+RESIDUAL_RULING = "Delegated ruling of the Operator residual record"
+
+
+def _later_rated(rows, log):
+    out = []
+    by_id = {r["reg_id"]: r for r in rows}
+    for reg_id, severity in LATER_RATED.items():
+        row = by_id[reg_id]
+        if row["severity"] == "UNRATED":
+            continue  # still unrated: covered by the strict unrated checks
+        assert (row["severity"], row["severity_source"]) == (severity, "OWNER_RATED"), reg_id
+        assert log[reg_id]["severity"] == severity and log[reg_id]["justification"].startswith(RESIDUAL_RULING), reg_id
+        out.append(reg_id)
+    return out
+
+
+def _rating_log():
+    path = ROOT / "docs/project/maintainers/qualification/enterprise_debt_register/severity_rating_log.jsonl"
+    return {r["reg_id"]: r for r in map(json.loads, path.read_text("utf-8").splitlines())}
+
+
 def test_a7_034_names_every_unrated_register_row():
     register = (ROOT / "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl").read_text(
         encoding="utf-8"
@@ -277,7 +302,8 @@ def test_a7_034_names_every_unrated_register_row():
     # OWNER_RATED) are no longer unrated, every other named row must still be.
     rated = {r["reg_id"] for r in rows if r["severity"] == "HIGH" and r["severity_source"] == "OWNER_RATED"}
     named = {r["reg_id"] for r in rows if r["reg_id"] in text}
-    assert named - set(unrated) <= rated
+    later = set(_later_rated(rows, _rating_log()))
+    assert named - set(unrated) <= rated | later
     assert "37 register rows" in text or f"{len(unrated)} register rows" in text
 
 
@@ -365,6 +391,7 @@ def test_a7_034_states_the_25_proposed_and_12_stale_rows_from_the_rating_log():
     register = map(json.loads, (QUAL / "enterprise_debt_register/register.jsonl").read_text("utf-8").splitlines())
     rows = list(register)
     unrated = [r["reg_id"] for r in rows if r["severity"] == "UNRATED"]
+    later = _later_rated(rows, log)
     confirmed = [r["reg_id"] for r in rows if r["severity"] == "HIGH" and r["severity_source"] == "OWNER_RATED"]
     # The 25 proposed rows are either still unrated or confirmed HIGH by the Operator (OPD-05, OWNER_RATED).
     proposed = [
@@ -372,7 +399,7 @@ def test_a7_034_states_the_25_proposed_and_12_stale_rows_from_the_rating_log():
         for i in unrated + confirmed
         if i in log and log[i]["justification"].startswith("Proposed HIGH, awaiting Operator confirmation")
     ]
-    stale = [i for i in unrated if i not in proposed]
+    stale = [i for i in unrated + later if i not in proposed]
     assert (len(proposed), len(stale)) == (25, 12)
     text = rows_by_id()["EQOA-A7-034"]["blocker"]["text"]
     head, tail = text.split("(b) ", 1)

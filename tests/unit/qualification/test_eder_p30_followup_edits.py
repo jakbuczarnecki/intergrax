@@ -13,6 +13,14 @@ PR2020_ROWS = (
     "D-0403 D-0408 D-0077 D-0081 D-0240 D-0234 D-0524 D-0528 D-0532 D-0206 D-0236 D-0459 "
     "F-0120 F-0143 F-0187 F-0189 F-0193 F-0194"
 ).split()
+DECIDED_FINAL = "w2_03_final"  # closure_evidence marker of rows disposed by the AFS-W2-03 final application
+# edit rows whose appended line was replaced later (AFS-W2-03-P67 PR 2068, final application PR 2189)
+REPLACED_BY_FINAL = frozenset(
+    f"EDER-{n}"
+    for n in (
+        "D-0011 D-0012 D-0070 F-0010 F-0030 F-0044 F-0048 F-0057 F-0085 F-0086 F-0089 F-0095 F-0109 F-0130 F-0234"
+    ).split()
+)
 STAY_OPEN = ("EDER-D-0070", "EDER-D-0740", "EDER-D-0742", "EDER-F-0098")
 
 
@@ -34,7 +42,13 @@ def test_edits_only_append_one_evidence_line_and_leave_pr2020_rows_alone() -> No
     for e in edits:
         assert set(e["set"]) == {"current_head_evidence"}, e["reg_id"]
         line = e["set"]["current_head_evidence"][-1]
-        assert line in rows[e["reg_id"]]["current_head_evidence"], e["reg_id"]
+        row = rows[e["reg_id"]]
+        if line not in row.get("current_head_evidence", []):
+            # only a row disposed later by the AFS-W2-03 final application (PR 2189, 26e8fa20c6) may have had
+            # its evidence replaced; it must carry the final-application record marker and a closed/accepted state
+            assert e["reg_id"] in REPLACED_BY_FINAL, e["reg_id"]
+            assert DECIDED_FINAL in str(row.get("closure_evidence")), e["reg_id"]
+            assert row["lifecycle_state"] in {"CLOSED", "EXCEPTION_ACCEPTED"}, e["reg_id"]
         assert "independently verified" not in line.lower(), e["reg_id"]
 
 
