@@ -27,7 +27,7 @@ RATIFIED (ruling 2 in variant D, all other rulings in option A): Operator chat d
 ## Conditions
 
 - Acceptance criteria are unchanged. Publication of this record is not evidence and no row is marked PASS by it.
-- Rulings 3-9 are recorded here only; applying them to other documents is a separate change.
+- Rulings 3-9 are recorded here. The AFS-W7-05 branch already contains these document changes: the production gates threat table (section 40.7) states the INV-30 limits of ruling 9 and has a gate test, and the harness certification and roadmap notes listed in the PR. Applying the remaining rulings (3-8 and the rest of 9) to other documents is left to a separate change on another branch.
 
 ## Not decided here
 
