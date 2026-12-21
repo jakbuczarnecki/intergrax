@@ -81,7 +81,7 @@ def platform_put_secret(ctx: ToolWiringContext, params: PlatformPutSecretInput) 
     store: SecretsStore | None = ctx.secrets_store
     if store is None:
         raise RuntimeError("secrets_store_not_configured")
-    store.put_secret(_tenant_scoped_secret_path(ctx, params.path), params.value)
+    store.put_secret(_tenant_scoped_secret_path(ctx, params.path), params.value.get_secret_value())
     return PlatformPutSecretOutput(path=params.path.strip(), stored=True)
 
 
