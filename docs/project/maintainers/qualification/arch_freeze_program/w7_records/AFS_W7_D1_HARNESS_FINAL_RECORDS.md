@@ -119,28 +119,28 @@ Subject: M3 = `026479a835588a281517cf302e390e6770b725bc`. Sections 1 to 4 above 
 | A | ENTERPRISE QUALIFIED | `harness_01_0` 134 passed (production bypass gates) |
 | B | ENTERPRISE QUALIFIED | `harness_01_0` invoker gates; `toolprov_0` 276 (4 skipped) and `toolprov_1` 223 passed |
 | C | ENTERPRISE QUALIFIED | `plug_03_0` 18, `plug_04_0` 4, `harness_01_0` vendor SDK import gates |
-| D | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
+| D | ENTERPRISE QUALIFIED | `g_apps` (61 passed): `test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file` in `tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py`; `pdcx_4`: `test_d6_r016_strict_discovery_without_a_trust_policy_fails_closed` in `tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py`. These nodes exercise fail-closed plugin trust paths; they are not a proof of the whole row |
 | E | ENTERPRISE QUALIFIED | `session_01_0` 26 passed |
 | F | ENTERPRISE QUALIFIED | `ce_01_0` 20, `ce_02_0` 21 passed |
 | G | ENTERPRISE QUALIFIED | `x_integration_runtime`: `test_uaep_sandbox_tool_gateway` passed; `hv_posture` (clean checkout at M3): 4 passed, JUnit sha256 `73e5fa85e46a248501fa001ab8ad69aa72014afebe01ff4d79caed05a7349c23` (the `test_uaep_executor_sandbox_manager_posture` file) |
 | H | ENTERPRISE QUALIFIED | `bg_01_0` 22 passed |
 | I | ENTERPRISE QUALIFIED | `sched_01_0` 20 passed |
-| J | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
+| J | ENTERPRISE QUALIFIED | `pdcx_1` (264 passed): `tests/qualification/pdc_x/xd/test_xd_11_observability.py` (14 nodes: mandatory operations emit canonical trace or evidence). It exercises emission; it has no node for the row limit "does not mint execution truth" |
 | K | ENTERPRISE QUALIFIED | `invrt` `test_background_causal_evidence_admission_paths` (11) |
 | L | ENTERPRISE QUALIFIED | `gr12_0` 86 and `gr12_1` 53 passed |
 | M | ENTERPRISE QUALIFIED | `x_qualification_memory_behavior` 5 passed |
 | N | ENTERPRISE QUALIFIED | `gr12_0`, `gr12_1`; `hv_r9r3` (clean checkout at M3): 11 passed (the `r9_r3` and `r9_r2` MSE files), JUnit sha256 `e5551657ce1b43c14892e65219bc9674930c0c75e59a34b69229f85b52a7c93d` |
 | O | ENTERPRISE QUALIFIED | INV-27 is mapped path by path in the certification (section "AFS-W7-05 re-audit at M3") and in section 5.6; it is not called covered as a whole, and three absence paths have no node (an unanswered request with no timeout, an abandoned or cancelled request, and any path other than the UAEP tool path and the scheduler) |
 | P | OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE | `state_x_0..3`: 135, 440 (5 skipped), 88, 90 passed |
-| Q | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
+| Q | ENTERPRISE QUALIFIED | `pdcx_1`: `tests/qualification/pdc_x/d6/test_d6_secrets.py` (23 nodes: late secret resolution, static raw-secret gate, log and trace leak scan). It has no node of its own for "tenant refs" |
 | R | ENTERPRISE QUALIFIED | `x_unit_rag`: the two cited nodes passed (`pgvector` case skipped) |
 | S | ENTERPRISE QUALIFIED | `config_x_0` 24, `config_x_1` 43, `config_x_2` 132 passed |
 | T | ENTERPRISE QUALIFIED | `inspect_01_0` 97 passed |
 | U | ENTERPRISE QUALIFIED | `invapp`: the three cancel-parity nodes passed; `ctrl_x_0` 79 passed |
 | V | ENTERPRISE QUALIFIED | `host_01_0` 20; `mcp_server_x_0` 109 and `mcp_server_x_1` 74 passed |
-| W | OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE | no node mapped by this record at M3 |
-| X | ENTERPRISE QUALIFIED | no node mapped; the OD-AF-42 nodes for this row are in no M3 run |
-| Y | ENTERPRISE QUALIFIED | no node mapped; the OD-AF-42 nodes for this row are in no M3 run |
+| W | OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE | classified outside the frozen platform scope in section 1; no node is cited at M3 and none is claimed |
+| X | ENTERPRISE QUALIFIED | `inv_2330` (83 passed, section 5.6): `tests/unit/applications/test_production_capability_discovery_composition.py` (14 nodes) and `tests/unit/applications/test_production_capability_discovery_architecture_gate.py` (3 nodes), 0 failed. The limit text of section 4 (no production host wires the discovery composition) is not re-assessed by this entry |
+| Y | ENTERPRISE QUALIFIED | `inv_2330`: `tests/unit/integrations/test_integration_circuit_breaker.py` (2 nodes), `tests/unit/rag/retrievers/test_retriever_engine_resilience.py` (4) and `tests/unit/llm_adapters/test_resilience.py` (3), 0 failed; these are the files for the three separate breakers named in section 4 (whether every node concerns a breaker was not checked). One shared breaker is not claimed |
 | Z | ENTERPRISE QUALIFIED | `sec` 21 passed |
 
 The later-owner pointers of section 1 (P to STATE-X, S to CONFIG-X, U and Y to CTRL-X) are carried, not closed. The text "OPEN - E: no row above was re-run" in section 1 is superseded for the rows with a run above.

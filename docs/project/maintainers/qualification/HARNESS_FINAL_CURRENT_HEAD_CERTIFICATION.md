@@ -114,7 +114,7 @@ No frozen-scope row uses PARTIAL/GAP/TARGET/DEFERRED/TBD as its classification. 
 | INV-24 | PASS | tool scope narrowing gates |
 | INV-25 | PASS | activation atomicity qual |
 | INV-26 | PASS | in-flight version pin tests |
-| INV-27 | PASS | HITL absence ≠ approval |
+| INV-27 | PASS (as certified at the earlier baseline; at M3 the invariant is not covered as a whole: three absence paths have no test node, and a probe for them is being run; see the section "AFS-W7-05 re-audit at M3") | HITL absence ≠ approval |
 | INV-28 | PASS | checkpoint ≠ identity |
 | INV-29 | PASS | session projection SSOT |
 | INV-30 | PASS | security claims bounded; two limits accepted as residual risk by OD-AF-42 ruling 9 (threat table section 40.7 of `AGENT_CONTRACTS_AND_ASSEMBLY_production_gates.md`; restatement below) |

@@ -1,6 +1,6 @@
 # ARCH-FREEZE SHA ladder
 
-| Field | SHA / value | Status @ `development` `646e63953` (2026-11-26) |
+| Field | SHA / value | Status |
 | --- | --- | --- |
 | AUDIT_BASELINE_SHA | a0624e28ff77b061e83f3e10aab4c2a9083ee1b4 | **LOCKED** (immutable planning lock) |
 | B1_EXECUTION_SHA | 6bdf78c626bfcb347ad3ad9e3e18b65222f1b169 | **LOCKED** (wave-1 B1) |

@@ -1,0 +1,4 @@
+# Re-verdict a: exe_gov_trc + sta_rec_cfg GAP rows (14), all PASS
+Evidence: ev_m3/gap_runs.txt (g_vision 18, g_mp4r7 11, g_runtime 41, g_apps 61, all 0 failed/skipped in XML), x_unit_applications.xml, state_x_0..3.xml, ci full 50854742120 (success, headSha M3).
+Notes: F3 od_037 nodes are guard 1..4 only; the durable reject/escalate proof for GOV-06 is test_fc1_harness_strict_persistence_wiring::test_reject_and_escalate_verdicts_are_recorded_through_materialization[reject|escalate] (x_unit_applications.xml, passed) plus test_strict_loop_refuses_missing_human_decision_store (rt.xml).
+Non-blocking: AFS_W7_D1_R21_RULING_RECORDS.md:30,41,100,124,160 keep "OPEN - E" but line 165 declares them history. Checklist:207 still holds the phrase "final M3 run: OPEN - E" followed by the update sentence; reads as superseded.

@@ -56,6 +56,8 @@ PDC-D6-R017 / EX-D6-04; TEN-12: OPEN - T + D). State at `112a1eb9` (AFS-W7-05; c
 - For CX-06, CX-07, CX-09 and CX-11 the tenant clause depends on FRZ-TEN, which has two open rows (TEN-11 MCP exposure
   security, TEN-12 production delta). Until they close, the tie-in is "depends on", not "closed by". (State at `112a1eb9`: TEN-11 provisional, TEN-12 pin moved; see the paragraph above.)
 
+Update 2026-12-21 (AFS-W7-05 row re-audit at M3 `026479a835588a281517cf302e390e6770b725bc`; this update changes no CTL row status): the statements above about "10 of 12" and TEN-11 and TEN-12 open describe M3'''' and are superseded as history. At M3 the local runs `mcp_server_x_0` (109 passed) and `mcp_server_x_1` (74 passed), the MCP exposure suites for PDC-D6-R017, and `tenant_x_0` (222 passed) are on record (`AFS_W7_05_M3_RUN_INDEX.md` section 3), and the independent row audit ([`RE_B_ROW_REAUDIT_VERDICT_M3.md`](AFS_W7_05_M3_REAUDIT_evidence/RE_B_ROW_REAUDIT_VERDICT_M3.md)) reads the CTL line as: TEN-11 and TEN-12 PASS at M3, "10 of 12" in this document stale, TEN-10 still GAP. FRZ-TEN-10 had no run of its two nodes at M3 until now: `test_nt_ten_10_3_default_tenant_detector.py` (4 passed) and `test_rw_tenant_mcp_client_asserted_tenant.py` (5 passed) ran in a clean checkout at M3, exit 0 (digests in [`AFS_W7_05_M3_REAUDIT_RECORD.md`](AFS_W7_05_M3_REAUDIT_RECORD.md) section 3). That is evidence that exists, not a statement that the CTL tenant clauses pass; the auditor confirms afterwards. The tie-ins stay "depends on", not "closed by".
+
 ## 3. Catalog replay count (FRZ-CTL-05/08/10 text)
 
 The checklist cited "proof replay 44/44". At M3'''' the catalog replay inventory asserts 46
