@@ -5,6 +5,9 @@ from __future__ import annotations
 
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.providers.platform.contracts import (
+    PlatformCancelWorkflowRunInput,
+    PlatformDeleteSecretInput,
+    PlatformDeleteSecretOutput,
     PlatformEvaluateFeatureFlagInput,
     PlatformFeatureFlagOutput,
     PlatformGetSecretInput,
@@ -12,9 +15,6 @@ from intergrax.tools.providers.platform.contracts import (
     PlatformGetWorkflowRunInput,
     PlatformListCheckSuitesInput,
     PlatformListCheckSuitesOutput,
-    PlatformCancelWorkflowRunInput,
-    PlatformDeleteSecretInput,
-    PlatformDeleteSecretOutput,
     PlatformListWorkflowRunsInput,
     PlatformListWorkflowRunsOutput,
     PlatformPutSecretInput,
@@ -62,8 +62,8 @@ def register_platform_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> N
         ToolContract(
             tool_id=PLATFORM_GET_SECRET_TOOL_ID,
             name=PLATFORM_GET_SECRET_TOOL_ID,
-            description="Read a tenant-scoped secret from the configured secrets store.",
-            description_short="Get secret.",
+            description="Check whether a tenant-scoped secret exists; the value is never returned.",
+            description_short="Check secret presence.",
             input_schema=PlatformGetSecretInput,
             output_schema=PlatformGetSecretOutput,
             error_mapping={},

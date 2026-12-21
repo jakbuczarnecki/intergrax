@@ -195,12 +195,12 @@ SKILLS: dict[str, dict[str, object]] = {
     "platform.secrets_flags": {
         "bundle": "platform",
         "risk": "high",
-        "purpose": "Runtime secrets and feature-flag evaluation.",
-        "works": "platform.get_secret + evaluate_feature_flag bindings.",
+        "purpose": "Secret presence checks and feature-flag evaluation.",
+        "works": "platform.get_secret (presence check, never the value) + evaluate_feature_flag bindings.",
         "use": "Restrict to HIGH risk agents on trusted hosts.",
-        "get": "Governed secrets/flags without env leakage in agents.",
+        "get": "Governed secret presence and flags without secret values or env leakage in agents.",
         "tools": [
-            ("platform.get_secret", "Fetch secret by key"),
+            ("platform.get_secret", "Check secret presence by key (value is never returned)"),
             ("platform.evaluate_feature_flag", "Evaluate feature flag"),
         ],
         "related": ["platform.concierge", "ops.security_audit"],
