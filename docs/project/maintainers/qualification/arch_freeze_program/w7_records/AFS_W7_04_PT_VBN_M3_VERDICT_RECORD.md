@@ -1,5 +1,7 @@
 # AFS-W7-04 VBN independent acceptance (PT-VBN) at M3
 
+Source SHA: `026479a835588a281517cf302e390e6770b725bc`
+
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W7-04).
 
 This record is dated 2026-12-21 and sits beside [`AFS_W7_04_PT_VBN_VERDICT_RECORD.md`](AFS_W7_04_PT_VBN_VERDICT_RECORD.md), which stays as the history for the superseded pin `4ca3faaa6c935424ecfb4ac027ae6222317cb412`. It states facts and evidence. It does not change a requirement, an acceptance criterion or a row status; FRZ-RPL-01 to FRZ-RPL-04 stay OPEN in the acceptance matrix and are not promoted here.
@@ -60,6 +62,8 @@ Added by AFS-W7-10 on 2026-12-21 at the coordinator's instruction; the facts bel
 
 - Auditor: agent `a82d388d1645469e7`, type `igx-reviewer` (read-only, no shell), dispatched 2026-12-21T18:12:15Z.
 - The dossier author is agent `a5535b56876d78d6c` and the author of this record is agent `ae55836ae472c901e`. The auditor wrote neither.
+
+Comparison with other audit results by identifier: the PT-Q02 auditor (`audits/PT_Q02_W4_01_AUDIT_35fbfa7ff.md`) is agent `ab6965cbd4c4153ae`, a different agent. The ECAP-2C record names its auditor without an identifier, so distinctness from it is not shown here. W8-INDEP-CONFIRM has not run. This record does not claim Q2 as met and does not state the relation of the auditor to the executors of the audited runs.
 
 Nothing further about the auditor is claimed here. No Operator ruling on its independence is recorded in this file.
 

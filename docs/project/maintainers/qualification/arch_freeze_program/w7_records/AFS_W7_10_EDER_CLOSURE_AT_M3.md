@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W7-10).
 
-**Status (2026-12-21, after the independent review):** D-0567, D-0568 and D-0571 are closed in the register as the review allows (section "Closure applied"). D-0010 and D-0218 are prepared, not applied (section "Prepared closures of D-0010 and D-0218"). D-0569, D-0070 and every EXCEPTION_ACCEPTED row are untouched. This record is not a verdict; the reviewer's verdicts are in `arch_freeze_program/w7_records/AFS_W7_10_evidence/EDER_CLOSURE_REVIEW_AT_M3.md`, committed as evidence. Publication of this record is not evidence.
+**Status (2026-12-21, after the independent reviews):** D-0567, D-0568, D-0571 (first review) and D-0010, D-0218 (second review) are closed in the register as the reviews allow (sections "Closure applied" and "Closures of D-0010 and D-0218 applied"). D-0569, D-0070 and every EXCEPTION_ACCEPTED row are untouched. This record is not a verdict; the verdicts are in `arch_freeze_program/w7_records/AFS_W7_10_evidence/EDER_CLOSURE_REVIEW_AT_M3.md` and `.../EDER_D0010_D0218_REVIEW.md`, committed unchanged as evidence. The first review was run without changes to tracked files, with a dry run in a scratch worktree outside the repository. Publication of this record is not evidence.
 
 ## Subject
 
@@ -29,7 +29,7 @@ Local runs at M3 (worktree HEAD `026479a8`, extras `dev-ci` and `dev-ci-rag`, as
 
 The `.tmp` logs are not in Git. They must be copied into a preserved location before a register row cites them (as `AFS_W7_04_evidence/` was for M3').
 
-## EDER-D-0010 (FIND-VBN-PARTIAL, FRZ-RPL-01..04, BLOCKER): prepared, not applied
+## EDER-D-0010 (FIND-VBN-PARTIAL, FRZ-RPL-01..04, BLOCKER): CLOSED in the register
 
 Condition quoted: "Closes only when AFS-W7-04 produces the closing evidence for this row (P28: assigned to AFS-W7-04 (W204:93,122); closing evidence is a later independent run) or an ACCEPTED-RESIDUAL disposition backed by a residual qualification record produced in AFS-W7-04. Prior condition: Independent acceptance of ECAP 2.1-2.7 (FRZ-RPL-01..04) at FREEZE_SHA is committed (T-B7-VBN-INDEPENDENT-ACCEPT) with auditor and SHA." `needs_independent_audit` = yes; `independent_audit_ref` is a BOUND placeholder (PENDING_FREEZE_AUDIT, `re_audit_on_freeze_sha=true`).
 
@@ -37,14 +37,14 @@ Evidence: `w7_records/AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md` (on development) st
 
 Limits the closing text must keep: FRZ-RPL-01..04 stay OPEN in the acceptance matrix by the verdict's own statement and are not promoted; the pt_v03 and full-gate results reached the auditor from the brief; the 48/17/4 concern split and the versioning of the 39 older SQLite rows were not recounted; the SQLite PASS does not cover multi-process use or the 14400 s soak.
 
-Conclusion: the condition's content is met at M3 now that the record is in the tree. The register is NOT edited: closure needs an independent review of this completed record. Exact edits: section "Prepared closures of D-0010 and D-0218".
-## EDER-D-0218 (T-B7-VBN-INDEPENDENT-ACCEPT, LOW): prepared, not applied
+Conclusion: MET at M3. The second independent review (`EDER_D0010_D0218_REVIEW.md`) judged this row CLOSABLE WITH CORRECTIONS C1 to C6; they are applied (section "Closures of D-0010 and D-0218 applied"). The auditor wrote neither the dossier nor the record; no Operator ruling on independence exists; distinctness from the ECAP-2C and W8 auditors is not shown, and Q2 is not claimed as met.
+## EDER-D-0218 (T-B7-VBN-INDEPENDENT-ACCEPT, LOW): CLOSED in the register
 
 Condition quoted: "Closes when the AFS-W7-04 independent verdict records PASS for the VBN replay re-verification at FREEZE_CERTIFICATION_SHA." `needs_independent_audit` = yes; the row has no `independent_audit_ref` and no `independent_audit_binding`.
 
 Evidence: `ARCH_FREEZE_SHA_LADDER.md` on development locks FREEZE_CERTIFICATION_SHA = M3 (OD-AF-46). The M3 verdict record (see D-0010) records PASS for 2.1-2.7 at that SHA. The earlier statement of this record that the ladder still names M3' is withdrawn (review section 9).
 
-Conclusion: the literal condition is met. The register is NOT edited (same reason as D-0010); exact edits: section "Prepared closures of D-0010 and D-0218".
+Conclusion: MET at M3 (literal condition). Closed on the second review, corrections C1, C2, C4 and C6 applied.
 ## EDER-D-0567 (MANIFEST re-pinned to 146e7acf, replay PENDING, MEDIUM): CLOSED in the register
 
 Condition quoted: "The final pin replay (AFS-W6-11) passes and MANIFEST current TEST_EXECUTION_SHA equals the replayed pin; last_replay is FAILED_NOT_B6_PASS at HEAD."
@@ -78,13 +78,13 @@ Evidence: the count at the pin is 914, the product delta after M3 is 0, P is an 
 
 Governing ruling: OD-AF-40 group 1 (EDER-D-0023 EXCEPTION_ACCEPTED, 2026-12-21). The earlier delegated ruling `OPERATOR_DELEGATED_RULINGS_2026-12-15_RESIDUAL.md` l.28 only says that D-0024 follows D-0023 and is cited as history, not as the ruling; it reads: "Superseded row whose partial basis is the DG-001 status that D-0023 carries | Follows D-0023; decide it there, then the marker is cleared". Applied by the review's instruction: D-0023 is an accepted limitation under OD-AF-40, not a pass, the row stays SUPERSEDED and its closure_condition is not claimed met. The inventory line read `"partial": true`, basis "DIAGNOSTIC_GAP_LEDGER.md@77c245cd...: DG-001 Status is PARTIALLY ADDRESSED / ROOT CAUSE LOCALIZED".
 
-Evidence: OD-AF-40 group 1 rules EDER-D-0023 EXCEPTION_ACCEPTED (limitation of DG-001 recorded; review trigger AFS-W7-17 typed-diagnostic test); the register row of D-0023 already carries lifecycle EXCEPTION_ACCEPTED with that record and `partial_inventory.jsonl` has no `partial: true` line for D-0023. The D-0024 register row stays SUPERSEDED with its `closure_evidence` (P30 record), unchanged.
+Evidence: OD-AF-40 group 1 rules EDER-D-0023 EXCEPTION_ACCEPTED (limitation of DG-001 recorded; review trigger AFS-W7-17 typed-diagnostic test); the register row of D-0023 already carries lifecycle EXCEPTION_ACCEPTED with that record and `partial_inventory.jsonl` has no `partial: true` line for D-0023. The D-0024 register row stays SUPERSEDED. Its `closure_evidence` text was corrected, not left unchanged: the words "(open, same subject...)" now say that D-0023 was ruled EXCEPTION_ACCEPTED on 2026-12-21 as an accepted limitation, not a pass, and an "Amendment AFS-W7-10" sentence follows; `closure_condition`, `closed_by`, `reviewed_by` and `superseded_by` were not changed.
 
 Conclusion: the condition for clearing the marker is met (D-0023 is decided). This is a recorded limitation, not a pass: the new basis must say so.
 
 ## What this means for `eder_freeze_counters.py --check`
 
-After the D-0024 marker clearance and the closure of D-0567, D-0568 and D-0571 the counters are UNDISPOSED 3 and partial 3 (D-0010, D-0218, D-0569), `freeze_ready` false (review section 2 dry run; the run is in the final report). Remaining chain: D-0010 and D-0218 close on an independent review of this completed record plus the prepared edits below; D-0569 needs the Operator's ruling on the B6 auditor's independence, the committed audit record with digests, and the statement that the auditor did not dispatch the replay (review section 7). EDER-D-0070 is EXCEPTION_ACCEPTED, outside the open counters, and still lacks the committed JUnit, the ruling on the dependent rows and an independent audit (review section 10).
+After the D-0024 marker clearance and the closure of D-0567, D-0568 and D-0571 the counters were UNDISPOSED 3 and partial 3 (D-0010, D-0218, D-0569). With the closure of D-0010 and D-0218 they are UNDISPOSED 1 and partial 1 (D-0569), `freeze_ready` false (the runs are in the final report). Remaining chain: D-0569 needs the Operator's ruling on the B6 auditor's independence, the committed audit record with digests, and the statement that the auditor did not dispatch the replay (review section 7). EDER-D-0070 is EXCEPTION_ACCEPTED, outside the open counters, and still lacks the committed JUnit, the ruling on the dependent rows and an independent audit (review section 10).
 ## EDER-D-0070 (OD-HIST03-B, PROD-Q P2-C HTTP admission, lifecycle EXCEPTION_ACCEPTED)
 
 Added on the review's instruction. Condition quoted: "Keep with update: P2-C HTTP admission tests pass at an exact SHA with the log or JUnit committed (green at HEAD, 7 passed, log not yet committed), and the OD-HIST03-B ruling on the dependent PRD/SEC/REL rows is recorded; independent audit confirms." `needs_independent_audit` = yes. OD-AF-41 ruling 3 states the same path for FRZ-PRD-07 and does not close the row.
@@ -120,13 +120,12 @@ What I opened: `meta.txt` (run 50872814980, test_execution_sha = evidence_public
 3. Not applied, by instruction: D-0010, D-0218 (below), D-0569, D-0070 and every EXCEPTION_ACCEPTED row.
 4. The register has 1073 rows before and after; no row is added.
 
-## Prepared closures of D-0010 and D-0218 (NOT applied; they wait for an independent review of this completed record)
+## Closures of D-0010 and D-0218 applied
 
-Common to both rows in `register.jsonl`: `lifecycle_state` CLOSED, `disposition` CLOSED_VERIFIED, `closed_at_sha` = `026479a835588a281517cf302e390e6770b725bc`, `closed_by` = "AFS-W7-10 implementer application session (agent acc2ae242f84a5679)", `reviewed_by` = the record of the independent review of this completed record (written by that reviewer; it must differ from `closed_by`), `independent_audit_ref` = `docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md` (verdict text `arch_freeze_program/w7_records/AFS_W7_04_evidence/PT_VBN_INDEPENDENT_VERDICT_M3.md`, sha256 `0318be98d182600ad7aba189bdd17f5e380b850769316f6542bd6dcbb3fe1bb2`; auditor agent a82d388d1645469e7, igx-reviewer, read-only, no shell), `independent_audit_binding` = audit node PT-VBN, existing_audit_ref as above, verdict PASS at M3 `026479a835588a281517cf302e390e6770b725bc`, re_audit_on_freeze_sha satisfied by this verdict (for D-0010 this replaces the BOUND placeholder PENDING_FREEZE_AUDIT; D-0218 has none now and gets it new).
+Applied in `register.jsonl` and `partial_inventory.jsonl` on the second independent review (`arch_freeze_program/w7_records/AFS_W7_10_evidence/EDER_D0010_D0218_REVIEW.md`, reviewer agent a2026b04f4ffb9a84, not the auditor, not an author of the proposal; verdicts CLOSABLE WITH CORRECTIONS, C1 to C6). Both rows: `lifecycle_state` CLOSED, `disposition` CLOSED_VERIFIED, `closed_at_sha` = `026479a835588a281517cf302e390e6770b725bc`, `closed_by` = "AFS-W7-10 implementer application session (agent acc2ae242f84a5679)", `reviewed_by` = the review record by path (C6; it is committed in the same change), `independent_audit_ref` = `arch_freeze_program/w7_records/AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md@026479a835588a281517cf302e390e6770b725bc` (full repository path in the register), partial lines false. Applied as written: C2 (the record now carries "Source SHA: `026479a8...`"), C3 (record text on comparison by identifier; D-0010 `closure_evidence` wording on the auditor), C4 (limits in both `closure_evidence` texts), C5 (gap register l.24 and l.66: T-B7-VBN-INDEPENDENT-ACCEPT satisfied at M3, the BLOCKER kept until T-B7-PROMOTE-RPL; no status value changes), C6.
 
-Per row:
-- EDER-D-0010: `closure_evidence` = "AFS-W7-04 independent PT-VBN verdict at M3 (record and verdict path above): 2.1-2.7 PASS, SQLite annex PASS scoped by OD-AF-26; the dossier author, the record author and the auditor are three different agents; FRZ-RPL-01..04 remain OPEN in the acceptance matrix and are not promoted; the pt_v03 and full-gate inputs reached the auditor from the brief and are bound by the digests in the record; the 48/17/4 split and the 39 older SQLite rows were not recounted; this record's section on D-0010." The gap register companion edit is done in this branch (dated lines at `ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md` l.24 and l.66, no status change).
-- EDER-D-0218: `closure_evidence` = "AFS-W7-04 independent verdict records PASS for the VBN replay re-verification at FREEZE_CERTIFICATION_SHA = M3 (`ARCH_FREEZE_SHA_LADDER.md`, OD-AF-46): record and verdict path above."
-- `partial_inventory.jsonl`: both lines `partial` false with the closure record and the audit ref as basis.
+**Deviation from C1, decided by the coordinator.** C1 asked for `audit_campaign` other than `ARCH-FREEZE`. The coordinator decided to keep `audit_campaign` = "ARCH-FREEZE" with `audit_node_id` = "ARCH-FREEZE:PT-VBN", as the D-0010 placeholder has it, because the audit belongs to that campaign and renaming it only to change the output of `enterprise_campaign/ECS-S3-13/derive_audit_refs.py` would misstate a fact. That script is report-only, gates nothing in ARCH-FREEZE and labels every ARCH-FREEZE binding FREEZE_BLOCKER while the ladder rungs are NOT SET. The rest of C1 is applied: the ref with `@M3`, `existing_audit_ref` (the record path), `historical_verdict` PASS, `binding_basis` (with the verdict text digest), and `re_audit_required_on_freeze_sha` false, because the audit was made at FREEZE_CERTIFICATION_SHA. Resulting resolver output (run on the edited register): both rows resolve to `FREEZE_BLOCKER`, detail "named ARCH-FREEZE audit has no exact revision: ladder rungs  are NOT SET", `settled_in` ECS-S7-07. The reviewer's dry run with another campaign gave RESOLVED; that is the expected difference.
 
-Expected counters after those two edits: UNDISPOSED 1 (D-0569), partial 1.
+Other rows with a binding, counted from `register.jsonl` before this edit: 127 rows carried `historical_verdict` = PENDING_FREEZE_AUDIT in `independent_audit_binding` (D-0010 was the one PLANNED row; D-0218 had no binding). Of the 126 others, 58 are CLOSED and 64 are EXCEPTION_ACCEPTED (122 together), and 4 are WITHDRAWN. None of them is changed here. `ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` ECS-S7-07 (l.1096) lists "freeze-SHA re-audits of the debt rows whose `independent_audit_ref` is bound to an ARCH-FREEZE freeze audit (C05)". Nothing more is claimed about those rows.
+
+Expected counters: UNDISPOSED 1 (D-0569), partial 1.
