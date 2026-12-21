@@ -29,3 +29,7 @@ FCS, M3, ENTRY, CLOSED, EDER statuses, any PASS claim and any qualification stat
 ## Answer time note (2026-12-21)
 
 The Operator's answer was given in chat at 2026-12-21T15:48:13Z (as stated by the orchestrator).
+
+## Correction note (2026-12-21, orchestrator finding after the ruling; not the Operator's words)
+
+The ruling above states 11 + 23 = 34 tests as they were offered to the Operator; those numbers are kept. After the ruling the orchestrator found that one of the 23, `tests/integration/rag/test_namespace_workspace_isolation_qualification.py::test_qdrant_scope_filter_is_exact_and_executes_server_side`, uses no server: its fake client raises `RuntimeError("collection_not_found")` while `_is_qdrant_collection_not_found` accepts only an `UnexpectedResponse` with status 404. It is a stale test double, repaired instead of registered as environmental, so the post-M3 proof run covers 22 nodes (KR-52 to KR-56). This narrows the exception of ruling 2 and does not widen it. The register holds 11 OUT nodes and 22 environment nodes (33); the repaired node gets a FIXED row only when its repair commit exists.

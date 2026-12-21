@@ -1311,7 +1311,7 @@
     },
     {
       "id": "KR-52",
-      "name": "Qdrant live nodes in tests/integration/rag: no Qdrant server on localhost:6333 (qdrant-client is installed)",
+      "name": "Qdrant live nodes in tests/integration/rag/vectorstore (5): no Qdrant server on localhost:6333 (qdrant-client is installed)",
       "disposition": "ENV",
       "source": "AFS-W7-05 rehearsal at 5338fe169f (ev_x5338)",
       "evidence": "IntegrationDependencyError: qdrant get_collection failed (intergrax/integrations/providers/vector_store/qdrant/index_administration.py:335); TCP localhost:6333 closed; qdrant_client importable.",
@@ -1319,7 +1319,6 @@
       "how_to_prove_env": "Run the six nodes against a native Qdrant server on localhost:6333; all pass proves ENV. Proof route: the OD-AF-45 workflow run (service containers on the GitHub runner, no secrets).",
       "env_proof": "PENDING",
       "nodes": [
-        "tests/integration/rag/test_namespace_workspace_isolation_qualification.py::test_qdrant_scope_filter_is_exact_and_executes_server_side",
         "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_full_lifecycle[qdrant]",
         "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_source_replacement_and_scope_negative_gate[qdrant]",
         "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_metadata_filter[qdrant]",
@@ -1327,10 +1326,9 @@
         "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_prod_slo_soak_gate[qdrant]"
       ],
       "nodes_enumerated": true,
-      "note": "Draft by AFS-W7-05; no row of known_red_register.v1.json covers these nodes (KR-12 is dist_scale_x/Docker, KR-29 redis unit nodes, KR-30 qdrant-client unit nodes).",
+      "note": "Draft by AFS-W7-05; no row of known_red_register.v1.json covers these nodes (KR-12 is dist_scale_x/Docker, KR-29 redis unit nodes, KR-30 qdrant-client unit nodes). The node test_qdrant_scope_filter_is_exact_and_executes_server_side is not in this row: it uses a fake client, a stale test double (orchestrator finding), repaired on another branch.",
       "nodes_kind": "node_ids",
       "file_scope": [
-        "tests/integration/rag/test_namespace_workspace_isolation_qualification.py",
         "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py"
       ],
       "red_class": "PENDING-ENV",
@@ -1417,6 +1415,34 @@
       "class_basis": "cause visible in the failure text; no proving run yet; proof route fixed by OD-AF-45",
       "afs_task": "AFS-W3-22",
       "pending_reason": "No proving run yet. Route (OD-AF-45 ruling 2): one GitHub workflow run after M3 with the service in a container on the runner, without secrets; the Operator merges the workflow file. Not proven until that run passes the nodes."
+    },
+    {
+      "id": "KR-56",
+      "name": "Ollama embedding nodes (4): model nomic-embed-text missing at localhost:11434 (3) and extra rag-langchain-loaders missing (e2e)",
+      "disposition": "ENV",
+      "source": "AFS-W7-05 re-measurement at 8c99bfd2e7",
+      "evidence": "Measured at 8c99bfd2e7 (extras dev-ci, dev-ci-rag, dev-unit-cert, llm-langchain-ollama): the three integration nodes fail with `ollama._types.ResponseError: model 'nomic-embed-text' not found (status code: 404)`, wrapped as `RuntimeError: Embedding failed after retries`. The e2e node fails `assert text_documents` (`assert []`, test_rag_full_runtime_e2e.py:74) because `ModuleNotFoundError: No module named 'langchain_community'` (`RuntimeError: Provider 'pymupdf' requires optional dependency group 'rag-langchain-loaders'`). At 5338fe169f the four nodes were red for stale-test reasons (missing tenant_id argument, langchain Document instead of KnowledgeDocument, unset INTERGRAX_EMBEDDING_PROVIDER); commit 8c99bfd2e7 repaired those, and the environmental causes above remain.",
+      "owner_node": "UNASSIGNED (service or extra not part of the locked profile; not decided here)",
+      "how_to_prove_env": "Run the four nodes with the extra rag-langchain-loaders synced and an Ollama server with the model nomic-embed-text pulled; all four pass proves ENV. Proof route: the OD-AF-45 workflow run (service containers on the GitHub runner, no secrets).",
+      "env_proof": "PENDING",
+      "nodes": [
+        "tests/e2e/rag/test_rag_full_runtime_e2e.py::test_rag_full_runtime_e2e",
+        "tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py::test_ollama_embedding_documents",
+        "tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_basic",
+        "tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_limit"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W7-05 on the orchestrator's order after the re-measurement; stale-test causes at 5338fe169f are not part of this row.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/e2e/rag/test_rag_full_runtime_e2e.py",
+        "tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py",
+        "tests/integration/rag/rerankers/test_embedding_cosine_reranker.py"
+      ],
+      "red_class": "PENDING-ENV",
+      "class_basis": "cause visible in the failure text; no proving run yet; proof route fixed by OD-AF-45",
+      "afs_task": "AFS-W3-22",
+      "pending_reason": "No proving run yet. Route (OD-AF-45 ruling 2): one GitHub workflow run after M3 with the service in a container on the runner, without secrets; the Operator merges the workflow file. Not proven until that run passes the nodes."
     }
   ],
   "status_values": {
@@ -1444,7 +1470,7 @@
     "counts": {
       "FIXED": 37,
       "OUT": 6,
-      "PENDING-ENV": 4,
+      "PENDING-ENV": 5,
       "PROVEN-ENV": 8
     }
   }
