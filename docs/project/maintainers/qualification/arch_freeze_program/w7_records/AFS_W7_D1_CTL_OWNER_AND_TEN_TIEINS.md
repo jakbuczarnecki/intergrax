@@ -20,7 +20,7 @@ Import-graph facts at M3'''' (grep of `intergrax/` for `retry_budget` imports an
 | `LocalProviderRetryBudget(RetryBudgetPort)` | `intergrax/runtime/resilience/local_provider_retry_budget.py:75` | yes (line 11) | wiring through `intergrax/runtime/resilience` | implementation of the contract |
 | provider retry budget (adapter side) | `intergrax/llm_adapters/_shared/provider_retry_budget.py` | yes (line 8, `RetryBudgetPort`) | `llm_adapters/_shared/resilience.py`, `retry.py` also import the contract; `llm_adapters/contracts/provider_error.py` and `contracts/provider_rate_limit.py` import it too | implementation of the contract |
 | `StepRetryBudget` (IDEAL-22.6) | `intergrax/runtime/reliability/step_retry_budget.py:11` | **no** (imports only `dataclasses`) | none in `intergrax/`; used by three test files under `tests/unit/runtime/architecture/` (`test_ideal_harness_l3_w2_depth_gate.py`, `test_npsc5e_r1_execution_retry_attempt_semantics.py`, `test_npsc5e_r1_final_retry_attempt_qualification.py`) | independent mechanism (OD-AF-38 ruling 5); the R10 import check does not show derivation |
-| `RetryBudget(retries_max)` | `intergrax/fastapi_core/execution/governance/contracts.py:41` | **no** (imports only `FailureInfo`) | `governance/defaults.py:11,47` | OPEN - D: a further retry-budget type that neither R10 nor ruling 5 names; its disposition is not ruled here |
+| `RetryBudget(retries_max)` | `intergrax/fastapi_core/execution/governance/contracts.py:41` | **no** (imports only `FailureInfo`) | `governance/defaults.py:11,47` | OPEN - D: a further retry-budget type that neither R10 nor ruling 5 names; its disposition is not ruled here (at the time of writing; ruled by OD-AF-41 ruling 5, 2026-12-21: independent mechanism, not consolidated) |
 
 Result:
 
@@ -29,8 +29,11 @@ Result:
   contract" wording is not extended to it. Rows FRZ-REL-02 and FRZ-REL-07 may cite this record; whether they may count it as
   one owner is a D2 matter (D2 edits the matrix rows).
 - OPEN - D: which three budgets R10 meant is not written in the record (title: "three retry budgets"). This record lists four
-  distinct types found by grep. The Operator or auditor names the third or confirms the list.
-- OPEN - D: the `fastapi_core` `RetryBudget` needs a ruling (contract-derived, independent, or dead code).
+  distinct types found by grep. The Operator or auditor names the third or confirms the list. OD-AF-41 ruling 5 (2026-12-21)
+  rules the fourth type only (`fastapi_core` `RetryBudget`); which three budgets R10 meant stays open.
+- OPEN - D (superseded): the `fastapi_core` `RetryBudget` needs a ruling (contract-derived, independent, or dead code). Ruled by
+  OD-AF-41 ruling 5 (Operator, 2026-12-21): `RetryBudget` in `intergrax/fastapi_core/execution/governance/contracts.py` is an
+  independent mechanism and is not consolidated with the other budget or retry mechanisms. No row status changes.
 
 ## 2. FRZ-TEN tie-ins (control-plane rows)
 
@@ -60,4 +63,5 @@ The checklist cited "proof replay 44/44". At M3'''' the catalog replay inventory
 (`catalog.py:195-196` and `:223-224`: `test_wa_13_agents_tree_uses_only_integration_contract_leaves` and its AST-bypass node).
 Local P2: 79 passed, including `test_ctrl_x_exact_proof_replay_all_catalog_nodes_pass`. OD-AF-29 R21e ratifies the gate as the owner
 decision. The checklist rows FRZ-CTL-08 and FRZ-CTL-10 now say so; rows FRZ-CTL-05, -06, -07, -09, -11 and -12 still read
-"44/44"; D1 did not change them (outside the brief list; OPEN - D).
+"44/44"; D1 did not change them (outside the brief list; OPEN - D). Update (AFS-W7-13): the checklist rows FRZ-CTL-01 to
+FRZ-CTL-12 now cite the 46-node inventory and no row reads "44/44"; the point is settled.
