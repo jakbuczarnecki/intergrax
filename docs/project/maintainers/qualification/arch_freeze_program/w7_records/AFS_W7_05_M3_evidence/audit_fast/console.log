@@ -1,0 +1,11 @@
+--- Enterprise audit summary ---
+Mode: FAST  certifying_run=True
+Git SHA: 026479a835588a281517cf302e390e6770b725bc
+Status: PASS  exit_code=0
+Checks executed/skipped/planned: 91/0/91
+Checks failed (executed): 0
+Coverage label: PARTIAL
+Duration ms: 2482937
+Report JSON: D:\Projekty\intergrax\.tmp\session\w7\ev_m3\audit\fast\enterprise_audit_report.json
+Report Markdown: D:\Projekty\intergrax\.tmp\session\w7\ev_m3\audit\fast\enterprise_audit_report.md
+Note: FAST is not full enterprise certification.

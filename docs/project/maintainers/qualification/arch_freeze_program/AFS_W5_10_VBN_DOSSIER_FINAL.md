@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W5-10; N5 input).
 
-> **Status: final W5 dossier, NOT independently accepted.** It is the input to AFS-W7-04 (PT-VBN), which is the only step that can give the seven verdicts (N5). Nothing here is a PASS, a freeze claim, an FRZ-RPL promotion, or a closure of FIND-VBN-PARTIAL. "Counted", "present" and "read" describe the tree below and nothing else. It supersedes the W2 draft [`ARCH_FREEZE_VBN_FREEZE_SHA_DOSSIER.md`](../ARCH_FREEZE_VBN_FREEZE_SHA_DOSSIER.md) (left unchanged, still says 39 touchpoints) and the early annex draft [`continuation/W5_VBN_SQLITE_ANNEX_DRAFT.md`](continuation/W5_VBN_SQLITE_ANNEX_DRAFT.md) (see section 4 for what in it is stale).
+> **Status: final W5 dossier, NOT independently accepted.** It is the input to AFS-W7-04 (PT-VBN), which is the only step that can give the seven verdicts (N5). Nothing here is a PASS, a freeze claim, an FRZ-RPL promotion, or a closure of FIND-VBN-PARTIAL. "Counted", "present" and "read" describe the tree below and nothing else. It supersedes the W2 draft [`ARCH_FREEZE_VBN_FREEZE_SHA_DOSSIER.md`](../ARCH_FREEZE_VBN_FREEZE_SHA_DOSSIER.md) (left unchanged, still says 39 touchpoints) and the early annex draft [`continuation/W5_VBN_SQLITE_ANNEX_DRAFT.md`](continuation/W5_VBN_SQLITE_ANNEX_DRAFT.md) (see section 4 for what in it is stale). Update 2026-12-21: the independent verdict at M3 (7/7 PASS and the SQLite annex PASS, scoped by OD-AF-26) is published in [`w7_records/AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md`](w7_records/AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md); the status text above is the earlier text.
 
 ## 0. Pins and method
 
@@ -10,6 +10,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 | --- | --- |
 | FCS (measured tree, LOCKED by OD-AF-13) | `65f08e048a41fc78ae0e9bc3f969b2e45c50318d` |
 | G2 | `bcb445293091656b47c22d6589b23398c0c23666` |
+| Re-verified (2026-12-21) | Re-verified by AFS-W7-04 at M3 = FCS `026479a835588a281517cf302e390e6770b725bc`, G2 `a07699795568a1778e1e7a49528eaccc4d3ee721`; see the [verdict record](w7_records/AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md). The two pins above are the earlier text. |
 | Product delta G2..FCS | `git diff --stat G2 FCS -- intergrax agents applications scripts .github` is empty (13 commits, docs/tests/governance records only). The product tree read below is therefore the G2 tree. |
 | Test-side delta G2..FCS | `tests/qualification/ebh_5/`: `_sqlite_touchpoint_registry.py` (+6, the `selection_report.py` row, PR #2038) and `test_ebh_5_proof_integrity_gates.py` (+3/-1); `tests/qualification/ent_audit_x/`: no change |
 | Method | Pure accessor calls of the EBH-5 register modules (read-only, nothing written to the repository, no pytest run by this item) plus reading and grepping the product files named. Script: scratch only (`.tmp/session/w510/`), not committed. |
@@ -62,13 +63,13 @@ Source: `_fixed_substrate_registry.py`, `_fixed_substrate_rpl_proofs.py`. 5 deci
 
 | Substrate id | Independent ratification |
 | --- | --- |
-| `runtime-sqlite-persistence-bundle` | REQUIRED, OPEN (W7-04) |
-| `single-node-profile-v1-sqlite-triad` | REQUIRED, OPEN (W7-04) |
-| `lab-adaptive-sqlite` | REQUIRED, OPEN (W7-04) |
-| `ebh7-conversational-memory-sqlite-lab` | REQUIRED, OPEN (W7-04) |
-| `ebh7-integration-single-slug-vendor-slice` | REQUIRED, OPEN (W7-04) |
+| `runtime-sqlite-persistence-bundle` | RATIFIED, scoped (AFS-W7-04 record, 2026-12-21; earlier text: REQUIRED, OPEN (W7-04)) |
+| `single-node-profile-v1-sqlite-triad` | RATIFIED, scoped (AFS-W7-04 record, 2026-12-21; earlier text: REQUIRED, OPEN (W7-04)) |
+| `lab-adaptive-sqlite` | RATIFIED, scoped (AFS-W7-04 record, 2026-12-21; earlier text: REQUIRED, OPEN (W7-04)) |
+| `ebh7-conversational-memory-sqlite-lab` | RATIFIED, scoped (AFS-W7-04 record, 2026-12-21; earlier text: REQUIRED, OPEN (W7-04)) |
+| `ebh7-integration-single-slug-vendor-slice` | RATIFIED, scoped (AFS-W7-04 record, 2026-12-21; earlier text: REQUIRED, OPEN (W7-04)) |
 
-Gaps unchanged from the draft and still without a record: (1) SQLite single writer (EX-G-01 / PDC-D7-R012), see section 3.3 and Pending Operator; (2) in-memory graph defaults (plan section H) has no decision record. Promised-extensible concerns classified fixed or internal (8, confirmed by set difference): `application.composition_root`, `prodq.colocated_runtime_adapter_isinstance` (promise `yes`); `memory.sqlite.conversational`, `integration.billing_meter`, `managed_retrieval`, `ml_inference_host`, `model_serving_runtime`, `vision_serving` (promise `partial`). Each is a confirm-or-withdraw point for the independent reviewer.
+Gaps unchanged from the draft and still without a record (superseded 2026-12-21: both now have OD-AF-26 R1 and R2): (1) SQLite single writer (EX-G-01 / PDC-D7-R012), see section 3.3 and Pending Operator; (2) in-memory graph defaults (plan section H) has no decision record. Promised-extensible concerns classified fixed or internal (8, confirmed by set difference): `application.composition_root`, `prodq.colocated_runtime_adapter_isinstance` (promise `yes`); `memory.sqlite.conversational`, `integration.billing_meter`, `managed_retrieval`, `ml_inference_host`, `model_serving_runtime`, `vision_serving` (promise `partial`). Each is a confirm-or-withdraw point for the independent reviewer.
 
 ## 2.5 Reachability / production-path proofs
 
@@ -92,7 +93,7 @@ The required level (full matrix at EBH-7 level) is replayed at W6/W7, not here.
 | --- | --- |
 | ENT VBN domain (L2-VBN-ENT) | 12 modules in the acceptance folder (9 by `test_ent_a_vbn_*.py` plus `test_ent_a_ent_a_vbn_01..03`); 12/12 with `ENT_AUDIT_X_SEMANTIC=1` is required at the M3 replay, not claimed here. SQLite effective gate: `test_ent_a_vbn_sqlite_effective.py`. |
 | Targets at M3 | `prohibited_unresolved = 0`, `promised_unqualified = 0`. At FCS the inventory holds 0 NOT_YET_QUALIFIED records; `prohibited_unresolved` not measured. |
-| Verdict | None. Independent auditor sign block stays OPEN (W7-04, evidence SHA = M3). |
+| Verdict | Earlier text: none, sign block OPEN (W7-04, evidence SHA = M3). Updated 2026-12-21: the independent verdict at M3 is published in [`w7_records/AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md`](w7_records/AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md). |
 
 ## 3. SQLite annex (8 questions), measured at FCS/G2
 
@@ -128,7 +129,7 @@ The annex draft recorded 11 of its 14 as unversioned and flagged F-01..F-12. The
 | 14 | `runtime/replay/sqlite_replay_store.py` | **No version** (no `schema_version`/`user_version` token in the file); payload rebuilt by constructor, unknown or missing key mapped to `ReplayStoreCorruptRecordError` | F-11 still holds; register class FIXED_SUBSTRATE |
 | 15 | `.../agent_design_search/selection_report.py` | `schema_version` written (`SCHEMA_SELECTION_REPORT_V1`), unknown refused, missing key read as pre-versioning | new row, no finding |
 
-Open findings after the re-read: **V-01** rows 1, 2 and 14 carry no version (row 14 in a store the register classes as FIXED_SUBSTRATE); **V-02** row 5's three sibling tables and the container carry no version; **V-03** row 6 versions the container only; **V-04** no row has a general migration framework (`CREATE TABLE IF NOT EXISTS` leaves an existing table unchanged; only row 9 migrates, additively). A mechanical token scan of all 54 files (`schema_version` / `user_version` / `ALTER TABLE` counts) is the basis of the statement that the remaining 39 older rows were not re-read for versioning in this item: the same question applies to them and is left to W7-04 and [`EBH_5_SQLITE_ANNEX.md`](../EBH_5_SQLITE_ANNEX.md). These findings are recorded, not classified away, and no register or decision is changed by this item.
+Open findings after the re-read: **V-01** rows 1, 2 and 14 carry no version (row 14 in a store the register classes as FIXED_SUBSTRATE); **V-02** row 5's three sibling tables and the container carry no version; **V-03** row 6 versions the container only; **V-04** no row has a general migration framework (`CREATE TABLE IF NOT EXISTS` leaves an existing table unchanged; only row 9 migrates, additively, among the 15 rows of section 3.2; older stores also migrate additively, for example `intergrax/runtime/long_running/store.py:128-256`). A mechanical token scan of all 54 files (`schema_version` / `user_version` / `ALTER TABLE` counts) is the basis of the statement that the remaining 39 older rows were not re-read for versioning in this item: the same question applies to them and is left to W7-04 and [`EBH_5_SQLITE_ANNEX.md`](../EBH_5_SQLITE_ANNEX.md). These findings are recorded, not classified away, and no register or decision is changed by this item.
 
 ### 3.3 The eight questions at FCS/G2
 
@@ -140,7 +141,7 @@ Open findings after the re-read: **V-01** rows 1, 2 and 14 carry no version (row
 | Q4 core or application change to switch? | Prior annex: config-only for the integration adapter; adapter-only or BLOCKER for fixed substrates | Replay at M3 |
 | Q5 guarantees without SQLite-only semantics? | Expressed on the port contracts (STATE-X evidence), not re-proved here. Section 3.2 adds that a payload or container version is enforced on read in 11 of the 15 post-draft rows (rows 3, 4, 5, 7, 8, 9, 10-13, 15; row 6 container only) | Independent check of the port contracts |
 | Q6 configuration-driven? | Prior annex: yes for the integration adapter; fixed paths under the data directory for the single-node triad | Confirm no shadow selection (`vbn_shadow_selection`) |
-| Q7 ratified and documented if fixed? | 5 decision records (2.4), all scoped, none independent. No record for SQLite single writer or in-memory graph defaults | Independent ratification per substrate (W7-04); the two missing records (Pending Operator) |
+| Q7 ratified and documented if fixed? | 5 decision records (2.4), all scoped. Update 2026-12-21: SQLite single writer and in-memory graph defaults are recorded in OD-AF-26 R1 and R2 and were ratified within that scope by the independent verdict at M3 (verdict record). Earlier text: none independent, no record for the two | Independent ratification per substrate (W7-04); the two missing records (Pending Operator) |
 | Q8 valid under DIST-SCALE-X multi-process claims? | Valid only inside the recorded DIST-SCALE-X envelope: parent stage `CLOSED - OPERATOR SCOPED ACCEPTANCE` with no independent audit ([reconciliation](../DIST_SCALE_X_PARENT_FORMAL_CLOSURE_RECONCILIATION.md)); WL-7 14400 s soak NOT PROVEN, 3600 s substitute is the recorded evidence ([record](../DIST_SCALE_X_WL7_4H_DEFERRED_NON_BLOCKING_RECORD.md)); SQLite runtime bundle class R, PostgreSQL class M ([matrix](../DIST_SCALE_X_VENDOR_BACKEND_SCALE_MATRIX.md)); DP-62 keeps the C10/C15 freeze. The claim is **single-node, single writer**; multi-process or multi-worker use is outside it | See the guard finding below |
 
 Guard finding (EX-G-01 bounded claim: "a fail-closed multi-instance guard shown on every SQLite touchpoint"; EDER-D-0309). Read at G2: the only instance guard in the tree is `intergrax/hosting/instance/file_guard.py` (`FileHostedApplicationInstanceGuard`, native file lock), wired through `intergrax/hosting/runner.py`; `runner.py` also holds a "private non-exclusive instance guard for multi-instance hosting mode". It guards a hosted application instance, not individual SQLite files. Per-store serialization tokens (`BEGIN IMMEDIATE`, `busy_timeout`, file locks) occur in at least 30 product files and are transaction-level, not an instance guard. No evidence in this item shows a fail-closed guard on every one of the 54 touchpoints, so that part of the claim is **not shown** and the wording must stay "single-node, single writer, not horizontally scalable; multi-instance use outside the claim". A per-touchpoint guard demonstration would be product work and is outside AFS-W5-10.
@@ -161,7 +162,7 @@ Guard finding (EX-G-01 bounded claim: "a fail-closed multi-instance guard shown 
 | 2.1 inventory | section 2.1 | complete at FCS/G2 |
 | 2.2 hardcoding | section 2.2 | complete as inputs; A4-018 and PDC-D3-R019 left to the reviewer/Operator |
 | 2.3 matrix | section 2.3 | complete; inventory-to-matrix reconciliation closed |
-| 2.4 fixed substrates | section 2.4 | complete; two decision records missing (Pending Operator) |
+| 2.4 fixed substrates | section 2.4 | complete; the two formerly missing records are OD-AF-26 R1 and R2 (2026-12-21; earlier text: two decision records missing) |
 | 2.5 reachability | section 2.5 | complete as inputs; older-baseline figures marked |
 | 2.6 behavioral | section 2.6 | complete; 56/48 reconciliation closed |
 | 2.7 rollup | section 2.7 | complete as inputs; no verdict |
@@ -171,5 +172,5 @@ Guard finding (EX-G-01 bounded claim: "a fail-closed multi-instance guard shown 
 
 PENDING OPERATOR (qualification statuses and substrate ratification are Operator-reserved):
 
-1. Decision records for the two missing fixed-substrate items of 2.4. Proposed decision line: "Record SQLite single writer as a scoped fixed substrate with the claim 'single-node, single writer, multi-instance use outside the claim', naming `intergrax/hosting/instance/file_guard.py` as the only instance guard and stating that a per-touchpoint fail-closed guard is not claimed; record in-memory graph defaults as a scoped fixed substrate (scope, single-process guarantees, multi-instance exclusion, review policy); both then go to independent ratification at AFS-W7-04."
+1. (Superseded 2026-12-21: OD-AF-26 R1 and R2 record the SQLite single writer and the in-memory graph defaults; the independent verdict at M3 ratified them within that scope.) Earlier text: decision records for the two missing fixed-substrate items of 2.4. Proposed decision line: "Record SQLite single writer as a scoped fixed substrate with the claim 'single-node, single writer, multi-instance use outside the claim', naming `intergrax/hosting/instance/file_guard.py` as the only instance guard and stating that a per-touchpoint fail-closed guard is not claimed; record in-memory graph defaults as a scoped fixed substrate (scope, single-process guarantees, multi-instance exclusion, review policy); both then go to independent ratification at AFS-W7-04."
 2. A4-018 and PDC-D3-R019 end states (fixed, N/A with evidence, or out of scope). Proposed decision line: "Leave both to the AFS-W7-04 independent classification; no Operator action before it."

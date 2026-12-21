@@ -159,3 +159,11 @@ Result of the proviso check:
 - The map is possible, so option (b) is not needed for these five rows.
 - OPEN - E: the q29 baseline run (worktree at `4ed4c01d`, `test_state_x_final_r1_r1_soundness.py:168`) is not done. The five Redis
   nodes stay skipped until a Redis service is available (reopen condition above). Neither is claimed.
+
+## Update 2026-12-21 (AFS-W7-05, M3 `026479a8`)
+
+The "OPEN - E" lines and the counters above are history. Facts at M3 from the M3 local run (all shards exit 0; see `AFS_W7_05_M3_ROW_CLOSING_RECORD.md` section 2):
+
+- STATE-X: 748 passed, 5 skipped (the five Redis nodes `test_r3_r2_q25..q29`; they stay skipped until a Redis service exists). This replaces the 747 passed / 6 skipped figure above.
+- CONFIG-X: 199 passed (shards of 24, 43 and 132 nodes).
+- The q29 baseline run (worktree at `4ed4c01d`) is still not evidenced and is not claimed here.

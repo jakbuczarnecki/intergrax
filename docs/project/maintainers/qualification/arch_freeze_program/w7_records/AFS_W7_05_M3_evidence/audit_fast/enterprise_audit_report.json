@@ -1,0 +1,33 @@
+{
+  "audit_mode": "FAST",
+  "baseline_sha": "38db01540ecb797108ae6d9a054f23205f96f675",
+  "certifying_run": true,
+  "coverage_matrix_summary": {
+    "checks_planned": 91,
+    "findings_total": 0,
+    "manifest_digest": "81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab",
+    "vbn_domains_accounted": 31
+  },
+  "current_sha": "026479a835588a281517cf302e390e6770b725bc",
+  "execution_manifest": {
+    "audit_execution_sha": "026479a835588a281517cf302e390e6770b725bc",
+    "audit_mode": "FAST",
+    "certifying_run": true,
+    "check_manifest_digest": "81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab",
+    "checks_executed": 91,
+    "checks_planned": 91,
+    "checks_skipped": 0,
+    "coverage_label": "PARTIAL",
+    "qualification_sha": "026479a835588a281517cf302e390e6770b725bc",
+    "run_status": "completed",
+    "schema_version": 1
+  },
+  "exit_code": 0,
+  "findings": [],
+  "limitations": [
+    "Path B: FRZ-PRD live qualification dimension remains OPEN \u2014 see QUALIFICATION_LIMITATIONS.",
+    "Historical gate PASS at scoped SHA does not imply current-HEAD PASS (ECAP-P2).",
+    "FAST mode skips internal_pending and non-executable partial entrypoints."
+  ],
+  "status": "PASS"
+}
