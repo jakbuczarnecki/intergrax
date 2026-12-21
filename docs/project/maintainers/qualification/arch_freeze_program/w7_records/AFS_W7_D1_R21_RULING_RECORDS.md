@@ -160,11 +160,16 @@ Result of the proviso check:
 - OPEN - E: the q29 baseline run (worktree at `4ed4c01d`, `test_state_x_final_r1_r1_soundness.py:168`) is not done. The five Redis
   nodes stay skipped until a Redis service is available (reopen condition above). Neither is claimed.
 
+## Update 2026-12-21 (AFS-W7-05, M3 `026479a8`)
+
+The "OPEN - E" lines and the counters above are history. Facts at M3 from the M3 local run (all shards exit 0; see `AFS_W7_05_M3_ROW_CLOSING_RECORD.md` section 2):
+
+- STATE-X: 748 passed, 5 skipped (the five Redis nodes `test_r3_r2_q25..q29`; they stay skipped until a Redis service exists). This replaces the 747 passed / 6 skipped figure above.
+- CONFIG-X: 199 passed (shards of 24, 43 and 132 nodes).
+- The q29 baseline run (worktree at `4ed4c01d`) is still not evidenced and is not claimed here.
+
 ## Correction of fact (AFS-W7-10, 2026-12-21, facts at M3 `026479a835588a281517cf302e390e6770b725bc`)
 
-This correction changes no ruling, status or rating; the R21f text above (lines 104-108) is left as written. Status moves await the Operator.
+This correction changes no ruling, status or rating; the R21f text above is left as written. Status moves await the Operator.
 
-- EX-D2-03 ("not composed") is unchanged by this correction.
-- EX-D8-02 ("dormant in shipped hosts") holds for the context-side D8 runtime: no production code assigns `RuntimeContext.artifact_store`, `ArtifactReferenceResolver` has no non-test caller, and spill (`intergrax/runtime/nexus/tools/plan_context_invocation.py:69`) is inert while `artifact_store` is `None`. It does not hold for the worker side: the retention sweep, its audit recorder and evidence producer are composed in the legal and local_workspace hosts (`applications/legal_application/host/factory.py:250`, `applications/local_workspace_application/host/background_worker_factory.py:155-159`, `intergrax/runtime/task/worker_bootstrap.py:166`). No host supplies an artifact governance port.
-- Related EX-D7-02 fact: recurrence is reachable by explicit host configuration only (`recurrence_rules` or `INTERGRAX_SCHEDULER_RECURRENCE_RULES_FILE`, T-IGX-180-A); the retry budget and dead-letter are not reachable (no `retry_policy` at the three production `DocumentStoreTaskWorker` sites).
-- See "Facts at M3 (2026-12-21)" in `platform_domain_completeness/PDC_EXCEPTION_REGISTER.md`.
+- EX-D8-02 ("dormant in shipped hosts") holds for the context-side D8 runtime only; the worker retention sweep is composed in the legal and local_workspace hosts. EX-D7-02: recurrence is reachable by explicit host configuration only; the retry budget and dead-letter are not reachable. The code lines are in "Facts at M3 (2026-12-21)" in `platform_domain_completeness/PDC_EXCEPTION_REGISTER.md` and are not repeated here.
