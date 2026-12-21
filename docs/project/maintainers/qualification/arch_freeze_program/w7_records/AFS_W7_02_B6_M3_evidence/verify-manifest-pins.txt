@@ -1,0 +1,4 @@
+manifest_test_pin=026479a835588a281517cf302e390e6770b725bc
+manifest_evidence_pin=026479a835588a281517cf302e390e6770b725bc
+manifest_pins=PASS
+RESULT=PASS
