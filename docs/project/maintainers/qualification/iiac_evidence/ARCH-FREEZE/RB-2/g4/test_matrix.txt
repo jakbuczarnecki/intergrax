@@ -1,0 +1,17 @@
+IIAC ARCH-FREEZE RB-2 G4 Session B replay matrix
+Stage ID: IIAC-GOV-1 | Policy: IIAC-2026-11-05.1
+Audited commit: f44172574291fed6d0ed6a34847520c8be439077 | tree: df4659dec984d0e12762edf4bc911668d36648bb
+auditor_session_id: a30b1a02a1d25822d
+
+(a) uv run pytest tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_held_paths.py -q --basetemp .tmp/pt/rb2g4/a
+    exit 0 | 117 passed, 1 skipped in 401.00s (0:06:41)   (skip: symlink creation unavailable, test_iiac_activation_gate.py:448; same skip as G3)
+
+(b) uv run pytest tests/unit/governance/test_iiac_new_verifiers.py -q --basetemp .tmp/pt/rb2g4/b
+    exit 0 | 82 passed in 167.35s (0:02:47)
+
+(c) git diff --stat eb81d8fd5a9b476288756109799cf27eb298e986 f44172574291fed6d0ed6a34847520c8be439077 -- intergrax agents applications : empty (0 files changed)
+(d) git diff --stat eb81d8fd5a9b476288756109799cf27eb298e986 f44172574291fed6d0ed6a34847520c8be439077 -- scripts : 1 file changed, 2 insertions(+) (scripts/qualification/pdc_x_inventory.py; no IIAC governance file)
+
+(e) uv run python -m scripts.governance.verify_iiac_policy_activation : exit 0
+    IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from e9115ff0d91d6b644a91cf9efc7469335e98922e
+    IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_CERTIFIED
