@@ -18,7 +18,7 @@ tests/qualification/config_x/test_config_x_final_reconciliation_gates.py::test_c
 - generated xml file: <repo>/.tmp\proof\w7-02\b6-m3\full\junit.xml -
 =========================== short test summary info ===========================
 SKIPPED [2] tests\qualification\ebh_7\test_ebh_7_w6_tenant_e2e_behavioral_gates.py:27: async/governed_execution proofs run in tenant_platform_e2e module
-SKIPPED [2] tests\qualification\ebh_7\test_ebh_7_w6_tenant_e2e_behavioral_gates.py:29: proof requires tmp_path — run in dedicated fixture test
+SKIPPED [2] tests\qualification\ebh_7\test_ebh_7_w6_tenant_e2e_behavioral_gates.py:29: proof requires tmp_path â€” run in dedicated fixture test
 SKIPPED [4] tests\qualification\ebh_7\test_ebh_7_w7_cross_domain_behavioral_gates.py:25: proof requires tmp_path
-SKIPPED [1] tests\qualification\ebh_7\test_ebh_7_w9_dossier_gates.py:26: gitignored local proof staging (.tmp/) — absent in a clean checkout; not replayable evidence
+SKIPPED [1] tests\qualification\ebh_7\test_ebh_7_w9_dossier_gates.py:26: gitignored local proof staging (.tmp/) â€” absent in a clean checkout; not replayable evidence
 757 passed, 9 skipped, 1 warning in 544.64s (0:09:04)

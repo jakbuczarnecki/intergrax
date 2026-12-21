@@ -5,12 +5,12 @@ extra_local []
 diff []
 local skips:
   tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-04] | async/governed_execution proofs run in tenant_platform_e2e module
-  tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-07] | proof requires tmp_path — run in dedicated fixture test
+  tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-07] | proof requires tmp_path â€” run in dedicated fixture test
   tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-11] | async/governed_execution proofs run in tenant_platform_e2e module
-  tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-14] | proof requires tmp_path — run in dedicated fixture test
+  tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-14] | proof requires tmp_path â€” run in dedicated fixture test
   tests.qualification.ebh_7.test_ebh_7_w7_cross_domain_behavioral_gates::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-010] | proof requires tmp_path
   tests.qualification.ebh_7.test_ebh_7_w7_cross_domain_behavioral_gates::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-016] | proof requires tmp_path
   tests.qualification.ebh_7.test_ebh_7_w7_cross_domain_behavioral_gates::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-017] | proof requires tmp_path
   tests.qualification.ebh_7.test_ebh_7_w7_cross_domain_behavioral_gates::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-029] | proof requires tmp_path
-  tests.qualification.ebh_7.test_ebh_7_w9_dossier_gates::test_ebh7_w9_proof_staging_dir_exists | gitignored local proof staging (.tmp/) — absent in a clean checkout; not replayable evidence
+  tests.qualification.ebh_7.test_ebh_7_w9_dossier_gates::test_ebh7_w9_proof_staging_dir_exists | gitignored local proof staging (.tmp/) â€” absent in a clean checkout; not replayable evidence
 skip msgs identical: True
