@@ -293,6 +293,8 @@ Formal requirements - enforcement via policy, gateways, CI (§40.10).
 
 The columns Enforcement point, Test, Limit of the claim and Residual risk follow the threat matrix of `docs/project/maintainers/architecture/EXECUTION_ENGINE_SECURITY_BOUNDARY_AND_THREAT_MODEL.md` §15 (AFS-W7-05, INV-30). Every path, symbol and test named here is checked by `tests/qualification/harness_01/test_harness_01_inv30_threat_table_evidence.py` (existence only: it does not run the tests and proves no control works). `no dedicated test` marks a claim without a test.
 
+Residual risk accepted for the freeze (AFS-W7-05, OD-AF-42 ruling 9, 2026-12-21; [record](../../maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-42-W7-HARNESS-SCOPE-AND-SECRET-RULINGS-2026-12-21.md)): the Operator accepts two limits of this table as residual risk, without removing them. Row **Malicious document content**: no sandboxed parse or content scanner for RAG documents, a file size limit only. Row **Agent-to-agent data leak**: no visibility check in the shared context, a reader of the view sees all keys. The acceptance narrows the claim of INV-30; it is not evidence that either control works. It is stated here, not inside the table cells, because the gate test pins the text of the Residual risk cell.
+
 **Plan:** ACP-PROD-7 (**Done** - `scripts/maintenance/check_agent_threat_model.py`).
 
 ---
