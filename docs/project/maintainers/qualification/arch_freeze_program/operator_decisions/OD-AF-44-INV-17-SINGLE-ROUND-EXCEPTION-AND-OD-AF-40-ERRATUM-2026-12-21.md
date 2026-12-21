@@ -32,7 +32,7 @@ RATIFIED: Operator chat decision 2026-12-21T12:44:42Z, answer verbatim: "Zatwier
 ## Conditions
 
 - Acceptance criteria are unchanged. Publication of this record is not evidence and no row is marked PASS by it.
-- Applied to the documents by the AFS-W7-05 change `afs-w7-05-od-af-44`: this record, the OD register row, the CE-01 recertification and harness final certification (INV-17 rows), the OD-AF-40 record erratum, the two register rows (swapped reason and reopen fields only) and the dated notes in the AFS-W7-17 and independent-verification records where they repeat the swap.
+- Applied to the documents by the AFS-W7-05 change `afs-w7-05-od-af-44` (commit `c929cd04a5`); the repository holds these changes: this record, the OD register row, `HARNESS_RESIDUAL_CE_01_CURRENT_HEAD_RECERTIFICATION.md` and `HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md` (INV-17 rows), the erratum notes in the OD-AF-40 record and in `arch_freeze_program/eder_triage/EDER_SETTLEMENT_RECORD_AFS_W7_10.md`, and the swapped reason and reopen fields of the two rows in `enterprise_debt_register/register.jsonl`. The change holds no dated notes in AFS-W7-17 or independent-verification records; an earlier version of this line named them and was wrong.
 
 ## Not decided here
 
