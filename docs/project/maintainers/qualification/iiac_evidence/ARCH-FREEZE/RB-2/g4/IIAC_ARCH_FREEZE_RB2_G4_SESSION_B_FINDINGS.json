@@ -1,0 +1,73 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W4-02",
+  "audit_type": "arch_freeze_rb2_g4_audit_scope",
+  "auditor_role": "independent-quality-auditor",
+  "auditor_session_id": "a30b1a02a1d25822d",
+  "policy_version": "IIAC-2026-11-05.1",
+  "verdict": "PASS",
+  "candidate": {
+    "audited_implementation_sha": "f44172574291fed6d0ed6a34847520c8be439077",
+    "audited_tree": "df4659dec984d0e12762edf4bc911668d36648bb",
+    "prior_audited_sha": "eb81d8fd5a9b476288756109799cf27eb298e986"
+  },
+  "proofs": [
+    {
+      "id": "P1",
+      "title": "Product paths changed since G3 assessed for IIAC authority impact",
+      "result": "PASS",
+      "evidence": "git diff --stat eb81d8fd5a9b476288756109799cf27eb298e986 f44172574291fed6d0ed6a34847520c8be439077 -- intergrax agents applications: empty; no product path changed, so no IIAC authority impact."
+    },
+    {
+      "id": "P2",
+      "title": "IIAC governance material paths unchanged since G3",
+      "result": "PASS",
+      "evidence": "git diff -- scripts: 1 file (scripts/qualification/pdc_x_inventory.py, +2 lines: SECURITY_ARCHITECTURE doc domain rule PDC-D6 and architecture link); no scripts/governance/iiac_*.py, verify_iiac_*.py, held_paths.py or iiac_activation_gate.py change; no scripts/governance module references pdc_x_inventory (grep)."
+    },
+    {
+      "id": "P3",
+      "title": "Replay (a)",
+      "result": "PASS",
+      "evidence": "exit 0: 117 passed, 1 skipped in 401.00s (0:06:41)"
+    },
+    {
+      "id": "P4",
+      "title": "Replay (b)",
+      "result": "PASS",
+      "evidence": "exit 0: 82 passed in 167.35s (0:02:47)"
+    },
+    {
+      "id": "P5",
+      "title": "verify_iiac_policy_activation at G4",
+      "result": "PASS",
+      "evidence": "exit 0: IN_FORCE @ IIAC-2026-11-05.1 from e9115ff0d91d6b644a91cf9efc7469335e98922e; product qualification IN_FORCE_PRODUCT_CERTIFIED."
+    }
+  ],
+  "commands": [
+    {
+      "command": "pytest (a) four governance files",
+      "exit_code": 0,
+      "passed": 117,
+      "failed": 0,
+      "skipped": 1
+    },
+    {
+      "command": "pytest (b) test_iiac_new_verifiers.py",
+      "exit_code": 0,
+      "passed": 82,
+      "failed": 0
+    },
+    {
+      "command": "verify_iiac_policy_activation",
+      "exit_code": 0
+    }
+  ],
+  "findings": [],
+  "counts": {
+    "BLOCKER": 0,
+    "CRITICAL": 0,
+    "MAJOR": 0,
+    "MINOR": 0
+  }
+}

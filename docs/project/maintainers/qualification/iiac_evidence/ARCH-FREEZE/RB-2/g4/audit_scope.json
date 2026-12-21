@@ -1,0 +1,21 @@
+{
+  "stage_id": "IIAC-GOV-1",
+  "session_designation": "IIAC-ARCH-FREEZE-RB2-G4-AUDIT-SCOPE-2026-12-21",
+  "certification_profile": "iiac-v1",
+  "policy_version": "IIAC-2026-11-05.1",
+  "campaign": "ARCH-FREEZE RB-2 re-bind (AFS-W4-02): G4 audit scope (new G2, OD-AF-39)",
+  "specification": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md",
+  "audited_implementation_sha": "f44172574291fed6d0ed6a34847520c8be439077",
+  "audited_implementation_tree": "df4659dec984d0e12762edf4bc911668d36648bb",
+  "prior_audited_sha": "eb81d8fd5a9b476288756109799cf27eb298e986",
+  "audited_write_set": [
+    "scripts/qualification/pdc_x_inventory.py"
+  ],
+  "audited_write_set_note": "Delta G3..G4 outside docs/: product paths (intergrax agents applications): none; scripts: pdc_x_inventory.py (2 lines, PDC-X closed-world doc inventory mapping); tests: 8 qualification/governance test files (config_x, qual_x, tenant_x, test_claude_surface_unchanged.py). No IIAC governance file.",
+  "exclusions": [
+    "IIAC_POLICY_ACTIVATION_RECORD.json edit by auditor or implementer",
+    "Operator activation signature line authoring by auditor or implementer",
+    "ARCH-FREEZE ladder promotion (R/FCS/M3)"
+  ],
+  "role_separation_requirement": "auditor != implementer; auditor modified no tracked file, committed nothing, pushed nothing."
+}
