@@ -167,3 +167,9 @@ The "OPEN - E" lines and the counters above are history. Facts at M3 from the M3
 - STATE-X: 748 passed, 5 skipped (the five Redis nodes `test_r3_r2_q25..q29`; they stay skipped until a Redis service exists). This replaces the 747 passed / 6 skipped figure above.
 - CONFIG-X: 199 passed (shards of 24, 43 and 132 nodes).
 - The q29 baseline run (worktree at `4ed4c01d`) is still not evidenced and is not claimed here.
+
+## Correction of fact (AFS-W7-10, 2026-12-21, facts at M3 `026479a835588a281517cf302e390e6770b725bc`)
+
+This correction changes no ruling, status or rating; the R21f text above is left as written. Status moves await the Operator.
+
+- EX-D8-02 ("dormant in shipped hosts") holds for the context-side D8 runtime only; the worker retention sweep is composed in the legal and local_workspace hosts. EX-D7-02: recurrence is reachable by explicit host configuration only; the retry budget and dead-letter are not reachable. The code lines are in "Facts at M3 (2026-12-21)" in `platform_domain_completeness/PDC_EXCEPTION_REGISTER.md` and are not repeated here.
