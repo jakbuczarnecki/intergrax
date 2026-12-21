@@ -2200,3 +2200,147 @@ async def test_malformed_native_arguments_rejected_before_tool_execution() -> No
 
     assert planner._round == 1
     assert len(state.tool_traces) == 0
+
+
+def _enforcing_policy_bundle() -> object:
+    """Enforce-mode declarative policy with no rules (side effects stay allowed)."""
+    from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+    from intergrax.applications.contracts.environment_profile import (
+        ApplicationEnvironmentProfile,
+        PolicyRulesProfile,
+    )
+
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="afs.w7.05.secret.loop")
+    env.policy_rules = PolicyRulesProfile(
+        inline_rules=[],
+        policy_enforcement_mode="enforce",
+    )
+    return wire_policy_bundle(env)
+
+
+class _AllowSideEffectBoundary:
+    """Allow-all meaningful side-effect authorization for the side-effecting secret tool."""
+
+    def authorize(self, request, *, source_agent_id="platform.orchestration.tool_invocation", source_step_id=None):
+        from intergrax.contracts.collaborative_work import (
+            CollaborativeWorkEnforcementResult,
+            PolicyCompositionResult,
+        )
+        from intergrax.contracts.meaningful_side_effect_authorization import (
+            MeaningfulSideEffectAuthorizationResult,
+        )
+        from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+
+        decision = PolicyDecision(
+            action=PolicyAction.ALLOW,
+            reason="afs-w7-05-allow",
+            policy_rule_id="test.afs.w7.05",
+            policy_bundle_id="bundle-afs-w7-05",
+            policy_bundle_version="1.0.0",
+            policy_bundle_digest="sha256:" + ("55" * 32),
+        )
+        return MeaningfulSideEffectAuthorizationResult(
+            permitted=True,
+            decision=decision,
+            enforcement_result=CollaborativeWorkEnforcementResult(
+                operation_id=request.operation_id,
+                authority_scope=request.resource_scope,
+                composition=PolicyCompositionResult(decision=decision, collaborative_authority=decision),
+            ),
+            requires_governed_continuation=False,
+            governed_continuation_request=None,
+        )
+
+
+def _allow_secret_governance() -> object:
+    from intergrax.contracts.agent_runtime_governance import CapabilityGrant
+    from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder, InMemoryGovernanceAuditSink
+    from intergrax.runtime.agent_governance.authorization_boundary import AgentRuntimeGovernanceBoundary
+    from intergrax.runtime.agent_governance.capability_resolver import InMemoryCapabilityGrantResolver
+    from intergrax.runtime.agent_governance.pipeline import AgentRuntimeGovernancePipeline
+    from intergrax.runtime.agent_governance.policy_engine import AgentRuntimePolicyEngine, AllowAllPolicyProvider
+
+    grant = CapabilityGrant(
+        tenant_id="tenant-1",
+        agent_id="agent-1",
+        allowed_capabilities=frozenset({"platform"}),
+    )
+    return AgentRuntimeGovernanceBoundary(
+        AgentRuntimeGovernancePipeline(
+            capability_resolver=InMemoryCapabilityGrantResolver((grant,)),
+            policy_engine=AgentRuntimePolicyEngine((AllowAllPolicyProvider(),)),
+            audit_recorder=GovernanceAuditRecorder(InMemoryGovernanceAuditSink()),
+        )
+    )
+
+
+def test_put_secret_value_reaches_store_but_not_traces_through_tool_loop() -> None:
+    """AFS-W7-05: the masked secret argument is real at the store call and masked in every trace surface."""
+    from intergrax.integrations.contracts.secrets_store import SecretsStore  # noqa: F401
+    from intergrax.runtime.tools.idempotency_pre_effect_coordinator import IdempotencyPreEffectCoordinator
+    from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+    from intergrax.tools.providers.platform.bundle import register_platform_tools
+    from intergrax.tools.providers.platform.contracts import PlatformPutSecretInput
+    from intergrax.tools.registry.wiring import ToolWiringContext
+
+    fake_value = "fake-not-a-real-secret-value-0002"
+
+    class _Store:
+        def __init__(self) -> None:
+            self.values: dict[str, str] = {}
+
+        def get_secret(self, path: str, *, version: str | None = None) -> str:
+            return self.values[path]
+
+        def put_secret(self, path: str, value: str) -> None:
+            self.values[path] = value
+
+        def delete_secret(self, path: str) -> None:
+            self.values.pop(path, None)
+
+    store = _Store()
+    registry = ToolRegistry()
+    register_platform_tools(registry, ToolWiringContext(secrets_store=store, tenant_id="tenant-1"))
+    state = _runtime_state(FakeLLMAdapter())
+    state.context.config.policy_bundle = _enforcing_policy_bundle()
+    invoker = RuntimeToolInvoker(
+        registry=registry,
+        executor=RegistryToolExecutor(registry),
+        agent_runtime_governance=_allow_secret_governance(),
+        meaningful_side_effect_authorization=_AllowSideEffectBoundary(),
+        pre_effect_coordinator=IdempotencyPreEffectCoordinator(idempotency_store=InMemoryIdempotencyStore()),
+    )
+    call = PlannedToolCall(
+        step_id="s1",
+        tool_id="platform.put_secret",
+        input=PlatformPutSecretInput(path="apps/key", value=fake_value),
+    )
+
+    from intergrax.runtime.governance.active_execution_governance_identity import (
+        ActiveExecutionGovernanceIdentity,
+        bind_active_execution_governance_identity,
+        reset_active_execution_governance_identity,
+    )
+
+    gov_token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(tenant_id="tenant-1", workspace_id="ws-1", principal_id="principal-1"),
+    )
+    try:
+        outcomes = _invoke_planned_tool_calls(
+            state=state, invoker=invoker, calls=[call], idempotency_prefix="put-secret"
+        )
+    finally:
+        reset_active_execution_governance_identity(gov_token)
+
+    assert store.values == {"tenants/tenant-1/apps/key": fake_value}
+    trace = outcomes[0].trace
+    assert trace.success is True, trace.error_message
+    surfaces = [
+        json.dumps(trace.arguments),
+        trace.output_preview or "",
+        outcomes[0].model_observation.content,
+        json.dumps([t.arguments for t in state.tool_traces]),
+        "".join(str(event.payload) for event in state.trace_events),
+    ]
+    for surface in surfaces:
+        assert fake_value not in surface

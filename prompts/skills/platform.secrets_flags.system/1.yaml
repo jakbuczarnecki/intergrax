@@ -5,7 +5,7 @@ locales:
   en:
     content:
       system: |
-        Skill platform.secrets_flags: Runtime secret fetch and feature-flag evaluation for governed platform agents.
+        Skill platform.secrets_flags: Secret presence checks (never values) and feature-flag evaluation for governed platform agents.
         Tools of this skill: platform.get_secret, platform.evaluate_feature_flag. Use them only for this purpose.
       developer: null
       user_template: null

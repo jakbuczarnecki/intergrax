@@ -3,11 +3,10 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
-
 import pytest
-
 from intergrax.integrations.contracts.issue_tracker import IssueComment, IssueRecord, IssueSearchResult
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.jira.bundle import register_jira_tools
 from intergrax.tools.providers.jira.contracts import JiraAddCommentInput, JiraGetIssueInput, JiraSearchTasksInput
@@ -23,16 +22,14 @@ from intergrax.tools.registry.factory import build_registry_from_profile
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
-from testing_support.builder import build_runtime_state_for_tests
+from testing_support.builder import build_runtime_state_for_tests, canonical_governed_execution_scope
 
 pytestmark = pytest.mark.unit
 
 
 class FakeIssueTracker:
     def __init__(self) -> None:
-        self.last_jql: Optional[str] = None
+        self.last_jql: str | None = None
 
     def get_issue(self, issue_key: str) -> IssueRecord:
         return IssueRecord(
@@ -127,6 +124,7 @@ def test_jira_tools_registered_in_catalog() -> None:
     )
 
 
+@pytest.mark.gate
 def test_jira_get_issue_via_runtime_invoker() -> None:
     ctx = ToolWiringContext(issue_tracker=FakeIssueTracker())
     registry = ToolRegistry()
@@ -141,7 +139,8 @@ def test_jira_get_issue_via_runtime_invoker() -> None:
         input=JiraGetIssueInput(issue_key="PROJ-99"),
     )
 
-    result = invoker.invoke(state=state, agent_id="agent", request=request)
+    with canonical_governed_execution_scope("jira_run"):
+        result = invoker.invoke(state=state, agent_id="agent", request=request)
 
     assert result.success is True
     assert result.output is not None

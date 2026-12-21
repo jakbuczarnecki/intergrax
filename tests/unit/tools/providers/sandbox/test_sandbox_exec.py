@@ -7,7 +7,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -15,6 +14,10 @@ from intergrax.applications.contracts.environment_profile import (
 )
 from intergrax.applications.contracts.environment_profile.bundles import IsolationBundle
 from intergrax.applications.contracts.environment_profile.sub_profiles import SandboxProfile
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
+from intergrax.runtime.policy.side_effect_authorization_errors import MeaningfulSideEffectAuthorizationRequiredError
+from intergrax.runtime.sandbox.isolation_gate import sandbox_availability_provider
 from intergrax.runtime.sandbox.session import SandboxSession
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.sandbox.bundle import register_sandbox_tools
@@ -26,9 +29,6 @@ from intergrax.tools.registry.factory import build_registry_from_profile
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.runtime.sandbox.isolation_gate import sandbox_availability_provider
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from testing_support.builder import build_runtime_state_for_tests, canonical_governed_execution_scope
 
 pytestmark = pytest.mark.unit
@@ -102,6 +102,7 @@ def test_sandbox_tool_registered_in_catalog() -> None:
     )
 
 
+@pytest.mark.gate
 def test_sandbox_exec_via_runtime_invoker(sandbox_session: SandboxSession) -> None:
     ctx = _sandbox_ctx(sandbox_session)
     registry = ToolRegistry()
@@ -117,7 +118,15 @@ def test_sandbox_exec_via_runtime_invoker(sandbox_session: SandboxSession) -> No
     policy_env = policy_env.model_copy(
         update={
             "policy_rules": PolicyRulesProfile(
-                inline_rules=[],
+                inline_rules=[
+                    {
+                        "rule_id": "sandbox_exec_test.allow",
+                        "handler_id": "deny_tool",
+                        "resource_kind": "tool",
+                        "resource_id": "sandbox.exec",
+                        "action": "allow",
+                    }
+                ],
                 policy_enforcement_mode="enforce",
             ),
         },
@@ -134,12 +143,45 @@ def test_sandbox_exec_via_runtime_invoker(sandbox_session: SandboxSession) -> No
         input=SandboxExecInput(operation="echo", payload={"message": "via invoker"}),
     )
 
-    with canonical_governed_execution_scope("sbox_run"):
+    with canonical_governed_execution_scope(
+        "sbox_run",
+        governance_tenant_id="test-tenant",
+        governance_principal_id="test-user",
+    ):
         result = invoker.invoke(state=state, agent_id="agent", request=request)
 
     assert result.success is True
     assert result.output is not None
     assert result.output.success is True
+
+
+@pytest.mark.gate
+def test_sandbox_exec_via_runtime_invoker_requires_side_effect_authorization(
+    sandbox_session: SandboxSession,
+) -> None:
+    ctx = _sandbox_ctx(sandbox_session)
+    registry = ToolRegistry()
+    register_sandbox_tools(registry, ctx)
+    invoker = RuntimeToolInvoker(
+        registry=registry,
+        executor=RegistryToolExecutor(registry),
+        sandbox_availability=sandbox_availability_provider(ctx),
+    )
+    state = build_runtime_state_for_tests(run_id="sbox_run")
+    request = ToolExecutionRequest(
+        run_id="sbox_run",
+        step_id="step/1",
+        tool_id="sandbox.exec",
+        input=SandboxExecInput(operation="echo", payload={"message": "refused"}),
+    )
+
+    with canonical_governed_execution_scope(
+        "sbox_run",
+        governance_tenant_id="test-tenant",
+        governance_principal_id="test-user",
+    ):
+        with pytest.raises(MeaningfulSideEffectAuthorizationRequiredError):
+            invoker.invoke(state=state, agent_id="agent", request=request)
 
 
 def test_build_registry_enables_sandbox_tool(sandbox_session: SandboxSession) -> None:

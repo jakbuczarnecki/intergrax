@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Secret lifecycle admin: put, delete, and get runtime secrets.
+Secret lifecycle admin: put, delete, and check presence of runtime secrets (never their values).
 
 ## How it works
 

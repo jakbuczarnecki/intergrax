@@ -5,15 +5,19 @@
 from __future__ import annotations
 
 import json
-from typing import Mapping
+from collections.abc import Mapping
 from unittest.mock import MagicMock, patch
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
-from intergrax.llm_adapters.registry.profile import LLMProfile, create_adapter, create_adapter_from_secrets_store, create_adapter_with_failover, validate_runtime
+from intergrax.llm_adapters.registry.profile import (
+    LLMProfile,
+    create_adapter,
+    create_adapter_from_secrets_store,
+    create_adapter_with_failover,
+    validate_runtime,
+)
 from intergrax.llm_adapters.registry.secrets import (
     default_secret_path_for_provider,
     load_api_key_from_secrets_store,
@@ -22,6 +26,7 @@ from intergrax.llm_adapters.registry.secrets import (
 from intergrax.tools.providers.platform.contracts import PlatformGetSecretInput
 from intergrax.tools.providers.platform.service import platform_get_secret
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import ValidationError
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -172,8 +177,9 @@ def test_merge_secrets_into_options_keeps_secret_in_constructor_kwargs_only() ->
 
 
 def test_non_llm_secrets_store_consumer_uses_tenant_scoped_path() -> None:
-    store = _FakeSecretsStore({"tenant/demo/token": _SENTINEL})
-    ctx = ToolWiringContext(secrets_store=store)
-    out = platform_get_secret(ctx, PlatformGetSecretInput(path="tenant/demo/token"))
-    assert out.value == _SENTINEL
-    assert store.lookup_paths == ["tenant/demo/token"]
+    store = _FakeSecretsStore({"tenants/demo/token": _SENTINEL})
+    ctx = ToolWiringContext(secrets_store=store, tenant_id="demo")
+    out = platform_get_secret(ctx, PlatformGetSecretInput(path="token"))
+    assert out.present is True
+    assert _SENTINEL not in out.model_dump_json()
+    assert store.lookup_paths == ["tenants/demo/token"]

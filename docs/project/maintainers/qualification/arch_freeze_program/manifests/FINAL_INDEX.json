@@ -1,10 +1,10 @@
 {
   "schema": "af2.manifest.final-index.v1",
-  "g2_commit": "f44172574291fed6d0ed6a34847520c8be439077",
+  "g2_commit": "a07699795568a1778e1e7a49528eaccc4d3ee721",
   "files": {
-    "layer_manifest.json": "8341a39e0056fe7d6d313d323b1820657033a741445d69a2c6c8dd8f5b7ca8ab",
-    "contract_manifest.json": "10ffd7264a0f144246590a5b9c5e998c3bc285c36c4d77a5c8a44f6943d930e9",
-    "ownership_manifest.json": "3199b1981ea6489f20bb2dc66288f1f4c341e40d715046c074012c2780352c5d",
-    "composition_manifest.json": "752f9f039c931c5a04111cae5cc19b6b7e202d70530dab2df9792c0af21788b7"
+    "layer_manifest.json": "91f2070a10a1990e756f3712b2ae889e8840025c018d931a0528cf70226fdfee",
+    "contract_manifest.json": "ee014989f48521fcf7e5e2066586f2b7481cef25c53c300d661843396e8b25db",
+    "ownership_manifest.json": "caeb84ad11d0c7fc3fe988b5e111b3218f00c24582329daa84eff9ff88d385fc",
+    "composition_manifest.json": "87e31db205caf39940b57837c4228a37fc2e3237f2c4b15d7d35feffa0d5adf4"
   }
 }
