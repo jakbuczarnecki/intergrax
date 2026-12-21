@@ -238,4 +238,15 @@ OD-AF-41 ruling 6 accepts this list for FRZ-HRN-07; the status of the row is not
 | `hv_gca` | the `test_impl01_*` and `test_q2_*` files of `tests/unit/applications/governed_contractor/` | 12 | 0 | `2eaddd50a1a4cb0e3a56ac55e56adaef663dfabd310bc872148c4353d795c932` |
 | `hv_ntprd08` | `tests/unit/architecture/test_rw_gates_production_only_bypass.py` | 9 | 0 | `b0af8c0cdbef19601b0eab9be7dcb08ef3992965424bb3083352d6650a751b91` |
 
-The earlier command-line attempt with 0 tests is not evidence and is not cited. In 5.1, rows G and N and the INV-4 note in the certification are updated from these runs. Nodes of INV-23 and INV-30 named by OD-AF-44, the INV-8 candidate and the INV-27 candidate named in the certification are still in no M3 run.
+The earlier command-line attempt with 0 tests is not evidence and is not cited. In 5.1, rows G and N and the INV-4 note in the certification are updated from these runs. The INV-8, INV-23, INV-27 and INV-30 runs of 5.6 supersede this sentence's earlier wording that those nodes were in no M3 run.
+
+### 5.6 Invariant runs at M3 (2026-12-21, clean checkout at `026479a835588a281517cf302e390e6770b725bc`, exit 0)
+
+| Run | Paths | Tests | Fail | sha256 |
+|---|---|---|---|---|
+| `inv_08` | `tests/unit/runtime/architecture/test_eec1_execution_engine_cross_plane_certification.py` | 15 | 0 | `cdfce11574e0d1b85e7106510779d6f6c53ce2e9a991449fef51b5333078c07e` |
+| `inv_27u` | `test_human_request_v2`, `test_p16_delayed_resume_human_gate`, `test_decision_human_review`, `test_g5c1_hitl_resume_authorization`, `test_declarative_hitl_acceptance`, `test_afs_w3_22_p23_autonomy_human_required`, `test_gr10_r11_r4_exact_proposal_correlation` | 115 | 0 | `1ba8ebd7bc962930880bd3eb7ae9991f8c5a1ba734459fadb01e23598ef4c3b1` |
+| `inv_27i` | `test_long_running_scheduler_j4`, `test_nexus_loop_human_request_v2`, `test_declarative_policy_hitl_nexus_e2e` | 6 | 0 | `e54ce1fff7d2ecc5d87cf11cdef3098709400159df54b4bcbe28a1c6e14143db` |
+| `inv_2330` | the OD-AF-44 files for INV-23 and INV-30 (vendor import guard, circuit breaker, LLM resilience, ingest size policy, retriever resilience, shared context view, CE-01 call-site inventory, effective profile activation, harness host prepare-before-publish, production capability discovery) | 83 | 0 | `c3930612ce7afdad9cb5f87cc2fff297e7498cd6616da8351f0c69c858ab4e5d` |
+
+INV-27 is mapped path by path in the certification row; it is not called covered beyond what the test bodies assert, and three absence paths have no node.
