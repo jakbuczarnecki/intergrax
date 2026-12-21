@@ -46,5 +46,6 @@ Further bounds that the owner documents already state and that this document onl
 
 ## 5. Open items
 
-- The hub documents that link to `IDENTITY_TRUST.md` (which does not exist) are not repaired by this document; the satellite section 1 records the link note.
+- `IDENTITY_TRUST.md` exists as the audit `docs/audit_results/2026-08-18/IDENTITY_TRUST.md`; it is not a file under `docs/project/architecture/`. The hub documents under `docs/project/architecture/` link to the audit path and resolve; the plan documents under `docs/project/maintainers/plans/` were one directory level short and now point to it.
+- `PDC-D5-R006` (safety evaluator kind via guardrail provider) maps to `FRZ-SEC-07` in `PDC_FRZ_COVERAGE_MATRIX.md`. The PDC matrix baseline label is ABSENT; `PDC_P7_D5_AUDIT_REPORT.md` records PASS with `GuardrailSafetyEvaluator` (`intergrax/eval/evaluators.py`), minor gaps F-D5-14. The mapping is documentation only; no matrix status cell changes here.
 - No security row of the acceptance matrix changes status because of this document.
