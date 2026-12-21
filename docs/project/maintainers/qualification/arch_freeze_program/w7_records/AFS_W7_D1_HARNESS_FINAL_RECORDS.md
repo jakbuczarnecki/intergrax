@@ -130,7 +130,7 @@ Subject: M3 = `026479a835588a281517cf302e390e6770b725bc`. Sections 1 to 4 above 
 | L | ENTERPRISE QUALIFIED | `gr12_0` 86 and `gr12_1` 53 passed |
 | M | ENTERPRISE QUALIFIED | `x_qualification_memory_behavior` 5 passed |
 | N | ENTERPRISE QUALIFIED | `gr12_0`, `gr12_1`; `hv_r9r3` (clean checkout at M3): 11 passed (the `r9_r3` and `r9_r2` MSE files), JUnit sha256 `e5551657ce1b43c14892e65219bc9674930c0c75e59a34b69229f85b52a7c93d` |
-| O | ENTERPRISE QUALIFIED | no node mapped by this record (INV-27 is unmapped) |
+| O | ENTERPRISE QUALIFIED | INV-27 is mapped path by path in the certification (section "AFS-W7-05 re-audit at M3") and in section 5.6; it is not called covered as a whole, and three absence paths have no node (an unanswered request with no timeout, an abandoned or cancelled request, and any path other than the UAEP tool path and the scheduler) |
 | P | OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE | `state_x_0..3`: 135, 440 (5 skipped), 88, 90 passed |
 | Q | ENTERPRISE QUALIFIED | no node mapped by this record at M3 |
 | R | ENTERPRISE QUALIFIED | `x_unit_rag`: the two cited nodes passed (`pgvector` case skipped) |
