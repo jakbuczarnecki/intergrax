@@ -140,6 +140,8 @@ The `independent_audit_ref` was first written as `<record>@026479a8...` (M3). Th
 
 Other rows with a binding, counted from `register.jsonl` at `9cde277e72`: 127 rows carried `historical_verdict` = PENDING_FREEZE_AUDIT in `independent_audit_binding` (D-0010 was the one PLANNED row; D-0218 had none). Of the 126 others, 58 are CLOSED and 64 are EXCEPTION_ACCEPTED (122 together), and 4 are WITHDRAWN. None of them is changed here. `ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` ECS-S7-07 (l.1096) lists "freeze-SHA re-audits of the debt rows whose `independent_audit_ref` is bound to an ARCH-FREEZE freeze audit (C05)". Nothing more is claimed about those rows.
 
+Confirmation of the shipped state (final register state of both rows, VERDICT: CONFIRMED): `arch_freeze_program/w7_records/AFS_W7_10_evidence/EDER_D0010_D0218_FINAL_STATE_CONFIRMATION.md`, committed unchanged.
+
 ### Not applied: binding update proposed for an Operator decision
 
 `independent_audit_binding` is changed only by the Operator (the merge gate refuses any change of it as not agent-recorded). The register keeps the pre-existing state, identical to `9cde277e72`: EDER-D-0010 carries its original BOUND placeholder (`audit_node_id` ARCH-FREEZE:PT-VBN, `audit_campaign` ARCH-FREEZE, `existing_audit_ref` "tbd", `historical_verdict` PENDING_FREEZE_AUDIT, `re_audit_required_on_freeze_sha` true); EDER-D-0218 has no binding key.
