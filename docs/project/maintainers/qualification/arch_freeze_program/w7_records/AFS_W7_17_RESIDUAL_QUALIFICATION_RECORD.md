@@ -4,7 +4,9 @@ Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELI
 Item: AFS-W7-05 (drafted before the M3^5 pin for AFS-W7-17). Date: 2026-12-21. Code read at `112a1eb9f4ca1ddab5e39f05280770dfce8f073a`.
 Rewritten 2026-12-21 at M3 = `026479a835588a281517cf302e390e6770b725bc` (AFS-W7-05); the code facts below were re-read at M3 and the runs cited are M3 runs. The text marked as earlier text keeps the first draft, which was read at `112a1eb9`.
 
-**Status: PROPOSED, not accepted: a fresh independent acceptance is OPEN. The earlier independent review rejected the first draft; this rewrite answers its reasons and has not been accepted.**
+**Status (2026-12-21, after the independent acceptance review at M3; see section 5): EDER-D-0364: the review verdict is ACCEPT as the residual qualification content. EDER-D-0344: ACCEPT with a document correction (applied in sections 0 and 3). EDER-D-0296: REJECTED by the reviewer; an item-specific Operator ruling is outstanding. The register is not edited and no entry is closed by this record; the register disposition of each entry stays as listed below.**
+
+Earlier status line, kept as history: **Status: PROPOSED, not accepted: a fresh independent acceptance is OPEN. The earlier independent review rejected the first draft; this rewrite answers its reasons and has not been accepted.**
 
 This draft does not accept a residual, does not change a register row (`register.jsonl` is not edited), does not close any of the three entries and carries no PASS, closure or independence claim. The register rows carry their current dispositions: D-0296, D-0364, D-0344 and D-0393 are `EXCEPTION_ACCEPTED` (D-0364, D-0344 and D-0393 by the Operator under OD-AF-40; the earlier `TRIAGE_PENDING` state of D-0364 and D-0344 is superseded). D-0393 is not drafted here. Correction 2026-12-21 (OD-AF-44 ruling 2, which swaps the reasons and reopen triggers of D-0364 and D-0393 back): D-0364 is the trusted history-evidence inventory that is not implemented; D-0393 is the stable CREATE identity, which is implemented, with an independent audit of it missing (EDER_INDEPENDENT_VERIFICATION_RECORD_AFS_W2_03_C.md). The earlier text above named the trusted history-evidence inventory under D-0393; that text is superseded. The Operator's exception does not replace the independent acceptance this record needs: independent acceptance of this record stays OPEN and is not claimed. Whether to accept a residual instead of closing evidence is the independent acceptor's and the Operator's decision, not the author's. Every "implemented" statement below is a code fact read at the SHA above; no test was run for this record, so nothing here is run evidence (final M3 run: OPEN - E).
 
@@ -16,13 +18,13 @@ Operator decisions that bear on each entry:
 |---|---|---|---|
 | EDER-D-0364 | OD-AF-40 group 1 (EXCEPTION_ACCEPTED); reason and reopen trigger as corrected by OD-AF-44 ruling 2 | A recorded limitation: the trusted history-evidence inventory is not implemented; Operator Q2 decided it scoped, no code before G2 (P26 record). Reopen if a trusted history-evidence claim is made | It does not replace the independent acceptance of this record, and it does not extend to a claim of anti-rollback protection for legacy PIS-only identities |
 | EDER-D-0296 | None. OD-AF-40 does not list D-0296 | The register row carries `EXCEPTION_ACCEPTED`, but no OD-AF-40 ruling covers it; this record states no Operator acceptance for it | The residual route for D-0296 needs its own independent acceptance and, if the Operator is to accept it, an Operator decision that is not in the repository at M3 |
-| EDER-D-0344 | OD-AF-40 group 1, among the live-environment-only rows (X-1 / PROD-Q); OD-AF-27 | A live-only limitation: OD-D03-A-02..10 stay not ratified; ratification stays with PROD-Q | The non-author check below was not performed and is not claimed |
+| EDER-D-0344 | OD-AF-40 group 1, among the live-environment-only rows (X-1 / PROD-Q); OD-AF-27 | A live-only limitation: OD-D03-A-02..10 are not ratified. Exact status: 03, 04 and 05 are accepted policy, 08 is an accepted architectural direction, none is infrastructure proof and none is ratified; 06 and 07 are open; 02 is a preferred choice only; 09 and 10 have no disposition. Ratification stays with PROD-Q | The non-author confirmation was performed by the independent acceptance review (section 5); it does not ratify any item |
 
 Positions of this record (propositions for the acceptor, not decisions):
 
 1. D-0364: the code at M3 shows the continuity contract, composition and adapters but no use of them by the CREATE dispatch gate (section 1). The residual route fits the facts: legacy-history CREATE admission is not enforced by trusted history evidence. The first alternative of the closure condition is not shown by the code.
 2. D-0296: the facts support a scoped residual (single node, single writer, one process; stream-close-only termination for Bedrock and Ollama; no exactly-once claim). No Operator decision covers it; this is open.
-3. D-0344: a live-only residual under OD-AF-40 and OD-AF-27. The non-author confirmation of the OD-01 class row, the parent row and the register status of 03/04/05/08 was not performed by the author of this record or by the earlier reviewer; it stays open.
+3. D-0344: a live-only residual under OD-AF-40 and OD-AF-27. The non-author confirmation of the OD-01 class row, the parent row and the register status of 03/04/05/08 was not performed by the author of this record or by the earlier reviewer. It was performed afterwards by the independent acceptance review and passed (section 5).
 
 M3 runs that bear on the entries (local JUnit, explicit paths, 0 failures, 0 errors):
 
@@ -33,7 +35,7 @@ Residual-specific test: `tests/unit/architecture/test_rw_gates_production_only_b
 
 For D-0296 and D-0344 no test is specific to the residual: for D-0296 the re-entry node above covers one same-invocation re-entry only; for D-0344 the entry is a ratification state, not code, and no test exists for it.
 
-Acceptance: OPEN. A fresh independent acceptance of this rewritten record is required for D-0364, D-0296 and D-0344. Nothing here is accepted, closed or marked PASS.
+Acceptance: see section 5 for the independent review of 2026-12-21. Nothing here is closed or marked PASS.
 
 ## 1. EDER-D-0364: implementation blocked on trusted history-evidence inventory
 
@@ -69,7 +71,7 @@ Boundary of a residual, if one is proposed: single node, single writer, one proc
 
 Closure condition: "Closes when the AFS-W7-17 evidence records OD-D03-A-02, 06 and 07 either ratified by the Operator or as an ACCEPTED-RESIDUAL live-only disposition backed by a residual qualification record produced in AFS-W7-17, and a non-author reviewer confirms that the OD-01 class row and the parent row agree and that the status of 03/04/05/08 in the register matches the direction record."
 
-Implemented (code facts): the continuity contract and adapters listed in section 1, including the Spanner and Azure provider adapters (`continuity_providers/spanner_sdk.py`, `azure_sdk.py`) behind the activation policy (`history_continuity.py:193-291`). The ratification state of the decision items is not code; the checklist row FRZ-SEC-01 records OD-D03-A-01 (mechanism class ELCR-IIRW) as ratified on 2026-10-18 and OD-D03-A-02 as a preferred service choice only, with OD-D03-A-03..08 not ratified.
+Implemented (code facts): the continuity contract and adapters listed in section 1, including the Spanner and Azure provider adapters (`continuity_providers/spanner_sdk.py`, `azure_sdk.py`) behind the activation policy (`history_continuity.py:193-291`). The ratification state of the decision items is not code; the checklist row FRZ-SEC-01 records OD-D03-A-01 (mechanism class ELCR-IIRW) as ratified on 2026-10-18 and OD-D03-A-02 as a preferred service choice only, with OD-D03-A-03..08 not ratified (exact status: 03, 04 and 05 accepted policy, 08 accepted architectural direction, none infrastructure proof and none ratified; 06 and 07 open; 02 a preferred choice only; 09 and 10 no disposition).
 
 What remains: an Operator ratification of OD-D03-A-02, 06 and 07, or a live-only residual disposition; the non-author reviewer confirmation that the OD-01 class row and the parent row agree and that the register status of 03/04/05/08 matches the direction record. Neither was located or performed for this draft. This draft does not assert that any of those OD items is ratified.
 
@@ -82,3 +84,15 @@ Boundary of a residual, if one is proposed: live-only (cloud account, IAM indepe
 3. Whether the open Operator items (OD-D03-A-02, 06, 07) are put to the Operator.
 
 Until an independent acceptance record exists (acceptance: OPEN), EDER-D-0364, EDER-D-0296 and EDER-D-0344 are unchanged.
+
+## 5. Independent acceptance review at M3 (2026-12-21)
+
+The review is published as [`W7_17_RESIDUAL_ACCEPTANCE_REVIEW_M3.md`](AFS_W7_05_M3_REAUDIT_evidence/W7_17_RESIDUAL_ACCEPTANCE_REVIEW_M3.md) (digest in [`AFS_W7_05_M3_REAUDIT_RECORD.md`](AFS_W7_05_M3_REAUDIT_RECORD.md) section 5). The reviewer wrote none of the documents, changed no tracked file, and ran nine test nodes (4 + 5, 0 failed, 0 skipped). Its limits are in its section 6 (the text of the earlier rejection was not available to it; the cited M3 runs were not re-checked).
+
+| Entry | Reviewer verdict | Core reason |
+|---|---|---|
+| EDER-D-0364 | ACCEPT as the residual qualification content | code facts and test verified; the boundary does not overclaim; OD-AF-40 group 1 as corrected by OD-AF-44 ruling 2 covers it. The register change to the accepted-residual disposition is a separate applying step and is not made here |
+| EDER-D-0296 | REJECT | the only acceptance behind its `EXCEPTION_ACCEPTED` is a delegated, non-row-specific ruling whose recorded scope text concerns another subject; the cited test belongs to EDER-D-0380 and states that duplicate-POST is out of scope; the exactly-once limit cites an OD scoped to other rows; the F02 depth and end-to-end timeout, shutdown and recovery have no evidence and no defined limit |
+| EDER-D-0344 | ACCEPT with a document correction | OD-AF-40 group 1 covers it; the non-author confirmation passes; the two statements about OD-D03-A-03..08 and the confirmation are corrected in sections 0 and 3 |
+
+EDER-D-0296: an item-specific Operator ruling is outstanding. The question the reviewer proposes: whether the Operator accepts EDER-D-0296 (HTTP duplicate-POST cardinality, no global exactly-once, stream-close-only provider termination for Bedrock and Ollama, single node, single writer) as an accepted residual for the freeze, or schedules proofs. This record does not decide it, does not edit the register, and does not treat the 2026-12-17/18 delegation as a row-specific acceptance. The reviewer's document corrections for EDER-D-0296 (state the true source of the exception and its scope-text mismatch, re-home the IG-F01 test as EDER-D-0380 adjacent evidence, cite OD-AF-28 R9 only as an analogy, enumerate or declare unbounded the F02 depth, state per part evidenced or not evidenced, name the Bedrock capability-flag inconsistency) are not applied in this package; section 2 above stands as written and is superseded by the verdict above where they differ.
