@@ -3,29 +3,26 @@
 """APP-2A autonomous evidence gathering and decision observability tests."""
 
 from __future__ import annotations
-from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle import build_fixture_runtime_bundle, build_runtime_bundle
 
 import inspect
 import json
 
+import intergrax.contracts.execution_identity as execution_identity
 import pytest
-
 from intergrax.contracts.agent_step import AgentStep
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
-import intergrax.contracts.execution_identity as execution_identity
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.runtime.execution.active_execution_budget import bind_root_execution_budget
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.governance.active_execution_authority import bind_active_execution_authority
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.tool_invoker_protocol import ToolInvokerProtocol
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
-from pydantic import BaseModel
 from platform_proofs.scenarios.ai_incident_investigation.application.evidence_gathering import (
     _tools_for_critic_feedback,
     gather_incident_evidence,
@@ -34,11 +31,16 @@ from platform_proofs.scenarios.ai_incident_investigation.application.incident_sc
     IncidentScope,
     IncidentScopeViolationError,
 )
+from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
+    INVESTIGATOR_AGENT_ID,
+)
 from platform_proofs.scenarios.ai_incident_investigation.application.observability import (
     IncidentPlannerDecisionDiagV1,
 )
-from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
-    INVESTIGATOR_AGENT_ID,
+from platform_proofs.scenarios.ai_incident_investigation.application.scenario import (
+    OUTCOME_RESOLVED,
+    STANDALONE_SCENARIO_TENANT_ID,
+    execute_resolved_skeleton,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.scenario_contract import (
     COMPARISON_EVIDENCE_ID,
@@ -46,13 +48,6 @@ from platform_proofs.scenarios.ai_incident_investigation.application.scenario_co
     STAFFING_ATTENDANCE_EVIDENCE_ID,
     TELEMETRY_EVIDENCE_ID,
     WORKLOAD_EVIDENCE_ID,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.validation import (
-    UNSUPPORTED_INFERENCE_ERROR,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.scenario import (
-    OUTCOME_RESOLVED,
-    execute_resolved_skeleton,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.tools import (
     TOOL_COMPARISON_READ,
@@ -62,6 +57,13 @@ from platform_proofs.scenarios.ai_incident_investigation.application.tools impor
     TOOL_THROUGHPUT_READ,
     TOOL_WORKLOAD_READ,
 )
+from platform_proofs.scenarios.ai_incident_investigation.application.validation import (
+    UNSUPPORTED_INFERENCE_ERROR,
+)
+from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle import (
+    build_runtime_bundle,
+)
+from pydantic import BaseModel
 from tests.unit.platform_proofs.scenarios.ai_incident_investigation.planner_doubles import (
     ScriptedIncidentInvestigationLLM,
 )
@@ -144,7 +146,7 @@ def _build_runtime_state(bundle) -> tuple[RuntimeState, execution_identity.Execu
         agent_id=INVESTIGATOR_AGENT_ID,
         user_id="u",
         session_id="s",
-        tenant_id="t",
+        tenant_id=STANDALONE_SCENARIO_TENANT_ID,
         task_id=execution_identity.mint_task_id(),
         run_id=execution_identity.mint_run_id(),
         message="investigate",
@@ -203,6 +205,7 @@ async def test_alternative_tool_order_executes_planner_selected_sequence(
         TOOL_STAFFING_ATTENDANCE_READ,
         TOOL_STAFFING_SCHEDULE_READ,
     )
+
     def _alt_order_llm():
         return ScriptedIncidentInvestigationLLM(
             initial_sequence=alt_order[:3],
@@ -221,20 +224,16 @@ async def test_alternative_tool_order_executes_planner_selected_sequence(
     result = await execute_resolved_skeleton(bundle)
     assert result.outcome == OUTCOME_RESOLVED
     assert result.revision_used_tools
-    evidence_ids = {
-        str(node.get("evidence_id"))
-        for node in result.evidence_nodes
-        if node.get("evidence_id")
-    }
+    evidence_ids = {str(node.get("evidence_id")) for node in result.evidence_nodes if node.get("evidence_id")}
     assert str(COMPARISON_EVIDENCE_ID) in evidence_ids
     assert str(STAFFING_ATTENDANCE_EVIDENCE_ID) in evidence_ids
     assert str(TELEMETRY_EVIDENCE_ID) in evidence_ids
 
-    request = RuntimeRequest(
+    RuntimeRequest(
         agent_id=INVESTIGATOR_AGENT_ID,
         user_id="u",
         session_id="s",
-        tenant_id="t",
+        tenant_id=STANDALONE_SCENARIO_TENANT_ID,
         task_id=execution_identity.mint_task_id(),
         run_id=execution_identity.mint_run_id(),
         message="investigate",
@@ -250,9 +249,7 @@ async def test_alternative_tool_order_executes_planner_selected_sequence(
         critic_feedback=[UNSUPPORTED_INFERENCE_ERROR],
         prior_evidence=[{"evidence_id": str(WORKLOAD_EVIDENCE_ID), "payload": {}}],
     )
-    assert {TOOL_COMPARISON_READ, TOOL_TELEMETRY_READ}.issubset(
-        set(gathering.tool_execution_order)
-    )
+    assert {TOOL_COMPARISON_READ, TOOL_TELEMETRY_READ}.issubset(set(gathering.tool_execution_order))
 
 
 @pytest.mark.asyncio
@@ -283,8 +280,7 @@ async def test_observability_correlates_decision_trace_tool_trace_and_evidence(
     planner_events = [
         event
         for event in state.trace_events
-        if event.component is TraceComponent.PLANNER
-        and event.step == "incident_planner_decision"
+        if event.component is TraceComponent.PLANNER and event.step == "incident_planner_decision"
     ]
     assert len(planner_events) >= 2
     first = planner_events[0].payload
