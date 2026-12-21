@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import inspect
 from pathlib import Path
-import pytest
 
+import pytest
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
@@ -15,6 +15,7 @@ from platform_proofs.scenarios.ai_incident_investigation.application import inve
 from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
     INVESTIGATOR_AGENT_ID,
 )
+from platform_proofs.scenarios.ai_incident_investigation.application.scenario import STANDALONE_SCENARIO_TENANT_ID
 from platform_proofs.scenarios.ai_incident_investigation.application.tools import (
     TOOL_COMPARISON_READ,
     TOOL_STAFFING_ATTENDANCE_READ,
@@ -38,7 +39,7 @@ def _runtime_request() -> RuntimeRequest:
         agent_id=INVESTIGATOR_AGENT_ID,
         user_id="u",
         session_id="s",
-        tenant_id="t",
+        tenant_id=STANDALONE_SCENARIO_TENANT_ID,
         task_id=mint_task_id(),
         run_id=mint_run_id(),
         message="investigate",

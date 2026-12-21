@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.capability_acquisition_ports import (
     AllowAllAuthorityCompatibilityPort,
     NotConfiguredApprovedAlternateDiscovery,
@@ -20,12 +19,12 @@ from intergrax.autonomous_work.capability_acquisition_ports import (
 from intergrax.autonomous_work.capability_acquisition_service import (
     WorkerCapabilityAcquisitionDecisionService,
 )
-from intergrax.autonomous_work.capability_discovery_adapters import (
-    IntegrationCatalogCapabilityDiscoveryAdapter,
-)
 from intergrax.autonomous_work.capability_catalog_discovery_adapters import (
     CapabilityCatalogGovernedDiscoveryService,
     SkillRegistryManifestLookup,
+)
+from intergrax.autonomous_work.capability_discovery_adapters import (
+    IntegrationCatalogCapabilityDiscoveryAdapter,
 )
 from intergrax.autonomous_work.catalog_canonical_discovery_service import (
     CatalogCanonicalCapabilityDiscoveryService,
@@ -225,14 +224,10 @@ def _build_codecraft_canonical_coordinator(
     host_entries = [
         entry
         for entry in snapshot.entries
-        if entry.identity.logical.logical_id
-        in {reg.contract.tool_id for reg in tool_registry.list()}
-        or entry.identity.logical.logical_id
-        in {reg.manifest.skill_id for reg in skill_registry.list()}
+        if entry.identity.logical.logical_id in {reg.contract.tool_id for reg in tool_registry.list()}
+        or entry.identity.logical.logical_id in {reg.manifest.skill_id for reg in skill_registry.list()}
     ]
-    availability = (
-        host_availability_for_entries(*host_entries) if host_entries else None
-    )
+    availability = host_availability_for_entries(*host_entries) if host_entries else None
     if availability is None:
         availability = host_availability_for_entries(
             *(tool_catalog_entry(reg.contract.tool_id) for reg in tool_registry.list()),
@@ -263,9 +258,7 @@ def _build_codecraft_canonical_coordinator(
 
 def _canonical_acquisition_service(
     ctx: ToolWiringContext,
-) -> tuple[
-    WorkerCapabilityAcquisitionDecisionService, WorkerCapabilityRecoveryCoordinator
-]:
+) -> tuple[WorkerCapabilityAcquisitionDecisionService, WorkerCapabilityRecoveryCoordinator]:
     coordinator = _build_codecraft_canonical_coordinator(ctx)
     tool_discovery, skill_discovery = catalog_tool_skill_adapters(
         tool_registry=ToolRegistry(),
@@ -396,9 +389,7 @@ def _approve_hitl(
         build_human_decision_record(
             task_id=_TASK,
             tenant_id=_TENANT,
-            approver=local_development_approver_evidence(
-                tenant_id=_TENANT, actor_id="operator"
-            ),
+            approver=local_development_approver_evidence(tenant_id=_TENANT, actor_id="operator"),
             verdict=HumanResponseVerdict.APPROVE,
             response_text="approved",
             run_id=run_id,
@@ -416,16 +407,11 @@ def _ownership(ctx: ToolWiringContext):
 
 
 def test_integration_missing_canonical_recovery_fail_closed() -> None:
-    result = _unwired_acquisition_service().decide(
-        _acquisition_request(_recovery_decision())
-    )
+    result = _unwired_acquisition_service().decide(_acquisition_request(_recovery_decision()))
 
     assert result.disposition is CapabilityAcquisitionDisposition.UNAVAILABLE
     assert result.decision is not None
-    assert (
-        result.decision.reason_code
-        is CapabilityAcquisitionReasonCode.CANONICAL_UCA_NOT_CONFIGURED
-    )
+    assert result.decision.reason_code is CapabilityAcquisitionReasonCode.CANONICAL_UCA_NOT_CONFIGURED
 
 
 def test_integration_canonical_acquire_not_ephemeral_generation_candidate(
@@ -435,10 +421,7 @@ def test_integration_canonical_acquire_not_ephemeral_generation_candidate(
     service, _ = _canonical_acquisition_service(ctx)
     result = service.decide(_acquisition_request(_recovery_decision()))
 
-    assert (
-        result.disposition
-        is not CapabilityAcquisitionDisposition.EPHEMERAL_GENERATION_CANDIDATE
-    )
+    assert result.disposition is not CapabilityAcquisitionDisposition.EPHEMERAL_GENERATION_CANDIDATE
 
 
 def test_integration_canonical_acquire_not_codecraft_ephemeral_candidate(
@@ -451,8 +434,7 @@ def test_integration_canonical_acquire_not_codecraft_ephemeral_candidate(
     decision = result.decision
     assert decision is not None
     assert decision.selected_candidate is None or (
-        decision.selected_candidate.candidate_kind
-        is not WorkerCapabilityCandidateKind.CODECRAFT_EPHEMERAL
+        decision.selected_candidate.candidate_kind is not WorkerCapabilityCandidateKind.CODECRAFT_EPHEMERAL
     )
 
 
@@ -466,10 +448,7 @@ def test_aw_canonical_codecraft_acquisition_to_qualification_boundary(
     recovery = coordinator.coordinate_recovery(request, decided_at=_NOW)
 
     assert recovery.discovery_completion is not None
-    assert (
-        recovery.discovery_completion.outcome
-        is DiscoveryCompletionOutcome.MISSING_CAPABILITY
-    )
+    assert recovery.discovery_completion.outcome is DiscoveryCompletionOutcome.MISSING_CAPABILITY
     assert recovery.acquisition_result is not None
     assert recovery.acquisition_result.outcome is CapabilityAcquisitionOutcome.SUCCEEDED
     evidence = recovery.acquisition_result.evidence
@@ -486,13 +465,10 @@ def test_aw_canonical_acquire_maps_pending_qualification_on_decide_surface(
     service, _ = _canonical_acquisition_service(ctx)
     aw_result = service.decide(_acquisition_request(_recovery_decision()))
 
-    assert (
-        aw_result.disposition is CapabilityAcquisitionDisposition.PENDING_QUALIFICATION
-    )
+    assert aw_result.disposition is CapabilityAcquisitionDisposition.PENDING_QUALIFICATION
     assert aw_result.decision is not None
     assert (
-        aw_result.decision.reason_code
-        is CapabilityAcquisitionReasonCode.CANONICAL_GAP_ACQUIRED_PENDING_QUALIFICATION
+        aw_result.decision.reason_code is CapabilityAcquisitionReasonCode.CANONICAL_GAP_ACQUIRED_PENDING_QUALIFICATION
     )
 
 
@@ -600,8 +576,12 @@ def test_codecraft_hitl_pending_preserves_session_for_continuation(
     finally:
         reset_active_execution_identity(token)
 
-    assert iterate_result.error != "hitl_pending"
+    # A persisted human decision is evidence only (SX-F12, e05b5b8eb3): it never authorizes
+    # execution, so the gate stays pending while the session is preserved intact.
+    assert iterate_result.error == "hitl_pending"
+    assert iterate_result.success is False
     assert _session is not None
+    assert _session.disposed is False
     assert _session.craft_id == craft_id
 
     token = bind_active_execution_identity(run_id=run_id, attempt_id=mint_attempt_id())

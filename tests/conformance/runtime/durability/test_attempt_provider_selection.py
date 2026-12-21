@@ -182,6 +182,14 @@ def test_queue_worker_environment_profile_sets_independent_kv_providers() -> Non
     )
 
 
+class _RestartDurableKVStore(InMemoryKVStore):
+    """KV double that declares restart durability (kv_store_survives_process_restart)."""
+
+    @property
+    def survives_process_restart(self) -> bool:
+        return True
+
+
 def test_production_strict_nexus_with_custom_terminal_and_durable_attempt_kv(tmp_path: Path) -> None:
     base = ApplicationEnvironmentProfile.product_defaults(profile_id="p0c8c.production")
     env = base.model_copy(
@@ -205,7 +213,7 @@ def test_production_strict_nexus_with_custom_terminal_and_durable_attempt_kv(tmp
     loop = build_nexus_loop_from_environment(
         AgentRegistry(),
         env=env,
-        key_value_cache=InMemoryKVStore(),
+        key_value_cache=_RestartDurableKVStore(),
         document_store=InMemoryDocumentStore(),
         execution_terminal=custom,
         run_budget=RunBudget(),

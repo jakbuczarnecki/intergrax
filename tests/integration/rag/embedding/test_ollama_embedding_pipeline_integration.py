@@ -10,13 +10,24 @@ pytest.importorskip(
 )
 import numpy as np
 import requests
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.embedding.embedding_manager import EmbeddingManager
 from intergrax.rag.embedding.engine.embedding_engine import EmbeddingEngine
 from intergrax.rag.embedding.pipeline.embedding_pipeline import EmbeddingPipeline
 from intergrax.rag.embedding.providers.ollama_embedding_provider import OllamaEmbeddingProvider
-from langchain_core.documents import Document
 
 pytestmark = pytest.mark.integration
+
+
+def _knowledge_document(document_id: str, content: str) -> KnowledgeDocument:
+    return KnowledgeDocument(
+        schema_version=1,
+        identity={"document_id": document_id, "root_document_id": document_id},
+        scope={"tenant_id": "test-tenant", "namespace": "embedding"},
+        content=content,
+        metadata={},
+        provenance={"source_kind": "test", "source_id": document_id},
+    )
 
 
 def ollama_available() -> bool:
@@ -37,8 +48,8 @@ def test_ollama_embedding_documents() -> None:
     manager = EmbeddingManager(pipeline=pipeline)
 
     docs = [
-        Document(page_content="Embeddings enable semantic search."),
-        Document(page_content="Vector similarity powers RAG systems."),
+        _knowledge_document("1", "Embeddings enable semantic search."),
+        _knowledge_document("2", "Vector similarity powers RAG systems."),
     ]
 
     result = manager.embed_documents(docs)
@@ -57,5 +68,5 @@ def test_ollama_embedding_documents() -> None:
     assert vector_0.shape[0] > 0
     assert vector_1.shape[0] > 0
 
-    assert result.documents[0].page_content == docs[0].page_content
-    assert result.documents[1].page_content == docs[1].page_content
+    assert result.documents[0].content == docs[0].content
+    assert result.documents[1].content == docs[1].content
