@@ -46,6 +46,7 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 from intergrax.runtime.interactions.task_executor import TaskExecutor
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 
 
 class HarnessAsyncRunRequest(BaseModel):
@@ -136,7 +137,7 @@ def task_from_harness_async_run_request(
         user_id=body.user_id,
         message=body.message,
         context=TaskContext(capability=body.capability),
-        metadata=dict(body.metadata),
+        metadata=refuse_untrusted_caller_metadata(body.metadata),
     )
 
 

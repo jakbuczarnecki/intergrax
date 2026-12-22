@@ -6,8 +6,10 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
 from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.context_assembly import (
     CONTEXT_ASSEMBLY_LEGACY_METADATA_KEYS,
@@ -295,12 +297,41 @@ def refuse_untrusted_serialized_task(task: Task) -> None:
     if task.canonical_identity is not None or task.execution_authority is not None:
         raise UntrustedTaskStateError("serialized task must not set runtime-owned identity or execution authority")
     refuse_untrusted_workspace_selection(task.metadata)
+    refuse_untrusted_caller_metadata(task.metadata)
 
 
 def refuse_untrusted_workspace_selection(metadata: object) -> None:
     """No trusted source grants a ``/runs`` caller a workspace, so the caller cannot name one."""
     if isinstance(metadata, dict) and "workspace_id" in metadata:
         raise UntrustedTaskStateError("caller metadata must not select a workspace")
+
+
+# Namespaces and names only the runtime or the host composition may write: they select the execution
+# strategy, wire stores and invokers, or name the run identity and principal.
+_HOST_OWNED_METADATA_PREFIX = "acp."
+_HOST_OWNED_METADATA_KEYS = frozenset(
+    {
+        "run_id",
+        "task_id",
+        "principal_type",
+        "auth_subject",
+        AcpMetadataKey.APPLICATION_RUN_SUMMARY.value,
+    }
+)
+
+
+def refuse_untrusted_caller_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
+    """Copy of caller-supplied metadata, refused when it claims host-owned keys.
+
+    Ingresses call this where request metadata enters a ``Task`` or ``RuntimeRequest``. Host
+    composition that opts in to a strategy sets these keys on the object it builds itself.
+    """
+    claimed = sorted(
+        key for key in metadata if key.startswith(_HOST_OWNED_METADATA_PREFIX) or key in _HOST_OWNED_METADATA_KEYS
+    )
+    if claimed:
+        raise UntrustedTaskStateError("caller metadata must not set host-owned execution or identity keys")
+    return dict(metadata)
 
 
 def hydrate_task_from_metadata(task: Task) -> None:

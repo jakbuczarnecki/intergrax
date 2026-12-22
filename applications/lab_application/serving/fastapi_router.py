@@ -17,6 +17,7 @@ from intergrax.http_auth.harness_auth import require_harness_api_key
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 from pydantic import BaseModel, Field
 
 
@@ -64,7 +65,7 @@ class LabRunService:
             session_id=body.session_id,
             message=body.message,
             context=TaskContext(capability=body.capability),
-            metadata=dict(body.metadata),
+            metadata=refuse_untrusted_caller_metadata(body.metadata),
         )
         task = apply_long_running_enabled(
             task,
