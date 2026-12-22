@@ -627,7 +627,26 @@ _FORBIDDEN_AUTHORITY_FIELD_TOKENS = (
     "authority",
 )
 
-# Reviewed entries only: each one is proven unable to grant authority by itself.
+# Accepted by the Operator, OD-AF-49: an in-process trust boundary, not a proof of safety.
+# These requests carry an authority decision and scopes that root admission trusts as given: the
+# decision is not bound to a principal or re-resolved, so in-process code that builds one can grant.
+# Return condition: admission re-resolves the authority from the admitted identity, or verifies a
+# binding of the decision to principal and scopes, or these objects become reachable from any
+# ingress or plugin that the platform does not trust. Then the entries are removed.
+_ACCEPTED_IN_PROCESS_TRUST_BOUNDARY_FIELDS: tuple[_AuthorityFieldMatch, ...] = tuple(
+    (module, owner, field, annotation)
+    for module, owner in (
+        ("worker_configured_capability_execution.py", "WorkerConfiguredCapabilityExecutionRequest"),
+        ("worker_host_available_capability_execution.py", "WorkerHostAvailableCapabilityExecutionRequest"),
+        ("worker_qualified_capability_resume.py", "WorkerQualifiedCapabilityExecutionRequest"),
+    )
+    for field, annotation in (
+        ("effective_authority_decision", "EffectiveAuthorityDecision"),
+        ("collaborative_authority_scopes", "tuple[str, ...]"),
+    )
+)
+
+# Reviewed entries: each one is proven unable to grant authority by itself, except the accepted set.
 _REVIEWED_AUTHORITY_FIELD_MATCHES: tuple[_AuthorityFieldMatch, ...] = (
     # Deny-list: a resource ref with one of these prefixes is rejected as an authority signal.
     ("capability_acquisition.py", "<module>", "_AUTHORITY_SIGNAL_PREFIXES", "frozenset[str]"),
@@ -655,6 +674,7 @@ _REVIEWED_AUTHORITY_FIELD_MATCHES: tuple[_AuthorityFieldMatch, ...] = (
         "requested_authority_scopes",
         "tuple[str, ...]",
     ),
+    *_ACCEPTED_IN_PROCESS_TRUST_BOUNDARY_FIELDS,
 )
 
 
@@ -709,6 +729,32 @@ def test_permission_grant_field_gate_rejects_new_changed_and_stale_entries(tmp_p
     assert stale == baseline_stale
     _, missing = _authority_field_drift([])
     assert missing == sorted(_REVIEWED_AUTHORITY_FIELD_MATCHES)
+
+
+def test_accepted_trust_boundary_register_is_exactly_six_fields(tmp_path: Path) -> None:
+    accepted = Counter(_ACCEPTED_IN_PROCESS_TRUST_BOUNDARY_FIELDS)
+    assert len(_ACCEPTED_IN_PROCESS_TRUST_BOUNDARY_FIELDS) == len(accepted) == 6
+    found: Counter[_AuthorityFieldMatch] = Counter()
+    for path in _aw_contract_source_paths():
+        found.update(_authority_field_matches(path))
+    assert accepted - found == Counter()
+
+    # A seventh carrier of the same field, in a registered module, is not covered.
+    seventh = tmp_path / "worker_qualified_capability_resume.py"
+    seventh.write_text(
+        "class AnotherRequest:\n    effective_authority_decision: EffectiveAuthorityDecision\n",
+        encoding="utf-8",
+    )
+    baseline, _ = _authority_field_drift(_aw_contract_source_paths())
+    unreviewed, _ = _authority_field_drift([*_aw_contract_source_paths(), seventh])
+    assert sorted((Counter(unreviewed) - Counter(baseline)).elements()) == [
+        (
+            "worker_qualified_capability_resume.py",
+            "AnotherRequest",
+            "effective_authority_decision",
+            "EffectiveAuthorityDecision",
+        )
+    ]
 
 
 def test_binding_contract_contains_no_authority_payload() -> None:

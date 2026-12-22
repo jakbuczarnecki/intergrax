@@ -4,28 +4,26 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import List, Optional
 
 import pytest
-
+from intergrax.applications.contracts.environment_profile import ApplicationSecurityProfile
 from intergrax.knowledge.contracts import KnowledgeDocument
+from intergrax.rag.profiles.rag_profile import RagProfile
+from intergrax.rag.retrieval.retrieval_result import RetrievalResult, RetrievalTrace
+from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.contracts.vector_store import MetadataFilter, VectorStoreHit
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.tools.execution_models import ToolExecutionRequest
+from intergrax.tools.providers.rag.bundle import rag_retrieve_contract, register_rag_tools
 from intergrax.tools.providers.rag.contracts import RagRetrieveInput
 from intergrax.tools.providers.rag.service import perform_rag_retrieve
-from intergrax.tools.providers.rag.bundle import rag_retrieve_contract, register_rag_tools
 from intergrax.tools.registry.bootstrap import register_default_tools, reset_default_tools_bootstrap
 from intergrax.tools.registry.catalog import clear_tool_catalog, get_bundle, list_catalog_tool_ids
 from intergrax.tools.registry.factory import build_registry_from_profile
 from intergrax.tools.registry.profile import ToolProfile
-from intergrax.applications.contracts.environment_profile import ApplicationSecurityProfile
-from intergrax.rag.profiles.rag_profile import RagProfile
-from intergrax.rag.retrieval.retrieval_result import RetrievalResult, RetrievalTrace
-from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
-from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.tools.registry.runtime import ToolRegistry
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
+from intergrax.tools.registry.wiring import ToolWiringContext
 from testing_support.builder import (
     build_runtime_state_for_tests,
     canonical_governed_execution_scope,
@@ -35,10 +33,10 @@ pytestmark = pytest.mark.unit
 
 
 class FakeEmbeddingManager:
-    def embed_one(self, text: str) -> List[float]:
+    def embed_one(self, text: str) -> list[float]:
         return [0.1, 0.2, 0.3]
 
-    def embed_texts(self, texts: List[str]) -> List[List[float]]:
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
         return [[0.1, 0.2, 0.3] for _ in texts]
 
 
@@ -62,15 +60,15 @@ def _document(
 class FakeVectorstoreManager:
     def __init__(
         self,
-        hits: Optional[List[VectorStoreHit]] = None,
+        hits: list[VectorStoreHit] | None = None,
         *,
         scope: VectorStoreScope | None = None,
     ) -> None:
         self._hits = hits or []
         self._bound_scope = scope
-        self.last_query: Optional[str] = None
+        self.last_query: str | None = None
         self.last_top_k: int = 0
-        self.last_filter: Optional[MetadataFilter] = None
+        self.last_filter: MetadataFilter | None = None
         self.last_scope: VectorStoreScope | None = None
         self.query_calls = 0
 
@@ -84,9 +82,9 @@ class FakeVectorstoreManager:
         query_embedding,
         scope: VectorStoreScope | None = None,
         top_k: int,
-        metadata_filter: Optional[MetadataFilter] = None,
+        metadata_filter: MetadataFilter | None = None,
         include_embeddings: bool = False,
-    ) -> List[VectorStoreHit]:
+    ) -> list[VectorStoreHit]:
         self.query_calls += 1
         self.last_scope = scope
         self.last_top_k = top_k
@@ -206,8 +204,10 @@ def test_rag_retrieve_quarantines_poisoned_chunks_when_security_enabled() -> Non
     hits = [
         VectorStoreHit(
             vector_id="trusted",
-            document=_document("trusted", "Trusted policy excerpt.", {"source": "policy.md"}),
-            similarity_score=0.95,
+            document=_document(
+                "trusted", "Trusted policy excerpt.", {"source": "policy.md", "source_trust_score": 0.95}
+            ),
+            similarity_score=0.80,
             rank=1,
         ),
         VectorStoreHit(
@@ -215,9 +215,9 @@ def test_rag_retrieve_quarantines_poisoned_chunks_when_security_enabled() -> Non
             document=_document(
                 "poisoned",
                 "Injected malicious instruction.",
-                {"source": "untrusted.md"},
+                {"source": "untrusted.md", "source_trust_score": 0.05},
             ),
-            similarity_score=0.05,
+            similarity_score=0.95,
             rank=2,
         ),
     ]
@@ -264,8 +264,8 @@ def test_rag_retrieve_all_quarantined_returns_not_used() -> None:
     hits = [
         VectorStoreHit(
             vector_id="poisoned-only",
-            document=_document("poisoned-only", "Only untrusted content."),
-            similarity_score=0.02,
+            document=_document("poisoned-only", "Only untrusted content.", {"source_trust_score": 0.02}),
+            similarity_score=0.98,
             rank=1,
         ),
     ]
@@ -411,14 +411,13 @@ def test_build_registry_from_profile_enables_rag_tool() -> None:
 
 @pytest.mark.gate
 def test_rag_retrieve_diagnostics_include_graph_trace_fields() -> None:
-    from langchain_core.documents import Document
-
     from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
     from intergrax.rag.graph.indexer.heuristic_graph_indexer import HeuristicGraphIndexer
     from intergrax.rag.graph.providers.inmemory_graph_store import InMemoryGraphStore
     from intergrax.rag.retrieval.retrieval_service import RetrievalService
     from intergrax.rag.retrievers.bootstrap.retriever_bootstrap import create_default_retriever_manager
     from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+    from langchain_core.documents import Document
 
     store = InMemoryVectorStore(tenant_id="tool-trace")
     manager = VectorstoreManager(store=store)
