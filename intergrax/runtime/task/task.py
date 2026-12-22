@@ -156,19 +156,20 @@ class Task(BaseModel):
         metadata.setdefault("run_id", run_id)
         from intergrax.runtime.human.pause import HumanPauseCoordinator
         from intergrax.runtime.task.task_contract import (
-            VERDICT_APPROVE,
             VERDICT_ESCALATE,
             VERDICT_REJECT,
         )
 
         human_verdict = self.options.human.verdict
-        resumed = HumanPauseCoordinator.is_resumed(self)
-        if human_verdict == VERDICT_APPROVE or (resumed and human_verdict not in (VERDICT_REJECT, VERDICT_ESCALATE)):
+        governance = self.runtime.governance
+        if human_verdict not in (
+            VERDICT_REJECT,
+            VERDICT_ESCALATE,
+        ) and HumanPauseCoordinator.is_approval_granted(self):
             metadata["human_approved"] = True
         elif human_verdict == VERDICT_REJECT or HumanPauseCoordinator.is_rejected(self):
             metadata["human_rejected"] = True
 
-        governance = self.runtime.governance
         return RuntimeRequest(
             agent_id=self.agent_id,
             user_id=self.user_id,

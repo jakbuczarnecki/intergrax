@@ -12,6 +12,7 @@ from intergrax.applications._shared.task_intake import (
     apply_long_running_enabled,
     apply_orchestration_graph_id,
 )
+from intergrax.fastapi_core.errors.untrusted_task_state import is_untrusted_task_state
 from intergrax.http_auth.harness_auth import require_harness_api_key
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -112,6 +113,8 @@ def mount_lab_routes(
         try:
             return await service.run_task(body)
         except Exception as exc:
+            if is_untrusted_task_state(exc):
+                raise
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=f"lab_run_error: {exc.__class__.__name__}",

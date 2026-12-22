@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from typing import Dict
 from datetime import datetime
 
 from intergrax.fastapi_core.runs.models import RunResponse, RunStatus
@@ -24,10 +23,10 @@ class RuntimeRunStore(RunStore):
     """
 
     def __init__(self) -> None:
-        self._runs: Dict[str, RunResponse] = {}
-        self._states: Dict[str, RuntimeState] = {}
+        self._runs: dict[str, RunResponse] = {}
+        self._owners: dict[str, str] = {}
+        self._states: dict[str, RuntimeState] = {}
         self._logger = IntergraxLogging.get_logger(__name__, component="api")
-
 
     def create(self) -> RunResponse:
         """
@@ -52,10 +51,14 @@ class RuntimeRunStore(RunStore):
 
         return run
 
+    def record_owner(self, run_id: str, tenant_id: str) -> None:
+        self._owners[run_id] = tenant_id
+
+    def owner_tenant(self, run_id: str) -> str | None:
+        return self._owners.get(run_id)
 
     def get(self, run_id: str) -> RunResponse:
         return self._runs[run_id]
-
 
     def cancel(self, run_id: str) -> RunResponse:
         run = self._runs[run_id]
@@ -75,7 +78,7 @@ class RuntimeRunStore(RunStore):
         )
 
         return canceled
-    
+
     def update_status(
         self,
         run_id: str,
@@ -114,9 +117,6 @@ class RuntimeRunStore(RunStore):
         )
 
         return updated
-
-
-
 
     # ------------------------------------------------------------------
 

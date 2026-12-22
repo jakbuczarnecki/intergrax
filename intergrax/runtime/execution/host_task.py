@@ -144,6 +144,7 @@ from intergrax.runtime.governance.post_run_governance_binding import (
 from intergrax.runtime.human.declarative_hitl_grant import (
     DeclarativeHitlGrantCoordinator,
 )
+from intergrax.runtime.human.pause import HumanApprovalResolutionError
 from intergrax.runtime.long_running.checkpoint_builder import (
     apply_runtime_checkpoint_to_task,
     build_task_checkpoint_resume_plan,
@@ -476,6 +477,8 @@ class _HostTaskTerminalPublishingDelegate:
     ) -> TaskResult:
         try:
             result = await self._inner.execute(request)
+        except HumanApprovalResolutionError:
+            raise  # A refused answer ends nothing: the task still waits for a human.
         except Exception:
             await self._publish_terminal_for_state(TaskState.FAILED, agent_id=self._task.agent_id)
             raise

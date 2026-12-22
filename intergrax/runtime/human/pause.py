@@ -48,6 +48,7 @@ from intergrax.runtime.human.request_contract import HumanTimeoutCoordinator
 from intergrax.runtime.human.response_parser import parse_human_response
 from intergrax.runtime.human.resume_rotation import resume_root_rotated as _resume_root_rotated
 from intergrax.runtime.interrupts.handler import GovernanceResolution
+from intergrax.runtime.long_running.resume_planner import timeout_action_to_verdict
 from intergrax.runtime.task.execution_continuation_projection import (
     apply_canonical_projection_fields,
     wire_task_execution_continuation_projection_sink,
@@ -298,6 +299,8 @@ class HumanPauseCoordinator:
             if gov.human_request.request_id != active_request_id:
                 raise HumanApprovalResolutionError("human_request identity mismatch")
 
+        HumanPauseCoordinator.refuse_answer_after_expiry(task, verdict)
+
         governed = gov.human_request.governed_continuation if gov.human_request is not None else None
         resolved_attempt: str | None = None
         resolved_execution: str | None = None
@@ -341,6 +344,33 @@ class HumanPauseCoordinator:
                     )
 
         return active_pause_id, active_request_id, resolved_attempt, resolved_execution
+
+    @staticmethod
+    def refuse_answer_after_expiry(task: Task, verdict: HumanResponseVerdict) -> None:
+        """An expired request is decided only by its configured timeout policy (INV-27).
+
+        From the deadline on (``now >= expires_at``) APPROVE is always refused. REJECT and
+        ESCALATE cannot run the effect: they pass when they equal the ``default_on_timeout``
+        verdict (this is how the scheduler applies the policy) or when no policy is configured,
+        so the request can still be closed. A refusal changes no lifecycle state. A request
+        without a deadline never expires.
+        """
+        human_request = task.runtime.governance.human_request
+        if human_request is None or human_request.timeout_seconds is None:
+            return
+        if not task.runtime.governance.human_request_expires_at:
+            if verdict is HumanResponseVerdict.APPROVE:
+                raise HumanApprovalResolutionError("human request deadline missing; approve answer refused")
+            return
+        if not HumanTimeoutCoordinator.is_expired(task):
+            return
+        action = HumanTimeoutCoordinator.planned_timeout_action(task)
+        policy_verdict = None if action is None else timeout_action_to_verdict(action)
+        if verdict is not HumanResponseVerdict.APPROVE and policy_verdict in (None, verdict):
+            return
+        raise HumanApprovalResolutionError(
+            f"human request expired; {verdict.value} answer refused",
+        )
 
     @staticmethod
     def _validate_human_response_against_pending(
@@ -546,6 +576,18 @@ class HumanPauseCoordinator:
         if projected is not None:
             return projected == ExecutionContinuationLifecycleState.RESUMED.value
         return task.options.human.is_resumed
+
+    @staticmethod
+    def is_approval_granted(task: Task) -> bool:
+        """Approval evidence held in runtime-owned state; a caller's answer alone is not one."""
+        governance = task.runtime.governance
+        projected = governance.projected_continuation_lifecycle_state
+        if projected == ExecutionContinuationLifecycleState.RESUMED.value:
+            return True
+        if projected not in (None, ExecutionContinuationLifecycleState.RESUME_AUTHORIZED.value):
+            return False
+        resolution = governance.hitl_resolution
+        return resolution is not None and resolution.verdict is HumanResponseVerdict.APPROVE
 
     @staticmethod
     def is_rejected(task: Task) -> bool:

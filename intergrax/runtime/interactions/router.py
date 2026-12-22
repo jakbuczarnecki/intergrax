@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from intergrax.fastapi_core.errors.untrusted_task_state import is_untrusted_task_state
 from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
 from intergrax.runtime.interactions.intake_service import (
     InboundTenantConflictError,
@@ -60,6 +61,8 @@ def create_interaction_intake_router(
         except InboundTenantConflictError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except ValueError as exc:
+            if is_untrusted_task_state(exc):
+                raise
             message = str(exc)
             if "signature" in message.lower() or "Slack" in message or "Teams" in message:
                 raise HTTPException(status_code=401, detail=message) from exc
