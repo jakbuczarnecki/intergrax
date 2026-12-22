@@ -163,6 +163,7 @@ async def test_debug_api_human_response_resume(tmp_path):
 
     app = create_debug_app(
         registry=registry,
+        nexus_loop=loop,
         checkpoint_store=checkpoint_store,
         runtime_event_store=event_store,
         workspace_id="lab-workspace:t1",

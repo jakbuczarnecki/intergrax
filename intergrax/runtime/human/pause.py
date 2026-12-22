@@ -19,6 +19,8 @@ from pydantic import BaseModel, Field
 from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.execution_continuation import (
+    ExecutionContinuationError,
+    ExecutionContinuationErrorCode,
     ExecutionContinuationLifecycleState,
     ExecutionContinuationLookup,
     ExecutionContinuationPort,
@@ -480,9 +482,15 @@ class HumanPauseCoordinator:
         continuation_id = (
             governed.continuation_request_id if governed is not None else f"gcr_hr_{human_request.request_id}"
         )
-        pending = continuation.get_pending(
-            ExecutionContinuationLookup(continuation_id=continuation_id),
-        )
+        try:
+            pending = continuation.get_pending(
+                ExecutionContinuationLookup(continuation_id=continuation_id),
+            )
+        except ExecutionContinuationError as exc:
+            if exc.code is not ExecutionContinuationErrorCode.NOT_FOUND:
+                raise
+            # No authority for this pause here: the answer is refused, the task keeps waiting.
+            raise HumanApprovalResolutionError("continuation not found") from exc
         if pending.governed_correlation is not None:
             gov.human_request = human_request.model_copy(
                 update={"governed_continuation": pending.governed_correlation},
