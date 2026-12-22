@@ -186,7 +186,7 @@ jobs:
           set -o pipefail
           mkdir -p evidence
           git rev-parse HEAD | tee evidence/environment.txt
-          uv run --frozen python -m pytest -p no:cacheprovider -v -rs \
+          uv run --frozen python -m pytest -v -rs \
             tests/integration/distributed/test_redis_idempotency_store.py::test_full_ledger_flow \
             tests/integration/distributed/test_redis_idempotency_store.py::test_duplicate_started_fails \
             tests/integration/distributed/test_redis_idempotency_store.py::test_invalid_transition_fails \
@@ -269,7 +269,7 @@ jobs:
           set -o pipefail
           mkdir -p evidence
           git rev-parse HEAD | tee evidence/environment.txt
-          uv run --frozen python -m pytest -p no:cacheprovider -v -rs \
+          uv run --frozen python -m pytest -v -rs \
             "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_full_lifecycle[qdrant]" \
             "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_source_replacement_and_scope_negative_gate[qdrant]" \
             "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_metadata_filter[qdrant]" \
@@ -366,7 +366,7 @@ jobs:
           set -o pipefail
           mkdir -p evidence
           git rev-parse HEAD | tee evidence/environment.txt
-          uv run --frozen python -m pytest -p no:cacheprovider -v -rs \
+          uv run --frozen python -m pytest -v -rs \
             tests/integration/queueing/providers/test_kafka_transport_roundtrip.py::test_kafka_transport_roundtrip \
             tests/integration/queueing/providers/test_kafka_worker_integration.py::test_kafka_worker_end_to_end \
             --junitxml=evidence/kafka.xml 2>&1 | tee evidence/kafka.log
@@ -450,7 +450,7 @@ jobs:
           set -o pipefail
           mkdir -p evidence
           git rev-parse HEAD | tee evidence/environment.txt
-          uv run --frozen python -m pytest -p no:cacheprovider -v -rs \
+          uv run --frozen python -m pytest -v -rs \
             tests/integration/queueing/providers/test_rabbitmq_transport_roundtrip.py::test_rabbitmq_transport_roundtrip \
             tests/integration/queueing/providers/test_rabbitmq_worker_integration.py::test_rabbitmq_worker_end_to_end \
             --junitxml=evidence/rabbitmq.xml 2>&1 | tee evidence/rabbitmq.log
@@ -535,7 +535,7 @@ jobs:
           set -o pipefail
           mkdir -p evidence
           git rev-parse HEAD | tee evidence/environment.txt
-          uv run --frozen python -m pytest -p no:cacheprovider -v -rs \
+          uv run --frozen python -m pytest -v -rs \
             tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py::test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect \
             --junitxml=evidence/postgresql.xml 2>&1 | tee evidence/postgresql.log
           uv run --frozen python - <<'PY'
@@ -614,7 +614,7 @@ jobs:
           set -o pipefail
           mkdir -p evidence
           git rev-parse HEAD | tee evidence/environment.txt
-          uv run --frozen python -m pytest -p no:cacheprovider -v -rs \
+          uv run --frozen python -m pytest -v -rs \
             tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py::test_ollama_embedding_documents \
             tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_basic \
             tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_limit \
