@@ -16,14 +16,10 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _RESOLVE = _REPO_ROOT / "intergrax" / "rag" / "retrieval" / "resolve.py"
 _RETRIEVAL_SERVICE = _REPO_ROOT / "intergrax" / "rag" / "retrieval" / "retrieval_service.py"
-_BASE_RETRIEVER_MANAGER = (
-    _REPO_ROOT / "intergrax" / "rag" / "retrievers" / "contracts" / "base_retriever_manager.py"
-)
+_BASE_RETRIEVER_MANAGER = _REPO_ROOT / "intergrax" / "rag" / "retrievers" / "contracts" / "base_retriever_manager.py"
 _RETRIEVER_MANAGER = _REPO_ROOT / "intergrax" / "rag" / "retrievers" / "retriever_manager.py"
 _BASE_RETRIEVER = _REPO_ROOT / "intergrax" / "rag" / "retrievers" / "contracts" / "base_retriever.py"
-_RETRIEVER_PIPELINE = (
-    _REPO_ROOT / "intergrax" / "rag" / "retrievers" / "pipeline" / "retriever_pipeline.py"
-)
+_RETRIEVER_PIPELINE = _REPO_ROOT / "intergrax" / "rag" / "retrievers" / "pipeline" / "retriever_pipeline.py"
 _CANONICAL_METADATA_FILTER_ANNOTATION = "MetadataFilter | None"
 _CANONICAL_QUERY_EMBEDDING_ANNOTATION = "NDArray[np.float32] | Sequence[float] | None"
 _FORBIDDEN_CAPABILITY_GETATTR_ATTRS = frozenset({"supports_scoped_retrieval", "last_execution"})
@@ -40,9 +36,7 @@ def _parse(path: Path) -> ast.Module:
 def test_resolve_retrieval_service_has_no_semantic_any_composition_params() -> None:
     tree = _parse(_RESOLVE)
     fn = next(
-        node
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "resolve_retrieval_service"
+        node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "resolve_retrieval_service"
     )
     for arg in fn.args.args + fn.args.kwonlyargs:
         if arg.annotation is None:
@@ -206,7 +200,7 @@ _RAG_POISONING_CALL = _REPO_ROOT / "intergrax" / "tools" / "providers" / "rag" /
 
 def test_retrieval_poisoning_protocol_uses_read_only_properties() -> None:
     props = _class_property_names(_parse(_RETRIEVAL_SECURITY), "RetrievalPoisoningInputChunk")
-    assert props == {"id", "text", "score", "source_ref"}
+    assert props == {"id", "text", "metadata", "source_ref"}
 
 
 def test_rag_poisoning_filter_uses_structural_wiring_without_cast() -> None:
