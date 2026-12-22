@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import ast
+import dataclasses
 import json
 from pathlib import Path
 
 import pytest
-
 from platform_proofs.scenarios.verified_product_identification.application.catalog import (
     build_source_record_ref,
     derive_bounded_search_representation,
@@ -19,7 +19,7 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
     SourceRecordRef,
     parse_wdc_source_offer_json,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.semantic_representation import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.semantic_representation import (  # noqa: E501
     CharacterRatioTokenEstimator,
     RepresentationPolicyProfile,
     SemanticRepresentationBuilder,
@@ -223,10 +223,13 @@ def test_policy_switching() -> None:
         source_ref=source_ref,
         representation_policy_profile=RepresentationPolicyProfile.BOUND_8000,
     )
-    assert legacy.semantic.semantic_text == derive_search_representation(
-        source_offer,
-        source_ref=source_ref,
-    ).semantic.semantic_text
+    assert (
+        legacy.semantic.semantic_text
+        == derive_search_representation(
+            source_offer,
+            source_ref=source_ref,
+        ).semantic.semantic_text
+    )
     assert bounded.semantic.semantic_text
     assert legacy.exact == bounded.exact
     assert legacy.lexical == bounded.lexical
@@ -274,9 +277,7 @@ def test_no_forbidden_imports_in_core_modules() -> None:
                     imported.add(alias.name)
             if isinstance(node, ast.ImportFrom) and node.module is not None:
                 imported.add(node.module)
-        violations = sorted(
-            name for name in imported if any(root in name for root in forbidden_roots)
-        )
+        violations = sorted(name for name in imported if any(root in name for root in forbidden_roots))
         assert violations == [], f"{module_path.name} imports forbidden roots: {violations}"
 
 
@@ -301,6 +302,52 @@ def test_serialization_roundtrip() -> None:
     assert metrics_roundtrip == metrics
 
 
+@pytest.mark.parametrize(
+    ("max_characters", "max_tokens"),
+    [(200, None), (None, 5)],
+)
+def test_budget_overflow_larger_than_a_section_terminates(
+    monkeypatch: pytest.MonkeyPatch,
+    max_characters: int | None,
+    max_tokens: int | None,
+) -> None:
+    """A section smaller than the overflow must be removed, not kept at one character."""
+    record = {
+        "id": "overflow",
+        "title": "Overflow Device",
+        "brand": "Brand",
+        "description": "detail " * 100,
+        "specTableContent": "spec-line " * 100,
+    }
+    source_offer, source_ref = _offer_from_record(record)
+    builder = SemanticRepresentationBuilder(
+        dataclasses.replace(
+            bounded_policy_v1(),
+            max_characters=max_characters,
+            max_tokens=max_tokens,
+        ),
+        token_estimator=_DeterministicTokenEstimator(),
+    )
+    within_budget = builder._within_budget
+    checks: list[int] = []
+
+    def _bounded_within_budget(sections):
+        checks.append(1)
+        assert len(checks) < 200, "budget loop makes no progress"
+        return within_budget(sections)
+
+    monkeypatch.setattr(builder, "_within_budget", _bounded_within_budget)
+
+    result = builder.build(source_offer, source_ref=source_ref).result
+
+    assert result.truncated
+    if max_characters is not None:
+        assert result.final_character_count <= max_characters
+    else:
+        assert result.estimated_tokens <= max_tokens
+    assert "spec-line" not in result.representation_text
+
+
 def test_experiment_framework_emits_reduction_metrics() -> None:
     record = {
         "id": "experiment-heavy",
@@ -323,9 +370,7 @@ def test_experiment_framework_emits_reduction_metrics() -> None:
         ),
     )
     assert len(experiments) == 2
-    bounded = next(
-        item for item in experiments if item.profile == RepresentationPolicyProfile.BOUND_4000
-    )
+    bounded = next(item for item in experiments if item.profile == RepresentationPolicyProfile.BOUND_4000)
     assert bounded.reduction.after_chars < bounded.reduction.before_chars
     assert bounded.reduction.reduction_ratio > 0.0
 
