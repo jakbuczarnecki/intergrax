@@ -1,4 +1,5 @@
 """VPI-IMPLEMENTATION-5C4E5A — vector DB round-trip retrieval qualification runner."""
+# ruff: noqa: E402, E501 - imports follow the sys.path bootstrap; module paths are longer than the limit.
 
 from __future__ import annotations
 
@@ -70,9 +71,9 @@ from platform_proofs.scenarios.verified_product_identification.qualification.vec
     PILOT_RECORD_COUNT,
     QUALIFICATION_TASK_ID,
     QUERY_CASE_COUNT,
+    SELF_PROBE_INDICES,
     QdrantIndexSnapshot,
     QualificationRunStatus,
-    SELF_PROBE_INDICES,
     VectorDbRoundTripQualificationReport,
 )
 from platform_proofs.scenarios.verified_product_identification.qualification.vector_db_roundtrip.evaluation import (
@@ -82,6 +83,9 @@ from platform_proofs.scenarios.verified_product_identification.qualification.vec
     evaluate_pilot_artifact_integrity,
     evaluate_query_round_trip,
     evaluate_self_probe,
+)
+from platform_proofs.scenarios.verified_product_identification.qualification.vector_db_roundtrip.model_load_evidence import (
+    count_hf_model_loads,
 )
 from platform_proofs.scenarios.verified_product_identification.qualification.vector_db_roundtrip.qdrant_runtime import (
     QdrantMetricConfigurationError,
@@ -160,10 +164,7 @@ def _select_query_cases(
     all_cases = build_query_benchmark_cases(arena_records)
     ordered = sorted(all_cases, key=lambda case: case.case_id)
     if len(ordered) < QUERY_CASE_COUNT:
-        msg = (
-            f"arena query benchmark produced {len(ordered)} cases; "
-            f"expected at least {QUERY_CASE_COUNT}"
-        )
+        msg = f"arena query benchmark produced {len(ordered)} cases; expected at least {QUERY_CASE_COUNT}"
         raise RuntimeError(msg)
     return tuple(ordered[:QUERY_CASE_COUNT])
 
@@ -174,17 +175,12 @@ def _build_search_ingest_records(
     *,
     dataset_checksum: str,
 ) -> tuple[SearchIndexIngestRecord, ...]:
-    embedding_by_ref = {
-        source_ref_key(record.source_ref): record for record in embedding_records
-    }
+    embedding_by_ref = {source_ref_key(record.source_ref): record for record in embedding_records}
     search_records: list[SearchIndexIngestRecord] = []
     for relational_record in relational_records:
         embedding_record = embedding_by_ref.get(source_ref_key(relational_record.source_ref))
         if embedding_record is None:
-            msg = (
-                "missing embedding row for "
-                f"{relational_record.source_ref.offer_id.value}"
-            )
+            msg = f"missing embedding row for {relational_record.source_ref.offer_id.value}"
             raise RuntimeError(msg)
         source_offer = parse_wdc_source_offer_json(relational_record.record_json)
         representation = derive_search_representation(
@@ -244,15 +240,6 @@ def _build_manifest(
         catalog_structured_attribute_count=PILOT_RECORD_COUNT,
         search_point_count=PILOT_RECORD_COUNT,
     )
-
-
-def _count_hf_model_loads(embedding_adapter: IntergraxEmbeddingBootstrapAdapter) -> int:
-    from intergrax.rag.embedding.providers.hf_embedding_provider import HFEmbeddingProvider
-
-    provider = embedding_adapter.embedding_provider()
-    if isinstance(provider, HFEmbeddingProvider):
-        return 1 if provider._model is not None else 0  # noqa: SLF001
-    return 1
 
 
 def _write_session_outputs(
@@ -322,13 +309,9 @@ def run_qualification() -> VectorDbRoundTripQualificationReport:
         return report
 
     logical_point_ids = tuple(record.logical_point_id for record in embedding_records)
-    source_ref_by_logical_id = {
-        record.logical_point_id: record.source_ref for record in embedding_records
-    }
+    source_ref_by_logical_id = {record.logical_point_id: record.source_ref for record in embedding_records}
     corpus_matrix = build_embedding_matrix(embedding_records)
-    dataset_checksum = hashlib.sha256(
-        f"{relational_checksum}:{embedding_checksum}".encode("utf-8")
-    ).hexdigest()
+    dataset_checksum = hashlib.sha256(f"{relational_checksum}:{embedding_checksum}".encode()).hexdigest()
     first_relational = relational_records[0]
     manifest = _build_manifest(
         dataset_checksum=dataset_checksum,
@@ -395,9 +378,7 @@ def run_qualification() -> VectorDbRoundTripQualificationReport:
     report: VectorDbRoundTripQualificationReport | None = None
     try:
         runtime.adapter.prepare(manifest)
-        runtime.adapter.ingest_batch(
-            SearchIndexIngestBatch(batch_ordinal=0, records=search_records)
-        )
+        runtime.adapter.ingest_batch(SearchIndexIngestBatch(batch_ordinal=0, records=search_records))
         qdrant_snapshot = describe_qdrant_index(runtime)
 
         for pilot_index in SELF_PROBE_INDICES:
@@ -433,7 +414,7 @@ def run_qualification() -> VectorDbRoundTripQualificationReport:
             vectors = embedding_adapter.embed_batch((case.query_text,))
             query_embedding_calls += 1
             query_vectors.append(np.asarray(vectors[0], dtype=np.float64))
-        model_load_count = _count_hf_model_loads(embedding_adapter)
+        model_load_count = count_hf_model_loads(embedding_adapter)
         embedding_adapter.close()
 
         for case, query_vector in zip(query_cases, query_vectors, strict=True):
@@ -470,9 +451,7 @@ def run_qualification() -> VectorDbRoundTripQualificationReport:
         )
         known_gaps: tuple[str, ...] = ()
         if status is QualificationRunStatus.VECTOR_INDEX_RETRIEVAL_REGRESSION:
-            known_gaps = (
-                "ANN/index ranking parity failed while transport checks may still pass",
-            )
+            known_gaps = ("ANN/index ranking parity failed while transport checks may still pass",)
         report = VectorDbRoundTripQualificationReport(
             task_id=QUALIFICATION_TASK_ID,
             status=status,

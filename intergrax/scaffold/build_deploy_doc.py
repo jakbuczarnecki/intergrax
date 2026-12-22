@@ -78,7 +78,7 @@ def render_build_deploy_doc(
             ```bash
             curl -s -X POST http://127.0.0.1:{port}{route_prefix}/run \\
               -H "Content-Type: application/json" \\
-              -d '{{"message":"hello","capability":"{example_capability}"}}'
+              -d '{{"tenant_id":"local-dev","message":"hello","capability":"{example_capability}"}}'
             ```
 
             ### MCP (FastMCP + FastAPI)

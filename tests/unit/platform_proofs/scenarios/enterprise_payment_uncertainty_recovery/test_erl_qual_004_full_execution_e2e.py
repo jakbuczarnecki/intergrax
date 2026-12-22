@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.enterprise_reliability import (
     EvidenceEvaluationOutcome,
     ExternalEffectEvidenceVerdict,
@@ -16,6 +15,8 @@ from intergrax.contracts.enterprise_reliability import (
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.execution import (
     EnterprisePaymentScenarioExecutionRequest,
     ScenarioLifecycleOutcome,
+)
+from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.composition.lab_execution import (
     build_lab_execution_composition,
 )
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.contracts.provisioning.phases import (

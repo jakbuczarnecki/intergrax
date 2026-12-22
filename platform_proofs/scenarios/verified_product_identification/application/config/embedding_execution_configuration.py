@@ -5,6 +5,10 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from intergrax.rag.embedding.providers.device_availability import (
+    CudaAvailability,
+    probe_cuda_availability,
+)
 from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
 
 VPI_EMBEDDING_EXECUTION_ENV_PREFIX = "VPI_EMBEDDING"
@@ -50,9 +54,7 @@ def load_vpi_embedding_provider_execution_configuration(
     prefix: str = VPI_EMBEDDING_EXECUTION_ENV_PREFIX,
 ) -> VpiEmbeddingProviderExecutionConfiguration:
     device = _parse_optional_device(os.getenv(f"{prefix}_DEVICE"))
-    provider_batch_size = _parse_optional_positive_int(
-        os.getenv(f"{prefix}_PROVIDER_BATCH_SIZE")
-    )
+    provider_batch_size = _parse_optional_positive_int(os.getenv(f"{prefix}_PROVIDER_BATCH_SIZE"))
     execution = EmbeddingProviderExecutionConfig(
         device=device,
         batch_size=provider_batch_size,
@@ -70,13 +72,10 @@ def assert_execution_device_available(
     normalized = requested.strip().casefold()
     if normalized != "cuda":
         return
-    try:
-        import torch
-    except ImportError as exc:
-        raise VpiEmbeddingDeviceUnavailableError(
-            "VPI_EMBEDDING_DEVICE=cuda requested but torch is not installed"
-        ) from exc
-    if not torch.cuda.is_available():
+    availability = probe_cuda_availability()
+    if availability is CudaAvailability.RUNTIME_NOT_INSTALLED:
+        raise VpiEmbeddingDeviceUnavailableError("VPI_EMBEDDING_DEVICE=cuda requested but torch is not installed")
+    if availability is not CudaAvailability.AVAILABLE:
         raise VpiEmbeddingDeviceUnavailableError(
             "VPI_EMBEDDING_DEVICE=cuda requested but CUDA is unavailable in the current torch build"
         )

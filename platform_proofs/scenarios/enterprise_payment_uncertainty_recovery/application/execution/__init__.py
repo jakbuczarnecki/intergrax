@@ -1,8 +1,5 @@
 """End-to-end scenario execution composition for ERL-QUAL-004."""
 
-from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.execution.composition import (
-    build_lab_execution_composition,
-)
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.execution.request import (
     EnterprisePaymentScenarioExecutionRequest,
 )
@@ -19,5 +16,4 @@ __all__ = [
     "EnterprisePaymentScenarioExecutor",
     "ScenarioExecutionProofResult",
     "ScenarioLifecycleOutcome",
-    "build_lab_execution_composition",
 ]

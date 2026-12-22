@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import pytest
-
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
+from intergrax.rag.embedding.providers.device_availability import CudaAvailability
+from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
+from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (  # noqa: E501
     VpiEmbeddingDeviceUnavailableError,
     VpiEmbeddingProviderExecutionConfiguration,
     assert_execution_device_available,
     load_vpi_embedding_provider_execution_configuration,
 )
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
 
 pytestmark = pytest.mark.unit
 
@@ -48,4 +48,29 @@ def test_explicit_cuda_unavailable_fails_closed(monkeypatch: pytest.MonkeyPatch)
     )
 
     with pytest.raises(VpiEmbeddingDeviceUnavailableError, match="CUDA is unavailable"):
+        assert_execution_device_available(configuration)
+
+
+@pytest.mark.parametrize(
+    ("availability", "message"),
+    [
+        (CudaAvailability.RUNTIME_NOT_INSTALLED, "torch is not installed"),
+        (CudaAvailability.UNAVAILABLE, "CUDA is unavailable"),
+    ],
+)
+def test_explicit_cuda_refusal_names_the_cause(
+    monkeypatch: pytest.MonkeyPatch,
+    availability: CudaAvailability,
+    message: str,
+) -> None:
+    monkeypatch.setattr(
+        "platform_proofs.scenarios.verified_product_identification.application.config."
+        "embedding_execution_configuration.probe_cuda_availability",
+        lambda: availability,
+    )
+    configuration = VpiEmbeddingProviderExecutionConfiguration(
+        execution=EmbeddingProviderExecutionConfig(device="cuda")
+    )
+
+    with pytest.raises(VpiEmbeddingDeviceUnavailableError, match=message):
         assert_execution_device_available(configuration)
