@@ -9,10 +9,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from scripts.proof.intergrax_platform_proof_descriptor import (
     PLATFORM_PROOF_DESCRIPTOR_SCHEMA_VERSION,
     PROOF_DESCRIPTOR_FILENAME,
+)
+from scripts.proof.intergrax_platform_proof_descriptor_loader import (
+    descriptor_to_manifest_entry,
 )
 from scripts.proof.intergrax_platform_proof_discovery import (
     DiscoveredPlatformProof,
@@ -20,9 +22,6 @@ from scripts.proof.intergrax_platform_proof_discovery import (
     discover_platform_proof_descriptors,
     entries_semantically_equivalent,
     merge_static_and_discovered_entries,
-)
-from scripts.proof.intergrax_platform_proof_descriptor_loader import (
-    descriptor_to_manifest_entry,
 )
 from scripts.proof.intergrax_proof_contracts import (
     ProofArgvCommand,
@@ -39,6 +38,14 @@ from scripts.proof.intergrax_proof_manifest import (
 _TEST_DOMAIN_ROOT = Path("platform_proofs") / "test_domain"
 _EXAMPLE_PROOF_ID = "TEST-DOMAIN-EXAMPLE-PROOF"
 _STATIC_TWIN_PROOF_ID = "TEST-DOMAIN-STATIC-TWIN"
+
+# Reviewed descriptor-backed proofs shipped by the repository (package dir -> proof_id).
+_SHIPPED_DESCRIPTOR_PROOFS = {
+    "ai_incident_investigation": "SCENARIO-AI-INCIDENT-INVESTIGATION-SKELETON",
+    "enterprise_payment_uncertainty_recovery": ("SCENARIO-ENTERPRISE-PAYMENT-UNCERTAINTY-RECOVERY"),
+    "indirect_prompt_injection": "SCENARIO-INDIRECT-PROMPT-INJECTION",
+    "verified_product_identification": "SCENARIO-VERIFIED-PRODUCT-IDENTIFICATION",
+}
 
 
 @pytest.fixture
@@ -108,10 +115,10 @@ def _empty_static_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_clean_repo_has_no_descriptor_backed_proofs(repo_root: Path) -> None:
+def test_clean_repo_discovers_exactly_the_shipped_descriptor_proofs(repo_root: Path) -> None:
     _remove_test_domain(repo_root)
     discovered = discover_platform_proof_descriptors(repo_root=repo_root)
-    assert discovered == ()
+    assert sorted(item.manifest_entry.proof_id for item in discovered) == sorted(_SHIPPED_DESCRIPTOR_PROOFS.values())
 
 
 def test_example_descriptor_normalizes_correctly(repo_root: Path) -> None:
@@ -120,9 +127,7 @@ def test_example_descriptor_normalizes_correctly(repo_root: Path) -> None:
         package = _write_example_package(repo_root)
         descriptor_path = package / PROOF_DESCRIPTOR_FILENAME
         discovered = discover_platform_proof_descriptors(repo_root=repo_root)
-        example = next(
-            item for item in discovered if item.manifest_entry.proof_id == _EXAMPLE_PROOF_ID
-        )
+        example = next(item for item in discovered if item.manifest_entry.proof_id == _EXAMPLE_PROOF_ID)
         expected = descriptor_to_manifest_entry(descriptor_path, repo_root=repo_root)
         assert example.manifest_entry == expected
     finally:
@@ -165,9 +170,7 @@ def test_equivalent_static_twin_not_duplicated(tmp_path: Path) -> None:
     static_entry = descriptor_to_manifest_entry(descriptor_path, repo_root=tmp_path)
     discovered = discover_platform_proof_descriptors(repo_root=tmp_path)
     descriptor_entry = next(
-        item.manifest_entry
-        for item in discovered
-        if item.manifest_entry.proof_id == _STATIC_TWIN_PROOF_ID
+        item.manifest_entry for item in discovered if item.manifest_entry.proof_id == _STATIC_TWIN_PROOF_ID
     )
     merged = merge_static_and_discovered_entries(
         (static_entry,),
@@ -324,9 +327,7 @@ def test_discovery_order_deterministic_independent_of_creation_order(
 
     first = discover_platform_proof_descriptors(repo_root=tmp_path)
     second = discover_platform_proof_descriptors(repo_root=tmp_path)
-    assert [item.manifest_entry.proof_id for item in first] == [
-        item.manifest_entry.proof_id for item in second
-    ]
+    assert [item.manifest_entry.proof_id for item in first] == [item.manifest_entry.proof_id for item in second]
     assert [item.manifest_entry.proof_id for item in first] == [
         "TEST-ALPHA",
         "TEST-MIKE",
@@ -347,9 +348,7 @@ def test_discovery_does_not_import_proof_modules(repo_root: Path) -> None:
         )
         with patch.dict(sys.modules, {}, clear=False):
             discovered = discover_platform_proof_descriptors(repo_root=repo_root)
-        assert any(
-            item.manifest_entry.proof_id == _EXAMPLE_PROOF_ID for item in discovered
-        )
+        assert any(item.manifest_entry.proof_id == _EXAMPLE_PROOF_ID for item in discovered)
     finally:
         _remove_test_domain(repo_root)
 
@@ -368,9 +367,9 @@ def test_discovery_does_not_execute_proof_entrypoint(repo_root: Path) -> None:
 
 def test_static_non_platform_entries_remain(repo_root: Path) -> None:
     manifest = load_manifest(repo_root=repo_root)
-    static_ids = {entry.proof_id for entry in build_manifest_entries()}
-    merged_ids = {entry.proof_id for entry in manifest.entries}
-    assert static_ids == merged_ids
+    static_ids = [entry.proof_id for entry in build_manifest_entries()]
+    merged_ids = [entry.proof_id for entry in manifest.entries]
+    assert sorted(merged_ids) == sorted([*static_ids, *_SHIPPED_DESCRIPTOR_PROOFS.values()])
 
 
 def test_example_proof_self_registers_without_static_entry(repo_root: Path) -> None:
@@ -378,10 +377,8 @@ def test_example_proof_self_registers_without_static_entry(repo_root: Path) -> N
     try:
         _write_example_package(repo_root)
         manifest = load_manifest(repo_root=repo_root)
-        assert any(
-            entry.proof_id == _EXAMPLE_PROOF_ID for entry in manifest.entries
-        )
-        assert len(manifest.entries) == len(build_manifest_entries()) + 1
+        assert any(entry.proof_id == _EXAMPLE_PROOF_ID for entry in manifest.entries)
+        assert len(manifest.entries) == (len(build_manifest_entries()) + len(_SHIPPED_DESCRIPTOR_PROOFS) + 1)
     finally:
         _remove_test_domain(repo_root)
 
