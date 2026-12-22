@@ -102,6 +102,7 @@ def test_legal_factory_exposes_interaction_intake_route(monkeypatch: pytest.Monk
         ("INTERGRAX_SLACK_SIGNING_SECRET", "synthetic-test-secret"),
         ("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true"),
         ("LEGAL_HOST_TENANT_ID", "legal-test-tenant"),
+        ("LEGAL_RUNTIME_EVENTS_DB_PATH", str(tmp_path / "runtime_events.db")),
         ("LEGAL_OBSERVABILITY_OTLP_ENDPOINT", "http://127.0.0.1:4317"),
         ("LEGAL_ENABLE_RAG", "true"),
         ("LEGAL_ENABLE_WEBSEARCH", "true"),

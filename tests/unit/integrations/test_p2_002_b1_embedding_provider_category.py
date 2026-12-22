@@ -7,16 +7,15 @@ from __future__ import annotations
 import json
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
 from intergrax.integrations.core.manifest import IntegrationManifest
+from intergrax.integrations.core.ref import validate_integration_ref
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry
 from intergrax.integrations.registry.contract_spec import declare_integration_contract
 from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.plugin_register import register_from_manifest
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.integrations.core.ref import validate_integration_ref
 from intergrax.runtime.integrations.categories import (
     PROVIDER_CATEGORY_CONTRACT_REGISTRY,
     EmbeddingProviderIntegrationContract,
@@ -75,10 +74,13 @@ def _fake_embedding_contract_spec():
 
 
 @pytest.fixture(autouse=True)
-def _clean_catalog() -> None:
+def _pristine_catalog():
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_embedding_provider_category_enum_and_profile_field_mapping() -> None:

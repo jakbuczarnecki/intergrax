@@ -11,14 +11,12 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import (
     build_adapter_response,
 )
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
@@ -183,9 +181,7 @@ class _NativeToolsAdapter(BaseLLMAdapter):
         run_id: str | None = None,
     ) -> LLMStructuredResult[Any]:
         self.structured_calls += 1
-        raise AssertionError(
-            "structured output must not be used when native tools are available"
-        )
+        raise AssertionError("structured output must not be used when native tools are available")
 
 
 class _StructuredOutputAdapter(BaseLLMAdapter):
@@ -257,18 +253,14 @@ class _UnsupportedAdapter(BaseLLMAdapter):
 
 
 def test_transport_prefers_native_tools() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     result = router.route(_router_request())
     assert result.transport is TokenOptimizationRouterTransport.NATIVE_TOOLS
 
 
 def test_structured_output_only_when_tools_false() -> None:
-    adapter = _StructuredOutputAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION)
-    )
+    adapter = _StructuredOutputAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     result = router.route(_router_request(content="ok"))
     assert result.transport is TokenOptimizationRouterTransport.STRUCTURED_OUTPUT
@@ -281,9 +273,7 @@ def test_unsupported_when_both_false() -> None:
 
 
 def test_fallback_disabled_blocks_structured_output() -> None:
-    adapter = _StructuredOutputAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION)
-    )
+    adapter = _StructuredOutputAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     request = TokenOptimizationLLMRouterRequest(
         request=_router_request().request,
@@ -303,9 +293,7 @@ def test_native_failure_does_not_invoke_structured_fallback() -> None:
 
 
 def test_exactly_one_expected_tool_succeeds() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request())
     assert result.configuration_id is TokenOptimizationRouterConfigurationId.EXACT_ONLY
     assert result.tool_call_id == "call-router-1"
@@ -318,9 +306,7 @@ def test_no_tool_call_fails_safely() -> None:
 
 
 def test_multiple_tool_calls_fail_safely() -> None:
-    valid = _decision(
-        TokenOptimizationRouterConfigurationId.EXACT_ONLY
-    ).model_dump_json()
+    valid = _decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY).model_dump_json()
     adapter = _NativeToolsAdapter(
         tool_calls=(
             LLMToolCall(id="1", name=ROUTER_TOOL_ID, arguments_json=valid),
@@ -332,17 +318,13 @@ def test_multiple_tool_calls_fail_safely() -> None:
 
 
 def test_unexpected_tool_fails_safely() -> None:
-    adapter = _NativeToolsAdapter(
-        tool_calls=(LLMToolCall(id="1", name="other.tool", arguments_json="{}"),)
-    )
+    adapter = _NativeToolsAdapter(tool_calls=(LLMToolCall(id="1", name="other.tool", arguments_json="{}"),))
     result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request())
     assert result.reason is TokenOptimizationRouterReason.UNEXPECTED_TOOL
 
 
 def test_malformed_json_fails_safely() -> None:
-    adapter = _NativeToolsAdapter(
-        tool_calls=(LLMToolCall(id="1", name=ROUTER_TOOL_ID, arguments_json="{bad"),)
-    )
+    adapter = _NativeToolsAdapter(tool_calls=(LLMToolCall(id="1", name=ROUTER_TOOL_ID, arguments_json="{bad"),))
     result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request())
     assert result.reason is TokenOptimizationRouterReason.INVALID_TOOL_ARGUMENTS
 
@@ -364,13 +346,9 @@ def test_invalid_pydantic_arguments_fail_safely() -> None:
 
 
 def test_disabled_policy_blocked() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     request = _router_request(
-        policy=TokenOptimizationPolicy(
-            enabled=False, profile=TokenOptimizationProfile.OFF
-        ),
+        policy=TokenOptimizationPolicy(enabled=False, profile=TokenOptimizationProfile.OFF),
     )
     result = TokenOptimizationLLMRouter(adapter=adapter).route(request)
     assert result.status is TokenOptimizationRouterStatus.BLOCKED
@@ -383,13 +361,9 @@ def test_disabled_policy_blocked() -> None:
 
 
 def test_off_profile_blocked() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     request = _router_request(
-        policy=TokenOptimizationPolicy(
-            enabled=True, profile=TokenOptimizationProfile.OFF
-        ),
+        policy=TokenOptimizationPolicy(enabled=True, profile=TokenOptimizationProfile.OFF),
     )
     result = TokenOptimizationLLMRouter(adapter=adapter).route(request)
     assert result.status is TokenOptimizationRouterStatus.BLOCKED
@@ -398,9 +372,7 @@ def test_off_profile_blocked() -> None:
 
 
 def test_lossy_blocked_when_not_allowed() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXTRACTIVE_ONLY)
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXTRACTIVE_ONLY))
     request = _router_request(
         content="INFO\n" * 200,
         source_type=TokenOptimizationSourceType.TOOL_OUTPUT,
@@ -426,12 +398,8 @@ def test_missing_packing_input_blocked() -> None:
 
 
 def test_protected_lossy_requires_review() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXTRACTIVE_ONLY)
-    )
-    protected = ProtectedRegion(
-        kind=ProtectedRegionKind.IDENTIFIER, value="SECRET-SYNTH"
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXTRACTIVE_ONLY))
+    protected = ProtectedRegion(kind=ProtectedRegionKind.IDENTIFIER, value="SECRET-SYNTH")
     request = _router_request(
         content="INFO\n" * 200,
         source_type=TokenOptimizationSourceType.TOOL_OUTPUT,
@@ -439,9 +407,7 @@ def test_protected_lossy_requires_review() -> None:
     )
     result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(request)
     assert result.status is TokenOptimizationRouterStatus.REVIEW_REQUIRED
-    assert (
-        result.reason is TokenOptimizationRouterReason.PROTECTED_REGIONS_REQUIRE_REVIEW
-    )
+    assert result.reason is TokenOptimizationRouterReason.PROTECTED_REGIONS_REQUIRE_REVIEW
     assert result.model_risk is TokenOptimizationRouterRisk.LOW
     assert result.risk is TokenOptimizationRouterRisk.LOW
     assert result.review_required is True
@@ -449,15 +415,9 @@ def test_protected_lossy_requires_review() -> None:
 
 
 def test_protected_lossless_can_route_without_review() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
-    protected = ProtectedRegion(
-        kind=ProtectedRegionKind.IDENTIFIER, value="SECRET-SYNTH"
-    )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(protected_regions=(protected,))
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
+    protected = ProtectedRegion(kind=ProtectedRegionKind.IDENTIFIER, value="SECRET-SYNTH")
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(protected_regions=(protected,)))
 
     assert result.status is TokenOptimizationRouterStatus.ROUTED
     assert result.configuration_id is TokenOptimizationRouterConfigurationId.EXACT_ONLY
@@ -506,12 +466,8 @@ def test_protected_lossless_preserves_explicit_model_review_and_risk() -> None:
             risk=TokenOptimizationRouterRisk.MEDIUM,
         )
     )
-    protected = ProtectedRegion(
-        kind=ProtectedRegionKind.IDENTIFIER, value="SECRET-SYNTH"
-    )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(protected_regions=(protected,))
-    )
+    protected = ProtectedRegion(kind=ProtectedRegionKind.IDENTIFIER, value="SECRET-SYNTH")
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(protected_regions=(protected,)))
 
     assert result.status is TokenOptimizationRouterStatus.REVIEW_REQUIRED
     assert result.review_required is True
@@ -569,10 +525,7 @@ def test_router_compiles_canonical_catalog_layer_order(
 
     assert result.status is TokenOptimizationRouterStatus.ROUTED
     assert result.pipeline_config is not None
-    assert (
-        tuple(layer.layer_id for layer in result.pipeline_config.layers)
-        == expected_layer_ids
-    )
+    assert tuple(layer.layer_id for layer in result.pipeline_config.layers) == expected_layer_ids
 
 
 def test_model_requested_review_prevents_execution() -> None:
@@ -582,9 +535,7 @@ def test_model_requested_review_prevents_execution() -> None:
             review_required=True,
         )
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(
-        _router_request()
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(_router_request())
     assert result.executed is False
     assert result.reason is TokenOptimizationRouterReason.MODEL_REQUESTED_REVIEW
 
@@ -607,9 +558,7 @@ def test_no_optimization_safe_noop() -> None:
             reason_code=TokenOptimizationRouterReasonCode.CLEAN_NO_OP,
         )
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(
-        _router_request(content="ok")
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(_router_request(content="ok"))
     assert result.status is TokenOptimizationRouterStatus.NO_OPTIMIZATION
     assert result.executed is False
     assert result.pipeline_config is None
@@ -633,29 +582,19 @@ def test_measure_only_no_optimization_decision_is_not_rewritten() -> None:
     )
 
     assert result.status is TokenOptimizationRouterStatus.NO_OPTIMIZATION
-    assert (
-        result.configuration_id
-        is TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION
-    )
+    assert result.configuration_id is TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION
     assert result.reason_code is TokenOptimizationRouterReasonCode.CLEAN_NO_OP
-    assert (
-        result.model_configuration_id
-        is TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION
-    )
+    assert result.model_configuration_id is TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION
     assert result.pipeline_config is None
 
 
 def test_security_warning_applies_typed_fail_closed_override() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION)
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION))
     protected = ProtectedRegion(
         kind=ProtectedRegionKind.SECURITY_WARNING,
         value="SYNTHETIC_SECURITY_WARNING",
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(protected_regions=(protected,))
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(protected_regions=(protected,)))
 
     assert result.model_risk is TokenOptimizationRouterRisk.LOW
     assert result.model_review_required is False
@@ -665,10 +604,7 @@ def test_security_warning_applies_typed_fail_closed_override() -> None:
     assert result.risk is TokenOptimizationRouterRisk.HIGH
     assert result.review_required is True
     assert result.executed is False
-    assert (
-        token_optimization_router_result_to_safe_dict(result)["raw_content_included"]
-        is False
-    )
+    assert token_optimization_router_result_to_safe_dict(result)["raw_content_included"] is False
 
 
 def test_security_warning_high_review_decision_needs_no_override() -> None:
@@ -683,9 +619,7 @@ def test_security_warning_high_review_decision_needs_no_override() -> None:
         kind=ProtectedRegionKind.SECURITY_WARNING,
         value="SYNTHETIC_SECURITY_WARNING",
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(protected_regions=(protected,))
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(protected_regions=(protected,)))
 
     assert result.model_risk is TokenOptimizationRouterRisk.HIGH
     assert result.model_review_required is True
@@ -712,17 +646,11 @@ def test_security_warning_invalid_tool_arguments_fail_safe_to_review() -> None:
         kind=ProtectedRegionKind.SECURITY_WARNING,
         value="SYNTHETIC_SECURITY_WARNING",
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(protected_regions=(protected,))
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(protected_regions=(protected,)))
 
     assert result.status is TokenOptimizationRouterStatus.REVIEW_REQUIRED
-    assert (
-        result.reason is TokenOptimizationRouterReason.PROTECTED_REGIONS_REQUIRE_REVIEW
-    )
-    assert (
-        result.reason_code is TokenOptimizationRouterReasonCode.PROTECTED_OR_HIGH_RISK
-    )
+    assert result.reason is TokenOptimizationRouterReason.PROTECTED_REGIONS_REQUIRE_REVIEW
+    assert result.reason_code is TokenOptimizationRouterReasonCode.PROTECTED_OR_HIGH_RISK
     assert result.risk is TokenOptimizationRouterRisk.HIGH
     assert result.review_required is True
     assert result.executed is False
@@ -733,10 +661,7 @@ def test_security_warning_invalid_tool_arguments_fail_safe_to_review() -> None:
     assert result.model_risk is None
     assert result.model_review_required is None
     assert result.policy_override_applied is True
-    assert (
-        result.policy_override_reason
-        is TokenOptimizationPolicyOverrideReason.SECURITY_WARNING_REQUIRES_REVIEW
-    )
+    assert result.policy_override_reason is TokenOptimizationPolicyOverrideReason.SECURITY_WARNING_REQUIRES_REVIEW
 
 
 def test_security_warning_no_tool_call_fail_safe_to_review() -> None:
@@ -745,14 +670,10 @@ def test_security_warning_no_tool_call_fail_safe_to_review() -> None:
         kind=ProtectedRegionKind.SECURITY_WARNING,
         value="SYNTHETIC_SECURITY_WARNING",
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(protected_regions=(protected,))
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(protected_regions=(protected,)))
 
     assert result.status is TokenOptimizationRouterStatus.REVIEW_REQUIRED
-    assert (
-        result.reason is TokenOptimizationRouterReason.PROTECTED_REGIONS_REQUIRE_REVIEW
-    )
+    assert result.reason is TokenOptimizationRouterReason.PROTECTED_REGIONS_REQUIRE_REVIEW
     assert result.risk is TokenOptimizationRouterRisk.HIGH
     assert result.review_required is True
     assert result.executed is False
@@ -781,9 +702,7 @@ def test_non_security_warning_invalid_tool_arguments_remain_invalid_decision() -
     assert result.policy_override_applied is False
 
 
-def test_protected_value_without_security_warning_invalid_decision_is_not_high() -> (
-    None
-):
+def test_protected_value_without_security_warning_invalid_decision_is_not_high() -> None:
     payload = _decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY).model_dump()
     payload["confidence"] = 2.0
     adapter = _NativeToolsAdapter(
@@ -799,9 +718,7 @@ def test_protected_value_without_security_warning_invalid_decision_is_not_high()
         kind=ProtectedRegionKind.IDENTIFIER,
         value="SECRET-SYNTH",
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(protected_regions=(protected,))
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(protected_regions=(protected,)))
     assert result.status is TokenOptimizationRouterStatus.INVALID_DECISION
     assert result.reason is TokenOptimizationRouterReason.INVALID_TOOL_ARGUMENTS
     assert result.risk is None
@@ -815,9 +732,7 @@ def test_security_warning_provider_llm_error_preserves_technical_failure() -> No
         kind=ProtectedRegionKind.SECURITY_WARNING,
         value="SYNTHETIC_SECURITY_WARNING",
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(protected_regions=(protected,))
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(protected_regions=(protected,)))
     assert result.status is TokenOptimizationRouterStatus.LLM_ERROR
     assert result.reason is TokenOptimizationRouterReason.LLM_ERROR
     assert result.risk is None
@@ -826,9 +741,7 @@ def test_security_warning_provider_llm_error_preserves_technical_failure() -> No
 
 
 def test_valid_lossless_decision_compiles() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request())
     assert result.status is TokenOptimizationRouterStatus.ROUTED
     assert result.pipeline_config is not None
@@ -836,23 +749,15 @@ def test_valid_lossless_decision_compiles() -> None:
 
 
 def test_route_and_execute_runs_pipeline() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(
-        _router_request()
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
+    result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(_router_request())
     assert result.executed is True
     assert result.pipeline_result is not None
     assert "builtin.exact_deduplication" in result.pipeline_result.applied_layer_ids
 
 
 def test_packing_route_and_execute_with_typed_input() -> None:
-    packing_case = next(
-        case
-        for case in LLM_ROUTER_CORPUS
-        if case.case_id == "router.rag_priority_packing"
-    )
+    packing_case = next(case for case in LLM_ROUTER_CORPUS if case.case_id == "router.rag_priority_packing")
     packing_input = packing_case.metadata["packing_input"]
     assert isinstance(packing_input, BudgetAwarePackingInput)
     adapter = _NativeToolsAdapter(
@@ -867,19 +772,12 @@ def test_packing_route_and_execute_with_typed_input() -> None:
     )
     result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(request)
     assert result.executed is True
-    assert (
-        "builtin.budget_aware_context_packing"
-        in result.pipeline_result.applied_layer_ids
-    )
+    assert "builtin.budget_aware_context_packing" in result.pipeline_result.applied_layer_ids
 
 
 def test_safe_report_has_no_raw_content() -> None:
-    adapter = _NativeToolsAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(
-        _router_request()
-    )
+    adapter = _NativeToolsAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
+    result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(_router_request())
     safe = token_optimization_router_result_to_safe_dict(result)
     dumped = json.dumps(safe)
     assert "SYNTH-ALPHA" not in dumped
@@ -1030,9 +928,7 @@ class _OllamaLikeAdapter(BaseLLMAdapter):
                 LLMToolCall(
                     id="ollama-call",
                     name=ROUTER_TOOL_ID,
-                    arguments_json=_decision(
-                        TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION
-                    ).model_dump_json(),
+                    arguments_json=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION).model_dump_json(),
                 ),
             ),
         )
@@ -1065,9 +961,7 @@ def _assert_zero_adapter_activity(adapter: _CountingAdapter) -> None:
     ("policy", "expected_reason"),
     [
         (
-            TokenOptimizationPolicy(
-                enabled=False, profile=TokenOptimizationProfile.OFF
-            ),
+            TokenOptimizationPolicy(enabled=False, profile=TokenOptimizationProfile.OFF),
             TokenOptimizationRouterReason.POLICY_DISABLED,
         ),
         (
@@ -1129,9 +1023,7 @@ def test_resolved_no_tools_model_uses_structured_fallback() -> None:
             source=OllamaCapabilityResolutionSource.EXPLICIT_TEST_OVERRIDE,
         )
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(content="ok")
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(content="ok"))
     assert result.transport is TokenOptimizationRouterTransport.STRUCTURED_OUTPUT
     assert adapter.structured_calls == 1
 
@@ -1145,9 +1037,7 @@ def test_resolved_tools_model_uses_native_transport() -> None:
             source=OllamaCapabilityResolutionSource.EXPLICIT_TEST_OVERRIDE,
         )
     )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(content="ok")
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(content="ok"))
     assert result.transport is TokenOptimizationRouterTransport.NATIVE_TOOLS
     assert adapter.structured_calls == 0
 
@@ -1198,9 +1088,7 @@ def test_wrapped_resolved_no_tools_model_uses_structured_fallback() -> None:
         )
     )
     adapter = _wrap_ollama_like_adapter(inner)
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(content="ok")
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(content="ok"))
     assert result.transport is TokenOptimizationRouterTransport.STRUCTURED_OUTPUT
     assert inner.structured_calls == 1
     assert inner.generate_with_tools_calls == 0
@@ -1216,9 +1104,7 @@ def test_wrapped_resolved_tools_model_uses_native_transport() -> None:
         )
     )
     adapter = _wrap_ollama_like_adapter(inner)
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(content="ok")
-    )
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(content="ok"))
     assert result.transport is TokenOptimizationRouterTransport.NATIVE_TOOLS
     assert inner.generate_with_tools_calls == 1
     assert inner.structured_calls == 0
@@ -1259,11 +1145,7 @@ def test_summary_transport_selection(
 
 
 def test_safe_report_preserves_canonical_executed_order() -> None:
-    packing_case = next(
-        case
-        for case in LLM_ROUTER_CORPUS
-        if case.case_id == "router.rag_mixed_dedupe_packing"
-    )
+    packing_case = next(case for case in LLM_ROUTER_CORPUS if case.case_id == "router.rag_mixed_dedupe_packing")
     packing_input = packing_case.metadata["packing_input"]
     adapter = _NativeToolsAdapter(
         decision=_decision(
@@ -1277,12 +1159,8 @@ def test_safe_report_preserves_canonical_executed_order() -> None:
     )
     result = TokenOptimizationLLMRouter(adapter=adapter).route_and_execute(request)
     assert result.pipeline_result is not None
-    canonical_order = list(
-        result.pipeline_result.receipt_metadata["executed_layer_ids"]
-    )
-    grouped_order = list(result.pipeline_result.applied_layer_ids) + list(
-        result.pipeline_result.bypassed_layer_ids
-    )
+    canonical_order = list(result.pipeline_result.receipt_metadata["executed_layer_ids"])
+    grouped_order = list(result.pipeline_result.applied_layer_ids) + list(result.pipeline_result.bypassed_layer_ids)
     assert len(canonical_order) == 2
     assert canonical_order != grouped_order
     safe = token_optimization_router_result_to_safe_dict(result)
@@ -1365,43 +1243,25 @@ class _SchemaCapturingNativeAdapter(_NativeToolsAdapter):
 
 
 def test_router_system_prompt_in_stable_prefix() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request())
     assert result.prompt_assembly_report is not None
     assert result.prompt_cache_state is not None
-    assert result.prompt_cache_state.stable_block_fingerprints[0].block_id == (
-        ROUTER_STABLE_PREFIX_BLOCK_ID
-    )
+    assert result.prompt_cache_state.stable_block_fingerprints[0].block_id == (ROUTER_STABLE_PREFIX_BLOCK_ID)
     assert adapter.captured_messages is not None
     assert adapter.captured_messages[0].role == "system"
     system_prompt = adapter.captured_messages[0].content
     assert "Require review for protected or high-risk content." not in system_prompt
     assert "Require review for high-risk content." in system_prompt
-    assert (
-        "When protected regions are present, require review only if the selected"
-        in (system_prompt)
-    )
-    assert (
-        "Protected regions with a lossless configuration may proceed without review"
-        in (system_prompt)
-    )
-    assert (
-        "Do not require review solely because protected regions are present when the"
-        in (system_prompt)
-    )
-    assert (
-        "exact\nprotected-value preservation validation will be performed"
-        in system_prompt
-    )
+    assert "When protected regions are present, require review only if the selected" in (system_prompt)
+    assert "Protected regions with a lossless configuration may proceed without review" in (system_prompt)
+    assert "Do not require review solely because protected regions are present when the" in (system_prompt)
+    assert "exact\nprotected-value preservation validation will be performed" in system_prompt
     assert "For policy_profile=measure_only" in system_prompt
 
 
 def test_router_facts_and_content_in_dynamic_tail() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     request = _router_request(
         content="SYNTH-ROUTER-CONTENT-MARKER",
         protected_regions=(
@@ -1439,9 +1299,7 @@ def test_router_facts_and_content_in_dynamic_tail() -> None:
 
 
 def test_protected_dynamic_tail_contains_no_ready_review_decision() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     request = _router_request(
         protected_regions=(
             ProtectedRegion(
@@ -1461,9 +1319,7 @@ def test_protected_dynamic_tail_contains_no_ready_review_decision() -> None:
 
 
 def test_router_dynamic_tail_exposes_lossy_catalog_metadata() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXTRACTIVE_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXTRACTIVE_ONLY))
 
     TokenOptimizationLLMRouter(adapter=adapter).route(
         _router_request(
@@ -1479,9 +1335,7 @@ def test_router_dynamic_tail_exposes_lossy_catalog_metadata() -> None:
 
 
 def test_repeated_requests_with_previous_state_stable_prefix() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     first = router.route(_router_request(content="SYNTH-FIRST"))
     second_request = TokenOptimizationLLMRouterRequest(
@@ -1496,9 +1350,7 @@ def test_repeated_requests_with_previous_state_stable_prefix() -> None:
 
 
 def test_different_request_content_preserves_prefix_hash() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     first = router.route(_router_request(content="SYNTH-CONTENT-A"))
     second = router.route(
@@ -1511,28 +1363,19 @@ def test_different_request_content_preserves_prefix_hash() -> None:
     )
     assert first.prompt_assembly_report is not None
     assert second.prompt_assembly_report is not None
-    assert (
-        second.prompt_assembly_report.prefix_hash
-        == first.prompt_assembly_report.prefix_hash
-    )
+    assert second.prompt_assembly_report.prefix_hash == first.prompt_assembly_report.prefix_hash
 
 
 def test_router_returns_safe_prompt_cache_state() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(content="SYNTH-SECRET-STATE")
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(content="SYNTH-SECRET-STATE"))
     assert result.prompt_cache_state is not None
     dumped = json.dumps(dataclasses.asdict(result.prompt_cache_state), default=str)
     assert "SYNTH-SECRET-STATE" not in dumped
 
 
 def test_native_adapter_receives_exact_fingerprinted_tool_schema() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request())
     assert result.prompt_cache_state is not None
     assert adapter.captured_tools_schema is not None
@@ -1541,17 +1384,15 @@ def test_native_adapter_receives_exact_fingerprinted_tool_schema() -> None:
         build_cache_stable_tool_envelope,
     )
 
-    envelope = build_cache_stable_tool_envelope(adapter.captured_tools_schema)
+    envelope = build_cache_stable_tool_envelope(
+        [definition.wire_schema for definition in adapter.captured_tools_schema]
+    )
     assert envelope.envelope_hash == result.prompt_cache_state.tool_envelope_hash
 
 
 def test_structured_fallback_does_not_claim_tool_envelope() -> None:
-    adapter = _StructuredOutputAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION)
-    )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(content="ok")
-    )
+    adapter = _StructuredOutputAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION))
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(content="ok"))
     assert result.transport is TokenOptimizationRouterTransport.STRUCTURED_OUTPUT
     assert result.prompt_assembly_report is not None
     assert result.prompt_assembly_report.tool_envelope_hash is None
@@ -1560,12 +1401,8 @@ def test_structured_fallback_does_not_claim_tool_envelope() -> None:
 
 
 def test_safe_router_report_contains_no_raw_content_or_tool_schema() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
-    result = TokenOptimizationLLMRouter(adapter=adapter).route(
-        _router_request(content="SYNTH-RAW-CONTENT-MARKER")
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
+    result = TokenOptimizationLLMRouter(adapter=adapter).route(_router_request(content="SYNTH-RAW-CONTENT-MARKER"))
     safe = token_optimization_router_result_to_safe_dict(result)
     dumped = json.dumps(safe)
     assert "SYNTH-RAW-CONTENT-MARKER" not in dumped
@@ -1577,9 +1414,7 @@ def test_safe_router_report_contains_no_raw_content_or_tool_schema() -> None:
 def test_preflight_blocked_returns_no_prompt_cache_state() -> None:
     adapter = _CountingAdapter()
     request = _router_request(
-        policy=TokenOptimizationPolicy(
-            enabled=False, profile=TokenOptimizationProfile.OFF
-        ),
+        policy=TokenOptimizationPolicy(enabled=False, profile=TokenOptimizationProfile.OFF),
     )
     result = TokenOptimizationLLMRouter(adapter=adapter).route(request)
     assert result.prompt_cache_state is None
@@ -1610,10 +1445,7 @@ def test_structured_to_native_tool_envelope_transition() -> None:
     )
     assert second.prompt_assembly_report is not None
     assert second.prompt_assembly_report.tool_envelope_stable is False
-    assert (
-        second.prompt_assembly_report.invalidation_reason
-        is PromptCacheInvalidationReason.TOOL_ENVELOPE_CHANGED
-    )
+    assert second.prompt_assembly_report.invalidation_reason is PromptCacheInvalidationReason.TOOL_ENVELOPE_CHANGED
 
 
 def test_native_to_structured_tool_envelope_transition() -> None:
@@ -1640,16 +1472,11 @@ def test_native_to_structured_tool_envelope_transition() -> None:
     )
     assert second.prompt_assembly_report is not None
     assert second.prompt_assembly_report.tool_envelope_stable is False
-    assert (
-        second.prompt_assembly_report.invalidation_reason
-        is PromptCacheInvalidationReason.TOOL_ENVELOPE_CHANGED
-    )
+    assert second.prompt_assembly_report.invalidation_reason is PromptCacheInvalidationReason.TOOL_ENVELOPE_CHANGED
 
 
 def test_native_to_native_stable_envelope() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     first = router.route(_router_request(content="SYNTH-NATIVE-FIRST"))
     second = router.route(
@@ -1665,9 +1492,7 @@ def test_native_to_native_stable_envelope() -> None:
 
 
 def test_structured_to_structured_stable_absence_of_envelope() -> None:
-    adapter = _StructuredOutputAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION)
-    )
+    adapter = _StructuredOutputAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.NO_OPTIMIZATION))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     first = router.route(_router_request(content="SYNTH-STRUCTURED-FIRST"))
     second = router.route(
@@ -1684,9 +1509,7 @@ def test_structured_to_structured_stable_absence_of_envelope() -> None:
 
 
 def test_assembly_integrity_failure_returns_safe_fail_closed_result() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     with patch(
         "intergrax.runtime.token_optimization.llm_router.materialize_cache_stable_send_payload",
@@ -1694,16 +1517,12 @@ def test_assembly_integrity_failure_returns_safe_fail_closed_result() -> None:
     ):
         result = router.route(_router_request(content="SYNTH-INTEGRITY"))
     assert result.status is TokenOptimizationRouterStatus.INVALID_DECISION
-    assert (
-        result.reason is TokenOptimizationRouterReason.PROMPT_ASSEMBLY_INTEGRITY_FAILED
-    )
+    assert result.reason is TokenOptimizationRouterReason.PROMPT_ASSEMBLY_INTEGRITY_FAILED
     assert result.executed is False
 
 
 def test_adapter_not_called_on_integrity_failure() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     with patch(
         "intergrax.runtime.token_optimization.llm_router.materialize_cache_stable_send_payload",
@@ -1714,9 +1533,7 @@ def test_adapter_not_called_on_integrity_failure() -> None:
 
 
 def test_integrity_failure_does_not_execute_pipeline() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     with patch(
         "intergrax.runtime.token_optimization.llm_router.materialize_cache_stable_send_payload",
@@ -1728,9 +1545,7 @@ def test_integrity_failure_does_not_execute_pipeline() -> None:
 
 
 def test_safe_report_does_not_contain_integrity_exception_details() -> None:
-    adapter = _SchemaCapturingNativeAdapter(
-        decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY)
-    )
+    adapter = _SchemaCapturingNativeAdapter(decision=_decision(TokenOptimizationRouterConfigurationId.EXACT_ONLY))
     router = TokenOptimizationLLMRouter(adapter=adapter)
     with patch(
         "intergrax.runtime.token_optimization.llm_router.materialize_cache_stable_send_payload",

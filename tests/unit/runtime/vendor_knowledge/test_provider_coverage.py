@@ -4,6 +4,10 @@ import inspect
 
 from applications.local_workspace_application.workspaces import connected_source_wiring
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.providers.change_approval.knowledge_read import (
+    CHANGE_APPROVAL_PROVIDER_ID,
+    CHANGE_APPROVAL_SOURCE_KIND,
+)
 from intergrax.integrations.providers.collaboration_suite.google_workspace.integration import (
     GOOGLE_WORKSPACE_COLLABORATION_SUITE_PROVIDER_ID,
 )
@@ -43,6 +47,10 @@ from intergrax.integrations.providers.conversation_channel.slack.integration imp
 from intergrax.integrations.providers.conversation_channel.slack.knowledge_read.common import (
     SLACK_CONVERSATION_SOURCE_KIND,
 )
+from intergrax.integrations.providers.governance_approval.knowledge_read import (
+    GOVERNANCE_APPROVAL_PROVIDER_ID,
+    GOVERNANCE_APPROVAL_SOURCE_KIND,
+)
 from intergrax.integrations.providers.issue_tracker.jira.integration import (
     JIRA_ISSUE_TRACKER_PROVIDER_ID,
 )
@@ -52,6 +60,10 @@ from intergrax.integrations.providers.issue_tracker.jira.knowledge_read import (
 from intergrax.integrations.providers.project_status.knowledge_read import (
     PROJECT_STATUS_PROVIDER_ID,
     PROJECT_STATUS_SOURCE_KIND,
+)
+from intergrax.integrations.providers.security_status.knowledge_read import (
+    SECURITY_STATUS_PROVIDER_ID,
+    SECURITY_STATUS_SOURCE_KIND,
 )
 from intergrax.integrations.providers.wiki_knowledge.confluence.integration import (
     CONFLUENCE_WIKI_KNOWLEDGE_PROVIDER_ID,
@@ -79,12 +91,13 @@ from intergrax.runtime.vendor_knowledge.provider_composition import (
 
 def test_default_plugin_catalog_matches_all_implemented_source_adapters() -> None:
     plugins = build_default_vendor_knowledge_source_plugin_registry()
-    identities = {
-        plugin.identity.key
-        for plugin in plugins.list_plugins()
-    }
+    identities = {plugin.identity.key for plugin in plugins.list_plugins()}
     expected = {
-        (SLACK_CONVERSATION_CHANNEL_PROVIDER_ID, IntegrationCategory.CONVERSATION_CHANNEL, SLACK_CONVERSATION_SOURCE_KIND),
+        (
+            SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
+            IntegrationCategory.CONVERSATION_CHANNEL,
+            SLACK_CONVERSATION_SOURCE_KIND,
+        ),
         *{
             (
                 MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
@@ -119,9 +132,16 @@ def test_default_plugin_catalog_matches_all_implemented_source_adapters() -> Non
             PROJECT_STATUS_SOURCE_KIND,
         ),
         (CONFLUENCE_WIKI_KNOWLEDGE_PROVIDER_ID, IntegrationCategory.WIKI_KNOWLEDGE, CONFLUENCE_PAGES_SOURCE_KIND),
+        (SECURITY_STATUS_PROVIDER_ID, IntegrationCategory.SECURITY_SCANNER, SECURITY_STATUS_SOURCE_KIND),
+        (CHANGE_APPROVAL_PROVIDER_ID, IntegrationCategory.ISSUE_TRACKER, CHANGE_APPROVAL_SOURCE_KIND),
+        (
+            GOVERNANCE_APPROVAL_PROVIDER_ID,
+            IntegrationCategory.WORKFLOW_ORCHESTRATOR,
+            GOVERNANCE_APPROVAL_SOURCE_KIND,
+        ),
     }
     assert identities == expected
-    assert len(identities) == 13
+    assert len(identities) == 16
 
 
 def test_durable_plugin_declarations_have_registered_adapter_runtime() -> None:
@@ -207,10 +227,7 @@ def test_lkw_wiring_delegates_adapter_composition_to_vendor_knowledge() -> None:
     source = inspect.getsource(connected_source_wiring)
 
     assert "build_default_vendor_knowledge_adapter_registry" in source
-    assert not any(
-        "register_" in line and "knowledge_adapter" in line
-        for line in source.splitlines()
-    )
+    assert not any("register_" in line and "knowledge_adapter" in line for line in source.splitlines())
 
 
 def test_indexed_declarations_resolve_only_existing_materializers() -> None:

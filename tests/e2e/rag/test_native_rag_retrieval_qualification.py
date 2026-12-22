@@ -3,16 +3,15 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 import pytest
-
-from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import (
     InMemoryVectorStore,
 )
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.document_loaders.bootstrap.default_loader import (
     create_default_documents_loader,
 )
@@ -36,7 +35,6 @@ from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     VectorStoreScope,
 )
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
-
 
 pytestmark = [pytest.mark.e2e, pytest.mark.gate]
 
@@ -149,7 +147,11 @@ def _matches_source(document: KnowledgeDocument, source_file: str) -> bool:
     return Path(_source_id(document)).name == source_file
 
 
-def test_native_rag_retrieval_qualification_from_real_fixture_files() -> None:
+def test_native_rag_retrieval_qualification_from_real_fixture_files(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The default splitter builds the semantic strategy, which needs an explicit embedding selection.
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
     cases = _load_cases()
     (
         ingest_pipeline,
@@ -181,9 +183,7 @@ def test_native_rag_retrieval_qualification_from_real_fixture_files() -> None:
     assert all(result.used for result in ingest_results)
     assert all(result.reason == "ok" for result in ingest_results)
     assert all(result.parser_id for result in ingest_results)
-    assert all(
-        isinstance(record.document, KnowledgeDocument) for record in store.records
-    )
+    assert all(isinstance(record.document, KnowledgeDocument) for record in store.records)
     assert all(
         record.document.scope.tenant_id == TENANT_ID
         and record.document.scope.namespace == NAMESPACE
@@ -210,8 +210,7 @@ def test_native_rag_retrieval_qualification_from_real_fixture_files() -> None:
         relevant_ids = {
             record.vector_id
             for record in store.records
-            if fact_marker in record.document.content
-            and _matches_source(record.document, source_file)
+            if fact_marker in record.document.content and _matches_source(record.document, source_file)
         }
         assert relevant_ids, f"fixture fact was not indexed: {case['name']}"
         if case.get("chunk_boundary"):
@@ -243,8 +242,7 @@ def test_native_rag_retrieval_qualification_from_real_fixture_files() -> None:
         assert recall_at_3 >= float(case["min_recall_at_3"]), diagnostic
         assert mrr >= float(case["min_mrr"]), diagnostic
         assert any(
-            fact_marker in chunk.text
-            and chunk.provenance.get("source_id", "").endswith(source_file)
+            fact_marker in chunk.text and chunk.provenance.get("source_id", "").endswith(source_file)
             for chunk in response.chunks
         ), case["name"]
         assert all(

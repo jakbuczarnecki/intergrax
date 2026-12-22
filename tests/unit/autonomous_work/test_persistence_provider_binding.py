@@ -7,7 +7,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.autonomous_work.in_memory_repository import InMemoryWorkerInstanceRepository
 from intergrax.autonomous_work.materialization_factory import AutonomousWorkPersistenceFactory
 from intergrax.autonomous_work.persistence import AutonomousWorkRepositories
@@ -23,11 +22,22 @@ from intergrax.integrations.providers.relational_store.postgresql.bundle import 
 from intergrax.integrations.providers.relational_store.postgresql.register import (
     register_postgresql_integration,
 )
-from intergrax.integrations.registry.catalog import register_integration
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
+from intergrax.integrations.registry.catalog import clear_catalog, register_integration
 from intergrax.integrations.registry.catalog_manifests import POSTGRESQL
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def _pristine_catalog():
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
+    clear_catalog()
+    reset_default_integrations_state()
+    yield
+    clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_postgresql_factory_binds_autonomous_work_materialization() -> None:
@@ -65,6 +75,7 @@ def test_resolve_autonomous_work_repositories_uses_postgresql_binder() -> None:
 
 
 def test_resolve_autonomous_work_repositories_does_not_call_aw_from_env() -> None:
+    register_postgresql_integration()
     profile = IntegrationProfile(
         relational_store=POSTGRESQL,
         options={POSTGRESQL.slug: {"dsn": "postgresql://localhost/test"}},

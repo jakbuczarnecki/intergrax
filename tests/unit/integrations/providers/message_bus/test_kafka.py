@@ -5,18 +5,19 @@
 
 from __future__ import annotations
 
-from typing import Optional
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations._shared.conformance import assert_message_bus
-from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationConfigurationError
 from intergrax.integrations.providers.message_bus.kafka.bundle import (
     KafkaIntegrationBundle,
     create_kafka_integration,
     create_kafka_message_bus,
+)
+from intergrax.integrations.providers.message_bus.kafka.integration import (
+    KafkaMessageBusIntegration,
 )
 from intergrax.integrations.providers.message_bus.kafka.register import register_kafka_integration
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
@@ -46,7 +47,7 @@ class InMemoryKVStore(DistributedKVStore):
     def __init__(self) -> None:
         self._data: dict[tuple[str, str], bytes] = {}
 
-    def get(self, tenant_id: str, key: str) -> Optional[bytes]:
+    def get(self, tenant_id: str, key: str) -> bytes | None:
         return self._data.get((tenant_id, key))
 
     def set(
@@ -55,7 +56,7 @@ class InMemoryKVStore(DistributedKVStore):
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         self._data[(tenant_id, key)] = value
 
@@ -66,10 +67,10 @@ class InMemoryKVStore(DistributedKVStore):
         self,
         tenant_id: str,
         key: str,
-        expected: Optional[bytes],
+        expected: bytes | None,
         new_value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> bool:
         current = self.get(tenant_id, key)
         if expected is None and current is not None:
@@ -115,7 +116,17 @@ def test_create_kafka_integration_bundle(kv_store: InMemoryKVStore, mock_produce
 
 def test_create_kafka_message_bus_requires_kv_store(mock_producer: MagicMock) -> None:
     with pytest.raises(ValueError, match="kv_store"):
-        create_kafka_message_bus(producer=mock_producer)
+        create_kafka_integration(producer=mock_producer)
+
+    bus = create_kafka_message_bus(producer=mock_producer)
+
+    assert isinstance(bus, KafkaMessageBusIntegration)
+    assert bus.config.enabled is False
+    assert bus.client is None
+    with pytest.raises(IntegrationConfigurationError, match="catalog client"):
+        bus.publish("topic", b"p")
+    mock_producer.assert_not_called()
+    assert mock_producer.method_calls == []
 
 
 def test_register_and_resolve_via_profile(

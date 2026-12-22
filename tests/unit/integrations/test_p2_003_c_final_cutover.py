@@ -81,7 +81,7 @@ def test_final_inventory_all_canonical_keys_explicit() -> None:
     explicit = explicit_provider_category_keys()
     missing = canonical - explicit
     assert missing == set()
-    assert len(canonical) == len(explicit) == 200
+    assert len(canonical) == len(explicit) == 208
 
 
 def test_staged_and_deferred_keys_empty() -> None:

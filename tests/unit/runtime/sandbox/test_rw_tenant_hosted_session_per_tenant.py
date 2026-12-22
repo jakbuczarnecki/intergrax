@@ -133,12 +133,13 @@ def test_ten_01e_injected_session_unchanged(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_ten_01f_strict_host_without_sandbox_host_unchanged(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _no_llm_adapter(monkeypatch)
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
     wiring = wire_application_environment(
         build_lab_manifest(LabApplicationSettings.from_env()),
         _bare_env("tenant.01f.strict", ExecutionMode.STRICT),
         integration_profile=IntegrationProfile(),
-        tenant_id=None,
+        tenant_id="tenant.01f",
         conformance_check=False,
     )
     assert wiring.tool_wiring.wiring_context.sandbox_session is None

@@ -10,7 +10,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.agent_distribution.dependency import (
     LockPackageRole,
     MaterializedAgentClosureEntry,
@@ -22,8 +21,8 @@ from intergrax.agent_distribution.errors import (
     MaterializationLockArtifactLocationBlocked,
 )
 from intergrax.agent_distribution.materialization_adapters import (
-    OciImageMaterializationAdapter,
     FakeRuntimeMaterializationAdapter,
+    OciImageMaterializationAdapter,
     _default_docker_build_runner,
     _normalize_image_digest,
 )
@@ -39,10 +38,10 @@ from intergrax.agent_distribution.runtime_context_staging import (
     validate_materialization_output_root,
 )
 from tests.unit.agent_distribution.test_agent_distribution_materialization import (
+    _AGENT_A,
     _REQUESTS_DIGEST,
     _artifact_provider_for_wheel,
     _build_fixture,
-    _AGENT_A,
 )
 
 _DIGEST = "sha256:" + ("d" * 64)
@@ -80,8 +79,7 @@ def test_partial_failure_does_not_publish_final_artifact(tmp_path: Path) -> None
     )
     build_context = materialization_input.application_build_context
     candidate_dir = (
-        Path(build_context.output_root)
-        / f"candidate-{materialization_input.runtime_revision.runtime_revision_id}"
+        Path(build_context.output_root) / f"candidate-{materialization_input.runtime_revision.runtime_revision_id}"
     )
     with pytest.raises(MaterializationLockArtifactLocationBlocked):
         stage_graph_authorized_context(
@@ -118,13 +116,11 @@ def test_test_adapter_stages_graph_authorized_closure(tmp_path: Path) -> None:
 
 def test_lock_reference_embedded_in_staged_artifact(tmp_path: Path) -> None:
     materialization_input, _adapter, artifact_provider, _digest = _build_fixture(tmp_path)
-    output = FakeRuntimeMaterializationAdapter(
-        package_artifact_provider=artifact_provider
-    ).materialize(materialization_input)
-    candidate_dir = Path(output.artifact_locator.removeprefix("test://"))
-    lock_payload = json.loads(
-        (candidate_dir / RUNTIME_LOCK_MANIFEST_FILENAME).read_text(encoding="utf-8")
+    output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+        materialization_input
     )
+    candidate_dir = Path(output.artifact_locator.removeprefix("test://"))
+    lock_payload = json.loads((candidate_dir / RUNTIME_LOCK_MANIFEST_FILENAME).read_text(encoding="utf-8"))
     assert lock_payload["lock_id"] == materialization_input.materialized_runtime_lock.lock_id
 
 
@@ -167,13 +163,11 @@ def test_oci_build_failure_fail_closed(tmp_path: Path) -> None:
 
 def test_manifest_contains_enabled_agent_digests_without_secrets(tmp_path: Path) -> None:
     materialization_input, _adapter, artifact_provider, _digest = _build_fixture(tmp_path)
-    output = FakeRuntimeMaterializationAdapter(
-        package_artifact_provider=artifact_provider
-    ).materialize(materialization_input)
-    candidate_dir = Path(output.artifact_locator.removeprefix("test://"))
-    manifest = json.loads(
-        (candidate_dir / RUNTIME_GRAPH_MANIFEST_FILENAME).read_text(encoding="utf-8")
+    output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+        materialization_input
     )
+    candidate_dir = Path(output.artifact_locator.removeprefix("test://"))
+    manifest = json.loads((candidate_dir / RUNTIME_GRAPH_MANIFEST_FILENAME).read_text(encoding="utf-8"))
     assert manifest["enabled_roster_agents"]
     assert all("package_digest" in item for item in manifest["enabled_roster_agents"])
     assert "xoxb-" not in json.dumps(manifest)
@@ -200,8 +194,7 @@ def _stage_fixture_context(
     materialization_input, _, artifact_provider, _digest = _build_fixture(tmp_path)
     build_context = materialization_input.application_build_context
     candidate_dir = (
-        Path(build_context.output_root)
-        / f"candidate-{materialization_input.runtime_revision.runtime_revision_id}"
+        Path(build_context.output_root) / f"candidate-{materialization_input.runtime_revision.runtime_revision_id}"
     )
     staged = stage_graph_authorized_context(
         build_context=build_context,
@@ -249,9 +242,7 @@ def test_oci_dockerfile_does_not_use_repository_uv_lock_authority(tmp_path: Path
 
 
 def test_install_manifest_derived_from_materialized_runtime_lock(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, candidate_dir, staged_artifacts, _ = (
-        _stage_fixture_context(tmp_path)
-    )
+    materialization_input, build_context, staged, candidate_dir, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     install_text = (candidate_dir / RUNTIME_INSTALL_MANIFEST_FILENAME).read_text(encoding="utf-8")
     plan = build_lock_driven_install_plan(
         lock=materialization_input.materialized_runtime_lock,
@@ -266,9 +257,7 @@ def test_install_manifest_derived_from_materialized_runtime_lock(tmp_path: Path)
 
 
 def test_lock_package_absent_from_repo_deps_in_install_plan(tmp_path: Path) -> None:
-    materialization_input, build_context, _, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, _, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     extra_digest = "sha256:" + ("f" * 64)
     extra = MaterializedLockPackage(
         distribution_name="orphan-extra-pkg",
@@ -293,9 +282,7 @@ def test_lock_package_absent_from_repo_deps_in_install_plan(tmp_path: Path) -> N
 
 
 def test_package_absent_from_lock_not_in_install_plan(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     plan = build_lock_driven_install_plan(
         lock=materialization_input.materialized_runtime_lock,
         build_context=build_context,
@@ -308,9 +295,7 @@ def test_package_absent_from_lock_not_in_install_plan(tmp_path: Path) -> None:
 
 
 def test_exact_lock_version_preserved_in_install_plan(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     plan = build_lock_driven_install_plan(
         lock=materialization_input.materialized_runtime_lock,
         build_context=build_context,
@@ -323,9 +308,7 @@ def test_exact_lock_version_preserved_in_install_plan(tmp_path: Path) -> None:
 
 
 def test_lock_digest_preserved_when_supported(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     digest = "sha256:" + ("c" * 64)
     packages = tuple(
         MaterializedLockPackage(
@@ -353,9 +336,7 @@ def test_lock_digest_preserved_when_supported(tmp_path: Path) -> None:
 
 
 def test_graph_direct_agent_in_physical_install_plan(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     plan = build_lock_driven_install_plan(
         lock=materialization_input.materialized_runtime_lock,
         build_context=build_context,
@@ -369,9 +350,7 @@ def test_graph_direct_agent_in_physical_install_plan(tmp_path: Path) -> None:
 
 
 def test_transitive_lock_package_in_install_plan(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     plan = build_lock_driven_install_plan(
         lock=materialization_input.materialized_runtime_lock,
         build_context=build_context,
@@ -382,9 +361,7 @@ def test_transitive_lock_package_in_install_plan(tmp_path: Path) -> None:
 
 
 def test_repository_uv_lock_change_does_not_alter_install_plan(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     baseline = build_lock_driven_install_plan(
         lock=materialization_input.materialized_runtime_lock,
         build_context=build_context,
@@ -403,9 +380,7 @@ def test_repository_uv_lock_change_does_not_alter_install_plan(tmp_path: Path) -
 
 
 def test_missing_artifact_location_fail_closed(tmp_path: Path) -> None:
-    materialization_input, build_context, _, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, _, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     orphan_agent = MaterializedLockPackage(
         distribution_name="remote-only-agent",
         version="1.0.0",
@@ -528,9 +503,9 @@ def test_artifact_digest_not_caller_supplied_on_oci_path(tmp_path: Path) -> None
 
 def test_lock_digest_with_matching_artifact_bytes_accepted(tmp_path: Path) -> None:
     materialization_input, _, artifact_provider, agent_digest = _build_fixture(tmp_path)
-    output = FakeRuntimeMaterializationAdapter(
-        package_artifact_provider=artifact_provider
-    ).materialize(materialization_input)
+    output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+        materialization_input
+    )
     candidate_dir = Path(output.artifact_locator.removeprefix("test://"))
     staged = candidate_dir / ARTIFACTS_STAGING_DIR / digest_staging_key(agent_digest)
     assert staged.is_dir()
@@ -583,9 +558,9 @@ def test_artifact_provider_used_not_mutable_workspace_directory(tmp_path: Path) 
     mutable_agent_dir = source_root / "agents" / "local_search_agent"
     mutable_agent_dir.mkdir(parents=True, exist_ok=True)
     (mutable_agent_dir / "pyproject.toml").write_text("[project]\nname='tampered'\n", encoding="utf-8")
-    output = FakeRuntimeMaterializationAdapter(
-        package_artifact_provider=artifact_provider
-    ).materialize(materialization_input)
+    output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+        materialization_input
+    )
     candidate_dir = Path(output.artifact_locator.removeprefix("test://"))
     assert not (candidate_dir / "agents").exists()
     install_text = (candidate_dir / RUNTIME_INSTALL_MANIFEST_FILENAME).read_text(encoding="utf-8")
@@ -595,12 +570,12 @@ def test_artifact_provider_used_not_mutable_workspace_directory(tmp_path: Path) 
 
 def test_staged_artifact_layout_is_digest_keyed_and_deterministic(tmp_path: Path) -> None:
     materialization_input, _, artifact_provider, agent_digest = _build_fixture(tmp_path)
-    out_a = FakeRuntimeMaterializationAdapter(
-        package_artifact_provider=artifact_provider
-    ).materialize(materialization_input)
-    out_b = FakeRuntimeMaterializationAdapter(
-        package_artifact_provider=artifact_provider
-    ).materialize(materialization_input)
+    out_a = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+        materialization_input
+    )
+    out_b = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+        materialization_input
+    )
     dir_a = Path(out_a.artifact_locator.removeprefix("test://")) / ARTIFACTS_STAGING_DIR
     dir_b = Path(out_b.artifact_locator.removeprefix("test://")) / ARTIFACTS_STAGING_DIR
     assert list(dir_a.rglob("*.whl"))[0].read_bytes() == list(dir_b.rglob("*.whl"))[0].read_bytes()
@@ -608,9 +583,7 @@ def test_staged_artifact_layout_is_digest_keyed_and_deterministic(tmp_path: Path
 
 
 def test_third_party_without_package_digest_fail_closed(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     packages = tuple(
         MaterializedLockPackage(
             distribution_name=pkg.distribution_name,
@@ -633,9 +606,7 @@ def test_third_party_without_package_digest_fail_closed(tmp_path: Path) -> None:
 
 
 def test_unrelated_workspace_source_does_not_alter_install_manifest(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(
-        tmp_path
-    )
+    materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     baseline = build_lock_driven_install_plan(
         lock=materialization_input.materialized_runtime_lock,
         build_context=build_context,
@@ -658,14 +629,14 @@ def test_unrelated_workspace_source_does_not_alter_install_manifest(tmp_path: Pa
 def test_uv_rejects_mismatched_index_package_hash(tmp_path: Path) -> None:
     req = tmp_path / "req.txt"
     req.write_text(
-        "certifi==2024.2.2 --hash=sha256:"
-        + ("0" * 64)
-        + "\n",
+        "certifi==2024.2.2 --hash=sha256:" + ("0" * 64) + "\n",
         encoding="utf-8",
     )
     import subprocess
+    import sys
 
     venv = tmp_path / ".venv"
+    interpreter = ("Scripts", "python.exe") if sys.platform == "win32" else ("bin", "python")
     subprocess.run(["uv", "venv", str(venv)], check=True, capture_output=True)
     result = subprocess.run(
         [
@@ -673,7 +644,7 @@ def test_uv_rejects_mismatched_index_package_hash(tmp_path: Path) -> None:
             "pip",
             "install",
             "--python",
-            str(venv / "Scripts" / "python.exe"),
+            str(venv.joinpath(*interpreter)),
             "--no-deps",
             "-r",
             str(req),
@@ -686,9 +657,7 @@ def test_uv_rejects_mismatched_index_package_hash(tmp_path: Path) -> None:
 
 
 def test_builtin_agent_not_installed_from_mutable_source_directory(tmp_path: Path) -> None:
-    materialization_input, build_context, staged, candidate_dir, staged_artifacts, _ = (
-        _stage_fixture_context(tmp_path)
-    )
+    materialization_input, build_context, staged, candidate_dir, staged_artifacts, _ = _stage_fixture_context(tmp_path)
     install_text = (candidate_dir / RUNTIME_INSTALL_MANIFEST_FILENAME).read_text(encoding="utf-8")
     assert "agents/local_search_agent" not in install_text
     assert ARTIFACTS_STAGING_DIR in install_text
@@ -728,13 +697,11 @@ def test_builtin_agent_requires_immutable_artifact_identity(tmp_path: Path) -> N
 
 def test_post_release_installed_agent_uses_exact_artifact_digest(tmp_path: Path) -> None:
     materialization_input, _, artifact_provider, agent_digest = _build_fixture(tmp_path)
-    output = FakeRuntimeMaterializationAdapter(
-        package_artifact_provider=artifact_provider
-    ).materialize(materialization_input)
+    output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+        materialization_input
+    )
     candidate_dir = Path(output.artifact_locator.removeprefix("test://"))
     install_text = (candidate_dir / RUNTIME_INSTALL_MANIFEST_FILENAME).read_text(encoding="utf-8")
     assert digest_staging_key(agent_digest) in install_text
-    manifest = json.loads(
-        (candidate_dir / RUNTIME_GRAPH_MANIFEST_FILENAME).read_text(encoding="utf-8")
-    )
+    manifest = json.loads((candidate_dir / RUNTIME_GRAPH_MANIFEST_FILENAME).read_text(encoding="utf-8"))
     assert manifest["enabled_roster_agents"][0]["package_digest"] == agent_digest

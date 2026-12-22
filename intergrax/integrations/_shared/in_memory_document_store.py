@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import secrets
 import threading
-
-from collections.abc import Sequence
+from collections import ChainMap
+from collections.abc import MutableMapping, Sequence
 
 from intergrax.integrations._shared.document_store_query_support import query_documents_with_data_filters
 from intergrax.integrations.contracts.document_store import (
@@ -32,14 +32,8 @@ from intergrax.integrations.contracts.partition_atomic_document_store import (
 
 
 def _require_matching_keys(*, expected: DocumentRecord, replacement: DocumentRecord) -> None:
-    if (
-        expected.partition_key != replacement.partition_key
-        or expected.row_key != replacement.row_key
-    ):
-        raise ValueError(
-            "replace_if_match requires expected and replacement to share "
-            "partition_key and row_key"
-        )
+    if expected.partition_key != replacement.partition_key or expected.row_key != replacement.row_key:
+        raise ValueError("replace_if_match requires expected and replacement to share partition_key and row_key")
 
 
 def _data_matches(current: DocumentRecord, expected: DocumentRecord) -> bool:
@@ -62,11 +56,7 @@ class InMemoryDocumentStore(ConditionalDocumentStore):
         if cursor_codec is not None and cursor_secret is not None:
             raise TypeError("document_store_cursor_codec_configuration_invalid")
         self._cursor_codec = cursor_codec or DocumentQueryCursorCodec(
-            secret=(
-                cursor_secret
-                if cursor_secret is not None
-                else secrets.token_bytes(32)
-            )
+            secret=(cursor_secret if cursor_secret is not None else secrets.token_bytes(32))
         )
         self._rows: dict[tuple[str, str], DocumentRecord] = {}
         self._lock = threading.RLock()
@@ -168,33 +158,36 @@ class InMemoryDocumentStore(ConditionalDocumentStore):
     ) -> PartitionAtomicBatchResult:
         validated = validate_partition_atomic_batch(batch)
         with self._lock:
-            snapshot = dict(self._rows)
+            # Writes are staged apart from the stored rows, so a batch costs its own size,
+            # not the size of the store. Reads see staged writes first.
+            staged: dict[tuple[str, str], DocumentRecord] = {}
+            view = ChainMap(staged, self._rows)
             primary_created = self._put_if_absent_unlocked(
                 validated.primary_put_if_absent,
-                rows=snapshot,
+                rows=view,
             )
             if primary_created:
                 for op in validated.on_created_ops:
                     if isinstance(op, PartitionPutIfAbsentOnCreated):
-                        if not self._put_if_absent_unlocked(op.document, rows=snapshot):
+                        if not self._put_if_absent_unlocked(op.document, rows=view):
                             raise RuntimeError("partition_atomic_batch_on_created_conflict")
                     elif isinstance(op, PartitionReplaceIfMatchOnCreated):
                         if not self._replace_if_match_unlocked(
                             expected=op.expected,
                             replacement=op.replacement,
-                            rows=snapshot,
+                            rows=view,
                         ):
                             raise RuntimeError("partition_atomic_batch_on_created_stale")
                     else:
                         raise TypeError("partition_atomic_batch_on_created_op_invalid")
-            self._rows = snapshot
+            self._rows.update(staged)
             return PartitionAtomicBatchResult(primary_created=primary_created)
 
     @staticmethod
     def _put_if_absent_unlocked(
         document: DocumentRecord,
         *,
-        rows: dict[tuple[str, str], DocumentRecord],
+        rows: MutableMapping[tuple[str, str], DocumentRecord],
     ) -> bool:
         key = (document.partition_key, document.row_key)
         if key in rows:
@@ -207,7 +200,7 @@ class InMemoryDocumentStore(ConditionalDocumentStore):
         *,
         expected: DocumentRecord,
         replacement: DocumentRecord,
-        rows: dict[tuple[str, str], DocumentRecord],
+        rows: MutableMapping[tuple[str, str], DocumentRecord],
     ) -> bool:
         _require_matching_keys(expected=expected, replacement=replacement)
         current = rows.get((expected.partition_key, expected.row_key))

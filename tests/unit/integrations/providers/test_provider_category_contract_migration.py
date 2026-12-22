@@ -52,6 +52,8 @@ _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "openai": "OpenAI",
     "dynamodb": "DynamoDB",
     "mongodb": "MongoDB",
+    "arangodb": "ArangoDb",
+    "orientdb": "OrientDb",
 }
 
 EXPECTED_NON_OBSERVABILITY_SLUGS = frozenset(
