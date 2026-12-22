@@ -36,6 +36,10 @@ class _RuntimeEventMetricScopeHandle(RuntimeEventMetricScope):
         self._release()
 
 
+class RuntimeEventMetricScopeActiveError(RuntimeError):
+    """Another execution of this task/run is in progress in this process."""
+
+
 class _RuntimeEventMetricScopeRegistry:
     """Thread-safe active scopes keyed by canonical task/run identity."""
 
@@ -50,7 +54,7 @@ class _RuntimeEventMetricScopeRegistry:
         counter = _ScopeCounter(task_id=task_id, run_id=run_id)
         with self._lock:
             if key in self._scopes:
-                raise RuntimeError(
+                raise RuntimeEventMetricScopeActiveError(
                     "runtime event metric scope already active for task/run",
                 )
             self._scopes[key] = counter

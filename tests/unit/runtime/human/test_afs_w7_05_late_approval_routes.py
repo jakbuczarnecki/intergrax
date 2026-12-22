@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -39,6 +41,7 @@ from intergrax.runtime.governance.execution_admission_composition import (
     build_reference_allowing_root_execution_authority_admission,
 )
 from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.pause import HumanApprovalResolutionError
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
@@ -182,6 +185,13 @@ class _Paused:
             projections.append((projection.lifecycle_status, closures_only))
         return projections
 
+    def _clock(self, offset_seconds: float):
+        return patch.object(
+            SystemTimeProvider,
+            "utc_now",
+            return_value=self.deadline + timedelta(seconds=offset_seconds),
+        )
+
     def execute(self, verdict: HumanResponseVerdict, *, offset_seconds: float):
         """The same answer handed to the host, without an HTTP route in front of it."""
         checkpoint = self.store.get_latest(self.task_id, "t1")
@@ -195,11 +205,7 @@ class _Paused:
         task.options.human.human_request_id = pause.human_request_id
         task.options.human.approver = local_development_approver_evidence(tenant_id="t1")
         run_id, attempt_id = execution_identity_from_checkpoint(checkpoint)
-        with patch.object(
-            SystemTimeProvider,
-            "utc_now",
-            return_value=self.deadline + timedelta(seconds=offset_seconds),
-        ):
+        with self._clock(offset_seconds):
             return asyncio.run(
                 self.host.execute(task, run_id=run_id, attempt_id=attempt_id, resume_checkpoint=checkpoint)
             )
@@ -213,11 +219,7 @@ class _Paused:
 
     def answer(self, route: str, answer: object, *, offset_seconds: float):
         """``answer`` is the debug route's ``response`` or the resume route's ``operator_input``."""
-        with patch.object(
-            SystemTimeProvider,
-            "utc_now",
-            return_value=self.deadline + timedelta(seconds=offset_seconds),
-        ):
+        with self._clock(offset_seconds):
             if route == "debug":
                 return self.client.post(
                     f"/debug/tasks/{self.task_id}/human-response",
@@ -463,3 +465,62 @@ def test_timely_escalation_succeeds_and_is_recorded_on_the_run(
     assert RuntimeEventType.TASK_FAILED not in types
     assert RuntimeEventType.TASK_COMPLETED not in types
     assert paused.as_of() == [(RunExecutionLifecycleStatus.PAUSED, True)]
+
+
+def _answer_twice_over(paused: _Paused, entry: str) -> object:
+    """One timely approval through ``entry``; the status code, or the raised refusal's type."""
+    if entry == "host":
+        try:
+            return paused.execute(HumanResponseVerdict.APPROVE, offset_seconds=-30).state.value
+        except HumanApprovalResolutionError:
+            return 409
+    response = paused.approve(entry, offset_seconds=-30)
+    return response.json()["state"] if response.status_code == 200 else response.status_code
+
+
+def _assert_only_the_winner_is_recorded(paused: _Paused, before: int, notified: list[str]) -> None:
+    added = paused.persisted()[before:]
+    assert len(paused.agent.effects) == 1
+    assert added.count(RuntimeEventType.RESUMED) == 1
+    assert RuntimeEventType.TASK_FAILED not in added
+    assert notified.count("Task resumed") == 1
+    assert paused.as_of() == [(RunExecutionLifecycleStatus.COMPLETED, True)]
+
+
+@pytest.mark.parametrize("triggers", _HOSTS)
+@pytest.mark.parametrize("entry", _ENTRIES)
+def test_answer_to_an_answered_task_is_refused_without_a_trace(
+    tmp_path: Path, notified: list[str], published: list[RuntimeEventType], triggers: frozenset[str], entry: str
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=triggers)
+    before = len(paused.persisted())
+    notified.clear()
+    assert _answer_twice_over(paused, entry) == "completed"
+    recorded = paused.persisted()
+    published.clear()
+
+    assert _answer_twice_over(paused, entry) == 409
+
+    assert published == []
+    assert paused.persisted() == recorded
+    _assert_only_the_winner_is_recorded(paused, before, notified)
+
+
+@pytest.mark.parametrize("triggers", _HOSTS)
+@pytest.mark.parametrize("entry", _ENTRIES)
+def test_concurrent_double_answers_have_one_winner(
+    tmp_path: Path, notified: list[str], triggers: frozenset[str], entry: str
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=triggers)
+    before = len(paused.persisted())
+    notified.clear()
+
+    with (
+        patch.object(SystemTimeProvider, "utc_now", return_value=paused.deadline - timedelta(seconds=30)),
+        patch.object(_Paused, "_clock", lambda self, offset_seconds: nullcontext()),
+        ThreadPoolExecutor(max_workers=12) as pool,
+    ):
+        outcomes = list(pool.map(lambda _: _answer_twice_over(paused, entry), range(12)))
+
+    assert sorted(outcomes, key=str) == [409] * 11 + ["completed"]
+    _assert_only_the_winner_is_recorded(paused, before, notified)

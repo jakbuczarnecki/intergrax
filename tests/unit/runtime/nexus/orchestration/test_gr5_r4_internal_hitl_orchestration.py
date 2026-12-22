@@ -145,7 +145,7 @@ async def test_intake_stale_projection_cannot_promote_long_running(
         hitl=MagicMock(),
         human_hooks=MagicMock(),
         publish=AsyncMock(),
-        restore_long_running=AsyncMock(),
+        restore_long_running=AsyncMock(return_value=None),
         execution_identity=ActiveExecutionIdentity(),
         hitl_continuation=cap,
     )
@@ -188,7 +188,7 @@ async def test_intake_canonical_resume_syncs_long_running_projection(
         hitl=MagicMock(),
         human_hooks=human_hooks,
         publish=AsyncMock(),
-        restore_long_running=AsyncMock(),
+        restore_long_running=AsyncMock(return_value=None),
         execution_identity=ActiveExecutionIdentity(),
         hitl_continuation=cap,
     )
@@ -307,7 +307,7 @@ async def test_intake_canonical_resume_owner(bound_identity: None) -> None:
         hitl=MagicMock(),
         human_hooks=human_hooks,
         publish=AsyncMock(),
-        restore_long_running=AsyncMock(),
+        restore_long_running=AsyncMock(return_value=None),
         execution_identity=ActiveExecutionIdentity(),
         hitl_continuation=cap,
     )
