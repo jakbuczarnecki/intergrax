@@ -3,11 +3,19 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.integrations.registry.bootstrap import register_default_integrations
 from intergrax.integrations.registry.profile import IntegrationProfile
+
 from lab_application.host.tool_wiring import wire_lab_tools
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
+
+
+@pytest.fixture(autouse=True)
+def _harness_lab_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The harness profile binds its trace role explicitly, so it needs a registered, configured provider."""
+    register_default_integrations()
+    monkeypatch.setenv("INTERGRAX_LANGSMITH_API_KEY", "test-key-not-a-secret")
 
 
 def test_harness_lab_tools_include_runtime_bound_catalog_tools() -> None:
