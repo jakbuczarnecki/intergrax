@@ -84,6 +84,7 @@ from intergrax.http_auth.harness_principal import harness_principal_to_approver_
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.transport_read import RuntimeEventView, read_task_runtime_event_views
 from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.pause import UnusableHumanAnswerError
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointReader
 from intergrax.runtime.metrics.export import export_run_metrics
@@ -503,6 +504,8 @@ def create_debug_router(
                 resume_token=body.resume_token,
                 approver=approver,
             )
+        except UnusableHumanAnswerError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except ValueError as exc:
             message = str(exc)
             if message.startswith("No checkpoint found"):

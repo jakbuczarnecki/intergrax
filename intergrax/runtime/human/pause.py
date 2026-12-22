@@ -99,6 +99,10 @@ class HumanApprovalResolutionError(ValueError):
     """Fail-closed human approval resolution against the active pause/request."""
 
 
+class UnusableHumanAnswerError(HumanApprovalResolutionError):
+    """The answer carries no usable verdict or approver evidence: a client input error."""
+
+
 class PauseRecord(BaseModel):
     pause_id: str = Field(default_factory=lambda: f"pause_{uuid4().hex[:12]}")
     task_id: str
@@ -277,7 +281,7 @@ class HumanPauseCoordinator:
             raise HumanApprovalResolutionError("pause task_id mismatch")
 
         if verdict is HumanResponseVerdict.UNKNOWN:
-            raise HumanApprovalResolutionError("unsupported verdict")
+            raise UnusableHumanAnswerError("unsupported verdict")
 
         if approver.tenant_id != task.tenant_id:
             raise HumanApprovalResolutionError("approver tenant_id mismatch")
@@ -459,21 +463,21 @@ class HumanPauseCoordinator:
         return resolution
 
     @staticmethod
-    def resolve_human_response_and_apply_canonical(
+    def validate_human_answer(
         task: Task,
         verdict: HumanResponseVerdict,
         *,
         approver: HumanApproverEvidence,
         continuation: ExecutionContinuationPort,
-        projection_sink: ExecutionContinuationProjectionSink | None = None,
         pause_id: str | None = None,
         human_request_id: str | None = None,
-        run_id: str | None = None,
         attempt_id: str | None = None,
         execution_id: str | None = None,
-        response_text: str | None = None,
-    ) -> PendingExecutionContinuation:
-        """Validate input, canonical ``apply_resolution``, then Task projection."""
+    ) -> tuple[PendingExecutionContinuation, str | None, str | None]:
+        """Every check that can refuse an answer; changes no lifecycle state.
+
+        Returns the pending continuation and the resolved attempt and execution ids.
+        """
         gov = task.runtime.governance
         human_request = gov.human_request
         if human_request is None:
@@ -522,6 +526,34 @@ class HumanPauseCoordinator:
             pending,
             pause_id=active_pause_id,
             human_request_id=active_request_id,
+        )
+        return pending, resolved_attempt, resolved_execution
+
+    @staticmethod
+    def resolve_human_response_and_apply_canonical(
+        task: Task,
+        verdict: HumanResponseVerdict,
+        *,
+        approver: HumanApproverEvidence,
+        continuation: ExecutionContinuationPort,
+        projection_sink: ExecutionContinuationProjectionSink | None = None,
+        pause_id: str | None = None,
+        human_request_id: str | None = None,
+        run_id: str | None = None,
+        attempt_id: str | None = None,
+        execution_id: str | None = None,
+        response_text: str | None = None,
+    ) -> PendingExecutionContinuation:
+        """Validate input, canonical ``apply_resolution``, then Task projection."""
+        pending, resolved_attempt, resolved_execution = HumanPauseCoordinator.validate_human_answer(
+            task,
+            verdict,
+            approver=approver,
+            continuation=continuation,
+            pause_id=pause_id,
+            human_request_id=human_request_id,
+            attempt_id=attempt_id,
+            execution_id=execution_id,
         )
         if verdict is HumanResponseVerdict.APPROVE:
             execution_verdict = ExecutionHumanVerdict.APPROVE
