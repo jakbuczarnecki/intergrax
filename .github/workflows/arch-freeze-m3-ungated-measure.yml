@@ -3,11 +3,8 @@
 # The SHA under test is fixed to M3 = 026479a835588a281517cf302e390e6770b725bc.
 # Reads the repository and publishes artifacts, nothing else: no services, containers, secrets or new vendors.
 #
-# Round 2 (coverage gaps of the first run 50999701795): the rest of unit/runtime, unit governance-quality split so the
-# platform_proofs crash is isolated, acceptance without the payment scenario, the payment scenario on its own
-# (--confcutdir: its "tests" package shadows the root "tests" package), e2e, conformance, system and the docs tests.
-# Excluded: KR-52..KR-56 nodes; markers network, external_provider, sandbox_provider, docker, external_proof.
-# The two 1,000,000-row nodes run only in shard rt-scale-1m.
+# Round 3: the two 1,000,000-row nodes only, one per shard, on the M3 tree with a single file replaced: the in-memory
+# document store after its performance repair, taken from this branch and verified by sha256.
 name: arch-freeze-m3-ungated-measure
 
 on:
@@ -21,30 +18,13 @@ jobs:
   measure:
     name: measure (${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 8
       matrix:
         shard:
-          - rt-diagnostics
-          - rt-execution
-          - rt-nexus
-          - rt-rest
-          - rt-scale-1m
-          - gq-governance
-          - gq-architecture
-          - gq-scripts
-          - gq-qualification
-          - gq-pp-vpi
-          - gq-pp-other
-          - acceptance
-          - payment-tests
-          - payment-external
-          - e2e
-          - conformance
-          - system
-          - docs-qualification
+          - rt-scale-1m-r4
+          - rt-scale-1m-r5
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -62,6 +42,17 @@ jobs:
           test -z "$(git status --porcelain)"
           git update-ref refs/remotes/origin/development "$QUALIFICATION_SHA"
 
+      - name: Put the repaired in-memory document store over the M3 tree
+        env:
+          STORE_FILE: intergrax/integrations/_shared/in_memory_document_store.py
+          STORE_SHA256: 3f98ee34d13fe855b146a30e5d361072074fe40ae61f2413add0d79e28099d05
+        run: |
+          mkdir -p evidence
+          git show "$GITHUB_SHA:$STORE_FILE" > "$STORE_FILE"
+          echo "$STORE_SHA256  $STORE_FILE" | sha256sum -c -
+          { echo "branch_head=$GITHUB_SHA"; sha256sum "$STORE_FILE"; git status --porcelain; } | tee evidence/store.txt
+          test -x /usr/bin/time
+
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
         with:
@@ -74,161 +65,32 @@ jobs:
           --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
           --group platform-proofs-vpi-dataset --frozen
 
-      - name: Select the shard
+      - name: Select the node
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          mkdir -p evidence
-          python3 - <<'PY'
-          SHARDS = {
-              "rt-diagnostics": """
-          tests/unit/runtime/diagnostics
-          """.split(),
-              "rt-execution": """
-          tests/unit/runtime/execution
-          """.split(),
-              "rt-nexus": """
-          tests/unit/runtime/nexus
-          """.split(),
-              "rt-rest": """
-          tests/unit/runtime
-          --ignore=tests/unit/runtime/architecture
-          --ignore=tests/unit/runtime/diagnostics
-          --ignore=tests/unit/runtime/execution
-          --ignore=tests/unit/runtime/nexus
-          """.split(),
-              "rt-scale-1m": """
-          tests/unit/runtime/diagnostics/test_diag_enterprise_2_r4_aggregate_reconciliation.py::test_repair_paginated_exact_1m
-          tests/unit/runtime/diagnostics/test_diag_enterprise_2_r5_aggregate_reconciliation.py::test_repair_paginated_exact_1m
-          """.split(),
-              "gq-governance": """
-          tests/unit/governance
-          """.split(),
-              "gq-architecture": """
-          tests/unit/architecture
-          """.split(),
-              "gq-scripts": """
-          tests/unit/scripts
-          """.split(),
-              "gq-qualification": """
-          tests/unit/qualification
-          tests/unit/testing_support
-          tests/unit/docs
-          tests/unit/maintenance
-          """.split(),
-              "gq-pp-vpi": """
-          tests/unit/platform_proofs/scenarios/verified_product_identification
-          """.split(),
-              "gq-pp-other": """
-          tests/unit/platform_proofs
-          --ignore=tests/unit/platform_proofs/scenarios/verified_product_identification
-          """.split(),
-              "acceptance": """
-          tests/acceptance/adaptive/test_observe_recommend_e2e.py
-          tests/acceptance/agent_os/test_acp_checkpoint_resume.py
-          tests/acceptance/agent_os/test_acp_declarative_mutating_cross_run_dedupe.py
-          tests/acceptance/agent_os/test_acp_declarative_mutating_resume.py
-          tests/acceptance/agent_os/test_acp_nexus_catalog_declarative_resume.py
-          tests/acceptance/agent_os/test_acp_pattern_agents.py
-          tests/acceptance/agent_os/test_agent_os_scenarios.py
-          tests/acceptance/agent_os/test_cog_maint_replan.py
-          tests/acceptance/agent_os/test_lab_application.py
-          tests/acceptance/agent_os/test_scaffold.py
-          tests/acceptance/dx/test_minimal_stack_ttf_run.py
-          tests/acceptance/llm_routing/test_budget_routing_e2e.py
-          tests/acceptance/llm_routing/test_catalog_miss_trace_e2e.py
-          tests/acceptance/llm_routing/test_concurrent_catalog_miss_run_isolation.py
-          tests/acceptance/llm_routing/test_concurrent_run_routing_isolation.py
-          tests/acceptance/llm_routing/test_mid_run_budget_routing_e2e.py
-          tests/acceptance/llm_routing/test_multi_step_routing_soak.py
-          tests/acceptance/llm_routing/test_production_metering_routing_e2e.py
-          tests/acceptance/test_acceptance_context_compiler_long_session.py
-          tests/acceptance/test_acceptance_memory_ltm_consolidation.py
-          tests/contract/core/plugins/test_platform_plugin_contract.py
-          """.split(),
-              "payment-tests": """
-          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/tests/test_application_boundaries.py
-          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/tests/test_composition_root.py
-          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/tests/test_enterprise_payment_workflow.py
-          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/tests/test_scenario_context.py
-          --confcutdir=platform_proofs/scenarios/enterprise_payment_uncertainty_recovery
-          """.split(),
-              "payment-external": """
-          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/external_payment/tests/test_capture_service_variants.py
-          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/external_payment/tests/test_postgresql_persistence.py
-          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/external_payment/tests/test_scenario_payment_workflow_port.py
-          """.split(),
-              "e2e": """
-          tests/e2e
-          """.split(),
-              "conformance": """
-          tests/conformance
-          """.split(),
-              "system": """
-          tests/system
-          """.split(),
-              "docs-qualification": """
-          docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_evidence_integrity_recovery_12_09ea7193/test_evidence_reconciliation.py
-          docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_evidence_integrity_recovery_12_8f03bae2/test_evidence_reconciliation.py
-          docs/project/maintainers/qualification/iiac_evidence/PDC-X/MCP-RC/certifier/scripts/test_diff_scan.py
-          docs/project/maintainers/qualification/iiac_evidence/PDC-X/P7-00/certifier/scripts/test_diff_scan_p7.py
-          --import-mode=importlib
-          """.split(),
-          }
-          DESELECT = r"""
-          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_full_lifecycle[qdrant]
-          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_source_replacement_and_scope_negative_gate[qdrant]
-          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_metadata_filter[qdrant]
-          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_tenant_isolation_qdrant_live
-          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_prod_slo_soak_gate[qdrant]
-          tests/integration/queueing/providers/test_kafka_transport_roundtrip.py::test_kafka_transport_roundtrip
-          tests/integration/queueing/providers/test_kafka_worker_integration.py::test_kafka_worker_end_to_end
-          tests/integration/queueing/providers/test_rabbitmq_transport_roundtrip.py::test_rabbitmq_transport_roundtrip
-          tests/integration/queueing/providers/test_rabbitmq_worker_integration.py::test_rabbitmq_worker_end_to_end
-          tests/integration/distributed/test_redis_idempotency_store.py::test_full_ledger_flow
-          tests/integration/distributed/test_redis_idempotency_store.py::test_duplicate_started_fails
-          tests/integration/distributed/test_redis_idempotency_store.py::test_invalid_transition_fails
-          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_when_key_does_not_exist_and_expected_none
-          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_fails_when_key_exists_and_expected_none
-          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_succeeds_when_expected_matches
-          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_fails_when_expected_does_not_match
-          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_with_ttl
-          tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py::test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect
-          tests/e2e/rag/test_rag_full_runtime_e2e.py::test_rag_full_runtime_e2e
-          tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py::test_ollama_embedding_documents
-          tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_basic
-          tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_limit
-          """.splitlines()
-          ONE_M = r"""
-          tests/unit/runtime/diagnostics/test_diag_enterprise_2_r4_aggregate_reconciliation.py::test_repair_paginated_exact_1m
-          tests/unit/runtime/diagnostics/test_diag_enterprise_2_r5_aggregate_reconciliation.py::test_repair_paginated_exact_1m
-          """.split()
-          import os
-          shard = os.environ["SHARD"]
-          marker = "not network and not external_provider and not sandbox_provider and not docker and not external_proof"
-          if shard.startswith(("rt-", "gq-")):
-              marker = "not (gate and not no_ci) and " + marker
-          args = [*SHARDS[shard], "-m", marker, "-v", "-rs", "-p", "no:randomly", "--continue-on-collection-errors",
-                  "--tb=short", "--durations=25", "-o", "faulthandler_timeout=900", "-o", "junit_family=xunit1",
-                  "--junitxml=evidence/junit.xml"]
-          args += [f"--deselect={node}" for node in DESELECT if node]
-          if shard != "rt-scale-1m":
-              args += [f"--deselect={node}" for node in ONE_M]
-          with open("evidence/args.txt", "w", encoding="utf-8") as handle:
-              handle.write("\n".join(args) + "\n")
-          PY
+          case "$SHARD" in
+            rt-scale-1m-r4) round=r4 ;;
+            rt-scale-1m-r5) round=r5 ;;
+            *) exit 1 ;;
+          esac
+          printf '%s\n' \
+            "tests/unit/runtime/diagnostics/test_diag_enterprise_2_${round}_aggregate_reconciliation.py::test_repair_paginated_exact_1m" \
+            -v -rs -p no:randomly --tb=short --durations=25 -o faulthandler_timeout=21600 -o junit_family=xunit1 \
+            --junitxml=evidence/junit.xml > evidence/args.txt
 
-      - name: Run the shard in one pytest process
-        timeout-minutes: 165
+      - name: Run the node under a memory reading
+        timeout-minutes: 345
         run: |
           set -o pipefail
-          { git rev-parse HEAD; uname -a; } > evidence/environment.txt
+          { git rev-parse HEAD; uname -a; free -m; } > evidence/environment.txt
           mapfile -t args < evidence/args.txt
-          printf 'timeout -s INT -k 120 155m uv run --frozen python -m pytest' > evidence/command.txt
+          printf '/usr/bin/time -v -o evidence/time.txt timeout -s INT -k 120 340m uv run --frozen python -m pytest' > evidence/command.txt
           printf ' %q' "${args[@]}" >> evidence/command.txt
           rc=0
-          timeout -s INT -k 120 155m uv run --frozen python -m pytest "${args[@]}" 2>&1 | tee evidence/pytest.log || rc=$?
+          /usr/bin/time -v -o evidence/time.txt timeout -s INT -k 120 340m uv run --frozen python -m pytest "${args[@]}" 2>&1 | tee evidence/pytest.log || rc=$?
           echo "$rc" > evidence/exit-code.txt
+          cat evidence/time.txt
           exit "$rc"
 
       - name: Upload evidence
