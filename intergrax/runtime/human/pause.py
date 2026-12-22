@@ -548,6 +548,18 @@ class HumanPauseCoordinator:
         return task.options.human.is_resumed
 
     @staticmethod
+    def is_approval_granted(task: Task) -> bool:
+        """Approval evidence held in runtime-owned state; a caller's answer alone is not one."""
+        governance = task.runtime.governance
+        projected = governance.projected_continuation_lifecycle_state
+        if projected == ExecutionContinuationLifecycleState.RESUMED.value:
+            return True
+        if projected not in (None, ExecutionContinuationLifecycleState.RESUME_AUTHORIZED.value):
+            return False
+        resolution = governance.hitl_resolution
+        return resolution is not None and resolution.verdict is HumanResponseVerdict.APPROVE
+
+    @staticmethod
     def is_rejected(task: Task) -> bool:
         projected = task.runtime.governance.projected_continuation_lifecycle_state
         if projected is not None:
