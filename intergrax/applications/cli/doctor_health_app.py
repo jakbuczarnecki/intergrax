@@ -6,23 +6,19 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 from intergrax.applications._shared.health_score_wiring import (
     build_application_health_score,
     format_environment_health_score,
 )
+from intergrax.applications._shared.product_manifest_registry import iter_product_manifests
+from intergrax.applications.cli.product_catalog import register_product_catalog
 from intergrax.applications.contracts.environment_health_score import PRODUCTION_READY_THRESHOLD
 from intergrax.applications.contracts.manifest import ApplicationManifest
 
 
 def _load_product_manifest(app_id: str) -> tuple[str, ApplicationManifest]:
-    import importlib
-
-    from intergrax.applications._shared.product_manifest_registry import iter_product_manifests
-
-    importlib.import_module("shipped_product_manifest_catalog")
     for product_id, manifest in iter_product_manifests():
         if product_id == app_id or manifest.app_id == app_id:
             return product_id, manifest
@@ -53,12 +49,8 @@ def register_parser(sub: argparse._SubParsersAction) -> None:
 
 def run_doctor_health_app(args: argparse.Namespace) -> int:
     repo_root = Path(args.root).resolve() if hasattr(args, "root") else Path.cwd().resolve()
-    for path in (repo_root, repo_root / "applications", repo_root / "agents"):
-        text = str(path)
-        if text not in sys.path:
-            sys.path.insert(0, text)
-
     try:
+        register_product_catalog(repo_root)
         product_id, manifest = _load_product_manifest(args.app)
     except ValueError as exc:
         print(str(exc))
