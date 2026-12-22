@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.diagnostics.specifications.c1_rag_functional_diagnostic_specification import (
     CHECK_C1_SELECTION,
     CHECK_C1_VALIDATION,
@@ -24,6 +23,7 @@ pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _GENERIC_DIAGNOSTIC_DIR = _REPO_ROOT / "intergrax" / "runtime" / "diagnostics"
+_EVIDENCE_CONTRACT_DIR = _REPO_ROOT / "intergrax" / "contracts" / "functional_evidence"
 _FORBIDDEN_IMPORT_PREFIXES = (
     "applications.local_workspace_application",
     "agents.local_search",
@@ -45,19 +45,23 @@ def _module_imports(path: Path) -> set[str]:
 
 
 @pytest.mark.parametrize(
-    "module_name",
+    "module_path",
     (
-        "functional_diagnostic_analyzer.py",
-        "functional_diagnostic_specification.py",
-        "functional_evidence.py",
-        "functional_evidence_persistence.py",
+        _GENERIC_DIAGNOSTIC_DIR / "functional_diagnostic_analyzer.py",
+        _GENERIC_DIAGNOSTIC_DIR / "functional_diagnostic_specification.py",
+        _EVIDENCE_CONTRACT_DIR / "__init__.py",
+        _EVIDENCE_CONTRACT_DIR / "correlation.py",
+        _EVIDENCE_CONTRACT_DIR / "models.py",
+        _EVIDENCE_CONTRACT_DIR / "persistence.py",
+        _EVIDENCE_CONTRACT_DIR / "tenant.py",
     ),
+    ids=lambda path: path.relative_to(_REPO_ROOT).as_posix(),
 )
-def test_generic_functional_diagnostics_have_no_application_imports(module_name: str) -> None:
-    imports = _module_imports(_GENERIC_DIAGNOSTIC_DIR / module_name)
+def test_generic_functional_diagnostics_have_no_application_imports(module_path: Path) -> None:
+    imports = _module_imports(module_path)
     for module in imports:
         for forbidden in _FORBIDDEN_IMPORT_PREFIXES:
-            assert not module.startswith(forbidden), f"{module_name} imports {module}"
+            assert not module.startswith(forbidden), f"{module_path.name} imports {module}"
 
 
 def test_failure_stage_mapping_is_typed() -> None:
