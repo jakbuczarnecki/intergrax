@@ -17,6 +17,7 @@ from intergrax.contracts.idempotency_store import (
     ClaimOutcome,
     ClaimResult,
     IdempotencyStore,
+    IdempotencyStoredRecordUnreadableError,
     InvocationClaim,
     InvocationOperationIdentity,
     InvocationStatus,
@@ -97,6 +98,32 @@ class SQLiteIdempotencyStore(IdempotencyStore):
     def _require_ledger_schema(row: sqlite3.Row) -> None:
         assert_tool_idempotency_ledger_schema_version(row["schema_version"])
 
+    @staticmethod
+    def _row_status(row: sqlite3.Row) -> InvocationStatus:
+        try:
+            return InvocationStatus(row["status"])
+        except ValueError as exc:
+            raise IdempotencyStoredRecordUnreadableError(f"Ledger inconsistency: {exc}") from exc
+
+    @staticmethod
+    def _decode_result(result_blob: str | None) -> ToolExecutionResult[BaseModel]:
+        """Decode a stored result; a blob that cannot be read is permanent for its key."""
+        if result_blob is None:
+            raise IdempotencyStoredRecordUnreadableError("Ledger inconsistency: COMPLETED without result_blob.")
+        try:
+            return pickle.loads(base64.b64decode(result_blob.encode("ascii")))
+        except (  # what reading bytes of a gone or changed class can raise
+            pickle.UnpicklingError,
+            AttributeError,
+            ImportError,
+            EOFError,
+            IndexError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ) as exc:
+            raise IdempotencyStoredRecordUnreadableError(f"Stored result cannot be read: {exc}") from exc
+
     def _reject_stale_or_schema_after_mutation_failure(
         self,
         conn: sqlite3.Connection,
@@ -136,15 +163,17 @@ class SQLiteIdempotencyStore(IdempotencyStore):
     ) -> InvocationClaim | None:
         if row["owner_id"] is None or row["lease_expires_at"] is None:
             return None
-        operation_identity = self._row_operation_identity(row)
-        return InvocationClaim(
-            tenant_id=tenant_id,
-            key=key,
-            owner_id=row["owner_id"],
-            lease_expires_at=datetime.fromisoformat(row["lease_expires_at"]),
-            fence=int(row["fence"]),
-            operation_identity=operation_identity,
-        )
+        try:
+            return InvocationClaim(
+                tenant_id=tenant_id,
+                key=key,
+                owner_id=row["owner_id"],
+                lease_expires_at=datetime.fromisoformat(row["lease_expires_at"]),
+                fence=int(row["fence"]),
+                operation_identity=self._row_operation_identity(row),
+            )
+        except (TypeError, ValueError) as exc:
+            raise IdempotencyStoredRecordUnreadableError(f"Ledger claim cannot be read: {exc}") from exc
 
     @staticmethod
     def _row_operation_identity(row: sqlite3.Row) -> InvocationOperationIdentity | None:
@@ -152,10 +181,13 @@ class SQLiteIdempotencyStore(IdempotencyStore):
         fingerprint = row["operation_fingerprint"]
         if tool_id is None or fingerprint is None:
             return None
-        return InvocationOperationIdentity(
-            tool_id=tool_id,
-            operation_fingerprint=fingerprint,
-        )
+        try:
+            return InvocationOperationIdentity(
+                tool_id=tool_id,
+                operation_fingerprint=fingerprint,
+            )
+        except (TypeError, ValueError) as exc:
+            raise IdempotencyStoredRecordUnreadableError(f"Ledger operation identity cannot be read: {exc}") from exc
 
     def get_status(
         self,
@@ -229,16 +261,13 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                 return ClaimResult(outcome=ClaimOutcome.ACQUIRED, claim=claim)
 
             self._require_ledger_schema(row)
-            status = InvocationStatus(row["status"])
+            status = self._row_status(row)
             if status == InvocationStatus.COMPLETED:
                 assert_operation_identity_compatible(
                     self._row_operation_identity(row),
                     operation_identity,
                 )
-                result_blob = row["result_blob"]
-                if result_blob is None:
-                    raise RuntimeError("Ledger inconsistency: COMPLETED without result_blob.")
-                completed = pickle.loads(base64.b64decode(result_blob.encode("ascii")))
+                completed = self._decode_result(row["result_blob"])
                 conn.commit()
                 return ClaimResult(
                     outcome=ClaimOutcome.REPLAY_COMPLETED,
@@ -251,7 +280,9 @@ class SQLiteIdempotencyStore(IdempotencyStore):
 
             stored_claim = self._row_to_claim(row, tenant_id=tenant_id, key=key)
             if stored_claim is None:
-                raise RuntimeError(f"Ledger inconsistency: STARTED without ownership for key={key}")
+                raise IdempotencyStoredRecordUnreadableError(
+                    f"Ledger inconsistency: STARTED without ownership for key={key}"
+                )
 
             if stored_claim.lease_expires_at > now:
                 # Identity first (contract: a different logical operation fails closed), then ownership.
@@ -771,8 +802,4 @@ class SQLiteIdempotencyStore(IdempotencyStore):
         if row["status"] != InvocationStatus.COMPLETED.value:
             return None
 
-        result_blob = row["result_blob"]
-        if result_blob is None:
-            raise RuntimeError("Ledger inconsistency: COMPLETED without result_blob.")
-
-        return pickle.loads(base64.b64decode(result_blob.encode("ascii")))
+        return self._decode_result(row["result_blob"])

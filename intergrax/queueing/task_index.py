@@ -38,6 +38,14 @@ def _result_key(task_id: str) -> str:
     return f"task:{task_id}:result"
 
 
+def _epoch(value: object) -> float:
+    """A bad stored timestamp only loses ordering; it must not fail every later write."""
+    try:
+        return float(value or 0.0)
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
+
+
 def load_task_index(kv_store: DistributedKVStore, tenant_id: str) -> list[TaskIndexRecord]:
     raw = kv_store.get(tenant_id, TASK_INDEX_KEY)
     if raw is None:
@@ -61,7 +69,7 @@ def load_task_index(kv_store: DistributedKVStore, tenant_id: str) -> list[TaskIn
                 task_name=str(item.get("task_name") or ""),
                 provider=str(item.get("provider") or ""),
                 status=str(item.get("status") or TaskStatus.PENDING.value),
-                updated_at_epoch=float(item.get("updated_at_epoch") or 0.0),
+                updated_at_epoch=_epoch(item.get("updated_at_epoch")),
             )
         )
     records.sort(key=lambda row: row.updated_at_epoch, reverse=True)

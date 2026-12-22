@@ -7,7 +7,12 @@ from __future__ import annotations
 import logging
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventEmitter, TaskEventName
-from intergrax.contracts.idempotency_store import InvocationUncertaintyError
+from intergrax.contracts.idempotency_store import (
+    IdempotencyLedgerSchemaError,
+    IdempotencyOperationConflictError,
+    IdempotencyStoredRecordUnreadableError,
+    InvocationUncertaintyError,
+)
 from intergrax.integrations.providers.message_bus.kafka.config import KafkaIntegrationConfig
 from intergrax.integrations.providers.message_bus.kafka.lifecycle import KafkaTaskLifecycleEmitter
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
@@ -32,6 +37,13 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 
 _LOGGER = logging.getLogger(__name__)
 _TERMINAL_STATUS_VALUES = frozenset(status.value.encode("utf-8") for status in TERMINAL_TASK_STATUSES)
+# A ledger row that exists but cannot be used stays so on every redelivery. An unavailable
+# ledger raises the client's own error instead and is not listed.
+_UNUSABLE_LEDGER_ENTRY_ERRORS = (
+    IdempotencyStoredRecordUnreadableError,
+    IdempotencyLedgerSchemaError,
+    IdempotencyOperationConflictError,
+)
 
 
 class _FailureTrackingEmitter(TaskEventEmitter):
@@ -93,9 +105,19 @@ class KafkaWorker(BrokerWorkerBase):
         self._config = config
         self._poll_timeout_seconds = poll_timeout_seconds
 
+    _checks_result_shape = True
+    _writes_status_last = True
+
     def _records_failure(self, error: Exception, *, from_handler: bool) -> bool:
         """Only the handler or the message itself can fail a task; anything else is redelivered."""
-        return from_handler or isinstance(error, (UnknownTaskError, InvocationUncertaintyError))
+        return from_handler or isinstance(
+            error, (UnknownTaskError, InvocationUncertaintyError, *_UNUSABLE_LEDGER_ENTRY_ERRORS)
+        )
+
+    def _failure_message(self, error: Exception) -> str:
+        if isinstance(error, _UNUSABLE_LEDGER_ENTRY_ERRORS):
+            return f"Invocation outcome uncertain, ledger entry unusable: {error}"
+        return str(error)
 
     def _emit_acknowledged(
         self,

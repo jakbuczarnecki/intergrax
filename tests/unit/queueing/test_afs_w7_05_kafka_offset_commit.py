@@ -6,15 +6,23 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import logging
+import sqlite3
 from dataclasses import dataclass
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from intergrax.background_tasks.events import TaskEvent, TaskEventName
+from intergrax.contracts.idempotency_store import (
+    IdempotencyStoredRecordUnreadableError,
+    InvocationOperationIdentity,
+)
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.providers.redis_idempotency_store import RedisIdempotencyStore
 from intergrax.integrations.providers.message_bus.kafka.bundle import resolve_kafka_config
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
 from intergrax.queueing.providers.kafka.kafka_delivery import KafkaMessagePosition
@@ -23,6 +31,8 @@ from intergrax.queueing.providers.rabbitmq.rabbitmq_worker import RabbitMQWorker
 from intergrax.queueing.worker.execution import IdempotencyLockConflictError
 from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
+    mark_background_task_declares_external_side_effects,
+    mark_background_task_external_effects_via_runtime_tool_invoker,
     mark_background_task_without_external_side_effects,
 )
 from intergrax.runtime.background_execution.admission_wiring import (
@@ -31,10 +41,13 @@ from intergrax.runtime.background_execution.admission_wiring import (
 from intergrax.runtime.background_execution.required_audit_evidence import (
     RequiredAuditEvidencePersistenceError,
 )
+from intergrax.runtime.execution.execution_terminal import persistence as terminal_persistence
+from intergrax.runtime.execution.identity_authority import mint_background_transport_identity
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
 from tests.unit.queueing._confluent_client import consumer_adapter
@@ -666,3 +679,240 @@ def test_undecodable_attempt_record_is_recorded_failed_and_committed(record: byt
 
     assert harness.calls == []
     assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "FAILED")
+
+
+# A handler result that is not a ToolExecutionResult with a model output
+
+
+_BAD_RESULTS = [
+    pytest.param(None, id="none"),
+    pytest.param(ToolExecutionResult(success=True, output={"a": 1}, error=None), id="dict-output"),
+    pytest.param(ToolExecutionResult(success=False, output=None, error="text"), id="text-error"),
+]
+
+
+def _register_returning(harness: _Harness, value: object, *, effectful: bool, name: str = "bad") -> None:
+    def handler(*, tenant_id, run_id, payload, idempotency_key, execution_identity):
+        harness.calls.append(name)
+        if isinstance(value, BaseException):
+            raise value
+        return value
+
+    if effectful:
+        mark_background_task_declares_external_side_effects(handler)
+        mark_background_task_external_effects_via_runtime_tool_invoker(handler)
+    else:
+        mark_background_task_without_external_side_effects(handler)
+    harness.registry.register(name, handler)
+
+
+def _outcome(harness: _Harness, task_id: str) -> str:
+    return harness.kv.data[(_TENANT, f"task:{task_id}:result")].decode()
+
+
+@pytest.mark.parametrize("value", _BAD_RESULTS)
+@pytest.mark.parametrize("keyed", [False, True], ids=["keyless", "keyed"])
+def test_bad_result_shape_of_a_harmless_handler_is_a_recorded_handler_fault(value: object, keyed: bool) -> None:
+    overrides = {"idempotency_key": "same"} if keyed else {}
+    harness = _Harness(_message("t1", "bad", **overrides), _message("t2", "bad", **overrides), _message("t3"))
+    harness.ledger = InMemoryIdempotencyStore() if keyed else None
+    _register_returning(harness, value, effectful=False)
+
+    harness.run()
+
+    assert harness.consumer.committed == 3
+    assert [harness.kv.status(task) for task in ("t1", "t2", "t3")] == ["FAILED", "FAILED", "SUCCEEDED"]
+    assert "handler result" in _outcome(harness, "t1")
+
+
+@pytest.mark.parametrize("value", _BAD_RESULTS)
+def test_bad_result_shape_of_an_effectful_handler_is_uncertain_and_never_rerun(value: object) -> None:
+    harness = _Harness(
+        _message("t1", "bad", idempotency_key="same"),
+        _message("t2", "bad", idempotency_key="same"),
+        _message("t3", "bad"),
+    )
+    harness.ledger = InMemoryIdempotencyStore()
+    _register_returning(harness, value, effectful=True)
+
+    harness.run()
+
+    assert harness.consumer.committed == 3
+    assert harness.calls == ["bad", "bad"]  # once for the key "same", once for the keyless t3
+    for task in ("t1", "t2", "t3"):
+        assert harness.kv.status(task) == "FAILED"
+        assert "uncertain" in _outcome(harness, task)
+
+
+@pytest.mark.parametrize("effectful", [False, True])
+def test_cancelled_error_from_the_handler_is_a_handler_fault(effectful: bool) -> None:
+    harness = _Harness(_message("t1", "bad"), _message("t2"))
+    harness.ledger = InMemoryIdempotencyStore()
+    _register_returning(harness, asyncio.CancelledError(), effectful=effectful)
+
+    harness.run()
+
+    assert harness.consumer.committed == 2
+    assert harness.kv.status("t1") == "FAILED"
+
+
+def test_no_ledger_for_an_effectful_task_names_the_configuration_fault() -> None:
+    harness = _Harness(_message("t1", "bad"))
+    _register_returning(harness, None, effectful=True)
+
+    with pytest.raises(ValueError, match="Configuration fault: this worker has no idempotency store"):
+        harness.run()
+
+    assert harness.consumer.committed == 0
+
+
+# A ledger entry that exists but cannot be used
+
+
+def _sqlite_harness(tmp_path: Path) -> tuple[_Harness, str]:
+    """t1 completes under the key "same"; t2 asks for the same key."""
+    harness = _Harness(
+        _message("t1", idempotency_key="same"),
+        _message("t2", idempotency_key="same"),
+        _message("t3"),
+    )
+    database = str(tmp_path / "ledger.db")
+    harness.ledger = SQLiteIdempotencyStore(database)
+    return harness, database
+
+
+def _blob(pickled: bytes) -> str:
+    return base64.b64encode(pickled).decode("ascii")
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [
+        pytest.param("result_blob", _blob(b"garbage"), id="unpickling-error"),
+        pytest.param("result_blob", _blob(b"cintergrax_no_such_module\nOutput\n."), id="moved-module"),
+        pytest.param("result_blob", _blob(b"cbuiltins\nNoSuchOutput\n."), id="renamed-class"),
+        pytest.param("result_blob", "not base64 !", id="bad-base64"),
+        pytest.param("result_blob", _blob(b"N."), id="stored-none"),
+        pytest.param("result_blob", None, id="no-blob"),
+        pytest.param("schema_version", "tool_idempotency_ledger.v0", id="other-schema-version"),
+        pytest.param("status", "finished", id="unknown-status"),
+    ],
+)
+def test_unreadable_stored_result_is_an_uncertain_outcome_and_never_a_rerun(
+    tmp_path: Path, column: str, value: str | None
+) -> None:
+    harness, database = _sqlite_harness(tmp_path)
+
+    class _Corrupting(_PartitionConsumer):
+        def commit(self) -> None:
+            super().commit()
+            if self.committed == 1:
+                connection = sqlite3.connect(database)
+                with connection:
+                    connection.execute(f"UPDATE idempotency_ledger SET {column} = ?", (value,))
+                connection.close()
+
+    harness.consumer = _Corrupting(harness.consumer.messages)
+
+    harness.run()
+
+    assert harness.consumer.committed == 3
+    assert harness.calls == ["ok", "ok"]  # t1 and t3; never again for "same"
+    assert [harness.kv.status(task) for task in ("t1", "t2", "t3")] == ["SUCCEEDED", "FAILED", "SUCCEEDED"]
+    assert "uncertain" in _outcome(harness, "t2")
+
+
+def test_redis_ledger_reports_an_unreadable_result_by_type() -> None:
+    with pytest.raises(IdempotencyStoredRecordUnreadableError):
+        RedisIdempotencyStore._deserialize_result(_blob(b"garbage"))
+
+
+def test_output_that_fails_to_serialize_in_any_way_is_a_handler_fault() -> None:
+    class _Broken(BaseModel):
+        def model_dump_json(self, **kwargs: object) -> str:
+            raise RuntimeError("cannot serialize")
+
+    harness = _Harness(_message("t1", "bad"), _message("t2"))
+    _register_returning(harness, ToolExecutionResult(success=True, output=_Broken(), error=None), effectful=False)
+
+    harness.run()
+
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (2, "FAILED")
+
+
+def test_key_bound_to_another_operation_is_recorded_and_committed() -> None:
+    harness = _Harness(_message("t1", idempotency_key="same"), _message("t2"))
+    harness.ledger = InMemoryIdempotencyStore()
+    claim = harness.ledger.claim(
+        _TENANT,
+        "ok:same",
+        "other",
+        60,
+        InvocationOperationIdentity(tool_id="tool", operation_fingerprint="sha256:" + "f" * 64),
+    ).claim
+    assert claim is not None
+
+    harness.run()
+
+    assert harness.consumer.committed == 2
+    assert harness.kv.status("t1") == "FAILED"
+    assert harness.calls == ["ok"]
+
+
+# Stored authority and index data
+
+
+@pytest.mark.parametrize("run_id", ["x", "run_", "run_NOT-HEX"])
+def test_terminal_record_with_a_non_canonical_run_id_is_recorded_and_committed(run_id: str) -> None:
+    harness = _Harness(_message("t1"), _message("t2"))
+    identities = harness.admission.identity_persistence
+    persisted = identities.store_if_absent(_transport_ref(), mint_background_transport_identity())
+    record = {
+        "schema_version": terminal_persistence._TERMINAL_SCHEMA_VERSION,
+        "tenant_id": _TENANT,
+        "task_id": str(persisted.task_id),
+        "run_id": run_id,
+        "outcome": "completed",
+        "reason": "completed",
+        "recorded_at_utc": "2026-12-22T00:00:00+00:00",
+    }
+    harness.kv.data[(_TENANT, terminal_persistence._kv_storage_key(str(persisted.task_id)))] = json.dumps(
+        record
+    ).encode()
+
+    harness.run()
+
+    assert harness.consumer.committed == 2
+    assert (harness.kv.status("t1"), harness.kv.status("t2")) == ("FAILED", "SUCCEEDED")
+    assert harness.calls == ["ok"]
+
+
+@pytest.mark.parametrize("updated_at", ['"soon"', "[1]"])
+def test_bad_timestamp_in_the_task_index_does_not_hold_the_partition(updated_at: str) -> None:
+    harness = _Harness(_message("t1"))
+    index = f'[{{"task_id": "old", "updated_at_epoch": {updated_at}}}]'
+    harness.kv.data[(_TENANT, "__intergrax_task_index_v1__")] = index.encode()
+
+    harness.run()
+
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "SUCCEEDED")
+
+
+def test_broker_without_the_hook_keeps_writing_the_status_first() -> None:
+    harness = _Harness()
+    writes: list[str] = []
+    harness.kv.fail_set = lambda key, value: writes.append(key) is not None
+    worker = RabbitMQWorker(
+        consumer=harness.consumer,
+        registry=harness.registry,
+        kv_store=harness.kv,
+        identity_persistence=harness.admission.identity_persistence,
+        causal_evidence_persistence=harness.evidence,
+        attempt_lifecycle=harness.admission.attempt_lifecycle,
+        execution_terminal=harness.admission.execution_terminal,
+    )
+
+    worker.process_message(raw_payload=_message())
+
+    outcome_writes = [key for key in writes if key.startswith("task:t1:")]
+    assert outcome_writes == ["task:t1:status", "task:t1:status", "task:t1:result"]
