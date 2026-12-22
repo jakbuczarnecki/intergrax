@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import importlib.metadata
+from collections.abc import Iterator
 
 import pytest
-from packaging.version import Version
-
-from intergrax.core.plugins.discovery import load_entry_point_plugins
 from intergrax.core.distribution import (
     DistributionPackageIdentity,
     InvalidPlatformVersionError,
@@ -19,12 +17,17 @@ from intergrax.core.distribution import (
     package_identities_conflict,
     require_platform_compatibility,
 )
+from intergrax.core.plugins.discovery import (
+    load_entry_point_plugins,
+    reset_entry_point_spec_cache_for_tests,
+)
 from intergrax.core.plugins.package_contract import build_platform_plugin_manifest
 from intergrax.core.plugins.platform_semantics import (
     PlatformPluginConflictKind,
     PlatformPluginLifecycleState,
     check_manifest_platform_compatibility,
 )
+from packaging.version import Version
 
 pytestmark = pytest.mark.unit
 
@@ -174,6 +177,14 @@ class _EntryPoints:
 
     def select(self, *, group: str) -> list[_EntryPoint]:
         return [entry for entry in self._entries if entry.group == group]
+
+
+@pytest.fixture(autouse=True)
+def _isolated_entry_point_spec_cache() -> Iterator[None]:
+    # Discovery caches specs per process: neither inherit a real scan nor leak a patched one.
+    reset_entry_point_spec_cache_for_tests()
+    yield
+    reset_entry_point_spec_cache_for_tests()
 
 
 class _DiscoveredPlugin:
