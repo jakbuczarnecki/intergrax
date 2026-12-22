@@ -7,56 +7,52 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from intergrax.agents.authoring.acp_execution_budget_wiring import (
-    resolve_acp_execution_budget_ledger_factory,
-)
-from intergrax.agents.authoring.acp_session_host import (
-    ACP_HOST_CONTEXT_KEY,
-    ACPSessionHostContext,
-)
-from intergrax.agents.authoring.budget_enforcing_llm_router import wrap_budget_enforcing_router
-from intergrax.agents.authoring.llm_router import StepLLMRouter
-from intergrax.agents.authoring.shared_context_access import neutral_shared_context_access_for_run
-from intergrax.agents.authoring.step_loop import AgentRuntime
-from intergrax.runtime.wiring.reliability_runtime_bridge import resolve_reliability_wiring_options
-from intergrax.agents.authoring.artifact_refs import artifact_refs_from_payloads
-from intergrax.agents.compliance_summary import build_compliance_summary
-from intergrax.agents.persistence.declarative_run_binding import DeclarativeToolInvokerWithRunBinding
-from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
-from intergrax.agents.persistence.session_persistence import (
-    make_checkpoint_hook,
-    resolve_session_persistence,
-)
-from intergrax.agents.persistence.compensation_queue_wiring import (
-    resolve_compensation_queue_from_metadata,
-)
-from intergrax.agents.persistence.idempotency_store_wiring import (
-    resolve_idempotency_store_from_metadata,
-)
-from intergrax.agents.persistence.tool_invoker_wiring import (
-    resolve_declarative_tool_invoker_from_metadata,
-)
-from intergrax.agents.configure_run_strict import ConfigureRunStrictViolation
-from intergrax.agents.run_environment import EffectiveAgentRunEnvironment, merge_environment
-from intergrax.tools.tool_execution_profile import build_profile_map
-from intergrax.contracts.acp_metadata_keys import AcpMetadataKey, AcpRunContextKey, AcpStructuredDataKey
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.agents.acp_token_metering_bridge import (
     initial_invocation_usage,
     seed_state_root_budget_limits,
 )
+from intergrax.agents.authoring.acp_execution_budget_wiring import (
+    resolve_acp_execution_budget_ledger_factory,
+)
+from intergrax.agents.authoring.acp_runtime_session_hooks import resolve_acp_runtime_session_hooks
+from intergrax.agents.authoring.acp_session_host import (
+    ACP_HOST_CONTEXT_KEY,
+    ACPSessionHostContext,
+)
+from intergrax.agents.authoring.artifact_refs import artifact_refs_from_payloads
+from intergrax.agents.authoring.budget_enforcing_llm_router import wrap_budget_enforcing_router
+from intergrax.agents.authoring.llm_router import StepLLMRouter
+from intergrax.agents.authoring.shared_context_access import neutral_shared_context_access_for_run
+from intergrax.agents.authoring.step_loop import AgentRuntime
+from intergrax.agents.compliance_summary import build_compliance_summary
+from intergrax.agents.configure_run_strict import ConfigureRunStrictViolation
+from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
+from intergrax.agents.persistence.compensation_queue_wiring import (
+    resolve_compensation_queue_from_metadata,
+)
+from intergrax.agents.persistence.declarative_run_binding import DeclarativeToolInvokerWithRunBinding
+from intergrax.agents.persistence.idempotency_store_wiring import (
+    resolve_idempotency_store_from_metadata,
+)
+from intergrax.agents.persistence.session_persistence import (
+    make_checkpoint_hook,
+    resolve_session_persistence,
+)
+from intergrax.agents.persistence.tool_invoker_wiring import (
+    resolve_declarative_tool_invoker_from_metadata,
+)
+from intergrax.agents.run_environment import EffectiveAgentRunEnvironment, merge_environment
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey, AcpRunContextKey, AcpStructuredDataKey
 from intergrax.contracts.acp_state import ACP_STATE_KEY, ACP_USAGE_KEY
 from intergrax.contracts.agent_run import AgentRunError, AgentRunRequest, AgentRunResult
-from intergrax.contracts.agent_run_trace import AgentRunTrace
 from intergrax.contracts.agent_run_enums import (
     AgentRunErrorCode,
     AgentRunStatus,
     StepNextAction,
     TerminalReason,
 )
+from intergrax.contracts.agent_run_trace import AgentRunTrace
 from intergrax.contracts.agent_step_context import AgentStepContext
-from intergrax.runtime.kernel.session_reliability import AgentSessionReliability
-from intergrax.runtime.kernel.step_kernel import StepKernelContext
 from intergrax.contracts.execution_identity import (
     ExecutionId,
     RunId,
@@ -68,12 +64,16 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
     validate_task_id,
 )
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.execution.identity_authority import (
     RootTaskIdentity,
     default_execution_identity_authority,
 )
-from intergrax.agents.authoring.acp_runtime_session_hooks import resolve_acp_runtime_session_hooks
+from intergrax.runtime.kernel.session_reliability import AgentSessionReliability
+from intergrax.runtime.kernel.step_kernel import StepKernelContext
 from intergrax.runtime.policy.policy_engine import PolicyEngine
+from intergrax.runtime.wiring.reliability_runtime_bridge import resolve_reliability_wiring_options
+from intergrax.tools.tool_execution_profile import build_profile_map
 
 
 def _resolve_acp_session_identity(request: AgentRunRequest) -> tuple[TaskId, RootTaskIdentity]:
@@ -139,16 +139,7 @@ def _malformed_identity_failure(
 
 def _host_context_from_metadata(metadata: dict[str, Any]) -> ACPSessionHostContext | None:
     raw = metadata.get(ACP_HOST_CONTEXT_KEY)
-    if isinstance(raw, ACPSessionHostContext):
-        return raw
-    if isinstance(raw, dict):
-        stripped = {
-            key: value
-            for key, value in raw.items()
-            if key != "agent_checkpoint_store"
-        }
-        return ACPSessionHostContext.model_validate(stripped)
-    return None
+    return raw if isinstance(raw, ACPSessionHostContext) else None
 
 
 def _initial_state_root(request: AgentRunRequest) -> dict[str, Any]:
@@ -423,9 +414,7 @@ async def _run_acp_session_bound(
     llm_router = wrap_budget_enforcing_router(
         base_llm_router,
         limits=merged.resolved_budget_limits,
-        usage_provider=lambda: (
-            step_ctx_holder[0].invocation_usage if step_ctx_holder else None
-        ),
+        usage_provider=lambda: step_ctx_holder[0].invocation_usage if step_ctx_holder else None,
         degrade_provider=lambda: kernel_ctx_holder[0].budget_degrade_active,
     )
     from intergrax.runtime.policy.pre_model_policy_bridge import wrap_policy_enforcing_llm_router
@@ -445,10 +434,10 @@ async def _run_acp_session_bound(
     )
     if host is not None and host.runtime_profile is not None and host.runtime_profile.llm_routing_profile is not None:
         from intergrax.agents.authoring.dynamic_llm_router import wrap_dynamic_llm_router
+        from intergrax.llm_adapters.routing.contracts import RoutingEvaluation
         from intergrax.runtime.wiring.llm_routing_context_bridge import (
             make_acp_routing_context_provider,
         )
-        from intergrax.llm_adapters.routing.contracts import RoutingEvaluation
 
         routing_trace = session_hooks.on_llm_routing_evaluated
 
@@ -469,9 +458,7 @@ async def _run_acp_session_bound(
             ),
             on_evaluated=_on_routing_evaluated,
         )
-    resolve_shared_access = (
-        session_hooks.resolve_shared_context_access or neutral_shared_context_access_for_run
-    )
+    resolve_shared_access = session_hooks.resolve_shared_context_access or neutral_shared_context_access_for_run
     shared_context_access = resolve_shared_access(request)
     shared_context = shared_context_access.load() or shared_context_access.project(
         task_id=task_id,
@@ -485,9 +472,7 @@ async def _run_acp_session_bound(
         "memory_scope": merged.memory_scope.value,
         "allowed_tools": _resolve_acp_step_allowed_tools(merged, request),
         AcpRunContextKey.ORGANIZATIONAL: (
-            merged.organizational.model_dump(mode="json")
-            if merged.organizational is not None
-            else None
+            merged.organizational.model_dump(mode="json") if merged.organizational is not None else None
         ),
         **(
             {AcpRunContextKey.DECISION_FLOW_GATE: host.decision_flow_gate}

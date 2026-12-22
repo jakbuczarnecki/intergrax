@@ -9,14 +9,13 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from intergrax.agents.acp_budget_resolution import resolve_budget_limits
 from intergrax.agents.configure_run_strict import (
     clamp_environment_overrides_strict,
     resolve_effective_execution_mode,
 )
 from intergrax.agents.org_policy_merge import merge_organizational_policy_context
-from intergrax.contracts.agent_run_binding import AgentRunBinding
-from intergrax.contracts.org_policy import OrganizationalPolicyContext
-from intergrax.contracts.runtime_environment import RuntimeEnvironmentProfile
+from intergrax.contracts.agent_budget import BudgetReactionProfile, ResolvedBudgetLimits
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_run import (
     AgentEnvironmentOverrides,
@@ -24,10 +23,11 @@ from intergrax.contracts.agent_run import (
     RequestIdentity,
     require_user_id_for_user_memory_scope,
 )
-from intergrax.agents.acp_budget_resolution import resolve_budget_limits
-from intergrax.contracts.agent_budget import BudgetReactionProfile, ResolvedBudgetLimits
+from intergrax.contracts.agent_run_binding import AgentRunBinding
 from intergrax.contracts.agent_run_enums import AgentRunAutonomyLevel, SideEffectMode
 from intergrax.contracts.memory_scope import MemoryScope
+from intergrax.contracts.org_policy import OrganizationalPolicyContext
+from intergrax.contracts.runtime_environment import RuntimeEnvironmentProfile
 
 _PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)\}")
 
@@ -80,8 +80,9 @@ def render_namespace_template(
         "session_id": session_id or "",
         "task_id": task_id or str(metadata.get("task_id") or ""),
     }
+    identity_names = {"tenant_id", "user_id", "agent_id", "org_id", "session_id"}
     for key, raw in metadata.items():
-        if isinstance(raw, (str, int, float)) and key.isidentifier():
+        if key not in identity_names and isinstance(raw, (str, int, float)) and key.isidentifier():
             values[key] = str(raw)
 
     def _replace(match: re.Match[str]) -> str:
@@ -244,9 +245,7 @@ def merge_environment(
         enable_websearch = app_profile.context_profile.enable_websearch
         profile_id = app_profile.profile_id
         if app_profile.llm_profile is not None:
-            llm_profile_id = app_profile.llm_profile.model or str(
-                app_profile.llm_profile.provider.value
-            )
+            llm_profile_id = app_profile.llm_profile.model or str(app_profile.llm_profile.provider.value)
 
     if overrides is not None:
         if overrides.llm_profile_id:
@@ -294,9 +293,7 @@ def merge_environment(
         binding=binding,
         execution_options=options,
     )
-    budget_reaction = (
-        app_profile.cost_profile.budget_reaction if app_profile is not None else None
-    )
+    budget_reaction = app_profile.cost_profile.budget_reaction if app_profile is not None else None
 
     return EffectiveAgentRunEnvironment(
         agent_id=contract.id,
@@ -319,18 +316,10 @@ def merge_environment(
         llm_profile_id=llm_profile_id,
         enable_rag=enable_rag,
         enable_websearch=enable_websearch,
-        side_effect_mode=(
-            options.side_effect_mode if options is not None else SideEffectMode.IMMEDIATE
-        ),
+        side_effect_mode=(options.side_effect_mode if options is not None else SideEffectMode.IMMEDIATE),
         max_steps=max_steps,
-        checkpoint_every_step=(
-            options.checkpoint_every_step if options is not None else True
-        ),
-        autonomy_level=(
-            options.autonomy_level
-            if options is not None
-            else AgentRunAutonomyLevel.BALANCED
-        ),
+        checkpoint_every_step=(options.checkpoint_every_step if options is not None else True),
+        autonomy_level=(options.autonomy_level if options is not None else AgentRunAutonomyLevel.BALANCED),
         merged_metadata=merged_metadata,
         profile_id=profile_id,
         organizational=organizational,

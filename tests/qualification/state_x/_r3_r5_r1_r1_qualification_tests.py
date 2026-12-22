@@ -9,14 +9,12 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import intergrax.agents.persistence as persistence_pkg
 import pytest
-
 from intergrax.agents.authoring import acp_run as acp_run_module
 from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY, ACPSessionHostContext
 from intergrax.agents.authoring.patterns.reference import PatternPlanExecuteProbe
-import intergrax.agents.persistence as persistence_pkg
 from intergrax.agents.persistence.checkpoint_store import (
-    AgentCheckpointStore,
     InMemoryAgentCheckpointStore,
     SQLiteAgentCheckpointStore,
     build_checkpoint,
@@ -32,9 +30,9 @@ from testing_support.acp_checkpoint_test_wiring import (
     wire_acp_run_request,
 )
 from tests.qualification.state_x._r3_r5_r1_r1_support import (
+    _REPO_ROOT,
     STATE_X_R3_R5_R1_R1_ALLOWLIST_PATHS,
     STATE_X_R3_R5_R1_R1_PRE_AUDIT_HEAD,
-    _REPO_ROOT,
 )
 from tests.qualification.state_x._r3_r5_support import build_valid_checkpoint
 
@@ -125,7 +123,7 @@ def test_r3_r5_r1_r1_q05_dict_host_context_cannot_select_checkpoint_store() -> N
         },
     )
     host = acp_run_module._host_context_from_metadata(dict(request.metadata))
-    assert host is not None
+    assert host is None  # plain data never becomes a host context
     assert "agent_checkpoint_store" not in ACPSessionHostContext.model_fields
     persistence, _ = resolve_session_persistence(
         request,
@@ -347,9 +345,7 @@ def test_r3_r5_r1_r1_q18_graph_executor_no_duplicate_store_in_metadata() -> None
 
 
 def test_r3_r5_r1_r1_q19_runtime_request_bridge_no_untrusted_store_promotion() -> None:
-    bridge = (
-        _REPO_ROOT / "intergrax/runtime/nexus/agents/runtime_request_bridge.py"
-    ).read_text(encoding="utf-8")
+    bridge = (_REPO_ROOT / "intergrax/runtime/nexus/agents/runtime_request_bridge.py").read_text(encoding="utf-8")
     assert "agent_checkpoint_store" not in bridge
     assert "CHECKPOINT_STORE" not in bridge
 

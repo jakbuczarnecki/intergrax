@@ -84,6 +84,24 @@ def test_task_naming_the_caller_is_accepted() -> None:
     assert len(adapter.requests) == 1
 
 
+def _task_with_workspace() -> dict[str, object]:
+    task = Task(tenant_id="tenant-b", user_id="ub", message="m", metadata={"workspace_id": "other"})
+    return task_to_execution_payload(task)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [_task_with_workspace(), {"message": "m", "metadata": {"workspace_id": "other"}}],
+    ids=["serialized-task", "payload-metadata"],
+)
+def test_caller_supplied_workspace_is_refused_before_a_run_exists(payload: dict[str, object]) -> None:
+    adapter, store = _RecordingAdapter(), InMemoryRunStore()
+    response = _client(_app(adapter, store), "key-b").post("/runs", json={"payload": payload})
+    assert response.status_code == 422
+    assert store._runs == {}
+    assert adapter.requests == []
+
+
 @pytest.mark.parametrize("store_type", [InMemoryRunStore, RuntimeRunStore])
 def test_only_the_owner_tenant_reads_or_cancels_a_run(store_type) -> None:
     store = store_type()

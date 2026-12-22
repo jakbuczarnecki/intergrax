@@ -294,6 +294,13 @@ def refuse_untrusted_serialized_task(task: Task) -> None:
     _refuse_runtime_owned_options(TaskExecutionOptions(), task.options)
     if task.canonical_identity is not None or task.execution_authority is not None:
         raise UntrustedTaskStateError("serialized task must not set runtime-owned identity or execution authority")
+    refuse_untrusted_workspace_selection(task.metadata)
+
+
+def refuse_untrusted_workspace_selection(metadata: object) -> None:
+    """No trusted source grants a ``/runs`` caller a workspace, so the caller cannot name one."""
+    if isinstance(metadata, dict) and "workspace_id" in metadata:
+        raise UntrustedTaskStateError("caller metadata must not select a workspace")
 
 
 def hydrate_task_from_metadata(task: Task) -> None:
