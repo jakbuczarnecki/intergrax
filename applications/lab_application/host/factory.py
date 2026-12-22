@@ -48,6 +48,7 @@ from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecut
 from intergrax.runtime.interactions.verification.factory import InboundVerifierMode, create_inbound_verifier
 
 from lab_application.host.agent_builders import build_lab_agent_builders
+from lab_application.host.run_tenant_gate import LabHostTenantExecutionPort
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.host.tool_wiring import wire_lab_tools
 from lab_application.host.wiring import LabIntegrationWiring, bootstrap_lab_integration_wiring
@@ -132,7 +133,11 @@ def create_lab_application(
         notification_adapter=integrations.notification_adapter,
         disable_human_decision_persistence=True,
     )
-    host_execution = runtime.execution
+    host_execution = (
+        LabHostTenantExecutionPort(runtime.execution, tenant_id=runtime.tenant_id)
+        if runtime.tenant_id
+        else runtime.execution
+    )
     resolved_registry = runtime.registry
     plugin_bootstrap = bootstrap_harness_host_platform(runtime)
     lab_notify_enricher = make_lab_harness_task_enricher(

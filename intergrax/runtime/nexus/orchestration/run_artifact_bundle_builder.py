@@ -76,6 +76,11 @@ def _workspace_artifact_refs(
         workspace_id = executions[-1].structured_data.get(SHADOW_WORKSPACE_ID_KEY)
         if workspace_id:
             workspace = shadow_manager.get(str(workspace_id))
+    if workspace is not None:
+        refusal = sandbox_tenant_refusal(workspace, task.tenant_id)
+        if refusal is not None:
+            _LOGGER.warning("shadow workspace rollup refused: %s (task_id=%s)", refusal, task.task_id)
+            return []
     if workspace is None:
         workspace = shadow_manager.open_or_create(tenant_id=task.tenant_id, task_id=task.task_id)
     if workspace is None or not workspace.exists_on_disk():

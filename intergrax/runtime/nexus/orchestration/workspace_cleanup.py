@@ -44,6 +44,13 @@ def cleanup_shadow_for_task(
     if executions:
         workspace_id = executions[-1].structured_data.get(SHADOW_WORKSPACE_ID_KEY)
     if workspace_id:
+        workspace = shadow_manager.get(str(workspace_id))
+        if workspace is None:
+            return
+        refusal = sandbox_tenant_refusal(workspace, task.tenant_id)
+        if refusal is not None:
+            _LOGGER.warning("shadow workspace cleanup refused: %s (task_id=%s)", refusal, task.task_id)
+            return
         shadow_manager.cleanup(str(workspace_id))
     else:
         shadow_manager.cleanup_for_task(
