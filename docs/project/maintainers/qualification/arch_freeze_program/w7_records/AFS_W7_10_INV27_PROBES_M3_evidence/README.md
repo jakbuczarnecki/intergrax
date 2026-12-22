@@ -2,6 +2,8 @@
 
 **These are probes run at M3. They are not tests in the suite.** Nothing here is under `tests/`, is gate-marked, is in any catalog or is run by CI, and no probe creates a test node for INV-27. The scripts carry a `.py.txt` suffix so that no tool collects them. Publishing them states no PASS verdict for any row.
 
+Under OD-AF-48 the M3 named here is not final: every result below is observed at 026479a8, to be repeated at the new M3. What changed since and must be re-probed: [`../AFS_W7_10_OD_AF_47_ROW_APPLICATION.md`](../AFS_W7_10_OD_AF_47_ROW_APPLICATION.md), FRZ-HRN-01.
+
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`. Use: OD-AF-47 ruling 7 (`docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md`).
 
 ## Run

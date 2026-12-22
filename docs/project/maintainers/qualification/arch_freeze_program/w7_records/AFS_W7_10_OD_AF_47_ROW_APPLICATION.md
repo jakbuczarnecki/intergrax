@@ -6,6 +6,8 @@ Ruling record: `docs/project/maintainers/qualification/arch_freeze_program/opera
 
 This record applies rulings. It gives no PASS verdict, moves no row status, changes no requirement, acceptance criterion or exception status, and does not touch the EDER register. Every row below needs a fresh independent audit.
 
+Update 2026-12-22 (OD-AF-48): M3 `026479a8` is not final. Every piece of evidence taken there and named below (probe results, replay, audit verdict, statements about the code) is observed at 026479a8, to be repeated at the new M3.
+
 ## FRZ-DEBT-04
 
 - **Ruling 1:** the 15 partially met PDC items are out of the ARCH-FREEZE scope; their return conditions stay (they include PDC-D2-R005 and PDC-D1-R018).
@@ -28,6 +30,10 @@ This record applies rulings. It gives no PASS verdict, moves no row status, chan
 - **Ruling 7:** the three INV-27 no-answer paths without a test in `tests/` (request without a time limit; abandoned or cancelled request; paths outside the UAEP tool path and the scheduler) are accepted as residual risk on the M3 probes (35 passed, no defect shown), as OD-AF-42 ruling 9 did for INV-30.
 - **Changed:** checklist row FRZ-HRN-01; certification INV-27 rows; `AFS_W7_D1_HARNESS_FINAL_RECORDS.md`; re-audit record section 8; new evidence folder [`AFS_W7_10_INV27_PROBES_M3_evidence/`](AFS_W7_10_INV27_PROBES_M3_evidence/README.md).
 - **Limits:** probes, not tests; no gate protects the three paths against regression. The third path is wider than what was probed (see "Not probed" in the evidence README). The probes also record an observation on a caller-supplied APPROVE verdict without a canonical resolution; ruling 7 is about no answer and does not decide it.
+- **Re-probe at the new M3** (compared with the code of the W7 package on 2026-12-22; no probe was run for this comparison):
+  - Nexus probe (13): every case goes through changed code and its result does not carry over. A restored task's answer is now claimed or refused before the resume is announced (`NexusIntakeRunner.admit_human_answer`, `long_running_bridge.maybe_restore_long_running`); `HumanPauseCoordinator.validate_human_answer` refuses a missing or consumed continuation; an answer after the deadline is refused (`refuse_answer_after_expiry`, which the scheduler's timeout answer also passes); a paused task's answer without a usable verdict is refused; an answer is routed only to orchestration (`host_task._answers_a_human_pause`); `human_approved` is now set only from runtime-owned state (`Task.to_runtime_request`). The caller-supplied APPROVE observation must be observed again.
+  - External operation gate (17) and recovery decision (5): no change was found in the external operation modules or the recovery orchestration service they call; they are repeated at the new M3 all the same.
+  - Not covered by any of the 35: the answer refusals on the task HTTP routes (409 and 422), the debug resume route, and the refusal of a concurrent second answer (DF-109). The tests of the repairs (for example `tests/unit/runtime/human/test_afs_w7_05_late_approval.py`) are not INV-27 probes and do not replace the re-run.
 - **Return conditions:** none stated by the ruling.
 - **Auditor still confirms:** the digests and the 13 + 17 + 5 = 35 count; the probe bodies assert what the README says; the accepted residual covers the whole of the row's INV-27 gap, including the unprobed surfaces; the status of the observation; the class-P register corrections of the re-audit for EX-D1-05, EX-D1-06 and INV-15.
 
@@ -44,5 +50,5 @@ This record applies rulings. It gives no PASS verdict, moves no row status, chan
 - **Changed:** the items listed in [`AFS_W7_02_B6_M3_VERDICT_RECORD.md`](AFS_W7_02_B6_M3_VERDICT_RECORD.md) (that record; the L3, GitHub Actions replay, consistency matrix, SHA ladder and `MANIFEST.json` texts; the W6-11 and W6-13 notes; `ARTIFACT_DIGESTS.json` regenerated); the EX-G-06 text in `PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md`; `AFS_W7_10_EDER_CLOSURE_AT_M3.md` note.
 - **Evidence:** the published verdict and `SHA256SUMS.txt` in `AFS_W7_02_B6_M3_evidence/`; L3 replay run 50872814980.
 - **Limits:** this M3 only. The auditor did not dispatch the GitHub replay. No record here declares B6 acceptance and no machine-read acceptance field was changed.
-- **Not changed:** the EX-G-06 text in `PDC_EXCEPTION_REGISTER.md` still says acceptance awaits the independence ruling (that register was not edited while an independent confirmation of it runs); EDER-D-0569.
+- **Not changed:** EDER-D-0569. The EX-G-06 text in `PDC_EXCEPTION_REGISTER.md` was left unchanged while the independent confirmation of that register ran ([`AFS_W7_10_EXCEPTION_CONFIRMATION_M3.md`](AFS_W7_10_EXCEPTION_CONFIRMATION_M3.md)); it was corrected after it.
 - **Auditor still confirms:** that the auditor of the published verdict was an AI session that wrote none of the EBH-7 evidence; whether ruling 5 together with the PASS verdict closes B6 acceptance or acceptance needs its own recorded step.
