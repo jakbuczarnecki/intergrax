@@ -11,6 +11,7 @@ records human evidence — it does **not** own lifecycle truth.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -97,6 +98,34 @@ __all__ = [
 
 class HumanApprovalResolutionError(ValueError):
     """Fail-closed human approval resolution against the active pause/request."""
+
+
+_CLAIM_BY_VERDICT = {
+    HumanResponseVerdict.APPROVE: (
+        ExecutionHumanVerdict.APPROVE,
+        ExecutionContinuationLifecycleState.RESUME_AUTHORIZED,
+    ),
+    HumanResponseVerdict.REJECT: (
+        ExecutionHumanVerdict.REJECT,
+        ExecutionContinuationLifecycleState.REJECTED,
+    ),
+    HumanResponseVerdict.ESCALATE: (
+        ExecutionHumanVerdict.ESCALATE,
+        ExecutionContinuationLifecycleState.ESCALATED,
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ClaimedHumanAnswer:
+    """An answer consumed by the continuation authority and not yet projected onto the Task."""
+
+    verdict: HumanResponseVerdict
+    continuation: PendingExecutionContinuation
+    pause_id: str
+    human_request_id: str
+    attempt_id: str | None
+    execution_id: str | None
 
 
 class UnusableHumanAnswerError(HumanApprovalResolutionError):
@@ -495,6 +524,18 @@ class HumanPauseCoordinator:
                 raise
             # No authority for this pause here: the answer is refused, the task keeps waiting.
             raise HumanApprovalResolutionError("continuation not found") from exc
+        if (
+            pending.lifecycle_state is not ExecutionContinuationLifecycleState.WAITING_FOR_HUMAN
+            and not HumanPauseCoordinator._repeats_claimed_answer(
+                pending,
+                verdict,
+                approver=approver,
+                pause_id=pause_id,
+                human_request_id=human_request_id,
+            )
+        ):
+            # A restored checkpoint can predate the answer; the authority says it is consumed.
+            raise HumanApprovalResolutionError("human approval already resolved")
         if pending.governed_correlation is not None:
             gov.human_request = human_request.model_copy(
                 update={"governed_continuation": pending.governed_correlation},
@@ -543,47 +584,32 @@ class HumanPauseCoordinator:
         attempt_id: str | None = None,
         execution_id: str | None = None,
         response_text: str | None = None,
+        claimed: ClaimedHumanAnswer | None = None,
     ) -> PendingExecutionContinuation:
-        """Validate input, canonical ``apply_resolution``, then Task projection."""
-        pending, resolved_attempt, resolved_execution = HumanPauseCoordinator.validate_human_answer(
-            task,
-            verdict,
-            approver=approver,
-            continuation=continuation,
-            pause_id=pause_id,
-            human_request_id=human_request_id,
-            attempt_id=attempt_id,
-            execution_id=execution_id,
-        )
-        if verdict is HumanResponseVerdict.APPROVE:
-            execution_verdict = ExecutionHumanVerdict.APPROVE
-        elif verdict is HumanResponseVerdict.REJECT:
-            execution_verdict = ExecutionHumanVerdict.REJECT
-        elif verdict is HumanResponseVerdict.ESCALATE:
-            execution_verdict = ExecutionHumanVerdict.ESCALATE
-        else:
-            raise HumanApprovalResolutionError("unsupported verdict for canonical resolution")
-        if pending.pause_id is None or pending.human_request_id is None:
-            raise HumanApprovalResolutionError(
-                "canonical pending pause_id and human_request_id required",
+        """Claim the answer unless the caller already did, then project it onto the Task."""
+        if claimed is None:
+            claimed = HumanPauseCoordinator.claim_human_answer(
+                task,
+                verdict,
+                approver=approver,
+                continuation=continuation,
+                pause_id=pause_id,
+                human_request_id=human_request_id,
+                attempt_id=attempt_id,
+                execution_id=execution_id,
             )
-        command = execution_continuation_resolution_command_for_pending_human_verdict(
-            pending,
-            verdict=execution_verdict,
-            approver=approver,
-            human_request_id=pending.human_request_id,
-            resolved_at=datetime.now(UTC).isoformat(),
-        )
-        updated = continuation.apply_resolution(command)
+        elif claimed.verdict is not verdict:
+            raise HumanApprovalResolutionError("claimed verdict mismatch")
+        updated = claimed.continuation
         accepted_resolution = HumanPauseCoordinator._build_human_approval_resolution(
             task,
             verdict,
             approver=approver,
-            pause_id=pending.pause_id,
-            human_request_id=pending.human_request_id,
+            pause_id=claimed.pause_id,
+            human_request_id=claimed.human_request_id,
             run_id=run_id,
-            attempt_id=resolved_attempt,
-            execution_id=resolved_execution,
+            attempt_id=claimed.attempt_id,
+            execution_id=claimed.execution_id,
             response_text=response_text,
         )
         try:
@@ -599,6 +625,84 @@ class HumanPauseCoordinator:
                 canonical_snapshot=updated,
             ) from exc
         return updated
+
+    @staticmethod
+    def claim_human_answer(
+        task: Task,
+        verdict: HumanResponseVerdict,
+        *,
+        approver: HumanApproverEvidence,
+        continuation: ExecutionContinuationPort,
+        pause_id: str | None = None,
+        human_request_id: str | None = None,
+        attempt_id: str | None = None,
+        execution_id: str | None = None,
+    ) -> ClaimedHumanAnswer:
+        """Consume the pending answer: one compare-and-swap on the continuation, one winner."""
+        pending, resolved_attempt, resolved_execution = HumanPauseCoordinator.validate_human_answer(
+            task,
+            verdict,
+            approver=approver,
+            continuation=continuation,
+            pause_id=pause_id,
+            human_request_id=human_request_id,
+            attempt_id=attempt_id,
+            execution_id=execution_id,
+        )
+        claim_of_verdict = _CLAIM_BY_VERDICT.get(verdict)
+        if claim_of_verdict is None:
+            raise HumanApprovalResolutionError("unsupported verdict for canonical resolution")
+        execution_verdict = claim_of_verdict[0]
+        if pending.pause_id is None or pending.human_request_id is None:
+            raise HumanApprovalResolutionError(
+                "canonical pending pause_id and human_request_id required",
+            )
+        if pending.lifecycle_state is ExecutionContinuationLifecycleState.WAITING_FOR_HUMAN:
+            command = execution_continuation_resolution_command_for_pending_human_verdict(
+                pending,
+                verdict=execution_verdict,
+                approver=approver,
+                human_request_id=pending.human_request_id,
+                resolved_at=datetime.now(UTC).isoformat(),
+            )
+            updated = continuation.apply_resolution(command)
+        else:
+            # The same answer again while the run never got past its claim: nothing is rewritten.
+            updated = pending
+        return ClaimedHumanAnswer(
+            verdict=verdict,
+            continuation=updated,
+            pause_id=pending.pause_id,
+            human_request_id=pending.human_request_id,
+            attempt_id=resolved_attempt,
+            execution_id=resolved_execution,
+        )
+
+    @staticmethod
+    def _repeats_claimed_answer(
+        pending: PendingExecutionContinuation,
+        verdict: HumanResponseVerdict,
+        *,
+        approver: HumanApproverEvidence,
+        pause_id: str | None,
+        human_request_id: str | None,
+    ) -> bool:
+        """Whether the stored claim is exactly this answer and nothing has advanced past it.
+
+        ``resume`` moves an approval out of ``RESUME_AUTHORIZED``, so a resumed run never matches.
+        A snapshot without the approver never matches.
+        """
+        claim_of_verdict = _CLAIM_BY_VERDICT.get(verdict)
+        return (
+            claim_of_verdict is not None
+            and pending.human_verdict is claim_of_verdict[0]
+            and pending.lifecycle_state is claim_of_verdict[1]
+            and pending.approver == approver
+            and pending.pause_id is not None
+            and pending.pause_id == pause_id
+            and pending.human_request_id is not None
+            and pending.human_request_id == human_request_id
+        )
 
     @staticmethod
     def verdict_from_task(task: Task) -> HumanResponseVerdict | None:

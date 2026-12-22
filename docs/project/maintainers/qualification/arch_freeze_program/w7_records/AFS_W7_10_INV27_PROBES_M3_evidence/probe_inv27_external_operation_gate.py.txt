@@ -1,0 +1,178 @@
+# Stand-alone INV-27 probe: external-operation admission gate (human approval before a provider call).
+# Real PolicyExternalOperationAdmission / ExternalOperationExecutionGate / execute_contained_provider_call;
+# the provider is a counting stub (an external provider, so a fake is allowed).
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+import pytest
+from intergrax.contracts.execution_identity import mint_task_id
+from intergrax.contracts.external_operations.admission import (
+    ExternalOperationAdmissionContext,
+    OperationAdmissionDecision,
+    OperationAdmissionVerdict,
+)
+from intergrax.contracts.external_operations.evidence import ProviderExecutionOutcome
+from intergrax.contracts.external_operations.intent import (
+    ExternalOperationIntent,
+    ExternalOperationType,
+    mint_external_operation_intent_id,
+)
+from intergrax.contracts.external_operations.provider import (
+    ProviderPayloadBounds,
+    ProviderRiskProfile,
+)
+from intergrax.contracts.external_operations.safety import (
+    ExternalOperationApprovalRequiredError,
+    ExternalOperationExecutionForbiddenError,
+)
+from intergrax.runtime.external_operations.admission.audit_chain import (
+    InMemoryExternalOperationAuditChain,
+)
+from intergrax.runtime.external_operations.admission.execution_gate import (
+    ExternalOperationExecutionGate,
+)
+from intergrax.runtime.external_operations.admission.local_admission import (
+    PolicyExternalOperationAdmission,
+)
+from intergrax.runtime.external_operations.admission.provider_executor import (
+    execute_contained_provider_call,
+)
+
+
+class CountingProvider:
+    def __init__(self) -> None:
+        self.calls = 0  # provider-side effects (execute_admitted)
+        self.fn_calls = 0  # the guarded call closure
+
+    provider_id = "inv27_provider"
+    version = "1"
+    capabilities = frozenset({"invoke"})
+    tenant_scope = None
+    risk_profile = ProviderRiskProfile.PRODUCTION
+    payload_bounds = ProviderPayloadBounds(max_payload_bytes=1024, timeout_seconds=5.0, max_retries=0)
+
+    def execute_admitted(self, attempt: object) -> ProviderExecutionOutcome:
+        self.calls += 1
+        return ProviderExecutionOutcome(status="success", safe_summary="ok")
+
+
+def _intent(*, target: str = "prod:billing-db", op=ExternalOperationType.INTEGRATION_INVOKE):
+    return ExternalOperationIntent(
+        intent_id=mint_external_operation_intent_id(),
+        tenant_id="tenant_a",
+        task_id=mint_task_id(),
+        operation_type=op,
+        target_resource=target,
+        requested_by="operator",
+        justification="inv27 probe",
+        created_at=datetime.now(timezone.utc),
+    )
+
+
+def _drive(gate, provider, intent, ctx):
+    """admit -> execute. Returns number of guarded closure executions (0 when the gate refuses)."""
+    attempt = gate.admit_intent(intent, context=ctx, provider_id=provider.provider_id)
+
+    def fn() -> str:
+        provider.fn_calls += 1
+        return "done"
+
+    execute_contained_provider_call(gate=gate, provider=provider, attempt=attempt, fn=fn)
+    return provider.fn_calls
+
+
+def _gate():
+    return ExternalOperationExecutionGate(
+        admission=PolicyExternalOperationAdmission(),
+        audit_chain=InMemoryExternalOperationAuditChain(),
+    )
+
+
+def test_control_recorded_approval_executes() -> None:
+    gate, provider = _gate(), CountingProvider()
+    ctx = ExternalOperationAdmissionContext(
+        tenant_id="tenant_a", human_approval_granted=True, approval_id="appr_1"
+    )
+    assert _drive(gate, provider, _intent(), ctx) == 1
+
+
+def test_control_high_impact_type_with_approval_executes() -> None:
+    gate, provider = _gate(), CountingProvider()
+    ctx = ExternalOperationAdmissionContext(
+        tenant_id="tenant_a", human_approval_granted=True, approval_id="appr_2"
+    )
+    assert _drive(gate, provider, _intent(target="dev:x", op=ExternalOperationType.CLOUD_MUTATION), ctx) == 1
+
+
+@pytest.mark.parametrize(
+    "ctx_kwargs",
+    [
+        {},  # no human reply at all (defaults)
+        {"human_approval_granted": True},  # claimed grant without an approval id
+        {"approval_id": "appr_3"},  # approval id without a grant flag
+        {"human_approval_granted": False, "approval_id": "appr_4"},
+    ],
+    ids=["silence", "grant_flag_only", "approval_id_only", "explicit_false_with_id"],
+)
+@pytest.mark.parametrize(
+    "intent_kwargs",
+    [
+        {"target": "prod:billing-db"},  # production resource
+        {"target": "dev:x", "op": ExternalOperationType.CLOUD_MUTATION},  # high-impact type
+        {"target": "dev:y", "op": ExternalOperationType.CONNECTOR_RESTART},
+    ],
+    ids=["production_target", "cloud_mutation", "connector_restart"],
+)
+def test_absence_of_human_approval_never_executes_provider(ctx_kwargs, intent_kwargs) -> None:
+    gate, provider = _gate(), CountingProvider()
+    ctx = ExternalOperationAdmissionContext(tenant_id="tenant_a", **ctx_kwargs)
+    with pytest.raises(ExternalOperationApprovalRequiredError):
+        _drive(gate, provider, _intent(**intent_kwargs), ctx)
+    assert provider.fn_calls == 0
+    assert provider.calls == 0
+
+
+def test_abandoned_request_is_never_executable_later_even_after_new_silent_context() -> None:
+    """Request refused (waiting for approval); the same intent re-driven again and again without approval."""
+    gate, provider = _gate(), CountingProvider()
+    intent = _intent()
+    silent = ExternalOperationAdmissionContext(tenant_id="tenant_a")
+    for _ in range(5):
+        with pytest.raises(ExternalOperationApprovalRequiredError):
+            _drive(gate, provider, intent, silent)
+    assert provider.fn_calls == 0
+
+
+def test_unadmitted_attempt_cannot_be_executed_directly() -> None:
+    """Skipping the gate: an attempt built without admission cannot reach the provider."""
+    from intergrax.contracts.external_operations.attempt import (
+        ExternalOperationAttempt,
+        mint_external_operation_attempt_id,
+    )
+
+    gate, provider = _gate(), CountingProvider()
+    intent = _intent()
+    attempt = ExternalOperationAttempt(
+        operation_attempt_id=mint_external_operation_attempt_id(),
+        intent=intent,
+        tenant_id=intent.tenant_id,
+        task_id=intent.task_id,
+    )
+    with pytest.raises(ExternalOperationExecutionForbiddenError):
+        execute_contained_provider_call(gate=gate, provider=provider, attempt=attempt, fn=lambda: provider.execute_admitted(attempt))
+    assert provider.calls == 0
+
+
+def test_requires_approval_decision_from_a_custom_admission_also_fails_closed_on_silence() -> None:
+    class AlwaysAsk:
+        def evaluate(self, intent, context) -> OperationAdmissionDecision:
+            return OperationAdmissionDecision(
+                verdict=OperationAdmissionVerdict.REQUIRES_APPROVAL, reason="ask a human"
+            )
+
+    gate = ExternalOperationExecutionGate(admission=AlwaysAsk())
+    provider = CountingProvider()
+    with pytest.raises(ExternalOperationApprovalRequiredError):
+        _drive(gate, provider, _intent(target="dev:z"), ExternalOperationAdmissionContext(tenant_id="tenant_a"))
+    assert provider.fn_calls == 0

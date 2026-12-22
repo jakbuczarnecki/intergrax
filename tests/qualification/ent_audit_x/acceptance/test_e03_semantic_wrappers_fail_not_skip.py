@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from tests.qualification.ent_audit_x.integration import test_semantic_gate_execution as gate_matrix
 
 pytest_plugins = ["pytester"]
 
@@ -40,8 +41,8 @@ def test_wrapper():
 
 def _run(pytester: pytest.Pytester, source: str) -> pytest.RunResult:
     pytester.makeconftest(HOOK_SOURCE)
-    pytester.makepyfile(source)
-    return pytester.runpytest("-p", "no:randomly")
+    module = pytester.makepyfile(source)
+    return pytester.runpytest("-p", "no:randomly", module)
 
 
 @pytest.mark.parametrize("source", [CALL_SKIP, MARK_SKIP], ids=["call", "mark"])
@@ -75,3 +76,18 @@ def test_certifying_mode_leaves_xfail_unchanged(pytester: pytest.Pytester, monke
     result = _run(pytester, XFAIL)
     result.assert_outcomes(xfailed=1)
     assert result.ret == 0
+
+
+@pytest.mark.parametrize(
+    ("certifying", "outcome"),
+    [("1", pytest.fail.Exception), ("0", pytest.skip.Exception)],
+    ids=["certifying", "default"],
+)
+def test_gate_matrix_without_its_variable(
+    monkeypatch: pytest.MonkeyPatch, certifying: str, outcome: type[BaseException]
+) -> None:
+    monkeypatch.setenv("ENT_AUDIT_X_CERTIFYING", certifying)
+    monkeypatch.delenv("ENT_AUDIT_X_GATE_MATRIX", raising=False)
+    with pytest.raises((pytest.fail.Exception, pytest.skip.Exception)) as caught:
+        gate_matrix.test_semantic_gate_matrix_optional("ENT-A-DEBT-01")
+    assert caught.type is outcome

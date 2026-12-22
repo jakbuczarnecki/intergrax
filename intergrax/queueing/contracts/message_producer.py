@@ -7,6 +7,14 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
+class MessageRejectedError(RuntimeError):
+    """The broker refused this record itself; publishing the same record again cannot succeed."""
+
+    def __init__(self, message: str, *, topic: str) -> None:
+        super().__init__(message)
+        self.topic = topic
+
+
 class MessageProducer(ABC):
     """
     Transport-level message producer abstraction.

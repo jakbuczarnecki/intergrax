@@ -11,9 +11,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from queue import Empty
 
-from tests.unit.runtime.external_operations.tool_life_x_qualification_revocation_supervision import (
-    QualificationWorkerExecutionRevocationSupervision,
-)
 from tests.unit.runtime.external_operations.tool_life_x_test_commit_authority_loss import (
     issue_sqlite_commit_authority_loss_decision_for_bound_operation,
 )
@@ -42,7 +39,6 @@ def _configure_qualification_composition(bundle: object) -> None:
         WorkerExecutionOwnershipRevocationAuthorizer,
         WorkerExecutionOwnershipRevocationRecorder,
     )
-
     from tests.unit.runtime.external_operations.tool_life_x_qualification_revocation_supervision import (
         qualification_worker_execution_revocation_supervision,
     )
@@ -219,11 +215,13 @@ def _collect_process_results(
             if all(not process.is_alive() for process in processes):
                 break
             continue
-        outcomes.append(item[0])
+        outcome = item[0]
+        if outcome == "error":
+            # Keep the child's exception type and text readable in assertion output.
+            outcome = f"error: {item[1]}: {item[2]}"
+        outcomes.append(outcome)
         pids.append(int(item[-1]))
-    exit_codes = tuple(
-        process.exitcode if process.exitcode is not None else -1 for process in processes
-    )
+    exit_codes = tuple(process.exitcode if process.exitcode is not None else -1 for process in processes)
     return CrossProcessRaceResult(
         worker_pids=tuple(pids),
         exit_codes=exit_codes,

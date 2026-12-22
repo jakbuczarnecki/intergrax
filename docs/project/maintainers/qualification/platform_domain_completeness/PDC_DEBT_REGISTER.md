@@ -222,3 +222,5 @@ The Operator answered in chat that the 13 requirement rows that were open with n
 | PDC-D5-R002 | debt; row stays `PARTIAL` | F-D5-09 |
 | PDC-D6-R007, PDC-D6-R010, PDC-D6-R015 | debt; rows stay `PARTIAL` | F-D6-14 and F-D6-03; an isolation-gate strength check; F-D6-20 (model-provider tenant data) |
 | PDC-D7-R015, PDC-D7-R022 | debt; rows stay `PARTIAL` | an UNCERTAIN reconciler and the double-execution check of plan G; F-D7-16 documentation fix |
+
+Update 2026-12-22 (OD-AF-47 ruling 1, `docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md`): these 13 rows, with PDC-D2-R005 and PDC-D1-R018, are out of the ARCH-FREEZE scope. The rows stay `PARTIAL` and the reopen conditions above stay.

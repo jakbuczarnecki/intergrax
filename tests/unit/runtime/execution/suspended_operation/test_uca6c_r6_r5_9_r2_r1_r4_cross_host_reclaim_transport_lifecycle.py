@@ -4,14 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Iterator
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
     ExecutionTerminalOutcomeByExecutionIdDisposition,
 )
@@ -109,9 +108,7 @@ def test_lifecycle_cross_host_reclaim_after_a_lease_expires(tmp_path: Path) -> N
         run_id = mint_run_id()
         attempt_id = mint_attempt_id()
         execution_id = mint_execution_id()
-        task = Task(
-            tenant_id=_TENANT, user_id="u1", message="r59r2r1r4-xh", task_id=_TASK_ID
-        )
+        task = Task(tenant_id=_TENANT, user_id="u1", message="r59r2r1r4-xh", task_id=_TASK_ID)
         id_token = bind_active_execution_identity(
             run_id=run_id,
             attempt_id=attempt_id,
@@ -219,7 +216,7 @@ def _build_intake_runner(
         ),
         human_hooks=MagicMock(after_response=AsyncMock()),
         publish=AsyncMock(),
-        restore_long_running=AsyncMock(),
+        restore_long_running=AsyncMock(return_value=None),
         execution_identity=execution_identity,
         hitl_continuation=hitl,
         task_checkpoint_store=fixture.checkpoint_store,
@@ -261,9 +258,7 @@ async def test_intake_reject_discards_delivered_authority(tmp_path: Path) -> Non
         run_id = mint_run_id()
         attempt_id = mint_attempt_id()
         execution_id = mint_execution_id()
-        task = Task(
-            tenant_id=_TENANT, user_id="u1", message="r59r2r1r4-rej", task_id=_TASK_ID
-        )
+        task = Task(tenant_id=_TENANT, user_id="u1", message="r59r2r1r4-rej", task_id=_TASK_ID)
         id_token = bind_active_execution_identity(
             run_id=run_id,
             attempt_id=attempt_id,
@@ -418,9 +413,7 @@ async def test_production_cross_host_reclaim_resume_completes(tmp_path: Path) ->
             assert fixture.backend_b.calls == 1
             assert telemetry.terminal_writes == 1
             terminal = fixture.terminal_store.get_recorded_disposition(execution_id)
-            assert (
-                terminal is ExecutionTerminalOutcomeByExecutionIdDisposition.SUCCEEDED
-            )
+            assert terminal is ExecutionTerminalOutcomeByExecutionIdDisposition.SUCCEEDED
             assert fence_a > 0
         finally:
             reset_governed_execution_task(task_token)
