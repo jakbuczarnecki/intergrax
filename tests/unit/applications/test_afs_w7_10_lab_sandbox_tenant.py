@@ -49,7 +49,9 @@ def test_lab_sandbox_session_carries_the_tenant_and_the_host_does_not(
         else (lab_wiring, "wire_application_environment")
     )
     real_manifest = module.build_lab_manifest
-    real_compose = getattr(module, name)
+    real_compose = (
+        lab_factory.build_harness_host_runtime if composer == "application" else lab_wiring.wire_application_environment
+    )
     host_tenants: list[object] = []
     composed: list[Any] = []
 

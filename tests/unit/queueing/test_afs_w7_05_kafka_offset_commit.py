@@ -11,6 +11,7 @@ import base64
 import json
 import logging
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -260,16 +261,21 @@ def test_stop_mid_message_does_not_commit_and_redelivery_runs_it_again() -> None
 # Infrastructure faults: no commit, stop consuming
 
 
+def _fail_writes(harness: _Harness, matches: Callable[[str], bool]) -> None:
+    harness.kv.fail_set = lambda key, value: matches(key)
+
+
+def _fail_reads(harness: _Harness, matches: Callable[[str], bool]) -> None:
+    harness.kv.fail_get = matches
+
+
 @pytest.mark.parametrize(
     "break_it",
     [
-        pytest.param(lambda h: setattr(h.kv, "fail_set", lambda k, v: k == "task:t1:status"), id="status-write"),
-        pytest.param(lambda h: setattr(h.kv, "fail_set", lambda k, v: True), id="all-writes"),
-        pytest.param(lambda h: setattr(h.kv, "fail_get", lambda k: True), id="all-reads"),
-        pytest.param(
-            lambda h: setattr(h.kv, "fail_get", lambda k: k.startswith("bg_exec_identity")),
-            id="identity-read",
-        ),
+        pytest.param(lambda h: _fail_writes(h, lambda k: k == "task:t1:status"), id="status-write"),
+        pytest.param(lambda h: _fail_writes(h, lambda k: True), id="all-writes"),
+        pytest.param(lambda h: _fail_reads(h, lambda k: True), id="all-reads"),
+        pytest.param(lambda h: _fail_reads(h, lambda k: k.startswith("bg_exec_identity")), id="identity-read"),
         pytest.param(lambda h: h.emitter.down.add(TaskEventName.DISPATCHED), id="events-topic"),
     ],
 )
@@ -449,10 +455,12 @@ def _unavailable(*args: object, **kwargs: object) -> None:
     raise _StoreDown("unavailable")
 
 
-def _ledger_with(method: str) -> InMemoryIdempotencyStore:
-    ledger = InMemoryIdempotencyStore()
-    setattr(ledger, method, _unavailable)
-    return ledger
+class _ClaimDownLedger(InMemoryIdempotencyStore):
+    claim = staticmethod(_unavailable)
+
+
+class _CompletionDownLedger(InMemoryIdempotencyStore):
+    complete_with_claim = staticmethod(_unavailable)
 
 
 def _assert_left_uncommitted(harness: _Harness) -> None:
@@ -479,7 +487,7 @@ def test_evidence_store_outage_is_not_recorded_as_a_task_failure() -> None:
 
 def test_ledger_claim_outage_is_not_recorded_as_a_task_failure() -> None:
     harness = _Harness(_message("t1", idempotency_key="k1"))
-    harness.ledger = _ledger_with("claim")
+    harness.ledger = _ClaimDownLedger()
 
     with pytest.raises(_StoreDown):
         harness.run()
@@ -490,7 +498,7 @@ def test_ledger_claim_outage_is_not_recorded_as_a_task_failure() -> None:
 
 def test_ledger_completion_outage_never_runs_the_effect_twice() -> None:
     harness = _Harness(_message("t1", idempotency_key="k1"))
-    harness.ledger = _ledger_with("complete_with_claim")
+    harness.ledger = _CompletionDownLedger()
 
     with pytest.raises(_StoreDown):
         harness.run()

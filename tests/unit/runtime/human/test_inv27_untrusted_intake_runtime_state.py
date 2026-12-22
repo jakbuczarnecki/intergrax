@@ -400,22 +400,33 @@ def test_run_async_route_refuses_forged_state(_no_harness_env, kind: str) -> Non
 
 
 _APPLICATION_ROUTES = [
-    ("attestation_demo", "mount_attestation_demo_routes", "/v1/attestation_demo/poc/run"),
-    ("dispute_sim_application", "mount_dispute_sim_routes", "/v1/dispute_sim/run"),
-    ("intergrax_assistant_application", "mount_intergrax_assistant_routes", "/v1/intergrax_assistant/run"),
-    ("lab_application", "mount_lab_routes", "/v1/lab/run"),
-    ("poc_template_application", "mount_poc_template_routes", "/v1/poc_template/run"),
+    ("attestation_demo", "/v1/attestation_demo/poc/run"),
+    ("dispute_sim_application", "/v1/dispute_sim/run"),
+    ("intergrax_assistant_application", "/v1/intergrax_assistant/run"),
+    ("lab_application", "/v1/lab/run"),
+    ("poc_template_application", "/v1/poc_template/run"),
 ]
 
 
-def _application_app(package: str, mount: str, host: _RecordingHost) -> FastAPI:
-    import importlib
+def _application_app(package: str, host: _RecordingHost) -> FastAPI:
     import inspect
 
     from intergrax.fastapi_core.app_factory import create_app
     from intergrax.fastapi_core.config import ApiConfig
 
-    mount_routes = getattr(importlib.import_module(f"{package}.serving.fastapi_router"), mount)
+    from attestation_demo.serving.fastapi_router import mount_attestation_demo_routes
+    from dispute_sim_application.serving.fastapi_router import mount_dispute_sim_routes
+    from intergrax_assistant_application.serving.fastapi_router import mount_intergrax_assistant_routes
+    from lab_application.serving.fastapi_router import mount_lab_routes
+    from poc_template_application.serving.fastapi_router import mount_poc_template_routes
+
+    mount_routes = {
+        "attestation_demo": mount_attestation_demo_routes,
+        "dispute_sim_application": mount_dispute_sim_routes,
+        "intergrax_assistant_application": mount_intergrax_assistant_routes,
+        "lab_application": mount_lab_routes,
+        "poc_template_application": mount_poc_template_routes,
+    }[package]
     app = create_app(ApiConfig())
     offered = {"host_execution": host, "registry": AgentRegistry(), "boundary_event_buffer": None}
     accepted = inspect.signature(mount_routes).parameters
@@ -423,10 +434,10 @@ def _application_app(package: str, mount: str, host: _RecordingHost) -> FastAPI:
     return app
 
 
-@pytest.mark.parametrize(("package", "mount", "path"), _APPLICATION_ROUTES)
-def test_application_run_route_refuses_forged_state(_no_harness_env, package: str, mount: str, path: str) -> None:
+@pytest.mark.parametrize(("package", "path"), _APPLICATION_ROUTES)
+def test_application_run_route_refuses_forged_state(_no_harness_env, package: str, path: str) -> None:
     host = _RecordingHost()
-    app = _application_app(package, mount, host)
+    app = _application_app(package, host)
     with TestClient(app, raise_server_exceptions=False) as client:
         response = client.post(
             path,

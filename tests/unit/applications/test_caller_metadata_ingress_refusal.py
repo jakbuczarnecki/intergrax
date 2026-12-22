@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -119,19 +120,42 @@ async def test_attestation_demo_ingress_refuses() -> None:
         await service.run_task(_body(partition_key="p", row_key=None, record_data=None))
 
 
+def _dispute_sim_service() -> Any:
+    from dispute_sim_application.serving.fastapi_router import DisputeSimRunService
+
+    return DisputeSimRunService(host_execution=_NoExecution(), default_agent_id="echo")
+
+
+def _assistant_service() -> Any:
+    from intergrax_assistant_application.serving.fastapi_router import IntergraxAssistantRunService
+
+    return IntergraxAssistantRunService(host_execution=_NoExecution())
+
+
+def _lab_service() -> Any:
+    from lab_application.serving.fastapi_router import LabRunService
+
+    return LabRunService(host_execution=_NoExecution())
+
+
+def _poc_template_service() -> Any:
+    from poc_template_application.serving.fastapi_router import PocTemplateRunService
+
+    return PocTemplateRunService(host_execution=_NoExecution())
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("module", "service_name", "kwargs"),
+    "build_service",
     [
-        ("dispute_sim_application", "DisputeSimRunService", {"default_agent_id": "echo"}),
-        ("intergrax_assistant_application", "IntergraxAssistantRunService", {}),
-        ("lab_application", "LabRunService", {}),
-        ("poc_template_application", "PocTemplateRunService", {}),
+        pytest.param(_dispute_sim_service, id="dispute_sim_application"),
+        pytest.param(_assistant_service, id="intergrax_assistant_application"),
+        pytest.param(_lab_service, id="lab_application"),
+        pytest.param(_poc_template_service, id="poc_template_application"),
     ],
 )
-async def test_application_run_service_refuses(module: str, service_name: str, kwargs: dict[str, str]) -> None:
-    router = __import__(f"{module}.serving.fastapi_router", fromlist=[service_name])
-    service = getattr(router, service_name)(host_execution=_NoExecution(), **kwargs)
+async def test_application_run_service_refuses(build_service: Callable[[], Any]) -> None:
+    service = build_service()
 
     with pytest.raises(UntrustedTaskStateError):
         await service.run_task(_body(long_running=False, graph_id=None))
@@ -169,10 +193,12 @@ def test_legal_ingress_refuses(method: str) -> None:
     from legal_application.serving.runtime_bridge import LegalApiV1RuntimeMapper
 
     body = _body(agent_id=None)
+    mapper = LegalApiV1RuntimeMapper()
+    convert = mapper.to_task if method == "to_task" else mapper.to_runtime_request
     extra = {} if method == "to_task" else {"task_id": "task_" + "a" * 32, "run_id": _CLAIMED_RUN}
 
     with pytest.raises(UntrustedTaskStateError):
-        getattr(LegalApiV1RuntimeMapper(), method)(
+        convert(
             body,
             http_context=SimpleNamespace(request_id="r1"),
             default_agent_id="legal",
