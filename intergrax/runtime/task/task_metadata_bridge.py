@@ -300,9 +300,22 @@ def refuse_untrusted_serialized_task(task: Task) -> None:
     refuse_untrusted_caller_metadata(task.metadata)
 
 
+def caller_metadata_mapping(metadata: object) -> dict[str, Any]:
+    """The one reading of caller metadata: a mapping (or nothing), returned as a ``dict``.
+
+    Checks and consumers both use this value. Any other shape is refused, because ``dict()``
+    would still turn some of them (a list of pairs) into keys a mapping-only check never saw.
+    """
+    if metadata is None:
+        return {}
+    if not isinstance(metadata, Mapping):
+        raise UntrustedTaskStateError("caller metadata must be an object")
+    return dict(metadata)
+
+
 def refuse_untrusted_workspace_selection(metadata: object) -> None:
     """No trusted source grants a ``/runs`` caller a workspace, so the caller cannot name one."""
-    if isinstance(metadata, dict) and "workspace_id" in metadata:
+    if "workspace_id" in caller_metadata_mapping(metadata):
         raise UntrustedTaskStateError("caller metadata must not select a workspace")
 
 
@@ -320,18 +333,19 @@ _HOST_OWNED_METADATA_KEYS = frozenset(
 )
 
 
-def refuse_untrusted_caller_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
+def refuse_untrusted_caller_metadata(metadata: object) -> dict[str, Any]:
     """Copy of caller-supplied metadata, refused when it claims host-owned keys.
 
     Ingresses call this where request metadata enters a ``Task`` or ``RuntimeRequest``. Host
     composition that opts in to a strategy sets these keys on the object it builds itself.
     """
+    mapping = caller_metadata_mapping(metadata)
     claimed = sorted(
-        key for key in metadata if key.startswith(_HOST_OWNED_METADATA_PREFIX) or key in _HOST_OWNED_METADATA_KEYS
+        key for key in mapping if key.startswith(_HOST_OWNED_METADATA_PREFIX) or key in _HOST_OWNED_METADATA_KEYS
     )
     if claimed:
         raise UntrustedTaskStateError("caller metadata must not set host-owned execution or identity keys")
-    return dict(metadata)
+    return mapping
 
 
 def hydrate_task_from_metadata(task: Task) -> None:

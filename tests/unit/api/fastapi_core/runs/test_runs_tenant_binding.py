@@ -91,8 +91,24 @@ def _task_with_workspace() -> dict[str, object]:
 
 @pytest.mark.parametrize(
     "payload",
-    [_task_with_workspace(), {"message": "m", "metadata": {"workspace_id": "other"}}],
-    ids=["serialized-task", "payload-metadata"],
+    [
+        _task_with_workspace(),
+        {"message": "m", "metadata": {"workspace_id": "other"}},
+        {"message": "m", "metadata": [["workspace_id", "other"]]},
+        {"message": "m", "metadata": [["acp.session.v1", True]]},
+        {"message": "m", "metadata": {"acp.session.v1": True}},
+        {"message": "m", "metadata": "workspace_id"},
+        {"message": "m", "metadata": []},
+    ],
+    ids=[
+        "serialized-task",
+        "payload-metadata",
+        "pairs-workspace",
+        "pairs-strategy",
+        "payload-strategy",
+        "string",
+        "empty-list",
+    ],
 )
 def test_caller_supplied_workspace_is_refused_before_a_run_exists(payload: dict[str, object]) -> None:
     adapter, store = _RecordingAdapter(), InMemoryRunStore()

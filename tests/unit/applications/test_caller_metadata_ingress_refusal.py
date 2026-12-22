@@ -13,12 +13,16 @@ from fastapi.testclient import TestClient
 from intergrax.applications._shared.harness_task_routes import task_from_harness_async_run_request
 from intergrax.contracts.acp_metadata_keys import AcpMetadataKey, AcpRunContextKey
 from intergrax.fastapi_core.config import ApiEnvironment
+from intergrax.fastapi_core.execution.models import ExecutionRequest
 from intergrax.runtime.interactions.adapters.lab_json_adapter import LabJsonInteractionAdapter
+from intergrax.runtime.interactions.adapters.slash_command_adapter import SlashCommandInteractionAdapter
+from intergrax.runtime.interactions.adapters.teams_activity_adapter import TeamsActivityInteractionAdapter
 from intergrax.runtime.nexus.agents.runtime_request_bridge import acp_session_enabled
 from intergrax.runtime.task.task_metadata_bridge import (
     UntrustedTaskStateError,
     refuse_untrusted_caller_metadata,
 )
+from intergrax.runtime.task.task_run_bridge import task_from_execution_request
 
 from lab_application.host.factory import create_lab_application
 from lab_application.host.settings import LabApplicationSettings
@@ -208,6 +212,25 @@ def test_interaction_adapter_ingress_refuses() -> None:
             tenant_id="t1",
             user_id="u1",
         )
+
+
+@pytest.mark.parametrize(
+    "adapter", [LabJsonInteractionAdapter, SlashCommandInteractionAdapter, TeamsActivityInteractionAdapter]
+)
+@pytest.mark.parametrize("metadata", [[["workspace_id", "other"]], [["acp.session.v1", True]], "x"])
+def test_interaction_adapter_refuses_non_mapping_metadata(adapter: type, metadata: object) -> None:
+    payload = {"message": "m", "text": "m", "capability": "c", "metadata": metadata}
+
+    with pytest.raises(UntrustedTaskStateError):
+        adapter().to_task(payload, tenant_id="t1", user_id="u1")
+
+
+@pytest.mark.parametrize("metadata", [[["workspace_id", "other"]], [["acp.session.v1", True]]])
+def test_run_bridge_consumer_reads_metadata_as_the_check_does(metadata: object) -> None:
+    request = ExecutionRequest(run_id="r1", tenant_id="t1", user_id="u1", input_payload={"metadata": metadata})
+
+    with pytest.raises(UntrustedTaskStateError):
+        task_from_execution_request(request)
 
 
 def test_host_composition_can_still_opt_in_in_process() -> None:

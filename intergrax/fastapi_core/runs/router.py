@@ -45,18 +45,18 @@ def _refuse_untrusted_task_payload(task_payload: object, context: RequestContext
 def _refuse_untrusted_payload_metadata(metadata: object) -> None:
     from intergrax.runtime.task.task_metadata_bridge import (
         UntrustedTaskStateError,
+        caller_metadata_mapping,
         refuse_untrusted_caller_metadata,
         refuse_untrusted_workspace_selection,
     )
 
-    if metadata is None:
-        return
-    # Any other shape could still become a mapping downstream and skip the key checks.
-    if not isinstance(metadata, dict):
-        raise HTTPException(status_code=422, detail="Run payload metadata must be an object")
     try:
-        refuse_untrusted_caller_metadata(metadata)
-        refuse_untrusted_workspace_selection(metadata)
+        mapping = caller_metadata_mapping(metadata)
+    except UntrustedTaskStateError as exc:
+        raise HTTPException(status_code=422, detail="Run payload metadata must be an object") from exc
+    try:
+        refuse_untrusted_caller_metadata(mapping)
+        refuse_untrusted_workspace_selection(mapping)
     except UntrustedTaskStateError as exc:
         raise HTTPException(status_code=422, detail="Run payload metadata claims runtime-owned state") from exc
 

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.runtime.interactions.adapter_contract import InteractionAdapter
 from intergrax.runtime.interactions.metadata_keys import (
@@ -32,17 +32,19 @@ class LabJsonInteractionAdapter(InteractionAdapter):
     def channel(self) -> str:
         return "lab"
 
-    def can_handle(self, payload: Dict[str, Any]) -> bool:
+    def can_handle(self, payload: dict[str, Any]) -> bool:
         if not isinstance(payload, dict):
             return False
         if payload.get("command"):
             return False
         return bool(payload.get("message") or payload.get("capability"))
 
-    def to_inbound(self, payload: Dict[str, Any], *, tenant_id: str, user_id: str) -> InboundInteraction:
+    def to_inbound(self, payload: dict[str, Any], *, tenant_id: str, user_id: str) -> InboundInteraction:
         resolved_tenant = str(payload.get("tenant_id") or tenant_id)
         resolved_user = str(payload.get("user_id") or user_id)
-        metadata = dict(payload.get("metadata") or {})
+        from intergrax.runtime.task.task_metadata_bridge import caller_metadata_mapping
+
+        metadata = caller_metadata_mapping(payload.get("metadata"))
         metadata[INTERACTION_CHANNEL_KEY] = self.channel
         metadata[INTERACTION_SOURCE_KEY] = str(payload.get("source") or "lab_json")
         return InboundInteraction(
