@@ -14,7 +14,7 @@ from intergrax.runtime.architecture.retrieval_security import (
     evaluate_retrieval_poisoning,
 )
 
-# Proposed, pending Operator decision: trust is set by ingest or source governance, never by relevance.
+# Accepted by the Operator, OD-AF-49: trust is set by ingest or source governance, never by relevance.
 SOURCE_TRUST_METADATA_KEY = "source_trust_score"
 
 

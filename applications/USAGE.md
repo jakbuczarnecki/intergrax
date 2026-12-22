@@ -318,7 +318,7 @@ Per-app details: each application's `README.md` and `docs/ARCHITECTURE.md` where
 
 ---
 
-### Limitation at this architecture freeze (proposed, pending Operator decision)
+### Limitation at this architecture freeze (accepted by the Operator, OD-AF-49)
 
 The Legal, Research and Local Workspace hosts and the Local Workspace background worker do not serve requests or take jobs at this freeze. Activation is refused because no supported operator setting supplies their trust admission composition; the admission gate is unchanged.
 

@@ -12,7 +12,7 @@ Tier-3 product host for a private-by-default, tenant-scoped, deployment-neutral 
 > The image built from `docker/Dockerfile` sets `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=1`, so the
 > `local_workspace` container, including the Compose stack, is refused the same way.
 >
-> Proposed, pending Operator decision: this is a limitation of the architecture freeze. The same holds for the background worker (`host/background_worker_main.py`).
+> Accepted by the Operator, OD-AF-49: this is a limitation of the architecture freeze. The same holds for the background worker (`host/background_worker_main.py`).
 > Return condition: see [applications/USAGE.md](../USAGE.md).
 
 The supported first-run product path is [applications/local_workspace_application/docs/product/QUICKSTART.md](docs/product/QUICKSTART.md).

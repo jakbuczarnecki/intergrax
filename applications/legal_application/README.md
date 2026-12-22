@@ -17,7 +17,7 @@ Deployable **execution environment** for the Legal capability (`agents/legal/`).
 > admission composition is supplied. No supported operator setting supplies that composition yet.
 > The Docker image runs `uvicorn legal_application.host.main:app`, so it refuses every request too.
 >
-> Proposed, pending Operator decision: this is a limitation of the architecture freeze.
+> Accepted by the Operator, OD-AF-49: this is a limitation of the architecture freeze.
 > Return condition: see [applications/USAGE.md](../USAGE.md).
 
 **Run:**
