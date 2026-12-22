@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventEmitter, TaskEventName
+from intergrax.contracts.idempotency_store import InvocationUncertaintyError
 from intergrax.integrations.providers.message_bus.kafka.config import KafkaIntegrationConfig
 from intergrax.integrations.providers.message_bus.kafka.lifecycle import KafkaTaskLifecycleEmitter
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
@@ -19,6 +20,7 @@ from intergrax.queueing.providers.kafka.kafka_delivery import (
     parse_envelope,
 )
 from intergrax.queueing.task_index import record_task_index
+from intergrax.queueing.worker.registry import UnknownTaskError
 from intergrax.runtime.background_execution.identity_persistence import (
     BackgroundExecutionIdentityPersistence,
 )
@@ -90,6 +92,10 @@ class KafkaWorker(BrokerWorkerBase):
         self._consumer: MessageConsumer = consumer
         self._config = config
         self._poll_timeout_seconds = poll_timeout_seconds
+
+    def _records_failure(self, error: Exception, *, from_handler: bool) -> bool:
+        """Only the handler or the message itself can fail a task; anything else is redelivered."""
+        return from_handler or isinstance(error, (UnknownTaskError, InvocationUncertaintyError))
 
     def _emit_acknowledged(
         self,
@@ -191,11 +197,6 @@ class KafkaWorker(BrokerWorkerBase):
             key=self._result_key(envelope.task_id),
             value=f"{TaskStatus.FAILED.value}|1|{error_message}|".encode(),
         )
-        self._kv_store.set(
-            tenant_id=envelope.tenant_id,
-            key=self._status_key(envelope.task_id),
-            value=TaskStatus.FAILED.value.encode("utf-8"),
-        )
         record_task_index(
             self._kv_store,
             tenant_id=envelope.tenant_id,
@@ -203,6 +204,11 @@ class KafkaWorker(BrokerWorkerBase):
             task_name=envelope.text("task_name"),
             provider=envelope.provider,
             status=TaskStatus.FAILED,
+        )
+        self._kv_store.set(
+            tenant_id=envelope.tenant_id,
+            key=self._status_key(envelope.task_id),
+            value=TaskStatus.FAILED.value.encode("utf-8"),
         )
         self._emit_event(
             TaskEventName.FAILED,

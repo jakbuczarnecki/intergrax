@@ -48,8 +48,9 @@ class KafkaEnvelope:
     message: dict[str, object]
 
     def text(self, field: str) -> str:
+        """The field as usable text, or "" when it is missing or unusable."""
         value = self.message.get(field)
-        return value if isinstance(value, str) else ""
+        return value if isinstance(value, str) and _is_encodable(value) else ""
 
     @property
     def provider(self) -> str:
@@ -58,12 +59,11 @@ class KafkaEnvelope:
     def invalid_field(self) -> str | None:
         """Name the first field the worker cannot process, or None."""
         message = self.message
-        for field in ("run_id", "task_name"):
-            if not isinstance(message.get(field), str):
-                return field
-        for field in ("idempotency_key", "correlation_id", "provider"):
+        for field in ("run_id", "task_name", "idempotency_key", "correlation_id", "provider"):
             value = message.get(field)
-            if value is not None and not isinstance(value, str):
+            if value is None and field not in ("run_id", "task_name"):
+                continue
+            if not isinstance(value, str) or not _is_encodable(value):
                 return field
         provider = message.get("provider")
         if provider and not str(provider).strip():
@@ -78,19 +78,28 @@ class KafkaEnvelope:
         return None
 
 
+def _is_encodable(text: str) -> bool:
+    """JSON can carry lone surrogates, which no store or topic can take."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def parse_envelope(payload: bytes) -> KafkaEnvelope | None:
     """Return None for bytes that can never be decoded or name no tenant and task."""
     try:
         message = json.loads(payload.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):  # ValueError: bad encoding or JSON, oversized number
         return None
     if not isinstance(message, dict):
         return None
     task_id = message.get("task_id")
     tenant_id = message.get("tenant_id")
-    if not isinstance(task_id, str) or not task_id.strip():
+    if not isinstance(task_id, str) or not task_id.strip() or not _is_encodable(task_id):
         return None
-    if not isinstance(tenant_id, str) or not tenant_id.strip():
+    if not isinstance(tenant_id, str) or not tenant_id.strip() or not _is_encodable(tenant_id):
         return None
     return KafkaEnvelope(task_id=task_id, tenant_id=tenant_id, message=message)
 
@@ -124,15 +133,20 @@ def find_authority_record_fault(
         )
         if terminal is not None:
             validate_terminal_run_id_consistency(terminal, persisted.run_id)
-        attempt_lifecycle.get_active_attempt_id(
-            tenant_id=envelope.tenant_id.strip(),
-            run_id=persisted.run_id,
-        )
+        try:
+            attempt_lifecycle.get_active_attempt_id(
+                tenant_id=envelope.tenant_id.strip(),
+                run_id=persisted.run_id,
+            )
+        except (TypeError, ValueError) as exc:
+            # The service wraps store failures, so these come from decoding the record.
+            return exc
     except (Npsc5fCompatibilityError, ExecutionTerminalError) as exc:
         return exc
     except AttemptLifecycleError as exc:
-        # The service chains a store failure as the cause; an invalid record has none.
-        if exc.__cause__ is None:
+        # The service chains a store failure as the cause. An invalid record has none,
+        # or the decode error of its bytes.
+        if exc.__cause__ is None or isinstance(exc.__cause__, (UnicodeDecodeError, json.JSONDecodeError)):
             return exc
         raise
     except RuntimeError as exc:

@@ -5,17 +5,18 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-
-pytest.importorskip("confluent_kafka")
-
-from confluent_kafka import KafkaError, KafkaException
-from intergrax.queueing.providers.kafka import confluent_kafka_message_consumer as consumer_module
 from intergrax.queueing.providers.kafka.kafka_worker import KafkaWorker
+from tests.unit.queueing._confluent_client import client, consumer_adapter
+
+KafkaError = client.KafkaError
+KafkaException = client.KafkaException
+consumer_module: Any = None  # set by the fake_vendor fixture
 
 pytestmark = pytest.mark.unit
 
@@ -57,8 +58,11 @@ class _FakeConsumer:
 
 
 @pytest.fixture
-def fake_vendor(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(consumer_module, "Consumer", _FakeConsumer)
+def fake_vendor(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    with consumer_adapter() as module:
+        monkeypatch.setattr(module, "Consumer", _FakeConsumer)
+        monkeypatch.setitem(globals(), "consumer_module", module)
+        yield
 
 
 def _error(code: int, *, fatal: bool = False) -> _Message:

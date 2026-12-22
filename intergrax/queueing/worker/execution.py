@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -46,6 +47,31 @@ class IdempotencyLockConflictError(RuntimeError):
 
 
 def _invoke_logical_task_handler(
+    handler: BackgroundTaskHandler,
+    *,
+    tenant_id: str,
+    run_id: str,
+    payload: bytes,
+    idempotency_key: str | None,
+    execution_identity: BackgroundExecutionIdentity,
+    on_handler_error: Callable[[Exception], None] | None,
+) -> ToolExecutionResult[BaseModel]:
+    try:
+        return _call_logical_task_handler(
+            handler,
+            tenant_id=tenant_id,
+            run_id=run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+            execution_identity=execution_identity,
+        )
+    except Exception as exc:
+        if on_handler_error is not None:
+            on_handler_error(exc)
+        raise
+
+
+def _call_logical_task_handler(
     handler: BackgroundTaskHandler,
     *,
     tenant_id: str,
@@ -116,6 +142,7 @@ def execute_logical_task(
     completed_ttl_seconds: int | None = None,
     existing_claim: InvocationClaim | None = None,
     lease_renewal_interval_seconds: float | None = None,
+    on_handler_error: Callable[[Exception], None] | None = None,
 ) -> ToolExecutionResult[BaseModel]:
     """
     Pure execution core for logical task dispatch.
@@ -134,6 +161,9 @@ def execute_logical_task(
       still settles its entry; a dead worker stops renewing and its claim expires into UNCERTAIN. This
       covers the claim this call took and a row's ``existing_claim`` alike: the row heartbeat of the
       colocated worker renews only the task ROW, never the ledger entry, so nothing renews it twice
+
+    ``on_handler_error`` is told about an exception raised by the handler itself, before it
+    propagates; ledger and admission errors are not reported to it.
 
     Does not depend on Celery.
     """
@@ -158,6 +188,7 @@ def execute_logical_task(
             payload=payload,
             idempotency_key=idempotency_key,
             execution_identity=execution_identity,
+            on_handler_error=on_handler_error,
         )
 
     # A dead worker's unkeyed run must be found again as UNCERTAIN. The durable row keeps its
@@ -191,6 +222,7 @@ def execute_logical_task(
                 payload=payload,
                 idempotency_key=idempotency_key,
                 execution_identity=execution_identity,
+                on_handler_error=on_handler_error,
             )
     else:
         owner_id = f"worker-attempt-{uuid4().hex}"
@@ -242,6 +274,7 @@ def execute_logical_task(
             payload=payload,
             idempotency_key=idempotency_key,
             execution_identity=execution_identity,
+            on_handler_error=on_handler_error,
         )
     except RetryableHandlerError:
         claim = heartbeat.stop()

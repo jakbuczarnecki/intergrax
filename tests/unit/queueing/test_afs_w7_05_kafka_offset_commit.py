@@ -17,9 +17,10 @@ from intergrax.background_tasks.events import TaskEvent, TaskEventName
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.providers.message_bus.kafka.bundle import resolve_kafka_config
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
-from intergrax.queueing.providers.kafka.confluent_kafka_message_consumer import ConfluentKafkaMessageConsumer
 from intergrax.queueing.providers.kafka.kafka_delivery import KafkaMessagePosition
 from intergrax.queueing.providers.kafka.kafka_worker import KafkaWorker
+from intergrax.queueing.providers.rabbitmq.rabbitmq_worker import RabbitMQWorker
+from intergrax.queueing.worker.execution import IdempotencyLockConflictError
 from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
     mark_background_task_without_external_side_effects,
@@ -27,11 +28,16 @@ from intergrax.queueing.worker.registry import (
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
+from intergrax.runtime.background_execution.required_audit_evidence import (
+    RequiredAuditEvidencePersistenceError,
+)
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
+from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from tests.unit.queueing._confluent_client import consumer_adapter
 
 pytestmark = pytest.mark.unit
 
@@ -160,6 +166,8 @@ class _Harness:
         self.consumer = _PartitionConsumer(list(messages))
         self.emitter = _Emitter()
         self.calls: list[str] = []
+        self.evidence = InMemoryCausalEvidencePersistence()
+        self.ledger: InMemoryIdempotencyStore | None = None
         self.registry = TaskExecutionRegistry()
         self.admission = wire_background_execution_admission_dependencies(kv_store=self.kv)
         self._register("ok")
@@ -184,7 +192,8 @@ class _Harness:
             config=resolve_kafka_config(),
             lifecycle_emitter=self.emitter,
             identity_persistence=self.admission.identity_persistence,
-            causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
+            causal_evidence_persistence=self.evidence,
+            idempotency_store=self.ledger,
             attempt_lifecycle=self.admission.attempt_lifecycle,
             execution_terminal=self.admission.execution_terminal,
         )
@@ -402,7 +411,8 @@ def test_unusable_message_is_logged_by_position_only_and_committed(
 
 
 def test_confluent_consumer_reports_the_position_of_the_uncommitted_message() -> None:
-    consumer = ConfluentKafkaMessageConsumer.__new__(ConfluentKafkaMessageConsumer)
+    with consumer_adapter() as module:
+        consumer = module.ConfluentKafkaMessageConsumer.__new__(module.ConfluentKafkaMessageConsumer)
     consumer._last_message = None
     assert consumer.last_message_position() is None
 
@@ -413,3 +423,246 @@ def test_confluent_consumer_reports_the_position_of_the_uncommitted_message() ->
     )
 
     assert consumer.last_message_position() == KafkaMessagePosition(topic="tasks", partition=2, offset=41)
+
+
+# Infrastructure faults inside message processing
+
+
+def _unavailable(*args: object, **kwargs: object) -> None:
+    raise _StoreDown("unavailable")
+
+
+def _ledger_with(method: str) -> InMemoryIdempotencyStore:
+    ledger = InMemoryIdempotencyStore()
+    setattr(ledger, method, _unavailable)
+    return ledger
+
+
+def _assert_left_uncommitted(harness: _Harness) -> None:
+    assert harness.consumer.committed == 0
+    assert harness.consumer.position == 1
+    assert harness.kv.status("t1") != "FAILED"
+    assert TaskEventName.FAILED not in harness.emitter.names
+
+
+def test_evidence_store_outage_is_not_recorded_as_a_task_failure() -> None:
+    harness = _Harness(_message("t1"), _message("t2"))
+    healthy = harness.evidence
+    harness.evidence = MagicMock(append=_unavailable)
+
+    with pytest.raises(RequiredAuditEvidencePersistenceError):
+        harness.run()
+
+    _assert_left_uncommitted(harness)
+    assert harness.calls == []
+    harness.evidence = healthy
+    harness.restart_and_run()
+    assert (harness.kv.status("t1"), harness.kv.status("t2")) == ("SUCCEEDED", "SUCCEEDED")
+
+
+def test_ledger_claim_outage_is_not_recorded_as_a_task_failure() -> None:
+    harness = _Harness(_message("t1", idempotency_key="k1"))
+    harness.ledger = _ledger_with("claim")
+
+    with pytest.raises(_StoreDown):
+        harness.run()
+
+    _assert_left_uncommitted(harness)
+    assert harness.calls == []
+
+
+def test_ledger_completion_outage_never_runs_the_effect_twice() -> None:
+    harness = _Harness(_message("t1", idempotency_key="k1"))
+    harness.ledger = _ledger_with("complete_with_claim")
+
+    with pytest.raises(_StoreDown):
+        harness.run()
+    _assert_left_uncommitted(harness)
+
+    # The claim is still live: redelivery waits for it instead of settling the task.
+    with pytest.raises(IdempotencyLockConflictError):
+        harness.restart_and_run()
+    _assert_left_uncommitted(harness)
+    assert harness.calls == ["ok"]
+
+
+def test_uncertain_ledger_outcome_is_recorded_failed_and_committed() -> None:
+    harness = _Harness(_message("t1", idempotency_key="k1"))
+    harness.ledger = InMemoryIdempotencyStore()
+    harness.ledger.claim(tenant_id=_TENANT, key="ok:k1", owner_id="dead-worker", lease_seconds=-1)
+
+    harness.run()
+
+    assert harness.calls == []
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "FAILED")
+
+
+@pytest.mark.parametrize("failing_key", ["task:t1:result", "task:t1:status", "__intergrax_task_index_v1__"])
+def test_failed_write_after_the_effect_is_completed_through_the_ledger(failing_key: str) -> None:
+    harness = _Harness(_message("t1", idempotency_key="k1"))
+    harness.ledger = InMemoryIdempotencyStore()
+    harness.kv.fail_set = lambda key, value: key == failing_key and harness.calls == ["ok"]
+
+    with pytest.raises(_StoreDown):
+        harness.run()
+    _assert_left_uncommitted(harness)
+
+    harness.kv.fail_set = lambda key, value: False
+    harness.restart_and_run()
+
+    assert harness.calls == ["ok"]
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "SUCCEEDED")
+    assert harness.kv.data[(_TENANT, "task:t1:result")].startswith(b"SUCCEEDED|1||")
+
+
+@pytest.mark.parametrize("name", [TaskEventName.SUCCEEDED, TaskEventName.RESULT_STORED])
+def test_failed_publish_after_the_effect_keeps_the_task_succeeded(name: TaskEventName) -> None:
+    harness = _Harness(_message())
+    harness.emitter.down.add(name)
+
+    with pytest.raises(_EventsDown):
+        harness.run()
+    _assert_left_uncommitted(harness)
+    assert harness.kv.status("t1") == "SUCCEEDED"
+
+    harness.emitter.down.clear()
+    harness.restart_and_run()
+    assert (harness.consumer.committed, harness.calls) == (1, ["ok"])
+
+
+def test_handler_without_key_or_effects_runs_again_after_a_failed_write() -> None:
+    harness = _Harness(_message())
+    harness.kv.fail_set = lambda key, value: key == "task:t1:result"
+
+    with pytest.raises(_StoreDown):
+        harness.run()
+    harness.kv.fail_set = lambda key, value: False
+    harness.restart_and_run()
+
+    assert harness.calls == ["ok", "ok"]
+    assert harness.kv.status("t1") == "SUCCEEDED"
+
+
+@pytest.mark.parametrize("crash_key", ["task:t1:result", "task:t1:status", "__intergrax_task_index_v1__"])
+def test_crash_between_the_outcome_writes_never_leaves_success_without_a_result(crash_key: str) -> None:
+    harness = _Harness(_message())
+
+    def crash(key: str, value: bytes) -> bool:
+        if key == crash_key and harness.calls:
+            raise KeyboardInterrupt
+        return False
+
+    harness.kv.fail_set = crash
+    with pytest.raises(KeyboardInterrupt):
+        harness.run()
+    harness.kv.fail_set = lambda key, value: False
+    harness.restart_and_run()
+
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "SUCCEEDED")
+    assert harness.kv.data[(_TENANT, "task:t1:result")].startswith(b"SUCCEEDED|1||")
+
+
+def test_broker_without_the_hook_still_records_an_infrastructure_fault_as_failed() -> None:
+    harness = _Harness()
+    worker = RabbitMQWorker(
+        consumer=harness.consumer,
+        registry=harness.registry,
+        kv_store=harness.kv,
+        identity_persistence=harness.admission.identity_persistence,
+        causal_evidence_persistence=MagicMock(append=_unavailable),
+        attempt_lifecycle=harness.admission.attempt_lifecycle,
+        execution_terminal=harness.admission.execution_terminal,
+    )
+
+    with pytest.raises(RequiredAuditEvidencePersistenceError):
+        worker.process_message(raw_payload=_message())
+
+    assert harness.kv.status("t1") == "FAILED"
+
+
+# Input that can never be processed
+
+
+class _Utf8KVStore(_KVStore):
+    """Encodes keys like the Redis and SQLite clients do."""
+
+    def get(self, tenant_id: str, key: str) -> bytes | None:
+        f"{tenant_id}:{key}".encode()
+        return super().get(tenant_id, key)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param(_message("t1")[:-1] + b', "x": ' + b"9" * 5000 + b"}", id="huge-integer"),
+        pytest.param(_message("bad\ud800"), id="surrogate-task-id"),
+        pytest.param(_message("t1", tenant_id="bad\ud800"), id="surrogate-tenant-id"),
+    ],
+)
+def test_unprocessable_identity_or_number_is_skipped(payload: bytes) -> None:
+    harness = _Harness(payload, _message("t2"))
+    harness.kv = _Utf8KVStore()
+    harness.admission = wire_background_execution_admission_dependencies(kv_store=harness.kv)
+
+    harness.run()
+
+    assert harness.consumer.committed == 2
+    assert harness.kv.status("t2") == "SUCCEEDED"
+
+
+@pytest.mark.parametrize("field", ["run_id", "task_name", "idempotency_key", "correlation_id", "provider"])
+def test_surrogate_in_another_field_is_recorded_failed_and_committed(field: str) -> None:
+    harness = _Harness(_message("t1", **{field: "bad\ud800"}))
+
+    harness.run()
+
+    assert harness.calls == []
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "FAILED")
+
+
+def test_handler_error_with_unencodable_text_is_recorded_failed_and_committed() -> None:
+    harness = _Harness(_message("t1", "odd"))
+    harness._register("odd", RuntimeError("bad \ud800 text"))
+
+    harness.run()
+
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "FAILED")
+
+
+def test_unserializable_handler_output_is_recorded_failed_and_committed() -> None:
+    harness = _Harness(_message("t1", "odd-output"))
+
+    @mark_background_task_without_external_side_effects
+    def handler(*, tenant_id, run_id, payload, idempotency_key, execution_identity):
+        return ToolExecutionResult(success=True, output=_Output(value="\ud800"), error=None)
+
+    harness.registry.register("odd-output", handler)
+
+    harness.run()
+
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "FAILED")
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        pytest.param(b"not json", id="not-json"),
+        pytest.param(b"\xff\xfe", id="not-utf8"),
+        pytest.param(
+            b'{"active_attempt_id":"x","generation":1,"run_id":"x","schema_version":1}',
+            id="bad-identifier",
+        ),
+    ],
+)
+def test_undecodable_attempt_record_is_recorded_failed_and_committed(record: bytes) -> None:
+    harness = _Harness(_message("t1", "stop"))
+    with pytest.raises(KeyboardInterrupt):
+        harness.run()
+    (key,) = [k for k in harness.kv.data if "attempt" in k[1]]
+    harness.kv.data[key] = record
+    harness.calls.clear()
+
+    harness.restart_and_run()
+
+    assert harness.calls == []
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "FAILED")

@@ -7,21 +7,20 @@ from __future__ import annotations
 import base64
 import json
 from abc import ABC, abstractmethod
-from typing import Optional
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventEmitter, TaskEventName
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.contracts.task_queue import TaskStatus
 from intergrax.queueing.task_index import record_task_index
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.queueing.worker.execution import execute_logical_task
+from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.runtime.background_execution.identity_persistence import (
+    BackgroundExecutionIdentityPersistence,
+)
 from intergrax.runtime.background_execution.reentry_admission import (
     BackgroundExecutionReentryDisposition,
     admit_background_execution_reentry,
-)
-from intergrax.runtime.background_execution.identity_persistence import (
-    BackgroundExecutionIdentityPersistence,
 )
 from intergrax.runtime.background_execution.required_audit_evidence import (
     admit_background_execution_handler,
@@ -34,6 +33,11 @@ from intergrax.runtime.execution.execution_terminal.service import ExecutionTerm
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
 )
+
+
+def _encodable_text(text: str) -> str:
+    """Replace what UTF-8 cannot encode, so an error message can always be stored."""
+    return text.encode("utf-8", "replace").decode("utf-8")
 
 
 class BrokerWorkerBase(ABC):
@@ -58,7 +62,7 @@ class BrokerWorkerBase(ABC):
         *,
         registry: TaskExecutionRegistry,
         kv_store: DistributedKVStore,
-        idempotency_store: Optional[IdempotencyStore] = None,
+        idempotency_store: IdempotencyStore | None = None,
         event_emitter: TaskEventEmitter | None = None,
         provider_name: str = "broker",
         identity_persistence: BackgroundExecutionIdentityPersistence,
@@ -68,7 +72,7 @@ class BrokerWorkerBase(ABC):
     ) -> None:
         self._registry: TaskExecutionRegistry = registry
         self._kv_store: DistributedKVStore = kv_store
-        self._idempotency_store: Optional[IdempotencyStore] = idempotency_store
+        self._idempotency_store: IdempotencyStore | None = idempotency_store
         self._event_emitter = event_emitter
         self._provider_name = provider_name
         self._identity_persistence = identity_persistence
@@ -86,6 +90,15 @@ class BrokerWorkerBase(ABC):
     def _result_key(self, task_id: str) -> str:
         return f"task:{task_id}:result"
 
+    def _records_failure(self, error: Exception, *, from_handler: bool) -> bool:
+        """
+        Hook: may this error end the task as FAILED?
+
+        ``from_handler`` says the handler (or its output) raised it. The default records any
+        error, which a transport without redelivery needs; otherwise the task is lost silently.
+        """
+        return True
+
     # ------------------------------------------------------------------
     # Public entry point (called by provider-specific worker)
     # ------------------------------------------------------------------
@@ -98,10 +111,10 @@ class BrokerWorkerBase(ABC):
         tenant_id: str,
         run_id: str,
         task_name: str,
-        idempotency_key: Optional[str],
-        correlation_id: Optional[str] = None,
-        status: Optional[str] = None,
-        metadata: Optional[dict[str, object]] = None,
+        idempotency_key: str | None,
+        correlation_id: str | None = None,
+        status: str | None = None,
+        metadata: dict[str, object] | None = None,
     ) -> None:
         if self._event_emitter is None:
             return
@@ -139,8 +152,8 @@ class BrokerWorkerBase(ABC):
         task_name: str = message["task_name"]
         encoded_payload: str = message.get("payload") or message.get("payload_base64", "")
         payload_bytes: bytes = base64.b64decode(encoded_payload.encode("ascii"))
-        idempotency_key: Optional[str] = message.get("idempotency_key")
-        correlation_id: Optional[str] = message.get("correlation_id")
+        idempotency_key: str | None = message.get("idempotency_key")
+        correlation_id: str | None = message.get("correlation_id")
         provider_name = str(message.get("provider") or self._provider_name)
 
         self._emit_event(
@@ -194,6 +207,8 @@ class BrokerWorkerBase(ABC):
             status=TaskStatus.RUNNING.value,
         )
 
+        handler_errors: list[Exception] = []
+
         try:
             result = admit_background_execution_handler(
                 transport_ref=transport_ref,
@@ -208,24 +223,18 @@ class BrokerWorkerBase(ABC):
                     idempotency_key=idempotency_key,
                     idempotency_store=self._idempotency_store,
                     execution_identity=execution_identity,
+                    on_handler_error=handler_errors.append,
                 ),
             )
 
             if not result.success:
                 tool_error = result.error
                 if tool_error is not None:
-                    error_message = (
-                        f"{tool_error.error_code}: {tool_error.error_message}"
-                    )
+                    error_message = f"{tool_error.error_code}: {tool_error.error_message}"
                 else:
                     error_message = "handler_failed"
+                error_message = _encodable_text(error_message)
                 result_record = f"{TaskStatus.FAILED.value}|1|{error_message}|"
-
-                self._kv_store.set(
-                    tenant_id=tenant_id,
-                    key=self._status_key(task_id),
-                    value=TaskStatus.FAILED.value.encode("utf-8"),
-                )
 
                 self._kv_store.set(
                     tenant_id=tenant_id,
@@ -239,6 +248,11 @@ class BrokerWorkerBase(ABC):
                     task_name=task_name,
                     provider=provider_name,
                     status=TaskStatus.FAILED,
+                )
+                self._kv_store.set(
+                    tenant_id=tenant_id,
+                    key=self._status_key(task_id),
+                    value=TaskStatus.FAILED.value.encode("utf-8"),
                 )
                 self._emit_event(
                     TaskEventName.FAILED,
@@ -256,16 +270,14 @@ class BrokerWorkerBase(ABC):
             encoded_output = ""
             if result.output is not None:
                 # Serialize BaseModel → JSON → UTF-8 bytes → base64
-                json_bytes = result.output.model_dump_json().encode("utf-8")
+                try:
+                    json_bytes = result.output.model_dump_json().encode("utf-8")
+                except ValueError as exc:  # the handler's own output cannot be stored
+                    handler_errors.append(exc)
+                    raise
                 encoded_output = base64.b64encode(json_bytes).decode("ascii")
 
             result_record = f"{TaskStatus.SUCCEEDED.value}|1||{encoded_output}"
-
-            self._kv_store.set(
-                tenant_id=tenant_id,
-                key=self._status_key(task_id),
-                value=TaskStatus.SUCCEEDED.value.encode("utf-8"),
-            )
 
             self._kv_store.set(
                 tenant_id=tenant_id,
@@ -279,6 +291,11 @@ class BrokerWorkerBase(ABC):
                 task_name=task_name,
                 provider=provider_name,
                 status=TaskStatus.SUCCEEDED,
+            )
+            self._kv_store.set(
+                tenant_id=tenant_id,
+                key=self._status_key(task_id),
+                value=TaskStatus.SUCCEEDED.value.encode("utf-8"),
             )
             self._emit_event(
                 TaskEventName.SUCCEEDED,
@@ -302,15 +319,13 @@ class BrokerWorkerBase(ABC):
             )
 
         except Exception as exc:
-            # Persist FAILED
-            error_message = str(exc)
-            result_record = f"{TaskStatus.FAILED.value}|1|{error_message}|"
+            from_handler = any(error is exc for error in handler_errors)
+            if not self._records_failure(exc, from_handler=from_handler):
+                raise
 
-            self._kv_store.set(
-                tenant_id=tenant_id,
-                key=self._status_key(task_id),
-                value=TaskStatus.FAILED.value.encode("utf-8"),
-            )
+            # Persist FAILED
+            error_message = _encodable_text(str(exc))
+            result_record = f"{TaskStatus.FAILED.value}|1|{error_message}|"
 
             self._kv_store.set(
                 tenant_id=tenant_id,
@@ -324,6 +339,11 @@ class BrokerWorkerBase(ABC):
                 task_name=task_name,
                 provider=provider_name,
                 status=TaskStatus.FAILED,
+            )
+            self._kv_store.set(
+                tenant_id=tenant_id,
+                key=self._status_key(task_id),
+                value=TaskStatus.FAILED.value.encode("utf-8"),
             )
             self._emit_event(
                 TaskEventName.FAILED,
