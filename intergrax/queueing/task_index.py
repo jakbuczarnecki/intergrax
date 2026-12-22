@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from dataclasses import dataclass
 
@@ -38,6 +39,21 @@ def _result_key(task_id: str) -> str:
     return f"task:{task_id}:result"
 
 
+def _epoch(value: object) -> float:
+    """
+    A bad stored timestamp must not fail every later write.
+
+    It reads as infinity: the record's age is unknown, so purge keeps it.
+    """
+    if value is None:
+        return 0.0
+    try:
+        epoch = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return math.inf
+    return epoch if math.isfinite(epoch) else math.inf
+
+
 def load_task_index(kv_store: DistributedKVStore, tenant_id: str) -> list[TaskIndexRecord]:
     raw = kv_store.get(tenant_id, TASK_INDEX_KEY)
     if raw is None:
@@ -61,7 +77,7 @@ def load_task_index(kv_store: DistributedKVStore, tenant_id: str) -> list[TaskIn
                 task_name=str(item.get("task_name") or ""),
                 provider=str(item.get("provider") or ""),
                 status=str(item.get("status") or TaskStatus.PENDING.value),
-                updated_at_epoch=float(item.get("updated_at_epoch") or 0.0),
+                updated_at_epoch=_epoch(item.get("updated_at_epoch")),
             )
         )
     records.sort(key=lambda row: row.updated_at_epoch, reverse=True)
@@ -203,6 +219,9 @@ def purge_completed_tasks_from_index(
             kept.append(record)
             continue
         if status not in _COMPLETED_STATUSES:
+            kept.append(record)
+            continue
+        if math.isinf(record.updated_at_epoch):
             kept.append(record)
             continue
         if older_than_seconds > 0 and (now - record.updated_at_epoch) < older_than_seconds:

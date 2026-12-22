@@ -152,7 +152,10 @@ def decode_terminal_record(raw: bytes) -> ExecutionTerminalRecord:
     if run_raw is not None:
         if not isinstance(run_raw, str):
             raise ExecutionTerminalError("invalid execution terminal run_id")
-        run_id = validate_run_id(run_raw)
+        try:
+            run_id = validate_run_id(run_raw)
+        except ValueError as exc:
+            raise ExecutionTerminalError("invalid execution terminal run_id") from exc
     tenant_id = payload.get("tenant_id")
     task_id = payload.get("task_id")
     reason = payload.get("reason")

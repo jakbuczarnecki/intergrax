@@ -23,6 +23,7 @@ from intergrax.contracts.idempotency_store import (
     ClaimResult,
     IdempotencyOperationConflictError,
     IdempotencyStore,
+    IdempotencyStoredRecordUnreadableError,
     InvocationClaim,
     InvocationOperationIdentity,
     InvocationStatus,
@@ -481,8 +482,19 @@ class RedisIdempotencyStore(IdempotencyStore):
 
     @staticmethod
     def _deserialize_result(blob: str) -> ToolExecutionResult[BaseModel]:
-        raw: bytes = base64.b64decode(blob.encode("utf-8"))
-        return pickle.loads(raw)
+        try:
+            return pickle.loads(base64.b64decode(blob.encode("utf-8")))
+        except (  # what reading bytes of a gone or changed class can raise
+            pickle.UnpicklingError,
+            AttributeError,
+            ImportError,
+            EOFError,
+            IndexError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ) as exc:
+            raise IdempotencyStoredRecordUnreadableError(f"Stored result cannot be read: {exc}") from exc
 
     def _decode(self, value: Any) -> str:
         if isinstance(value, bytes):
@@ -580,7 +592,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         if outcome_code == "2":
             blob = self._decode(raw[4])
             if not blob:
-                raise RuntimeError("Ledger corruption: COMPLETED without result_blob")
+                raise IdempotencyStoredRecordUnreadableError("Ledger corruption: COMPLETED without result_blob")
             return ClaimResult(
                 outcome=ClaimOutcome.REPLAY_COMPLETED,
                 completed_result=self._deserialize_result(blob),
@@ -841,7 +853,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         try:
             return InvocationStatus(status_value)
         except ValueError:
-            raise RuntimeError(f"Invalid ledger status value: {status_value}")
+            raise IdempotencyStoredRecordUnreadableError(f"Invalid ledger status value: {status_value}")
 
     def get_completed_result(
         self,
@@ -861,5 +873,5 @@ class RedisIdempotencyStore(IdempotencyStore):
             return None
         blob = self._field(data, "result_blob")
         if blob is None:
-            raise RuntimeError("Ledger corruption: COMPLETED without result_blob")
+            raise IdempotencyStoredRecordUnreadableError("Ledger corruption: COMPLETED without result_blob")
         return self._deserialize_result(self._decode(blob))
