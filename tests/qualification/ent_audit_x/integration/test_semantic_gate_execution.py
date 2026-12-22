@@ -25,7 +25,10 @@ def test_semantic_gate_bnd_03_script_executes() -> None:
 )
 def test_semantic_gate_matrix_optional(check_id: str) -> None:
     if os.environ.get("ENT_AUDIT_X_GATE_MATRIX") != "1":
-        pytest.skip("full manifest gate matrix requires ENT_AUDIT_X_GATE_MATRIX=1")
+        reason = "full manifest gate matrix requires ENT_AUDIT_X_GATE_MATRIX=1"
+        if os.environ.get("ENT_AUDIT_X_CERTIFYING") == "1":
+            pytest.fail(f"ENT_AUDIT_X_CERTIFYING=1 forbids skipping: {reason}")
+        pytest.skip(reason)
     root = Path(__file__).resolve().parents[4]
     check = next(c for c in load_default_manifest() if c.check_id == check_id)
     sandbox = CheckExecutionSandbox(root, timeout_seconds=600)
