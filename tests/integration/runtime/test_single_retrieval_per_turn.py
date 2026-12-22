@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.context_builder import ContextBuilder
@@ -38,6 +37,7 @@ async def test_context_builder_retrieval_only_when_perform_retrieval_true() -> N
     session = ChatSession(id="s1", user_id="u1", tenant_id="t1")
     request = build_runtime_request_for_tests(
         seed="single-retrieval-per-turn",
+        tenant_id="t1",
         agent_id="agent",
         user_id="u1",
         session_id="s1",
@@ -49,3 +49,4 @@ async def test_context_builder_retrieval_only_when_perform_retrieval_true() -> N
     await builder.build_context(session, request, [], perform_retrieval=False)
 
     assert retrieval_service.retrieve.call_count == 1
+    assert retrieval_service.retrieve.call_args.args[0].scope.tenant_id == "t1"
