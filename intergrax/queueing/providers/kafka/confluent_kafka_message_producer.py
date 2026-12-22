@@ -4,11 +4,31 @@
 
 from __future__ import annotations
 
-from typing import Dict
+from confluent_kafka import KafkaError, KafkaException, Message, Producer
 
-from confluent_kafka import Producer
+from intergrax.queueing.contracts.message_producer import MessageProducer, MessageRejectedError
 
-from intergrax.queueing.contracts.message_producer import MessageProducer
+# Refusals that belong to the record. Anything else (outage, timeout, ACL, missing topic)
+# can be fixed around the same record, so it stays a plain RuntimeError.
+_RECORD_REJECTED_ERRORS = frozenset(
+    {
+        "INVALID_MSG",
+        "INVALID_MSG_SIZE",
+        "INVALID_RECORD",
+        "MSG_SIZE_TOO_LARGE",
+        "POLICY_VIOLATION",
+        "RECORD_LIST_TOO_LARGE",
+    }
+)
+
+
+def _delivery_failure(topic: str, error: KafkaError) -> RuntimeError:
+    """Name the broker's error without the payload and without a vendor type."""
+    name = error.name()
+    text = f"Kafka producer failed to deliver to topic {topic}: {name} (code {error.code()})"
+    if name in _RECORD_REJECTED_ERRORS:
+        return MessageRejectedError(text, topic=topic)
+    return RuntimeError(text)
 
 
 class ConfluentKafkaMessageProducer(MessageProducer):
@@ -26,9 +46,9 @@ class ConfluentKafkaMessageProducer(MessageProducer):
         self,
         *,
         bootstrap_servers: str,
-        extra_config: Dict[str, str] | None = None,
+        extra_config: dict[str, str] | None = None,
     ) -> None:
-        config: Dict[str, str] = {
+        config: dict[str, str] = {
             "bootstrap.servers": bootstrap_servers,
             "acks": "all",
             "retries": "3",
@@ -45,20 +65,27 @@ class ConfluentKafkaMessageProducer(MessageProducer):
         payload: bytes,
     ) -> None:
         """
-        Publish message synchronously.
+        Publish one message and return only when the broker has confirmed it.
 
-        We:
-        - produce
-        - poll(0) to serve delivery callbacks
-        - flush to ensure delivery
-
-        This guarantees deterministic behavior for task queue.
+        librdkafka drops a permanently refused message from its queue, so an empty
+        queue proves nothing: only this call's delivery callback does. Raises
+        RuntimeError (MessageRejectedError when the record itself is refused).
         """
 
-        self._producer.produce(
-            topic=topic,
-            value=payload,
-        )
+        # One list per call: a late callback of an earlier publish cannot answer this one.
+        reports: list[KafkaError | None] = []
+
+        def on_delivery(error: KafkaError | None, message: Message) -> None:
+            reports.append(error)
+
+        try:
+            self._producer.produce(
+                topic=topic,
+                value=payload,
+                on_delivery=on_delivery,
+            )
+        except KafkaException as exc:
+            raise _delivery_failure(topic, exc.args[0]) from None
 
         # Serve delivery callbacks (non-blocking)
         self._producer.poll(0)
@@ -66,7 +93,9 @@ class ConfluentKafkaMessageProducer(MessageProducer):
         # Ensure message is delivered
         remaining: int = self._producer.flush(timeout=10.0)
 
-        if remaining != 0:
+        if not reports:
             raise RuntimeError(
-                f"Kafka producer failed to deliver {remaining} message(s)"
+                f"Kafka producer got no delivery report for topic {topic}; {remaining} message(s) still queued"
             )
+        if reports[0] is not None:
+            raise _delivery_failure(topic, reports[0])

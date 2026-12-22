@@ -16,6 +16,7 @@ from intergrax.contracts.idempotency_store import (
 from intergrax.integrations.providers.message_bus.kafka.config import KafkaIntegrationConfig
 from intergrax.integrations.providers.message_bus.kafka.lifecycle import KafkaTaskLifecycleEmitter
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
+from intergrax.queueing.contracts.message_producer import MessageRejectedError
 from intergrax.queueing.contracts.task_queue import TERMINAL_TASK_STATUSES, TaskStatus
 from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
 from intergrax.queueing.providers.kafka.kafka_delivery import (
@@ -57,7 +58,18 @@ class _FailureTrackingEmitter(TaskEventEmitter):
 
     def emit(self, event: TaskEvent) -> None:
         if self._inner is not None:
-            self._inner.emit(event)
+            try:
+                self._inner.emit(event)
+            except MessageRejectedError as exc:
+                # The broker will refuse it on every redelivery: stopping would loop forever.
+                # The outcome is in the status store, so the event is given up and logged.
+                _LOGGER.error(
+                    "Kafka lifecycle event %s is lost, rejected by the broker: task_id=%s topic=%s: %s",
+                    event.name.value,
+                    event.task_id,
+                    exc.topic,
+                    exc,
+                )
         if event.name is TaskEventName.FAILED:
             self.failure_published = True
 
