@@ -226,6 +226,8 @@ Mandatory frozen suites: R1 Final, R2 Final, R3 Final, P0A, DG_001, NPSC-5A, NPS
 | `test_terminal_cancellation_survives_process_restart` | Fixture expects non-resumable gate (`CheckpointNotResumableError` / `not resumable`); does not contradict recovery invariants |
 | `test_build_task_progress_view_aggregates_checkpoints` | Unrelated `partial_results` aggregation; no `intergrax/` drift at R3 Final pin |
 
+Update 2026-12-22: `test_build_task_progress_view_aggregates_checkpoints` was repaired by `0585b98889` (canonical task id in the fixture); the frozen gates now require it to pass. The row above records the state at the qualification date.
+
 ---
 
 ## Deferred NPSC-5F scope

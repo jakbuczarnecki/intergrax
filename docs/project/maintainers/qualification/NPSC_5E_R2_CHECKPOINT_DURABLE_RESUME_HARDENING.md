@@ -79,6 +79,8 @@ Harden canonical checkpoint/resume so durable resume after process interruption 
 | `test_graph_runner_resilience` | Task pydantic validation (recorded R1) |
 | `test_budget_ticks` | identity binding (recorded R1) |
 
+Update 2026-12-22: `test_build_task_progress_view_aggregates_checkpoints` was repaired by `0585b98889` (canonical task id in the fixture); the frozen gates now require it to pass. The row above records the state at the qualification date.
+
 ---
 
 ## R2-H1 correction provenance

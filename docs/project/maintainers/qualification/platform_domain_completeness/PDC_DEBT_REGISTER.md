@@ -144,6 +144,8 @@ Counts of source findings (audit headers): D1 7 LOW + 4 INFO; D2 10 LOW + 2 INFO
 | F-D8-19 | INFO | Adjacent partial-results test red | `tests/unit/runtime/long_running/test_partial_results.py` | RECORD: no action (plan H:52) |
 | F-D8-20 | INFO | Known reds not reproduced in D8 runs | n/a | RECORD |
 
+Update 2026-12-22: F-D8-19: `test_build_task_progress_view_aggregates_checkpoints` was repaired by `0585b98889` (canonical task id in the fixture); the frozen gates now require it to pass. The row above records the state at the qualification date.
+
 ## 9. Debt items of `DELEGATION-PDC-WAVE2.md` decision 5
 
 Decision 5: "One omnibus ticket (see scope); the rest recorded as documented debt." The omnibus ticket is `T-IGX-036-Z` (PR #549, merge `622a61b962ee9941e4d8d4e4823bdd54063a3e87`, batch B-P6-I, plan digest `da824e28...`).

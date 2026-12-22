@@ -485,7 +485,8 @@ def test_pre_existing_partial_results_fixture_unchanged_baseline() -> None:
         text=True,
         check=False,
     )
-    assert proc.returncode != 0
+    # The former known failure was repaired by 0585b98889 (canonical task id in the fixture).
+    assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
 def _static_check_targets() -> list[str]:

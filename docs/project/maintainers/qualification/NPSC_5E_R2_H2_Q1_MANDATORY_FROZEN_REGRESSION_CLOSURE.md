@@ -100,6 +100,8 @@ Evidence logs: `.tmp/session/npsc5e-r2-h2-q1/batch*.txt`
 | `test_p0c5_cancellation_continuity.py::test_terminal_cancellation_survives_process_restart` | PRE-EXISTING since R2 `assert_checkpoint_persistable` — fixture uses `TaskState.CREATED`; failure before revision CAS |
 | `test_partial_results.py::test_build_task_progress_view_aggregates_checkpoints` | PRE-EXISTING — `partial_results.py` not in R2-H2 diff; `human_request_expires_at` aggregation unchanged by H2 |
 
+Update 2026-12-22: `test_build_task_progress_view_aggregates_checkpoints` was repaired by `0585b98889` (canonical task id in the fixture); the frozen gates now require it to pass. The row above records the state at the qualification date.
+
 **New failures caused by H2:** `0`
 
 **Unexpected skips:** `0`

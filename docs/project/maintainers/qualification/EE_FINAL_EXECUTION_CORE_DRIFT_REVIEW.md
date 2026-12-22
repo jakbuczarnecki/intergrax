@@ -1,6 +1,6 @@
 # EE-final execution core drift review
 
-**Status: review record (implementer review, not an independent audit). The pin (`REVALIDATION_COMMIT`) was moved to `df28b1895593e63ef7c58b4da2d50d5c3ec871ec` by AFS-W3-22-P27 on the strength of the rows below; this file by itself certifies nothing.**
+**Status: review record (implementer review, not an independent audit). The pin (`REVALIDATION_COMMIT`) was moved to `6750c546413400484930554e80914251f2b94979` by AFS-W7-05 (earlier pin `df28b1895593e63ef7c58b4da2d50d5c3ec871ec` by AFS-W3-22-P27) on the strength of the rows below; this file by itself certifies nothing.**
 
 - Author: an `igx-implementer` session of the same delivery campaign that produced much of the reviewed code. This is **not** an independent audit; there was no second reader. The Operator accepted on 2026-12-13 (chat delegation, no signature, no per-commit Operator review) the approach "requalify EE-final per commit, as V5 did for NPSC-5F"; this record is that per-commit review, authored by an implementer.
 - Coverage: rows 1-188 (everything on `development` up to `df28b1895` that touches `intergrax/runtime/execution`). Rows 182-188 were added by AFS-W3-22-P27 (seven commits, reviewed from their diffs; see the re-check at P27). Rows 177-181 were added by AFS-W3-22-P22 (five commits, reviewed from their diffs). Rows 160-176 were added by AFS-W2-08-P45 (160-164 in the first part, 165-176 in the finishing part). The two packages that were pending in the first part (P47, P48) have landed; neither touches the protected path (section "Packages that were pending").
@@ -16,6 +16,14 @@ This record states what changed in `intergrax/runtime/execution` since the EE-fi
 - Head at the first P45 part (`beb52a902`): 164 commits. Head at the finishing part: `origin/development` `08e5755368aaf9d52410b4a11cd2c4f16ff59cb9`; window `1b130296b..HEAD` = **176** commits (rows 160-164 cover `ee34255f3..beb52a902`, rows 165-176 cover `beb52a902..08e575536`). The development commit `d1a42578c` (#1927, ECS-S5-42-P25) is in the window's range but touches no file under `intergrax/runtime/execution` (it changes `persistence/compensation_queue_worker.py`, `providers/redis_idempotency_store.py`, `runtime/nexus/tools/invoker.py`, `runtime/tools/sqlite_idempotency_store.py`), so it has no row; the derivation is `git log` on the path, not PR numbers.
 - Invariants reference: `docs/project/maintainers/qualification/EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md` (single authoritative execution subsystem, zero bypass counters, single identity authority / scheduler / recovery owner / evidence owner, chaos invariants).
 - Depth model: `HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md` (read with `git show` from `origin/af-w2-08-p19-npsc5f`).
+
+## AFS-W7-05 addition (rows 189-193)
+
+- Trigger: the drift gate was red on the W7 package (CI run `51107300416`).
+- Window: `df28b1895..6750c5464`. Five non-merge commits touch `intergrax/runtime/execution` (rows 189-193); the two merge commits in the path history (`afb3bb9723`, `72ebcbd6d8`) add no change of their own there (`git show --cc` is empty).
+- Read: the diffs under `intergrax/runtime/execution` of all five, by one implementer session; the move in row 191 with rename detection. No second reader. The listed tests were not rerun for this review.
+- Pin: `6750c546413400484930554e80914251f2b94979`. It is a package commit, so it stays an ancestor of `development` only if the package is merged with a merge commit (`History: preserve`).
+- Header bullets and counts above and below describe the state at AFS-W3-22-P27 (rows 1-188).
 
 ## Window and count
 
@@ -116,7 +124,7 @@ OBS (not defects, listed so they are not lost): the lab allow-all governance (`l
 - Rows whose "Current code at head" is "not examined" were not looked at at head.
 - Rows 1 to 75 were summarised in an earlier part of this session; rows 76 onward in a later part. The two parts use the same method.
 
-## Commit table (188 rows)
+## Commit table (193 rows)
 
 | # | Commit | Behaviour change | Effect on EE-final invariants / flag | Test (changed in same commit) |
 |---|---|---|---|---|
@@ -308,6 +316,11 @@ OBS (not defects, listed so they are not lost): the lab allow-all governance (`l
 | 186 | `ca7f09e9b` | AFS-W3-22-P67 (#2015). `budget/sqlite_accounting_store.py`: an appended accounting event payload carries `schema_version` `aggregate_accounting_event.v1` (the reserved key in a caller payload is refused); a read removes the key, accepts a row without it (written before versioning) and refuses another version with `AccountingEventSchemaError` | the append-only log keeps its triggers; no identity, tenant, cancellation or fencing change; a stored row of an unknown version is refused instead of read | `test_adas_store_schema_versions.py` (not rerun here) |
 | 187 | `a6582417c` | AFS-W3-22-P70 (#2033). `budget/call_bound.py`: attribute reads through `attribute_access`, no reflection, local import or `Any`; the active admission context moves to the new leaf module `budget/call_charge_context.py` (`activate_admission`, `deactivate_admission`, `note_call_charged`); `budget/consumption.py` imports `note_call_charged` from it | refactor with the same bound; no identity, admission, tenant, cancellation or durability change | `test_ahs_w5_01_call_bound_hygiene.py`, `test_ahs_w4_01_events_hooks.py`, `test_ecs_s5_42_p39_interrupted_wait.py` (not rerun here) |
 | 188 | `47dd076d8` | AFS-W3-23-P18 (#2048). `host_task.py`: a finished direct run without post-run governance now records its run trace through the run trace recorder, best effort (a failure is logged by error type and never changes the task result) | adds a trace write after the result; the result and the governance path are untouched; no identity, tenant, cancellation or durability change | `test_host_task_direct_run_trace.py` (not rerun here) |
+| 189 | `ee936c2aa9` | AFS-W7-05. `host_task.py`, `orchestration.py`: the terminal publishing delegates re-raise `HumanApprovalResolutionError` without publishing a FAILED terminal event | a refused human answer ends nothing and the task keeps waiting; no identity, tenant, cancellation or durability change | `test_afs_w7_05_late_approval.py`, `test_afs_w7_05_late_approval_routes.py` |
+| 190 | `57a4b66a21` | `worker_recovery_governed_fulfillment_composition.py` moved from `intergrax/autonomous_work/` into `runtime/execution` (rename, 99% similar); only import order and placement differ | composition root moves to the execution runtime; no behaviour, identity, authority or durability change seen in the diff | `test_uca6c_r6_r5_8_r2_h1_r1_production_composition_contract.py`, `test_uca6c_r6_r5_8_r2_worker_governed_execution_e2e.py`, `test_trace_x_p5_r2_p3_r1_production_composition_gates.py` |
+| 191 | `ec7d72081f` | AFS-W7-05. `execution_terminal/persistence.py`: a stored `run_id` that fails validation raises `ExecutionTerminalError` (cause chained) instead of `ValueError` | still fail closed on a malformed record; only the error type changes | `test_afs_w7_05_kafka_offset_commit.py` |
+| 192 | `271cecef4c` | AFS-W7-05. `attempt_lifecycle/persistence.py`: an unknown transition reason raises `AttemptLifecycleError` without a chained cause, so readers treat it as a bad record and not as a store failure | still fail closed; the Kafka worker then records an uncertain outcome instead of redelivering; no tenant or fencing change | `test_afs_w7_05_kafka_offset_commit.py` |
+| 193 | `6750c54641` | AFS-W7-05. `host_task.py`: a task carrying a human verdict for a pause (pause record or resume token) is routed to `ORCHESTRATION`, never the direct agent path; `debug_lab_nexus_loop.py`: a logging notification adapter for long-running resumes | strengthens: the answer, deadline included, is resolved only by orchestration intake; debug lab loop stays `production_mode=False`; no identity or tenant change | `test_afs_w7_05_late_approval_routes.py`, `test_g6_api.py` |
 
 ## Packages that were pending
 
