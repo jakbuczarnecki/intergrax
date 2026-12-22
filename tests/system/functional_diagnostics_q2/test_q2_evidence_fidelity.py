@@ -8,19 +8,20 @@ import ast
 from pathlib import Path
 
 import pytest
-
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id, mint_task_id
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
-from intergrax.contracts.functional_evidence.persistence import FunctionalEvidenceQueryRequest
 from intergrax.contracts.functional_evidence import PipelineEvidenceKind
+from intergrax.contracts.functional_evidence.persistence import FunctionalEvidenceQueryRequest
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.observability.functional_evidence.in_memory_functional_evidence_persistence import (
     InMemoryFunctionalEvidencePersistence,
 )
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.observability.functional_evidence_recorder import (
     FunctionalEvidenceRecorder,
     attach_functional_evidence_recorder,
 )
+
 from tool_selection_qualifier.tool_functional_evidence import emit_tool_selection_functional_evidence
 from tool_selection_qualifier.tool_selection import candidates_from_tool_ids
 
@@ -74,6 +75,7 @@ def test_emit_tool_selection_functional_evidence_records_generic_kinds() -> None
     task_id = mint_task_id()
     run_id = mint_run_id()
     exec_ctx = RuntimeExecutionContext(
+        canonical_request_identity=RequestIdentity(tenant_id="tenant-q2"),
         task_id=task_id,
         run_id=run_id,
         attempt_id=mint_attempt_id(),
