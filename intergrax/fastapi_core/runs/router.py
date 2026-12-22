@@ -42,6 +42,25 @@ def _refuse_untrusted_task_payload(task_payload: object, context: RequestContext
         ) from exc
 
 
+def _refuse_untrusted_payload_metadata(metadata: object) -> None:
+    from intergrax.runtime.task.task_metadata_bridge import (
+        UntrustedTaskStateError,
+        caller_metadata_mapping,
+        refuse_untrusted_caller_metadata,
+        refuse_untrusted_workspace_selection,
+    )
+
+    try:
+        mapping = caller_metadata_mapping(metadata)
+    except UntrustedTaskStateError as exc:
+        raise HTTPException(status_code=422, detail="Run payload metadata must be an object") from exc
+    try:
+        refuse_untrusted_caller_metadata(mapping)
+        refuse_untrusted_workspace_selection(mapping)
+    except UntrustedTaskStateError as exc:
+        raise HTTPException(status_code=422, detail="Run payload metadata claims runtime-owned state") from exc
+
+
 @runs_router.post(
     "",
     response_model=RunResponse,
@@ -58,6 +77,8 @@ def create_run(
 ) -> RunResponse:
     if "task" in request.payload:
         _refuse_untrusted_task_payload(request.payload["task"], context)
+    else:
+        _refuse_untrusted_payload_metadata(request.payload.get("metadata"))
     return service.create_run(context, background_tasks, create_request=request)
 
 

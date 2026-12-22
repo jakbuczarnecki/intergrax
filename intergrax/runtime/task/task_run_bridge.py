@@ -15,6 +15,7 @@ from intergrax.runtime.background_execution.bootstrap import BackgroundExecution
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.identity_authority import default_execution_identity_authority
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
+from intergrax.runtime.task.task_metadata_bridge import caller_metadata_mapping
 
 TASK_PAYLOAD_VERSION = 1
 
@@ -96,7 +97,7 @@ def task_from_execution_request(
         context=TaskContext(
             capability=str(capability) if capability else None,
         ),
-        metadata=dict(payload.get("metadata") or {}),
+        metadata=caller_metadata_mapping(payload.get("metadata")),
     )
 
 

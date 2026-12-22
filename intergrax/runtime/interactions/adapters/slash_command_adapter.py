@@ -5,13 +5,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.interactions.adapter_contract import InteractionAdapter
 from intergrax.runtime.interactions.metadata_keys import (
     INTERACTION_CHANNEL_KEY,
     INTERACTION_COMMAND_KEY,
-    INTERACTION_RAW_ID_KEY,
     INTERACTION_RESPONSE_URL_KEY,
     INTERACTION_SOURCE_KEY,
     INTERACTION_TEAM_ID_KEY,
@@ -32,7 +31,7 @@ class SlashCommandInteractionAdapter(InteractionAdapter):
     def channel(self) -> str:
         return "slash_command"
 
-    def can_handle(self, payload: Dict[str, Any]) -> bool:
+    def can_handle(self, payload: dict[str, Any]) -> bool:
         if not isinstance(payload, dict):
             return False
         if payload.get("command"):
@@ -40,7 +39,7 @@ class SlashCommandInteractionAdapter(InteractionAdapter):
         text = str(payload.get("text") or "")
         return text.startswith("/")
 
-    def to_inbound(self, payload: Dict[str, Any], *, tenant_id: str, user_id: str) -> InboundInteraction:
+    def to_inbound(self, payload: dict[str, Any], *, tenant_id: str, user_id: str) -> InboundInteraction:
         command = str(payload.get("command") or "").strip()
         text = str(payload.get("text") or "").strip()
         if command and text:
@@ -53,7 +52,9 @@ class SlashCommandInteractionAdapter(InteractionAdapter):
 
         resolved_tenant = str(payload.get("tenant_id") or payload.get("team_id") or tenant_id)
         resolved_user = str(payload.get("user_id") or user_id)
-        metadata = dict(payload.get("metadata") or {})
+        from intergrax.runtime.task.task_metadata_bridge import caller_metadata_mapping
+
+        metadata = caller_metadata_mapping(payload.get("metadata"))
         metadata[INTERACTION_CHANNEL_KEY] = self.channel
         metadata[INTERACTION_SOURCE_KEY] = str(payload.get("source") or "slash_command")
         if command:
@@ -65,7 +66,7 @@ class SlashCommandInteractionAdapter(InteractionAdapter):
         if response_url:
             metadata[INTERACTION_RESPONSE_URL_KEY] = str(response_url)
         trigger_id = payload.get("trigger_id")
-        interaction_id: Optional[str] = str(trigger_id) if trigger_id else None
+        interaction_id: str | None = str(trigger_id) if trigger_id else None
 
         return InboundInteraction(
             channel=self.channel,

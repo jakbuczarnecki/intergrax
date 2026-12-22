@@ -5,23 +5,26 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
+
+from intergrax.contracts.execution_identity import RunId, TaskId
+from intergrax.fastapi_core.context import RequestContext
+from intergrax.llm.messages import AttachmentRef
+from intergrax.runtime.execution.agent_runtime_io import (
+    HistoryCompressionStrategy,
+    RuntimeAnswer,
+    RuntimeRequest,
+)
+from intergrax.runtime.policy.data_compliance_policy import ApiTraceExportMode, DataCompliancePolicy
+from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 
 from legal_application.serving.schemas import (
     AttachmentRefV1,
     LegalChatRequestV1,
     LegalChatResponseV1,
 )
-from intergrax.fastapi_core.context import RequestContext
-from intergrax.contracts.execution_identity import RunId, TaskId
-from intergrax.llm.messages import AttachmentRef
-from intergrax.runtime.policy.data_compliance_policy import ApiTraceExportMode, DataCompliancePolicy
-from intergrax.runtime.execution.agent_runtime_io import (
-    HistoryCompressionStrategy,
-    RuntimeAnswer,
-    RuntimeRequest,
-)
-from intergrax.runtime.task.task import Task, TaskContext
 
 
 class LegalApiV1RuntimeMapper:
@@ -47,7 +50,7 @@ class LegalApiV1RuntimeMapper:
     ) -> Task:
         """Build a host-execution Task without minting execution identity at intake."""
         agent_id = (body.agent_id or default_agent_id).strip()
-        meta = dict(body.metadata)
+        meta = refuse_untrusted_caller_metadata(body.metadata)
         meta[self.API_METADATA_KEY] = {"product": self.API_PRODUCT, "version": self.API_VERSION}
         meta["http_request_id"] = http_context.request_id
         if body.workspace_id:
@@ -90,7 +93,7 @@ class LegalApiV1RuntimeMapper:
         run_id: RunId,
     ) -> RuntimeRequest:
         agent_id = (body.agent_id or default_agent_id).strip()
-        meta = dict(body.metadata)
+        meta = refuse_untrusted_caller_metadata(body.metadata)
         meta[self.API_METADATA_KEY] = {"product": self.API_PRODUCT, "version": self.API_VERSION}
         meta["http_request_id"] = http_context.request_id
 
@@ -118,7 +121,7 @@ class LegalApiV1RuntimeMapper:
         *,
         http_context: RequestContext,
         include_trace: bool,
-        data_compliance: Optional[DataCompliancePolicy] = None,
+        data_compliance: DataCompliancePolicy | None = None,
     ) -> LegalChatResponseV1:
         policy = data_compliance or DataCompliancePolicy()
         trace_payload = self._trace_events_for_api(
@@ -128,7 +131,7 @@ class LegalApiV1RuntimeMapper:
         )
         redact_tc = policy.redact_tool_calls_in_api
 
-        llm_usage: Optional[Dict[str, Any]] = None
+        llm_usage: dict[str, Any] | None = None
         if answer.llm_usage_report is not None:
             llm_usage = answer.llm_usage_report.to_dict()
 
@@ -140,20 +143,18 @@ class LegalApiV1RuntimeMapper:
             route=self._route_to_dict(answer.route),
             stats=self._stats_to_dict(answer.stats),
             citations=[self._citation_to_dict(c) for c in (answer.citations or [])],
-            tool_calls=[
-                self._tool_call_to_dict(t, redact_arguments=redact_tc) for t in (answer.tool_calls or [])
-            ],
+            tool_calls=[self._tool_call_to_dict(t, redact_arguments=redact_tc) for t in (answer.tool_calls or [])],
             llm_usage=llm_usage,
             trace_events=trace_payload,
         )
 
     @staticmethod
     def _trace_events_for_api(
-        events: Optional[Sequence[Any]],
+        events: Sequence[Any] | None,
         *,
         include_trace_requested: bool,
         mode: ApiTraceExportMode,
-    ) -> Optional[List[Dict[str, Any]]]:
+    ) -> list[dict[str, Any]] | None:
         if not events or mode == "none" or not include_trace_requested:
             return None
         if mode == "full":
@@ -170,7 +171,7 @@ class LegalApiV1RuntimeMapper:
         )
 
     @staticmethod
-    def _history_compression(name: Optional[str]) -> HistoryCompressionStrategy:
+    def _history_compression(name: str | None) -> HistoryCompressionStrategy:
         if not name:
             return HistoryCompressionStrategy.TRUNCATE_OLDEST
         try:
@@ -179,7 +180,7 @@ class LegalApiV1RuntimeMapper:
             return HistoryCompressionStrategy.TRUNCATE_OLDEST
 
     @staticmethod
-    def _citation_to_dict(c: Any) -> Dict[str, Any]:
+    def _citation_to_dict(c: Any) -> dict[str, Any]:
         return {
             "source_id": c.source_id,
             "source_type": c.source_type,
@@ -190,8 +191,8 @@ class LegalApiV1RuntimeMapper:
         }
 
     @staticmethod
-    def _tool_call_to_dict(t: Any, *, redact_arguments: bool = False) -> Dict[str, Any]:
-        args: Dict[str, Any] = dict(t.arguments) if t.arguments else {}
+    def _tool_call_to_dict(t: Any, *, redact_arguments: bool = False) -> dict[str, Any]:
+        args: dict[str, Any] = dict(t.arguments) if t.arguments else {}
         if redact_arguments:
             args = {"_redacted": True}
         return {
@@ -204,7 +205,7 @@ class LegalApiV1RuntimeMapper:
         }
 
     @staticmethod
-    def _route_to_dict(route: Any) -> Dict[str, Any]:
+    def _route_to_dict(route: Any) -> dict[str, Any]:
         return {
             "used_rag": route.used_rag,
             "used_websearch": route.used_websearch,
@@ -216,7 +217,7 @@ class LegalApiV1RuntimeMapper:
         }
 
     @staticmethod
-    def _stats_to_dict(stats: Any) -> Dict[str, Any]:
+    def _stats_to_dict(stats: Any) -> dict[str, Any]:
         return {
             "total_tokens": stats.total_tokens,
             "input_tokens": stats.input_tokens,

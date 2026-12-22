@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any, Dict, Optional, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.runtime.interactions.models import InboundInteraction
 
@@ -20,10 +20,10 @@ class InteractionPayloadParser(Protocol):
 
     def parse(
         self,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         *,
-        tenant_id: Optional[str] = None,
-        user_id: Optional[str] = None,
+        tenant_id: str | None = None,
+        user_id: str | None = None,
     ) -> InboundInteraction: ...
 
 
@@ -41,19 +41,19 @@ class InteractionAdapter(ABC):
         """Logical channel id (``slash_command``, ``lab``, ``teams``, …)."""
 
     @abstractmethod
-    def can_handle(self, payload: Dict[str, Any]) -> bool:
+    def can_handle(self, payload: dict[str, Any]) -> bool:
         """Return True when this adapter can parse ``payload``."""
 
     @abstractmethod
-    def to_inbound(self, payload: Dict[str, Any], *, tenant_id: str, user_id: str) -> InboundInteraction:
+    def to_inbound(self, payload: dict[str, Any], *, tenant_id: str, user_id: str) -> InboundInteraction:
         """Parse vendor payload into canonical inbound envelope."""
 
     def to_task(
         self,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         *,
         tenant_id: str,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
     ) -> Task:
         """Materialize a Nexus ``Task`` from ``payload``."""
         resolved_user = user_id or str(payload.get("user_id") or "anonymous")
@@ -68,8 +68,9 @@ def inbound_to_task(inbound: InboundInteraction) -> Task:
         INTERACTION_RAW_ID_KEY,
     )
     from intergrax.runtime.task.task import Task, TaskContext
+    from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 
-    metadata = dict(inbound.metadata)
+    metadata = refuse_untrusted_caller_metadata(inbound.metadata)
     if inbound.interaction_id:
         metadata.setdefault(INTERACTION_RAW_ID_KEY, inbound.interaction_id)
     metadata.setdefault(INTERACTION_CHANNEL_KEY, inbound.channel)

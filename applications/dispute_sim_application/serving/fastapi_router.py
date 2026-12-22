@@ -10,6 +10,7 @@ from intergrax.fastapi_core.errors.untrusted_task_state import is_untrusted_task
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 
 from dispute_sim_application.host.settings import DisputeSimIdentitySource
 from dispute_sim_application.serving.schemas import DisputeSimRunRequestV1, DisputeSimRunResponseV1
@@ -41,7 +42,7 @@ class DisputeSimRunService:
             session_id=body.session_id,
             message=body.message,
             context=TaskContext(capability=body.capability or "dispute.intake"),
-            metadata=dict(body.metadata),
+            metadata=refuse_untrusted_caller_metadata(body.metadata),
         )
         result = await self.host_execution.execute(task)
         return DisputeSimRunResponseV1(

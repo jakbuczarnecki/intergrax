@@ -21,6 +21,7 @@ from intergrax.fastapi_core.context import RequestContext, get_request_context
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 
 from governed_contractor_application.host.settings import GovernedContractorIdentitySource
 from governed_contractor_application.serving.schemas import (
@@ -113,7 +114,7 @@ class GovernedContractorRunService:
             caller_principal = None
 
         tenant_id, user_id = self._resolve_identity(body, http_ctx)
-        metadata = dict(body.metadata or {})
+        metadata = refuse_untrusted_caller_metadata(body.metadata or {})
         if binding is not None:
             raw_principal = metadata.get(_META_EXTERNAL_WORK_PRINCIPAL_ID)
             if raw_principal is not None:

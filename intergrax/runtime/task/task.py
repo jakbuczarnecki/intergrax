@@ -152,8 +152,8 @@ class Task(BaseModel):
             raise ValueError("Task.agent_id must be set before execution.")
 
         metadata = task_to_request_metadata(self)
-        metadata.setdefault("task_id", self.task_id)
-        metadata.setdefault("run_id", run_id)
+        metadata["task_id"] = self.task_id
+        metadata["run_id"] = run_id
         from intergrax.runtime.human.pause import HumanPauseCoordinator
         from intergrax.runtime.task.task_contract import (
             VERDICT_ESCALATE,

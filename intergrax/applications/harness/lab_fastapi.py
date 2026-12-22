@@ -24,6 +24,7 @@ from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 
 
 class HarnessRunRequestV1(BaseModel):
@@ -71,7 +72,7 @@ def mount_harness_routes(
             session_id=body.session_id,
             message=body.message,
             context=TaskContext(capability=body.capability),
-            metadata=dict(body.metadata),
+            metadata=refuse_untrusted_caller_metadata(body.metadata),
         )
         try:
             result = await task_executor.execute(task)

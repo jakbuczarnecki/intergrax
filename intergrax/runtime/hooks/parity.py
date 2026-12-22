@@ -5,12 +5,12 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 from intergrax.runtime.hooks.hook_point import HookPoint
 
 
-class HookCoverage(str, Enum):
+class HookCoverage(StrEnum):
     """Implementation status for a :class:`HookPoint`."""
 
     WIRED = "wired"
@@ -18,6 +18,8 @@ class HookCoverage(str, Enum):
     NOT_WIRED = "not_wired"
 
 
+# BEFORE_TASK_INTAKE and BEFORE_AGENT_SELECTION fire on the orchestration (Nexus loop) path only,
+# not on direct agent execution.
 HOOK_COVERAGE: dict[HookPoint, HookCoverage] = {
     HookPoint.BEFORE_TASK_INTAKE: HookCoverage.WIRED,
     HookPoint.AFTER_TASK_INTAKE: HookCoverage.WIRED,
@@ -45,7 +47,7 @@ HOOK_COVERAGE: dict[HookPoint, HookCoverage] = {
     HookPoint.AFTER_RETRY: HookCoverage.WIRED,
     HookPoint.BEFORE_HANDOFF: HookCoverage.WIRED,
     HookPoint.AFTER_HANDOFF: HookCoverage.WIRED,
-    HookPoint.BEFORE_LLM_INFERENCE: HookCoverage.WIRED,
+    HookPoint.BEFORE_LLM_INFERENCE: HookCoverage.NOT_WIRED,
     HookPoint.AFTER_LLM_INFERENCE: HookCoverage.PARTIAL,
     HookPoint.BEFORE_LLM_OUTPUT: HookCoverage.NOT_WIRED,
     HookPoint.AFTER_LLM_OUTPUT: HookCoverage.WIRED,

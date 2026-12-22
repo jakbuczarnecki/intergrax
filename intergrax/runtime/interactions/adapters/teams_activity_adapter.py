@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.interactions.adapter_contract import InteractionAdapter
 from intergrax.runtime.interactions.metadata_keys import (
@@ -34,7 +34,7 @@ class TeamsActivityInteractionAdapter(InteractionAdapter):
     def channel(self) -> str:
         return "teams"
 
-    def can_handle(self, payload: Dict[str, Any]) -> bool:
+    def can_handle(self, payload: dict[str, Any]) -> bool:
         if not isinstance(payload, dict):
             return False
         if payload.get("command"):
@@ -46,7 +46,7 @@ class TeamsActivityInteractionAdapter(InteractionAdapter):
         service_url = str(payload.get("serviceUrl") or "").lower()
         return activity_type in {"message", "invoke"} and "teams" in service_url
 
-    def to_inbound(self, payload: Dict[str, Any], *, tenant_id: str, user_id: str) -> InboundInteraction:
+    def to_inbound(self, payload: dict[str, Any], *, tenant_id: str, user_id: str) -> InboundInteraction:
         entities = payload.get("entities")
         entity_list = entities if isinstance(entities, list) else None
         text = str(payload.get("text") or "")
@@ -54,7 +54,9 @@ class TeamsActivityInteractionAdapter(InteractionAdapter):
 
         resolved_tenant = extract_teams_tenant_id(payload, fallback=tenant_id)
         resolved_user = extract_teams_user_id(payload, fallback=user_id)
-        metadata = dict(payload.get("metadata") or {})
+        from intergrax.runtime.task.task_metadata_bridge import caller_metadata_mapping
+
+        metadata = caller_metadata_mapping(payload.get("metadata"))
         metadata[INTERACTION_CHANNEL_KEY] = self.channel
         metadata[INTERACTION_SOURCE_KEY] = str(payload.get("source") or "teams_activity")
 
@@ -65,7 +67,7 @@ class TeamsActivityInteractionAdapter(InteractionAdapter):
                 metadata[INTERACTION_TEAM_ID_KEY] = str(teams_team_id)
 
         activity_id = payload.get("id")
-        interaction_id: Optional[str] = str(activity_id) if activity_id else None
+        interaction_id: str | None = str(activity_id) if activity_id else None
         if interaction_id:
             metadata[INTERACTION_RAW_ID_KEY] = interaction_id
 

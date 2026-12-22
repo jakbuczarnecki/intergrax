@@ -13,6 +13,7 @@ from intergrax.runtime.events.persistence_contract import RuntimeEventPersistenc
 from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 
 from local_workspace_application.host.source_scope_authority import (
     SOURCE_SCOPE_NOT_GRANTED,
@@ -64,7 +65,7 @@ class LocalWorkspaceRunService:
         ``canonical_identity`` is the identity the route resolved from the host authority; it is never
         derived from the body here.
         """
-        metadata = dict(body.metadata)
+        metadata = refuse_untrusted_caller_metadata(body.metadata)
         metadata["tenant_id"] = body.tenant_id
         task = Task(
             tenant_id=body.tenant_id,

@@ -7,6 +7,10 @@ from __future__ import annotations
 from typing import Any
 from uuid import uuid4
 
+from intergrax.agents.authoring.acp_session_host import (
+    ACP_HOST_CONTEXT_KEY,
+    ACPSessionHostContext,
+)
 from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
 from intergrax.contracts.acp_state import ACP_STATE_KEY
 from intergrax.contracts.agent_contract_meta import AgentContract
@@ -20,7 +24,6 @@ from intergrax.contracts.agent_run import (
 from intergrax.contracts.agent_run_enums import (
     AgentRunErrorCode,
     AgentRunStatus,
-    PrincipalType,
     TerminalReason,
 )
 from intergrax.contracts.request_identity_spine import (
@@ -37,24 +40,17 @@ def runtime_request_to_agent_run(
     contract: AgentContract,
 ) -> AgentRunRequest:
     """Map Nexus ``RuntimeRequest`` into typed ``AgentRunRequest``."""
-    if request.canonical_identity is not None:
-        identity = request.canonical_identity
-        assert_untrusted_metadata_identity_compatible(identity, request.metadata)
-    else:
-        tenant_id = canonical_runtime_request_tenant_id(request)
-        user_id = request.metadata.get("user_id") or request.user_id
-        user_id_str = str(user_id) if user_id else None
-        principal_raw = str(request.metadata.get("principal_type") or "user")
-        try:
-            principal_type = PrincipalType(principal_raw)
-        except ValueError:
-            principal_type = PrincipalType.USER
-        identity = RequestIdentity(
-            tenant_id=tenant_id,
-            user_id=user_id_str,
-            principal_type=principal_type,
-            auth_subject=str(request.metadata.get("auth_subject") or "") or None,
-        )
+    identity = request.canonical_identity or RequestIdentity(
+        tenant_id=canonical_runtime_request_tenant_id(request),
+        user_id=str(request.user_id) if request.user_id else None,
+    )
+    assert_untrusted_metadata_identity_compatible(identity, request.metadata)
+
+    metadata = dict(request.metadata)
+    metadata["task_id"] = request.task_id
+    metadata["run_id"] = request.run_id
+    if not isinstance(metadata.get(ACP_HOST_CONTEXT_KEY), ACPSessionHostContext):
+        metadata.pop(ACP_HOST_CONTEXT_KEY, None)
 
     input_payload: str | dict[str, Any]
     model_messages = model_input_messages_from_metadata(request.metadata)
@@ -63,16 +59,12 @@ def runtime_request_to_agent_run(
     elif request.message:
         input_payload = request.message
     else:
-        input_payload = {"metadata": dict(request.metadata)}
+        input_payload = {"metadata": dict(metadata)}
 
     execution_options: AgentExecutionOptions | None = None
     raw_options = request.metadata.get("acp.execution_options.v1")
     if isinstance(raw_options, dict):
         execution_options = AgentExecutionOptions.model_validate(raw_options)
-
-    metadata = dict(request.metadata)
-    metadata.setdefault("task_id", request.task_id)
-    metadata.setdefault("run_id", request.run_id)
 
     return AgentRunRequest(
         input=input_payload,
@@ -82,9 +74,7 @@ def runtime_request_to_agent_run(
         agent_id=contract.id,
         metadata=metadata,
         state=(
-            dict(request.metadata[ACP_STATE_KEY])
-            if isinstance(request.metadata.get(ACP_STATE_KEY), dict)
-            else None
+            dict(request.metadata[ACP_STATE_KEY]) if isinstance(request.metadata.get(ACP_STATE_KEY), dict) else None
         ),
         execution_options=execution_options,
     )
