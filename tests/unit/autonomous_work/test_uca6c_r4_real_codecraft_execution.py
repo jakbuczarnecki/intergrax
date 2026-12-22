@@ -339,13 +339,45 @@ def test_production_wiring_port_requires_active_execution_id(tmp_path: Path) -> 
             "effective_environment_profile": codecraft_sandbox_execution_profile(),
         },
     )
+    from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
+    from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
+        build_execution_bound_catalog_tool_invoker_for_qualified_capability,
+    )
+    from intergrax.applications.contracts.environment_profile.sub_profiles import (
+        PolicyRulesProfile,
+    )
+    from intergrax.tools.registry import ToolProfile
+    from intergrax.tools.registry.runtime import ToolRegistry
     from tests.unit.autonomous_work.uca6c_r5_tool_runtime_fixtures import (
-        build_r5_production_catalog_tool_invoker,
+        sandbox_env_profile,
     )
 
     run_id = mint_run_id()
-    catalog_invoker, _, _ = build_r5_production_catalog_tool_invoker(
-        ctx,
+    # ENFORCE refuses a side effect that no rule names (OPD-16a): allow only ``code.exec``.
+    environment = sandbox_env_profile().model_copy(
+        update={
+            "policy_rules": PolicyRulesProfile(
+                inline_rules=[
+                    {
+                        "rule_id": "test.uca6c.code_exec.allow",
+                        "handler_id": "deny_tool",
+                        "resource_kind": "tool",
+                        "resource_id": "code.exec",
+                        "action": "allow",
+                    }
+                ],
+                policy_enforcement_mode="enforce",
+            ),
+        },
+    )
+    catalog_invoker = build_execution_bound_catalog_tool_invoker_for_qualified_capability(
+        ApplicationToolWiring(
+            profile=ToolProfile(enabled_bundles=frozenset({"sandbox"})),
+            wiring_context=ctx,
+            registry=ToolRegistry(),
+        ),
+        environment,
+        caller_agent_id="worker-uca6c-r5",
         tenant_id=_TENANT,
     )
     port = WiringCodeCraftBoundCapabilityExecution(

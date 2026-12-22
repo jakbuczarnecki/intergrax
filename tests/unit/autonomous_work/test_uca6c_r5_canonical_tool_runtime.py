@@ -9,19 +9,23 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
 from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
     build_production_codecraft_qualified_capability_execution_handler,
+)
+from intergrax.applications.contracts.environment_profile import (
+    ApplicationEnvironmentProfile,
+)
+from intergrax.applications.contracts.environment_profile.sub_profiles import (
+    PolicyRulesProfile,
 )
 from intergrax.contracts.codecraft.bound_capability_execution import (
     CodeCraftBoundCapabilityExecutionOutcome,
     CodeCraftBoundCapabilityExecutionRequest,
 )
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
-    ExecutionBoundCatalogToolInvokeRequest,
     ExecutionBoundCatalogToolInvoker,
+    ExecutionBoundCatalogToolInvokeRequest,
 )
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
@@ -36,6 +40,11 @@ from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
 from intergrax.runtime.codecraft.wiring_bound_capability_execution import (
     WiringCodeCraftBoundCapabilityExecution,
 )
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.tools.nexus_execution_bound_catalog_tool_invoker import (
     NexusExecutionBoundCatalogToolInvoker,
@@ -46,16 +55,17 @@ from intergrax.tools.core.contracts import ToolRiskLevel
 from intergrax.tools.execution_models import ToolExecutionResult
 from intergrax.tools.providers.sandbox.bundle import CODE_EXEC_TOOL_ID
 from intergrax.tools.registry import ToolProfile
+from intergrax.tools.registry.runtime import ToolRegistry
+from pydantic import BaseModel
 from tests.unit.autonomous_work.test_uca6c_r4_real_codecraft_execution import (
-    _TENANT,
     _TASK_ID,
+    _TENANT,
 )
 from tests.unit.autonomous_work.uca6c_r5_tool_runtime_fixtures import (
     build_r5_production_catalog_tool_invoker,
     build_sandbox_session,
     sandbox_env_profile,
 )
-from intergrax.tools.registry.runtime import ToolRegistry
 
 pytestmark = pytest.mark.unit
 
@@ -101,6 +111,26 @@ def test_public_contract_location_and_typing() -> None:
     assert "Callable[[], object]" not in source
 
 
+def _sandbox_env_allowing_code_exec() -> ApplicationEnvironmentProfile:
+    """ENFORCE refuses a side effect that no rule names (OPD-16a): allow only ``code.exec``."""
+    return sandbox_env_profile().model_copy(
+        update={
+            "policy_rules": PolicyRulesProfile(
+                inline_rules=[
+                    {
+                        "rule_id": "test.uca6c.code_exec.allow",
+                        "handler_id": "deny_tool",
+                        "resource_kind": "tool",
+                        "resource_id": CODE_EXEC_TOOL_ID,
+                        "action": "allow",
+                    }
+                ],
+                policy_enforcement_mode="enforce",
+            ),
+        },
+    )
+
+
 class _CountingExecutor:
     def __init__(self) -> None:
         self.calls = 0
@@ -143,9 +173,7 @@ def test_scope_deny_blocks_before_backend(tmp_path: Path) -> None:
         extras={
             "codecraft_session_manager": sessions,
             "codecraft_ephemeral_registry": registry,
-            "codecraft_profile": CodeCraftProfile(
-                mode="autonomous", require_tests=False
-            ),
+            "codecraft_profile": CodeCraftProfile(mode="autonomous", require_tests=False),
             "effective_environment_profile": codecraft_sandbox_execution_profile(),
         },
     )
@@ -229,9 +257,7 @@ def test_runtime_success_via_production_composition(tmp_path: Path) -> None:
         extras={
             "codecraft_session_manager": sessions,
             "codecraft_ephemeral_registry": registry,
-            "codecraft_profile": CodeCraftProfile(
-                mode="autonomous", require_tests=False
-            ),
+            "codecraft_profile": CodeCraftProfile(mode="autonomous", require_tests=False),
             "effective_environment_profile": codecraft_sandbox_execution_profile(),
         },
     )
@@ -243,7 +269,7 @@ def test_runtime_success_via_production_composition(tmp_path: Path) -> None:
     )
     handler = build_production_codecraft_qualified_capability_execution_handler(
         tool_wiring,
-        sandbox_env_profile(),
+        _sandbox_env_allowing_code_exec(),
         caller_agent_id="worker-r5-e2e",
         tenant_id=_TENANT,
     )
@@ -260,6 +286,13 @@ def test_runtime_success_via_production_composition(tmp_path: Path) -> None:
         attempt_id=mint_attempt_id(),
         execution_id=execution_id,
     )
+    gov_token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(
+            tenant_id=_TENANT,
+            workspace_id="workspace-r5",
+            principal_id="principal-r5",
+        ),
+    )
     try:
         result = port.execute(
             CodeCraftBoundCapabilityExecutionRequest(
@@ -272,6 +305,7 @@ def test_runtime_success_via_production_composition(tmp_path: Path) -> None:
             ),
         )
     finally:
+        reset_active_execution_governance_identity(gov_token)
         reset_active_execution_identity(token)
     assert result.outcome is CodeCraftBoundCapabilityExecutionOutcome.SUCCEEDED
     contract = tool_registry.get(CODE_EXEC_TOOL_ID).contract
@@ -312,9 +346,7 @@ def test_missing_tool_invocation_binding_unavailable(tmp_path: Path) -> None:
         extras={
             "codecraft_session_manager": sessions,
             "codecraft_ephemeral_registry": registry,
-            "codecraft_profile": CodeCraftProfile(
-                mode="autonomous", require_tests=False
-            ),
+            "codecraft_profile": CodeCraftProfile(mode="autonomous", require_tests=False),
             "effective_environment_profile": codecraft_sandbox_execution_profile(),
         },
     )
