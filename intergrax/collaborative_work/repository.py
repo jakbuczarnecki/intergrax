@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol, Self, runtime_checkable
 
@@ -61,7 +60,6 @@ from intergrax.contracts.collaborative_work import (
     WorkItemState,
     WorkspaceMembership,
     WorkspaceMembershipRole,
-    validate_work_artifact_current_version,
 )
 from intergrax.contracts.decision_proposal_ref_wire import decision_proposal_ref_to_canonical_json
 from intergrax.contracts.decision_record import DecisionProposalRef
@@ -600,9 +598,7 @@ class CreateCollaborativeOperationPolicyProfileCommand(_RepositoryModelBase):
     runtime_policy_applicability: PolicyLayerApplicability
     resource_requirement: OperationPolicyRequirement
     meaningful_side_effect_requirement: OperationPolicyRequirement
-    status: CollaborativeOperationPolicyProfileStatus = (
-        CollaborativeOperationPolicyProfileStatus.ACTIVE
-    )
+    status: CollaborativeOperationPolicyProfileStatus = CollaborativeOperationPolicyProfileStatus.ACTIVE
     idempotency_key: str | None = None
 
     @field_validator("tenant_id", "workspace_id", "operation_id", "authority_scope")
@@ -1454,8 +1450,7 @@ _KIND_WORK_ARTIFACT = "work_artifact"
 _KIND_WORK_ARTIFACT_VERSION = "work_artifact_version"
 
 
-@dataclass(frozen=True, slots=True)
-class CollaborativeWorkScopedReferenceQuery:
+class CollaborativeWorkScopedReferenceQuery(_RepositoryModelBase):
     """Least-context catalog query for scoped reference enumeration (MP-5F-B4).
 
     Full scope (tenant, workspace, optional work_item/artifact/version ids) and
@@ -1465,50 +1460,42 @@ class CollaborativeWorkScopedReferenceQuery:
 
     tenant_id: str
     workspace_id: str
-    limit: int
+    limit: int = Field(strict=True)
     entity_kinds: frozenset[str]
-    include_historical: bool = False
+    include_historical: bool = Field(default=False, strict=True)
     work_item_id: str | None = None
     work_artifact_id: str | None = None
     work_artifact_version_id: str | None = None
 
-    def __post_init__(self) -> None:
-        tenant = (self.tenant_id or "").strip()
-        workspace = (self.workspace_id or "").strip()
-        if not tenant:
-            raise ValueError("tenant_id must be non-empty")
-        if not workspace:
-            raise ValueError("workspace_id must be non-empty")
-        if self.limit <= 0:
+    @field_validator("tenant_id", "workspace_id")
+    @classmethod
+    def _validate_scope(cls, value: str) -> str:
+        return cls._strip_required(value)
+
+    @field_validator("limit")
+    @classmethod
+    def _validate_limit(cls, value: int) -> int:
+        if value <= 0:
             raise ValueError("limit must be > 0")
-        kinds = frozenset(self.entity_kinds)
-        if not kinds:
+        return value
+
+    @field_validator("entity_kinds")
+    @classmethod
+    def _validate_entity_kinds(cls, value: frozenset[str]) -> frozenset[str]:
+        if not value:
             raise ValueError("entity_kinds must be non-empty")
         allowed = {_KIND_WORK_ITEM, _KIND_WORK_ARTIFACT, _KIND_WORK_ARTIFACT_VERSION}
-        if not kinds.issubset(allowed):
+        if not value.issubset(allowed):
             raise ValueError("entity_kinds contains unsupported values")
-        object.__setattr__(self, "tenant_id", tenant)
-        object.__setattr__(self, "workspace_id", workspace)
-        object.__setattr__(self, "entity_kinds", kinds)
-        object.__setattr__(
-            self,
-            "work_item_id",
-            _strip_optional_scope(self.work_item_id),
-        )
-        object.__setattr__(
-            self,
-            "work_artifact_id",
-            _strip_optional_scope(self.work_artifact_id),
-        )
-        object.__setattr__(
-            self,
-            "work_artifact_version_id",
-            _strip_optional_scope(self.work_artifact_version_id),
-        )
+        return value
+
+    @field_validator("work_item_id", "work_artifact_id", "work_artifact_version_id")
+    @classmethod
+    def _validate_optional_scope(cls, value: str | None) -> str | None:
+        return _strip_optional_scope(value)
 
 
-@dataclass(frozen=True, slots=True)
-class CollaborativeWorkScopedReferenceListing:
+class CollaborativeWorkScopedReferenceListing(_RepositoryModelBase):
     """Reference metadata row — no artifact payload or content bodies."""
 
     entity_kind: str
@@ -1517,33 +1504,41 @@ class CollaborativeWorkScopedReferenceListing:
     work_item_id: str
     work_artifact_id: str | None = None
     work_artifact_version_id: str | None = None
-    work_item_state: WorkItemState | None = None
+    work_item_state: WorkItemState | None = Field(default=None, strict=True)
     current_version_id: str | None = None
 
-    def __post_init__(self) -> None:
-        kind = (self.entity_kind or "").strip()
+    @field_validator("entity_kind")
+    @classmethod
+    def _validate_entity_kind(cls, value: str) -> str:
+        kind = value.strip()
         if kind not in {
             _KIND_WORK_ITEM,
             _KIND_WORK_ARTIFACT,
             _KIND_WORK_ARTIFACT_VERSION,
         }:
             raise ValueError("entity_kind is not a supported collaborative reference kind")
-        tenant = (self.tenant_id or "").strip()
-        workspace = (self.workspace_id or "").strip()
-        work_item = (self.work_item_id or "").strip()
-        if not tenant or not workspace or not work_item:
-            raise ValueError("tenant_id, workspace_id and work_item_id are required")
-        object.__setattr__(self, "entity_kind", kind)
-        object.__setattr__(self, "tenant_id", tenant)
-        object.__setattr__(self, "workspace_id", workspace)
-        object.__setattr__(self, "work_item_id", work_item)
-        artifact = _strip_optional_scope(self.work_artifact_id)
-        version = _strip_optional_scope(self.work_artifact_version_id)
-        current = _strip_optional_scope(self.current_version_id)
+        return kind
+
+    @field_validator("tenant_id", "workspace_id", "work_item_id")
+    @classmethod
+    def _validate_required_scope(cls, value: str) -> str:
+        return cls._strip_required(value)
+
+    @field_validator("work_artifact_id", "work_artifact_version_id", "current_version_id")
+    @classmethod
+    def _validate_optional_scope(cls, value: str | None) -> str | None:
+        return _strip_optional_scope(value)
+
+    @model_validator(mode="after")
+    def _validate_kind_shape(self) -> CollaborativeWorkScopedReferenceListing:
+        kind = self.entity_kind
+        artifact = self.work_artifact_id
+        version = self.work_artifact_version_id
+        current = self.current_version_id
         if kind == _KIND_WORK_ITEM:
             if artifact is not None or version is not None or current is not None:
                 raise ValueError("work_item listing must not carry artifact/version ids")
-            if not isinstance(self.work_item_state, WorkItemState):
+            if self.work_item_state is None:
                 raise ValueError("work_item listing requires WorkItemState work_item_state")
         elif kind == _KIND_WORK_ARTIFACT:
             if artifact is None or current is None or version is not None:
@@ -1551,9 +1546,7 @@ class CollaborativeWorkScopedReferenceListing:
         elif kind == _KIND_WORK_ARTIFACT_VERSION:
             if artifact is None or version is None:
                 raise ValueError("work_artifact_version listing requires artifact and version ids")
-        object.__setattr__(self, "work_artifact_id", artifact)
-        object.__setattr__(self, "work_artifact_version_id", version)
-        object.__setattr__(self, "current_version_id", current)
+        return self
 
 
 def _strip_optional_scope(value: str | None) -> str | None:
