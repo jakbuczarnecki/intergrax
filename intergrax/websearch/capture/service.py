@@ -36,7 +36,8 @@ _ALLOWED_MIME_TYPES = frozenset(
     {"text/html", "application/xhtml+xml", "text/plain"},
 )
 _WHITESPACE_RE = re.compile(r"\s+")
-_TITLE_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\r\n\t]")
+# Non-whitespace controls are dropped; tabs and line breaks collapse with other whitespace.
+_TITLE_CONTROL_RE = re.compile(r"[\x00-\x08\x0e-\x1b\x7f]")
 _TEXT_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\r\t]")
 MonotonicClock = Callable[[], float]
 
@@ -102,7 +103,7 @@ def _truncate_text(text: str, max_chars: int) -> str:
 def _safe_title(title: str | None) -> str:
     if not title:
         return ""
-    cleaned = _TITLE_CONTROL_RE.sub(" ", title.strip())
+    cleaned = _TITLE_CONTROL_RE.sub("", title.strip())
     cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
     return cleaned[:500]
 
@@ -177,7 +178,7 @@ class SecureHttpWebContentCapture:
                 self._transport.fetch(approved_request),
                 timeout=remaining,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             raise WebContentCaptureError(
                 WebContentCaptureErrorCode.WEB_URL_TIMEOUT,
                 retryable=True,
@@ -215,7 +216,7 @@ class SecureHttpWebContentCapture:
                     active_policy.approve_target(current),
                     timeout=remaining,
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 raise WebContentCaptureError(
                     WebContentCaptureErrorCode.WEB_URL_TIMEOUT,
                     retryable=True,
@@ -321,7 +322,7 @@ class SecureHttpWebContentCapture:
                         asyncio.to_thread(extract_advanced, page),
                         timeout=remaining,
                     )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 raise WebContentCaptureError(
                     WebContentCaptureErrorCode.WEB_URL_TIMEOUT,
                     retryable=True,
