@@ -113,6 +113,7 @@ def create_lab_application(
         manifest,
         lab_env,
         settings=settings,
+        tenant_id=settings.sandbox_tenant_id,
         trace_db_path=integrations.trace_db_path,
         runtime_events_db_path=integrations.runtime_events_db_path,
         checkpoints_db_path=integrations.checkpoints_db_path,

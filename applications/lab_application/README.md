@@ -83,7 +83,7 @@ curl -s -X POST http://127.0.0.1:8090/v1/lab/run \
 | `LAB_ROUTE_PREFIX` | `/v1/lab` | Lab run API prefix |
 | `LAB_INTERACTION_SURFACE` | `auto` | `auto`, `lab_json`, `slack`, `teams` - via `IntegrationProfile` + interaction factory |
 | `LAB_HARNESS` | `false` | `true` - `IntegrationProfile.harness_lab()` (Sentry + LangSmith + PagerDuty tools) |
-| `LAB_SANDBOX_TENANT_ID` | _(none)_ | Tenant of the hosted sandbox session. Required when `LAB_INCLUDE_MCP=true` and a `sandbox_host` integration is configured; there is no default tenant, startup refuses without it |
+| `LAB_SANDBOX_TENANT_ID` | _(none)_ | Tenant the lab host is composed with: the hosted sandbox session serves only runs of this tenant (unset: the `harness` label). Required when `LAB_INCLUDE_MCP=true` and a `sandbox_host` integration is configured; there is no default tenant, startup refuses without it |
 
 ## Integrations (Phase M.8)
 

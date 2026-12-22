@@ -33,7 +33,7 @@ class LabApplicationSettings(ApplicationSettingsEnvHost, IntergraxApplicationSet
     secrets_backend_slug: str | None = None
     enable_llm_guardrails: bool = False
     tool_invocation_mode: str = "single_pass"
-    # Hosted sandbox session tenant; no default.
+    # Tenant the lab host is composed with, including its hosted sandbox session; no default.
     # Required (LAB_SANDBOX_TENANT_ID) with include_mcp and a sandbox_host.
     sandbox_tenant_id: str | None = None
 

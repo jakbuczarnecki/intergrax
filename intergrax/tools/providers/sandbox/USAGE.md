@@ -34,6 +34,9 @@ services sets `ToolWiringContext.run_tenant_id`. A missing run tenant or session
 Lab hosts: a session opened under a label tenant serves only runs that carry the same label. A host
 composed without a tenant opens its session under `harness`, so only runs labelled `harness` may use it.
 
+CodeCraft gap synthesis: `CodeCraftOrchestratorGapSynthesisPort` requests carry no run tenant. Whoever composes
+the port must set `run_tenant_id` on its wiring context, otherwise it refuses.
+
 ## Allowlisted operations
 
 Default: `echo`, `read_file`, `write_file`, `list_files` (see `DEFAULT_SANDBOX_OPERATIONS`).

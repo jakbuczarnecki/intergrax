@@ -29,14 +29,15 @@ class SandboxSessionManager:
     def __init__(self, *, root: Path | None = None) -> None:
         self._root = resolve_sandbox_root(root)
         self._root.mkdir(parents=True, exist_ok=True)
-        self._active: dict[str, SandboxSession] = {}
+        # Keyed by session id and by (tenant_id, task_id); a joined string would be ambiguous.
+        self._active: dict[str | tuple[str, str], SandboxSession] = {}
 
     @property
     def root(self) -> Path:
         return self._root
 
     def open_or_create(self, *, tenant_id: str, task_id: str) -> SandboxSession:
-        key = f"{tenant_id}:{task_id}"
+        key = (tenant_id, task_id)
         existing = self._active.get(key)
         if existing is not None and existing.exists_on_disk():
             return existing
@@ -66,11 +67,7 @@ class SandboxSessionManager:
             return None
         existing = self._active.get(sid)
         if existing is not None:
-            if (
-                existing.session_id != sid
-                or existing.tenant_id != tenant_id
-                or existing.task_id != task_id
-            ):
+            if existing.session_id != sid or existing.tenant_id != tenant_id or existing.task_id != task_id:
                 return None
             if existing.exists_on_disk():
                 return existing
@@ -86,21 +83,19 @@ class SandboxSessionManager:
             created_at_utc="reattached",
         )
         self._active[sid] = session
-        self._active[f"{tenant_id}:{task_id}"] = session
+        self._active[(tenant_id, task_id)] = session
         return session
 
     def cleanup(self, session_id: str) -> bool:
         session = self._active.pop(session_id, None)
         if session is None:
             return False
-        key = f"{session.tenant_id}:{session.task_id}"
-        self._active.pop(key, None)
+        self._active.pop((session.tenant_id, session.task_id), None)
         session.cleanup()
         return True
 
     def cleanup_for_task(self, *, tenant_id: str, task_id: str) -> bool:
-        key = f"{tenant_id}:{task_id}"
-        session = self._active.pop(key, None)
+        session = self._active.pop((tenant_id, task_id), None)
         if session is None:
             return False
         self._active.pop(session.session_id, None)
@@ -109,7 +104,7 @@ class SandboxSessionManager:
 
     @property
     def active_count(self) -> int:
-        """Number of distinct active sessions (dedupes tenant:task and id keys)."""
+        """Number of distinct active sessions (dedupes (tenant, task) and id keys)."""
         return len({id(session) for session in self._active.values()})
 
     def dispose_all_active(self) -> int:
