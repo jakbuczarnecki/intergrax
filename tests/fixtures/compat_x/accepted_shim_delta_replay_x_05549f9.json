@@ -1,5 +1,5 @@
 {
-  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added); re-pinned by AFS-W3G-09 at 06db0425a (two heuristic hits added by the module move); AFS-W3-22 P19: eleven heuristic hits prepared, PENDING OPERATOR DECISION (not accepted by the Operator)",
+  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added); re-pinned by AFS-W3G-09 at 06db0425a (two heuristic hits added by the module move); AFS-W3-22 P19: eleven heuristic hits prepared, PENDING OPERATOR DECISION (not accepted by the Operator); AFS-W7-05-COMPAT-REPIN: two heuristic hits, ACCEPTED by the Operator by name on 2026-12-22 (OD-AF-49)",
   "baseline_source_sha": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
   "lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
   "added_paths": [
@@ -43,6 +43,7 @@
     "intergrax/runtime/events/transport_read.py",
     "intergrax/runtime/execution/budget/call_bound.py",
     "intergrax/runtime/execution/budget/execution_usage_records.py",
+    "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
     "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
     "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
     "intergrax/runtime/governance/continuity_providers/errors.py",
@@ -54,6 +55,7 @@
     "intergrax/runtime/security/security_audit_trail.py",
     "intergrax/runtime/task/root_execution_port.py",
     "intergrax/runtime/task_memory/sqlite_row_legacy.py",
+    "intergrax/tools/core/run_tenant_handler.py",
     "intergrax/tools/providers/http/idempotent_post_qual.py",
     "intergrax/tools/providers/provider_resource_enforcement.py",
     "intergrax/tools/providers/provider_transport_capabilities.py"
@@ -106,6 +108,18 @@
     "measured_at_sha": "008513a0e (path last changed by 4e82be044, PR 1966)",
     "paths": [
       "intergrax/runtime/execution/budget/call_bound.py"
+    ],
+    "classification": "heuristic hit, not a compatibility shim: source.contains:adapter, class TRANSLATION_ONLY",
+    "evidence": "tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (shim_heuristic_hits)"
+  },
+  "repin_additions_w7_05": {
+    "ticket": "AFS-W7-05-COMPAT-REPIN",
+    "status": "ACCEPTED by the Operator by name on 2026-12-22 (OD-AF-49)",
+    "note": "The Operator accepted exactly these two paths by name; nothing else is accepted by that decision. Heuristic hits, not compatibility shims; see ECS-S2-01/EVIDENCE.md.",
+    "measured_at_sha": "3c339ec9b",
+    "paths": [
+      "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
+      "intergrax/tools/core/run_tenant_handler.py"
     ],
     "classification": "heuristic hit, not a compatibility shim: source.contains:adapter, class TRANSLATION_ONLY",
     "evidence": "tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (shim_heuristic_hits)"
