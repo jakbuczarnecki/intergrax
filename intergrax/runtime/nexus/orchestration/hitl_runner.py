@@ -217,7 +217,7 @@ class NexusHitlRunner:
                 attempt_id=validated_attempt_id,
                 message="human escalation requested",
                 event_type=RuntimeEventType.INTERRUPT_ESCALATED,
-                phase=ExecutionPhase.HUMAN_APPROVAL,
+                phase=ExecutionPhase.INTERRUPT_HANDLING,
                 payload_raw={
                     "level": outcome.level,
                     "target": outcome.target.value,

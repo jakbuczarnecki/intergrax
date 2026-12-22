@@ -4,14 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Iterator
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
     ExecutionTerminalOutcomeByExecutionIdDisposition,
 )
@@ -68,19 +67,14 @@ from tests.unit.runtime.execution.suspended_operation.test_uca6c_r6_r5_9_r2_r1_c
     DualHostReentryFixture,
     _advance_to_gen3_blocked,
     _build_dual_host_fixture,
-    _sync_host_stores,
     _ReclaimBridge,
+    _sync_host_stores,
 )
 
 pytestmark = pytest.mark.unit
 
 _INTAKE_RUNNER_PATH = (
-    Path(__file__).resolve().parents[5]
-    / "intergrax"
-    / "runtime"
-    / "nexus"
-    / "orchestration"
-    / "intake_runner.py"
+    Path(__file__).resolve().parents[5] / "intergrax" / "runtime" / "nexus" / "orchestration" / "intake_runner.py"
 )
 
 
@@ -120,7 +114,7 @@ def _build_intake_runner(
         ),
         human_hooks=MagicMock(after_response=AsyncMock()),
         publish=AsyncMock(),
-        restore_long_running=AsyncMock(),
+        restore_long_running=AsyncMock(return_value=None),
         execution_identity=execution_identity,
         hitl_continuation=hitl,
         task_checkpoint_store=fixture.checkpoint_store,
@@ -138,9 +132,7 @@ async def test_production_intake_claimed_resume_completes(tmp_path: Path) -> Non
         run_id = mint_run_id()
         attempt_id = mint_attempt_id()
         execution_id = mint_execution_id()
-        task = Task(
-            tenant_id=_TENANT, user_id="u1", message="r59r2r1r3-ok", task_id=_TASK_ID
-        )
+        task = Task(tenant_id=_TENANT, user_id="u1", message="r59r2r1r3-ok", task_id=_TASK_ID)
         id_token = bind_active_execution_identity(
             run_id=run_id,
             attempt_id=attempt_id,
@@ -194,9 +186,7 @@ async def test_production_intake_claimed_resume_completes(tmp_path: Path) -> Non
             assert telemetry.production_resume_attempts == 1
             assert telemetry.terminal_writes == 1
             terminal = fixture.terminal_store.get_recorded_disposition(execution_id)
-            assert (
-                terminal is ExecutionTerminalOutcomeByExecutionIdDisposition.SUCCEEDED
-            )
+            assert terminal is ExecutionTerminalOutcomeByExecutionIdDisposition.SUCCEEDED
         finally:
             reset_governed_execution_task(task_token)
             reset_active_execution_governance_identity(gov_token)
@@ -292,9 +282,7 @@ async def test_production_intake_same_owner_stale_fence_rejected(
         run_id = mint_run_id()
         attempt_id = mint_attempt_id()
         execution_id = mint_execution_id()
-        task = Task(
-            tenant_id=_TENANT, user_id="u1", message="r59r2r1r3-aba", task_id=_TASK_ID
-        )
+        task = Task(tenant_id=_TENANT, user_id="u1", message="r59r2r1r3-aba", task_id=_TASK_ID)
         id_token = bind_active_execution_identity(
             run_id=run_id,
             attempt_id=attempt_id,
