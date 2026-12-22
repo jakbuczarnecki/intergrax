@@ -19,6 +19,15 @@ from intergrax.contracts.structured_json_value import normalize_structured_json_
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import runtime_event_from_task_notification
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+from intergrax.runtime.human.pause import (
+    ClaimedHumanAnswer,
+    HumanApprovalResolutionError,
+    HumanPauseCoordinator,
+)
+from intergrax.runtime.long_running.checkpoint_resume_validation import (
+    CheckpointResumeEligibility,
+    CheckpointResumeValidationError,
+)
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
@@ -45,20 +54,25 @@ async def maybe_restore_long_running(
     notification_adapter: NotificationAdapter | None,
     run_id: str,
     execution_terminal: ExecutionTerminalService | None = None,
-    admit_answer: Callable[[Task], None] | None = None,
-) -> None:
+    admit_answer: Callable[[Task], ClaimedHumanAnswer | None] | None = None,
+) -> ClaimedHumanAnswer | None:
     if checkpoint_store is None:
-        return
-    restored = LongRunningCoordinator.restore_if_resuming(
-        task,
-        checkpoint_store,
-        execution_terminal=execution_terminal,
-    )
+        return None
+    try:
+        restored = LongRunningCoordinator.restore_if_resuming(
+            task,
+            checkpoint_store,
+            execution_terminal=execution_terminal,
+        )
+    except CheckpointResumeValidationError as exc:
+        answered = HumanPauseCoordinator.verdict_from_task(task) is not None
+        if not answered or exc.result.eligibility is not CheckpointResumeEligibility.REJECT_TERMINAL:
+            raise
+        raise HumanApprovalResolutionError("human approval already resolved") from exc
     if restored is None:
-        return
-    if admit_answer is not None:
-        # Raises before anything announces a resume: a refused answer leaves no trace (AFS-W7-05).
-        admit_answer(task)
+        return None
+    # Raises before anything announces a resume: a refused answer leaves no trace (AFS-W7-05).
+    claimed = None if admit_answer is None else admit_answer(task)
     mark_run_resumed()
     if restored.runtime is not None:
         resolved_attempt_id = restored.runtime.attempt_id
@@ -90,6 +104,7 @@ async def maybe_restore_long_running(
         body=restored.progress_message or "checkpoint restored",
         adapter=notification_adapter,
     )
+    return claimed
 
 
 async def maybe_checkpoint_long_running(

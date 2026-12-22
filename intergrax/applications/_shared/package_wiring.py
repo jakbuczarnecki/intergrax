@@ -632,11 +632,14 @@ def package_gate_memory_admission_evidence() -> MemoryProviderAdmissionEvidenceC
     Runs the canonical UserProfile suite plus restart-reopen proofs in an owned temp root and
     returns platform-owned admission evidence. Failed proofs produce non-qualified / non-durable
     evidence, so STRICT/PRODUCT admission still fails closed.
+
+    Synchronous and safe inside a running event loop: the proofs get their own loop on a worker thread.
     """
     if _package_gate_memory_admission_cache:
         return _package_gate_memory_admission_cache[0]
     import asyncio
     import uuid
+    from concurrent.futures import ThreadPoolExecutor
     from datetime import UTC, datetime
 
     from intergrax.applications._shared.memory_builtin_qualification import (
@@ -645,13 +648,15 @@ def package_gate_memory_admission_evidence() -> MemoryProviderAdmissionEvidenceC
 
     root = Path(tempfile.mkdtemp(prefix=_PACKAGE_GATE_MEMORY_QUALIFICATION_PREFIX))
     try:
-        result = asyncio.run(
-            qualify_builtin_sqlite_memory_providers(
-                root,
-                qualification_run_id=f"package-gate-memory-{uuid.uuid4().hex}",
-                reference_time_iso=datetime.now(UTC).isoformat(),
-            ),
-        )
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            result = pool.submit(
+                asyncio.run,
+                qualify_builtin_sqlite_memory_providers(
+                    root,
+                    qualification_run_id=f"package-gate-memory-{uuid.uuid4().hex}",
+                    reference_time_iso=datetime.now(UTC).isoformat(),
+                ),
+            ).result()
     finally:
         shutil.rmtree(root, ignore_errors=True)
     _package_gate_memory_admission_cache.append(result.admission_evidence)

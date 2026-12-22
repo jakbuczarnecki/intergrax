@@ -122,7 +122,16 @@ def test_queued_host_task_execution_adapter_runs_echo_via_celery_eager(tmp_path:
 
 
 def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
+    """A queued approval is refused; the same pause is then resumed on the /resume port.
+
+    ADR-UCA-6C section 21: no Worker redispatch for HITL resume.
+    """
+    from intergrax.applications._shared.task_control import (
+        governed_resume_checkpoint_task_with_host_execution,
+    )
+    from intergrax.contracts.agent_run import RequestIdentity
     from intergrax.contracts.execution_identity import mint_run_id
+    from intergrax.contracts.human_approver import local_development_approver_evidence
     from intergrax.runtime.execution.continuation.persistence import (
         ExecutionContinuationDurableBacking,
         backing_execution_continuation_state_store,
@@ -134,17 +143,14 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
     from intergrax.runtime.nexus.nexus_loop import NexusLoop
     from intergrax.runtime.task.task_contract import (
         TaskExecutionOptions,
-        TaskHumanInput,
         TaskLongRunningOptions,
     )
     from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
     from testing_support.admitted_root_governance_identity import (
         lab_admitted_root_governance_identity_for_task,
     )
-    from testing_support.nexus_hitl_test_agent import (
-        NexusBasicHitlTestAgent,
-        prepare_nexus_hitl_resume_task,
-    )
+    from testing_support.agent_platform_admin_harness import allow_mutation_boundary
+    from testing_support.nexus_hitl_test_agent import NexusBasicHitlTestAgent
 
     class _HitlAgent(NexusBasicHitlTestAgent):
         def __init__(self) -> None:
@@ -190,8 +196,6 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
     assert token
     assert paused.state == TaskState.WAITING_FOR_HUMAN
     assert NexusBasicHitlTestAgent.step_run_count == 1
-    # Worker B simulation: class-level counter must not leak worker A step executions.
-    NexusBasicHitlTestAgent.step_run_count = 0
 
     app = create_nexus_celery_worker_app(
         app_name="test_nexus_worker_resume_j3",
@@ -222,17 +226,8 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
         context=TaskContext(capability="hitl.basic"),
         options=TaskExecutionOptions(
             long_running=TaskLongRunningOptions(enabled=True, resume_token=token, notify_channel="log"),
-            human=TaskHumanInput(response_text="approve", verdict="approve"),
         ),
         metadata={"human_approved": True, "resume_token": token},
-    )
-    loaded = checkpoint_store.get_latest(paused.task_id, "t1")
-    assert loaded is not None
-    prepare_nexus_hitl_resume_task(
-        resumed_task,
-        loaded=loaded,
-        run_id=run_id,
-        human_approved=True,
     )
     context = RequestContext(
         request_id="req-j3-resume",
@@ -253,8 +248,44 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
         if asyncio.iscoroutine(result):
             asyncio.run(result)
 
-    final = store.get(run.run_id)
-    assert final.status == RunStatus.COMPLETED
-    assert final.result_payload is not None
-    assert final.result_payload["state"] == TaskState.COMPLETED.value
+    refused = store.get(run.run_id)
+    assert refused.status == RunStatus.FAILED
+    assert NexusBasicHitlTestAgent.step_run_count == 1
+    still_paused = checkpoint_store.get_by_token(paused.task_id, "t1", token)
+    assert still_paused is not None
+    assert still_paused.task_state == TaskState.WAITING_FOR_HUMAN.value
+
+    # Rebuilt runtime: new registry, agent, loop and checkpoint store over the same durable state.
+    rebuilt_registry = AgentRegistry()
+    rebuilt_registry.register(_HitlAgent())
+    rebuilt_checkpoint_store = SQLiteTaskCheckpointStore(db_path=tmp_path / "worker_ckpt.db")
+    rebuilt_loop = NexusLoop(
+        rebuilt_registry,
+        checkpoint_store=rebuilt_checkpoint_store,
+        execution_continuation_state_store=backing_execution_continuation_state_store(continuation_backing),
+        production_mode=False,
+    )
+    resumed = asyncio.run(
+        governed_resume_checkpoint_task_with_host_execution(
+            build_harness_root_task_execution_port(
+                rebuilt_loop,
+                admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+            ),
+            task_id=paused.task_id,
+            tenant_id="t1",
+            resume_token=token,
+            mutation_id="j3-operator-resume",
+            principal=RequestIdentity(tenant_id="t1", user_id="u1"),
+            mutation_boundary=allow_mutation_boundary(),
+            checkpoint_store=rebuilt_checkpoint_store,
+            operator_input={"verdict": "approve", "response_text": "approve"},
+            approver=local_development_approver_evidence(tenant_id="t1", actor_id="u1"),
+        )
+    )
+    assert resumed.accepted, resumed.blocked
+    assert resumed.task_result is not None
+    assert resumed.task_result.state == TaskState.COMPLETED
+    assert resumed.task_result.task_id == paused.task_id
+    assert resumed.task_result.run_id == run_id
+    # One run in total: the approved step is replayed from the checkpoint, not run again.
     assert NexusBasicHitlTestAgent.step_run_count == 1
