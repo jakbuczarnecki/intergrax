@@ -192,6 +192,12 @@ def resolve_task_execution_capabilities(
     return frozenset({ExecutionCapability.AGENT})
 
 
+def _answers_a_human_pause(task: Task) -> bool:
+    if task.options.human.verdict is None:
+        return False
+    return task.runtime.governance.pause_record is not None or task.options.long_running.resume_token is not None
+
+
 def task_result_from_agent_execution(
     task: Task,
     *,
@@ -631,6 +637,9 @@ class HostTaskExecution:
             orchestration_triggers=self._orchestration_triggers,
             pipeline_capability_suffix=self._pipeline_capability_suffix,
         )
+        if _answers_a_human_pause(task):
+            # Only orchestration intake resolves an answer canonically, deadline included.
+            capabilities = frozenset({ExecutionCapability.ORCHESTRATION})
         request = execution_request_from_task(
             task,
             capabilities=capabilities,

@@ -20,6 +20,9 @@ from intergrax.debug.app import _certified_admission, create_debug_app
 from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.execution.harness_task_execution_port import (
+    build_harness_root_task_execution_port,
+)
 from intergrax.runtime.execution.nexus_host_execution import build_host_task_execution
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -36,6 +39,9 @@ from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 from intergrax.utils.time_provider import SystemTimeProvider
+from testing_support.admitted_root_governance_identity import (
+    lab_admitted_root_governance_identity_for_task,
+)
 from tests.unit.runtime.human.test_afs_w7_05_late_approval import _CAPABILITY, _GatedAgent
 
 pytestmark = pytest.mark.unit
@@ -62,7 +68,12 @@ class _Allow:
 
 
 class _Paused:
-    def __init__(self, tmp_path: Path) -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        *,
+        orchestration_triggers: frozenset[str] = frozenset({_CAPABILITY}),
+    ) -> None:
         self.agent = _GatedAgent(AgentDecisionType.FAIL)
         registry = AgentRegistry()
         registry.register(self.agent)
@@ -75,7 +86,7 @@ class _Paused:
         )
         host = build_host_task_execution(
             loop,
-            orchestration_triggers=frozenset({_CAPABILITY}),
+            orchestration_triggers=orchestration_triggers,
             root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
             admit_root_governance_identity=_certified_admission("ws1"),
         )
@@ -99,6 +110,8 @@ class _Paused:
             checkpoint_store=store,
             mutation_boundary=ControlPlaneMutationAuthorizationBoundary(evaluator=_Allow()),
         )
+        self.registry = registry
+        self.store = store
         self.client = TestClient(app, raise_server_exceptions=False)
         task = Task(
             tenant_id="t1",
@@ -108,7 +121,12 @@ class _Paused:
             options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True)),
             metadata={"workspace_id": "ws1"},
         )
-        result = asyncio.run(UnifiedTaskRunner(host).run_task(task))
+        # Only orchestration can create a pause, whatever the resuming host routes to.
+        runner = UnifiedTaskRunner(
+            build_harness_root_task_execution_port(loop),
+            admitted_governance_identity_for_task=lab_admitted_root_governance_identity_for_task,
+        )
+        result = asyncio.run(runner.run_task(task))
         assert result.state.value == "waiting_for_human"
         self.task_id = result.task_id
         self.resume_token = result.summary.resume_token
@@ -188,3 +206,53 @@ def test_timely_approval_resumes_once(tmp_path: Path, published: list[RuntimeEve
     assert published.count(RuntimeEventType.RESUMED) == 1
     assert RuntimeEventType.TASK_COMPLETED in published
     assert RuntimeEventType.TASK_FAILED not in published
+
+
+@pytest.mark.parametrize("route", _ROUTES)
+def test_host_without_trigger_resolves_a_timely_approval_canonically(
+    tmp_path: Path, published: list[RuntimeEventType], route: str
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=frozenset())
+    published.clear()
+
+    response = paused.approve(route, offset_seconds=-30)
+
+    assert response.status_code == 200, response.text
+    assert paused.agent.effects
+    assert RuntimeEventType.TASK_COMPLETED in published
+    assert RuntimeEventType.TASK_FAILED not in published
+
+
+@pytest.mark.parametrize("route", _ROUTES)
+def test_host_without_trigger_refuses_a_late_approval(
+    tmp_path: Path, published: list[RuntimeEventType], route: str
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=frozenset())
+    published.clear()
+
+    response = paused.approve(route, offset_seconds=1)
+
+    assert response.status_code == 409, response.text
+    assert paused.agent.effects == []
+    assert [event for event in published if event in _ANNOUNCEMENTS] == []
+
+
+def test_answer_without_the_pausing_authority_leaves_the_task_answerable(
+    tmp_path: Path, published: list[RuntimeEventType]
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=frozenset())
+    other_process = create_debug_app(registry=paused.registry, checkpoint_store=paused.store, workspace_id="ws1")
+    published.clear()
+
+    with patch.object(SystemTimeProvider, "utc_now", return_value=paused.deadline - timedelta(seconds=30)):
+        refused = TestClient(other_process, raise_server_exceptions=False).post(
+            f"/debug/tasks/{paused.task_id}/human-response",
+            params={"tenant": "t1"},
+            json={"response": "approve"},
+        )
+
+    assert refused.status_code == 409, refused.text
+    assert paused.agent.effects == []
+    assert RuntimeEventType.TASK_FAILED not in published
+    assert paused.approve("debug", offset_seconds=-20).status_code == 200
+    assert paused.agent.effects
