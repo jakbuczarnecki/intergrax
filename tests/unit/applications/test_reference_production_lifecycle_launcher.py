@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -58,7 +59,10 @@ from intergrax.runtime.execution.continuation.durable_serialized_seal_store impo
 from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.environment_profile import ResearchHostConfigurationError
 from research_application.host.factory import create_research_backend_app
-from research_application.host.main import create_research_process_app
+
+# The host entry point runs load_dotenv() at import; a developer .env must not leak into later tests.
+with patch.dict(os.environ):
+    from research_application.host.main import create_research_process_app
 from research_application.host.orchestration_decision_requirement_policy import (
     resolve_research_harness_orchestration_decision_requirement_policy,
 )
