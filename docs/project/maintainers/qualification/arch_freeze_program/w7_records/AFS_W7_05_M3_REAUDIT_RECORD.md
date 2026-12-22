@@ -136,4 +136,4 @@ Sections 1 to 7 are left as written. This section corrects what follows from the
 
 **Totals.** The counts for the 76 rows of this record are unchanged: 61 PASS, 15 GAP. With the two reopened rows the rows covered here are 78: 61 PASS, 17 GAP.
 
-The repair is ordered by [OD-AF-48](../operator_decisions/OD-AF-48-W7-REPAIR-BEFORE-NEW-FREEZE-2026-12-22.md) (ruling 3); this correction does not state that it works. The status cells of the checklist and the acceptance matrix are not changed by this section; a row status moves only by the owner's step.
+The repair is ordered by [OD-AF-48](../operator_decisions/OD-AF-48-W7-REPAIR-BEFORE-NEW-FREEZE-2026-12-22.md) (ruling 3); this correction does not state that it works. Update of the same day: the W7 package carries the repair of this surface (`22b82d37a6`, `858144cf4c`). Both rows are repaired, awaiting confirmation at the new M3; the verdicts above stay GAP until then. The status cells of the checklist and the acceptance matrix are not changed by this section; a row status moves only by the owner's step.
