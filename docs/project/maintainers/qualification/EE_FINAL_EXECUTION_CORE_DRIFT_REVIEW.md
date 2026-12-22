@@ -1,6 +1,6 @@
 # EE-final execution core drift review
 
-**Status: review record (implementer review, not an independent audit). The pin (`REVALIDATION_COMMIT`) was moved to `6750c546413400484930554e80914251f2b94979` by AFS-W7-05 (earlier pin `df28b1895593e63ef7c58b4da2d50d5c3ec871ec` by AFS-W3-22-P27) on the strength of the rows below; this file by itself certifies nothing.**
+**Status: review record (implementer review, not an independent audit). The pin (`REVALIDATION_COMMIT`) was moved to `fcf6743849f01996b9bb06708bf44ba6aadd4dea` by AFS-W7-05 (earlier pin `df28b1895593e63ef7c58b4da2d50d5c3ec871ec` by AFS-W3-22-P27) on the strength of the rows below; this file by itself certifies nothing.**
 
 - Author: an `igx-implementer` session of the same delivery campaign that produced much of the reviewed code. This is **not** an independent audit; there was no second reader. The Operator accepted on 2026-12-13 (chat delegation, no signature, no per-commit Operator review) the approach "requalify EE-final per commit, as V5 did for NPSC-5F"; this record is that per-commit review, authored by an implementer.
 - Coverage: rows 1-188 (everything on `development` up to `df28b1895` that touches `intergrax/runtime/execution`). Rows 182-188 were added by AFS-W3-22-P27 (seven commits, reviewed from their diffs; see the re-check at P27). Rows 177-181 were added by AFS-W3-22-P22 (five commits, reviewed from their diffs). Rows 160-176 were added by AFS-W2-08-P45 (160-164 in the first part, 165-176 in the finishing part). The two packages that were pending in the first part (P47, P48) have landed; neither touches the protected path (section "Packages that were pending").
@@ -17,12 +17,12 @@ This record states what changed in `intergrax/runtime/execution` since the EE-fi
 - Invariants reference: `docs/project/maintainers/qualification/EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md` (single authoritative execution subsystem, zero bypass counters, single identity authority / scheduler / recovery owner / evidence owner, chaos invariants).
 - Depth model: `HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md` (read with `git show` from `origin/af-w2-08-p19-npsc5f`).
 
-## AFS-W7-05 addition (rows 189-193)
+## AFS-W7-05 addition (rows 189-194)
 
 - Trigger: the drift gate was red on the W7 package (CI run `51107300416`).
-- Window: `df28b1895..6750c5464`. Five non-merge commits touch `intergrax/runtime/execution` (rows 189-193); the two merge commits in the path history (`afb3bb9723`, `72ebcbd6d8`) add no change of their own there (`git show --cc` is empty).
-- Read: the diffs under `intergrax/runtime/execution` of all five, by one implementer session; the move in row 191 with rename detection. No second reader. The listed tests were not rerun for this review.
-- Pin: `6750c546413400484930554e80914251f2b94979`. It is a package commit, so it stays an ancestor of `development` only if the package is merged with a merge commit (`History: preserve`).
+- Window: `df28b1895..fcf674384`. Six non-merge commits touch `intergrax/runtime/execution` (rows 189-194); the two merge commits in the path history (`afb3bb9723`, `72ebcbd6d8`) add no change of their own there (`git show --cc` is empty).
+- Read: the diffs under `intergrax/runtime/execution` of all six, by one implementer session; the move in row 190 with rename detection. No second reader. The listed tests were not rerun for this review.
+- Pin: `fcf6743849f01996b9bb06708bf44ba6aadd4dea`. It is a package commit, so it stays an ancestor of `development` only if the package is merged with a merge commit (`History: preserve`).
 - Header bullets and counts above and below describe the state at AFS-W3-22-P27 (rows 1-188).
 
 ## Window and count
@@ -124,7 +124,7 @@ OBS (not defects, listed so they are not lost): the lab allow-all governance (`l
 - Rows whose "Current code at head" is "not examined" were not looked at at head.
 - Rows 1 to 75 were summarised in an earlier part of this session; rows 76 onward in a later part. The two parts use the same method.
 
-## Commit table (193 rows)
+## Commit table (194 rows)
 
 | # | Commit | Behaviour change | Effect on EE-final invariants / flag | Test (changed in same commit) |
 |---|---|---|---|---|
@@ -321,6 +321,7 @@ OBS (not defects, listed so they are not lost): the lab allow-all governance (`l
 | 191 | `ec7d72081f` | AFS-W7-05. `execution_terminal/persistence.py`: a stored `run_id` that fails validation raises `ExecutionTerminalError` (cause chained) instead of `ValueError` | still fail closed on a malformed record; only the error type changes | `test_afs_w7_05_kafka_offset_commit.py` |
 | 192 | `271cecef4c` | AFS-W7-05. `attempt_lifecycle/persistence.py`: an unknown transition reason raises `AttemptLifecycleError` without a chained cause, so readers treat it as a bad record and not as a store failure | still fail closed; the Kafka worker then records an uncertain outcome instead of redelivering; no tenant or fencing change | `test_afs_w7_05_kafka_offset_commit.py` |
 | 193 | `6750c54641` | AFS-W7-05. `host_task.py`: a task carrying a human verdict for a pause (pause record or resume token) is routed to `ORCHESTRATION`, never the direct agent path; `debug_lab_nexus_loop.py`: a logging notification adapter for long-running resumes | strengthens: the answer, deadline included, is resolved only by orchestration intake; debug lab loop stays `production_mode=False`; no identity or tenant change | `test_afs_w7_05_late_approval_routes.py`, `test_g6_api.py` |
+| 194 | `fcf6743849` | AFS-W7-05. `host_task.py` (`_answers_a_human_pause`): a task with an unresolved pause record is routed to `ORCHESTRATION` whatever the request carries, also without a verdict | strengthens: only orchestration accepts or refuses an answer to a paused task; no identity, tenant, cancellation or durability change seen in the diff; under independent verification when this row was written | `test_afs_w7_05_late_approval_routes.py` |
 
 ## Packages that were pending
 
