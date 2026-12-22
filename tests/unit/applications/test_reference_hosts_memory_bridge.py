@@ -12,18 +12,14 @@ from intergrax.applications._shared.lab_environment_profile import build_lab_env
 from intergrax.applications._shared.memory_wiring import resolve_memory_platform_wiring
 from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.memory.contracts.provider_identity import BUILTIN_SQLITE_USER_PROFILE_ID
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
-from tests.unit.applications.test_mem_audit5a_production_provider_admission import (
-    _durability_for_provider,
-    _evidence_for_provider,
-)
 
 from lab_application.host.settings import LabApplicationSettings
+from legal_application.host.host_runtime_composition import resolve_legal_memory_admission_evidence
 from legal_application.host.settings import LegalBackendSettings
 from legal_application.host.wiring import build_legal_environment_profile
 from poc_template_application.manifest import build_poc_template_manifest
@@ -87,11 +83,12 @@ def test_reference_hosts_sqlite_memory_wiring(tmp_path: Path) -> None:
         **(env.integration_profile.options or {}),
         "sqlite": {"data_dir": str(tmp_path)},
     }
+    admission_evidence = resolve_legal_memory_admission_evidence()
     wiring = resolve_memory_platform_wiring(
         env,
         tenant_id="tenant-ref",
-        qualification_evidence_registry=_evidence_for_provider(BUILTIN_SQLITE_USER_PROFILE_ID),
-        durability_evidence_registry=_durability_for_provider(BUILTIN_SQLITE_USER_PROFILE_ID),
+        qualification_evidence_registry=admission_evidence.qualification_registry,
+        durability_evidence_registry=admission_evidence.durability_registry,
     )
     assert wiring.sqlite_bundle is not None
     assert isinstance(wiring.session_storage, SQLiteSessionStorage)
