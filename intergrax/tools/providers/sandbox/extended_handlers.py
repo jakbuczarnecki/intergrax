@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.sandbox.contracts import (
     BrowserRunInput,
     BrowserRunOutput,
@@ -21,17 +21,17 @@ from intergrax.tools.providers.sandbox.extended_service import (
 )
 
 
-class CodeExecHandler(ServiceToolHandler[CodeExecInput, SandboxExecOutput]):
+class CodeExecHandler(RunTenantScopedToolHandler[CodeExecInput, SandboxExecOutput]):
     _service = code_exec
 
 
-class ScriptRunHandler(ServiceToolHandler[ScriptRunInput, SandboxExecOutput]):
+class ScriptRunHandler(RunTenantScopedToolHandler[ScriptRunInput, SandboxExecOutput]):
     _service = script_run
 
 
-class BrowserRunHandler(ServiceToolHandler[BrowserRunInput, BrowserRunOutput]):
+class BrowserRunHandler(RunTenantScopedToolHandler[BrowserRunInput, BrowserRunOutput]):
     _service = browser_run
 
 
-class SandboxListOperationsHandler(ServiceToolHandler[SandboxListOperationsInput, SandboxListOperationsOutput]):
+class SandboxListOperationsHandler(RunTenantScopedToolHandler[SandboxListOperationsInput, SandboxListOperationsOutput]):
     _service = sandbox_list_operations

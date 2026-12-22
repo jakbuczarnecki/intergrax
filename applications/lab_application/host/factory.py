@@ -48,6 +48,7 @@ from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecut
 from intergrax.runtime.interactions.verification.factory import InboundVerifierMode, create_inbound_verifier
 
 from lab_application.host.agent_builders import build_lab_agent_builders
+from lab_application.host.run_tenant_gate import LabHostTenantExecutionPort, register_lab_host_tenant_refusal
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.host.tool_wiring import wire_lab_tools
 from lab_application.host.wiring import LabIntegrationWiring, bootstrap_lab_integration_wiring
@@ -109,10 +110,14 @@ def create_lab_application(
     lab_env = manifest.environment or build_lab_environment_profile(settings)
     if manifest.environment is None:
         manifest = manifest.model_copy(update={"environment": lab_env})
+    # The tenant binds the sandbox session and the run gate only: a host tenant would also bind memory
+    # and RAG composition, which needs an LLM adapter the lab does not require.
+    sandbox_tenant = (settings.sandbox_tenant_id or "").strip()
     runtime = build_harness_host_runtime(
         manifest,
         lab_env,
         settings=settings,
+        sandbox_session_tenant_id=sandbox_tenant or None,
         trace_db_path=integrations.trace_db_path,
         runtime_events_db_path=integrations.runtime_events_db_path,
         checkpoints_db_path=integrations.checkpoints_db_path,
@@ -131,7 +136,9 @@ def create_lab_application(
         notification_adapter=integrations.notification_adapter,
         disable_human_decision_persistence=True,
     )
-    host_execution = runtime.execution
+    host_execution = (
+        LabHostTenantExecutionPort(runtime.execution, tenant_id=sandbox_tenant) if sandbox_tenant else runtime.execution
+    )
     resolved_registry = runtime.registry
     plugin_bootstrap = bootstrap_harness_host_platform(runtime)
     lab_notify_enricher = make_lab_harness_task_enricher(
@@ -268,6 +275,8 @@ def create_lab_application(
         apply_factory_lifespans(app, runtime, schedulers=factory_schedulers)
     attach_plugin_shutdown(app, plugin_bootstrap.shutdown_callbacks)
     register_llm_metrics_routes(app)
+    if sandbox_tenant:
+        register_lab_host_tenant_refusal(app)
     wire_application_identity(
         app,
         lab_env.identity_profile,

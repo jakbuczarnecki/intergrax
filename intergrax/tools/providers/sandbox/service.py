@@ -3,14 +3,15 @@
 
 from __future__ import annotations
 
-from intergrax.tools.providers.sandbox.contracts import SandboxExecInput, SandboxExecOutput
-from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_TOOL_NAME
 from intergrax.runtime.sandbox.contracts import SandboxExecCapable
 from intergrax.runtime.sandbox.enforcement import resolve_tool_execution_environment
 from intergrax.runtime.sandbox.execution_environment import ExecutionEnvironmentRequirement
+from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_TOOL_NAME
 from intergrax.runtime.sandbox.session import SandboxSession
+from intergrax.runtime.sandbox.session_tenant import sandbox_tenant_refusal
 from intergrax.tools.core.contracts import ToolIsolationRequirement
+from intergrax.tools.providers.sandbox.contracts import SandboxExecInput, SandboxExecOutput
+from intergrax.tools.registry.wiring import ToolWiringContext
 
 SANDBOX_EXEC_TOOL_ID = SANDBOX_TOOL_NAME
 
@@ -34,6 +35,10 @@ def sandbox_exec(ctx: ToolWiringContext, params: SandboxExecInput) -> SandboxExe
         session = raw_session
     else:
         return SandboxExecOutput(success=False, error="sandbox_session_invalid_type")
+
+    refusal = sandbox_tenant_refusal(session, ctx.run_tenant_id)
+    if refusal is not None:
+        return SandboxExecOutput(success=False, error=refusal)
 
     result = session.execute(params.operation, dict(params.payload))
     output = dict(result.output or {})

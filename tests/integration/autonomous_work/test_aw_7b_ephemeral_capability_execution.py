@@ -301,6 +301,7 @@ def _craft_context(
     )
     return ToolWiringContext(
         sandbox_session=sandbox,
+        run_tenant_id=sandbox.tenant_id,
         human_decision_store=hitl_store,
         extras={
             "codecraft_profile": resolved_profile,

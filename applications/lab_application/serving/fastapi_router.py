@@ -20,6 +20,8 @@ from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 from pydantic import BaseModel, Field
 
+from lab_application.host.run_tenant_gate import LabHostTenantRefused
+
 
 class LabRunRequestV1(BaseModel):
     tenant_id: str = Field(min_length=1, pattern=r"\S")
@@ -113,6 +115,8 @@ def mount_lab_routes(
             body = body.model_copy(update={"tenant_id": tenant_id})
         try:
             return await service.run_task(body)
+        except LabHostTenantRefused:
+            raise
         except Exception as exc:
             if is_untrusted_task_state(exc):
                 raise

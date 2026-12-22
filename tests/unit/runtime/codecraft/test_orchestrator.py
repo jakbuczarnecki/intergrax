@@ -6,7 +6,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.codecraft_wiring import (
     lab_codecraft_profile,
     tool_profile_with_codecraft,
@@ -15,21 +14,14 @@ from intergrax.applications._shared.codecraft_wiring import (
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import bind_active_execution_identity, mint_attempt_id, mint_run_id
-from intergrax.runtime.codecraft.adaptive_trigger import evaluate_craft_trigger
-from intergrax.runtime.codecraft.ownership import codecraft_exec_hitl_notes
-from intergrax.runtime.codecraft.orchestrator import CodeCraftOrchestrator
-from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
 from intergrax.contracts.human_approver import local_development_approver_evidence
+from intergrax.runtime.codecraft.adaptive_trigger import evaluate_craft_trigger
+from intergrax.runtime.codecraft.orchestrator import CodeCraftOrchestrator
+from intergrax.runtime.codecraft.ownership import codecraft_exec_hitl_notes
+from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
 from intergrax.runtime.human.models import HumanResponseVerdict, build_human_decision_record
 from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 from intergrax.runtime.sandbox.session import SandboxSession
-from intergrax.tools.providers.codecraft.service import (
-    codecraft_dispose,
-    codecraft_get_state,
-    codecraft_iterate,
-    codecraft_list_ephemeral_tools,
-    codecraft_start,
-)
 from intergrax.tools.providers.codecraft.contracts import (
     CodeCraftDisposeToolInput,
     CodeCraftGetStateToolInput,
@@ -37,9 +29,16 @@ from intergrax.tools.providers.codecraft.contracts import (
     CodeCraftListEphemeralToolsInput,
     CodeCraftStartToolInput,
 )
+from intergrax.tools.providers.codecraft.service import (
+    codecraft_dispose,
+    codecraft_get_state,
+    codecraft_iterate,
+    codecraft_list_ephemeral_tools,
+    codecraft_start,
+)
 from intergrax.tools.registry.bootstrap import register_default_tools
-from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.tools.registry.profile import is_tool_enabled
+from intergrax.tools.registry.wiring import ToolWiringContext
 from testing_support.codecraft_execution_environment import codecraft_sandbox_execution_profile
 
 pytestmark = pytest.mark.unit
@@ -51,9 +50,7 @@ def sandbox_session(tmp_path: Path) -> SandboxSession:
         tmp_path,
         tenant_id="tenant-1",
         task_id="task-1",
-        allowed_operations=frozenset(
-            {"echo", "write_file", "read_file", "list_files", "run_python", "run_script"}
-        ),
+        allowed_operations=frozenset({"echo", "write_file", "read_file", "list_files", "run_python", "run_script"}),
     )
 
 
@@ -63,6 +60,7 @@ def craft_ctx(sandbox_session: SandboxSession) -> ToolWiringContext:
     manager = CodeCraftSessionManager()
     return ToolWiringContext(
         sandbox_session=sandbox_session,
+        run_tenant_id=sandbox_session.tenant_id,
         extras={
             "codecraft_profile": profile,
             "codecraft_session_manager": manager,
@@ -112,6 +110,7 @@ def test_supervised_mode_requires_hitl(craft_ctx: ToolWiringContext) -> None:
     store = InMemoryHumanDecisionPersistence()
     ctx = ToolWiringContext(
         sandbox_session=craft_ctx.sandbox_session,
+        run_tenant_id=craft_ctx.sandbox_session.tenant_id,
         human_decision_store=store,
         extras={
             "codecraft_profile": profile,
