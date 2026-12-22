@@ -65,7 +65,7 @@ curl -s -X POST http://127.0.0.1:8090/v1/lab/run \
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /v1/lab/agents` | Registered agents and capabilities |
-| `GET /debug/tasks/{task_id}` | Run metadata and trace |
+| `GET /debug/tasks/{run_id}` | Run metadata and trace |
 | `GET /debug/tasks/{task_id}/events` | Runtime events |
 | `GET /debug/tasks/{task_id}/checkpoints` | Checkpoint history |
 | `GET /debug/tasks/{task_id}/progress` | Partial results (long-running) |
