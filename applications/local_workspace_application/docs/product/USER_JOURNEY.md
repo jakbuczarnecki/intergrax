@@ -265,6 +265,12 @@ LKW may read from those folders. It must not write into them. Remote chat adapte
 
 ### Step 6 - Start the local backend
 
+> **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+> `python -m local_workspace_application.host.main` without `LOCAL_WORKSPACE_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+> (`uvicorn local_workspace_application.host.main:app`) refuses every request. With `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=true`,
+> reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+> admission composition is supplied. No supported operator setting supplies that composition yet.
+
 From repository root:
 
 ```bash
