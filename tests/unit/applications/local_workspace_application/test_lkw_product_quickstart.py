@@ -216,6 +216,8 @@ def _prepare_preflight_files(
     monkeypatch: pytest.MonkeyPatch,
     env_text: str,
 ) -> None:
+    # Preflight runs with the Windows wrapper pair of ``_config``; the runner OS must not decide the outcome.
+    monkeypatch.setattr(quick, "detect_os_family", lambda _name=None: quick.OsFamily.WINDOWS)
     app_dir = tmp_path / "app"
     app_dir.mkdir()
     env_file = app_dir / ".env"
