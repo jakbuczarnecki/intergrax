@@ -5,7 +5,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 ## Status in two lines (kept separate)
 
 - **Audit verdict: PASS** at M3 = `026479a835588a281517cf302e390e6770b725bc` (merge of #2274, tree `a3487483837c9bbbac4b5aabcacaf42b5dbca9ac`, ratified by the Operator 2026-12-21T18:07:33Z, OD-AF-46), judged at development `dc4d4faeca772520fb09c9c4550aa36491a34499`.
-- **B6 acceptance: OPEN, awaiting the Operator's independence ruling for this M3.** Whether an AI auditor satisfies the RM@499 independence requirement at this M3 is not decided. The rulings R-W6-03-F03, OD-AF-14 point 3 and OD-AF-14A point 3 covered earlier pins only (4ca3faaa and 26e8fa20). The Operator has been asked and has not answered. Nothing in this record, and no machine-read field, states acceptance.
+- **Auditor independence at this M3: ruled.** OD-AF-47 ruling 5 (2026-12-22, `docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md`): an AI auditor may be the independent auditor of the B6 audit of the EBH-7 rerun at this M3. **B6 acceptance is not declared by this record**, and no machine-read field states it; the ruling answers only the independence question. The auditor did not dispatch the GitHub replay. Until 2026-12-22 this line read: B6 acceptance OPEN, awaiting the Operator's independence ruling for this M3 (R-W6-03-F03, OD-AF-14 point 3 and OD-AF-14A point 3 covered earlier pins only, 4ca3faaa and 26e8fa20).
 
 ## Verdict and evidence
 
@@ -23,9 +23,9 @@ Scrub: the local `junit.xml` (9 places) and `pytest.log` (warning and junit path
 - EDER-D-0569 (independent re-execution of the EBH-7 replay suite) was performed by this audit; updating the debt row is for the ledger owner and is not done here.
 - The audit ran on Windows against the Linux replay; outcomes and skip messages were identical.
 
-## Lines that must change once the Operator rules on independence at this M3
+## Lines listed for change once the Operator ruled on independence at this M3
 
-Nothing below was changed by this record. If the Operator rules that the AI auditor satisfies independence at M3 `026479a8`, record that ruling first as an Operator decision file, then:
+Applied 2026-12-22 (items 1 to 5) after OD-AF-47 ruling 5. The list is kept as written at publication: If the Operator rules that the AI auditor satisfies independence at M3 `026479a8`, record that ruling first as an Operator decision file, then:
 
 1. In this file, replace the line "B6 acceptance: OPEN, awaiting the Operator's independence ruling for this M3" with the ruling reference.
 2. In `ebh_7_p03_independent_replay/L3_REPLAY_RECORD.md` (lines 10 and 23), `ebh_7_p03_independent_replay/B6_EVIDENCE_CONSISTENCY_MATRIX.md` (lines 12 and 37), `ebh_7_p03_independent_replay/EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md` (lines 3 and 55), `EBH_7_SHA_LADDER.md` (lines 40 and 70) and the `last_replay.note` and `TEST_EXECUTION_NOTE` of `ebh_7_p03_independent_replay/MANIFEST.json`: each carries the phrase "B6 acceptance OPEN pending the Operator's independence ruling" (or "is OPEN pending ..."); replace it with the ruling reference.

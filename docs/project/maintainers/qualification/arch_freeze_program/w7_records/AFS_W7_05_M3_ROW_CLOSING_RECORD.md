@@ -3,7 +3,7 @@
 Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md
 Item: AFS-W7-05. Date: 2026-12-21. M3 = `026479a835588a281517cf302e390e6770b725bc`. G2 = `a07699795568a1778e1e7a49528eaccc4d3ee721`.
 
-This record states facts and cites evidence. It changes no requirement, no acceptance criterion and no row status. The independent row audit judges the rows. It does not decide any matter reserved to the Operator (FRZ-DEBT-04, FRZ-SEC-09 part A and the held-path phase stay pending).
+This record states facts and cites evidence. It changes no requirement, no acceptance criterion and no row status. The independent row audit judges the rows. It does not decide any matter reserved to the Operator (FRZ-DEBT-04, FRZ-SEC-09 part A and the held-path phase stay pending). Update 2026-12-22: FRZ-DEBT-04 and FRZ-SEC-09 part A were ruled by OD-AF-47 rulings 1 and 2 (`docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md`); the held-path phase is not covered by those two rulings.
 
 ## 1. FRZ-PRD-07 and EDER-D-0070: the P2-C HTTP admission test at M3
 
