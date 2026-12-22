@@ -2,25 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 pytest.importorskip("pyarrow")
 
+from intergrax.integrations.registry.bootstrap import (
+    register_default_integrations,
+    reset_default_integrations_state,
+)
+from intergrax.integrations.registry.catalog import clear_catalog
+from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
-    EMBEDDING_CONFIGURATION_VERSION,
     VpiEmbeddingConfiguration,
-)
-from platform_proofs.scenarios.verified_product_identification.application.domain.search_representation import (
-    SEARCH_REPRESENTATION_DERIVATION_VERSION,
-)
-from platform_proofs.scenarios.verified_product_identification.embedding_materialization.manifest.model import (
-    EmbeddingArtifactState,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.config import (
     DatasetVerificationMode,
     VpiBootstrapConfig,
+)
+from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.errors import (
+    VpiBootstrapDataError,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.manifest.model import (
     BOOTSTRAP_IMPLEMENTATION_VERSION,
@@ -36,9 +40,6 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
     VpiBootstrapDependencies,
     VpiBootstrapOrchestrator,
 )
-from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.errors import (
-    VpiBootstrapDataError,
-)
 from tests.unit.platform_proofs.scenarios.verified_product_identification.bootstrap_artifact_test_support import (
     artifact_record_for_wdc_row,
     reader_from_records,
@@ -48,9 +49,19 @@ from tests.unit.platform_proofs.scenarios.verified_product_identification.test_b
     FakeSearchPort,
     _write_tiny_parquet,
 )
-from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def _bootstrap_embedding_catalog() -> Iterator[None]:
+    """``EmbeddingProfile`` validates ``hf`` against the catalog; never rely on run order."""
+    clear_catalog()
+    reset_default_integrations_state()
+    register_default_integrations(preset="full")
+    yield
+    clear_catalog()
+    reset_default_integrations_state()
 
 
 def _bootstrap_config(tmp_path: Path, *, max_records: int, row_count: int) -> VpiBootstrapConfig:
