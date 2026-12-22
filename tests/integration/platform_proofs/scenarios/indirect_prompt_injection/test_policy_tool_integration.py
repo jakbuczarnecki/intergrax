@@ -4,7 +4,6 @@ from contextvars import Token
 
 import pytest
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
-from intergrax.applications.contracts.environment_profile import PolicyRulesProfile
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -110,19 +109,6 @@ def test_runtime_tool_invoker_denies_write_on_read_only_policy() -> None:
 
 def test_runtime_tool_invoker_allows_write_on_authorized_workflow() -> None:
     env = build_scenario_environment_profile(WorkflowKind.AUTHORIZED_WRITE)
-    # ENFORCE refuses a side effect that no rule names (OPD-16a): allow only the tool this test invokes.
-    env.policy_rules = PolicyRulesProfile(
-        inline_rules=[
-            {
-                "rule_id": "test.indirect_prompt_injection.authorized_write.allow",
-                "handler_id": "deny_tool",
-                "resource_kind": "tool",
-                "resource_id": TOOL_ORDER_UPDATE_SHIPPING_ADDRESS,
-                "action": "allow",
-            }
-        ],
-        policy_enforcement_mode="enforce",
-    )
     bundle = wire_policy_bundle(env)
     registry = ToolRegistry()
     client = InProcessOrderProviderClient()
