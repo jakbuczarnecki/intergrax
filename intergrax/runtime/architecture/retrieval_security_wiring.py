@@ -4,14 +4,30 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import math
+from collections.abc import Mapping, Sequence
 
 from intergrax.runtime.architecture.retrieval_security import (
     RetrievalDocumentSignal,
+    RetrievalPoisoningInputChunk,
     RetrievalTrustLevel,
     evaluate_retrieval_poisoning,
 )
-from intergrax.runtime.architecture.retrieval_security import RetrievalPoisoningInputChunk
+
+# Proposed, pending Operator decision: trust is set by ingest or source governance, never by relevance.
+SOURCE_TRUST_METADATA_KEY = "source_trust_score"
+
+
+def _source_trust_score(metadata: Mapping[str, object]) -> float | None:
+    """Return the explicit trust signal; a present but unusable value is read as no trust."""
+    if SOURCE_TRUST_METADATA_KEY not in metadata:
+        return None
+    value = metadata[SOURCE_TRUST_METADATA_KEY]
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return 0.0
+    if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+        return 0.0
+    return float(value)
 
 
 def filter_retrieved_chunks_for_poisoning(
@@ -29,7 +45,7 @@ def filter_retrieved_chunks_for_poisoning(
         signals.append(
             RetrievalDocumentSignal(
                 document_id=chunk.id,
-                trust_score=chunk.score,
+                trust_score=_source_trust_score(chunk.metadata),
                 source_ref=chunk.source_ref,
             )
         )
@@ -40,9 +56,7 @@ def filter_retrieved_chunks_for_poisoning(
         review_threshold=review_threshold,
     )
     quarantined_ids = {
-        decision.document_id
-        for decision in report.decisions
-        if decision.trust_level == RetrievalTrustLevel.QUARANTINED
+        decision.document_id for decision in report.decisions if decision.trust_level == RetrievalTrustLevel.QUARANTINED
     }
     filtered = [chunk for chunk in chunks if chunk.id not in quarantined_ids]
     warnings = [
