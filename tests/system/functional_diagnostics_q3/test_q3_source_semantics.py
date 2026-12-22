@@ -4,13 +4,16 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
-
-from datetime import datetime, timezone
-
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_event_id, mint_run_id, mint_task_id
-from intergrax.runtime.diagnostics.functional_diagnostic_analyzer import FunctionalDiagnosticAnalyzer
-from intergrax.runtime.diagnostics.functional_diagnostic_analysis import FunctionalDiagnosticCheckStatus
+from intergrax.contracts.execution_identity import (
+    mint_attempt_id,
+    mint_event_id,
+    mint_execution_id,
+    mint_run_id,
+    mint_task_id,
+)
 from intergrax.contracts.functional_evidence import (
     PipelineCandidateFact,
     PipelineEvidenceKind,
@@ -21,11 +24,9 @@ from intergrax.contracts.functional_evidence import (
     PipelineOutputRelationFact,
     PlatformFunctionalEvidence,
 )
-from intergrax.runtime.observability.export_attributes import ObservabilityArtifactReference
+from intergrax.runtime.diagnostics.functional_diagnostic_analysis import FunctionalDiagnosticCheckStatus
+from intergrax.runtime.diagnostics.functional_diagnostic_analyzer import FunctionalDiagnosticAnalyzer
 from intergrax.runtime.diagnostics.functional_validation_lookup import FunctionalValidationEvidenceLookup
-from intergrax.runtime.observability.functional_evidence.in_memory_functional_evidence_persistence import (
-    InMemoryFunctionalEvidencePersistence,
-)
 from intergrax.runtime.diagnostics.specifications.q3_web_search_functional_diagnostic_specification import (
     CHECK_Q3_CANDIDATES,
     CHECK_Q3_EXTRACTION_VALIDATION,
@@ -37,6 +38,10 @@ from intergrax.runtime.diagnostics.specifications.q3_web_search_functional_diagn
     Q3_WEB_SEARCH_OPERATION_ID,
     build_q3_web_search_functional_diagnostic_specification,
 )
+from intergrax.runtime.observability.export_attributes import ObservabilityArtifactReference
+from intergrax.runtime.observability.functional_evidence.in_memory_functional_evidence_persistence import (
+    InMemoryFunctionalEvidencePersistence,
+)
 from tests.system.functional_diagnostics_q3.cases import Q3_B_BAD_QUERY
 from tests.system.functional_diagnostics_q3.oracle import (
     CANONICAL_EXPECTED_SOURCE_REF,
@@ -44,18 +49,21 @@ from tests.system.functional_diagnostics_q3.oracle import (
     build_query_validation_evidence,
     resolve_expected_official_source_ref,
 )
+
+from web_search_qualifier.steps.web_search_job import _extract_fact, _select_source
 from web_search_qualifier.url_identity import (
     artifact_ref_for_url as agent_artifact_ref_for_url,
+)
+from web_search_qualifier.url_identity import (
     is_expected_python_3120_release_source,
 )
-from web_search_qualifier.steps.web_search_job import _extract_fact, _select_source
 from web_search_qualifier.web_search import WebSearchCandidate
 
 pytestmark = pytest.mark.unit
 
 _RC3_URL = "https://www.python.org/downloads/release/python-3120rc3"
 _FINAL_URL = "https://www.python.org/downloads/release/python-3120/"
-_BASE_TIME = datetime(2026, 9, 2, 8, 0, tzinfo=timezone.utc)
+_BASE_TIME = datetime(2026, 9, 2, 8, 0, tzinfo=UTC)
 
 
 def _artifact(ref: str) -> ObservabilityArtifactReference:
@@ -243,12 +251,13 @@ def test_missing_selection_yields_inconclusive_without_proven_extraction_failure
         tenant_id=scope.tenant_id,
         task_id=scope.task_id,
         run_id=scope.run_id,
+        attempt_id=scope.attempt_id,
         specification=spec,
         validations=FunctionalValidationEvidenceLookup.for_scope(
             tenant_id=scope.tenant_id,
             task_id=scope.task_id,
             run_id=scope.run_id,
-            attempt_id=None,
+            attempt_id=scope.attempt_id,
             validations=(query_validation, extraction_validation),
         ),
     )
