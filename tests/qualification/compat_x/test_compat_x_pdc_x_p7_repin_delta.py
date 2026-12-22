@@ -130,6 +130,8 @@ _KNOWN_GROUPS = frozenset(
         "G-ca7f09e9b",
         "G-d243c329d",
         "G-ee2624951",
+        "G-57a4b66a2",
+        "G-88d3b8981",
     }
 )
 

@@ -179,3 +179,57 @@ Records: `accepted_shim_delta_replay_x_05549f9.json` (`added_paths`, `repin_addi
 Repeating the re-pin after a later product change (from a clean checkout of the branch, then review `git diff`):
 `uv run python <session-dir>/compat_repin/repin.py`. It compares the inventory with the last commit that changed the pin
 fixture and stops on any shim path that is not recorded.
+
+### Re-pin at `7054c4def` (base `29b8ab4e3`)
+
+Counters: raw 7640 to 7642, remainder 7639 to 7641, surfaces 2130 to 2132, legacy-projected 2033 to 2035, exclusions 5510 to 5510; remainder fingerprint `43c50d400450a8c2cdfff7e4edfc7b709b87f89c98e2a415781c27a5217300dc`.
+Real exclusion additions: 0, removals: 0. Raw additions: 2, removals: 0.
+
+Moved by line, same call by syntax tree (44); old id (module::scope:line:ordinal), new line, re-keyed in the fixture:
+
+| Old id | New line | Pinned |
+|---|---|---|
+| `intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:119:1` | 122 | yes |
+| `intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:120:2` | 123 | yes |
+| `intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:254:3` | 258 | yes |
+| `intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:259:4` | 263 | yes |
+| `intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:318:5` | 322 | yes |
+| `intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:323:6` | 327 | yes |
+| `intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:405:7` | 419 | yes |
+| `intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:410:8` | 424 | yes |
+| `intergrax.applications.cli.doctor_diff_app.py::module_level.model_dump:73:1` | 65 | yes |
+| `intergrax.applications.cli.doctor_health_app.py::module_level.model_dump:71:1` | 63 | yes |
+| `intergrax.applications.cli.doctor_health_app.py::module_level.model_dump:78:2` | 70 | yes |
+| `intergrax.runtime.attestation.boundary_emitter.py::module_level.model_dump:94:1` | 91 | no |
+| `intergrax.runtime.attestation.boundary_emitter.py::module_level.model_dump:99:2` | 96 | no |
+| `intergrax.runtime.execution.host_task.py::module_level.model_dump:222:1` | 233 | yes |
+| `intergrax.runtime.human.pause.py::module_level.model_dump:586:1` | 721 | yes |
+| `intergrax.runtime.nexus.agents.runtime_request_bridge.py::module_level.model_validate:71:1` | 67 | no |
+| `intergrax.runtime.nexus.orchestration.long_running_bridge.py::module_level.model_dump:154:1` | 173 | no |
+| `intergrax.runtime.nexus.orchestration.run_artifact_bundle_builder.py::module_level.model_validate:57:1` | 61 | yes |
+| `intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1364:2` | 1372 | yes |
+| `intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2559:1` | 2568 | yes |
+| `intergrax.runtime.task.task.py::module_level.model_dump:215:1` | 216 | yes |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_dump:390:6` | 477 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_dump:402:7` | 489 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_dump:406:8` | 493 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_dump:416:11` | 503 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_dump:420:1` | 507 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_dump:509:10` | 592 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_dump:528:12` | 610 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_dump:540:2` | 621 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:103:3` | 109 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:200:4` | 198 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:209:13` | 207 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:213:14` | 210 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:215:15` | 211 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:223:16` | 219 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:291:5` | 369 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:436:9` | 523 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:469:18` | 555 | no |
+| `intergrax.runtime.task.task_metadata_bridge.py::module_level.model_validate:476:17` | 560 | no |
+| `intergrax.runtime.task.task_run_bridge.py::module_level.model_dump:105:2` | 108 | no |
+| `intergrax.runtime.task.task_run_bridge.py::module_level.model_dump:119:3` | 122 | no |
+| `intergrax.runtime.task.task_run_bridge.py::module_level.model_dump:122:4` | 125 | no |
+| `intergrax.runtime.task.task_run_bridge.py::module_level.model_validate:64:1` | 75 | no |
+| `intergrax.tools.execution_models.py::module_level.model_dump_json:77:1` | 79 | yes |
