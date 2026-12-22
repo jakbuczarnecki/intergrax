@@ -1,19 +1,16 @@
-﻿"""CLI entrypoint for resumable VPI Data Pack v1 builds."""
+"""CLI entrypoint for resumable VPI Data Pack v1 builds."""
 
 from __future__ import annotations
 
 import argparse
 import logging
-import sys
 from pathlib import Path
-
-from scripts.proof.intergrax_proof_environment import load_proof_environment
 
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.resumable_builder import (
     DataPackBuildConfig,
     run_resumable_data_pack_build,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.build_execution_profiles import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.build_execution_profiles import (  # noqa: E501
     apply_data_pack_build_execution_profile,
     list_data_pack_build_execution_profile_ids,
     resolve_data_pack_build_execution_profile,
@@ -29,6 +26,8 @@ from platform_proofs.scenarios.verified_product_identification.dataset.data_pack
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (
     ensure_embedding_provider_integrations_registered,
 )
+
+from scripts.proof.intergrax_proof_environment import load_proof_environment
 
 _SCENARIO_DIR = Path(__file__).resolve().parents[3]
 _REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -128,11 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         stop_after_shard=args.stop_after_shard,
         enable_performance_profile=args.enable_performance_profile,
         performance_output_dir=(
-            _REPO_ROOT
-            / ".tmp"
-            / "session"
-            / args.performance_qualification_id
-            / "performance"
+            _REPO_ROOT / ".tmp" / "session" / args.performance_qualification_id / "performance"
             if args.enable_performance_profile
             else None
         ),

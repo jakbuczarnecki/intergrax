@@ -1,12 +1,10 @@
-﻿"""Install the VPI portable data package."""
+"""Install the VPI portable data package."""
 
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
-
-from scripts.proof.intergrax_proof_environment import load_proof_environment
 
 from platform_proofs.scenarios.verified_product_identification.data_package.config import (
     load_vpi_data_package_config,
@@ -17,6 +15,8 @@ from platform_proofs.scenarios.verified_product_identification.data_package.erro
 from platform_proofs.scenarios.verified_product_identification.data_package.install import (
     install_vpi_data_package,
 )
+
+from scripts.proof.intergrax_proof_environment import load_proof_environment
 
 _SCENARIO_DIR = Path(__file__).resolve().parents[3]
 _REPO_ROOT = Path(__file__).resolve().parents[5]
