@@ -120,3 +120,20 @@ The auditor `a6426427c9b0a9156` (RE_B) confirmed the eight rows that waited on t
 | FRZ-HRN-02 | GAP, class O | the document edits are done; row O of the A-Z scorecard is the same INV-27 residual, so the row closes with the HRN-01 decision |
 
 Counts after this confirmation: 61 of 76 rows PASS, 15 GAP (RE_A 14 PASS; RE_B 15 PASS, 6 GAP; RE_C 20 PASS; RE_D 12 PASS, 9 GAP). The checklist status cells are not changed by this section; a row status moves only by the owner's step. The Operator question on the INV-27 residual stays open: does the Operator accept the INV-27 residual (no committed test node for the three absence paths) for the freeze, as OD-AF-42 ruling 9 did for INV-30, or must the probes be committed as gated tests?
+
+## 8. Correction of 2026-12-22: FRZ-SEC-01 and FRZ-TEN-04 reopened as GAP
+
+Sections 1 to 7 are left as written. This section corrects what follows from them.
+
+**What contradicts the verdicts.** A probe at M3 `026479a835588a281517cf302e390e6770b725bc` showed that, through the `/runs` surface, an authenticated caller of one tenant can act on another tenant's runs: on a shipped host a run is executed and recorded under the other tenant, and reading and cancelling a run do not check which tenant owns it. The probe and its logs are local and untracked (`.tmp/proof/w7-10/runs_tenant/`). It was not run again for this correction.
+
+**Where the PASS verdicts come from.** FRZ-SEC-01 and FRZ-TEN-04 are not among the 76 rows of this record. Their PASS verdicts at M3 are from the first row audit (local, untracked session records), which this record took as its starting point by re-auditing only the rows that audit left as GAP.
+
+| Row | Verdict now | Reason |
+|---|---|---|
+| FRZ-SEC-01 | GAP | "tenant isolation proven" is contradicted by the probe |
+| FRZ-TEN-04 | GAP | cross-tenant state access without explicit governed semantics is not blocked on that surface |
+
+**Totals.** The counts for the 76 rows of this record are unchanged: 61 PASS, 15 GAP. With the two reopened rows the rows covered here are 78: 61 PASS, 17 GAP.
+
+The repair is ordered by [OD-AF-48](../operator_decisions/OD-AF-48-W7-REPAIR-BEFORE-NEW-FREEZE-2026-12-22.md) (ruling 3); this correction does not state that it works. The status cells of the checklist and the acceptance matrix are not changed by this section; a row status moves only by the owner's step.
