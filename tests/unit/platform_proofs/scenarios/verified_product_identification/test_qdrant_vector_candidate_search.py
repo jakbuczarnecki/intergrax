@@ -9,7 +9,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationDependencyError
 from intergrax.integrations.contracts.vector_index_administration import VectorIndexIdentity
 from intergrax.integrations.contracts.vector_store import MetadataFilter, VectorStoreScope
@@ -21,11 +20,10 @@ from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     VectorStoreContractError,
     VectorStoreHit,
 )
-
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     VpiEmbeddingConfiguration,
 )
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
+from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (  # noqa: E501
     VpiEmbeddingProviderExecutionConfiguration,
 )
 from platform_proofs.scenarios.verified_product_identification.application.contracts.failures import (
@@ -44,9 +42,6 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
 from platform_proofs.scenarios.verified_product_identification.application.domain.source import (
     SourceRecordRef,
 )
-from platform_proofs.scenarios.verified_product_identification.application.ports.catalog_search import (
-    VectorCandidateSearchPort,
-)
 from platform_proofs.scenarios.verified_product_identification.application.retrieval import (
     MultiChannelRetrievalRequest,
 )
@@ -59,35 +54,32 @@ from platform_proofs.scenarios.verified_product_identification.integrations.embe
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.intergrax_adapter import (
     IntergraxEmbeddingBootstrapAdapter,
 )
-from platform_proofs.scenarios.verified_product_identification.integrations.search_store.qdrant_vector_candidate_search_adapter import (
+from platform_proofs.scenarios.verified_product_identification.integrations.search_store.qdrant_vector_candidate_search_adapter import (  # noqa: E501
     QdrantVectorCandidateSearchAdapter,
 )
-from platform_proofs.scenarios.verified_product_identification.integrations.search_store.vector_index_compatibility import (
+from platform_proofs.scenarios.verified_product_identification.integrations.search_store.vector_hit_identity import (
+    decode_vector_hit_identity_from_storage_payload,
+)
+from platform_proofs.scenarios.verified_product_identification.integrations.search_store.vector_index_compatibility import (  # noqa: E501
     VectorIndexCompatibilityGate,
 )
-from platform_proofs.scenarios.verified_product_identification.integrations.search_store.vector_index_expectations import (
+from platform_proofs.scenarios.verified_product_identification.integrations.search_store.vector_index_expectations import (  # noqa: E501
     expected_vector_index_identity_from_bootstrap_vector_identity,
 )
-from platform_proofs.scenarios.verified_product_identification.integrations.search_store.vector_index_runtime_identity import (
+from platform_proofs.scenarios.verified_product_identification.integrations.search_store.vector_index_runtime_identity import (  # noqa: E501
     ExpectedVectorIndexRuntimeIdentity,
     ResolvedVectorIndexRuntimeIdentity,
     VectorIndexIdentityResolution,
     VectorIndexIdentityResolutionStatus,
 )
-from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.adapters.qdrant.configuration import (
-    ExpectedVectorIdentity,
-)
-from platform_proofs.scenarios.verified_product_identification.integrations.search_store.vector_hit_identity import (
-    decode_vector_hit_identity_from_storage_payload,
-)
 from platform_proofs.scenarios.verified_product_identification.retrieval.composition import (
     build_vector_candidate_search,
 )
+from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.adapters.qdrant.configuration import (
+    ExpectedVectorIdentity,
+)
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.adapters.qdrant.payload import (
     payload_from_record,
-)
-from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.errors import (
-    VpiBootstrapProviderError,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.data_pack_load.contracts import (
     VectorLoadRecord,
@@ -523,9 +515,7 @@ def test_semantic_neighbor_fixture_ordering_with_fake_scores() -> None:
             ),
         )
     )
-    result = adapter.search(
-        VectorSearchQuery(query_text="2TB high performance NVMe SSD", limit=3)
-    )
+    result = adapter.search(VectorSearchQuery(query_text="2TB high performance NVMe SSD", limit=3))
     assert result.failure is None
     assert [candidate.offer_id.value for candidate in result.candidates] == [
         "990-pro-2tb",
@@ -572,6 +562,7 @@ def test_vector_score_is_not_verification_confidence() -> None:
 
 
 def test_build_vector_candidate_search_returns_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INTERGRAX_QDRANT_TENANT_ID", "vpi-test-tenant")
     monkeypatch.setenv("VPI_EMBEDDING_MODEL_REVISION", _CANONICAL_EMBEDDING.revision)
     port = build_vector_candidate_search(
         collection_name="vpi-product-embeddings",
@@ -654,9 +645,7 @@ def test_pluginability_with_fake_and_qdrant_vector_adapter() -> None:
 
 
 def test_canonical_adapter_has_no_loose_metadata_fallback() -> None:
-    source = (_ADAPTER_ROOT / "qdrant_vector_candidate_search_adapter.py").read_text(
-        encoding="utf-8"
-    )
+    source = (_ADAPTER_ROOT / "qdrant_vector_candidate_search_adapter.py").read_text(encoding="utf-8")
     assert 'metadata.get("catalog_id"' not in source
     assert "configured_catalog_id" not in source.lower()
 
