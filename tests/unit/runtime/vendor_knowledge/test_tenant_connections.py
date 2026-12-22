@@ -6,18 +6,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.runtime.vendor_knowledge.tenant_connection_factory_contract import (
-    EagerTenantConnectionIntegrationFactoryMixin,
-)
 from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
 from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
     DocumentStoreTenantConnectionRepository,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connection_factory_contract import (
+    EagerTenantConnectionIntegrationFactoryMixin,
 )
 from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
     TenantConnectionRehydrationStatus,
@@ -34,14 +32,18 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnectionVersionConflict,
     to_safe_tenant_connection,
 )
+from pydantic import ValidationError
 from tests.unit.runtime.vendor_knowledge._fakes import FakeConnectionIntegration
 from tests.unit.runtime.vendor_knowledge.test_tenant_connection_document_store import (
     ConditionalInMemoryDocumentStore,
 )
 
+# One fixed instant: equal offsets must give equal timestamps (created_at is immutable).
+_BASE_TIME = datetime.now(UTC)
+
 
 def _utc_now(offset_seconds: int = 0) -> datetime:
-    return datetime.now(timezone.utc) + timedelta(seconds=offset_seconds)
+    return _BASE_TIME + timedelta(seconds=offset_seconds)
 
 
 def _connection(
@@ -51,9 +53,7 @@ def _connection(
     provider_id: str = "ms365_graph",
     integration_kind: IntegrationCategory = IntegrationCategory.COLLABORATION_SUITE,
     configuration_version: int = 1,
-    administrative_status: TenantConnectionAdministrativeStatus = (
-        TenantConnectionAdministrativeStatus.ACTIVE
-    ),
+    administrative_status: TenantConnectionAdministrativeStatus = (TenantConnectionAdministrativeStatus.ACTIVE),
     safe_display_name: str = "Example connection",
     credential_ref: str = "cred-1",
     config: dict | None = None,
@@ -71,7 +71,8 @@ def _connection(
         safe_display_name=safe_display_name,
         administrative_status=administrative_status,
         credential_ref=credential_ref,
-        validated_secret_free_config=config or {
+        validated_secret_free_config=config
+        or {
             "token_endpoint": "https://auth.example.test/oauth2/token",
             "secret_version": "v1",
             "authentication_mode": "client_credentials",
@@ -138,7 +139,7 @@ def test_non_utc_timestamps_rejected(offset: timezone) -> None:
 
 @pytest.mark.unit
 def test_utc_plus_zero_offset_accepted() -> None:
-    utc = datetime(2026, 8, 2, 12, 0, 0, tzinfo=timezone.utc)
+    utc = datetime(2026, 8, 2, 12, 0, 0, tzinfo=UTC)
     connection = _connection(created_at=utc, updated_at=utc)
     assert connection.created_at.utcoffset() == timedelta(0)
 
@@ -232,9 +233,7 @@ def test_url_without_credentials_accepted() -> None:
 
 @pytest.mark.unit
 def test_url_secret_query_parameter_accepted() -> None:
-    connection = _connection(
-        config={"endpoint": "https://example.com/?access_token=abc"}
-    )
+    connection = _connection(config={"endpoint": "https://example.com/?access_token=abc"})
     assert "access_token=abc" in connection.validated_secret_free_config["endpoint"]
 
 
@@ -282,9 +281,7 @@ def test_service_create_active_version_one() -> None:
 def test_service_wrong_tenant_rejected() -> None:
     service = TenantConnectionService(
         tenant_id="tenant-1",
-        repository=DocumentStoreTenantConnectionRepository(
-            ConditionalInMemoryDocumentStore()
-        ),
+        repository=DocumentStoreTenantConnectionRepository(ConditionalInMemoryDocumentStore()),
     )
     with pytest.raises(TenantConnectionInvalidState):
         service.create(_connection(tenant_id="tenant-2"))
@@ -345,9 +342,7 @@ def test_service_status_transitions_and_revoked_terminal() -> None:
         created_at=base_created,
     )
     service.update(disabled, expected_configuration_version=1)
-    assert service.get("conn-1").administrative_status is (
-        TenantConnectionAdministrativeStatus.DISABLED
-    )
+    assert service.get("conn-1").administrative_status is (TenantConnectionAdministrativeStatus.DISABLED)
 
     reenabled = _connection(
         configuration_version=3,
@@ -356,9 +351,7 @@ def test_service_status_transitions_and_revoked_terminal() -> None:
         created_at=base_created,
     )
     service.update(reenabled, expected_configuration_version=2)
-    assert service.get("conn-1").administrative_status is (
-        TenantConnectionAdministrativeStatus.ACTIVE
-    )
+    assert service.get("conn-1").administrative_status is (TenantConnectionAdministrativeStatus.ACTIVE)
 
     service.create(
         _connection(
@@ -375,9 +368,7 @@ def test_service_status_transitions_and_revoked_terminal() -> None:
         created_at=_utc_now(1),
     )
     service.update(active_revoked, expected_configuration_version=1)
-    assert service.get("conn-2").administrative_status is (
-        TenantConnectionAdministrativeStatus.REVOKED
-    )
+    assert service.get("conn-2").administrative_status is (TenantConnectionAdministrativeStatus.REVOKED)
 
     revoked = _connection(
         configuration_version=4,
@@ -386,9 +377,7 @@ def test_service_status_transitions_and_revoked_terminal() -> None:
         created_at=base_created,
     )
     service.update(revoked, expected_configuration_version=3)
-    assert service.get("conn-1").administrative_status is (
-        TenantConnectionAdministrativeStatus.REVOKED
-    )
+    assert service.get("conn-1").administrative_status is (TenantConnectionAdministrativeStatus.REVOKED)
 
     with pytest.raises(TenantConnectionInvalidState):
         service.update(
@@ -421,9 +410,7 @@ def test_service_disabled_to_revoked() -> None:
         created_at=base_created,
     )
     service.update(revoked, expected_configuration_version=1)
-    assert service.get("conn-1").administrative_status is (
-        TenantConnectionAdministrativeStatus.REVOKED
-    )
+    assert service.get("conn-1").administrative_status is (TenantConnectionAdministrativeStatus.REVOKED)
 
 
 @pytest.mark.unit
@@ -716,9 +703,7 @@ def test_one_unavailable_does_not_block_active() -> None:
 def test_service_get_not_found() -> None:
     service = TenantConnectionService(
         tenant_id="tenant-1",
-        repository=DocumentStoreTenantConnectionRepository(
-            ConditionalInMemoryDocumentStore()
-        ),
+        repository=DocumentStoreTenantConnectionRepository(ConditionalInMemoryDocumentStore()),
     )
     with pytest.raises(TenantConnectionNotFound):
         service.get("missing")
