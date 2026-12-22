@@ -79,6 +79,8 @@ _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "okta": "Okta",
     "auth0": "Auth0",
     "openai": "OpenAI",
+    "arangodb": "ArangoDb",
+    "orientdb": "OrientDb",
 }
 
 
