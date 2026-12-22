@@ -105,7 +105,8 @@ def classify_postgresql_bounded_fetch_transaction_scope(
     IDLE → adapter-owned READ ONLY may begin. INTRANS → caller-owned; no BEGIN/commit/rollback.
     INERROR, ACTIVE, UNKNOWN, and closed connections fail closed.
     """
-    from psycopg import pq
+    psycopg, _, _, _ = import_psycopg()
+    pq = psycopg.pq
 
     if attribute_access.optional_bool(connection, "closed"):
         raise PostgreSQLBoundedFetchSafetyError(
