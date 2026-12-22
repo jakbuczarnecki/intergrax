@@ -10,7 +10,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
+from testing_support.execution_qualification.catalog.mandatory_sources import (
+    NPSC5E_R3_FINAL_MANDATORY,
+)
+from testing_support.execution_qualification.embedded_harness_kexpr import (
+    CANONICAL_FINAL_EMBEDDED_HARNESS_KEXPR,
+)
 from testing_support.pytest_temp_root import PYTEST_TEMP_NAMESPACE
 
 pytestmark = pytest.mark.unit
@@ -18,12 +23,7 @@ pytestmark = pytest.mark.unit
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
 _P0_QUAL_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "qualification"
-    / "EXECUTION_CERTIFICATION_ACCELERATION_P0.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "qualification" / "EXECUTION_CERTIFICATION_ACCELERATION_P0.md"
 )
 _P0_ARCH_DOC = (
     _REPO_ROOT
@@ -34,12 +34,7 @@ _P0_ARCH_DOC = (
     / "EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md"
 )
 _P0_DOC_INVENTORY = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "EXECUTION_ENGINE_DOCUMENTATION_INVENTORY.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "EXECUTION_ENGINE_DOCUMENTATION_INVENTORY.md"
 )
 
 _R3_FINAL_GATE = (
@@ -51,12 +46,7 @@ _R3_FINAL_GATE = (
     / "test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py"
 )
 _R3_IMPLEMENTATION_GATE = (
-    _REPO_ROOT
-    / "tests"
-    / "unit"
-    / "runtime"
-    / "architecture"
-    / "test_npsc5e_r3_child_fanout_partial_recovery.py"
+    _REPO_ROOT / "tests" / "unit" / "runtime" / "architecture" / "test_npsc5e_r3_child_fanout_partial_recovery.py"
 )
 _R2_FINAL_GATE = (
     _REPO_ROOT
@@ -71,6 +61,11 @@ _ROOT_CONFTEST = _REPO_ROOT / "conftest.py"
 _EXPECTED_R3_FINAL_LABELS: frozenset[str] = frozenset(
     {
         "R1 Final",
+        # R2 predecessors run as their own suites since the canonical catalog migration.
+        "R2 Original",
+        "R2-H1",
+        "R2-H2",
+        "R2-H2-Q1",
         "R2 Final",
         "R3 implementation gate",
         "P0A",
@@ -102,43 +97,23 @@ def _read_text(path: Path) -> str:
 
 
 def _parse_mandatory_suite_labels(qualification_gate: Path) -> tuple[MandatorySuiteEntry, ...]:
+    """Return the catalog inventory, after proving the gate takes its suites from it."""
     module = ast.parse(_read_text(qualification_gate), filename=str(qualification_gate))
-    for node in module.body:
-        assign_value: ast.expr | None = None
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "_MANDATORY_SUITES":
-                    assign_value = node.value
-                    break
-        elif isinstance(node, ast.AnnAssign):
-            if isinstance(node.target, ast.Name) and node.target.id == "_MANDATORY_SUITES":
-                if node.value is None:
-                    continue
-                assign_value = node.value
-        if assign_value is None:
-            continue
-        value = assign_value
-        if not isinstance(value, ast.Tuple):
-            raise AssertionError("_MANDATORY_SUITES must be a tuple")
-        entries: list[MandatorySuiteEntry] = []
-        for element in value.elts:
-            if not isinstance(element, ast.Tuple) or len(element.elts) != 2:
-                raise AssertionError("each mandatory suite entry must be (label, targets)")
-            label_node, targets_node = element.elts
-            if not isinstance(label_node, ast.Constant) or not isinstance(label_node.value, str):
-                raise AssertionError("suite label must be a string constant")
-            if not isinstance(targets_node, (ast.List, ast.Tuple)):
-                raise AssertionError("suite targets must be a list or tuple")
-            targets: list[str] = []
-            for item in targets_node.elts:
-                if not isinstance(item, ast.Constant) or not isinstance(item.value, str):
-                    raise AssertionError("suite target paths must be string constants")
-                targets.append(item.value)
-            entries.append(
-                MandatorySuiteEntry(label=label_node.value, targets=tuple(targets)),
-            )
-        return tuple(entries)
-    raise AssertionError("_MANDATORY_SUITES not found")
+    assignments = [
+        node
+        for node in module.body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "_MANDATORY_SUITES"
+    ]
+    if len(assignments) != 1 or assignments[0].value is None:
+        raise AssertionError("_MANDATORY_SUITES must be assigned exactly once")
+    assert ast.unparse(assignments[0].value) == (
+        "tuple(((label, list(targets)) for label, targets in NPSC5E_R3_FINAL_MANDATORY))"
+    )
+    return tuple(
+        MandatorySuiteEntry(label=label, targets=tuple(targets)) for label, targets in NPSC5E_R3_FINAL_MANDATORY
+    )
 
 
 def test_p0_required_documentation_artifacts_exist() -> None:
@@ -178,8 +153,11 @@ def test_r3_final_mandatory_suite_inventory_matches_p0_contract() -> None:
     assert labels == _EXPECTED_R3_FINAL_LABELS
     by_label = {entry.label: entry for entry in entries}
     r3_impl = by_label["R3 implementation gate"]
-    assert len(r3_impl.targets) == 1
-    assert r3_impl.targets[0].endswith("test_npsc5e_r3_child_fanout_partial_recovery.py")
+    assert tuple(r3_impl.targets) == (
+        "tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py",
+        "-k",
+        CANONICAL_FINAL_EMBEDDED_HARNESS_KEXPR,
+    )
 
 
 def test_r3_implementation_gate_uses_fixed_cross_db_path() -> None:
@@ -195,10 +173,10 @@ def test_p0_inventory_documents_fixed_cross_db_serial_risk() -> None:
     assert "SERIAL ONLY" in body
 
 
-def test_r3_final_gate_imports_shared_run_pytest_helper() -> None:
+def test_r3_final_gate_runs_mandatory_suites_through_shared_qualification() -> None:
     source = _read_text(_R3_FINAL_GATE)
-    assert "_run_pytest" in source
-    assert re.search(r"test_mandatory_frozen_suite_passes", source)
+    assert re.search(r"^def test_mandatory_frozen_suites_pass_via_parallel_qualification\(", source, re.M)
+    assert "run_npsc5e_r3_mandatory_qualification(_MANDATORY_SUITES, _REPO_ROOT)" in source
 
 
 @pytest.mark.gate

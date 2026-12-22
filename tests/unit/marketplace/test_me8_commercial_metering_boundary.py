@@ -9,7 +9,6 @@ import importlib
 from pathlib import Path
 
 import pytest
-
 from intergrax.capability_catalog import (
     AvailabilityPreservingGovernanceEvaluator,
     CapabilityCatalogEntry,
@@ -18,7 +17,6 @@ from intergrax.capability_catalog import (
     govern_capability_candidates,
     rank_capability_candidates,
 )
-from intergrax.contracts.capability_catalog.governance import GovernanceDisposition
 from intergrax.capability_metering import (
     CapabilityUsageAttribution,
     CapabilityUsageRecorder,
@@ -38,6 +36,7 @@ from intergrax.contracts.capability_catalog import (
     CapabilitySourceIdentity,
     CapabilitySourceKind,
 )
+from intergrax.contracts.capability_catalog.governance import GovernanceDisposition
 from intergrax.contracts.capability_metering import (
     CapabilityUsageEvent,
     CapabilityUsageKind,
@@ -311,6 +310,7 @@ def test_usage_event_idempotency_identity_is_stable() -> None:
         outcome=first.outcome,
         quantity=first.quantity,
         event_id=event_id,
+        recorded_at=first.recorded_at,
     )
     assert first == second
     assert first.event_id == second.event_id

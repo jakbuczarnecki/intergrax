@@ -7,7 +7,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-
 from intergrax.websearch.capture.contracts import (
     CapturedWebContent,
     WebContentCaptureError,
@@ -18,7 +17,7 @@ from intergrax.websearch.capture.http_transport import (
     ApprovedHttpsRequest,
     RawHttpsResponse,
 )
-from intergrax.websearch.capture.service import SecureHttpWebContentCapture
+from intergrax.websearch.capture.service import SecureHttpWebContentCapture, _safe_title
 from intergrax.websearch.capture.url_policy import WebUrlAccessPolicy
 
 pytestmark = [pytest.mark.unit, pytest.mark.asyncio]
@@ -71,9 +70,7 @@ async def test_html_success() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/page")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/page"))
     assert result.title == "Title"
     assert "Hello world" in result.text
     assert result.content_type == "text/html"
@@ -92,9 +89,7 @@ async def test_xhtml_success() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/page")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/page"))
     assert "XHTML body" in result.text
     assert result.content_type == "application/xhtml+xml"
 
@@ -111,9 +106,7 @@ async def test_plain_text_success() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/page")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/page"))
     assert "plain line one" in result.text
     assert result.extraction_method == "plain"
 
@@ -130,9 +123,7 @@ async def test_charset_from_content_type() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/page")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/page"))
     assert "café" in result.text
 
 
@@ -258,9 +249,7 @@ async def test_relative_redirect() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/start")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/start"))
     assert result.redirect_count == 1
     assert "after redirect" in result.text
 
@@ -283,9 +272,7 @@ async def test_absolute_redirect() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/start")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/start"))
     assert result.redirect_count == 1
     assert "final page" in result.text
 
@@ -304,9 +291,7 @@ async def test_multiple_valid_redirects() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/one")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/one"))
     assert result.redirect_count == 2
 
 
@@ -328,9 +313,7 @@ async def test_redirect_host_change() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/start")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/start"))
     assert result.final_host_changed is True
 
 
@@ -532,9 +515,7 @@ async def test_no_raw_url_in_result() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/secret?q=token")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/secret?q=token"))
     dumped = result.model_dump()
     serialized = str(dumped)
     assert "token" not in serialized
@@ -554,9 +535,7 @@ async def test_no_secret_data_in_errors() -> None:
     )
     service = _service(transport)
     with pytest.raises(WebContentCaptureError) as exc:
-        await service.capture(
-            WebContentCaptureRequest(url="https://example.com/secret?q=token")
-        )
+        await service.capture(WebContentCaptureRequest(url="https://example.com/secret?q=token"))
     assert str(exc.value) == WebContentCaptureErrorCode.WEB_URL_REDIRECT_TARGET_BLOCKED.value
     assert repr(exc.value) == "WebContentCaptureError(code='web_url_redirect_target_blocked')"
     assert "token" not in str(exc.value)
@@ -640,9 +619,7 @@ async def test_captured_result_has_no_html_headers_ip() -> None:
         ]
     )
     service = _service(transport)
-    result = await service.capture(
-        WebContentCaptureRequest(url="https://example.com/page")
-    )
+    result = await service.capture(WebContentCaptureRequest(url="https://example.com/page"))
     dumped = result.model_dump()
     assert "<html" not in str(dumped).lower()
     assert "header-value" not in str(dumped)
@@ -713,6 +690,11 @@ async def test_title_controls_removed() -> None:
     assert "\n" not in result.title
     assert "\t" not in result.title
     assert "Title with tab" in result.title
+
+
+async def test_safe_title_drops_controls_a_parser_keeps() -> None:
+    # libxml2 releases differ on BEL in a title, so the sanitizer is checked without a parser.
+    assert _safe_title("Ti\x07tle\nwith\ttab\x00") == "Title with tab"
 
 
 async def test_text_controls_removed() -> None:
@@ -809,7 +791,7 @@ async def test_dns_exceeds_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
     async def instant_timeout(coro: object, timeout: float) -> object:
         if hasattr(coro, "close"):
             coro.close()  # type: ignore[union-attr]
-        raise asyncio.TimeoutError
+        raise TimeoutError
 
     import asyncio
 
@@ -872,7 +854,7 @@ async def test_extraction_exceeds_remaining_deadline(monkeypatch: pytest.MonkeyP
         if call_count >= 2:
             if hasattr(coro, "close"):
                 coro.close()  # type: ignore[union-attr]
-            raise asyncio.TimeoutError
+            raise TimeoutError
         return await asyncio.wait_for(coro, timeout=timeout)
 
     monkeypatch.setattr(asyncio, "wait_for", timeout_on_extraction)
@@ -915,7 +897,7 @@ async def test_service_enforces_timeout_on_non_cooperative_transport(
         if call_count >= 2:
             if hasattr(coro, "close"):
                 coro.close()  # type: ignore[union-attr]
-            raise asyncio.TimeoutError
+            raise TimeoutError
         return await original_wait_for(coro, timeout=timeout)  # type: ignore[arg-type]
 
     class HangingTransport:

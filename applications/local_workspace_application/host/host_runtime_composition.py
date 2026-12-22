@@ -13,6 +13,9 @@ from intergrax.applications._shared import harness_meaningful_side_effect_author
 from intergrax.applications._shared.agent_certification_wiring import (
     apply_roster_agent_governance,
 )
+from intergrax.applications._shared.collaborative_operation_governance_provisioning import (
+    CollaborativeWorkMaterializedRepositories,
+)
 from intergrax.applications._shared.harness_host_runtime import (
     HarnessHostRuntime,
     build_harness_host_runtime,
@@ -31,7 +34,6 @@ from intergrax.applications._shared.roster_agent_contract_authority import Contr
 from intergrax.applications._shared.startup_resource_release import register_startup_failure_release
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
-from intergrax.collaborative_work.persistence import CollaborativeWorkMaterializedRepositories
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
 from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.contracts.execution_mode import ExecutionMode

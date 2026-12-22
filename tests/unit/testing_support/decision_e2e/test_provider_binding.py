@@ -7,20 +7,19 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
-from intergrax.llm_adapters.registry.profile import LLMProfile
-from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
-    build_scenario_environment_profile,
-)
 from intergrax.llm_adapters.registry.catalog_capabilities import (
     CatalogCapabilityAdapter,
     unwrap_catalog_capability_adapter,
 )
 from intergrax.llm_adapters.registry.model_catalog import ModelRecord
+from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
+    build_scenario_environment_profile,
+)
+from testing_support.decision_e2e import provider_binding
 from testing_support.decision_e2e.provider_binding import (
     bind_qualification_llm_profile,
 )
@@ -85,7 +84,7 @@ def test_wrapped_adapter_identity_uses_unwrapped_llm_adapter_fields() -> None:
         },
         clear=False,
     ):
-        with patch.object(LLMProfile, "create_adapter", return_value=wrapped):
+        with patch.object(provider_binding, "create_adapter", return_value=wrapped):
             binding, block_reason = bind_qualification_llm_profile(
                 environment,
                 adapter_resolver=lambda _env: wrapped,
@@ -108,7 +107,7 @@ def test_bind_openai_gpt41_resolves_requested_and_resolved_identity() -> None:
         },
         clear=False,
     ):
-        with patch.object(LLMProfile, "create_adapter", return_value=_StubAdapter()):
+        with patch.object(provider_binding, "create_adapter", return_value=_StubAdapter()):
             binding, block_reason = bind_qualification_llm_profile(
                 environment,
                 adapter_resolver=_resolver,
@@ -137,7 +136,7 @@ def test_bind_ollama_qwen32_blocks_without_strict_capability() -> None:
         },
         clear=False,
     ):
-        with patch.object(LLMProfile, "create_adapter", return_value=adapter):
+        with patch.object(provider_binding, "create_adapter", return_value=adapter):
             binding, block_reason = bind_qualification_llm_profile(
                 environment,
                 adapter_resolver=lambda _env: adapter,
@@ -156,7 +155,7 @@ def test_explicit_model_differs_from_lab_default_blocks_without_strict_capabilit
         {"INTERGRAX_LLM_PROVIDER": "ollama", "INTERGRAX_LLM_MODEL": "qwen2.5:32b"},
         clear=False,
     ):
-        with patch.object(LLMProfile, "create_adapter", return_value=adapter):
+        with patch.object(provider_binding, "create_adapter", return_value=adapter):
             binding, block_reason = bind_qualification_llm_profile(
                 environment,
                 adapter_resolver=lambda _env: adapter,
@@ -173,14 +172,16 @@ def test_invalid_explicit_provider_fails_closed() -> None:
         {"INTERGRAX_LLM_PROVIDER": "not_registered_slug_env"},
         clear=False,
     ):
+        resolver = MagicMock(side_effect=_resolver)
         binding, block_reason = bind_qualification_llm_profile(
             environment,
-            adapter_resolver=_resolver,
+            adapter_resolver=resolver,
         )
 
+    # The profile accepts registry slugs, so an unregistered one is refused at adapter creation.
     assert binding is None
-    assert block_reason is not None
-    assert "invalid explicit qualification provider/model" in block_reason
+    assert block_reason == "explicit qualification provider/model could not be resolved: ValueError"
+    resolver.assert_not_called()
 
 
 def test_invalid_explicit_adapter_resolution_fails_closed() -> None:
@@ -194,7 +195,7 @@ def test_invalid_explicit_adapter_resolution_fails_closed() -> None:
         clear=False,
     ):
         with patch.object(
-            LLMProfile,
+            provider_binding,
             "create_adapter",
             side_effect=RuntimeError("missing credentials"),
         ):
@@ -220,7 +221,7 @@ def test_bind_qualification_llm_profile_consumes_prepared_environment() -> None:
         },
         clear=True,
     ):
-        with patch.object(LLMProfile, "create_adapter", return_value=_StubAdapter()):
+        with patch.object(provider_binding, "create_adapter", return_value=_StubAdapter()):
             binding, block_reason = bind_qualification_llm_profile(
                 environment,
                 adapter_resolver=_resolver,

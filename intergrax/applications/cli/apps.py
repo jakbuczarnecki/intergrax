@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -36,9 +37,15 @@ def _ensure_paths(repo_root: Path) -> None:
             sys.path.insert(0, text)
 
 
+def _register_shipped_products() -> None:
+    # The Tier-0 registry is empty until the Tier-3 catalog registers into it.
+    importlib.import_module("shipped_product_manifest_catalog")
+
+
 def run_apps(args: argparse.Namespace) -> int:
     repo_root = args.root.resolve()
     _ensure_paths(repo_root)
+    _register_shipped_products()
 
     if args.apps_command == "sync":
         app_registry, env_registry = sync_platform_registries(repo_root)

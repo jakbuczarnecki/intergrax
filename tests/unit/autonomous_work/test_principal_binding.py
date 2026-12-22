@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import ast
 import importlib
+from collections import Counter
 from dataclasses import replace
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.in_memory_repository import (
     InMemoryWorkerPrincipalBindingRepository,
 )
@@ -62,7 +62,7 @@ from tests.unit.autonomous_work import repository_contracts as contract_suite
 
 pytestmark = pytest.mark.unit
 
-_UTC = timezone.utc
+_UTC = UTC
 _TENANT_A = "tenant-a"
 _TENANT_B = "tenant-b"
 _WORKSPACE = "workspace-x"
@@ -216,10 +216,7 @@ def test_conflicting_principal_binding_create_is_deterministic() -> None:
 
 def test_worker_principal_binding_json_roundtrip() -> None:
     binding = contract_suite.worker_principal_binding()
-    assert (
-        worker_principal_binding_from_json(worker_principal_binding_to_json(binding))
-        == binding
-    )
+    assert worker_principal_binding_from_json(worker_principal_binding_to_json(binding)) == binding
 
 
 def test_tampered_binding_json_rejected() -> None:
@@ -270,9 +267,7 @@ def test_cross_worker_binding_isolation() -> None:
 
 
 def test_same_principal_id_across_different_scopes_is_not_confused() -> None:
-    contract_suite.contract_worker_principal_binding_same_principal_different_scopes(
-        _binding_repo()
-    )
+    contract_suite.contract_worker_principal_binding_same_principal_different_scopes(_binding_repo())
 
 
 def test_cross_tenant_binding_isolation() -> None:
@@ -619,29 +614,101 @@ def _aw_contract_source_paths() -> list[Path]:
     return sorted(root.glob("*.py"))
 
 
-def test_worker_contracts_contain_no_permission_grant_fields() -> None:
-    forbidden_field_tokens = (
-        "permission",
-        "permissions",
-        "grant",
-        "grants",
-        "access_policy",
-        "acl",
-        "rbac",
-        "authority",
-    )
-    for path in _aw_contract_source_paths():
+_AuthorityFieldMatch = tuple[str, str, str, str]  # file, class, field, annotation
+
+_FORBIDDEN_AUTHORITY_FIELD_TOKENS = (
+    "permission",
+    "permissions",
+    "grant",
+    "grants",
+    "access_policy",
+    "acl",
+    "rbac",
+    "authority",
+)
+
+# Reviewed entries only: each one is proven unable to grant authority by itself.
+_REVIEWED_AUTHORITY_FIELD_MATCHES: tuple[_AuthorityFieldMatch, ...] = (
+    # Deny-list: a resource ref with one of these prefixes is rejected as an authority signal.
+    ("capability_acquisition.py", "<module>", "_AUTHORITY_SIGNAL_PREFIXES", "frozenset[str]"),
+    # Obstacle identifier; matches "acl" only as a substring of "obstacle".
+    ("capability_acquisition.py", "WorkerCapabilityNeed", "obstacle_id", "str"),
+    ("capability_acquisition.py", "WorkerCapabilityAcquisitionDecision", "obstacle_id", "str"),
+    ("ephemeral_capability_execution.py", "WorkerEphemeralCapabilityExecutionRequest", "obstacle_id", "str"),
+    # Copied from the artifact scope and not read for effects; the grant provider resolves and checks refs.
+    (
+        "scoped_adaptive_integration_execution.py",
+        "ScopedAdaptiveIntegrationExecutionHandoff",
+        "credential_grant_ref",
+        "str",
+    ),
+    # A request only: admission resolves it against the bound principal's authority and denies excess.
+    (
+        "worker_capability_fulfillment.py",
+        "WorkerCapabilityFulfillmentRequest",
+        "requested_authority_scopes",
+        "tuple[str, ...]",
+    ),
+    (
+        "worker_qualified_capability_resume.py",
+        "WorkerQualifiedCapabilityResumeRequest",
+        "requested_authority_scopes",
+        "tuple[str, ...]",
+    ),
+)
+
+
+def _authority_field_matches(path: Path) -> list[_AuthorityFieldMatch]:
+    matches: list[_AuthorityFieldMatch] = []
+
+    def visit(node: ast.AST, owner: str) -> None:
+        if isinstance(node, ast.ClassDef):
+            owner = node.name
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            field_name = node.target.id.lower()
+            if any(token in field_name for token in _FORBIDDEN_AUTHORITY_FIELD_TOKENS):
+                matches.append((path.name, owner, node.target.id, ast.unparse(node.annotation)))
+        for child in ast.iter_child_nodes(node):
+            visit(child, owner)
+
+    visit(ast.parse(path.read_text(encoding="utf-8")), "<module>")
+    return matches
+
+
+def _authority_field_drift(
+    paths: list[Path],
+) -> tuple[list[_AuthorityFieldMatch], list[_AuthorityFieldMatch]]:
+    """Return (unreviewed matches, stale register entries); duplicates count."""
+    found: Counter[_AuthorityFieldMatch] = Counter()
+    for path in paths:
         if path.name in {"execution_authority.py", "obstacle_recovery.py", "recovery_orchestration.py"}:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.AnnAssign) or not isinstance(node.target, ast.Name):
-                continue
-            field_name = node.target.id.lower()
-            for token in forbidden_field_tokens:
-                assert token not in field_name, (
-                    f"{path} defines forbidden authority field {node.target.id}"
-                )
+        found.update(_authority_field_matches(path))
+    reviewed = Counter(_REVIEWED_AUTHORITY_FIELD_MATCHES)
+    return sorted((found - reviewed).elements()), sorted((reviewed - found).elements())
+
+
+def test_worker_contracts_contain_no_permission_grant_fields() -> None:
+    unreviewed, stale = _authority_field_drift(_aw_contract_source_paths())
+    assert (unreviewed, stale) == ([], [])
+
+
+def test_permission_grant_field_gate_rejects_new_changed_and_stale_entries(tmp_path: Path) -> None:
+    baseline_unreviewed, baseline_stale = _authority_field_drift(_aw_contract_source_paths())
+    synthetic = tmp_path / "capability_acquisition.py"
+    synthetic.write_text(
+        "class WorkerCapabilityNeed:\n    obstacle_id: str | None\n    granted_permissions: tuple[str, ...]\n",
+        encoding="utf-8",
+    )
+    unreviewed, stale = _authority_field_drift([*_aw_contract_source_paths(), synthetic])
+    added = Counter(unreviewed) - Counter(baseline_unreviewed)
+    assert sorted(added.elements()) == [
+        ("capability_acquisition.py", "WorkerCapabilityNeed", "granted_permissions", "tuple[str, ...]"),
+        ("capability_acquisition.py", "WorkerCapabilityNeed", "obstacle_id", "str | None"),
+    ]
+    assert stale == baseline_stale
+    _, missing = _authority_field_drift([])
+    assert missing == sorted(_REVIEWED_AUTHORITY_FIELD_MATCHES)
 
 
 def test_binding_contract_contains_no_authority_payload() -> None:
@@ -654,9 +721,7 @@ def test_binding_contract_contains_no_authority_payload() -> None:
         "created_at",
         "revision",
     }
-    resolved_fields = {
-        field.name for field in ResolvedWorkerPrincipal.__dataclass_fields__.values()
-    }
+    resolved_fields = {field.name for field in ResolvedWorkerPrincipal.__dataclass_fields__.values()}
     assert resolved_fields == {"tenant_id", "workspace_id", "principal_id"}
 
 

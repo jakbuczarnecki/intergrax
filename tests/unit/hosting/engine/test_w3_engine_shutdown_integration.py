@@ -7,7 +7,6 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-
 from intergrax.hosting import (
     HostedApplicationEngine,
     HostedApplicationProfile,
@@ -16,9 +15,11 @@ from intergrax.hosting import (
     resolve_hosted_application_definition,
 )
 from intergrax.hosting.contracts.events import HostedApplicationEventType
-from intergrax.hosting.contracts.lifecycle import HostedApplicationEffectiveControlRequest
+from intergrax.hosting.contracts.lifecycle import (
+    HostedApplicationEffectiveControlRequest,
+    HostedApplicationLifecycleState,
+)
 from intergrax.hosting.control import HostedApplicationControlCoordinator
-from intergrax.hosting.contracts.lifecycle import HostedApplicationLifecycleState
 from intergrax.hosting.errors import HostedApplicationInstanceGuardError, HostedApplicationStartupError
 from intergrax.hosting.instance.contracts import HostedApplicationInstanceIdentity
 from intergrax.hosting.instance.file_guard import (
@@ -60,8 +61,9 @@ def _engine(
     monotonic: FakeMonotonicClock | None = None,
     shutdown_policy=None,
     runtime: FakeRuntime | None = None,
+    clock: FixedClock | None = None,
 ) -> tuple[HostedApplicationEngine, HostedApplicationControlCoordinator, RecordingPublisher]:
-    clock = FixedClock()
+    clock = clock or FixedClock()
     control = shutdown or HostedApplicationControlCoordinator(clock=clock)
     publisher = publisher or RecordingPublisher()
     profile = minimal_profile_with_runtime(runtime or FakeRuntime())
@@ -93,7 +95,8 @@ def _engine(
 async def test_expired_deadline_sets_shutdown_timed_out() -> None:
     clock = FixedClock()
     control = HostedApplicationControlCoordinator(clock=clock)
-    engine, _, _ = _engine(shutdown=control, monotonic=FakeMonotonicClock())
+    # The engine reads the same wall clock as the request, so the deadline is expired for it too.
+    engine, _, _ = _engine(shutdown=control, monotonic=FakeMonotonicClock(), clock=clock)
     await engine.start()
     deadline = clock.now() + timedelta(milliseconds=1)
     request = HostedApplicationEffectiveControlRequest(
