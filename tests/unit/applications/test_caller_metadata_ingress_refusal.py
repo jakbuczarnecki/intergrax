@@ -23,6 +23,8 @@ from intergrax.runtime.task.task_metadata_bridge import (
     refuse_untrusted_caller_metadata,
 )
 from intergrax.runtime.task.task_run_bridge import task_from_execution_request
+from intergrax.scaffold.application_names import ScaffoldApplicationNames
+from intergrax.scaffold.canonical_host_templates import render_canonical_lab_serving_router_py
 
 from lab_application.host.factory import create_lab_application
 from lab_application.host.settings import LabApplicationSettings
@@ -297,10 +299,13 @@ def test_serving_code_passes_request_metadata_only_through_the_check() -> None:
 
 
 def test_generated_host_template_checks_request_metadata() -> None:
-    source = (_REPO / "intergrax/scaffold/canonical_host_templates.py").read_text(encoding="utf-8")
+    source = render_canonical_lab_serving_router_py(
+        ScaffoldApplicationNames.resolve("guard_probe", port=8292, route_prefix="/v1/guard_probe")
+    )
 
-    assert "dict(body.metadata)" not in source
     assert "metadata=refuse_untrusted_caller_metadata(body.metadata)" in source
+    assert "task_metadata_bridge import refuse_untrusted_caller_metadata" in source
+    assert _unchecked_reads(source) == []
 
 
 def test_guard_detects_an_unchecked_route() -> None:
