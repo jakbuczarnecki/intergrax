@@ -101,6 +101,11 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/queueing/providers/broker_worker_base.py",
     "intergrax/queueing/providers/document_store/colocated_worker.py",
     "intergrax/queueing/providers/document_store/document_store_task_queue.py",
+    # kafka_delivery.py: class A (canonical resume). Redelivery admission of the Kafka worker: it decodes the
+    # envelope and reads the message's identity, terminal and attempt records to tell an invalid record from an
+    # infrastructure fault. Read only: it restores, resumes, retries and commits nothing; kafka_worker.py decides
+    # and runs. Listed for its ExecutionTerminalService read.
+    "intergrax/queueing/providers/kafka/kafka_delivery.py",
     "intergrax/queueing/providers/kafka/kafka_worker.py",
     "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py",
     "intergrax/queueing/worker/dispatcher.py",
