@@ -7,16 +7,14 @@ from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.contracts.agent_decision import HumanRequest
-from intergrax.contracts.decision_authoritative_exposure import (
-    ExposureUnevaluated,
-    ExposureUnevaluatedReason,
-)
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
+)
+from intergrax.contracts.decision_authoritative_exposure import (
+    ExposureUnevaluated,
+    ExposureUnevaluatedReason,
 )
 from intergrax.contracts.declarative_hitl import DeclarativeHitlPendingApproval
 from intergrax.contracts.execution_identity import (
@@ -31,16 +29,21 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     reset_active_execution_identity,
 )
-from intergrax.utils import attribute_access
-from intergrax.runtime.execution.active_execution_continuation_store import (
-    bind_active_execution_continuation_state_store,
-    peek_active_execution_continuation_state_store,
-    reset_active_execution_continuation_state_store,
-)
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
 from intergrax.contracts.governed_continuation_correlation import (
     ContinuationReason,
     GovernedContinuationCorrelation,
+)
+from intergrax.contracts.human_approver import local_development_approver_evidence
+from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.events.trace_bridge import (
+    runtime_event_from_task_notification,
+    runtime_event_from_task_state,
+)
+from intergrax.runtime.execution.active_execution_continuation_store import (
+    bind_active_execution_continuation_state_store,
+    peek_active_execution_continuation_state_store,
+    reset_active_execution_continuation_state_store,
 )
 from intergrax.runtime.execution.continuation.composition import (
     wire_execution_engine_continuation_dependencies,
@@ -48,23 +51,13 @@ from intergrax.runtime.execution.continuation.composition import (
 from intergrax.runtime.execution.continuation.persistence import (
     default_execution_continuation_state_store,
 )
-from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
-    InternalOrchestrationContinuation,
-    establish_canonical_hitl_pause,
-    execution_continuation_identity_for_task,
-)
-from intergrax.runtime.events.runtime_event import RuntimeEventType
-from intergrax.runtime.events.trace_bridge import (
-    runtime_event_from_task_notification,
-    runtime_event_from_task_state,
-)
+from intergrax.runtime.hooks.nexus_lifecycle_hooks import NexusLifecycleHookCoordinator
 from intergrax.runtime.human.declarative_hitl_grant import (
     DeclarativeHitlGrantCoordinator,
     DeclarativeHitlGrantError,
 )
 from intergrax.runtime.human.escalation import EscalationRouter
 from intergrax.runtime.human.hitl_hooks import HumanApprovalHookCoordinator
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import (
     HumanApprovalResolutionError,
@@ -74,11 +67,15 @@ from intergrax.runtime.human.persistence_contract import (
     HumanDecisionPersistence,
     InMemoryHumanDecisionPersistence,
 )
-from intergrax.runtime.hooks.nexus_lifecycle_hooks import NexusLifecycleHookCoordinator
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
 from intergrax.runtime.nexus.orchestration.human_response import persist_human_decision
 from intergrax.runtime.nexus.orchestration.intake_runner import NexusIntakeRunner
+from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
+    InternalOrchestrationContinuation,
+    establish_canonical_hitl_pause,
+    execution_continuation_identity_for_task,
+)
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_contract import (
     HumanApprovalResolution,
@@ -86,6 +83,8 @@ from intergrax.runtime.task.task_contract import (
 )
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
+from intergrax.utils import attribute_access
+from pydantic import ValidationError
 from testing_support.runtime_event_metric_scope_for_tests import (
     open_runtime_event_metric_scope_for_tests,
 )
@@ -297,11 +296,8 @@ def _build_intake_runner_with_hitl(
 
     async def finish_task(task: Task, *args: object, **kwargs: object) -> TaskResult:
         exposure = (
-            ExposureUnevaluated(
-                scope=None, reason=ExposureUnevaluatedReason.NO_DECISION_GATE
-            )
-            if task.state
-            in {TaskState.FAILED, TaskState.COMPLETED, TaskState.CANCELLED}
+            ExposureUnevaluated(scope=None, reason=ExposureUnevaluatedReason.NO_DECISION_GATE)
+            if task.state in {TaskState.FAILED, TaskState.COMPLETED, TaskState.CANCELLED}
             else None
         )
         return TaskResult(
@@ -348,7 +344,7 @@ def _build_intake_runner_with_hitl(
         hitl=hitl,
         human_hooks=human_hooks,
         publish=publish,
-        restore_long_running=AsyncMock(),
+        restore_long_running=AsyncMock(return_value=None),
         execution_identity=execution_identity,
         hitl_continuation=hitl_continuation,
     )
@@ -524,9 +520,7 @@ def test_reject_wrong_pause_request_fails_closed() -> None:
 def test_stale_response_against_new_pause_fails_closed() -> None:
     task = Task(tenant_id="t1", user_id="u1", message="x", task_id=TASK_ID)
     _active_pause(task, pause_id="pause-A", human_request_id="hr-A")
-    _resolve(
-        task, HumanResponseVerdict.APPROVE, pause_id="pause-A", human_request_id="hr-A"
-    )
+    _resolve(task, HumanResponseVerdict.APPROVE, pause_id="pause-A", human_request_id="hr-A")
 
     pause_b = _apply_pause(task, human_request_id="hr-B")
     assert pause_b.pause_id != "pause-A"
@@ -631,7 +625,7 @@ async def test_intake_runner_passes_explicit_pause_identity() -> None:
         hitl=MagicMock(),
         human_hooks=HumanApprovalHookCoordinator(MiddlewarePipeline()),
         publish=AsyncMock(),
-        restore_long_running=AsyncMock(),
+        restore_long_running=AsyncMock(return_value=None),
         execution_identity=ActiveExecutionIdentity(),
         hitl_continuation=hitl_continuation,
     )
@@ -685,9 +679,7 @@ def test_declarative_pending_valid_approve_creates_grant() -> None:
 def test_declarative_pending_pause_id_mismatch_no_grant() -> None:
     task = Task(tenant_id="t1", user_id="u1", message="x", task_id=TASK_ID)
     _active_pause(task, pause_id="pause-1")
-    task.runtime.governance.declarative_hitl_pending = _pending(
-        task, pause_id="pause-other"
-    )
+    task.runtime.governance.declarative_hitl_pending = _pending(task, pause_id="pause-other")
     _resolve(task, HumanResponseVerdict.APPROVE)
     with pytest.raises(DeclarativeHitlGrantError, match="pause_id mismatch"):
         DeclarativeHitlGrantCoordinator.create_grant_from_pending(task)
@@ -710,9 +702,7 @@ def test_declarative_pending_human_request_id_mismatch_no_grant() -> None:
 def test_declarative_stale_response_cannot_create_grant_for_new_pending() -> None:
     task = Task(tenant_id="t1", user_id="u1", message="x", task_id=TASK_ID)
     _active_pause(task, pause_id="pause-A", human_request_id="hr-A")
-    _resolve(
-        task, HumanResponseVerdict.APPROVE, pause_id="pause-A", human_request_id="hr-A"
-    )
+    _resolve(task, HumanResponseVerdict.APPROVE, pause_id="pause-A", human_request_id="hr-A")
 
     pause_b = _apply_pause(task, human_request_id="hr-B")
     task.runtime.governance.declarative_hitl_pending = _pending(
@@ -729,9 +719,7 @@ def test_declarative_stale_response_cannot_create_grant_for_new_pending() -> Non
             human_request_id="hr-A",
         )
 
-    with pytest.raises(
-        DeclarativeHitlGrantError, match="canonical approval resolution required"
-    ):
+    with pytest.raises(DeclarativeHitlGrantError, match="canonical approval resolution required"):
         DeclarativeHitlGrantCoordinator.create_grant_from_pending(task)
     assert task.runtime.governance.declarative_hitl_grant is None
 
@@ -804,8 +792,7 @@ async def test_intake_runner_reject_preserves_evidence_before_cleanup(
     rejection_events = [
         event
         for event in published
-        if attribute_access.optional(event, "event_type", None)
-        == RuntimeEventType.HUMAN_APPROVAL_RECEIVED
+        if attribute_access.optional(event, "event_type", None) == RuntimeEventType.HUMAN_APPROVAL_RECEIVED
     ]
     assert len(rejection_events) == 1
     assert rejection_events[0].payload["response"] == reject_text
@@ -880,8 +867,7 @@ async def test_intake_runner_escalate_preserves_evidence_before_cleanup(
     escalation_events = [
         event
         for event in published
-        if attribute_access.optional(event, "event_type", None)
-        == RuntimeEventType.INTERRUPT_ESCALATED
+        if attribute_access.optional(event, "event_type", None) == RuntimeEventType.INTERRUPT_ESCALATED
     ]
     assert len(escalation_events) == 1
 

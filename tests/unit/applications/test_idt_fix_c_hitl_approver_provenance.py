@@ -518,7 +518,7 @@ async def test_c13_event_evidence_contains_safe_approver() -> None:
         hitl=hitl,
         human_hooks=HumanApprovalHookCoordinator(MiddlewarePipeline()),
         publish=publish,
-        restore_long_running=AsyncMock(),
+        restore_long_running=AsyncMock(return_value=None),
         execution_identity=ActiveExecutionIdentity(),
         hitl_continuation=hitl_continuation,
     )

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -16,6 +18,8 @@ from fastapi.testclient import TestClient
 from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
 from intergrax.contracts.agent_decision import AgentDecisionType
 from intergrax.contracts.execution_event_position import AsOfBoundary
+from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.contracts.runtime_policy import EnforcementLevel, PolicyAction, PolicyDecision
 from intergrax.debug.app import _certified_admission, create_debug_app
 from intergrax.http_auth.harness_auth import HarnessAuthState
@@ -36,9 +40,15 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 from intergrax.runtime.governance.execution_admission_composition import (
     build_reference_allowing_root_execution_authority_admission,
 )
+from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.pause import HumanApprovalResolutionError
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
+from intergrax.runtime.long_running.resume_planner import (
+    build_checkpoint_resume_task,
+    execution_identity_from_checkpoint,
+)
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
@@ -119,6 +129,7 @@ class _Paused:
             checkpoint_store=store,
             mutation_boundary=ControlPlaneMutationAuthorizationBoundary(evaluator=_Allow()),
         )
+        self.host = host
         self.events = events
         self.registry = registry
         self.store = store
@@ -174,6 +185,31 @@ class _Paused:
             projections.append((projection.lifecycle_status, closures_only))
         return projections
 
+    def _clock(self, offset_seconds: float):
+        return patch.object(
+            SystemTimeProvider,
+            "utc_now",
+            return_value=self.deadline + timedelta(seconds=offset_seconds),
+        )
+
+    def execute(self, verdict: HumanResponseVerdict, *, offset_seconds: float):
+        """The same answer handed to the host, without an HTTP route in front of it."""
+        checkpoint = self.store.get_latest(self.task_id, "t1")
+        assert checkpoint is not None
+        task = build_checkpoint_resume_task(checkpoint, target_task_id=self.task_id, target_tenant_id="t1")
+        pause = task.runtime.governance.pause_record
+        assert pause is not None
+        task.options.long_running.resume_token = self.resume_token
+        task.options.human.verdict = verdict.value
+        task.options.human.pause_id = pause.pause_id
+        task.options.human.human_request_id = pause.human_request_id
+        task.options.human.approver = local_development_approver_evidence(tenant_id="t1")
+        run_id, attempt_id = execution_identity_from_checkpoint(checkpoint)
+        with self._clock(offset_seconds):
+            return asyncio.run(
+                self.host.execute(task, run_id=run_id, attempt_id=attempt_id, resume_checkpoint=checkpoint)
+            )
+
     def approve(self, route: str, *, offset_seconds: float):
         return self.answer(
             route,
@@ -183,11 +219,7 @@ class _Paused:
 
     def answer(self, route: str, answer: object, *, offset_seconds: float):
         """``answer`` is the debug route's ``response`` or the resume route's ``operator_input``."""
-        with patch.object(
-            SystemTimeProvider,
-            "utc_now",
-            return_value=self.deadline + timedelta(seconds=offset_seconds),
-        ):
+        with self._clock(offset_seconds):
             if route == "debug":
                 return self.client.post(
                     f"/debug/tasks/{self.task_id}/human-response",
@@ -402,3 +434,93 @@ def test_foreign_and_nonexistent_tasks_answer_identically(tmp_path: Path, answer
     own, other = _post(paused.task_id), _post("task_does_not_exist")
 
     assert (own.status_code, own.json()) == (other.status_code, other.json())
+
+
+_ENTRIES = (*_ROUTES, "host")
+_HOSTS = [pytest.param(frozenset({_CAPABILITY}), id="routing"), pytest.param(frozenset(), id="direct")]
+
+
+@pytest.mark.parametrize("triggers", _HOSTS)
+@pytest.mark.parametrize("entry", _ENTRIES)
+def test_timely_escalation_succeeds_and_is_recorded_on_the_run(
+    tmp_path: Path, triggers: frozenset[str], entry: str
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=triggers)
+    before = len(paused.persisted())
+
+    if entry == "host":
+        state = paused.execute(HumanResponseVerdict.ESCALATE, offset_seconds=-30).state.value
+    else:
+        answer = "escalate" if entry == "debug" else {"verdict": "escalate"}
+        response = paused.answer(entry, answer, offset_seconds=-30)
+        assert response.status_code == 200, response.text
+        state = response.json()["state"]
+
+    assert state == "waiting_for_human"
+    assert paused.agent.effects == []
+    added = paused.events.list_for_task(paused.task_id, tenant_id="t1")[before:]
+    escalated = [event for event in added if event.event_type is RuntimeEventType.INTERRUPT_ESCALATED]
+    assert [event.phase for event in escalated] == [ExecutionPhase.INTERRUPT_HANDLING]
+    types = [event.event_type for event in added]
+    assert RuntimeEventType.TASK_FAILED not in types
+    assert RuntimeEventType.TASK_COMPLETED not in types
+    assert paused.as_of() == [(RunExecutionLifecycleStatus.PAUSED, True)]
+
+
+def _answer_twice_over(paused: _Paused, entry: str) -> object:
+    """One timely approval through ``entry``; the status code, or the raised refusal's type."""
+    if entry == "host":
+        try:
+            return paused.execute(HumanResponseVerdict.APPROVE, offset_seconds=-30).state.value
+        except HumanApprovalResolutionError:
+            return 409
+    response = paused.approve(entry, offset_seconds=-30)
+    return response.json()["state"] if response.status_code == 200 else response.status_code
+
+
+def _assert_only_the_winner_is_recorded(paused: _Paused, before: int, notified: list[str]) -> None:
+    added = paused.persisted()[before:]
+    assert len(paused.agent.effects) == 1
+    assert added.count(RuntimeEventType.RESUMED) == 1
+    assert RuntimeEventType.TASK_FAILED not in added
+    assert notified.count("Task resumed") == 1
+    assert paused.as_of() == [(RunExecutionLifecycleStatus.COMPLETED, True)]
+
+
+@pytest.mark.parametrize("triggers", _HOSTS)
+@pytest.mark.parametrize("entry", _ENTRIES)
+def test_answer_to_an_answered_task_is_refused_without_a_trace(
+    tmp_path: Path, notified: list[str], published: list[RuntimeEventType], triggers: frozenset[str], entry: str
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=triggers)
+    before = len(paused.persisted())
+    notified.clear()
+    assert _answer_twice_over(paused, entry) == "completed"
+    recorded = paused.persisted()
+    published.clear()
+
+    assert _answer_twice_over(paused, entry) == 409
+
+    assert published == []
+    assert paused.persisted() == recorded
+    _assert_only_the_winner_is_recorded(paused, before, notified)
+
+
+@pytest.mark.parametrize("triggers", _HOSTS)
+@pytest.mark.parametrize("entry", _ENTRIES)
+def test_concurrent_double_answers_have_one_winner(
+    tmp_path: Path, notified: list[str], triggers: frozenset[str], entry: str
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=triggers)
+    before = len(paused.persisted())
+    notified.clear()
+
+    with (
+        patch.object(SystemTimeProvider, "utc_now", return_value=paused.deadline - timedelta(seconds=30)),
+        patch.object(_Paused, "_clock", lambda self, offset_seconds: nullcontext()),
+        ThreadPoolExecutor(max_workers=12) as pool,
+    ):
+        outcomes = list(pool.map(lambda _: _answer_twice_over(paused, entry), range(12)))
+
+    assert sorted(outcomes, key=str) == [409] * 11 + ["completed"]
+    _assert_only_the_winner_is_recorded(paused, before, notified)
