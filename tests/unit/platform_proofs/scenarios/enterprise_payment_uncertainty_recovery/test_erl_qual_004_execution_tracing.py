@@ -9,12 +9,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.tracing import TraceEvent
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.execution import (
     EnterprisePaymentScenarioExecutionRequest,
     ScenarioLifecycleOutcome,
-    build_lab_execution_composition,
 )
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.tracing.diagnostics import (
     ErlQual004LifecycleStepDiagV1,
@@ -26,6 +24,9 @@ from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.applicati
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.tracing.recorder import (
     NullScenarioExecutionTrace,
     RecordingScenarioExecutionTrace,
+)
+from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.composition.lab_execution import (
+    build_lab_execution_composition,
 )
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.lab.tracing_scope import (
     mint_lab_scenario_execution_trace_scope,
@@ -168,7 +169,6 @@ def test_tracing_architecture_no_duplicate_framework() -> None:
 _RECORDER_ADAPTER_SYMBOL = "RecordingScenarioExecutionTrace"
 _ALLOWED_CONCRETE_RECORDER_IMPORTS = frozenset(
     {
-        "application/execution/composition.py",
         "application/tracing/__init__.py",
         "application/tracing/recorder.py",
     }

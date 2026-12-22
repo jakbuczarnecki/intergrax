@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from scripts.proof.scenario_architecture_conformance import (
     assert_scenario_application_architecture,
@@ -42,14 +41,7 @@ def test_initialized_scenario_application_architecture_gate(scenario_slug: str) 
 
 @pytest.mark.parametrize("scenario_slug", _INITIALIZED_SLUGS)
 def test_initialized_scenario_delegates_through_execute_scenario_task(scenario_slug: str) -> None:
-    scenario_py = (
-        _REPO_ROOT
-        / "platform_proofs"
-        / "scenarios"
-        / scenario_slug
-        / "application"
-        / "scenario.py"
-    )
+    scenario_py = _REPO_ROOT / "platform_proofs" / "scenarios" / scenario_slug / "application" / "scenario.py"
     source = scenario_py.read_text(encoding="utf-8")
     assert "execute_scenario_task" in source
 
@@ -74,6 +66,8 @@ async def test_initialized_scenario_runtime_spine_proof(
 def test_enterprise_payment_lab_execution_uses_platform_erl_spine() -> None:
     from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.execution import (
         EnterprisePaymentScenarioExecutionRequest,
+    )
+    from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.composition.lab_execution import (
         build_lab_execution_composition,
     )
 
