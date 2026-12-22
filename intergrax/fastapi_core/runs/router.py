@@ -20,7 +20,7 @@ runs_router = APIRouter(prefix="/runs", tags=["runs"])
 def _refuse_untrusted_task_payload(task_payload: object) -> None:
     """A serialized task from a caller must not carry runtime-owned state."""
     if not isinstance(task_payload, dict):
-        return
+        raise HTTPException(status_code=422, detail="Run payload task must be an object")
     from intergrax.runtime.task.task import Task
     from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_serialized_task
 
@@ -47,7 +47,8 @@ def create_run(
     __=Depends(require_scope("runs:create")),
     ___=Depends(require_budget()),
 ) -> RunResponse:
-    _refuse_untrusted_task_payload(request.payload.get("task"))
+    if "task" in request.payload:
+        _refuse_untrusted_task_payload(request.payload["task"])
     return service.create_run(context, background_tasks, create_request=request)
 
 

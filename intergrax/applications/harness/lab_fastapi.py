@@ -19,6 +19,7 @@ from intergrax.applications._shared.run_route_identity import resolve_run_route_
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications._shared.workspace_cleanup_wiring import apply_factory_lifespans
 from intergrax.contracts.execution_identity import mint_task_id
+from intergrax.fastapi_core.errors.untrusted_task_state import register_untrusted_task_state_handler
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -53,6 +54,7 @@ def mount_harness_routes(
     task_enricher: Callable[[Task], Task] | None = None,
 ) -> None:
     task_executor = HostTaskExecutionExecutor(host_execution, task_enricher=task_enricher)
+    register_untrusted_task_state_handler(app)
     router = APIRouter(prefix=prefix, tags=["harness"])
 
     @router.post("/run", response_model=HarnessRunResponseV1)
@@ -111,6 +113,7 @@ def create_lab_fastapi_from_runtime(
     mount_routes: bool = True,
 ) -> FastAPI:
     app = FastAPI(title=runtime.manifest.name)
+    register_untrusted_task_state_handler(app)
     platform = bootstrap_harness_host_platform(
         runtime,
         trace_store=runtime.observability.trace_store,  # type: ignore[arg-type]
