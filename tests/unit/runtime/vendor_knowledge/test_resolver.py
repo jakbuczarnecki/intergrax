@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.integrations.contracts.base import (
     IntegrationCategory,
     IntegrationCategoryMismatchError,
@@ -14,12 +13,18 @@ from intergrax.integrations.contracts.base import (
 )
 from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.runtime.integrations.categories.collaboration import IssueTrackerIntegrationContract
 from intergrax.runtime.vendor_knowledge.errors import (
     VendorKnowledgeError,
     VendorKnowledgeErrorCode,
 )
 from intergrax.runtime.vendor_knowledge.resolver import IntegrationProfileVendorResolver
-from tests.unit.runtime.vendor_knowledge._fakes import FakeIntegration, make_source
+from tests.unit.runtime.vendor_knowledge._fakes import make_source
+
+
+def _issue_tracker(provider_id: str = "example") -> IssueTrackerIntegrationContract:
+    """Real category contract: profile resolution rejects anything else."""
+    return IssueTrackerIntegrationContract.for_provider(provider_id=provider_id)
 
 
 class _SpyProfile:
@@ -28,16 +33,19 @@ class _SpyProfile:
         self._result = result
         self._error = error
 
-    def resolve(self, category: IntegrationCategory) -> object:
+    def instance_for_category(self, category: IntegrationCategory) -> object:
         self.calls.append(category)
         if self._error is not None:
             raise self._error
         return self._result
 
+    def slug_for_category(self, category: IntegrationCategory) -> str:
+        return "example"
+
 
 @pytest.mark.unit
 def test_prebuilt_instance_returned_same_object() -> None:
-    integration = FakeIntegration()
+    integration = _issue_tracker()
     profile = IntegrationProfile(
         issue_tracker=IntegrationBinding.from_instance(integration),
     )
@@ -50,7 +58,7 @@ def test_prebuilt_instance_returned_same_object() -> None:
 
 @pytest.mark.unit
 def test_tenant_mismatch_fails_before_profile_resolution() -> None:
-    spy = _SpyProfile(result=FakeIntegration())
+    spy = _SpyProfile(result=_issue_tracker())
     resolver = IntegrationProfileVendorResolver(profile=spy, tenant_id="tenant-1")  # type: ignore[arg-type]
 
     with pytest.raises(VendorKnowledgeError) as exc_info:
@@ -62,7 +70,7 @@ def test_tenant_mismatch_fails_before_profile_resolution() -> None:
 
 @pytest.mark.unit
 def test_connection_ref_fails_closed() -> None:
-    spy = _SpyProfile(result=FakeIntegration())
+    spy = _SpyProfile(result=_issue_tracker())
     resolver = IntegrationProfileVendorResolver(profile=spy, tenant_id="tenant-1")  # type: ignore[arg-type]
 
     with pytest.raises(VendorKnowledgeError) as exc_info:
@@ -75,7 +83,7 @@ def test_connection_ref_fails_closed() -> None:
 
 @pytest.mark.unit
 def test_provider_mismatch() -> None:
-    integration = FakeIntegration(provider_id="other")
+    integration = _issue_tracker("other")
     profile = IntegrationProfile(
         issue_tracker=IntegrationBinding.from_instance(integration),
     )
@@ -89,8 +97,9 @@ def test_provider_mismatch() -> None:
 
 @pytest.mark.unit
 def test_integration_category_mismatch_from_identity() -> None:
-    integration = FakeIntegration(
-        integration_kind=IntegrationCategory.WIKI_KNOWLEDGE.value,
+    # An issue_tracker contract that reports another kind reaches the resolver identity check.
+    integration = _issue_tracker().model_copy(
+        update={"integration_kind": IntegrationCategory.WIKI_KNOWLEDGE.value},
     )
     profile = IntegrationProfile(
         issue_tracker=IntegrationBinding.from_instance(integration),
@@ -154,6 +163,7 @@ def test_unexpected_error_mapping_without_leaking_text() -> None:
         resolver.resolve(source=make_source())
 
     error = exc_info.value
+    assert spy.calls == [IntegrationCategory.ISSUE_TRACKER]
     assert error.code is VendorKnowledgeErrorCode.INVALID_PROVIDER_RESPONSE
     assert error.retryable is False
     assert "bearer" not in error.safe_message.lower()
@@ -163,8 +173,8 @@ def test_unexpected_error_mapping_without_leaking_text() -> None:
 
 @pytest.mark.unit
 def test_no_vendor_specific_conditional_behavior() -> None:
-    alpha = FakeIntegration(provider_id="alpha", integration_id="alpha:issue_tracker")
-    beta = FakeIntegration(provider_id="beta", integration_id="beta:issue_tracker")
+    alpha = _issue_tracker("alpha")
+    beta = _issue_tracker("beta")
     profile_alpha = IntegrationProfile(
         issue_tracker=IntegrationBinding.from_instance(alpha),
     )
@@ -172,12 +182,8 @@ def test_no_vendor_specific_conditional_behavior() -> None:
         issue_tracker=IntegrationBinding.from_instance(beta),
     )
 
-    resolver_alpha = IntegrationProfileVendorResolver(
-        profile=profile_alpha, tenant_id="tenant-1"
-    )
-    resolver_beta = IntegrationProfileVendorResolver(
-        profile=profile_beta, tenant_id="tenant-1"
-    )
+    resolver_alpha = IntegrationProfileVendorResolver(profile=profile_alpha, tenant_id="tenant-1")
+    resolver_beta = IntegrationProfileVendorResolver(profile=profile_beta, tenant_id="tenant-1")
 
     assert resolver_alpha.resolve(source=make_source(provider_id="alpha")) is alpha
     assert resolver_beta.resolve(source=make_source(provider_id="beta")) is beta
