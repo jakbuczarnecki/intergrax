@@ -8,7 +8,6 @@ import asyncio
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.admin_models import (
     ActivateRuntimeRevisionRequest,
     SetAgentEnablementRequest,
@@ -74,10 +73,7 @@ def _assert_checkpoint(stack: EnterpriseAgentLifecycleProofStack, result) -> Non
         result.runtime_revision_id,
     )
     assert materialization is not None
-    assert (
-        materialization.materialization_artifact_digest
-        == result.materialization_artifact_digest
-    )
+    assert materialization.materialization_artifact_digest == result.materialization_artifact_digest
     manager_entry = next(
         item
         for item in stack.agent_manager_query.list_agents(
@@ -89,6 +85,7 @@ def _assert_checkpoint(stack: EnterpriseAgentLifecycleProofStack, result) -> Non
     assert manager_entry.derived_status is AgentManagerDerivedStatus.SERVING
 
 
+@pytest.mark.usefixtures("loopback_otlp_collector")
 def test_enterprise_durable_lifecycle_happy_path_and_restart(tmp_path: Path) -> None:
     config = default_stage15_proof_config()
     db_path = tmp_path / "enterprise-lifecycle.db"
@@ -230,15 +227,8 @@ def test_enterprise_historical_projection_isolated_after_desired_state_change(
         build_context=build_context,
         authority=stack.durable_runtime.registry_projection_authority,
     )
+    assert historical.evidence.runtime_revision_id == historical_after.evidence.runtime_revision_id
+    assert historical.evidence.effective_roster_revision_id == historical_after.evidence.effective_roster_revision_id
     assert (
-        historical.evidence.runtime_revision_id
-        == historical_after.evidence.runtime_revision_id
-    )
-    assert (
-        historical.evidence.effective_roster_revision_id
-        == historical_after.evidence.effective_roster_revision_id
-    )
-    assert (
-        historical.evidence.materialization_artifact_digest
-        == historical_after.evidence.materialization_artifact_digest
+        historical.evidence.materialization_artifact_digest == historical_after.evidence.materialization_artifact_digest
     )
