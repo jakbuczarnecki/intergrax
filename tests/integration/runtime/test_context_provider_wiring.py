@@ -5,17 +5,24 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.context.bootstrap import bootstrap_context_catalog, reset_context_catalog_bootstrap_for_tests
-from intergrax.context.bootstrap import materialize_context_plugin_registry
+from intergrax.context.bootstrap import (
+    bootstrap_context_catalog,
+    materialize_context_plugin_registry,
+    reset_context_catalog_bootstrap_for_tests,
+)
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
-from intergrax.llm.messages import ChatMessage
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    reset_active_execution_identity,
+)
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
+from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.context.provider_handles import RAG_CHUNKS_METADATA_KEY
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionNode
 from intergrax.runtime.task.task import Task, TaskContext
@@ -81,7 +88,15 @@ async def test_graph_assemble_includes_rag_and_graph_prior_fragments() -> None:
         depends_on=["dep-1"],
     )
 
-    bundle = await manager.build_agent_context_async(task, node, prior)
+    token = bind_active_execution_identity(
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+    try:
+        bundle = await manager.build_agent_context_async(task, node, prior)
+    finally:
+        reset_active_execution_identity(token)
 
     assert "[context:rag:" in bundle.message
     assert "Retrieved policy paragraph." in bundle.message
