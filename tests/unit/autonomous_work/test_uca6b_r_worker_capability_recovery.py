@@ -11,7 +11,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.autonomous_work.capability_acquisition_ports import (
     AllowAllAuthorityCompatibilityPort,
     NotConfiguredApprovedAlternateDiscovery,
@@ -24,12 +23,12 @@ from intergrax.autonomous_work.capability_acquisition_ports import (
 from intergrax.autonomous_work.capability_acquisition_service import (
     WorkerCapabilityAcquisitionDecisionService,
 )
-from intergrax.autonomous_work.capability_discovery_adapters import (
-    ToolRegistryCapabilityDiscoveryAdapter,
-)
 from intergrax.autonomous_work.capability_catalog_discovery_adapters import (
     CapabilityCatalogGovernedDiscoveryService,
     SkillRegistryManifestLookup,
+)
+from intergrax.autonomous_work.capability_discovery_adapters import (
+    ToolRegistryCapabilityDiscoveryAdapter,
 )
 from intergrax.autonomous_work.catalog_canonical_discovery_service import (
     CatalogCanonicalCapabilityDiscoveryService,
@@ -143,11 +142,17 @@ class _RecordingQualification:
 
         self.calls += 1
         self.last_request = request
+        subject = request.subject
+        lineage = subject.acquisition_lineage
+        assert lineage is not None
         return CapabilityQualificationResult(
             qualification_request_id=request.qualification_request_id,
-            acquisition_request_id=request.acquisition_request_id,
-            gap_id=request.gap_id,
-            strategy_id=request.strategy_id,
+            subject_kind=subject.subject_kind,
+            subject_id=subject.subject_id,
+            subject_integrity_fingerprint=subject.subject_integrity_fingerprint,
+            acquisition_request_id=lineage.acquisition_request_id,
+            gap_id=lineage.gap_id,
+            strategy_id=lineage.strategy_id,
             outcome=self.outcome,
             reason_code=CapabilityQualificationReasonCode.PROVIDER_FAILED,
             started_at=request.requested_at,
@@ -259,6 +264,9 @@ def test_catalog_canonical_discovery_single_pass_per_kind() -> None:
 
 
 def test_qualification_provenance_matches_acquisition_result() -> None:
+    from intergrax.contracts.capability_acquisition.acquisition_evidence import (
+        CapabilityAcquisitionEvidence,
+    )
     from intergrax.contracts.capability_acquisition.acquisition_outcome import (
         CapabilityAcquisitionOutcome,
     )
@@ -267,9 +275,6 @@ def test_qualification_provenance_matches_acquisition_result() -> None:
     )
     from intergrax.contracts.capability_acquisition.acquisition_result import (
         CapabilityAcquisitionResult,
-    )
-    from intergrax.contracts.capability_acquisition.acquisition_evidence import (
-        CapabilityAcquisitionEvidence,
     )
 
     need = _request().need
@@ -324,6 +329,9 @@ def test_qualification_provenance_matches_acquisition_result() -> None:
 
 
 def test_qualification_null_provenance_propagates() -> None:
+    from intergrax.contracts.capability_acquisition.acquisition_evidence import (
+        CapabilityAcquisitionEvidence,
+    )
     from intergrax.contracts.capability_acquisition.acquisition_outcome import (
         CapabilityAcquisitionOutcome,
     )
@@ -332,9 +340,6 @@ def test_qualification_null_provenance_propagates() -> None:
     )
     from intergrax.contracts.capability_acquisition.acquisition_result import (
         CapabilityAcquisitionResult,
-    )
-    from intergrax.contracts.capability_acquisition.acquisition_evidence import (
-        CapabilityAcquisitionEvidence,
     )
 
     need = _request().need
@@ -456,10 +461,7 @@ def test_external_integration_acquire_uses_canonical_not_a3_synthetic() -> None:
             capability_profile_ref=_PROFILE,
         ),
     )
-    assert (
-        result.disposition
-        is not CapabilityAcquisitionDisposition.PRODUCTION_CHANGE_REQUIRED
-    )
+    assert result.disposition is not CapabilityAcquisitionDisposition.PRODUCTION_CHANGE_REQUIRED
     assert result.disposition in {
         CapabilityAcquisitionDisposition.PENDING_QUALIFICATION,
         CapabilityAcquisitionDisposition.NO_SAFE_CAPABILITY,
@@ -482,6 +484,4 @@ def test_catalog_canonical_discovery_no_broad_exception_continue() -> None:
         if isinstance(node.type, ast.Name) and node.type.id == "Exception":
             for child in ast.walk(node):
                 if isinstance(child, ast.Continue):
-                    pytest.fail(
-                        "broad except Exception: continue forbidden in canonical discovery"
-                    )
+                    pytest.fail("broad except Exception: continue forbidden in canonical discovery")
