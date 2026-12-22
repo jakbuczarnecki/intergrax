@@ -45,11 +45,14 @@ class IntegrationSpeechAdapter(SpeechAdapter):
 def infer_speech_provider_slug(backend: SpeechProviderBackend) -> str | None:
     """Best-effort slug for pre-built ``SpeechProviderBackend`` instances."""
     from intergrax.integrations._shared.p7.clients import HttpSpeechProviderBackend, SpeechAdapterBackend
+    from intergrax.runtime.integrations.categories.ai import SpeechProviderIntegrationContract
 
     if isinstance(backend, SpeechAdapterBackend):
         return backend._slug
     if isinstance(backend, HttpSpeechProviderBackend):
         return backend._provider
+    if isinstance(backend, SpeechProviderIntegrationContract):
+        return backend.provider_id
     try:
         status = backend.health()
     except Exception:
