@@ -99,7 +99,7 @@ def test_orphan_idempotency_reservation_is_repaired_not_returned_as_a_live_handl
         )
     )
     handle = queue.enqueue(request(key="orphan-key"))
-    assert handle.task_id != "dstq_never_written"
+    assert handle.task_id == "dstq_never_written"  # the binding is kept: one key, one task id
     assert queue.get_status_if_present(handle) is TaskStatus.PENDING  # the task row really exists
     again = queue.enqueue(request(key="orphan-key"))
     assert again.task_id == handle.task_id  # and the key now resolves to it
