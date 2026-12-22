@@ -5,6 +5,9 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Sequence
+
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
     REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
@@ -18,11 +21,15 @@ from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.factory import build_profile_from_env
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.skills.providers.legal.plugin import LegalSkillPlugin
+from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry.bootstrap import register_default_tools
 
 from legal.legal_agent import LegalAgent
 from legal_application.host.host_runtime_composition import resolve_legal_memory_admission_evidence
 from legal_application.host.settings import LegalBackendSettings
+
+_logger = logging.getLogger(__name__)
 
 
 class LegalHostConfigurationError(ValueError):
@@ -46,6 +53,29 @@ def apply_operator_notification_channel(env: ApplicationEnvironmentProfile) -> A
         return env
     profile = (env.integration_profile or IntegrationProfile()).model_copy(update={category: binding})
     return env.model_copy(update={"integration_profile": profile})
+
+
+def build_legal_skill_profile(tool_ids: Sequence[str]) -> SkillProfile:
+    """Enable the legal skills whose required tools and skills are all available; log the rest.
+
+    ``enabled_bundles`` would enable every skill of the bundle, so only ``enabled`` is set.
+    """
+    available = set(tool_ids)
+    selected: list[str] = []
+    # The bundle lists a skill after the skills it requires.
+    for skill in LegalSkillPlugin.skill_manifests():
+        missing_tools = sorted(set(skill.tool_ids) - available)
+        missing_skills = sorted(set(skill.requires_skills) - set(selected))
+        if missing_tools or missing_skills:
+            _logger.warning(
+                "legal skill %s left out: tools not enabled %s, required skills left out %s",
+                skill.skill_id,
+                missing_tools,
+                missing_skills,
+            )
+            continue
+        selected.append(skill.skill_id)
+    return SkillProfile(enabled=selected)
 
 
 def declare_legal_tool_admission(env: ApplicationEnvironmentProfile) -> ApplicationEnvironmentProfile:
@@ -89,7 +119,6 @@ def build_legal_environment_profile(settings: LegalBackendSettings) -> Applicati
     profile = (
         ApplicationEnvironmentProfile.product_defaults(
             profile_id="legal.product",
-            skill_bundles=["legal"],
             tool_ids=tool_ids,
             domain_fragments={"legal.contract_review.policy": "legal.contract_review.policy"},
         )
@@ -101,6 +130,8 @@ def build_legal_environment_profile(settings: LegalBackendSettings) -> Applicati
         )
         .with_harness_memory()
     )
+    capabilities = profile.capabilities.model_copy(update={"skills": build_legal_skill_profile(tool_ids)})
+    profile = profile.model_copy(update={"capabilities": capabilities})
     if settings.enable_llm_guardrails:
         from intergrax.applications.contracts.environment_profile import GuardrailProfile
         from intergrax.integrations.registry.presets import harness_guardrail_stack

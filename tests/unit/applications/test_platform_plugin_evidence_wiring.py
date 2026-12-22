@@ -5,9 +5,10 @@
 from __future__ import annotations
 
 import importlib.metadata
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared import environment_wiring as environment_wiring_module
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.memory_wiring import resolve_memory_platform_wiring
@@ -21,11 +22,17 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
     PLATFORM_PLUGIN_DOMAIN_MEMORY,
     PLATFORM_PLUGIN_DOMAIN_POLICY,
 )
-from intergrax.core.plugins.discovery import EP_CONTEXT, EP_MEMORY_STORES, EP_POLICY_RULES
-from intergrax.core.plugins.discovery import reset_entry_point_spec_cache_for_tests
+from intergrax.core.plugins.discovery import (
+    EP_CONTEXT,
+    EP_MEMORY_STORES,
+    EP_POLICY_RULES,
+    reset_entry_point_spec_cache_for_tests,
+)
 from intergrax.integrations.registry.profile import IntegrationProfile
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
+from legal_application.host.host_runtime_composition import resolve_legal_memory_admission_evidence
 from legal_application.host.settings import LegalBackendSettings
 from legal_application.host.wiring import build_legal_environment_profile, build_legal_manifest
 
@@ -267,11 +274,22 @@ def test_failed_non_selected_memory_ep_in_evidence_without_failing_application(
 
 
 @pytest.mark.no_ci
-def test_legal_host_wires_with_platform_plugin_evidence() -> None:
-    settings = _dev_legal_settings()
+def test_legal_host_wires_with_platform_plugin_evidence(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Operator configuration of a strict start: OTLP endpoint, sandbox root and the embedding provider
+    # (the builder profile names none; the shipped manifest names this one).
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
+    settings = replace(_dev_legal_settings(), observability_otlp_endpoint="http://127.0.0.1:4318")
     manifest = build_legal_manifest(settings)
     env = build_legal_environment_profile(settings)
-    wiring = wire_application_environment(manifest, env, settings=settings, conformance_check=False)
+    wiring = wire_application_environment(
+        manifest,
+        env,
+        settings=settings,
+        conformance_check=False,
+        tenant_id="tenant-legal",
+        memory_admission_evidence=resolve_legal_memory_admission_evidence(),
+    )
 
     assert wiring.platform_plugin_evidence.memory_report().group == EP_MEMORY_STORES
     assert wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_CONTEXT) is not None
