@@ -72,6 +72,7 @@ from intergrax.runtime.architecture.online_evaluation_registry import (
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.runtime_event import RuntimeEvent
+from intergrax.runtime.events.runtime_event_metric_scope import RuntimeEventMetricScopeActiveError
 from intergrax.runtime.events.store import resolve_runtime_event_persistence
 from intergrax.runtime.execution.active_execution_budget import (
     require_active_execution_budget,
@@ -141,6 +142,11 @@ from intergrax.runtime.human.hitl_hooks import (
     HumanApprovalHookCoordinator,
 )
 from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.pause import (
+    ClaimedHumanAnswer,
+    HumanApprovalResolutionError,
+    HumanPauseCoordinator,
+)
 from intergrax.runtime.human.persistence_contract import (
     HumanDecisionPersistence,
     InMemoryHumanDecisionPersistence,
@@ -911,10 +917,16 @@ class NexusLoop:
                 "active execution budget execution_id mismatch with Nexus handle_task",
             )
         self._current_task = task
-        metric_scope = self._event_bus.open_runtime_event_metric_scope(
-            task.task_id,
-            resolved_run_id,
-        )
+        try:
+            metric_scope = self._event_bus.open_runtime_event_metric_scope(
+                task.task_id,
+                resolved_run_id,
+            )
+        except RuntimeEventMetricScopeActiveError as exc:
+            if HumanPauseCoordinator.verdict_from_task(task) is None:
+                raise
+            # A concurrent answer to the same pause holds the run; this one is refused.
+            raise HumanApprovalResolutionError("human approval already being resolved") from exc
         try:
             refusal = (
                 None
@@ -1259,9 +1271,9 @@ class NexusLoop:
         }
         return result.model_copy(update={"metadata": metadata})
 
-    async def _maybe_restore_long_running(self, task: Task) -> None:
+    async def _maybe_restore_long_running(self, task: Task) -> ClaimedHumanAnswer | None:
         active_run_id, _ = require_active_execution_identity()
-        await maybe_restore_long_running(
+        return await maybe_restore_long_running(
             task,
             checkpoint_store=self._checkpoint_store,
             publish=self._publish_runtime_event,
