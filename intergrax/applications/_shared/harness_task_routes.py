@@ -43,6 +43,7 @@ from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from intergrax.runtime.human.pause import HumanApprovalResolutionError
 from intergrax.runtime.interactions.task_executor import TaskExecutor
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.task.task import Task, TaskContext
@@ -378,6 +379,11 @@ def mount_canonical_harness_task_routes(
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=str(exc),
+            ) from exc
+        except HumanApprovalResolutionError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="human approval refused",
             ) from exc
         if not outcome.accepted:
             blocked = outcome.blocked

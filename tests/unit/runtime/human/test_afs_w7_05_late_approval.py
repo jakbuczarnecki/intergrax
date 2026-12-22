@@ -278,3 +278,19 @@ def test_deadline_of_an_earlier_request_does_not_bind_a_request_without_one() ->
 
     with patch.object(SystemTimeProvider, "utc_now", return_value=after):
         assert _resolve(task, _APPROVE).verdict is _APPROVE
+
+
+@pytest.mark.parametrize("expires_at", [None, ""])
+def test_timed_request_without_a_deadline_is_not_approvable(expires_at: str | None) -> None:
+    task = _expired_task(None, 60)
+    task.runtime.governance.human_request_expires_at = expires_at
+
+    with pytest.raises(HumanApprovalResolutionError):
+        _resolve(task, HumanResponseVerdict.APPROVE)
+
+
+def test_timed_request_without_a_deadline_still_accepts_a_reject() -> None:
+    task = _expired_task(None, 60)
+    task.runtime.governance.human_request_expires_at = None
+
+    _resolve(task, HumanResponseVerdict.REJECT)

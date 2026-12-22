@@ -19,6 +19,8 @@ from intergrax.contracts.structured_json_value import normalize_structured_json_
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import runtime_event_from_task_notification
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.pause import HumanPauseCoordinator
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
@@ -55,6 +57,14 @@ async def maybe_restore_long_running(
     )
     if restored is None:
         return
+    verdict = HumanPauseCoordinator.verdict_from_task(task)
+    if verdict in {
+        HumanResponseVerdict.APPROVE,
+        HumanResponseVerdict.REJECT,
+        HumanResponseVerdict.ESCALATE,
+    }:
+        # A refused answer must not announce a resume (AFS-W7-05).
+        HumanPauseCoordinator.refuse_answer_after_expiry(task, verdict)
     mark_run_resumed()
     if restored.runtime is not None:
         resolved_attempt_id = restored.runtime.attempt_id

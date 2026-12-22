@@ -299,7 +299,7 @@ class HumanPauseCoordinator:
             if gov.human_request.request_id != active_request_id:
                 raise HumanApprovalResolutionError("human_request identity mismatch")
 
-        HumanPauseCoordinator._refuse_answer_after_expiry(task, verdict)
+        HumanPauseCoordinator.refuse_answer_after_expiry(task, verdict)
 
         governed = gov.human_request.governed_continuation if gov.human_request is not None else None
         resolved_attempt: str | None = None
@@ -346,7 +346,7 @@ class HumanPauseCoordinator:
         return active_pause_id, active_request_id, resolved_attempt, resolved_execution
 
     @staticmethod
-    def _refuse_answer_after_expiry(task: Task, verdict: HumanResponseVerdict) -> None:
+    def refuse_answer_after_expiry(task: Task, verdict: HumanResponseVerdict) -> None:
         """An expired request is decided only by its configured timeout policy (INV-27).
 
         From the deadline on (``now >= expires_at``) APPROVE is always refused. REJECT and
@@ -357,6 +357,10 @@ class HumanPauseCoordinator:
         """
         human_request = task.runtime.governance.human_request
         if human_request is None or human_request.timeout_seconds is None:
+            return
+        if not task.runtime.governance.human_request_expires_at:
+            if verdict is HumanResponseVerdict.APPROVE:
+                raise HumanApprovalResolutionError("human request deadline missing; approve answer refused")
             return
         if not HumanTimeoutCoordinator.is_expired(task):
             return
