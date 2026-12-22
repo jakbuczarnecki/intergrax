@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 from intergrax.applications._shared.registry_ops_wiring import (
@@ -14,6 +13,10 @@ from intergrax.applications._shared.registry_ops_wiring import (
     get_application,
     list_applications,
     sync_platform_registries,
+)
+from intergrax.applications.cli.product_catalog import (
+    ProductCatalogNotRegisteredError,
+    register_product_catalog,
 )
 from intergrax.utils import attribute_access
 
@@ -29,16 +32,13 @@ def register_parser(sub: argparse._SubParsersAction) -> None:
     show.add_argument("app_id", help="Application app_id")
 
 
-def _ensure_paths(repo_root: Path) -> None:
-    for path in (repo_root, repo_root / "applications", repo_root / "agents"):
-        text = str(path)
-        if text not in sys.path:
-            sys.path.insert(0, text)
-
-
 def run_apps(args: argparse.Namespace) -> int:
     repo_root = args.root.resolve()
-    _ensure_paths(repo_root)
+    try:
+        register_product_catalog(repo_root)
+    except ProductCatalogNotRegisteredError as exc:
+        print(str(exc))
+        return 2
 
     if args.apps_command == "sync":
         app_registry, env_registry = sync_platform_registries(repo_root)

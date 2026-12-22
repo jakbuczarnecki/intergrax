@@ -60,7 +60,6 @@ def resolve_request_scope(exec_ctx: RuntimeExecutionContext | None) -> dict[str,
     request = exec_ctx.request
     metadata = request_metadata(exec_ctx)
     meta_tenant = metadata.get("tenant_id")
-    meta_user = metadata.get("user_id")
 
     if isinstance(request, RuntimeRequest):
         try:
@@ -73,12 +72,7 @@ def resolve_request_scope(exec_ctx: RuntimeExecutionContext | None) -> dict[str,
         user_id = attribute_access.optional(request, "user_id", None)
         user_id = str(user_id).strip() if user_id and str(user_id).strip() else None
         if meta_tenant is not None and str(meta_tenant).strip():
-            raise RequestScopeError(
-                "metadata tenant_id cannot establish catalog tenant authority"
-            )
-
-    if user_id is None and meta_user is not None and str(meta_user).strip():
-        user_id = str(meta_user).strip()
+            raise RequestScopeError("metadata tenant_id cannot establish catalog tenant authority")
 
     return {"tenant_id": tenant_id, "user_id": user_id}
 

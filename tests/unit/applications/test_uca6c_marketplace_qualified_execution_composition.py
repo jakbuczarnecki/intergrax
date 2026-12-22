@@ -37,9 +37,6 @@ from intergrax.autonomous_work.worker_capability_fulfillment_coordinator import 
 from intergrax.autonomous_work.worker_configured_capability_fulfillment_service import (
     WorkerConfiguredCapabilityFulfillmentService,
 )
-from intergrax.autonomous_work.worker_recovery_governed_fulfillment_composition import (
-    build_worker_recovery_governed_fulfillment_wiring,
-)
 from intergrax.contracts.agent_runtime_governance import CapabilityGrant
 from intergrax.contracts.autonomous_work.capability_acquisition import (
     CapabilityAcquisitionDisposition,
@@ -114,6 +111,9 @@ from intergrax.runtime.execution.execution_bound_catalog_tool_composition import
     build_execution_bound_catalog_tool_composition,
 )
 from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
+from intergrax.runtime.execution.worker_recovery_governed_fulfillment_composition import (
+    build_worker_recovery_governed_fulfillment_wiring,
+)
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,

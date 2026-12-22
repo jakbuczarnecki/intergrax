@@ -144,6 +144,7 @@ from intergrax.runtime.governance.post_run_governance_binding import (
 from intergrax.runtime.human.declarative_hitl_grant import (
     DeclarativeHitlGrantCoordinator,
 )
+from intergrax.runtime.human.pause import HumanApprovalResolutionError
 from intergrax.runtime.long_running.checkpoint_builder import (
     apply_runtime_checkpoint_to_task,
     build_task_checkpoint_resume_plan,
@@ -189,6 +190,16 @@ def resolve_task_execution_capabilities(
     ):
         return frozenset({ExecutionCapability.ORCHESTRATION})
     return frozenset({ExecutionCapability.AGENT})
+
+
+def _answers_a_human_pause(task: Task) -> bool:
+    governance = task.runtime.governance
+    if governance.pause_record is not None and governance.hitl_resolution is None:
+        # Whatever the answer carries: only orchestration may accept or refuse it.
+        return True
+    if task.options.human.verdict is None:
+        return False
+    return task.runtime.governance.pause_record is not None or task.options.long_running.resume_token is not None
 
 
 def task_result_from_agent_execution(
@@ -476,6 +487,8 @@ class _HostTaskTerminalPublishingDelegate:
     ) -> TaskResult:
         try:
             result = await self._inner.execute(request)
+        except HumanApprovalResolutionError:
+            raise  # A refused answer ends nothing: the task still waits for a human.
         except Exception:
             await self._publish_terminal_for_state(TaskState.FAILED, agent_id=self._task.agent_id)
             raise
@@ -628,6 +641,9 @@ class HostTaskExecution:
             orchestration_triggers=self._orchestration_triggers,
             pipeline_capability_suffix=self._pipeline_capability_suffix,
         )
+        if _answers_a_human_pause(task):
+            # Only orchestration intake resolves an answer canonically, deadline included.
+            capabilities = frozenset({ExecutionCapability.ORCHESTRATION})
         request = execution_request_from_task(
             task,
             capabilities=capabilities,

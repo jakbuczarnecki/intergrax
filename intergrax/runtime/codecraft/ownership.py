@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import peek_active_execution_identity
+from intergrax.runtime.sandbox.session_tenant import sandbox_tenant_refusal
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 CODECRAFT_EXEC_HITL_NOTES_PREFIX = "codecraft_exec:"
@@ -66,7 +67,10 @@ def resolve_codecraft_ownership(
     caller_task_id: str | None = None,
     caller_run_id: str | None = None,
 ) -> CodeCraftSessionOwnership:
-    """Resolve trusted tenant/task from sandbox binding and run_id from active execution identity."""
+    """Resolve trusted tenant/task from sandbox binding and run_id from active execution identity.
+
+    The run's tenant (``ctx.run_tenant_id``) must be the sandbox binding's tenant.
+    """
     sandbox = ctx.sandbox_session
     if sandbox is None:
         raise CodeCraftOwnershipError("codecraft_execution_scope_unavailable")
@@ -80,6 +84,12 @@ def resolve_codecraft_ownership(
         raise CodeCraftOwnershipError("codecraft_tenant_mismatch")
     if resolved_caller_task is not None and resolved_caller_task != trusted_task:
         raise CodeCraftOwnershipError("codecraft_task_mismatch")
+
+    refusal = sandbox_tenant_refusal(sandbox, ctx.run_tenant_id)
+    if refusal == "sandbox_tenant_mismatch":
+        raise CodeCraftOwnershipError("codecraft_tenant_mismatch")
+    if refusal is not None:
+        raise CodeCraftOwnershipError("codecraft_execution_scope_unavailable", message=refusal)
 
     trusted_run: str | None = None
     active = peek_active_execution_identity()

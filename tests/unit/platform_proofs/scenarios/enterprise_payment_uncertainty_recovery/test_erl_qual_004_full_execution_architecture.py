@@ -8,13 +8,16 @@ import ast
 from pathlib import Path
 
 import pytest
+from tests.unit.platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.scenario_name_scan import (  # noqa: E501
+    EXPECTED_SCENARIO_NAME_HITS,
+    scenario_name_hits,
+)
 
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 _SCENARIO_ROOT = _REPO_ROOT / "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery"
 _EXECUTION_ROOT = _SCENARIO_ROOT / "application/execution"
-_INTERGRAX_ROOT = _REPO_ROOT / "intergrax"
 
 _FORBIDDEN_ENGINE_NAMES = frozenset(
     {
@@ -36,13 +39,7 @@ def _python_files(root: Path) -> list[Path]:
 
 
 def test_intergrax_does_not_import_scenario_package() -> None:
-    needle = "enterprise_payment_uncertainty_recovery"
-    violations: list[str] = []
-    for path in _python_files(_INTERGRAX_ROOT):
-        text = path.read_text(encoding="utf-8")
-        if needle in text:
-            violations.append(str(path.relative_to(_REPO_ROOT)))
-    assert not violations, violations
+    assert scenario_name_hits(_REPO_ROOT) == EXPECTED_SCENARIO_NAME_HITS
 
 
 def test_execution_layer_has_no_forbidden_engine_types() -> None:
@@ -60,8 +57,12 @@ def test_execution_composition_imports_only_platform_erl_boundaries() -> None:
     for path in _python_files(_EXECUTION_ROOT):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(
-                "intergrax.",
+            if (
+                isinstance(node, ast.ImportFrom)
+                and node.module
+                and node.module.startswith(
+                    "intergrax.",
+                )
             ):
                 if not node.module.startswith(_ALLOWED_PLATFORM_IMPORT_PREFIXES):
                     violations.append(f"{path.name}: {node.module}")

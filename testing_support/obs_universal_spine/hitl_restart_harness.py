@@ -34,6 +34,7 @@ from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.notifications.adapters.logging_adapter import LoggingNotificationAdapter
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
@@ -179,6 +180,7 @@ def build_hitl_restart_runtime(
         document_store=document_store,
         problem_persistence=problem_persistence,
         occurrence_persistence=occurrence_persistence,
+        notification_adapter=LoggingNotificationAdapter(),
     )
     return HitlRestartRuntimeBundle(
         nexus_loop=loop,

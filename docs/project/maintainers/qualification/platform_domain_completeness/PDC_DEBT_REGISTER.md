@@ -144,6 +144,8 @@ Counts of source findings (audit headers): D1 7 LOW + 4 INFO; D2 10 LOW + 2 INFO
 | F-D8-19 | INFO | Adjacent partial-results test red | `tests/unit/runtime/long_running/test_partial_results.py` | RECORD: no action (plan H:52) |
 | F-D8-20 | INFO | Known reds not reproduced in D8 runs | n/a | RECORD |
 
+Update 2026-12-22: F-D8-19: `test_build_task_progress_view_aggregates_checkpoints` was repaired by `0585b98889` (canonical task id in the fixture); the frozen gates now require it to pass. The row above records the state at the qualification date.
+
 ## 9. Debt items of `DELEGATION-PDC-WAVE2.md` decision 5
 
 Decision 5: "One omnibus ticket (see scope); the rest recorded as documented debt." The omnibus ticket is `T-IGX-036-Z` (PR #549, merge `622a61b962ee9941e4d8d4e4823bdd54063a3e87`, batch B-P6-I, plan digest `da824e28...`).
@@ -220,3 +222,5 @@ The Operator answered in chat that the 13 requirement rows that were open with n
 | PDC-D5-R002 | debt; row stays `PARTIAL` | F-D5-09 |
 | PDC-D6-R007, PDC-D6-R010, PDC-D6-R015 | debt; rows stay `PARTIAL` | F-D6-14 and F-D6-03; an isolation-gate strength check; F-D6-20 (model-provider tenant data) |
 | PDC-D7-R015, PDC-D7-R022 | debt; rows stay `PARTIAL` | an UNCERTAIN reconciler and the double-execution check of plan G; F-D7-16 documentation fix |
+
+Update 2026-12-22 (OD-AF-47 ruling 1, `docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md`): these 13 rows, with PDC-D2-R005 and PDC-D1-R018, are out of the ARCH-FREEZE scope. The rows stay `PARTIAL` and the reopen conditions above stay.

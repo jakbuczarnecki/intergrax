@@ -225,3 +225,64 @@ def test_application_import_check_flags_a_relative_import_in_a_scanned_file(
     monkeypatch.setattr(upward, "SCAN_ROOTS", (tmp_path / "intergrax",))
     monkeypatch.setattr(upward, "TIER3_NAMESPACE", tmp_path / "intergrax" / "applications")
     assert upward.main() == 1
+
+
+def _top_level_tier_modules(repo: Path) -> set[str]:
+    """Names importable from ``applications/`` or ``agents/`` placed directly on ``sys.path``."""
+    names: set[str] = set()
+    for tier in ("agents", "applications"):
+        for child in (repo / tier).glob("*"):
+            if child.is_dir() and (child / "__init__.py").is_file():
+                names.add(child.name)
+            elif child.suffix == ".py" and child.stem != "__init__":
+                names.add(child.stem)
+    return names
+
+
+def _references_to_top_level_tier_modules(root: Path, repo: Path) -> list[str]:
+    names = _top_level_tier_modules(repo)
+    violations: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        rel = path.relative_to(repo).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"))):
+            modules: list[str] = []
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                modules = [node.module]
+            elif isinstance(node, ast.Call) and node.args:
+                func = node.func
+                name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
+                arg = node.args[0]
+                if name in {"import_module", "__import__"} and isinstance(arg, ast.Constant):
+                    modules = [arg.value] if isinstance(arg.value, str) else []
+            violations.extend(f"{rel} -> {module}" for module in modules if module.split(".", 1)[0] in names)
+    return violations
+
+
+def test_tier0_names_no_top_level_tier2_tier3_module() -> None:
+    assert _references_to_top_level_tier_modules(_TIER0, _REPO) == [
+        "intergrax/applications/harness/external_project/app.py -> echo.echo_agent"
+    ]
+
+
+@pytest.mark.parametrize("tier", ["applications", "agents"])
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import tier_module",
+        "from tier_module import thing",
+        'importlib.import_module("tier_module")',
+        '__import__("tier_module")',
+    ],
+)
+def test_negative_control_top_level_tier_module_detected(tmp_path: Path, tier: str, source: str) -> None:
+    (tmp_path / tier).mkdir()
+    (tmp_path / tier / "tier_module.py").write_text("", encoding="utf-8")
+    fake = tmp_path / "intergrax" / "fake.py"
+    fake.parent.mkdir()
+    fake.write_text(source + "\n", encoding="utf-8")
+
+    assert _references_to_top_level_tier_modules(tmp_path / "intergrax", tmp_path) == [
+        "intergrax/fake.py -> tier_module"
+    ]

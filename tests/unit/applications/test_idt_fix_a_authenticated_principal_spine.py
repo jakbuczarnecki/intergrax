@@ -131,12 +131,19 @@ def test_idt_r1_t2_metadata_attack_rejected_after_envelope_round_trip() -> None:
         canonical_identity=canonical,
         metadata={"tenant_id": "B", "user_id": "U2"},
     )
+    # The attack is refused before an envelope exists (737a269655) ...
+    with pytest.raises(ValueError, match="metadata tenant_id cannot override"):
+        request.to_envelope()
+
+    # ... and metadata tampered after a clean round trip is still refused.
+    request.metadata = {}
     restored = RuntimeRequest.from_envelope(
         request.to_envelope(),
         task_id=task_id,
         run_id=run_id,
     )
     assert restored.canonical_identity == canonical
+    restored.metadata.update({"tenant_id": "B", "user_id": "U2"})
     with pytest.raises(ValueError, match="metadata tenant_id conflicts"):
         runtime_request_to_agent_run(restored, contract=_BridgeContract())
 

@@ -16,6 +16,19 @@ _RUNNER = _REPO / "scripts/qualification/run_campaign_b_w2_alpha.py"
 _MANIFEST = _REPO / "scripts/qualification/campaign_b_w2_manifest.v1.json"
 
 
+# Commits in the throwaway repositories must not depend on the host's git configuration.
+_GIT_COMMIT = (
+    "git",
+    "-c",
+    "user.name=campaign-b-test",
+    "-c",
+    "user.email=campaign-b-test@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+)
+
+
 def _load_runner():
     spec = importlib.util.spec_from_file_location("run_campaign_b_w2_alpha", _RUNNER)
     assert spec and spec.loader
@@ -40,7 +53,7 @@ def test_nonexistent_worktree_rejected(tmp_path: Path):
 def test_wrong_historical_sha_rejected(tmp_path: Path):
     mod = _load_runner()
     subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
-    subprocess.run(["git", "commit", "--allow-empty", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run([*_GIT_COMMIT, "--allow-empty", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tmp_path, text=True).strip()
     gate = mod.validate_b1_baseline(tmp_path, "b" * 40)
     assert not gate.ok
@@ -50,7 +63,7 @@ def test_wrong_historical_sha_rejected(tmp_path: Path):
 def test_b2_wrong_historical_sha_rejected(tmp_path: Path):
     mod = _load_runner()
     subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
-    subprocess.run(["git", "commit", "--allow-empty", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run([*_GIT_COMMIT, "--allow-empty", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
     gate = mod.validate_b2_baseline(tmp_path, "b" * 40)
     assert not gate.ok
 
@@ -58,7 +71,7 @@ def test_b2_wrong_historical_sha_rejected(tmp_path: Path):
 def test_dirty_worktree_rejected(tmp_path: Path):
     mod = _load_runner()
     subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
-    subprocess.run(["git", "commit", "--allow-empty", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run([*_GIT_COMMIT, "--allow-empty", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tmp_path, text=True).strip()
     (tmp_path / "dirty.txt").write_text("x", encoding="utf-8")
     gate = mod.validate_b1_baseline(tmp_path, head)
@@ -291,7 +304,7 @@ def test_evidence_paths_separate_by_execution_context(tmp_path: Path, monkeypatc
 def test_historical_tree_mutation_invalidates_qualification(tmp_path: Path):
     mod = _load_runner()
     subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
-    subprocess.run(["git", "commit", "--allow-empty", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run([*_GIT_COMMIT, "--allow-empty", "-m", "init"], cwd=tmp_path, check=True, capture_output=True)
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tmp_path, text=True).strip()
     (tmp_path / "mut.txt").write_text("dirty", encoding="utf-8")
     errs = mod._post_execution_tree_valid(tmp_path, sha)

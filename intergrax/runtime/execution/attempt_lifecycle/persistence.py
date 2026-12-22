@@ -88,8 +88,9 @@ def _parse_transition_reason(raw: object) -> AttemptTransitionReason | None:
         raise AttemptLifecycleError("invalid attempt lifecycle transition reason")
     try:
         return AttemptTransitionReason(raw)
-    except ValueError as exc:
-        raise AttemptLifecycleError("invalid attempt lifecycle transition reason") from exc
+    except ValueError:
+        # No cause: readers take a chained error for a store failure, this is the record itself.
+        raise AttemptLifecycleError("invalid attempt lifecycle transition reason") from None
 
 
 class InMemoryAttemptLifecycleStore(AttemptLifecycleStore):

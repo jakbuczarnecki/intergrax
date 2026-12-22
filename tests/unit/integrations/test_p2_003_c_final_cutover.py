@@ -16,6 +16,7 @@ from intergrax.integrations.providers.llm_guardrail.register_all import GUARD_SL
 from intergrax.integrations.providers.managed_retrieval.openai.register import (
     register_openai_managed_retrieval_integration,
 )
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry
 from intergrax.integrations.registry.contract_spec import (
     declare_integration_contract,
@@ -51,9 +52,12 @@ def explicit_provider_category_keys() -> frozenset[tuple[str, str]]:
 
 @pytest.fixture(autouse=True)
 def _clean_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_contract_capture_module_deleted() -> None:
@@ -81,7 +85,7 @@ def test_final_inventory_all_canonical_keys_explicit() -> None:
     explicit = explicit_provider_category_keys()
     missing = canonical - explicit
     assert missing == set()
-    assert len(canonical) == len(explicit) == 200
+    assert len(canonical) == len(explicit) == 208
 
 
 def test_staged_and_deferred_keys_empty() -> None:

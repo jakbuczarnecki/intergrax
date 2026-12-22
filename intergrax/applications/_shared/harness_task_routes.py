@@ -27,6 +27,7 @@ from intergrax.applications._shared.task_control_governance import (
 )
 from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.contracts.execution_identity import mint_task_id
+from intergrax.fastapi_core.errors.untrusted_task_state import register_untrusted_task_state_handler
 from intergrax.http_auth.harness_auth import (
     require_harness_api_key,
     require_harness_authenticated_principal,
@@ -42,9 +43,11 @@ from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from intergrax.runtime.human.pause import HumanApprovalResolutionError, UnusableHumanAnswerError
 from intergrax.runtime.interactions.task_executor import TaskExecutor
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 
 
 class HarnessAsyncRunRequest(BaseModel):
@@ -135,7 +138,7 @@ def task_from_harness_async_run_request(
         user_id=body.user_id,
         message=body.message,
         context=TaskContext(capability=body.capability),
-        metadata=dict(body.metadata),
+        metadata=refuse_untrusted_caller_metadata(body.metadata),
     )
 
 
@@ -157,6 +160,7 @@ def mount_canonical_harness_task_routes(
     ``require_authenticated_principal`` (fail-closed hosts) refuses every route without a verified
     principal, so an unauthenticated caller never names a tenant.
     """
+    register_untrusted_task_state_handler(app)
     dependencies = [Depends(require_harness_api_key)]
     if require_authenticated_principal:
         dependencies.append(Depends(require_harness_authenticated_principal))
@@ -376,6 +380,16 @@ def mount_canonical_harness_task_routes(
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=str(exc),
+            ) from exc
+        except UnusableHumanAnswerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="human answer is not usable",
+            ) from exc
+        except HumanApprovalResolutionError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="human approval refused",
             ) from exc
         if not outcome.accepted:
             blocked = outcome.blocked

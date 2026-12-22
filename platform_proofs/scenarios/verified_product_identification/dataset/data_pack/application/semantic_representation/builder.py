@@ -14,7 +14,7 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
 from platform_proofs.scenarios.verified_product_identification.application.domain.wdc_source_offer import (
     WdcSourceOffer,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.semantic_representation.contracts import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.semantic_representation.contracts import (  # noqa: E501
     RepresentationSectionKind,
     SemanticRepresentationBuildOutput,
     SemanticRepresentationPolicy,
@@ -22,7 +22,7 @@ from platform_proofs.scenarios.verified_product_identification.dataset.data_pack
     SemanticSection,
     TruncationStrategy,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.semantic_representation.ports import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.semantic_representation.ports import (  # noqa: E501
     CharacterRatioTokenEstimator,
     TokenEstimatorPort,
 )
@@ -259,7 +259,8 @@ class SemanticRepresentationBuilder:
                 target_length = max(1, len(section.text) - overflow)
 
         trimmed = _trim_text_to_length(section.text, target_length)
-        if not trimmed.strip():
+        # A section that cannot get shorter is removed; keeping it would stall the budget loop.
+        if not trimmed.strip() or len(trimmed) >= len(section.text):
             sections.pop(section_index)
             return True
 

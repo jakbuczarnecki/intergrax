@@ -9,27 +9,25 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.codecraft.codegen_adapter import CodeGenerationAdapter
 from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.capability_catalog.kind import CapabilityKind
 from intergrax.contracts.capability_catalog.need import CapabilityNeed
+from intergrax.contracts.capability_qualification.qualification_request import (
+    build_acquisition_qualification_request,
+)
 from intergrax.contracts.codecraft.gap_synthesis import (
     CodeCraftGapSynthesisOutcome,
     CodeCraftGapSynthesisRequest,
 )
-from intergrax.contracts.capability_qualification.qualification_request import (
-    build_acquisition_qualification_request,
-)
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
     mint_run_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.acquisition import (
-    CODECRAFT_GAP_SYNTHESIS_STRATEGY_ID,
     CodeCraftGapCapabilityAcquisitionStrategy,
     CodeCraftOrchestratorGapSynthesisPort,
 )
@@ -53,14 +51,7 @@ from testing_support.codecraft_execution_environment import (
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_PORT_PATH = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "codecraft"
-    / "acquisition"
-    / "orchestrator_gap_synthesis_port.py"
-)
+_PORT_PATH = _REPO_ROOT / "intergrax" / "runtime" / "codecraft" / "acquisition" / "orchestrator_gap_synthesis_port.py"
 _TENANT = "tenant-uca6"
 _TASK = "task-uca6"
 
@@ -100,6 +91,7 @@ def _ctx(
         extras["codecraft_codegen_adapter"] = codegen
     return ToolWiringContext(
         sandbox_session=sandbox,
+        run_tenant_id=sandbox.tenant_id,
         human_decision_store=hitl_store,
         extras=extras,
     )
@@ -128,9 +120,7 @@ def _gap_request(
 
 
 class FailingCodegenAdapter:
-    def generate(
-        self, *, goal: str, constraints: str = "", language: str = "python"
-    ) -> str:
+    def generate(self, *, goal: str, constraints: str = "", language: str = "python") -> str:
         del goal, constraints, language
         return "import os\nos.system('noop')\n"
 
@@ -163,9 +153,7 @@ def test_production_port_avoids_aw_imports() -> None:
 
 def test_deterministic_craft_id_from_operation_id(tmp_path: Path) -> None:
     sandbox = _sandbox(tmp_path)
-    profile = CodeCraftProfile(
-        mode="autonomous", require_tests=False, forbidden_imports=["os"]
-    )
+    profile = CodeCraftProfile(mode="autonomous", require_tests=False, forbidden_imports=["os"])
     port = CodeCraftOrchestratorGapSynthesisPort(_ctx(sandbox, profile=profile))
     operation_id = "uca6-op-craft-binding"
     started: list[str] = []
@@ -192,9 +180,7 @@ def test_deterministic_craft_id_from_operation_id(tmp_path: Path) -> None:
 
 def test_terminal_success_through_real_orchestrator(tmp_path: Path) -> None:
     sandbox = _sandbox(tmp_path)
-    profile = CodeCraftProfile(
-        mode="autonomous", require_tests=False, forbidden_imports=["os"]
-    )
+    profile = CodeCraftProfile(mode="autonomous", require_tests=False, forbidden_imports=["os"])
     port = CodeCraftOrchestratorGapSynthesisPort(_ctx(sandbox, profile=profile))
     operation_id = "uca6-success-op"
     result = port.synthesize_from_gap(_gap_request(operation_id))
@@ -207,7 +193,7 @@ def test_terminal_success_through_real_orchestrator(tmp_path: Path) -> None:
 
 def test_profile_missing_is_unavailable(tmp_path: Path) -> None:
     sandbox = _sandbox(tmp_path)
-    ctx = ToolWiringContext(sandbox_session=sandbox, extras={})
+    ctx = ToolWiringContext(sandbox_session=sandbox, run_tenant_id=sandbox.tenant_id, extras={})
     port = CodeCraftOrchestratorGapSynthesisPort(ctx)
     result = port.synthesize_from_gap(_gap_request())
     assert result.outcome is CodeCraftGapSynthesisOutcome.UNAVAILABLE
@@ -216,13 +202,9 @@ def test_profile_missing_is_unavailable(tmp_path: Path) -> None:
 
 def test_hitl_pending_requires_hitl(tmp_path: Path) -> None:
     sandbox = _sandbox(tmp_path)
-    profile = CodeCraftProfile(
-        mode="supervised", require_hitl_before_exec=True, require_tests=False
-    )
+    profile = CodeCraftProfile(mode="supervised", require_hitl_before_exec=True, require_tests=False)
     store = InMemoryHumanDecisionPersistence()
-    port = CodeCraftOrchestratorGapSynthesisPort(
-        _ctx(sandbox, profile=profile, hitl_store=store)
-    )
+    port = CodeCraftOrchestratorGapSynthesisPort(_ctx(sandbox, profile=profile, hitl_store=store))
     result = port.synthesize_from_gap(_gap_request("hitl-pending-op"))
     assert result.outcome is CodeCraftGapSynthesisOutcome.REQUIRES_HITL
     assert result.reason_detail == "hitl_pending"
@@ -245,18 +227,14 @@ def test_hitl_denied_is_blocked(tmp_path: Path) -> None:
             build_human_decision_record(
                 task_id=_TASK,
                 tenant_id=_TENANT,
-                approver=local_development_approver_evidence(
-                    tenant_id=_TENANT, actor_id="operator"
-                ),
+                approver=local_development_approver_evidence(tenant_id=_TENANT, actor_id="operator"),
                 verdict=HumanResponseVerdict.REJECT,
                 response_text="no",
                 run_id=str(run_id),
                 notes=codecraft_exec_hitl_notes(craft_id),
             ),
         )
-        port = CodeCraftOrchestratorGapSynthesisPort(
-            _ctx(sandbox, profile=profile, hitl_store=store)
-        )
+        port = CodeCraftOrchestratorGapSynthesisPort(_ctx(sandbox, profile=profile, hitl_store=store))
         result = port.synthesize_from_gap(_gap_request(craft_id))
     finally:
         reset_active_execution_identity(token)
@@ -319,6 +297,10 @@ def test_production_port_qualification_compatible(tmp_path: Path) -> None:
     from intergrax.contracts.capability_acquisition.acquisition_outcome import (
         CapabilityAcquisitionOutcome,
     )
+    from intergrax.contracts.capability_acquisition.acquisition_request import (
+        CapabilityAcquisitionRequest,
+        derive_capability_acquisition_request_id,
+    )
     from intergrax.contracts.capability_catalog.capability_gap import CapabilityGap
     from intergrax.contracts.capability_catalog.discovery_completion import (
         build_discovery_completion,
@@ -326,15 +308,9 @@ def test_production_port_qualification_compatible(tmp_path: Path) -> None:
     from intergrax.contracts.capability_catalog.federation import (
         CapabilityCatalogFederationCompleteness,
     )
-    from intergrax.contracts.capability_acquisition.acquisition_request import (
-        CapabilityAcquisitionRequest,
-        derive_capability_acquisition_request_id,
-    )
 
     sandbox = _sandbox(tmp_path)
-    profile = CodeCraftProfile(
-        mode="autonomous", require_tests=False, forbidden_imports=["os"]
-    )
+    profile = CodeCraftProfile(mode="autonomous", require_tests=False, forbidden_imports=["os"])
     port = CodeCraftOrchestratorGapSynthesisPort(_ctx(sandbox, profile=profile))
     strategy = CodeCraftGapCapabilityAcquisitionStrategy(port)
     created = datetime(2026, 9, 21, 8, 0, tzinfo=UTC)
@@ -366,9 +342,7 @@ def test_production_port_qualification_compatible(tmp_path: Path) -> None:
     acquisition = strategy.acquire(req)
     assert acquisition.outcome is CapabilityAcquisitionOutcome.SUCCEEDED
     assert acquisition.evidence is not None
-    assert (
-        acquisition.evidence.artifact_reference == f"codecraft:artifact:{operation_id}"
-    )
+    assert acquisition.evidence.artifact_reference == f"codecraft:artifact:{operation_id}"
     qual = build_acquisition_qualification_request(
         acquisition_result=acquisition,
         qualification_nonce="q-nonce",

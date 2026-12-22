@@ -89,6 +89,10 @@ class BackgroundTaskHandler(Protocol):
     ) -> ToolExecutionResult[BaseModel]: ...
 
 
+class UnknownTaskError(ValueError):
+    """No handler is registered under the requested task name."""
+
+
 class TaskExecutionRegistry:
     """
     Registry for logical task handlers executed by worker.
@@ -115,7 +119,7 @@ class TaskExecutionRegistry:
         task_name: str,
     ) -> BackgroundTaskHandler:
         if task_name not in self._handlers:
-            raise ValueError(f"Task '{task_name}' is not registered.")
+            raise UnknownTaskError(f"Task '{task_name}' is not registered.")
 
         return self._handlers[task_name]
 

@@ -136,6 +136,8 @@ Capability-specific rows (HITL, multi-agent, budget, virtual org) apply when the
 | `intergrax envs list [--app <id>]` | Deployed environment registry |
 | `intergrax apps sync` | Refresh `build/application_registry.json` |
 
+These commands import the module named by `registration_module` in `<root>/intergrax_product_catalog.json`, which registers the product manifests.
+
 Prefer registry artifacts over `applications/README.md` for ops automation.
 
 ---

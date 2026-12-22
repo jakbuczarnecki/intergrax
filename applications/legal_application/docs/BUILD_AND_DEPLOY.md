@@ -66,6 +66,12 @@
 
         ## 2. Local run (development)
 
+        > **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+        > `python -m legal_application.host.main` without `LEGAL_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+        > (`uvicorn legal_application.host.main:app`) refuses every request. With `LEGAL_REFERENCE_PRODUCTION=true`,
+        > reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+        > admission composition is supplied. No supported operator setting supplies that composition yet.
+
         From **repository root**:
 
         ```bash
@@ -161,6 +167,9 @@ Routes are mounted under ``/v1/legal``. See ``serving`` and application README f
 
         ### Docker Compose
 
+        > **Current status (2026-12-22, `d61a2f21e1`):** the image runs `uvicorn legal_application.host.main:app`, which
+        > refuses every request, so the container health check does not pass. See section 2.
+
         From **repository root**:
 
         ```bash
@@ -228,6 +237,6 @@ The product integration profile binds `vector_store=qdrant`. The application dep
 - `INTERGRAX_SANDBOX_ROOT` must name the guarded sandbox root; there is no default.
 - `INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL` must name a notification channel from the integration catalog; the product binds none by itself.
 - `LEGAL_HOST_TENANT_ID` must name the tenant that owns the host's memory; the strict host refuses to compose without it.
-- The strict host composes only on an activated process composition. The reference runner (`LEGAL_REFERENCE_PRODUCTION=true`) deploys, activates and serves in one process and needs `LEGAL_CONTINUATION_STATE_FILE`.
+- The strict host composes only on an activated process composition. The reference runner (`LEGAL_REFERENCE_PRODUCTION=true`) is written to deploy, activate and serve in one process and needs `LEGAL_CONTINUATION_STATE_FILE`. At `d61a2f21e1` activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust admission composition is supplied, and no supported operator setting supplies it yet.
 - The queue worker (`LEGAL_INCLUDE_QUEUE_WORKER=true`) composes only on restart-durable shared storage: the composition root binds it with `create_reference_production_process_composition(platform_persistence=...)`. Without that binding the STRICT host fails closed; the reference runner binds none.
 - The server is not probed at startup. When it is unreachable, vector operations raise; nothing falls back to an in-memory store.

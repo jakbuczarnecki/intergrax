@@ -22,6 +22,15 @@ class IdempotencyLedgerSchemaError(RuntimeError):
     """Persisted idempotency ledger row has missing or unsupported schema_version."""
 
 
+class IdempotencyStoredRecordUnreadableError(RuntimeError):
+    """
+    A ledger row exists but its content cannot be read back (status, claim or stored result).
+
+    Permanent for that key, unlike an unavailable ledger: the invocation may have completed,
+    so it must not run again without reconciliation.
+    """
+
+
 # Legacy durable ledger rows without schema_version are intentionally unsupported:
 # side-effect / replay semantics cannot be inferred safely from field presence alone.
 IDEMPOTENCY_LEDGER_LEGACY_POLICY = "CURRENT_ONLY_FAIL_CLOSED"

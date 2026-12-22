@@ -11,7 +11,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from scripts.proof.intergrax_platform_proof_artifact_verifier import (
     ArtifactVerificationResult,
     ArtifactVerificationStatus,
@@ -60,6 +59,8 @@ from scripts.proof.intergrax_platform_proof_publication import (
 )
 from scripts.proof.intergrax_proof_contracts import (
     ArtifactVerificationStatus as ProofArtifactVerificationStatus,
+)
+from scripts.proof.intergrax_proof_contracts import (
     ProofArgvCommand,
     ProofManifestEntry,
     ProofProfile,
@@ -666,8 +667,7 @@ def test_failed_replacement_cleans_staging_directories(tmp_path: Path) -> None:
     staging_dirs = [
         path
         for path in package_root.iterdir()
-        if path.name.startswith(".proof-publish-")
-        and not path.name.startswith(".proof-publish-backup-")
+        if path.name.startswith(".proof-publish-") and not path.name.startswith(".proof-publish-backup-")
     ]
     assert staging_dirs == []
 
@@ -969,9 +969,7 @@ def _isolate_fake_proof_discovery(
     )
     package = _write_fake_proof_package(repo_root, run_mode=run_mode)
     discovered = discover_platform_proof_descriptors(repo_root=repo_root)
-    fake_only = tuple(
-        item for item in discovered if item.manifest_entry.proof_id == _FAKE_PROOF_ID
-    )
+    fake_only = tuple(item for item in discovered if item.manifest_entry.proof_id == _FAKE_PROOF_ID)
     monkeypatch.setattr(
         "scripts.proof.intergrax_platform_proof_execution.discover_platform_proof_descriptors",
         lambda repo_root=None, **kwargs: fake_only,
@@ -1043,8 +1041,7 @@ def test_suite_negative_integration_missing_report_preserves_previous_output(
     monkeypatch.setenv("INTERGRAX_TEST_EXECUTION_ID", "run-a")
     run_suite(RunnerConfig(profile=ProofProfile.QUICK, repo_root=repo_root))
     run_a_bytes = {
-        name: (package / "output" / name).read_bytes()
-        for name in ("evidence.json", "proof-result.json", "report.html")
+        name: (package / "output" / name).read_bytes() for name in ("evidence.json", "proof-result.json", "report.html")
     }
 
     _isolate_fake_proof_discovery(repo_root, monkeypatch, run_mode="missing_report")
@@ -1079,26 +1076,32 @@ def test_suite_fail_publication_replaces_pass_with_truthful_fail(
 
 
 def test_canonical_output_is_not_gitignored(repo_root: Path) -> None:
-    target = repo_root / _FAKE_DOMAIN_ROOT / "output" / "report.html"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("<html></html>", encoding="utf-8")
-    completed = subprocess.run(
-        ["git", "check-ignore", "-v", str(target)],
-        cwd=repo_root,
-        capture_output=True,
-        text=True,
-        shell=False,
-    )
-    assert completed.returncode == 1
+    # The scratch packages of this module are ignored on purpose; real packages must not be.
+    packages = [path.parent for path in (repo_root / "platform_proofs").glob("*/*/proof.json")]
+    assert packages
+    packages.append(repo_root / "platform_proofs" / "test_domain" / "canonical_probe")
+    for package in packages:
+        target = package / "output" / "report.html"
+        completed = subprocess.run(
+            ["git", "check-ignore", "-v", "--no-index", str(target)],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            shell=False,
+        )
+        assert completed.returncode == 1, completed.stdout or completed.stderr
 
 
 def test_should_publish_requires_verified_artifacts_and_evidence(tmp_path: Path) -> None:
     package_root = tmp_path / "pkg"
     spec = _spec(_entry(), package_root=package_root)
     transport = _transport()
-    assert should_publish_canonical_output(
-        transport_result=transport,
-        execution_spec=spec,
-        artifact_summary=None,
-        evidence_verification=None,
-    ) is False
+    assert (
+        should_publish_canonical_output(
+            transport_result=transport,
+            execution_spec=spec,
+            artifact_summary=None,
+            evidence_verification=None,
+        )
+        is False
+    )

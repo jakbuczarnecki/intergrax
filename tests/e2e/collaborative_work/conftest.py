@@ -17,6 +17,8 @@ from intergrax.collaborative_work.persistence_provider import (
     resolve_collaborative_work_repositories,
 )
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
+from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.execution.active_execution_continuation_store import (
     bind_active_execution_continuation_state_store,
@@ -42,6 +44,18 @@ from tests.e2e.collaborative_work.harness.runtime_policy import MutableRuntimePo
 from tests.e2e.collaborative_work.harness.scenario_runner import allow_runtime_decision
 
 pytestmark = pytest.mark.e2e
+
+
+@pytest.fixture(autouse=True)
+def pristine_integration_catalog() -> Generator[None, None, None]:
+    """The harness registers single providers; leaked rows would break a later full bootstrap."""
+    clear_catalog()
+    reset_default_integrations_state()
+    try:
+        yield
+    finally:
+        clear_catalog()
+        reset_default_integrations_state()
 
 
 @pytest.fixture(autouse=True)

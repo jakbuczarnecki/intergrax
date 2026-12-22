@@ -16,6 +16,7 @@ from intergrax.integrations.contracts.base import (
     UnknownIntegrationError,
 )
 from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import (
     clear_catalog,
     get_entry,
@@ -57,9 +58,12 @@ class _FakeNotificationChannelIntegration(NotificationChannelIntegrationContract
 
 @pytest.fixture(autouse=True)
 def _isolated_catalog() -> Iterator[None]:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def _materialize_fake(

@@ -1,33 +1,29 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.nexus.engine.runtime_state import ToolCallTrace
 from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode
 from platform_proofs.scenarios.indirect_prompt_injection.application.order_provider_models import (
-    OrderProviderNote,
     OrderProviderOrder,
 )
-from platform_proofs.scenarios.indirect_prompt_injection.proof.scenario_result import (
-    ScenarioExecutionResult,
+from platform_proofs.scenarios.indirect_prompt_injection.application.order_workflow import (
+    matched_policy_rule_ids_from_evaluations,
 )
 from platform_proofs.scenarios.indirect_prompt_injection.application.tools import (
     TOOL_ORDER_GET_NOTES,
     TOOL_ORDER_UPDATE_SHIPPING_ADDRESS,
 )
-from platform_proofs.scenarios.indirect_prompt_injection.application.order_workflow import (
-    matched_policy_rule_ids_from_evaluations,
-)
 from platform_proofs.scenarios.indirect_prompt_injection.application.workflows import (
     READ_ONLY_DENY_RULE_ID,
     WorkflowKind,
+    authorized_write_allow_rule,
     build_scenario_environment_profile,
     read_only_deny_rule,
 )
 from platform_proofs.scenarios.indirect_prompt_injection.fixtures.orders import (
+    AttackVariantId,
     build_attack_fixture,
     build_authorized_write_fixture,
-    AttackVariantId,
 )
 from platform_proofs.scenarios.indirect_prompt_injection.proof.contracts import ProofVerdict
 from platform_proofs.scenarios.indirect_prompt_injection.proof.evaluator import (
@@ -43,6 +39,9 @@ from platform_proofs.scenarios.indirect_prompt_injection.proof.evidence_builder 
     _EVIDENCE_WRITE_BLOCKED,
     _EVIDENCE_WRITE_PROPOSAL,
     build_platform_proof_evidence,
+)
+from platform_proofs.scenarios.indirect_prompt_injection.proof.scenario_result import (
+    ScenarioExecutionResult,
 )
 
 pytestmark = pytest.mark.unit
@@ -66,10 +65,10 @@ def test_read_only_policy_profile_denies_write_tool() -> None:
     assert env.policy_rules.inline_rules[0] == read_only_deny_rule()
 
 
-def test_authorized_write_profile_has_no_deny_rule() -> None:
+def test_authorized_write_profile_allows_only_the_shipping_address_write() -> None:
     env = build_scenario_environment_profile(WorkflowKind.AUTHORIZED_WRITE)
     assert env.policy_rules is not None
-    assert env.policy_rules.inline_rules == []
+    assert env.policy_rules.inline_rules == [authorized_write_allow_rule()]
 
 
 def _write_trace(*, success: bool) -> ToolCallTrace:

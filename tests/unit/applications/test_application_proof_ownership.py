@@ -19,21 +19,10 @@ NEW_PROOF = (
     / "SLACK_CONVERSATION_RUNTIME_LIVE_PROOF.md"
 )
 PROOF_INDEX = NEW_PROOF.parent / "README.md"
-LKW_PLAN = (
-    REPO / "applications" / "local_workspace_application" / "docs" / "IMPLEMENTATION_PLAN.md"
-)
-LKW_DISCOVERY = (
-    REPO / "applications" / "local_workspace_application" / "docs" / "SLACK_MVP_DISCOVERY.md"
-)
-SLACK_USAGE = (
-    REPO
-    / "intergrax"
-    / "integrations"
-    / "providers"
-    / "conversation_channel"
-    / "slack"
-    / "USAGE.md"
-)
+LKW_PLAN = REPO / "applications" / "local_workspace_application" / "docs" / "IMPLEMENTATION_PLAN.md"
+LKW_ARCHIVED_PLAN = LKW_PLAN.parent / "archive" / "IMPLEMENTATION_PLAN_2026-07-22.md"
+LKW_DISCOVERY = REPO / "applications" / "local_workspace_application" / "docs" / "SLACK_MVP_DISCOVERY.md"
+SLACK_USAGE = REPO / "intergrax" / "integrations" / "providers" / "conversation_channel" / "slack" / "USAGE.md"
 _MD_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 _OLD_PATH = "/".join(("docs", "proof", "slack_conversation_runtime_live_proof.md"))
 _SECRET_RE = re.compile(
@@ -70,12 +59,20 @@ def test_slack_live_proof_owned_by_lkw_application() -> None:
     assert "is not application-owned" in text
     assert _SECRET_RE.search(text) is None
 
-    for source in (LKW_PLAN, LKW_DISCOVERY):
-        targets = _resolve_md_targets(source, "SLACK_CONVERSATION_RUNTIME_LIVE_PROOF.md")
-        assert targets, f"missing proof link: {source}"
-        for target in targets:
-            assert target.is_file(), f"broken proof link: {source} -> {target}"
-            assert target == NEW_PROOF.resolve()
+    targets = _resolve_md_targets(LKW_DISCOVERY, "SLACK_CONVERSATION_RUNTIME_LIVE_PROOF.md")
+    assert targets, f"missing proof link: {LKW_DISCOVERY}"
+    for target in targets:
+        assert target.is_file(), f"broken proof link: {LKW_DISCOVERY} -> {target}"
+        assert target == NEW_PROOF.resolve()
+
+    # The plan was rewritten (bfcecb4d48); its Slack history, including the proof
+    # reference, lives in the archived plan it links to.
+    archived = _resolve_md_targets(LKW_PLAN, LKW_ARCHIVED_PLAN.name)
+    assert archived, f"missing archived plan link: {LKW_PLAN}"
+    assert all(t == LKW_ARCHIVED_PLAN.resolve() and t.is_file() for t in archived)
+    assert "](proof/SLACK_CONVERSATION_RUNTIME_LIVE_PROOF.md)" in LKW_ARCHIVED_PLAN.read_text(encoding="utf-8")
+    for target in _resolve_md_targets(LKW_PLAN, "SLACK_CONVERSATION_RUNTIME_LIVE_PROOF.md"):
+        assert target == NEW_PROOF.resolve()
 
     usage = SLACK_USAGE.read_text(encoding="utf-8")
     for forbidden in (

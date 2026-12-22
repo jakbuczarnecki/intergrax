@@ -2,8 +2,8 @@
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.fastapi_core.config import ApiEnvironment
+
 from lab_application.host.factory import create_lab_application
 from lab_application.host.settings import LabApplicationSettings
 
@@ -64,11 +64,11 @@ def test_lab_application_runs_echo_with_trace_observability(lab_client: TestClie
     assert run_body["state"] == "completed"
     assert run_body["agent_id"] == "echo"
 
-    task_id = run_body["task_id"]
+    run_id = run_body["run_id"]
     tenant = "lab"
 
     trace_response = lab_client.get(
-        f"/debug/tasks/{task_id}/trace",
+        f"/debug/tasks/{run_id}/trace",
         params={"tenant": tenant, "include_runtime": "true"},
     )
     assert trace_response.status_code == 200
@@ -77,7 +77,7 @@ def test_lab_application_runs_echo_with_trace_observability(lab_client: TestClie
     assert trace["runtime_events"]
 
     metrics_response = lab_client.get(
-        f"/debug/tasks/{task_id}/metrics",
+        f"/debug/tasks/{run_id}/metrics",
         params={"tenant": tenant},
     )
     assert metrics_response.status_code == 200
@@ -101,10 +101,10 @@ def test_lab_application_runs_research_mock_with_graph_trace(lab_client: TestCli
     assert run_body["state"] == "completed"
     assert run_body["agent_id"] == "research_mock"
 
-    task_id = run_body["task_id"]
+    run_id = run_body["run_id"]
     tenant = "lab"
     trace_response = lab_client.get(
-        f"/debug/tasks/{task_id}/trace",
+        f"/debug/tasks/{run_id}/trace",
         params={"tenant": tenant},
     )
     assert trace_response.status_code == 200
@@ -129,22 +129,23 @@ def test_lab_application_runs_signoff_probe_with_trace(lab_client: TestClient):
     assert "signoff observability proof" in run_body["answer"]
 
     task_id = run_body["task_id"]
+    run_id = run_body["run_id"]
     tenant = "lab"
 
-    detail_response = lab_client.get(f"/debug/tasks/{task_id}", params={"tenant": tenant})
+    detail_response = lab_client.get(f"/debug/tasks/{run_id}", params={"tenant": tenant})
     assert detail_response.status_code == 200
     detail = detail_response.json()
-    assert detail["run_id"] == task_id
+    assert detail["run_id"] == run_id
     assert detail["tenant_id"] == tenant
     assert detail["event_count"] > 0
 
     trace_response = lab_client.get(
-        f"/debug/tasks/{task_id}/trace",
+        f"/debug/tasks/{run_id}/trace",
         params={"tenant": tenant, "include_runtime": "true"},
     )
     assert trace_response.status_code == 200
     trace = trace_response.json()
-    assert trace["run_id"] == task_id
+    assert trace["run_id"] == run_id
     assert len(trace["trace_events"]) > 0
     assert trace["runtime_events"]
     assert len(trace["runtime_events"]) > 0

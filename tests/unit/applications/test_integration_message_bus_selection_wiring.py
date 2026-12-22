@@ -8,7 +8,6 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.applications._shared.integration_tool_wiring import wire_integration_tool_context
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.base import (
@@ -16,17 +15,25 @@ from intergrax.integrations.contracts.base import (
     IntegrationEntry,
     IntegrationStatus,
 )
+from intergrax.integrations.providers.message_bus.celery.integration import (
+    CeleryMessageBusIntegration,
+)
+from intergrax.integrations.providers.message_bus.kafka.integration import (
+    KafkaMessageBusIntegration,
+)
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, register_integration
 from intergrax.integrations.registry.catalog_manifests import KAFKA
 from intergrax.integrations.registry.factory import resolve
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.tools.registry.wiring import ToolWiringContext
+
+from local_workspace_application.host.environment_profile import (
+    build_local_workspace_integration_profile,
+)
 from local_workspace_application.host.message_bus_wiring import (
     local_workspace_message_bus_enabled,
     materialize_local_workspace_message_bus_profile,
-)
-from local_workspace_application.host.environment_profile import (
-    build_local_workspace_integration_profile,
 )
 
 pytestmark = pytest.mark.unit
@@ -34,9 +41,12 @@ pytestmark = pytest.mark.unit
 
 @pytest.fixture(autouse=True)
 def _isolated_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def _register_fake(
@@ -101,7 +111,7 @@ def test_wire_integration_tool_context_does_not_materialize_kafka_binding_only()
 
 
 def test_wire_integration_tool_context_keeps_prebuilt_message_bus_instance() -> None:
-    bus = object()
+    bus = CeleryMessageBusIntegration.from_client(MagicMock())
     profile = IntegrationProfile(message_bus=bus)
     ctx = wire_integration_tool_context(ToolWiringContext(), profile)
     assert ctx.message_bus is bus
@@ -109,7 +119,8 @@ def test_wire_integration_tool_context_keeps_prebuilt_message_bus_instance() -> 
 
 def test_explicit_non_kafka_selection_materializes_only_selected_provider() -> None:
     kafka_factory = MagicMock(return_value=object())
-    celery_factory = MagicMock(return_value=object())
+    celery_bus = CeleryMessageBusIntegration.from_client(MagicMock())
+    celery_factory = MagicMock(return_value=celery_bus)
     _register_fake(
         "kafka",
         categories=(IntegrationCategory.MESSAGE_BUS,),
@@ -125,14 +136,15 @@ def test_explicit_non_kafka_selection_materializes_only_selected_provider() -> N
     resolved = resolve(IntegrationCategory.MESSAGE_BUS, profile=profile)
     ctx = wire_integration_tool_context(ToolWiringContext(), profile)
 
-    assert resolved is not None
+    assert resolved is celery_bus
     celery_factory.assert_called_once()
     kafka_factory.assert_not_called()
     assert ctx.message_bus is None
 
 
 def test_explicit_kafka_selection_materializes_via_profile_resolve() -> None:
-    kafka_factory = MagicMock(return_value={"provider": "kafka"})
+    kafka_bus = KafkaMessageBusIntegration.from_client(MagicMock())
+    kafka_factory = MagicMock(return_value=kafka_bus)
     _register_fake(
         "kafka",
         categories=(IntegrationCategory.MESSAGE_BUS,),
@@ -147,7 +159,7 @@ def test_explicit_kafka_selection_materializes_via_profile_resolve() -> None:
         config={"kv_store": kv_store},
     )
 
-    assert resolved == {"provider": "kafka"}
+    assert resolved is kafka_bus
     kafka_factory.assert_called_once()
 
 

@@ -8,13 +8,15 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations._shared.conformance import assert_message_bus
-from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationConfigurationError
 from intergrax.integrations.providers.message_bus.celery.bundle import (
     CeleryIntegrationBundle,
     create_celery_integration,
     create_celery_message_bus,
+)
+from intergrax.integrations.providers.message_bus.celery.integration import (
+    CeleryMessageBusIntegration,
 )
 from intergrax.integrations.providers.message_bus.celery.register import register_celery_integration
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
@@ -40,6 +42,23 @@ def mock_app() -> MagicMock:
     return MagicMock(name="celery_app")
 
 
+def _assert_celery_integration(bus: object, app: MagicMock) -> None:
+    assert isinstance(bus, CeleryMessageBusIntegration)
+    assert bus.config.enabled is True
+    assert isinstance(bus.client, CeleryTaskQueue)
+    assert bus.client._app is app  # noqa: SLF001 — unit test wiring check
+
+
+def test_create_celery_message_bus_unconfigured_is_disabled_and_refuses_use() -> None:
+    bus = create_celery_message_bus()
+
+    assert isinstance(bus, CeleryMessageBusIntegration)
+    assert bus.config.enabled is False
+    assert bus.client is None
+    with pytest.raises(IntegrationConfigurationError, match="catalog client"):
+        bus.publish("topic", b"p")
+
+
 def test_create_celery_integration_bundle(mock_app: MagicMock) -> None:
     bundle = create_celery_integration(
         app=mock_app,
@@ -57,8 +76,7 @@ def test_create_celery_integration_bundle(mock_app: MagicMock) -> None:
 def test_create_celery_message_bus_uses_injected_app(mock_app: MagicMock) -> None:
     bus = create_celery_message_bus(app=mock_app)
 
-    assert isinstance(bus, CeleryTaskQueue)
-    assert bus._app is mock_app  # noqa: SLF001 — unit test wiring check
+    _assert_celery_integration(bus, mock_app)
 
 
 def test_register_and_resolve_via_profile(mock_app: MagicMock) -> None:
@@ -72,7 +90,7 @@ def test_register_and_resolve_via_profile(mock_app: MagicMock) -> None:
     )
 
     assert_message_bus(bus)
-    assert isinstance(bus, CeleryTaskQueue)
+    _assert_celery_integration(bus, mock_app)
 
 
 def test_register_default_integrations_includes_celery(mock_app: MagicMock) -> None:
@@ -85,4 +103,4 @@ def test_register_default_integrations_includes_celery(mock_app: MagicMock) -> N
         config={"app": mock_app},
     )
 
-    assert isinstance(bus, CeleryTaskQueue)
+    _assert_celery_integration(bus, mock_app)

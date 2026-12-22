@@ -8,10 +8,12 @@ than inventing an application-specific queue. Belongs below Tier-3 because any
 product host can enqueue through the shared MessageBus / TaskQueue contract.
 
 Concurrency: over a ``ConditionalDocumentStore`` every state transition is a
-compare-and-set (``replace_if_match``) and an idempotency key is reserved with
-``put_if_absent``, so several queue instances (or hosts) sharing one store never claim a
-task twice and never create two tasks for one key. Over a plain ``DocumentStore`` the
-per-instance lock is the only exclusion: that mode is single-instance by contract.
+compare-and-set (``replace_if_match``), so several queue instances (or hosts) sharing one
+store never claim a task twice. An idempotency key is bound to one task id with
+``put_if_absent`` and the task row of a keyed request is also created with ``put_if_absent``
+under that id, so one key yields one task row whatever the number of instances. Over a plain
+``DocumentStore`` the per-instance lock is the only exclusion: that mode is single-instance
+by contract, for claims and for keys.
 Terminal states (``SUCCEEDED``, ``FAILED``, ``DEAD_LETTERED``) are sticky.
 """
 
@@ -533,14 +535,21 @@ class DocumentStoreTaskQueue(TaskQueue):
     def enqueue(self, request: TaskRequest) -> TaskHandle:
         with self._lock:
             task_id = f"dstq_{uuid.uuid4().hex}"
+            conditional = self._conditional if request.idempotency_key else None
             if request.idempotency_key:
-                existing_id = self._reserve_idempotency(request, task_id)
-                if existing_id is not None:
+                if conditional is None:
+                    bound_id = self._lookup_idempotency(
+                        tenant_id=request.tenant_id, idempotency_key=request.idempotency_key
+                    )
+                else:
+                    task_id = self._bind_idempotency_key(conditional, request, task_id)
+                    bound_id = task_id if self._store.get(_partition(request.tenant_id), task_id) else None
+                if bound_id is not None:
                     # A crash between the row and its index row (enqueue before this order) left a
                     # PENDING row nobody polls: the repeated enqueue repairs the index.
-                    self._reindex_pending(request.tenant_id, existing_id)
+                    self._reindex_pending(request.tenant_id, bound_id)
                     return TaskHandle(
-                        task_id=existing_id,
+                        task_id=bound_id,
                         provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
                         tenant_id=request.tenant_id,
                     )
@@ -566,13 +575,17 @@ class DocumentStoreTaskQueue(TaskQueue):
             # Index first: a crash after it leaves an index row without a task row, which the claim
             # drops; the reverse order would leave a PENDING row that is never polled.
             self._put_index(_PENDING_INDEX_PARTITION, request.tenant_id, task_id)
-            self._store.put(
-                DocumentRecord(
-                    partition_key=_partition(request.tenant_id),
-                    row_key=task_id,
-                    data=payload,
-                )
+            task_row = DocumentRecord(
+                partition_key=_partition(request.tenant_id),
+                row_key=task_id,
+                data=payload,
             )
+            if conditional is None:
+                self._store.put(task_row)
+            elif not conditional.put_if_absent(task_row):
+                # Another enqueue of this key wrote the row first; it may already be claimed, so it
+                # is never overwritten.
+                self._reindex_pending(request.tenant_id, task_id)
             if request.idempotency_key and self._conditional is None:
                 self._store.put(
                     DocumentRecord(
@@ -658,36 +671,36 @@ class DocumentStoreTaskQueue(TaskQueue):
         if row is not None and TaskStatus(str(row["status"])) is TaskStatus.PENDING:
             self._put_index(_PENDING_INDEX_PARTITION, tenant_id, task_id)
 
-    def _reserve_idempotency(self, request: TaskRequest, task_id: str) -> str | None:
-        """Return the task id that already owns the key, or None when ``task_id`` now owns it.
+    def _bind_idempotency_key(
+        self,
+        conditional: ConditionalDocumentStore,
+        request: TaskRequest,
+        task_id: str,
+    ) -> str:
+        """Return the one task id the key is bound to, binding it to ``task_id`` when it is free.
 
-        Plain store: lookup under the per-instance lock (the row is written by ``enqueue``).
-        Conditional store: the key is reserved with ``put_if_absent`` before the task row is
-        written, and a reservation whose task row never appeared (crash in between) is repaired
-        with ``replace_if_match`` instead of being returned as a live handle.
+        The binding is written before the task row and is never taken over: an enqueue that finds a
+        bound id without a task row (a writer in flight, or one that crashed) creates the row under
+        that same id, so no time stamp or grace period is needed. Only a binding that names no task
+        id is replaced.
         """
-        key = request.idempotency_key or ""
-        existing_id = self._lookup_idempotency(tenant_id=request.tenant_id, idempotency_key=key)
-        conditional = self._conditional
-        if conditional is None:
-            return existing_id
-        reservation = DocumentRecord(
+        binding = DocumentRecord(
             partition_key=_partition(request.tenant_id),
-            row_key=f"{_IDEMPOTENCY_PREFIX}{key}",
+            row_key=f"{_IDEMPOTENCY_PREFIX}{request.idempotency_key}",
             data={"task_id": task_id},
         )
         for _ in range(_CAS_ATTEMPTS):
-            if conditional.put_if_absent(reservation):
-                return None
-            current = self._store.get(reservation.partition_key, reservation.row_key)
+            if conditional.put_if_absent(binding):
+                return task_id
+            current = self._store.get(binding.partition_key, binding.row_key)
             if current is None:
-                continue  # released between the two calls: try to reserve again
+                continue  # released between the two calls: try to bind again
             owner = str(current.data.get("task_id") or "").strip()
-            if owner and self._store.get(_partition(request.tenant_id), owner) is not None:
+            if owner:
                 return owner
-            if conditional.replace_if_match(expected=current, replacement=reservation):
-                logger.warning("repaired orphan idempotency reservation for tenant=%s", request.tenant_id)
-                return None
+            if conditional.replace_if_match(expected=current, replacement=binding):
+                logger.warning("repaired empty idempotency binding for tenant=%s", request.tenant_id)
+                return task_id
         raise RuntimeError("document_store_task_queue_idempotency_contention")
 
     def get_status(self, handle: TaskHandle) -> TaskStatus:
@@ -857,22 +870,8 @@ class DocumentStoreTaskQueue(TaskQueue):
                     self._put_index(_RUNNING_INDEX_PARTITION, tid, task_id)
                     result = self._cas_update(tid, task_id, _claim)
                     if result.kind != "applied" or result.updated is None:
-                        if ledger_claim is not None and self._idempotency_store is not None:
-                            ledger_key = task_row_ledger_key(
-                                logical_task_name=str(row.get("task_name") or ""),
-                                idempotency_key=(
-                                    str(row.get("idempotency_key")) if row.get("idempotency_key") else None
-                                ),
-                                task_id=task_id,
-                            )
-                            try:
-                                self._idempotency_store.abandon_pre_effect_with_claim(
-                                    tenant_id=tid,
-                                    key=ledger_key,
-                                    claim=ledger_claim,
-                                )
-                            except StaleClaimError:
-                                pass
+                        if ledger_claim is not None:
+                            self._release_claim_of_refused_row(row_read=row, refusal=result, claim=ledger_claim)
                         continue  # another instance won the compare-and-set
                     # Re-assert the running index (a settle of a previous attempt may have dropped it).
                     self._put_index(_RUNNING_INDEX_PARTITION, tid, task_id)
@@ -997,20 +996,8 @@ class DocumentStoreTaskQueue(TaskQueue):
             self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
             result = self._cas_update(tenant_id, task_id, _claim)
             if result.kind != "applied" or result.updated is None:
-                if ledger_claim is not None and self._idempotency_store is not None:
-                    ledger_key = task_row_ledger_key(
-                        logical_task_name=str(row.get("task_name") or ""),
-                        idempotency_key=(str(row.get("idempotency_key")) if row.get("idempotency_key") else None),
-                        task_id=task_id,
-                    )
-                    try:
-                        self._idempotency_store.abandon_pre_effect_with_claim(
-                            tenant_id=tenant_id,
-                            key=ledger_key,
-                            claim=ledger_claim,
-                        )
-                    except StaleClaimError:
-                        pass
+                if ledger_claim is not None:
+                    self._release_claim_of_refused_row(row_read=row, refusal=result, claim=ledger_claim)
                 return None
             self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
             self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
@@ -1026,6 +1013,38 @@ class DocumentStoreTaskQueue(TaskQueue):
                 fence=row_claim.fence,
             )
             return DocumentStoreWakeClaim(request=request, presented_claim=presented)
+
+    def _release_claim_of_refused_row(
+        self,
+        *,
+        row_read: dict[str, object],
+        refusal: _CasResult,
+        claim: InvocationClaim,
+    ) -> None:
+        """Release the ledger claim of a claimer whose row transition was refused, unless it is a peer's.
+
+        The ledger re-grants a live claim to an equal owner id, so this claim may be the one a peer
+        holds. ``row_read`` is the row read before the ledger claim; ``refusal.previous`` is the row
+        re-read by the refused transition (None when the row is gone). When that row records this
+        owner id and more attempts than ``row_read``, a claimer with this owner id has taken the row
+        since, and the entry is left to it (or to its lease). A failed re-read raises before this
+        call, which also leaves the entry to its lease.
+        """
+        if self._idempotency_store is None:
+            return
+        row_now = refusal.previous
+        if row_now is not None and _int_field(row_now, "attempts") > _int_field(row_read, "attempts"):
+            recorded = read_claim_from_row(row_now)
+            if recorded is not None and recorded[0].owner_id == claim.owner_id:
+                return
+        try:
+            self._idempotency_store.abandon_pre_effect_with_claim(
+                tenant_id=claim.tenant_id,
+                key=claim.key,
+                claim=claim,
+            )
+        except StaleClaimError:
+            pass
 
     @staticmethod
     def _claim_mutation(row: dict[str, object]) -> dict[str, object] | None:

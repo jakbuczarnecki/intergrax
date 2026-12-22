@@ -59,7 +59,7 @@ Proof packaging should reference the same `correlation_id` and `evidence_ref` va
 
 - Port: `application/tracing/port.py`
 - Recorder: `application/tracing/recorder.py` (`RecordingScenarioExecutionTrace` for lab runs)
-- Wiring: `application/execution/runner.py`, `application/execution/composition.py`
+- Wiring: `application/execution/runner.py`, `composition/lab_execution.py`
 - Tests: `tests/unit/platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/test_erl_qual_004_execution_tracing.py`
 
 ## Public contract boundary

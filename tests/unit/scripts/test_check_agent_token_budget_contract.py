@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 def test_check_agent_token_budget_contract_passes() -> None:
     repo_root = Path(__file__).resolve().parents[3]
-    script = repo_root / "scripts" / "check_agent_token_budget_contract.py"
+    script = repo_root / "scripts" / "maintenance" / "check_agent_token_budget_contract.py"
     completed = subprocess.run(
         [sys.executable, str(script)],
         cwd=repo_root,

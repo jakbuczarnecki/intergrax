@@ -4,16 +4,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from local_workspace_application.workspaces.hybrid_ask_execution import (
-    LiveCapabilityExecutorV1,
-)
-from local_workspace_application.workspaces.hybrid_ask_policy import (
-    ExecutableLiveCallV1,
-    KnowledgeQueryAudienceV1,
-    ResolvedLiveResourceScopeV1,
-)
-from pydantic import BaseModel, ConfigDict
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.runtime.vendor_knowledge.live.bootstrap import (
     build_vendor_knowledge_live_registration_registry,
@@ -45,16 +35,22 @@ from intergrax.runtime.vendor_knowledge.tenant_connection_capabilities import (
     CapabilityEffectV1,
     LiveCapabilityDescriptorV1,
 )
+from pydantic import BaseModel, ConfigDict
+
+from local_workspace_application.workspaces.hybrid_ask_execution import (
+    LiveCapabilityExecutorV1,
+)
+from local_workspace_application.workspaces.hybrid_ask_policy import (
+    ExecutableLiveCallV1,
+    KnowledgeQueryAudienceV1,
+    ResolvedLiveResourceScopeV1,
+)
 
 _PROVIDER = "fixture_provider"
 _SOURCE = "fixture_source"
 _CAPABILITY = f"vendor.{_PROVIDER}.{_SOURCE}.list"
-_REQUEST_SCHEMA = (
-    f"schema://vendor-knowledge/live/{_PROVIDER}/{_SOURCE}/list/request/v1"
-)
-_RESULT_SCHEMA = (
-    f"schema://vendor-knowledge/live/{_PROVIDER}/{_SOURCE}/list/result/v1"
-)
+_REQUEST_SCHEMA = f"schema://vendor-knowledge/live/{_PROVIDER}/{_SOURCE}/list/request/v1"
+_RESULT_SCHEMA = f"schema://vendor-knowledge/live/{_PROVIDER}/{_SOURCE}/list/result/v1"
 _NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
@@ -212,7 +208,7 @@ def test_default_bootstrap_is_deterministic_and_publishes_tenant_descriptors() -
     first_keys = tuple(item.descriptor.capability_id for item in first.list_registrations())
     second_keys = tuple(item.descriptor.capability_id for item in second.list_registrations())
     assert first_keys == second_keys
-    assert len(first_keys) == 9
+    assert len(first_keys) == 12
 
     catalog = _RecordingCatalog()
     published = first.publish_to_tenant_catalog(catalog)

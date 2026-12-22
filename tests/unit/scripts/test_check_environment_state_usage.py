@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 def test_check_environment_state_usage_passes() -> None:
     repo_root = Path(__file__).resolve().parents[3]
-    script = repo_root / "scripts" / "check_environment_state_usage.py"
+    script = repo_root / "scripts" / "maintenance" / "check_environment_state_usage.py"
     completed = subprocess.run(
         [sys.executable, str(script)],
         cwd=repo_root,

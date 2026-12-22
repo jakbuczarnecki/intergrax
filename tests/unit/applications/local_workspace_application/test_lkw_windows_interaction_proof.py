@@ -308,7 +308,13 @@ def test_live_test_emits_required_evidence_keys() -> None:
     for key in _REQUIRED_EVIDENCE_KEYS:
         assert key in text
     assert "test_windows_powershell_adapter_executes_real_lkw_interactions" in text
-    assert "local_workspace_application.hosting" in text
+    # The live proof starts the product hosted entry through the composing test launcher (1e416f6fae).
+    assert 'parents[1] / "hosting" / "hosted_process_launcher.py"' in text
+    launcher = _read(_LKW_ROOT / "tests" / "hosting" / "hosted_process_launcher.py")
+    assert (
+        "from local_workspace_application.hosting.foreground import run_local_workspace_hosted_application" in launcher
+    )
+    assert "run_local_workspace_hosted_application(process_composition=composition)" in launcher
     assert "invoke-lkw-interaction.ps1" in text
 
 

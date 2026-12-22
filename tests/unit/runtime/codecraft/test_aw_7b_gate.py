@@ -10,11 +10,19 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.codecraft.promoter import CraftResultPromoter
 from intergrax.codecraft.static_gate import StaticCodeGate
 from intergrax.contracts.execution_identity import bind_active_execution_identity, mint_attempt_id, mint_run_id
+from intergrax.contracts.human_approver import local_development_approver_evidence
+from intergrax.integrations.contracts.sandbox_host import (
+    SandboxArtifact,
+    SandboxExecResult,
+    SandboxHostBackend,
+)
+from intergrax.integrations.contracts.sandbox_host import (
+    SandboxSession as HostSandboxSession,
+)
 from intergrax.runtime.codecraft.ephemeral_registry import EphemeralToolRegistryStore
 from intergrax.runtime.codecraft.orchestrator import CodeCraftOrchestrator
 from intergrax.runtime.codecraft.ownership import codecraft_exec_hitl_notes
@@ -23,17 +31,9 @@ from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
 from intergrax.runtime.codecraft.substrate import resolve_craft_sandbox
 from intergrax.runtime.human.models import HumanResponseVerdict, build_human_decision_record
 from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
-from intergrax.integrations.contracts.sandbox_host import (
-    SandboxArtifact,
-    SandboxExecResult,
-    SandboxHostBackend,
-    SandboxSession as HostSandboxSession,
-)
 from intergrax.runtime.sandbox.contracts import SandboxSecurityCapabilities, SandboxSecurityCapable
 from intergrax.runtime.sandbox.hosted_session import HostedSandboxSession
 from intergrax.runtime.sandbox.session import SandboxSession
-from testing_support.codecraft_execution_environment import codecraft_sandbox_execution_profile
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.tools.providers.codecraft.contracts import (
     CodeCraftIterateToolInput,
     CodeCraftListEphemeralToolsInput,
@@ -49,6 +49,7 @@ from intergrax.tools.providers.codecraft.service import (
     codecraft_start,
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
+from testing_support.codecraft_execution_environment import codecraft_sandbox_execution_profile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -143,6 +144,7 @@ def _ctx(
         extras["codecraft_profile"] = profile
     return ToolWiringContext(
         sandbox_session=sandbox,
+        run_tenant_id=sandbox.tenant_id,
         human_decision_store=hitl_store,
         extras=extras,
     )

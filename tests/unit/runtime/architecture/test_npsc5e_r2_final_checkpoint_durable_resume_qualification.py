@@ -600,7 +600,8 @@ def test_pre_existing_partial_results_unrelated_to_r2() -> None:
         text=True,
         check=False,
     )
-    assert proc.returncode != 0
+    # The former known failure was repaired by 0585b98889 (canonical task id in the fixture).
+    assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
 def test_ruff_final_test_no_new_errors() -> None:

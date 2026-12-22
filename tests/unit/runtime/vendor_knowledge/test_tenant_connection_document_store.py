@@ -5,15 +5,14 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.document_store import DocumentQueryResult, DocumentRecord
 from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
-    DocumentStoreTenantConnectionRepository,
     _MAX_LIST_SCAN,
+    DocumentStoreTenantConnectionRepository,
     connection_from_document,
     connection_partition_key,
     connection_row_key,
@@ -68,12 +67,12 @@ class ConditionalInMemoryDocumentStore(InMemoryDocumentStore):
         return True
 
 
-def _now(offset_seconds: int = 0) -> str:
-    from datetime import datetime, timedelta, timezone
+# One fixed instant: equal offsets must give equal timestamps (created_at is immutable).
+_BASE_TIME = datetime.now(UTC)
 
-    return (
-        datetime.now(timezone.utc) + timedelta(seconds=offset_seconds)
-    ).isoformat()
+
+def _now(offset_seconds: int = 0) -> str:
+    return (_BASE_TIME + timedelta(seconds=offset_seconds)).isoformat()
 
 
 def _connection(
@@ -82,9 +81,7 @@ def _connection(
     tenant_id: str = "tenant-1",
     provider_id: str = "example",
     configuration_version: int = 1,
-    administrative_status: TenantConnectionAdministrativeStatus = (
-        TenantConnectionAdministrativeStatus.ACTIVE
-    ),
+    administrative_status: TenantConnectionAdministrativeStatus = (TenantConnectionAdministrativeStatus.ACTIVE),
     safe_display_name: str = "Example connection",
     credential_ref: str = "cred-1",
     config: dict | None = None,
@@ -340,7 +337,7 @@ def test_corrupt_durable_secret_config_normalized() -> None:
 @pytest.mark.unit
 def test_scan_limit_enforced() -> None:
     class _OverCapStore:
-        def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+        def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
             return None
 
         def put(self, document: DocumentRecord) -> None:
@@ -354,7 +351,7 @@ def test_scan_limit_enforced() -> None:
             partition_key: str,
             *,
             limit: int = 100,
-            row_key_prefix: Optional[str] = None,
+            row_key_prefix: str | None = None,
         ) -> DocumentQueryResult:
             return DocumentQueryResult(documents=(), total=_MAX_LIST_SCAN + 1)
 

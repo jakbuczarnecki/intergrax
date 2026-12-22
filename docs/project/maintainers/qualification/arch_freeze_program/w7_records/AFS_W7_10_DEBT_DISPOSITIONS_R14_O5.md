@@ -47,3 +47,29 @@ R14 allows exclusion "only where the entry is outside the frozen scope per the s
 Related facts only: EX-D7-02 (`EXC:170`) records D7-R006 and R008 as PASS_SCOPED because recurrence is not reachable from a production composition; `EXC:186` records D8-R010 as PARTIAL (EX-D8-02). No source cited here places any of the four outside `SPEC:28-40`; none places them inside by id either (the spec scope table does not enumerate PDC ids).
 
 The other eight entries (D1-R019, D3-R020, D4-R011..R013, D2-R017, D7-R005, D8-R011) are classed DEFERRED_OUTSIDE_FREEZE_SCOPE or N/A_WITH_EVIDENCE with blocker NO in `MATRIX`; none appears in the gap register.
+
+## OD-AF-47 ruling 1 (2026-12-22): the 15 partially met PDC items of FRZ-DEBT-04
+
+Ruling (record: `docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md`): the 15 items are out of the ARCH-FREEZE scope; their return conditions stay. It decides scope only: no item is completed, no PDC requirement row, exception status or EDER row is changed, and no FRZ row verdict is given here.
+
+Composition: 13 rows of `PDC_DEBT_REGISTER.md` section 13 plus PDC-D2-R005 (`PDC_EXCEPTION_REGISTER.md`, EX-D2-03) and PDC-D1-R018 (EX-D1-06). Both registers are in `platform_domain_completeness/`. The return conditions below are quoted or restated from those two sources.
+
+| # | PDC id | source | return condition that stays |
+|---|---|---|---|
+| 1 | PDC-D1-R009 | debt register section 13 | a doc status fix |
+| 2 | PDC-D1-R015 | section 13 | a cross-host reuse test |
+| 3 | PDC-D1-R017 | section 13 | a production consumer of the lifecycle evidence sink |
+| 4 | PDC-D1-R018 | EX-D1-06 | a host wiring of the skill lifecycle verbs |
+| 5 | PDC-D2-R004 | section 13 | see EX-L-05 (root cause under the extras profile) |
+| 6 | PDC-D2-R005 | EX-D2-03 | the Operator accepts the composition as a feature (host or worker root registers the sweep task and a recurrence, the RAG composition root passes `source_observer`); a composition test that fails when the task is not registered |
+| 7 | PDC-D3-R005 | section 13 | F-D3-10 served-model attribution |
+| 8 | PDC-D3-R018 | section 13 | T-IGX-041-I and F-D3-12 |
+| 9 | PDC-D3-R019 | section 13 | F-D3-09 VBN classification |
+| 10 | PDC-D5-R002 | section 13 | F-D5-09 |
+| 11 | PDC-D6-R007 | section 13 | F-D6-14 and F-D6-03 |
+| 12 | PDC-D6-R010 | section 13 | an isolation-gate strength check |
+| 13 | PDC-D6-R015 | section 13 | F-D6-20 (model-provider tenant data) |
+| 14 | PDC-D7-R015 | section 13 | an UNCERTAIN reconciler and the double-execution check of plan G |
+| 15 | PDC-D7-R022 | section 13 | F-D7-16 documentation fix |
+
+Not among the 15: PDC-D6-R024, which `PDC_DEBT_REGISTER.md` section 6 (F-D6-10) keeps `PARTIAL` and which `EX-D6-05` leaves open without a rating. The ruling as applied here does not name it.

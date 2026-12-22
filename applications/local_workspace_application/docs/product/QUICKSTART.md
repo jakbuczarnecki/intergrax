@@ -4,6 +4,14 @@ Run one command to upload an approved sample, ask a grounded question, and verif
 
 Want to understand the experience before running it? See the [LKW Product Tour](LKW_PRODUCT_TOUR.md).
 
+> **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+> `python -m local_workspace_application.host.main` without `LOCAL_WORKSPACE_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+> (`uvicorn local_workspace_application.host.main:app`) refuses every request. With `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=true`,
+> reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+> admission composition is supplied. No supported operator setting supplies that composition yet.
+> The image built from `docker/Dockerfile` sets `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=1`, so the
+> `local_workspace` container, including the Compose stack this quickstart starts, is refused the same way.
+
 ## Before you run
 
 | Requirement | Notes |
@@ -35,6 +43,9 @@ The launcher does not install software or use elevated installers.
 `AURORA-17` is the expected success marker for this quickstart.
 
 ### Verified Quick Start
+
+> Dated record: this text was added on 2026-08-16 (`a09bc7c2dd`), before `ad4d42fa3` (2026-12-09).
+> It is not evidence for the current code.
 
 This section documents **one verified local run** on a developer machine. Workspace and Ask run IDs vary between runs; results below match that run's transcript.
 

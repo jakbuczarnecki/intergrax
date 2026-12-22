@@ -5,28 +5,32 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.environment_wiring import wire_application_environment
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.rag_runtime_bridge import (
     apply_rag_for_environment,
     apply_rag_stack_to_runtime_config,
     resolve_rag_stack_for_environment,
 )
+from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile, ContextProfile
+from intergrax.integrations.contracts.base import LabSelectorOptIn
+from intergrax.integrations.contracts.binding import IntegrationBinding
+from intergrax.integrations.registry.bootstrap import register_default_integrations
+from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.rag.bootstrap.rag_stack_bootstrap import create_default_rag_stack
+from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
+from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import lab_inmemory_vector_store_slug
+from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.tools.providers.rag.scope import (
     resolve_tenant_scoped_vectorstore,
     vectorstore_tenant_id,
 )
-from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile, ContextProfile
-from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
-from intergrax.integrations.registry.bootstrap import register_default_integrations
-from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.rag.bootstrap.rag_stack_bootstrap import create_default_rag_stack
-from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -72,7 +76,17 @@ def test_resolve_rag_stack_builds_managers_when_enabled() -> None:
 
 def test_apply_rag_stack_to_runtime_config() -> None:
     register_default_integrations()
-    stack = create_default_rag_stack(tenant_id="tenant-rag")
+    stack = create_default_rag_stack(
+        tenant_id="tenant-rag",
+        embedding_lab_opt_in=LabSelectorOptIn(
+            selector=lab_embedding_provider_slug(),
+            reason="unit test: explicit laboratory embedding",
+        ),
+        vectorstore_lab_opt_in=LabSelectorOptIn(
+            selector=lab_inmemory_vector_store_slug(),
+            reason="unit test: explicit laboratory vector store",
+        ),
+    )
     config = RuntimeConfig(llm_adapter=FakeLLMAdapter(), production_mode=False, enable_rag=True)
 
     apply_rag_stack_to_runtime_config(config, stack)
@@ -103,6 +117,10 @@ def test_rag_enabled_host_wires_tenant_neutral_prerequisites() -> None:
     register_default_integrations()
     settings = LabApplicationSettings.from_env()
     env = build_lab_environment_profile(settings)
+    # The tenant-scoped store is resolved from the profile alone, so the host selects it (FC-3).
+    env.integration_profile = env.integration_profile.model_copy(
+        update={"vector_store": IntegrationBinding(slug=lab_inmemory_vector_store_slug())},
+    )
     wiring = wire_application_environment(
         build_lab_manifest(settings),
         env,

@@ -6,26 +6,38 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
+from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
 from intergrax.integrations.core.manifest import IntegrationManifest
+from intergrax.integrations.core.ref import validate_integration_ref
 from intergrax.integrations.providers.relational_store.sqlite.register import register_sqlite_integration
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.catalog_manifests import LOG, REDIS, SQLITE
-from intergrax.integrations.registry.profile import IntegrationProfile, default_lab_profile
-from intergrax.integrations.registry.factory import resolve_from_profile
-from intergrax.integrations.core.ref import validate_integration_ref
 from intergrax.integrations.registry.contract_spec import declare_integration_contract
+from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.plugin_register import register_from_manifest
+from intergrax.integrations.registry.profile import IntegrationProfile, default_lab_profile
 from intergrax.runtime.integrations.categories._base import CategoryIntegrationConfig
 from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
 from intergrax.runtime.integrations.categories.storage import VectorStoreIntegrationContract
-from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
-from intergrax.runtime.integrations.contracts import PlatformIntegrationContract, PlatformIntegrationSecurityPosture
-from intergrax.runtime.integrations.contracts import PlatformIntegrationCapability
+from intergrax.runtime.integrations.contracts import (
+    PlatformIntegrationCapability,
+    PlatformIntegrationContract,
+    PlatformIntegrationSecurityPosture,
+)
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def _pristine_catalog():
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
+    clear_catalog()
+    reset_default_integrations_state()
+    yield
+    clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_default_lab_profile() -> None:
@@ -58,8 +70,8 @@ def test_azure_cloud_defaults() -> None:
 
 
 def test_explicit_slug_overrides_cloud_default() -> None:
-    from intergrax.integrations.registry.catalog_manifests import AWS
     from intergrax.integrations.registry.bootstrap import register_default_integrations
+    from intergrax.integrations.registry.catalog_manifests import AWS
 
     register_default_integrations()
     profile = IntegrationProfile(
@@ -82,9 +94,7 @@ def test_yaml_string_coercion() -> None:
     from intergrax.integrations.registry.bootstrap import register_default_integrations
 
     register_default_integrations()
-    profile = IntegrationProfile.model_validate(
-        {"relational_store": "sqlite", "key_value_cache": "redis"}
-    )
+    profile = IntegrationProfile.model_validate({"relational_store": "sqlite", "key_value_cache": "redis"})
     assert profile.relational_store is not None
     assert profile.relational_store.resolved_slug() == "sqlite"
     assert profile.key_value_cache is not None

@@ -5,12 +5,9 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.capability_catalog import (
     CapabilityCatalogConfigurationError,
     CapabilityCatalogIdentityConflict,
-    CapabilityCatalogSourceFailure,
     FederatedCapabilityCatalog,
     discover_capability_candidates,
     merge_capability_catalog_entries,
@@ -40,6 +37,9 @@ from intergrax.contracts.capability_catalog import (
     CapabilitySourceKind,
     LogicalIdentityFilter,
 )
+from intergrax.contracts.capability_catalog.federation_policy import (
+    CapabilityCatalogFederationPolicy,
+)
 from intergrax.skills.core.contracts import SkillManifest
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.skills.registry.runtime import SkillRegistry
@@ -48,6 +48,7 @@ from intergrax.tools.registry.catalog import ToolBundleEntry, clear_tool_catalog
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel
 
 pytestmark = pytest.mark.unit
 
@@ -217,11 +218,7 @@ def test_same_logical_id_across_builtin_and_private_sources_is_not_conflict() ->
         ),
     )
     snapshot = federated.snapshot()
-    foo_entries = [
-        entry
-        for entry in snapshot.entries
-        if entry.identity.logical.logical_id == "foo.search"
-    ]
+    foo_entries = [entry for entry in snapshot.entries if entry.identity.logical.logical_id == "foo.search"]
     assert len(foo_entries) == 2
     source_ids = {entry.identity.source.source_id for entry in foo_entries}
     assert source_ids == {"enterprise.acme.tools", "tools.catalog.builtin"}
@@ -258,14 +255,18 @@ def test_same_source_conflicting_entries_fail_closed_at_federation() -> None:
         FederatedCapabilityCatalog((_DuplicateConflictSource(),)).snapshot()
 
 
-def test_private_source_failure_aborts_federation() -> None:
-    with pytest.raises(CapabilityCatalogSourceFailure, match="enterprise.fail.tools"):
+@pytest.mark.parametrize("federation_policy", tuple(CapabilityCatalogFederationPolicy))
+def test_private_source_failure_aborts_federation(
+    federation_policy: CapabilityCatalogFederationPolicy,
+) -> None:
+    # An untyped error is a defect, not a declared outage: no policy may turn it into a partial result.
+    with pytest.raises(RuntimeError, match="private catalog backend unavailable"):
         FederatedCapabilityCatalog(
             (
                 _private_tool_source(),
                 _FailingPrivateSource(),
             ),
-        ).snapshot()
+        ).snapshot(federation_policy=federation_policy)
 
 
 def test_discovery_does_not_mutate_tool_or_skill_registries() -> None:

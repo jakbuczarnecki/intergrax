@@ -48,6 +48,7 @@ def _sandbox_env_profile() -> ApplicationEnvironmentProfile:
 def _sandbox_ctx(session: SandboxSession) -> ToolWiringContext:
     return ToolWiringContext(
         sandbox_session=session,
+        run_tenant_id=session.tenant_id,
         extras={"effective_environment_profile": _sandbox_env_profile()},
     )
 
@@ -114,6 +115,7 @@ def test_sandbox_exec_via_runtime_invoker(sandbox_session: SandboxSession) -> No
         sandbox_availability=sandbox_availability_provider(ctx),
     )
     state = build_runtime_state_for_tests(run_id="sbox_run")
+    state = replace(state, request=replace(state.request, tenant_id=sandbox_session.tenant_id))
     policy_env = _sandbox_env_profile()
     policy_env = policy_env.model_copy(
         update={

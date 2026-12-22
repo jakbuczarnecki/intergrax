@@ -10,6 +10,7 @@ from intergrax.applications._shared.lab_harness_context import lab_harness_conte
 from intergrax.applications._shared.wiring import build_manifest_development_registry
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+
 from lab_application.host.agent_builders import build_lab_agent_builders
 from lab_application.host.integration_wiring import LabIntegrationWiring, wire_lab_integrations
 from lab_application.host.settings import LabApplicationSettings
@@ -62,6 +63,7 @@ def build_lab_registry(
         env,
         settings=settings,
         integration_profile=integration_profile or manifest.integration_profile,
+        sandbox_session_tenant_id=settings.sandbox_tenant_id,
         runtime_event_bus=runtime_event_bus or RuntimeEventBus(),
         strict_harness=settings.strict_harness,
         trace_db_path=trace_db_path,

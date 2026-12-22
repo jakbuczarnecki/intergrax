@@ -5,11 +5,10 @@
 from __future__ import annotations
 
 import uuid
-from typing import Dict
+from datetime import datetime
 
 from intergrax.fastapi_core.runs.models import RunResponse, RunStatus
 from intergrax.fastapi_core.runs.store_base import RunStore
-from datetime import datetime
 
 
 class InMemoryRunStore(RunStore):
@@ -23,13 +22,20 @@ class InMemoryRunStore(RunStore):
     """
 
     def __init__(self) -> None:
-        self._runs: Dict[str, RunResponse] = {}
+        self._runs: dict[str, RunResponse] = {}
+        self._owners: dict[str, str] = {}
 
     def create(self) -> RunResponse:
         run_id = uuid.uuid4().hex
         run = RunResponse(run_id=run_id, status=RunStatus.PENDING)
         self._runs[run_id] = run
         return run
+
+    def record_owner(self, run_id: str, tenant_id: str) -> None:
+        self._owners[run_id] = tenant_id
+
+    def owner_tenant(self, run_id: str) -> str | None:
+        return self._owners.get(run_id)
 
     def get(self, run_id: str) -> RunResponse:
         return self._runs[run_id]
@@ -39,7 +45,7 @@ class InMemoryRunStore(RunStore):
         canceled = RunResponse(run_id=run.run_id, status=RunStatus.CANCELED)
         self._runs[run_id] = canceled
         return canceled
-    
+
     def update_status(
         self,
         run_id: str,
@@ -67,6 +73,3 @@ class InMemoryRunStore(RunStore):
 
         self._runs[run_id] = updated
         return updated
-
-
-

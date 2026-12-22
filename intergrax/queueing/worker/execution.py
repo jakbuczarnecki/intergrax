@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
+from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -14,6 +16,7 @@ from intergrax.contracts.background_egress_guard import refuse_outbound_egress
 from intergrax.contracts.idempotency_store import (
     ClaimOutcome,
     IdempotencyStore,
+    IdempotencyStoredRecordUnreadableError,
     InvocationClaim,
     InvocationStatus,
     InvocationUncertaintyError,
@@ -30,7 +33,7 @@ from intergrax.runtime.background_execution.identity_admission import (
     assert_handler_run_id_matches_identity,
 )
 from intergrax.runtime.tools.ledger_claim_heartbeat import LedgerClaimHeartbeat
-from intergrax.tools.execution_models import ToolExecutionResult
+from intergrax.tools.execution_models import ToolExecutionError, ToolExecutionResult
 
 _DEFAULT_LEASE_SECONDS = 300
 
@@ -46,6 +49,41 @@ class IdempotencyLockConflictError(RuntimeError):
 
 
 def _invoke_logical_task_handler(
+    handler: BackgroundTaskHandler,
+    *,
+    tenant_id: str,
+    run_id: str,
+    payload: bytes,
+    idempotency_key: str | None,
+    execution_identity: BackgroundExecutionIdentity,
+    on_handler_error: Callable[[Exception], None] | None,
+    check_result_shape: bool,
+) -> ToolExecutionResult[BaseModel]:
+    try:
+        try:
+            result = _call_logical_task_handler(
+                handler,
+                tenant_id=tenant_id,
+                run_id=run_id,
+                payload=payload,
+                idempotency_key=idempotency_key,
+                execution_identity=execution_identity,
+            )
+        except asyncio.CancelledError as exc:
+            if not check_result_shape:
+                raise
+            raise HandlerResultFaultError("handler result is missing: the handler was cancelled") from exc
+        fault = _result_fault(result) if check_result_shape else None
+        if fault is not None:
+            raise HandlerResultFaultError(fault)
+        return result
+    except Exception as exc:
+        if on_handler_error is not None:
+            on_handler_error(exc)
+        raise
+
+
+def _call_logical_task_handler(
     handler: BackgroundTaskHandler,
     *,
     tenant_id: str,
@@ -74,6 +112,28 @@ def _invoke_logical_task_handler(
         )
 
 
+class HandlerResultFaultError(TypeError):
+    """The handler ran but gave no usable result."""
+
+
+def _result_fault(result: object) -> str | None:
+    if not isinstance(result, ToolExecutionResult):
+        return f"handler result is not a ToolExecutionResult: {type(result).__name__}"
+    if result.success:
+        if result.output is not None and not isinstance(result.output, BaseModel):
+            return f"handler result output is not a model: {type(result.output).__name__}"
+    elif result.error is not None and not isinstance(result.error, ToolExecutionError):
+        return f"handler result error is not a ToolExecutionError: {type(result.error).__name__}"
+    return None
+
+
+def _replayed(result: ToolExecutionResult[BaseModel], *, check_result_shape: bool) -> ToolExecutionResult[BaseModel]:
+    fault = _result_fault(result) if check_result_shape else None
+    if fault is not None:
+        raise IdempotencyStoredRecordUnreadableError(f"Stored {fault}")
+    return result
+
+
 class RetryableHandlerError(RuntimeError):
     """
     Raised by logical task handler to indicate transient failure.
@@ -98,7 +158,7 @@ def _completed_result(
 ) -> ToolExecutionResult[BaseModel]:
     cached = idempotency_store.get_completed_result(tenant_id=tenant_id, key=key)
     if cached is None:
-        raise RuntimeError("Ledger inconsistency: COMPLETED without stored result.")
+        raise IdempotencyStoredRecordUnreadableError("Ledger inconsistency: COMPLETED without stored result.")
     return cached
 
 
@@ -116,6 +176,8 @@ def execute_logical_task(
     completed_ttl_seconds: int | None = None,
     existing_claim: InvocationClaim | None = None,
     lease_renewal_interval_seconds: float | None = None,
+    on_handler_error: Callable[[Exception], None] | None = None,
+    check_result_shape: bool = False,
 ) -> ToolExecutionResult[BaseModel]:
     """
     Pure execution core for logical task dispatch.
@@ -135,6 +197,14 @@ def execute_logical_task(
       covers the claim this call took and a row's ``existing_claim`` alike: the row heartbeat of the
       colocated worker renews only the task ROW, never the ledger entry, so nothing renews it twice
 
+    ``on_handler_error`` is told about an exception raised by the handler itself, before it
+    propagates; ledger and admission errors are not reported to it.
+
+    With ``check_result_shape`` a result that is not a ``ToolExecutionResult`` with a model
+    output (or a ``CancelledError``) is a fault of the handler and is never stored. An effectful
+    handler's claim is then marked UNCERTAIN, so its key never runs again; an unreadable stored
+    result raises ``IdempotencyStoredRecordUnreadableError``.
+
     Does not depend on Celery.
     """
 
@@ -148,7 +218,10 @@ def execute_logical_task(
 
     effectful = background_task_handler_declares_external_side_effects(handler)
     if effectful and idempotency_store is None:
-        raise ValueError("Background handlers with external side effects require an idempotency ledger.")
+        raise ValueError(
+            "Background handlers with external side effects require an idempotency ledger. "
+            "Configuration fault: this worker has no idempotency store."
+        )
 
     if idempotency_store is None or (idempotency_key is None and not effectful):
         return _invoke_logical_task_handler(
@@ -158,6 +231,8 @@ def execute_logical_task(
             payload=payload,
             idempotency_key=idempotency_key,
             execution_identity=execution_identity,
+            on_handler_error=on_handler_error,
+            check_result_shape=check_result_shape,
         )
 
     # A dead worker's unkeyed run must be found again as UNCERTAIN. The durable row keeps its
@@ -179,7 +254,10 @@ def execute_logical_task(
         claim = existing_claim
         status = idempotency_store.get_status(resolved_tenant_id, ledger_key)
         if status is InvocationStatus.COMPLETED:
-            return _completed_result(idempotency_store, tenant_id=resolved_tenant_id, key=ledger_key)
+            return _replayed(
+                _completed_result(idempotency_store, tenant_id=resolved_tenant_id, key=ledger_key),
+                check_result_shape=check_result_shape,
+            )
         if status is InvocationStatus.UNCERTAIN:
             if effectful:
                 raise _uncertain(ledger_key)
@@ -191,6 +269,8 @@ def execute_logical_task(
                 payload=payload,
                 idempotency_key=idempotency_key,
                 execution_identity=execution_identity,
+                on_handler_error=on_handler_error,
+                check_result_shape=check_result_shape,
             )
     else:
         owner_id = f"worker-attempt-{uuid4().hex}"
@@ -211,10 +291,10 @@ def execute_logical_task(
                     key=ledger_key,
                 )
             if cached is None:
-                raise RuntimeError(
+                raise IdempotencyStoredRecordUnreadableError(
                     "Ledger inconsistency: COMPLETED without stored result.",
                 )
-            return cached
+            return _replayed(cached, check_result_shape=check_result_shape)
 
         if claim_result.outcome == ClaimOutcome.BLOCKED_ACTIVE:
             raise IdempotencyLockConflictError(
@@ -242,6 +322,8 @@ def execute_logical_task(
             payload=payload,
             idempotency_key=idempotency_key,
             execution_identity=execution_identity,
+            on_handler_error=on_handler_error,
+            check_result_shape=check_result_shape,
         )
     except RetryableHandlerError:
         claim = heartbeat.stop()
@@ -253,6 +335,22 @@ def execute_logical_task(
             )
         except StaleClaimError:
             pass  # expired or effect admitted: the ledger keeps the entry for reconciliation
+        raise
+    except HandlerResultFaultError as exc:
+        claim = heartbeat.stop()
+        settle = (
+            idempotency_store.mark_uncertain_with_claim
+            if effectful
+            else idempotency_store.abandon_pre_effect_with_claim
+        )
+        try:
+            settle(tenant_id=resolved_tenant_id, key=ledger_key, claim=claim)
+        except StaleClaimError:
+            pass  # expired: the ledger turns the entry into UNCERTAIN itself
+        if effectful:
+            raise InvocationUncertaintyError(
+                f"Invocation outcome uncertain for key '{ledger_key}': {exc}",
+            ) from exc
         raise
     finally:
         # The beat ends before any settlement, also when the handler raised (stop is idempotent).

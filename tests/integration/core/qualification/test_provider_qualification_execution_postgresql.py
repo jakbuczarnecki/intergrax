@@ -9,13 +9,12 @@ import uuid
 from collections.abc import Generator
 
 import pytest
-
 from intergrax.collaborative_work.persistence import open_postgresql_collaborative_work_repositories
 from intergrax.collaborative_work.repository_qualification_suite import (
-    CW_POSTGRESQL_REPOSITORY_SUITE_ID,
-    CW_REPOSITORY_SUITE_VERSION,
     COLLABORATIVE_WORK_DOMAIN,
     COLLABORATIVE_WORK_PERSISTENCE_CAPABILITY,
+    CW_POSTGRESQL_REPOSITORY_SUITE_ID,
+    CW_REPOSITORY_SUITE_VERSION,
     collaborative_work_postgresql_repository_qualification_binding,
 )
 from intergrax.core.qualification import (
@@ -39,6 +38,7 @@ from intergrax.integrations.providers.relational_store.postgresql.config import 
 from intergrax.integrations.providers.relational_store.postgresql.register import (
     register_postgresql_integration,
 )
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.catalog_manifests import POSTGRESQL
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -80,10 +80,13 @@ def _drop_schema(schema_name: str) -> None:
 
 @pytest.fixture(autouse=True)
 def _postgresql_catalog() -> Generator[None, None, None]:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     register_postgresql_integration()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_real_postgresql_provider_qualification_execution_and_persistence() -> None:

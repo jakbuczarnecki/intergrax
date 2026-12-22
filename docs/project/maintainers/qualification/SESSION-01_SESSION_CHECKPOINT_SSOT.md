@@ -18,6 +18,8 @@
 | Working tree (post-commit) | **clean** at TASK SHA |
 | SESSION-01 final | **CLOSED / ENTERPRISE QUALIFIED** (C1R at `b10000a87`; independent GitHub audit required) |
 
+**Current note (2026-12-22):** the J3 node no longer resets the counter. It now asserts that a queued approval is refused (ADR-UCA-6C section 21) and that the `/resume` port completes the same run with one step run in total.
+
 **TASK SHA (audit baseline):** `7b633520a81542ef729aa7f82a74dc100af10c35`  
 **Qualification delta:** harness convergence + HITL grant ordering fix (see git log after commit).
 

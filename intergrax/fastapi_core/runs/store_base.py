@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Optional
 from datetime import datetime
+
 from intergrax.fastapi_core.runs.models import RunResponse, RunStatus
 
 
@@ -21,6 +21,13 @@ class RunStore(ABC):
     def create(self) -> RunResponse:
         raise NotImplementedError
 
+    def record_owner(self, run_id: str, tenant_id: str) -> None:
+        """Record the tenant that owns a run. A store that does not override this keeps no owner."""
+
+    def owner_tenant(self, run_id: str) -> str | None:
+        """Owning tenant, or None when unknown; the API then serves the run to nobody."""
+        return None
+
     @abstractmethod
     def get(self, run_id: str) -> RunResponse:
         raise NotImplementedError
@@ -28,18 +35,18 @@ class RunStore(ABC):
     @abstractmethod
     def cancel(self, run_id: str) -> RunResponse:
         raise NotImplementedError
-    
+
     @abstractmethod
     def update_status(
         self,
         run_id: str,
         status: RunStatus,
         *,
-        error_type: Optional[str] = None,
-        error_message: Optional[str] = None,
-        started_at: Optional[datetime] = None,
-        finished_at: Optional[datetime] = None,
-        duration_ms: Optional[int] = None,
-        result_payload: Optional[dict] = None,
+        error_type: str | None = None,
+        error_message: str | None = None,
+        started_at: datetime | None = None,
+        finished_at: datetime | None = None,
+        duration_ms: int | None = None,
+        result_payload: dict | None = None,
     ) -> RunResponse:
         raise NotImplementedError

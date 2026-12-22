@@ -29,14 +29,15 @@ class ShadowWorkspaceManager:
     def __init__(self, *, root: Path | None = None) -> None:
         self._root = resolve_shadow_root(root)
         self._root.mkdir(parents=True, exist_ok=True)
-        self._active: dict[str, ShadowWorkspace] = {}
+        # Workspaces by id, and by (tenant, task) pair: a joined string is ambiguous.
+        self._active: dict[str | tuple[str, str], ShadowWorkspace] = {}
 
     @property
     def root(self) -> Path:
         return self._root
 
     def open_or_create(self, *, tenant_id: str, task_id: str) -> ShadowWorkspace:
-        key = f"{tenant_id}:{task_id}"
+        key = (tenant_id, task_id)
         existing = self._active.get(key)
         if existing is not None and existing.exists_on_disk():
             return existing
@@ -57,13 +58,13 @@ class ShadowWorkspaceManager:
         workspace = self._active.pop(workspace_id, None)
         if workspace is None:
             return False
-        key = f"{workspace.tenant_id}:{workspace.task_id}"
+        key = (workspace.tenant_id, workspace.task_id)
         self._active.pop(key, None)
         workspace.cleanup()
         return True
 
     def cleanup_for_task(self, *, tenant_id: str, task_id: str) -> bool:
-        key = f"{tenant_id}:{task_id}"
+        key = (tenant_id, task_id)
         workspace = self._active.pop(key, None)
         if workspace is None:
             return False
@@ -73,7 +74,7 @@ class ShadowWorkspaceManager:
 
     @property
     def active_count(self) -> int:
-        """Number of distinct active workspaces (dedupes tenant:task and id keys)."""
+        """Number of distinct active workspaces (dedupes pair and id keys)."""
         return len({id(workspace) for workspace in self._active.values()})
 
     def dispose_all_active(self) -> int:

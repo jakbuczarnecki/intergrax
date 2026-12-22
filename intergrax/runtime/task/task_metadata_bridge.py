@@ -6,10 +6,10 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
 
-logger = logging.getLogger(__name__)
-
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
 from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.context_assembly import (
     CONTEXT_ASSEMBLY_LEGACY_METADATA_KEYS,
@@ -17,8 +17,8 @@ from intergrax.contracts.context_assembly import (
     sync_context_assembly_metadata,
 )
 from intergrax.contracts.execution_interrupt import ExecutionInterrupt
-from intergrax.runtime.human.response_parser import parse_human_response
 from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.response_parser import parse_human_response
 from intergrax.runtime.sandbox.sandbox_runtime import SandboxMetadataKey
 from intergrax.runtime.task.task_contract import (
     TASK_CONTRACT_METADATA_KEY,
@@ -50,6 +50,8 @@ from intergrax.runtime.task.task_metadata_keys import (
 )
 from intergrax.runtime.workspace.shadow_workspace import ShadowWorkspaceMetadataKey
 
+logger = logging.getLogger(__name__)
+
 if TYPE_CHECKING:
     from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
     from intergrax.runtime.task.task import Task, TaskResult
@@ -74,7 +76,11 @@ _LEGACY_RUNTIME_KEYS = frozenset(
 )
 
 
-def _has_legacy_keys(metadata: Dict[str, Any], keys: frozenset[str]) -> bool:
+class UntrustedTaskStateError(ValueError):
+    """Task metadata claims runtime-owned state that only the runtime may set."""
+
+
+def _has_legacy_keys(metadata: dict[str, Any], keys: frozenset[str]) -> bool:
     return any(key in metadata for key in keys)
 
 
@@ -82,7 +88,7 @@ def _truthy(value: Any) -> bool:
     return bool(value)
 
 
-def _verdict_from_legacy(metadata: Dict[str, Any]) -> Optional[HumanResponseVerdict]:
+def _verdict_from_legacy(metadata: dict[str, Any]) -> HumanResponseVerdict | None:
     raw = metadata.get(TaskMetadataKey.HUMAN_DECISION)
     if not raw:
         return None
@@ -96,7 +102,7 @@ def _verdict_to_contract_value(verdict: HumanResponseVerdict) -> str:
     return verdict.value
 
 
-def execution_options_from_metadata(metadata: Dict[str, Any]) -> TaskExecutionOptions:
+def execution_options_from_metadata(metadata: dict[str, Any]) -> TaskExecutionOptions:
     """Parse intake options from flat metadata (legacy keys or embedded contract)."""
     embedded = metadata.get(TASK_CONTRACT_METADATA_KEY)
     if isinstance(embedded, dict) and "options" in embedded:
@@ -104,9 +110,7 @@ def execution_options_from_metadata(metadata: Dict[str, Any]) -> TaskExecutionOp
 
     isolation = TaskIsolationOptions(
         shadow_workspace=_truthy(metadata.get(ShadowWorkspaceMetadataKey.SHADOW_WORKSPACE)),
-        shadow_workspace_cleanup=_truthy(
-            metadata.get(ShadowWorkspaceMetadataKey.SHADOW_WORKSPACE_CLEANUP)
-        ),
+        shadow_workspace_cleanup=_truthy(metadata.get(ShadowWorkspaceMetadataKey.SHADOW_WORKSPACE_CLEANUP)),
         sandbox=_truthy(metadata.get(SandboxMetadataKey.SANDBOX)),
         sandbox_cleanup=_truthy(metadata.get(SandboxMetadataKey.SANDBOX_CLEANUP)),
     )
@@ -127,9 +131,7 @@ def execution_options_from_metadata(metadata: Dict[str, Any]) -> TaskExecutionOp
         autonomy_level = AutonomyLevel(str(autonomy_raw))
     governance = TaskGovernanceOptions(
         require_human_approval=_truthy(metadata.get(TaskMetadataKey.REQUIRE_HUMAN_APPROVAL)),
-        require_human_on_critical=(
-            metadata.get(TaskMetadataKey.REQUIRE_HUMAN_ON_CRITICAL, True) is not False
-        ),
+        require_human_on_critical=(metadata.get(TaskMetadataKey.REQUIRE_HUMAN_ON_CRITICAL, True) is not False),
         high_risk=_truthy(metadata.get(TaskMetadataKey.HIGH_RISK)),
         autonomy_level=autonomy_level,
         max_interrupts_per_run=int(metadata.get("max_interrupts_per_run", 16)),
@@ -137,13 +139,9 @@ def execution_options_from_metadata(metadata: Dict[str, Any]) -> TaskExecutionOp
     long_running = TaskLongRunningOptions(
         enabled=_truthy(metadata.get(TaskMetadataKey.LONG_RUNNING)),
         notify_channel=metadata.get(TaskMetadataKey.LONG_RUNNING_NOTIFY_CHANNEL),
-        checkpoint_on_pause=(
-            metadata.get(TaskMetadataKey.LONG_RUNNING_CHECKPOINT_ON_PAUSE, True) is not False
-        ),
+        checkpoint_on_pause=(metadata.get(TaskMetadataKey.LONG_RUNNING_CHECKPOINT_ON_PAUSE, True) is not False),
         resume_token=(
-            str(metadata[TaskMetadataKey.RESUME_TOKEN])
-            if metadata.get(TaskMetadataKey.RESUME_TOKEN)
-            else None
+            str(metadata[TaskMetadataKey.RESUME_TOKEN]) if metadata.get(TaskMetadataKey.RESUME_TOKEN) else None
         ),
     )
     if long_running.resume_token and not long_running.enabled:
@@ -194,7 +192,7 @@ def execution_options_for_request(request: RuntimeRequest) -> TaskExecutionOptio
     return execution_options_from_metadata(metadata)
 
 
-def runtime_state_from_metadata(metadata: Dict[str, Any]) -> TaskRuntimeState:
+def runtime_state_from_metadata(metadata: dict[str, Any]) -> TaskRuntimeState:
     embedded = metadata.get(TASK_CONTRACT_METADATA_KEY)
     if isinstance(embedded, dict) and "runtime" in embedded:
         return TaskRuntimeState.model_validate(embedded["runtime"])
@@ -209,9 +207,7 @@ def runtime_state_from_metadata(metadata: Dict[str, Any]) -> TaskRuntimeState:
         human_request=HumanRequest.model_validate(human_request) if human_request else None,
         human_request_created_at=metadata.get(TaskMetadataKey.HUMAN_REQUEST_CREATED_AT),
         human_request_expires_at=metadata.get(TaskMetadataKey.HUMAN_REQUEST_EXPIRES_AT),
-        execution_interrupt=(
-            ExecutionInterrupt.model_validate(interrupt) if interrupt else None
-        ),
+        execution_interrupt=(ExecutionInterrupt.model_validate(interrupt) if interrupt else None),
         pause_record=TaskPauseRecord.model_validate(pause_record) if pause_record else None,
         escalation_level=int(metadata.get(TaskMetadataKey.ESCALATION_LEVEL, 0)),
         escalation_target=(
@@ -220,8 +216,7 @@ def runtime_state_from_metadata(metadata: Dict[str, Any]) -> TaskRuntimeState:
             else None
         ),
         escalation_chain=[
-            EscalationStep.model_validate(step) if isinstance(step, dict) else step
-            for step in chain_raw
+            EscalationStep.model_validate(step) if isinstance(step, dict) else step for step in chain_raw
         ],
     )
     confidence_raw = metadata.get(TaskOrchestrationMetadataKey.CLASSIFICATION_CONFIDENCE)
@@ -243,9 +238,7 @@ def runtime_state_from_metadata(metadata: Dict[str, Any]) -> TaskRuntimeState:
     orchestration = TaskOrchestrationState(
         plan_id=metadata.get(TaskOrchestrationMetadataKey.PLAN_ID),
         graph_id=metadata.get(TaskOrchestrationMetadataKey.GRAPH_ID),
-        needs_more_information=_truthy(
-            metadata.get(TaskOrchestrationMetadataKey.NEEDS_MORE_INFORMATION)
-        ),
+        needs_more_information=_truthy(metadata.get(TaskOrchestrationMetadataKey.NEEDS_MORE_INFORMATION)),
         checkpoint_id=metadata.get(TaskMetadataKey.CHECKPOINT_ID),
         resume_token=metadata.get(TaskMetadataKey.RESUME_TOKEN),
         progress_message=str(metadata.get(TaskMetadataKey.PROGRESS_MESSAGE) or ""),
@@ -259,14 +252,13 @@ def _warn_legacy_metadata_keys(task: Task) -> None:
     legacy_hits = [k for k in task.metadata if k in _LEGACY_OPTION_KEYS]
     if legacy_hits:
         logger.warning(
-            "task %s uses legacy flat metadata keys %s; prefer typed Task.options "
-            "(Phase Q-X.2)",
+            "task %s uses legacy flat metadata keys %s; prefer typed Task.options (Phase Q-X.2)",
             task.task_id,
             legacy_hits[:5],
         )
 
 
-def metadata_needs_hydration(task: "Task") -> bool:
+def metadata_needs_hydration(task: Task) -> bool:
     """True when flat metadata or embedded contract requires merging into typed fields."""
     meta = task.metadata
     if meta.get(TASK_CONTRACT_METADATA_KEY):
@@ -278,25 +270,120 @@ def metadata_needs_hydration(task: "Task") -> bool:
     return False
 
 
+def _refuse_runtime_owned_claim(claim: TaskRuntimeState) -> None:
+    orchestration = claim.orchestration
+    if claim.governance != TaskGovernanceState() or any(
+        value is not None
+        for value in (
+            orchestration.runtime_checkpoint,
+            orchestration.checkpoint_id,
+            orchestration.checkpoint_revision,
+        )
+    ):
+        raise UntrustedTaskStateError("task metadata must not set runtime-owned state (governance or checkpoint)")
+
+
+def _refuse_runtime_owned_options(typed: TaskExecutionOptions, claim: TaskExecutionOptions) -> None:
+    if claim.human.approver is not None and claim.human.approver != typed.human.approver:
+        raise UntrustedTaskStateError("task metadata must not set the runtime-owned human approver")
+    if typed.governance.require_human_on_critical and not claim.governance.require_human_on_critical:
+        raise UntrustedTaskStateError("task metadata must not relax the runtime-owned critical human gate")
+
+
+def refuse_untrusted_serialized_task(task: Task) -> None:
+    """Refuse a caller-supplied serialized task that claims runtime-owned state or identity."""
+    _refuse_runtime_owned_claim(task.runtime)
+    _refuse_runtime_owned_options(TaskExecutionOptions(), task.options)
+    if task.canonical_identity is not None or task.execution_authority is not None:
+        raise UntrustedTaskStateError("serialized task must not set runtime-owned identity or execution authority")
+    refuse_untrusted_workspace_selection(task.metadata)
+    refuse_untrusted_caller_metadata(task.metadata)
+
+
+def caller_metadata_mapping(metadata: object) -> dict[str, Any]:
+    """The one reading of caller metadata: a mapping (or nothing), returned as a ``dict``.
+
+    Checks and consumers both use this value. Any other shape is refused, because ``dict()``
+    would still turn some of them (a list of pairs) into keys a mapping-only check never saw.
+    """
+    if metadata is None:
+        return {}
+    if not isinstance(metadata, Mapping):
+        raise UntrustedTaskStateError("caller metadata must be an object")
+    return dict(metadata)
+
+
+def refuse_untrusted_workspace_selection(metadata: object) -> None:
+    """No trusted source grants a ``/runs`` caller a workspace, so the caller cannot name one."""
+    if "workspace_id" in caller_metadata_mapping(metadata):
+        raise UntrustedTaskStateError("caller metadata must not select a workspace")
+
+
+# Namespaces and names only the runtime or the host composition may write: they select the execution
+# strategy, wire stores and invokers, or name the run identity and principal.
+_HOST_OWNED_METADATA_PREFIX = "acp."
+_HOST_OWNED_METADATA_KEYS = frozenset(
+    {
+        "run_id",
+        "task_id",
+        "principal_type",
+        "auth_subject",
+        AcpMetadataKey.APPLICATION_RUN_SUMMARY.value,
+    }
+)
+
+
+def refuse_untrusted_caller_metadata(metadata: object) -> dict[str, Any]:
+    """Copy of caller-supplied metadata, refused when it claims host-owned keys.
+
+    Ingresses call this where request metadata enters a ``Task`` or ``RuntimeRequest``. Host
+    composition that opts in to a strategy sets these keys on the object it builds itself.
+    """
+    mapping = caller_metadata_mapping(metadata)
+    claimed = sorted(
+        key for key in mapping if key.startswith(_HOST_OWNED_METADATA_PREFIX) or key in _HOST_OWNED_METADATA_KEYS
+    )
+    if claimed:
+        raise UntrustedTaskStateError("caller metadata must not set host-owned execution or identity keys")
+    return mapping
+
+
 def hydrate_task_from_metadata(task: Task) -> None:
-    _warn_legacy_metadata_keys(task)
-    """Merge legacy flat metadata into typed task fields when present."""
+    """Merge legacy flat metadata into typed task fields when present.
+
+    Metadata is a projection of the typed fields. Where ``runtime`` was supplied as a typed
+    field (internal construction, snapshot reload) it stays authoritative. Where only metadata
+    was supplied it is untrusted input and must not set runtime-owned state.
+    """
     from intergrax.runtime.task.task import Task
 
     assert isinstance(task, Task)
+    _warn_legacy_metadata_keys(task)
     meta = task.metadata
+    typed_runtime = "runtime" in task.model_fields_set or task.runtime != TaskRuntimeState()
 
+    options: TaskExecutionOptions | None = None
+    runtime: TaskRuntimeState | None = None
     embedded = meta.get(TASK_CONTRACT_METADATA_KEY)
     if isinstance(embedded, dict):
         payload = TaskContractPayload.model_validate(embedded)
-        task.options = payload.options
-        task.runtime = payload.runtime
-        return
+        options, runtime = payload.options, payload.runtime
+    else:
+        if _has_legacy_keys(meta, _LEGACY_OPTION_KEYS):
+            options = execution_options_from_metadata(meta)
+        if _has_legacy_keys(meta, _LEGACY_RUNTIME_KEYS):
+            runtime = runtime_state_from_metadata(meta)
 
-    if _has_legacy_keys(meta, _LEGACY_OPTION_KEYS):
-        task.options = execution_options_from_metadata(meta)
-    if _has_legacy_keys(meta, _LEGACY_RUNTIME_KEYS):
-        task.runtime = runtime_state_from_metadata(meta)
+    if not typed_runtime:
+        if options is not None:
+            _refuse_runtime_owned_options(task.options, options)
+        if runtime is not None:
+            _refuse_runtime_owned_claim(runtime)
+
+    if options is not None:
+        task.options = options
+    if runtime is not None and not typed_runtime:
+        task.runtime = runtime
 
 
 def sync_task_metadata(task: Task) -> None:
@@ -425,12 +512,12 @@ def sync_task_metadata(task: Task) -> None:
     task.metadata = meta
 
 
-def task_to_request_metadata(task: Task) -> Dict[str, Any]:
+def task_to_request_metadata(task: Task) -> dict[str, Any]:
     sync_task_metadata(task)
     return dict(task.metadata)
 
 
-def result_summary_from_metadata(metadata: Dict[str, Any]) -> TaskResultSummary:
+def result_summary_from_metadata(metadata: dict[str, Any]) -> TaskResultSummary:
     embedded = metadata.get(TaskResultMetadataKey.TASK_RESULT)
     if isinstance(embedded, dict):
         return TaskResultSummary.model_validate(embedded)
@@ -465,16 +552,12 @@ def result_summary_from_metadata(metadata: Dict[str, Any]) -> TaskResultSummary:
             agent_count=int(metadata.get(TaskResultMetadataKey.AGENT_COUNT) or 0),
             agent_ids=list(metadata.get(TaskResultMetadataKey.AGENT_IDS) or []),
             retry_count=int(metadata.get(TaskResultMetadataKey.RETRY_COUNT) or 0),
-            retries=[
-                TaskRetryRecord.model_validate(r) if isinstance(r, dict) else r
-                for r in retries_raw
-            ],
+            retries=[TaskRetryRecord.model_validate(r) if isinstance(r, dict) else r for r in retries_raw],
             all_completed=_truthy(metadata.get(TaskResultMetadataKey.ALL_COMPLETED)),
         ),
         escalation_level=int(metadata.get(TaskMetadataKey.ESCALATION_LEVEL) or 0),
         escalation_chain=[
-            EscalationStep.model_validate(step) if isinstance(step, dict) else step
-            for step in chain_raw
+            EscalationStep.model_validate(step) if isinstance(step, dict) else step for step in chain_raw
         ],
         governance_human_request=gov_req if isinstance(gov_req, dict) else None,
         checkpoint_id=metadata.get(TaskMetadataKey.CHECKPOINT_ID),
@@ -524,9 +607,7 @@ def sync_result_metadata(result: TaskResult) -> None:
     elif TaskMetadataKey.ESCALATION_LEVEL in meta and summary.escalation_level == 0:
         meta.pop(TaskMetadataKey.ESCALATION_LEVEL, None)
     if summary.escalation_chain:
-        meta[TaskMetadataKey.ESCALATION_CHAIN] = [
-            step.model_dump() for step in summary.escalation_chain
-        ]
+        meta[TaskMetadataKey.ESCALATION_CHAIN] = [step.model_dump() for step in summary.escalation_chain]
     if summary.governance_human_request is not None:
         meta[TaskMetadataKey.GOVERNANCE_HUMAN_REQUEST] = summary.governance_human_request
 
@@ -546,4 +627,3 @@ def hydrate_result_from_metadata(result: TaskResult) -> None:
 
     assert isinstance(result, TaskResult)
     result.summary = result_summary_from_metadata(result.metadata)
-

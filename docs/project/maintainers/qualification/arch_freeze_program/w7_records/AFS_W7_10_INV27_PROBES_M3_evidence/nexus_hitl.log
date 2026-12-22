@@ -1,0 +1,10 @@
+...OUTCOME path1_resume_without_human: ValueError Invalid task transition: waiting_for_human -> classified
+....OUTCOME path2_cancelled_late_approval: CheckpointResumeValidationError task execution reached terminal outcome 'cancelled'
+.OUTCOME path2_cancelled_tick: CheckpointResumeValidationError task execution reached terminal outcome 'cancelled'
+.OUTCOME path2_raw_verdict: ValueError Invalid task transition: waiting_for_human -> classified
+.OUTCOME path3_metadata_only: HitlCheckpointRestoreError approver evidence missing during HITL checkpoint restore
+.OUTCOME path3_metadata_and_raw_verdict: HitlCheckpointRestoreError approver evidence missing during HITL checkpoint restore
+.OBSERVATION raw_approve_with_approver: state= TaskState.COMPLETED effects= 1 review_runs= 1
+.
+- generated xml file: <probe-dir>/junit_nexus_hitl.xml -
+13 passed in 7.63s

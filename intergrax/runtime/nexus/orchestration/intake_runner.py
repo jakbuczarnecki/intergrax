@@ -11,6 +11,11 @@ from dataclasses import dataclass
 from intergrax.contracts.execution.suspended_operation.reentry import (
     ExecutionSuspendedWorkReentryDisposition,
 )
+from intergrax.contracts.execution_continuation import (
+    ExecutionContinuationError,
+    ExecutionContinuationErrorCode,
+    ExecutionContinuationIdentity,
+)
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.human_approver import (
@@ -47,7 +52,12 @@ from intergrax.runtime.human.governed_continuation_grant import (
 )
 from intergrax.runtime.human.hitl_hooks import HumanApprovalHookCoordinator
 from intergrax.runtime.human.models import HumanResponseVerdict
-from intergrax.runtime.human.pause import HumanPauseCoordinator
+from intergrax.runtime.human.pause import (
+    ClaimedHumanAnswer,
+    HumanApprovalResolutionError,
+    HumanPauseCoordinator,
+    UnusableHumanAnswerError,
+)
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
@@ -70,7 +80,7 @@ from intergrax.runtime.task.task_lifecycle import TaskLifecycle
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
 
 PublishFn = Callable[[RuntimeEvent], Awaitable[None]]
-RestoreFn = Callable[[Task], Awaitable[None]]
+RestoreFn = Callable[[Task], Awaitable[ClaimedHumanAnswer | None]]
 
 
 @dataclass(slots=True)
@@ -91,6 +101,67 @@ class NexusIntakeRunner:
     suspended_work_resume_authority_transport: ExecutionSuspendedWorkResumeAuthorityTransport | None = None
     suspended_work_authority_telemetry: ProductionSuspendedWorkAuthorityTelemetry | None = None
 
+    def admit_human_answer(self, task: Task) -> ClaimedHumanAnswer | None:
+        """Refuse or consume an answer to a restored task before its resume is announced."""
+        verdict = HumanPauseCoordinator.verdict_from_task(task)
+        if verdict is None or verdict is HumanResponseVerdict.UNKNOWN:
+            governance = task.runtime.governance
+            resolution = governance.hitl_resolution
+            if (
+                governance.pause_record is not None
+                and resolution is not None
+                and resolution.verdict is HumanResponseVerdict.ESCALATE
+            ):
+                # ESCALATED is terminal for the continuation: no resume leaves it.
+                raise HumanApprovalResolutionError("human approval already escalated")
+            if governance.pause_record is None or resolution is not None:
+                return None
+            identity = self._continuation_identity(task)
+            if identity is not None and canonical_execution_is_resumed(self.hitl_continuation, identity=identity):
+                return None
+            raise UnusableHumanAnswerError("answer to a paused task carries no usable verdict")
+        try:
+            prepare_hitl_resume_after_checkpoint_restore(task)
+        except HitlCheckpointRestoreError as exc:
+            raise UnusableHumanAnswerError(str(exc)) from exc
+        human = task.options.human
+        if human.approver is None:
+            raise UnusableHumanAnswerError("approver evidence required to answer a paused task")
+        identity = self._continuation_identity(task)
+        try:
+            return HumanPauseCoordinator.claim_human_answer(
+                task,
+                verdict,
+                approver=human.approver,
+                continuation=require_internal_hitl_continuation(self.hitl_continuation).port,
+                pause_id=human.pause_id,
+                human_request_id=human.human_request_id,
+                attempt_id=None if identity is None else str(identity.attempt_id),
+                execution_id=None if identity is None else str(identity.execution_id),
+            )
+        except ExecutionContinuationError as exc:
+            if exc.code not in (
+                ExecutionContinuationErrorCode.ALREADY_RESOLVED,
+                ExecutionContinuationErrorCode.STALE_REVISION,
+            ):
+                raise
+            # Another answer consumed the pause between the check and the compare-and-swap.
+            raise HumanApprovalResolutionError("human approval already resolved") from exc
+
+    def _continuation_identity(self, task: Task) -> ExecutionContinuationIdentity | None:
+        if self.execution_identity is None:
+            return None
+        run_id, attempt_id = self.execution_identity.require()
+        execution_id = self.execution_identity.execution_id
+        if execution_id is None:
+            return None
+        return execution_continuation_identity_for_task(
+            task,
+            run_id=run_id,
+            attempt_id=attempt_id,
+            execution_id=execution_id,
+        )
+
     async def run(
         self,
         task: Task,
@@ -100,20 +171,10 @@ class NexusIntakeRunner:
         runtime_event_metric_scope: RuntimeEventMetricScope,
     ) -> IntakePhaseOutcome:
         normalize_human_response(task)
-        await self.restore_long_running(task)
+        claimed = await self.restore_long_running(task)
         prepare_hitl_resume_after_checkpoint_restore(task)
 
-        continuation_identity = None
-        if self.execution_identity is not None:
-            run_id_lr, attempt_id_lr = self.execution_identity.require()
-            execution_id_lr = self.execution_identity.execution_id
-            if execution_id_lr is not None:
-                continuation_identity = execution_continuation_identity_for_task(
-                    task,
-                    run_id=run_id_lr,
-                    attempt_id=attempt_id_lr,
-                    execution_id=execution_id_lr,
-                )
+        continuation_identity = self._continuation_identity(task)
 
         if (
             LongRunningCoordinator.is_long_running(task)
@@ -172,6 +233,7 @@ class NexusIntakeRunner:
                 human_request_id=response_request_id,
                 run_id=hitl_run_id,
                 response_text=task.options.human.response_text,
+                claimed=claimed,
             )
             DeclarativeHitlGrantCoordinator.clear_pending_and_grant(task)
             if task.runtime.governance.agent_governance_hitl_pending is not None:
@@ -211,6 +273,7 @@ class NexusIntakeRunner:
                 human_request_id=response_request_id,
                 run_id=hitl_run_id,
                 response_text=task.options.human.response_text,
+                claimed=claimed,
             )
             DeclarativeHitlGrantCoordinator.clear_pending_and_grant(task)
             if task.runtime.governance.agent_governance_hitl_pending is not None:
@@ -253,6 +316,7 @@ class NexusIntakeRunner:
                 attempt_id=attempt_id,
                 execution_id=self.execution_identity.execution_id if self.execution_identity else None,
                 response_text=task.options.human.response_text,
+                claimed=claimed,
             )
             resolution = task.runtime.governance.hitl_resolution
             assert resolution is not None

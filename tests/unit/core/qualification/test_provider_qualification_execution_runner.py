@@ -10,12 +10,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.collaborative_work.repository_qualification_suite import (
-    CW_REPOSITORY_SUITE_VERSION,
-    CW_SQLITE_REPOSITORY_SUITE_ID,
     COLLABORATIVE_WORK_DOMAIN,
     COLLABORATIVE_WORK_PERSISTENCE_CAPABILITY,
+    CW_REPOSITORY_SUITE_VERSION,
+    CW_SQLITE_REPOSITORY_SUITE_ID,
     collaborative_work_sqlite_repository_qualification_binding,
 )
 from intergrax.core.qualification import (
@@ -60,12 +59,13 @@ from intergrax.core.qualification.requalification import (
     prepare_provider_requalification_run_identity,
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.runtime.observability.export_boundary import ExportRecordKind
 from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.providers.relational_store.sqlite.register import register_sqlite_integration
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.catalog_manifests import SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.runtime.observability.export_boundary import ExportRecordKind
 
 pytestmark = pytest.mark.unit
 
@@ -105,10 +105,13 @@ def _sqlite_profile(tmp_path: Path) -> IntegrationProfile:
 
 @pytest.fixture(autouse=True)
 def _sqlite_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     register_sqlite_integration()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 @dataclass(frozen=True, slots=True)
@@ -583,10 +586,7 @@ def test_persisted_conflict_with_different_fact_fails_closed(tmp_path: Path) -> 
                 observability=observability,
             ),
         )
-    assert any(
-        envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL
-        for envelope in observability.envelopes
-    )
+    assert any(envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL for envelope in observability.envelopes)
 
 
 def test_observability_records_start_and_completion(tmp_path: Path) -> None:
@@ -660,8 +660,7 @@ def test_observability_records_resolution_failure(tmp_path: Path) -> None:
                 _dependencies(binding, observability=observability),
             )
     assert any(
-        envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL
-        and "resolution" in envelope.event_type
+        envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL and "resolution" in envelope.event_type
         for envelope in observability.envelopes
     )
 

@@ -636,8 +636,8 @@ After a run, inspect via **Lab Application** or **Debug API** (both mount `/debu
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /debug/tasks?tenant=<t>` | List recent runs |
-| `GET /debug/tasks/{task_id}?tenant=<t>` | Run metadata and trace |
-| `GET /debug/tasks/{task_id}/trace?tenant=<t>` | Full trace payload |
+| `GET /debug/tasks/{run_id}?tenant=<t>` | Run metadata and trace |
+| `GET /debug/tasks/{run_id}/trace?tenant=<t>` | Full trace payload |
 | `GET /debug/tasks/{task_id}/events?tenant=<t>` | Runtime events |
 | `GET /debug/tasks/{task_id}/checkpoints?tenant=<t>` | Checkpoint history |
 | `GET /debug/tasks/{task_id}/progress?tenant=<t>` | Partial results (long-running) |

@@ -5,24 +5,25 @@
 from __future__ import annotations
 
 import pytest
-
-from echo.echo_agent import EchoAgent
+from intergrax.applications._shared.harness_host_composition import (
+    resolve_harness_host_middleware_pipeline,
+)
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
+from intergrax.contracts.execution_identity import require_active_execution_identity
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
 )
-from intergrax.harness.application_host import ApplicationHost
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.task.task import Task, TaskContext
+from testing_support.graph_execution_context import bound_graph_execution_context
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -72,11 +73,25 @@ async def test_application_host_blocks_agent_selection() -> None:
         application_host=_BlockSelectionHost(),
     )
     task = Task(
-        task_id="task-host-block-1",
+        task_id="task_b10c0000000000000000000000000001",
         tenant_id="tenant-test",
         user_id="user-test",
         message="hello",
         context=TaskContext(capability="echo.basic"),
     )
-    result = await runtime._internal_composition._orchestration_backend.handle_task(task)  # noqa: SLF001
+    # The plugin bootstrap target is the materialized orchestration backend itself.
+    nexus_loop = runtime._internal_composition.plugin_bootstrap_target  # noqa: SLF001
+    with bound_graph_execution_context():
+        run_id, attempt_id = require_active_execution_identity()
+        token = bind_active_execution_governance_identity(
+            ActiveExecutionGovernanceIdentity(
+                tenant_id=task.tenant_id,
+                workspace_id="w1",
+                principal_id=task.user_id,
+            ),
+        )
+        try:
+            result = await nexus_loop.handle_task(task, run_id=run_id, attempt_id=attempt_id)
+        finally:
+            reset_active_execution_governance_identity(token)
     assert result.state.value == "failed"

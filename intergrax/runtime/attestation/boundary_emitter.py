@@ -10,12 +10,11 @@ from uuid import uuid4
 
 from pydantic import BaseModel
 
-from intergrax.runtime.attestation.canonical_json import stable_payload_hash
 from intergrax.runtime.attestation.attestation_policy import (
-    AttestationCaptureMode,
     should_emit_boundary_event,
 )
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
+from intergrax.runtime.attestation.canonical_json import stable_payload_hash
 from intergrax.runtime.attestation.execution_boundary_event import (
     ExecutionBoundaryEventV1,
     ExecutionBoundaryLineageV1,
@@ -54,9 +53,7 @@ class ExecutionBoundaryEmitter:
         result: ToolExecutionResult[BaseModel],
     ) -> None:
         config = state.context.config
-        export_settings: ExecutionBoundaryExportRuntimeSettings | None = (
-            config.execution_boundary_export
-        )
+        export_settings: ExecutionBoundaryExportRuntimeSettings | None = config.execution_boundary_export
         if export_settings is None or not export_settings.enabled:
             return
         if not should_emit_boundary_event(
@@ -89,7 +86,7 @@ class ExecutionBoundaryEmitter:
     ) -> ExecutionBoundaryEventV1:
         step_id = str(request.step_id)
         run_id = state.run_id
-        task_id = str(state.request.metadata.get("task_id", state.request.session_id or ""))
+        task_id = str(state.request.task_id)
         tenant_id = state.request.tenant_id or ""
         input_payload = request.input.model_dump(mode="json")
         output_payload: dict[str, object] = {}

@@ -74,7 +74,6 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/autonomous_work/worker_qualified_capability_resume_coordinator.py",
     "intergrax/autonomous_work/worker_recovery_capability_fulfillment_episode_context_provider.py",
     "intergrax/autonomous_work/worker_recovery_capability_fulfillment_request_builder.py",
-    "intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py",
     "intergrax/background_tasks/worker_runtime.py",
     "intergrax/contracts/agent_run.py",
     "intergrax/contracts/autonomous_work/worker_capability_fulfillment.py",
@@ -102,6 +101,11 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/queueing/providers/broker_worker_base.py",
     "intergrax/queueing/providers/document_store/colocated_worker.py",
     "intergrax/queueing/providers/document_store/document_store_task_queue.py",
+    # kafka_delivery.py: class A (canonical resume). Redelivery admission of the Kafka worker: it decodes the
+    # envelope and reads the message's identity, terminal and attempt records to tell an invalid record from an
+    # infrastructure fault. Read only: it restores, resumes, retries and commits nothing; kafka_worker.py decides
+    # and runs. Listed for its ExecutionTerminalService read.
+    "intergrax/queueing/providers/kafka/kafka_delivery.py",
     "intergrax/queueing/providers/kafka/kafka_worker.py",
     "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py",
     "intergrax/queueing/worker/dispatcher.py",
@@ -157,6 +161,7 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/runtime/execution/suspended_operation/store_engine.py",
     "intergrax/runtime/execution/suspended_operation/suspended_work_agent_governance_approval_consumption.py",
     "intergrax/runtime/execution/worker_host_task_execution_composition.py",
+    "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
     "intergrax/runtime/governance/post_run_governance_binding.py",
     "intergrax/runtime/human/agent_governance_grant_lifecycle.py",
     "intergrax/runtime/human/agent_governance_human_approval_grant.py",

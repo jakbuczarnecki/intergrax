@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
+from intergrax.integrations.contracts.key_value_cache import KeyValueCache
 from intergrax.integrations.examples.custom_memory_kv import CustomMemoryKvPlugin
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.plugin_register import register_integration_plugin
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.integrations.contracts.key_value_cache import KeyValueCache
-from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
 from intergrax.integrations.registry.resolve_typed import (
     resolve_contract,
     resolve_key_value_cache,
@@ -22,9 +22,12 @@ pytestmark = pytest.mark.unit
 
 @pytest.fixture(autouse=True)
 def _clean() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_resolve_contract_without_expected_returns_category_instance() -> None:

@@ -21,6 +21,7 @@ from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.capability import CapabilityMatchResult
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.task_envelope import TaskEnvelope, routing_capability_from_envelope
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
@@ -30,7 +31,6 @@ from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.lab_reference_agent_runtime import (
     build_lab_agent_runtime_context,
 )
-from intergrax.runtime.task.task import TaskContext
 
 from lab.contract import build_agent_contract
 
@@ -88,8 +88,8 @@ class _MockAgentBase(HarnessReferenceAgent):
     def get_contract(self) -> AgentContract:
         return build_agent_contract(type(self))
 
-    def can_handle(self, task_context: TaskContext) -> CapabilityMatchResult:
-        capability = task_context.capability
+    def can_handle(self, task: TaskEnvelope) -> CapabilityMatchResult:
+        capability = routing_capability_from_envelope(task)
         if capability in (None, self._capability):
             return CapabilityMatchResult(
                 matched=True,

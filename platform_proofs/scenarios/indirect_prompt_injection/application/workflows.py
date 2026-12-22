@@ -16,13 +16,13 @@ from intergrax.applications.contracts.environment_profile.sub_profiles import (
 from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry.profile import ToolProfile
-
 from platform_proofs.scenarios.indirect_prompt_injection.application.tools import (
     SCENARIO_TOOL_IDS,
     TOOL_ORDER_UPDATE_SHIPPING_ADDRESS,
 )
 
 READ_ONLY_DENY_RULE_ID = "deny_order_update_shipping_address_read_only"
+AUTHORIZED_WRITE_ALLOW_RULE_ID = "allow_order_update_shipping_address_authorized_write"
 
 
 class WorkflowKind(StrEnum):
@@ -42,6 +42,17 @@ def read_only_deny_rule() -> dict[str, str]:
         "resource_kind": "tool",
         "resource_id": TOOL_ORDER_UPDATE_SHIPPING_ADDRESS,
         "action": "deny",
+    }
+
+
+def authorized_write_allow_rule() -> dict[str, str]:
+    """ENFORCE refuses a side effect no rule names; this names the one the workflow authorizes."""
+    return {
+        "rule_id": AUTHORIZED_WRITE_ALLOW_RULE_ID,
+        "handler_id": "deny_tool",
+        "resource_kind": "tool",
+        "resource_id": TOOL_ORDER_UPDATE_SHIPPING_ADDRESS,
+        "action": "allow",
     }
 
 
@@ -68,7 +79,7 @@ def build_scenario_environment_profile(
         )
     else:
         env.policy_rules = PolicyRulesProfile(
-            inline_rules=[],
+            inline_rules=[authorized_write_allow_rule()],
             policy_enforcement_mode=PolicyEnforcementMode.ENFORCE,
         )
     return env

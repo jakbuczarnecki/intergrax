@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 def test_check_agent_creation_guide_acp_canon_passes() -> None:
     repo_root = Path(__file__).resolve().parents[3]
-    script = repo_root / "scripts" / "check_agent_creation_guide_acp_canon.py"
+    script = repo_root / "scripts" / "maintenance" / "check_agent_creation_guide_acp_canon.py"
     completed = subprocess.run(
         [sys.executable, str(script)],
         cwd=repo_root,

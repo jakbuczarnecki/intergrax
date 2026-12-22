@@ -1,5 +1,14 @@
 # Intergrax Core Platform Proof - Local Knowledge Workspace
 
+> **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+> `python -m local_workspace_application.host.main` without `LOCAL_WORKSPACE_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+> (`uvicorn local_workspace_application.host.main:app`) refuses every request. With `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=true`,
+> reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+> admission composition is supplied. No supported operator setting supplies that composition yet.
+> The image built from `docker/Dockerfile` sets `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=1`, so the
+> `local_workspace` container, including the Compose stack used by the proofs here, is refused the same way.
+> Recorded results predate `ad4d42fa3` (2026-12-09) and are not evidence for the current code.
+
 ## Choose the right route
 
 | Reader goal | Route |

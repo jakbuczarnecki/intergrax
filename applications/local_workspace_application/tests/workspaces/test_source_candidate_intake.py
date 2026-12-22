@@ -7,12 +7,14 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from secrets import token_bytes
 
 import pytest
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
 from local_workspace_application.tests.lkw_test_composition import build_lkw_test_task_worker
 from local_workspace_application.workspaces.document_indexing import (
@@ -171,7 +173,7 @@ def _build_stack(
     indexing: SpyIndexingService | None = None,
     with_managed_file: bool = False,
 ):
-    store = InMemoryDocumentStore()
+    store = SqliteFileDocumentStore(tmp_path / "documents.sqlite", cursor_secret=token_bytes(32))
     repo = ManagedWorkspaceRepository(store)
     _seed_workspace(repo)
     folder = folder or (tmp_path / "docs")

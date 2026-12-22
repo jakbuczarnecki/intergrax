@@ -310,13 +310,21 @@ python -m intergrax.scaffold new-application my_product --profile product --agen
 | App | Purpose | Start |
 |-----|---------|-------|
 | `lab_application` | Universal lab + `/debug/*` | `uv run uvicorn lab_application.host.main:app --port 8090` |
-| `legal_application` | Product API + Legal agent | `uv run uvicorn legal_application.host.main:app --port 8000` |
+| `legal_application` | Product API + Legal agent | Does not serve today; see `legal_application/README.md` |
 | `research_application` | Research pipeline host | See `research_application/README.md` |
 | `local_workspace_application` | **Local Knowledge Workspace (LKW)** - local index, search, synthesis | See [`../applications/local_workspace_application/docs/ARCHITECTURE.md`](../applications/local_workspace_application/docs/ARCHITECTURE.md) |
 
 Per-app details: each application's `README.md` and `docs/ARCHITECTURE.md` where present.
 
 ---
+
+### Limitation at this architecture freeze (accepted by the Operator, OD-AF-49)
+
+The Legal, Research and Local Workspace hosts and the Local Workspace background worker do not serve requests or take jobs at this freeze. Activation is refused because no supported operator setting supplies their trust admission composition; the admission gate is unchanged.
+
+EX-D1-02 is not affected: it is met for the launchers on the strict serving path, where the operator supplies the revocation state. That evidence does not show that these hosts start.
+
+Return condition: each host and the worker receives an operator-supplied trust admission composition (trust inputs and qualification records), and deploy, activate and serve (for the worker: activate and take a job) pass through its shipped entry point. Until then, make no serving claim for them.
 
 ## Relationship to agents and integrations
 

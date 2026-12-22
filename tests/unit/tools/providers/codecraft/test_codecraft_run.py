@@ -61,7 +61,9 @@ def test_codecraft_run_denied_without_profile() -> None:
 
 def test_codecraft_run_denied_when_mode_disabled(sandbox_session: SandboxSession) -> None:
     profile = CodeCraftProfile(mode="disabled")
-    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(
+        sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id, extras={"codecraft_profile": profile}
+    )
     out = codecraft_run(ctx, CodeCraftRunToolInput(code="print(1)"))
     assert out.result.success is False
     assert out.result.error == "codecraft_mode_disabled"
@@ -69,7 +71,9 @@ def test_codecraft_run_denied_when_mode_disabled(sandbox_session: SandboxSession
 
 def test_codecraft_run_static_gate_blocks_forbidden_import(sandbox_session: SandboxSession) -> None:
     profile = CodeCraftProfile(mode="autonomous")
-    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(
+        sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id, extras={"codecraft_profile": profile}
+    )
     out = codecraft_run(
         ctx,
         CodeCraftRunToolInput(
@@ -100,7 +104,9 @@ def test_codecraft_run_denied_without_execution_environment_authority(
     sandbox_session: SandboxSession,
 ) -> None:
     profile = CodeCraftProfile(mode="autonomous", forbidden_imports=["os", "subprocess"])
-    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(
+        sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id, extras={"codecraft_profile": profile}
+    )
     out = codecraft_run(
         ctx,
         CodeCraftRunToolInput(code="print('blocked')\n", tenant_id="tenant-1", task_id="task-1"),
@@ -113,6 +119,7 @@ def test_codecraft_run_executes_in_sandbox(sandbox_session: SandboxSession) -> N
     profile = CodeCraftProfile(mode="autonomous", forbidden_imports=["os", "subprocess"])
     ctx = ToolWiringContext(
         sandbox_session=sandbox_session,
+        run_tenant_id=sandbox_session.tenant_id,
         extras={
             "codecraft_profile": profile,
             "effective_environment_profile": codecraft_sandbox_execution_profile(),
@@ -137,6 +144,7 @@ def test_codecraft_run_cloud_tier_requires_hosted_sandbox(sandbox_session: Sandb
     )
     ctx = ToolWiringContext(
         sandbox_session=sandbox_session,
+        run_tenant_id=sandbox_session.tenant_id,
         extras={"codecraft_profile": profile},
     )
     out = codecraft_run(
@@ -149,7 +157,9 @@ def test_codecraft_run_cloud_tier_requires_hosted_sandbox(sandbox_session: Sandb
 
 def test_codecraft_dry_run_skips_exec(sandbox_session: SandboxSession) -> None:
     profile = CodeCraftProfile(mode="dry_run")
-    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(
+        sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id, extras={"codecraft_profile": profile}
+    )
     out = codecraft_run(ctx, CodeCraftRunToolInput(code="print('skip me')\n"))
     assert out.result.success is True
     assert out.result.stdout == ""
@@ -157,7 +167,9 @@ def test_codecraft_dry_run_skips_exec(sandbox_session: SandboxSession) -> None:
 
 def test_codecraft_assist_only_returns_code(sandbox_session: SandboxSession) -> None:
     profile = CodeCraftProfile(mode="assist_only")
-    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(
+        sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id, extras={"codecraft_profile": profile}
+    )
     code = "print('helper')\n"
     out = codecraft_run(ctx, CodeCraftRunToolInput(code=code))
     assert out.result.success is True
@@ -167,7 +179,9 @@ def test_codecraft_assist_only_returns_code(sandbox_session: SandboxSession) -> 
 @pytest.mark.parametrize("mode", ["disabled", "dry_run", "assist_only"])
 def test_codecraft_early_modes_refuse_caller_tenant_mismatch(mode: str, sandbox_session: SandboxSession) -> None:
     profile = CodeCraftProfile(mode=mode)  # type: ignore[arg-type]
-    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(
+        sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id, extras={"codecraft_profile": profile}
+    )
     out = codecraft_run(ctx, CodeCraftRunToolInput(code="print(1)\n", tenant_id="other-tenant"))
     assert out.result.success is False
     assert out.result.error == "codecraft_tenant_mismatch"
@@ -187,7 +201,9 @@ def test_codecraft_early_modes_without_trusted_tenant_return_typed_result(mode: 
 
 def test_codecraft_early_mode_trace_uses_trusted_tenant(sandbox_session: SandboxSession) -> None:
     profile = CodeCraftProfile(mode="dry_run")
-    ctx = ToolWiringContext(sandbox_session=sandbox_session, extras={"codecraft_profile": profile})
+    ctx = ToolWiringContext(
+        sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id, extras={"codecraft_profile": profile}
+    )
     out = codecraft_run(ctx, CodeCraftRunToolInput(code="print(1)\n", tenant_id="tenant-1"))
     assert out.result.success is True
     assert out.trace_event_count > 0
@@ -214,6 +230,7 @@ def test_build_registry_enables_codecraft_tool(sandbox_session: SandboxSession) 
     profile = CodeCraftProfile(mode="autonomous")
     ctx = ToolWiringContext(
         sandbox_session=sandbox_session,
+        run_tenant_id=sandbox_session.tenant_id,
         extras={"codecraft_profile": profile},
     )
     registry = build_registry_from_profile(ToolProfile(enabled=["codecraft.run"]), ctx=ctx)
@@ -260,7 +277,7 @@ def test_trace_emitter_uses_codecraft_component() -> None:
 
 
 def test_register_codecraft_tools_on_registry(sandbox_session: SandboxSession) -> None:
-    ctx = ToolWiringContext(sandbox_session=sandbox_session)
+    ctx = ToolWiringContext(sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id)
     registry = ToolRegistry()
     register_codecraft_tools(registry, ctx)
     assert registry.has("codecraft.run")

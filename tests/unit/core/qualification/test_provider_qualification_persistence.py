@@ -7,10 +7,9 @@ from __future__ import annotations
 import inspect
 import json
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.core.qualification import (
     ProviderQualificationEnvironmentMetadata,
     ProviderQualificationEvidenceKind,
@@ -41,9 +40,10 @@ from intergrax.proofs.receipts.document_store import (
     proof_receipt_to_document,
 )
 from intergrax.proofs.receipts.store import ProofReceiptStore
+
 pytestmark = pytest.mark.unit
 
-_EXECUTED_AT = datetime(2026, 8, 17, 12, 0, 0, tzinfo=timezone.utc)
+_EXECUTED_AT = datetime(2026, 8, 17, 12, 0, 0, tzinfo=UTC)
 _FIXED_RUN_ID = QualificationRunId("qual_run_0123456789abcdef0123456789abcdef")
 
 
@@ -204,12 +204,12 @@ def test_mongodb_fake_collection_adapter_reopen_over_shared_backing_object() -> 
     config = _mongodb_config().model_dump()
     run = _run()
 
-    store_a = create_mongodb_document_store(**config, collection_factory=factory)
+    store_a = create_mongodb_document_store(**config, collection_factory=factory).as_document_store()
     persistence_a = DocumentStoreProviderQualificationPersistence(store_a)
     persistence_a.persist(run)
     store_a.close()
 
-    store_b = create_mongodb_document_store(**config, collection_factory=factory)
+    store_b = create_mongodb_document_store(**config, collection_factory=factory).as_document_store()
     persistence_b = DocumentStoreProviderQualificationPersistence(store_b)
     try:
         loaded = persistence_b.get_by_qualification_run_id(run.qualification_run_id)

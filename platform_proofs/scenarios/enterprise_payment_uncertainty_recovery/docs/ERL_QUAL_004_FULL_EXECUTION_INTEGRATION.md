@@ -33,7 +33,7 @@ Dataset (manifest + variant slice)
 - Lookups after capture read **persisted external reality**, not variant labels.
 - Variant id selects **dataset materialization** only (provisioning + reconciliation metadata).
 - No `PaymentScenarioEngine`, custom workflow engine, or duplicated platform contracts.
-- Lab wiring: `build_lab_execution_composition()` in `application/execution/composition.py`.
+- Lab wiring: `build_lab_execution_composition()` in `composition/lab_execution.py`, outside the application package.
 
 ## Variant behavior (data-driven)
 

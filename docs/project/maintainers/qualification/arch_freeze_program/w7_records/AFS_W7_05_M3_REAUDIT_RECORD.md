@@ -4,7 +4,7 @@ Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELI
 
 M3 = `026479a835588a281517cf302e390e6770b725bc`. G2 = `a07699795568a1778e1e7a49528eaccc4d3ee721`. Code and tests were read at M3; the documents were read at the development tip named in each verdict file.
 
-This record publishes the independent re-audit of the rows that the first audit left as GAP. It changes no requirement, no acceptance criterion, no FRZ row status and no exception status, and it does not edit the EDER register. A verdict below is the auditor's reading of the evidence; a row status moves only by the owner's step. Class-O matters (FRZ-DEBT-04, FRZ-SEC-09 part A, the held-path phase, the INV-27 residual) are open and are not decided here.
+This record publishes the independent re-audit of the rows that the first audit left as GAP. It changes no requirement, no acceptance criterion, no FRZ row status and no exception status, and it does not edit the EDER register. A verdict below is the auditor's reading of the evidence; a row status moves only by the owner's step. Class-O matters (FRZ-DEBT-04, FRZ-SEC-09 part A, the held-path phase, the INV-27 residual) are open and are not decided here. Update 2026-12-22: the Operator ruled on FRZ-DEBT-04, FRZ-SEC-09 part A and the INV-27 residual (OD-AF-47, section 8); the verdicts and counts below are the auditors' and are unchanged.
 
 ## 1. Auditors and independence
 
@@ -120,3 +120,32 @@ The auditor `a6426427c9b0a9156` (RE_B) confirmed the eight rows that waited on t
 | FRZ-HRN-02 | GAP, class O | the document edits are done; row O of the A-Z scorecard is the same INV-27 residual, so the row closes with the HRN-01 decision |
 
 Counts after this confirmation: 61 of 76 rows PASS, 15 GAP (RE_A 14 PASS; RE_B 15 PASS, 6 GAP; RE_C 20 PASS; RE_D 12 PASS, 9 GAP). The checklist status cells are not changed by this section; a row status moves only by the owner's step. The Operator question on the INV-27 residual stays open: does the Operator accept the INV-27 residual (no committed test node for the three absence paths) for the freeze, as OD-AF-42 ruling 9 did for INV-30, or must the probes be committed as gated tests?
+
+## 8. Operator ruling OD-AF-47 (2026-12-22)
+
+This section records a ruling given after the confirmation of section 7. It changes no verdict, count or row status. Ruling record: `docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md`.
+
+| Open reason above | Ruling | Effect |
+|---|---|---|
+| FRZ-DEBT-04, 15 partial items (class O) | 1: out of the ARCH-FREEZE scope; return conditions stay | the class-O question is answered; the class-P reason is not decided by the ruling |
+| FRZ-SEC-09 part A (class O) | 2: explicit limitation (automatic retention only in the Legal and Local Workspace hosts; memory cleanup wired nowhere), guarded by the STRICT-host retention test | the question is answered |
+| FRZ-HRN-01, HRN-02, INV-27 residual (class O) | 7: accepted as residual risk on the M3 probes, as OD-AF-42 ruling 9 did for INV-30 | the question is answered on probes observed at 026479a8, to be repeated at the new M3 (human answer paths changed since, see the row application record); the probes are published in [`AFS_W7_10_INV27_PROBES_M3_evidence/`](AFS_W7_10_INV27_PROBES_M3_evidence/README.md) and are not tests in the suite; the class-P register corrections of HRN-01 (EX-D1-05, EX-D1-06, INV-15) are not decided by the ruling |
+
+What the independent auditor still has to confirm per row: [`AFS_W7_10_OD_AF_47_ROW_APPLICATION.md`](AFS_W7_10_OD_AF_47_ROW_APPLICATION.md).
+
+## 9. Correction of 2026-12-22: FRZ-SEC-01 and FRZ-TEN-04 reopened as GAP
+
+Sections 1 to 7 are left as written (section 8 records OD-AF-47). This section corrects what follows from them.
+
+**What contradicts the verdicts.** A probe at M3 `026479a835588a281517cf302e390e6770b725bc` showed that, through the `/runs` surface, an authenticated caller of one tenant can act on another tenant's runs: on a shipped host a run is executed and recorded under the other tenant, and reading and cancelling a run do not check which tenant owns it. The probe and its logs are local and untracked (`.tmp/proof/w7-10/runs_tenant/`). It was not run again for this correction.
+
+**Where the PASS verdicts come from.** FRZ-SEC-01 and FRZ-TEN-04 are not among the 76 rows of this record. Their PASS verdicts at M3 are from the first row audit (local, untracked session records), which this record took as its starting point by re-auditing only the rows that audit left as GAP.
+
+| Row | Verdict now | Reason |
+|---|---|---|
+| FRZ-SEC-01 | GAP | "tenant isolation proven" is contradicted by the probe |
+| FRZ-TEN-04 | GAP | cross-tenant state access without explicit governed semantics is not blocked on that surface |
+
+**Totals.** The counts for the 76 rows of this record are unchanged: 61 PASS, 15 GAP. With the two reopened rows the rows covered here are 78: 61 PASS, 17 GAP.
+
+The repair is ordered by [OD-AF-48](../operator_decisions/OD-AF-48-W7-REPAIR-BEFORE-NEW-FREEZE-2026-12-22.md) (ruling 3); this correction does not state that it works. Update of the same day: the W7 package carries the repair of this surface (`22b82d37a6`, `858144cf4c`). Both rows are repaired, awaiting confirmation at the new M3; the verdicts above stay GAP until then. The status cells of the checklist and the acceptance matrix are not changed by this section; a row status moves only by the owner's step.

@@ -197,8 +197,9 @@ def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor:
     if lc["last"] == row:
         return
     lc["last"] = row
+    lc["seq"] = lc.get("seq", 0) + 1  # two changes may read the same time; neither may be dropped
     ctx.ev(
-        key=f"lifecycle|{gid}|{now:.3f}",
+        key=f"lifecycle|{gid}|{now:.3f}|{lc['seq']}",
         type="lifecycle-state",
         source="observer",
         ts=now,

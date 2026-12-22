@@ -16,10 +16,7 @@ pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 
 _TRACE_X_P5_R2_P3_R1_START_HEAD = "6519a8263edd92a1cc600a0ce1d0e20e57829e84"
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_COMPOSITION_MODULE = (
-    _REPO_ROOT
-    / "intergrax/applications/_shared/uca6c_marketplace_qualified_execution_composition.py"
-)
+_COMPOSITION_MODULE = _REPO_ROOT / "intergrax/applications/_shared/uca6c_marketplace_qualified_execution_composition.py"
 
 
 def test_txp5r2p3r1_q01_start_head_ancestry() -> None:
@@ -70,10 +67,9 @@ def test_txp5r2p3r1_q08_no_sqlite_in_composition_module() -> None:
 
 
 def test_txp5r2p3r1_q09_aw_composition_has_no_pinning_store() -> None:
-    source = (
-        _REPO_ROOT
-        / "intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py"
-    ).read_text(encoding="utf-8")
+    source = (_REPO_ROOT / "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py").read_text(
+        encoding="utf-8"
+    )
     assert "wire_execution_integration_configuration_pinning_store" not in source
     assert "ConfiguredIntegrationToolInvocationProjectionPort" not in source
 

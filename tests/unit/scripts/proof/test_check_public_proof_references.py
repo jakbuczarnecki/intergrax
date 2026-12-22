@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from scripts.proof.intergrax_proof_contracts import (
     IntergraxProofManifest,
     ProofArgvCommand,
@@ -75,10 +74,7 @@ def test_extract_valid_single_reference() -> None:
 def test_extract_multiple_proof_references() -> None:
     references = extract_proof_references(
         document="README.md",
-        text=(
-            "**Proofs:** `LKW-CORE-PLATFORM-WINDOWS`, "
-            "`LKW-CORE-PLATFORM-LINUX`, `LKW-CORE-PLATFORM-MACOS`\n"
-        ),
+        text=("**Proofs:** `LKW-CORE-PLATFORM-WINDOWS`, `LKW-CORE-PLATFORM-LINUX`, `LKW-CORE-PLATFORM-MACOS`\n"),
     )
     assert [reference.proof_id for reference in references] == [
         "LKW-CORE-PLATFORM-WINDOWS",
@@ -120,9 +116,7 @@ def test_non_public_evidence_proof_fails(tmp_path: Path) -> None:
         tmp_path,
         contents={"README.md": "**Proof:** `PRIVATE-PROOF`\n"},
     )
-    manifest = IntergraxProofManifest(
-        entries=(_entry("PRIVATE-PROOF", public_evidence_eligible=False),)
-    )
+    manifest = IntergraxProofManifest(entries=(_entry("PRIVATE-PROOF", public_evidence_eligible=False),))
     report = validate_public_proof_references(
         repo_root=tmp_path,
         manifest=manifest,
@@ -140,9 +134,7 @@ def test_duplicate_use_across_docs_allowed(tmp_path: Path) -> None:
         },
     )
 
-    manifest = IntergraxProofManifest(
-        entries=(_entry("SHARED-PROOF", public_evidence_eligible=True),)
-    )
+    manifest = IntergraxProofManifest(entries=(_entry("SHARED-PROOF", public_evidence_eligible=True),))
     report = validate_public_proof_references(
         repo_root=tmp_path,
         manifest=manifest,
@@ -159,9 +151,7 @@ def test_duplicate_in_same_document_reported_not_failed(tmp_path: Path) -> None:
             "README.md": "**Proof:** `SHARED-PROOF`\n\n**Proof:** `SHARED-PROOF`\n",
         },
     )
-    manifest = IntergraxProofManifest(
-        entries=(_entry("SHARED-PROOF", public_evidence_eligible=True),)
-    )
+    manifest = IntergraxProofManifest(entries=(_entry("SHARED-PROOF", public_evidence_eligible=True),))
     report = validate_public_proof_references(
         repo_root=tmp_path,
         manifest=manifest,
@@ -209,14 +199,10 @@ def test_validator_does_not_process_secrets(tmp_path: Path) -> None:
     _write_gateway_documents(
         tmp_path,
         contents={
-            "README.md": (
-                f"**Proof:** `TOKEN-PROOF`\nSecret mention: {secret_name}\n"
-            ),
+            "README.md": (f"**Proof:** `TOKEN-PROOF`\nSecret mention: {secret_name}\n"),
         },
     )
-    manifest = IntergraxProofManifest(
-        entries=(_entry("TOKEN-PROOF", public_evidence_eligible=True),)
-    )
+    manifest = IntergraxProofManifest(entries=(_entry("TOKEN-PROOF", public_evidence_eligible=True),))
     report = validate_public_proof_references(
         repo_root=tmp_path,
         manifest=manifest,
@@ -267,20 +253,20 @@ def test_public_claim_proof_mappings(repo_root: Path) -> None:
     assert quickstart_ids == set(_PRODUCT_QUICKSTART_PROOF_IDS)
     assert not quickstart_ids.intersection(_CORE_PLATFORM_PROOF_IDS)
 
-    tour_ids = _proof_ids_on_line(tour, label="Proofs")
-    assert tour_ids == set(_PRODUCT_QUICKSTART_PROOF_IDS)
-    assert not tour_ids.intersection(_CORE_PLATFORM_PROOF_IDS)
+    # The product-first tour (PDOC-3R) carries no proof IDs; it links the proof owners.
+    assert not [proof_id for proof_id in _CORE_PLATFORM_PROOF_IDS if proof_id in tour]
+    assert "**Proofs:**" not in tour
+    for proof_doc in ("GOVERNED_HYBRID_KNOWLEDGE_PROOF.md", "LKW_PLATFORM_PROOF.md"):
+        assert f"](../proof/{proof_doc})" in tour
+        assert (repo_root / "applications/local_workspace_application/docs/proof" / proof_doc).is_file()
 
     assert "LKW-HYBRID-ASK-INDEXED" in readme
     assert "LKW-HYBRID-ASK-INDEXED" in proofs
     assert "LKW-WEB-URL-INDEXED-ASK" in proofs
 
-    hybrid_section = readme.split("### What is boundedly proven today", 1)[1]
-    assert "LKW-HYBRID-ASK-INDEXED" in hybrid_section
-    assert not any(
-        core_id in hybrid_section.split("### LKW routes", 1)[0]
-        for core_id in _CORE_PLATFORM_PROOF_IDS
-    )
+    lkw_section = readme.split("## Local Knowledge Workspace (LKW)", 1)[1]
+    assert "LKW-HYBRID-ASK-INDEXED" in lkw_section.split("\n## ", 1)[0]
+    assert not any(core_id in readme for core_id in _CORE_PLATFORM_PROOF_IDS)
 
 
 def test_real_public_documents_validate(repo_root: Path) -> None:

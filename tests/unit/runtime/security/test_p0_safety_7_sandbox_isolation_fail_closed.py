@@ -315,6 +315,7 @@ def test_valid_sandbox_reaches_provider(sandbox_session: SandboxSession) -> None
     )
     state = build_runtime_state_for_tests(run_id=_RUN_ID)
     state.context.config.policy_bundle = _allow_all_policy_bundle()
+    state.request.tenant_id = sandbox_session.tenant_id
     request = ToolExecutionRequest(
         run_id=state.run_id,
         step_id="step/1",

@@ -9,7 +9,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.applications._shared.profile_resolution import (
     InMemoryEffectiveProfileExecutionPinningStore,
     InMemoryEffectiveProfileRevisionStore,
@@ -22,7 +21,9 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.environment_profile.bundles import IsolationBundle
 from intergrax.applications.contracts.environment_profile.sub_profiles import SandboxProfile
 from intergrax.applications.contracts.profile_resolution import EffectiveProfileRevisionScope
-from intergrax.integrations.contracts.sandbox_host import SandboxExecResult, SandboxSession as HostSession
+from intergrax.contracts.execution_identity import mint_execution_id
+from intergrax.integrations.contracts.sandbox_host import SandboxExecResult
+from intergrax.integrations.contracts.sandbox_host import SandboxSession as HostSession
 from intergrax.runtime.sandbox import enforcement as enforcement_module
 from intergrax.runtime.sandbox.enforcement import resolve_tool_execution_environment
 from intergrax.runtime.sandbox.execution_environment import (
@@ -32,8 +33,8 @@ from intergrax.runtime.sandbox.execution_environment import (
     ExecutionEnvironmentResolutionFailureReason,
     FilesystemAccess,
     NetworkAccess,
-    ProcessExecution,
     PrivilegeMode,
+    ProcessExecution,
     SandboxProviderCapabilities,
 )
 from intergrax.runtime.sandbox.hosted_session import HostedSandboxSession
@@ -55,7 +56,6 @@ from intergrax.tools.providers.sandbox.bundle import sandbox_exec_contract
 from intergrax.tools.providers.sandbox.contracts import SandboxExecInput
 from intergrax.tools.providers.sandbox.service import sandbox_exec
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.contracts.execution_identity import ExecutionId, mint_execution_id
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -235,6 +235,7 @@ def test_sandbox_exec_adopts_effective_environment_and_executes(
 ) -> None:
     ctx = ToolWiringContext(
         sandbox_session=sandbox_session,
+        run_tenant_id=sandbox_session.tenant_id,
         extras={"effective_environment_profile": _sandbox_profile()},
     )
     out = sandbox_exec(
@@ -255,7 +256,7 @@ def test_sandbox_exec_fail_closed_without_provider() -> None:
 def test_sandbox_exec_fail_closed_provider_without_authority(
     sandbox_session: SandboxSession,
 ) -> None:
-    ctx = ToolWiringContext(sandbox_session=sandbox_session)
+    ctx = ToolWiringContext(sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id)
     with patch.object(sandbox_session, "execute") as session_exec:
         with patch("intergrax.runtime.sandbox.session.subprocess.run") as host_exec:
             out = sandbox_exec(
@@ -273,7 +274,7 @@ def test_hosted_provider_fail_closed_without_authority() -> None:
     backend.create_session.return_value = HostSession(session_id="remote-no-auth")
     backend.exec.return_value = SandboxExecResult(exit_code=0, stdout="remote-ok", stderr="")
     session = HostedSandboxSession.open(backend, tenant_id="tenant-a", task_id="task-a")
-    ctx = ToolWiringContext(sandbox_session=session)
+    ctx = ToolWiringContext(sandbox_session=session, run_tenant_id=session.tenant_id)
     with patch.object(session, "execute") as session_exec:
         out = sandbox_exec(
             ctx,
@@ -297,6 +298,7 @@ def test_pinned_revision_precedence_over_legacy_profile(
     )
     ctx = ToolWiringContext(
         sandbox_session=sandbox_session,
+        run_tenant_id=sandbox_session.tenant_id,
         extras={
             "effective_profile_revision": r1_deny,
             "effective_environment_profile": _sandbox_profile(),
@@ -323,6 +325,7 @@ def test_sandbox_exec_no_host_subprocess_fallback_when_resolution_fails(
 ) -> None:
     ctx = ToolWiringContext(
         sandbox_session=sandbox_session,
+        run_tenant_id=sandbox_session.tenant_id,
         extras={"effective_environment_profile": _no_sandbox_profile()},
     )
     with patch("intergrax.runtime.sandbox.session.subprocess.run") as host_exec:
@@ -389,6 +392,7 @@ def test_remote_hosted_session_exec_without_host_fallback() -> None:
     session = HostedSandboxSession.open(backend, tenant_id="tenant-a", task_id="task-a")
     ctx = ToolWiringContext(
         sandbox_session=session,
+        run_tenant_id=session.tenant_id,
         extras={"effective_environment_profile": _sandbox_profile()},
     )
     out = sandbox_exec(
@@ -406,13 +410,13 @@ def test_remote_hosted_session_exec_without_host_fallback() -> None:
 
 
 def test_tenant_scoped_local_provider_probe(sandbox_session: SandboxSession) -> None:
-    ctx_a = ToolWiringContext(sandbox_session=sandbox_session)
+    ctx_a = ToolWiringContext(sandbox_session=sandbox_session, run_tenant_id=sandbox_session.tenant_id)
     other = SandboxSession.create(
         sandbox_session.root.parent,
         tenant_id="tenant-b",
         task_id="task-b",
     )
-    ctx_b = ToolWiringContext(sandbox_session=other)
+    ctx_b = ToolWiringContext(sandbox_session=other, run_tenant_id=other.tenant_id)
     caps_a = probe_provider_capabilities_from_wiring(ctx_a)
     caps_b = probe_provider_capabilities_from_wiring(ctx_b)
     assert caps_a[0].provider_ref.provider_id != caps_b[0].provider_ref.provider_id
@@ -444,12 +448,16 @@ def test_provider_disappearance_fails_closed_on_next_operation(
 ) -> None:
     ctx = ToolWiringContext(
         sandbox_session=sandbox_session,
+        run_tenant_id=sandbox_session.tenant_id,
         extras={"effective_environment_profile": _sandbox_profile()},
     )
-    assert sandbox_exec(
-        ctx,
-        SandboxExecInput(operation="echo", payload={"message": "ok"}),
-    ).success is True
+    assert (
+        sandbox_exec(
+            ctx,
+            SandboxExecInput(operation="echo", payload={"message": "ok"}),
+        ).success
+        is True
+    )
     ctx_after = ToolWiringContext(extras={"effective_environment_profile": _sandbox_profile()})
     out = sandbox_exec(
         ctx_after,
@@ -491,9 +499,7 @@ def test_runtime_inspection_exposes_effective_environment() -> None:
     kinds = {item.subject for item in result.extension_evidence}
     assert "execution_effective_environment" in kinds
     payload = next(
-        item.payload
-        for item in result.extension_evidence
-        if item.subject == "execution_effective_environment"
+        item.payload for item in result.extension_evidence if item.subject == "execution_effective_environment"
     )
     assert payload["status"] in {"resolved", "unavailable"}
     dumped = result.model_dump(mode="json")

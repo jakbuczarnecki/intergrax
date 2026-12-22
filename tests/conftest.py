@@ -22,6 +22,42 @@ def _unrestricted_integration_registration():
         yield
 
 
+def _integration_catalog_inconsistent() -> bool:
+    """Entries behind an unset flag: the next default bootstrap raises "already registered"."""
+    from intergrax.integrations.registry import bootstrap, catalog
+
+    return not bootstrap._BOOTSTRAPPED and bool(catalog.list_slugs())
+
+
+def _restore_integration_catalog() -> None:
+    """Clear the catalog and its bootstrap flag together if they disagree."""
+    from intergrax.integrations.registry import bootstrap, catalog
+
+    if _integration_catalog_inconsistent():
+        catalog.clear_catalog()
+        bootstrap.reset_default_integrations_state()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _consistent_integration_catalog_per_module():
+    """Nothing inconsistent crosses a module boundary, whatever the test order."""
+    _restore_integration_catalog()
+    yield
+    _restore_integration_catalog()
+
+
+@pytest.fixture(autouse=True)
+def _consistent_integration_catalog():
+    """Nor does a test leave it to the next one (catalog hot reload, registration after a reset).
+
+    State already inconsistent at setup belongs to a module fixture and is left to the module boundary.
+    """
+    inherited = _integration_catalog_inconsistent()
+    yield
+    if not inherited:
+        _restore_integration_catalog()
+
+
 def pytest_sessionstart(session: pytest.Session) -> None:
     """Resolve Task nested forward refs after RuntimeCheckpoint is fully defined."""
     from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint

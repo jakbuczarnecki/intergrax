@@ -149,7 +149,7 @@ def materialize_runtime_config(
         runtime_policies=runtime_policies_for_execution_mode(env.execution_mode),
         integration_profile=integration_profile,
         llm_routing_context=routing_context,
-        metadata={"run_id": str(request.metadata.get("run_id", request.session_id))},
+        metadata={"run_id": str(request.run_id)},
     )
     init_llm_routing_on_config(config, routing_context, request)
     context_provider = make_config_routing_context_provider(config)
@@ -219,7 +219,7 @@ def materialize_runtime_config(
         wiring=adaptive_wiring,
         tenant_id=request.tenant_id,
         task_class=str(request.metadata.get("task_class", "")),
-        routing_key=str(request.metadata.get("run_id", request.session_id)),
+        routing_key=str(request.run_id),
     )
     apply_integration_profiles_from_environment(config, env)
     apply_catalog_profiles_from_environment(config, env)

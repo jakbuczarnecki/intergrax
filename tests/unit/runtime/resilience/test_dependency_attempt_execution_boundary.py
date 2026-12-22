@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import CancelledError as FuturesCancelledError
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -160,6 +160,8 @@ class _GatedRegistryLock:
         self._release.set()
         self._inner_acquired = False
         self.only_thread_ident: int | None = None
+        self.acquire_submitted = threading.Event()
+        self.after_release: Callable[[], None] | None = None
 
     def arm(self) -> None:
         self._armed = True
@@ -193,6 +195,8 @@ class _GatedRegistryLock:
         if self._inner_acquired:
             self._inner.release()
             self._inner_acquired = False
+        if self.after_release is not None:
+            self.after_release()
 
     def __enter__(self) -> _GatedRegistryLock:
         self.acquire()
@@ -223,7 +227,15 @@ def _boundary_with_gated_registry_lock(
         boundary = DependencyAttemptExecutionBoundary(admission)
     if not gated_holder:
         raise RuntimeError("registry lock not captured")
-    yield boundary, gated_holder[0]
+    gated = gated_holder[0]
+
+    def _observe_submission() -> None:
+        # The caller has left its post-submit critical section once a release sees its future.
+        if boundary._pending_acquire_futures:
+            gated.acquire_submitted.set()
+
+    gated.after_release = _observe_submission
+    yield boundary, gated
 
 
 def _begin_shutdown_while_registration_blocked(
@@ -553,6 +565,8 @@ def test_acquire_success_shutdown_before_registration_releases_permit() -> None:
         thread = threading.Thread(target=_acquire)
         thread.start()
         assert admission.acquire_entered.wait(timeout=5)
+        # Armed earlier, the gate can catch the caller before it has stored the acquire future.
+        assert gated.acquire_submitted.wait(timeout=5)
         gated.arm()
         admission.unblock_admission_acquire()
         assert admission.permit_created.wait(timeout=5)
@@ -643,6 +657,8 @@ def test_shutdown_cancel_races_acquire_success_no_leak() -> None:
         thread = threading.Thread(target=_acquire)
         thread.start()
         assert admission.acquire_entered.wait(timeout=5)
+        # Armed earlier, the gate can catch the caller before it has stored the acquire future.
+        assert gated.acquire_submitted.wait(timeout=5)
         gated.arm()
         admission.unblock_admission_acquire()
         assert admission.permit_created.wait(timeout=5)
@@ -1095,6 +1111,8 @@ def test_ba_f12_exactly_one_release_when_cleanup_claims_before_sync_grant() -> N
             thread = threading.Thread(target=_acquire)
             thread.start()
             assert admission.acquire_entered.wait(timeout=5)
+            # Armed earlier, the gate can catch the caller before it has stored the acquire future.
+            assert gated.acquire_submitted.wait(timeout=5)
             gated.arm()
             admission.unblock_admission_acquire()
             assert admission.permit_created.wait(timeout=5)

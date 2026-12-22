@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 
 import pytest
-
 from intergrax.integrations._shared.in_memory_document_store import (
     InMemoryDocumentStore,
 )
@@ -100,10 +99,7 @@ def test_legacy_states_plus_new_active_write_remain_incomplete() -> None:
 def test_partial_legacy_replay_is_incomplete() -> None:
     store = InMemoryDocumentStore()
     delivery = "b" * 64
-    expected = tuple(
-        _state(remote_id=remote_id, delivery_id=delivery)
-        for remote_id in ("item-a", "item-b", "item-c")
-    )
+    expected = tuple(_state(remote_id=remote_id, delivery_id=delivery) for remote_id in ("item-a", "item-b", "item-c"))
     for state in expected[:2]:
         store.put(_legacy_state_row(state.remote_id, state=state))
 
@@ -121,10 +117,7 @@ def test_partial_legacy_replay_is_incomplete() -> None:
 def test_extra_legacy_replay_row_is_incomplete() -> None:
     store = InMemoryDocumentStore()
     delivery = "c" * 64
-    durable = tuple(
-        _state(remote_id=remote_id, delivery_id=delivery)
-        for remote_id in ("item-a", "item-b", "item-c")
-    )
+    durable = tuple(_state(remote_id=remote_id, delivery_id=delivery) for remote_id in ("item-a", "item-b", "item-c"))
     for state in durable:
         store.put(_legacy_state_row(state.remote_id, state=state))
 
@@ -160,14 +153,8 @@ def test_wrong_content_legacy_replay_is_incomplete() -> None:
 def test_wrong_row_identity_legacy_replay_is_incomplete() -> None:
     store = InMemoryDocumentStore()
     delivery = "e" * 64
-    expected = tuple(
-        _state(remote_id=remote_id, delivery_id=delivery)
-        for remote_id in ("item-a", "item-b")
-    )
-    durable = tuple(
-        _state(remote_id=remote_id, delivery_id=delivery)
-        for remote_id in ("item-a", "item-c")
-    )
+    expected = tuple(_state(remote_id=remote_id, delivery_id=delivery) for remote_id in ("item-a", "item-b"))
+    durable = tuple(_state(remote_id=remote_id, delivery_id=delivery) for remote_id in ("item-a", "item-c"))
     for state in durable:
         store.put(_legacy_state_row(state.remote_id, state=state))
 
@@ -185,10 +172,7 @@ def test_wrong_row_identity_legacy_replay_is_incomplete() -> None:
 def test_exact_legacy_replay_recovers_clean_inventory_without_manifest() -> None:
     store = InMemoryDocumentStore()
     delivery = "f" * 64
-    states = tuple(
-        _state(remote_id=remote_id, delivery_id=delivery)
-        for remote_id in ("item-a", "item-b", "item-c")
-    )
+    states = tuple(_state(remote_id=remote_id, delivery_id=delivery) for remote_id in ("item-a", "item-b", "item-c"))
     for state in states:
         store.put(_legacy_state_row(state.remote_id, state=state))
     assert store.get(_INDEX_PARTITION, "manifest") is None
@@ -350,10 +334,7 @@ def test_partial_index_mutation_retains_dirty_until_exact_retry() -> None:
             self._index_puts = 0
 
         def put(self, document: DocumentRecord) -> None:
-            if (
-                document.partition_key == _INDEX_PARTITION
-                and document.row_key.startswith("active:")
-            ):
+            if document.partition_key == _INDEX_PARTITION and document.row_key.startswith("active:"):
                 self._index_puts += 1
                 if self._index_puts == 2:
                     raise RuntimeError("simulated index write failure")
@@ -522,15 +503,30 @@ def test_invalid_dirty_manifest_batch_digest_raises_corrupt_state() -> None:
 
 
 @pytest.mark.unit
-def test_wrong_index_row_partition_raises_corrupt_state() -> None:
+def test_wrong_index_row_partition_raises_corrupt_state(monkeypatch: pytest.MonkeyPatch) -> None:
     store = InMemoryDocumentStore()
     _seed_clean_index(store)
-    row = store.query(_INDEX_PARTITION, limit=1, row_key_prefix="active:").documents[0]
-    store._rows[(_INDEX_PARTITION, row.row_key)] = DocumentRecord(  # type: ignore[attr-defined]
-        partition_key="vendor_knowledge.active_item_index.v1:wrong",
-        row_key=row.row_key,
-        data=row.data,
-    )
+    original_query = store.query
+
+    def _query_returning_foreign_partition(partition_key: str, **kwargs: object) -> object:
+        # The store itself filters by partition, so the fault is an adapter answering with a foreign row.
+        page = original_query(partition_key, **kwargs)
+        if partition_key != _INDEX_PARTITION:
+            return page
+        return page.model_copy(
+            update={
+                "documents": tuple(
+                    DocumentRecord(
+                        partition_key="vendor_knowledge.active_item_index.v1:wrong",
+                        row_key=document.row_key,
+                        data=document.data,
+                    )
+                    for document in page.documents
+                )
+            }
+        )
+
+    monkeypatch.setattr(store, "query", _query_returning_foreign_partition)
     inventory = DocumentStoreKnowledgeReconciliationCandidateInventoryRepository(store)
     with pytest.raises(KnowledgeSyncCorruptState):
         inventory.list_active_remote_ids(

@@ -7,7 +7,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from echo.echo_agent import EchoAgent
+from intergrax.applications._shared.diagnostic_read_wiring import build_diagnostic_read_service
+from intergrax.applications._shared.diagnostic_runtime_wiring import (
+    resolve_host_diagnostic_runtime_dependencies,
+)
 from intergrax.applications._shared.scenario_runtime_baseline import (
     ScenarioExecutionRequest,
     ScenarioRuntimeComposition,
@@ -17,10 +20,6 @@ from intergrax.applications._shared.scenario_runtime_profiles import (
     build_scenario_lab_runtime,
     cleanup_scenario_runtime_workspace,
 )
-from intergrax.applications._shared.diagnostic_read_wiring import build_diagnostic_read_service
-from intergrax.applications._shared.diagnostic_runtime_wiring import (
-    resolve_host_diagnostic_runtime_dependencies,
-)
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
@@ -28,6 +27,8 @@ from intergrax.runtime.observability.memory_causal_evidence_persistence import (
 from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import TaskState
+
+from echo.echo_agent import EchoAgent
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,7 +71,7 @@ async def prove_initialized_scenario_runtime(
                 capability="echo.basic",
             ),
         )
-        store = composition.nexus_loop.runtime_event_store
+        store = composition.observability.runtime_event_store
         if store is None:
             raise AssertionError("scenario runtime must expose runtime_event_store")
         events = store.list_for_run(platform_result.run_id, tenant_id=tenant_id)
@@ -108,4 +109,3 @@ async def prove_initialized_scenario_runtime(
     finally:
         if composition.workspace is not None:
             cleanup_scenario_runtime_workspace(composition.workspace)
-

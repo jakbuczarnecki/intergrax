@@ -8,8 +8,8 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id, mint_task_id
+from intergrax.contracts.execution_lineage import build_execution_lineage_attempt_scope
 from intergrax.runtime.diagnostics.deterministic_problem_grouping import (
     STRATEGY_ID,
 )
@@ -43,16 +43,18 @@ from intergrax.runtime.observability.problem_signal import (
     PROBLEM_SOURCE_LAYER_APPLICATION,
     PlatformProblemSignal,
 )
-from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
+from intergrax.runtime.observability.reconstruction import (
+    ExecutionReconstructionIntegrityError,
+    ExecutionReconstructor,
+)
 from testing_support.runtime.diagnostics.problem_persistence_test_support import read_service_for_tests
+from testing_support.runtime.execution.lineage.lineage_test_helpers import register_v1_attempt
 from tests.unit.runtime.diagnostics.test_diagnostic_orchestrator import (
     _build_orchestrator,
     _request,
     _scope,
     _seed_retry_violation_sequence,
 )
-from testing_support.runtime.execution.lineage.lineage_test_helpers import register_v1_attempt
-from intergrax.contracts.execution_lineage import build_execution_lineage_attempt_scope
 
 pytestmark = [pytest.mark.integration, pytest.mark.obs_diag_conformance]
 
@@ -178,14 +180,20 @@ def test_child_lineage_comes_from_shared_reconstruction() -> None:
     lineage.admit_root(scope, root_exec, root_exec)
     lineage.admit_child(scope, root_exec, child_exec, root_exec)
 
-    _append_sequence(
-        runtime_store,
-        tenant_id=_TENANT,
-        task_id=task_id,
-        run_id=run_id,
-        attempt_id=attempt_id,
-        event_types=(RuntimeEventType.TASK_CREATED, RuntimeEventType.TASK_COMPLETED),
-    )
+    for event_type, execution_id in (
+        (RuntimeEventType.TASK_CREATED, root_exec),
+        (RuntimeEventType.TASK_COMPLETED, child_exec),
+    ):
+        runtime_store.append(
+            sample_runtime_event(
+                tenant_id=_TENANT,
+                task_id=task_id,
+                run_id=run_id,
+                attempt_id=attempt_id,
+                execution_id=execution_id,
+            ).model_copy(update={"event_type": event_type}),
+            tenant_id=_TENANT,
+        )
     reconstructor = ExecutionReconstructor(
         runtime_events=runtime_store,
         causal_evidence=InMemoryCausalEvidencePersistence(),
@@ -201,6 +209,22 @@ def test_child_lineage_comes_from_shared_reconstruction() -> None:
     reconstruction = reconstructor.reconstruct_execution(_TENANT, task_id, run_id)
     assert reconstruction.has_lineage_evidence
     assert result.execution_results[0].has_runtime_events
+    (attempt,) = reconstruction.attempts
+    assert attempt.lineage is not None
+    admitted = {
+        admission.execution_id: admission.parent_execution_id
+        for segment in attempt.lineage.segments
+        for admission in segment.admissions
+    }
+    assert admitted[child_exec] == root_exec
+    assert {row.event.execution_id for row in attempt.positioned_events} == {root_exec, child_exec}
+
+    runtime_store.append(
+        sample_runtime_event(tenant_id=_TENANT, task_id=task_id, run_id=run_id, attempt_id=attempt_id),
+        tenant_id=_TENANT,
+    )
+    with pytest.raises(ExecutionReconstructionIntegrityError, match="complete attempt lineage topology"):
+        reconstructor.reconstruct_execution(_TENANT, task_id, run_id)
 
 
 def test_multi_execution_grouping_after_per_execution_reconstruction() -> None:

@@ -4,6 +4,17 @@ Tier-3 product host for a private-by-default, tenant-scoped, deployment-neutral 
 
 ## PRODUCT QUICKSTART
 
+> **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+> `python -m local_workspace_application.host.main` without `LOCAL_WORKSPACE_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+> (`uvicorn local_workspace_application.host.main:app`) refuses every request. With `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=true`,
+> reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+> admission composition is supplied. No supported operator setting supplies that composition yet.
+> The image built from `docker/Dockerfile` sets `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=1`, so the
+> `local_workspace` container, including the Compose stack, is refused the same way.
+>
+> Accepted by the Operator, OD-AF-49: this is a limitation of the architecture freeze. The same holds for the background worker (`host/background_worker_main.py`).
+> Return condition: see [applications/USAGE.md](../USAGE.md).
+
 The supported first-run product path is [applications/local_workspace_application/docs/product/QUICKSTART.md](docs/product/QUICKSTART.md).
 Run the documented OS launcher from the repository root. It performs the
 bounded prerequisite checks, starts or reuses the canonical stack, uploads the
@@ -14,7 +25,7 @@ bundled sample, and proves grounded Ask with a citation.
 **“Local”** means user-controlled deployment and configuration (full self-hosted / fully local topology remains first-class). It does **not** mean storage must always reside on a single user device. Storage location is selected by configuration and provider wiring - see [ARCHITECTURE.md - Deployment, storage and tenancy model](docs/ARCHITECTURE.md#deployment-storage-and-tenancy-model).
 
 **Architecture (canonical):** [ARCHITECTURE.md](docs/ARCHITECTURE.md) · **Plan:** [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
-**Live verification:** [LKW_1_LIVE_VERIFICATION.md](docs/LKW_1_LIVE_VERIFICATION.md)
+**Live verification (dated record, 2026-06-27; predates `ad4d42fa3`, 2026-12-09, and is not evidence for the current code):** [LKW_1_LIVE_VERIFICATION.md](docs/LKW_1_LIVE_VERIFICATION.md)
 **User journey:** [USER_JOURNEY.md](docs/product/USER_JOURNEY.md) · **Product quickstart:** [docs/QUICKSTART.md](docs/product/QUICKSTART.md) · **Platform proof loop:** [PLATFORM_PROOF_LOOP.md](docs/PLATFORM_PROOF_LOOP.md)
 **Build & deploy:** [BUILD_AND_DEPLOY.md](docs/BUILD_AND_DEPLOY.md)
 
@@ -27,6 +38,8 @@ bundled sample, and proves grounded Ask with a citation.
 | `LocalSynthesizerAgent` | `local.workspace.synthesize` |
 
 ## Try LKW
+
+**The quickstart below is refused today** - see [current status](#product-quickstart).
 
 **Supported product quickstart:** [docs/QUICKSTART.md](docs/product/QUICKSTART.md)
 
@@ -41,7 +54,9 @@ Proof is separate and is not required for product installation.
 
 LKW is not only a local document assistant. It is the first product proof that Intergrax can repeatedly create, configure, run, package, deploy, observe, and evolve agent applications.
 
-LKW.1 product proof is now passed for the live path:
+> The proof statements below are dated records from June 2026, before `ad4d42fa3` (2026-12-09).
+
+LKW.1 product proof passed for the live path:
 
 ```text
 index -> search with tenant-scoped evidence -> synthesize with evidence -> shadow artifact only
@@ -70,9 +85,13 @@ In-memory vector storage is only for tests or temporary development. It is not t
 
 ### Supported product quickstart
 
+**The quickstart below is refused today** - see [current status](#product-quickstart).
+
 See [docs/QUICKSTART.md](docs/product/QUICKSTART.md) - one command per OS; managed sample upload; indexed Ask with citation.
 
 ### Advanced direct Docker bootstrap
+
+**The commands below are refused today** - see [current status](#product-quickstart).
 
 From `applications/local_workspace_application/`:
 
@@ -94,6 +113,8 @@ The scripts copy `.env.example` to `.env` when needed, build the Docker image, s
 ### Advanced manual uvicorn/API flow
 
 From repository root:
+
+**The commands below are refused today** - see [current status](#product-quickstart).
 
 ```bash
 uv run pytest applications/local_workspace_application/tests -q
@@ -147,6 +168,8 @@ This section defines the minimal first-run path for a new developer after LKW.2
 ### 1. Start the LKW host (manual developer flow)
 
 **Local (no Docker):**
+
+**The commands below are refused today** - see [current status](#product-quickstart).
 
 ```bash
 cp applications/local_workspace_application/.env.example applications/local_workspace_application/.env
@@ -356,6 +379,8 @@ Both blocks are documented in `applications/local_workspace_application/.env.exa
 | `LOCAL_WORKSPACE_SLACK_ASK_BASE_URL` | Base URL of the running LKW host. Canonical local: `http://127.0.0.1:8020/`. |
 
 ### Canonical start
+
+**The commands below are refused today** - see [current status](#product-quickstart).
 
 ```bash
 cp applications/local_workspace_application/.env.example applications/local_workspace_application/.env

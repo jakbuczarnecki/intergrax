@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from pathlib import Path
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
@@ -18,9 +19,12 @@ from intergrax.contracts.task_artifacts import (
 from intergrax.contracts.task_environment_state import APP_ENV_STATE_RUNTIME_KEY
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_SESSION_ID_KEY
+from intergrax.runtime.sandbox.session_tenant import sandbox_tenant_refusal
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 from intergrax.runtime.workspace.shadow_workspace import SHADOW_WORKSPACE_ID_KEY
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _owner_app_id(task: Task) -> str:
@@ -72,6 +76,11 @@ def _workspace_artifact_refs(
         workspace_id = executions[-1].structured_data.get(SHADOW_WORKSPACE_ID_KEY)
         if workspace_id:
             workspace = shadow_manager.get(str(workspace_id))
+    if workspace is not None:
+        refusal = sandbox_tenant_refusal(workspace, task.tenant_id)
+        if refusal is not None:
+            _LOGGER.warning("shadow workspace rollup refused: %s (task_id=%s)", refusal, task.task_id)
+            return []
     if workspace is None:
         workspace = shadow_manager.open_or_create(tenant_id=task.tenant_id, task_id=task.task_id)
     if workspace is None or not workspace.exists_on_disk():
@@ -111,6 +120,10 @@ def _sandbox_artifact_refs(
     if session is None:
         session = sandbox_manager.open_or_create(tenant_id=task.tenant_id, task_id=task.task_id)
     if session is None or not session.exists_on_disk():
+        return []
+    refusal = sandbox_tenant_refusal(session, task.tenant_id)
+    if refusal is not None:
+        _LOGGER.warning("sandbox artifact rollup refused: %s (task_id=%s)", refusal, task.task_id)
         return []
 
     refs: list[SandboxArtifactRef] = []

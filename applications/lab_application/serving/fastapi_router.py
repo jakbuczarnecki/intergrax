@@ -12,11 +12,15 @@ from intergrax.applications._shared.task_intake import (
     apply_long_running_enabled,
     apply_orchestration_graph_id,
 )
+from intergrax.fastapi_core.errors.untrusted_task_state import is_untrusted_task_state
 from intergrax.http_auth.harness_auth import require_harness_api_key
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 from pydantic import BaseModel, Field
+
+from lab_application.host.run_tenant_gate import LabHostTenantRefused
 
 
 class LabRunRequestV1(BaseModel):
@@ -63,7 +67,7 @@ class LabRunService:
             session_id=body.session_id,
             message=body.message,
             context=TaskContext(capability=body.capability),
-            metadata=dict(body.metadata),
+            metadata=refuse_untrusted_caller_metadata(body.metadata),
         )
         task = apply_long_running_enabled(
             task,
@@ -111,7 +115,11 @@ def mount_lab_routes(
             body = body.model_copy(update={"tenant_id": tenant_id})
         try:
             return await service.run_task(body)
+        except LabHostTenantRefused:
+            raise
         except Exception as exc:
+            if is_untrusted_task_state(exc):
+                raise
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=f"lab_run_error: {exc.__class__.__name__}",

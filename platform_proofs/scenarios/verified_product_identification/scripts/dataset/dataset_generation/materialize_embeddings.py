@@ -1,12 +1,10 @@
-﻿"""VPI embedding artifact materialization CLI entry point."""
+"""VPI embedding artifact materialization CLI entry point."""
 
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
-
-from scripts.proof.intergrax_proof_environment import load_proof_environment
 
 from platform_proofs.scenarios.verified_product_identification.composition.materialization_runtime import (
     build_vpi_embedding_materialization_runtime,
@@ -19,14 +17,14 @@ from platform_proofs.scenarios.verified_product_identification.embedding_materia
     EmbeddingArtifactState,
 )
 
+from scripts.proof.intergrax_proof_environment import load_proof_environment
+
 _SCENARIO_DIR = Path(__file__).resolve().parents[3]
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="VPI restartable embedding artifact materialization"
-    )
+    parser = argparse.ArgumentParser(description="VPI restartable embedding artifact materialization")
     parser.add_argument(
         "--max-records",
         type=int,
@@ -67,11 +65,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"state={report.final_state.value}")
     if report.manifest is not None:
-        print(
-            "rows="
-            f"{report.manifest.checkpoint_rows_materialized}"
-            f" shards={report.manifest.shard_count}"
-        )
+        print(f"rows={report.manifest.checkpoint_rows_materialized} shards={report.manifest.shard_count}")
     print(
         "timing="
         f"total={report.elapsed_total_seconds:.3f}s "

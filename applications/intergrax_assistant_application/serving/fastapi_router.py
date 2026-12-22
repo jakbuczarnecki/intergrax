@@ -7,9 +7,11 @@ from typing import Any
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, status
 from intergrax.applications._shared.run_route_identity import resolve_verified_run_tenant
+from intergrax.fastapi_core.errors.untrusted_task_state import is_untrusted_task_state
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
 from pydantic import BaseModel, Field
 
 
@@ -49,7 +51,7 @@ class IntergraxAssistantRunService:
             session_id=body.session_id,
             message=body.message,
             context=TaskContext(capability=body.capability),
-            metadata=dict(body.metadata),
+            metadata=refuse_untrusted_caller_metadata(body.metadata),
         )
         result = await self.host_execution.execute(task)
         return IntergraxAssistantRunResponseV1(
@@ -82,6 +84,8 @@ def mount_intergrax_assistant_routes(
         try:
             return await service.run_task(body)
         except Exception as exc:
+            if is_untrusted_task_state(exc):
+                raise
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=f"run_error: {exc.__class__.__name__}",

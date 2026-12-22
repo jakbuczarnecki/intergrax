@@ -42,8 +42,10 @@ uv run uvicorn <pkg>.host.main:app --host 127.0.0.1 --port <port>
 curl -s http://127.0.0.1:<port>/health
 curl -s -X POST http://127.0.0.1:<port>/v1/<short_id>/run \
   -H "Content-Type: application/json" \
-  -d '{"message":"hello","capability":"<capability>"}'
+  -d '{"tenant_id":"<tenant>","message":"hello","capability":"<capability>"}'
 ```
+
+A laboratory host requires `tenant_id`. A host that authenticates the caller takes the tenant from the credential and refuses a different one.
 
 Replace `<pkg>`, `<port>`, `<short_id>`, `<capability>` from the table above.
 

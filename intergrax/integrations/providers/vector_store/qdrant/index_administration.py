@@ -107,7 +107,7 @@ def _is_index_not_found(
     return False
 
 
-def _distance_label(distance: object) -> str:
+def _distance_label(distance: Distance | str) -> str:
     value = distance.value if isinstance(distance, Enum) else None
     if isinstance(value, str):
         return value

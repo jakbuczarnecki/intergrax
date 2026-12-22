@@ -30,8 +30,8 @@ def build_uaep_assembly_request(
     assembly_options: TaskContextAssemblyOptions | None = None,
 ) -> ContextAssemblyRequest:
     options = assembly_options or TaskContextAssemblyOptions()
-    run_id = str(request.metadata.get("run_id") or request.run_id)
-    task_id = str(request.metadata.get("task_id") or request.task_id)
+    run_id = str(request.run_id)
+    task_id = str(request.task_id)
     return ContextAssemblyRequest(
         trace_id=run_id,
         run_id=run_id,
@@ -112,7 +112,6 @@ async def assemble_uaep_session_prompt(
 
 def _task_stub_from_request(request: RuntimeRequest):
     """Minimal task view for provider handle extraction."""
-    task_id = str(request.metadata.get("task_id") or request.task_id)
     metadata = {
         k: v
         for k, v in request.metadata.items()
@@ -135,10 +134,10 @@ def _task_stub_from_request(request: RuntimeRequest):
     }
     return Task(
         tenant_id=canonical_runtime_request_tenant_id(request),
-        user_id=str(request.metadata.get("user_id") or "user"),
+        user_id=request.user_id,
         session_id=request.session_id,
         message=request.message or "",
         context=TaskContext(),
         metadata=metadata,
-        task_id=task_id,
+        task_id=request.task_id,
     )

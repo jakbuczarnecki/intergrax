@@ -44,6 +44,7 @@ def render_canonical_lab_serving_router_py(names: ScaffoldApplicationNames) -> s
         from intergrax.runtime.execution.host_task import HostTaskExecutionPort
         from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
         from intergrax.runtime.task.task import Task, TaskContext
+        from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata
         from intergrax.contracts.execution_identity import mint_task_id
 
 
@@ -84,7 +85,7 @@ def render_canonical_lab_serving_router_py(names: ScaffoldApplicationNames) -> s
                     session_id=body.session_id,
                     message=body.message,
                     context=TaskContext(capability=body.capability),
-                    metadata=dict(body.metadata),
+                    metadata=refuse_untrusted_caller_metadata(body.metadata),
                 )
                 result = await self.host_execution.execute(task)
                 return {pascal}RunResponseV1(

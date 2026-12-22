@@ -8,7 +8,6 @@ import base64
 import json
 
 import pytest
-
 from intergrax.integrations._shared.document_store_query_support import (
     build_mongo_keyset_filter,
     compare_document_sort_keys,
@@ -272,7 +271,9 @@ def test_compare_document_sort_keys_supports_mixed_directions() -> None:
 
 def test_mongodb_adapter_ascending_pagination_matches_in_memory_semantics() -> None:
     factory, collection = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = create_mongodb_document_store(
+        **_mongodb_config().model_dump(), collection_factory=factory
+    ).as_document_store()
     for index, score in enumerate((10, 20, 30, 40)):
         collection.storage[("partition-a", f"row-{index}")] = {
             "partition_key": "partition-a",

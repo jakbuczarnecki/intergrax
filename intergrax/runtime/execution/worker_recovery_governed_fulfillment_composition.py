@@ -14,6 +14,9 @@ from intergrax.autonomous_work.capability_acquisition_ports import (
 from intergrax.autonomous_work.execution_authority_admission import (
     WorkerExecutionAdmissionPort,
 )
+from intergrax.autonomous_work.principal_binding_resolver import (
+    WorkerPrincipalBindingResolver,
+)
 from intergrax.autonomous_work.repository import WorkerPrincipalBindingRepository
 from intergrax.autonomous_work.worker_capability_fulfillment_composition import (
     build_worker_capability_fulfillment_coordinator,
@@ -25,21 +28,10 @@ from intergrax.autonomous_work.worker_capability_fulfillment_ports import (
     CapabilityRealizationCoordinatorPort,
     WorkerCapabilityDirectReuseFulfillmentPort,
     WorkerCapabilityRecoveryPort,
-)
-from intergrax.autonomous_work.worker_capability_fulfillment_ports import (
     WorkerConfiguredCapabilityExecutionFulfillmentPort,
 )
 from intergrax.autonomous_work.worker_configured_capability_fulfillment_service import (
     WorkerConfiguredCapabilityFulfillmentService,
-)
-from intergrax.autonomous_work.principal_binding_resolver import (
-    WorkerPrincipalBindingResolver,
-)
-from intergrax.integrations.contracts.existing_capability_configuration import (
-    ExistingCapabilityConfigurationRealizationPort,
-)
-from intergrax.integrations.contracts.existing_capability_configuration_opportunity import (
-    ExistingCapabilityConfigurationOpportunityReadPort,
 )
 from intergrax.autonomous_work.worker_qualified_capability_resume_composition import (
     build_worker_qualified_capability_resume_coordinator,
@@ -66,13 +58,25 @@ from intergrax.autonomous_work.worker_recovery_capability_fulfillment_request_bu
 from intergrax.autonomous_work.worker_recovery_capability_fulfillment_service import (
     WorkerRecoveryCapabilityFulfillmentService,
 )
+from intergrax.contracts.execution.qualified_capability_execution_dispatch import (
+    QualifiedCapabilityExecutionAsyncDispatchPort,
+    QualifiedCapabilityExecutionDispatchPort,
+)
+from intergrax.integrations.contracts.existing_capability_configuration import (
+    ExistingCapabilityConfigurationRealizationPort,
+)
+from intergrax.integrations.contracts.existing_capability_configuration_opportunity import (
+    ExistingCapabilityConfigurationOpportunityReadPort,
+)
 from intergrax.runtime.execution.governed_task_scoped_qualified_capability_execution_dispatch import (
     ActiveTaskRegistryGovernedExecutionTaskLookup,
     GovernedTaskScopedQualifiedCapabilityExecutionDispatchService,
 )
-from intergrax.contracts.execution.qualified_capability_execution_dispatch import (
-    QualifiedCapabilityExecutionAsyncDispatchPort,
-    QualifiedCapabilityExecutionDispatchPort,
+from intergrax.runtime.execution.worker_qualified_capability_execution_adapter import (
+    WorkerQualifiedCapabilityExecutionEngineAdapter,
+)
+from intergrax.runtime.execution.worker_qualified_capability_execution_async_adapter import (
+    WorkerQualifiedCapabilityExecutionEngineAsyncAdapter,
 )
 
 
@@ -82,12 +86,6 @@ class GovernedFulfillmentInnerDispatchPort(
     Protocol,
 ):
     """Sync + async dispatch surface required by governed task-scoped wrapper."""
-from intergrax.runtime.execution.worker_qualified_capability_execution_adapter import (
-    WorkerQualifiedCapabilityExecutionEngineAdapter,
-)
-from intergrax.runtime.execution.worker_qualified_capability_execution_async_adapter import (
-    WorkerQualifiedCapabilityExecutionEngineAsyncAdapter,
-)
 
 
 @dataclass(frozen=True, slots=True)

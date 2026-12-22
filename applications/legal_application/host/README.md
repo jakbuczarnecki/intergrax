@@ -13,6 +13,12 @@ FastAPI application shell that **composes** Intergrax `fastapi_core` with the Ti
 
 ## Run
 
+> **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+> `python -m legal_application.host.main` without `LEGAL_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+> (`uvicorn legal_application.host.main:app`) refuses every request. With `LEGAL_REFERENCE_PRODUCTION=true`,
+> reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+> admission composition is supplied. No supported operator setting supplies that composition yet.
+
 From repository root (pytest and `uv run` add `applications/` + `agents/` via repo `conftest.py`):
 
 ```bash

@@ -1133,6 +1133,20 @@ def test_two_campaigns_have_independent_work_starts(sb: Sandbox) -> None:
     assert all(starts) and starts[0] < starts[1]
 
 
+def test_state_changes_within_one_clock_instant_are_all_recorded(tmp_path: Path) -> None:
+    exp = Experiment(tmp_path / "e1")
+    exp.root.mkdir(parents=True)
+    goal = {"sig": [1, 1], "snap": {"stopped": True, "status": "active", "items": {}, "waits": {}}}
+    state: dict = {"goals": {"g1": goal}}
+    for stopped in (True, False):  # two passes that read the same time
+        goal["snap"]["stopped"] = stopped
+        ctx = src.Ctx("e1", state, now=lambda: 1000.0)
+        obs_lifecycle.observe(ctx, [], 0.0)
+        exp.append_events(ctx.events)
+    phases = sorted(e["after"]["phase"] for e in exp.events() if e["type"] == "lifecycle-state")
+    assert phases == sorted([obs_lifecycle.AWAITING, obs_lifecycle.INITIALIZATION])
+
+
 def test_campaign_already_running_at_baseline_is_not_a_fresh_start(sb: Sandbox) -> None:
     _write_json(sb.goals / "g1.json", _campaign(stopped=False))
     _touch(sb.transcript, active=False)
