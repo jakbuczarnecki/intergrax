@@ -52,6 +52,12 @@
 
         ## 2. Local run (development)
 
+        > **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+        > `python -m research_application.host.main` without `RESEARCH_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+        > (`uvicorn research_application.host.main:app`) refuses every request. With `RESEARCH_REFERENCE_PRODUCTION=true`,
+        > reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+        > admission composition is supplied. No supported operator setting supplies that composition yet.
+
         From **repository root**:
 
         ```bash
@@ -147,6 +153,9 @@ Routes are mounted under ``/v1/research``. See ``serving`` and application READM
 
         ### Docker Compose
 
+        > **Current status (2026-12-22, `d61a2f21e1`):** the image runs `uvicorn research_application.host.main:app`, which
+        > refuses every request, so the container health check does not pass. See section 2.
+
         From **repository root**:
 
         ```bash
@@ -214,7 +223,7 @@ The product integration profile binds `vector_store=qdrant`. The application dep
 
 ## STRICT required settings
 
-The host serves only through the reference production path (`RESEARCH_REFERENCE_PRODUCTION=true`, `python -m research_application.host.main`). Composition fails closed when a required setting is missing.
+The only serving path in the code is reference production (`RESEARCH_REFERENCE_PRODUCTION=true`, `python -m research_application.host.main`); at `d61a2f21e1` its activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust admission composition is supplied, and no supported operator setting supplies it yet. Composition fails closed when a required setting is missing.
 
 | Setting | Purpose |
 |---------|---------|

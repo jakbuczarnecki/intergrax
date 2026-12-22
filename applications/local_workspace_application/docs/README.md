@@ -18,7 +18,7 @@ Only [`../README.md`](../README.md) lives at the application root. All other LKW
 | [`proof/LKW_PLATFORM_PROOF.md`](proof/LKW_PLATFORM_PROOF.md) | Bounded LKW platform proof |
 | [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) | Implementation wave plan |
 | [`BUILD_AND_DEPLOY.md`](BUILD_AND_DEPLOY.md) | Build/run/deploy instructions |
-| [`LKW_1_LIVE_VERIFICATION.md`](LKW_1_LIVE_VERIFICATION.md) | Current live verification status |
+| [`LKW_1_LIVE_VERIFICATION.md`](LKW_1_LIVE_VERIFICATION.md) | Dated live verification record (2026-06-27; predates `ad4d42fa3`, not evidence for the current code) |
 | [`../README.md#developer-first-run`](../README.md#developer-first-run) | Developer first-run path (in README) |
 
 ## Local history and decisions

@@ -4,6 +4,13 @@ Thin execution environment for the research → summarize multi-agent pipeline.
 
 **Build & deploy:** [`BUILD_AND_DEPLOY.md`](docs/BUILD_AND_DEPLOY.md) · **Architecture:** [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Plan:** [`IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)
 
+> **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+> `python -m research_application.host.main` without `RESEARCH_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+> (`uvicorn research_application.host.main:app`) refuses every request. With `RESEARCH_REFERENCE_PRODUCTION=true`,
+> reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+> admission composition is supplied. No supported operator setting supplies that composition yet.
+> The Docker image runs `uvicorn ...:app`, so it refuses every request too.
+
 ```bash
 cp applications/research_application/.env.example applications/research_application/.env
 uv run uvicorn research_application.host.main:app --host 0.0.0.0 --port 8010
@@ -67,8 +74,8 @@ byte digest, and the signed attestation). The private key is read only from the 
 the admin service. The host passes the real agent contracts (keyed by logical agent id) to both the
 installer and `ReferencePackageMetadataProvider`; they become the declared contracts and the
 digest-pinned contract authority. Admission refuses a roster entry whose package digest differs from
-its installation record. Before `require_composed_trust_admission` can be turned on for the reference
-launcher, the Operator must supply:
+its installation record. The reference launcher requires composed trust admission
+(`require_composed_trust_admission`). To satisfy it, the Operator must supply:
 
 1. The signed release directory and the pinned publisher public key (publisher id, key id).
 2. A qualification per package for its exact digest, with its own evidence. A signature is not a

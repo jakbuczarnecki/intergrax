@@ -47,10 +47,18 @@ Agent roster and integrations: `manifest.py`, `host/environment_profile.py`, `ho
 
 ### Production operator contract
 
-The canonical process entry point is:
+> **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+> `python -m local_workspace_application.host.main` without `LOCAL_WORKSPACE_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+> (`uvicorn local_workspace_application.host.main:app`) refuses every request. With `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=true`,
+> reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+> admission composition is supplied. No supported operator setting supplies that composition yet.
+> The image built from `docker/Dockerfile` sets `LOCAL_WORKSPACE_REFERENCE_PRODUCTION=1`, so the
+> `local_workspace` container, including the Compose stack, is refused the same way.
+
+The process entry point used by the Dockerfile is:
 
 ```text
-local_workspace_application.host.main:app
+python -m local_workspace_application.host.main  (LOCAL_WORKSPACE_REFERENCE_PRODUCTION=1)
 ```
 
 The host reads `LOCAL_WORKSPACE_*` settings plus the platform `INTERGRAX_*`
@@ -113,6 +121,8 @@ Slack and LKW product HTTP APIs remain unchanged across runtime profiles. Deploy
 
 ## 2. Recommended local Docker bootstrap
 
+**The commands below are refused today** - see [current status](#production-operator-contract).
+
 From `applications/local_workspace_application`:
 
 Windows:
@@ -155,6 +165,8 @@ curl -s http://127.0.0.1:8020/v1/local_workspace/agents
 ---
 
 ## 3. Local run without Docker
+
+**The commands below are refused today** - see [current status](#production-operator-contract).
 
 From repository root:
 
@@ -219,7 +231,9 @@ Notes:
 
 ## 6. Manual Docker Compose run
 
-Explicit `docker compose` commands from repository root are the **cross-platform reference path**. Windows `.bat` helpers below are convenience wrappers around the same stacks.
+**The commands below are refused today** - see [current status](#production-operator-contract).
+
+Explicit `docker compose` commands from repository root are the cross-platform form of the stack. Windows `.bat` helpers below are convenience wrappers around the same stacks.
 
 For the full external reviewer walkthrough (expected outputs, Kibana inspection, proof-helper PASS criteria), see [`applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md`](proof/LKW_PLATFORM_PROOF.md).
 

@@ -10,6 +10,13 @@ Deployable **execution environment** for the Legal capability (`agents/legal/`).
 | `serving/` | HTTP routes, runtime bridge, chat API |
 | `tests/` | Host/serving integration tests |
 
+> **Current status (checked 2026-12-22 at `d61a2f21e1`): this host does not serve.**
+> `python -m legal_application.host.main` without `LEGAL_REFERENCE_PRODUCTION` exits with code 1, and the module `app`
+> (`uvicorn legal_application.host.main:app`) refuses every request. With `LEGAL_REFERENCE_PRODUCTION=true`,
+> reference-production activation is refused (`RevisionTrustAdmissionNotComposedError`) until a trust
+> admission composition is supplied. No supported operator setting supplies that composition yet.
+> The Docker image runs `uvicorn legal_application.host.main:app`, so it refuses every request too.
+
 **Run:**
 
 ```bash
