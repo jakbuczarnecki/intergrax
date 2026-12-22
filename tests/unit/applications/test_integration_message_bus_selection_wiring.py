@@ -21,6 +21,7 @@ from intergrax.integrations.providers.message_bus.celery.integration import (
 from intergrax.integrations.providers.message_bus.kafka.integration import (
     KafkaMessageBusIntegration,
 )
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, register_integration
 from intergrax.integrations.registry.catalog_manifests import KAFKA
 from intergrax.integrations.registry.factory import resolve
@@ -40,9 +41,12 @@ pytestmark = pytest.mark.unit
 
 @pytest.fixture(autouse=True)
 def _isolated_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def _register_fake(
