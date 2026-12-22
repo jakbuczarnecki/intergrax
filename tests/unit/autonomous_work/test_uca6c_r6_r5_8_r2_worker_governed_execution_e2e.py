@@ -47,10 +47,6 @@ from intergrax.autonomous_work.worker_capability_recovery_coordinator import (
 from intergrax.autonomous_work.worker_recovery_capability_fulfillment_async_service import (
     WorkerRecoveryCapabilityFulfillmentAsyncService,
 )
-from intergrax.autonomous_work.worker_recovery_governed_fulfillment_composition import (
-    WorkerRecoveryGovernedFulfillmentWiring,
-    build_worker_recovery_governed_fulfillment_wiring,
-)
 from intergrax.autonomous_work.worker_recovery_orchestration_service import (
     WorkerRecoveryOrchestrationService,
 )
@@ -138,6 +134,10 @@ from intergrax.runtime.execution.qualified_capability_execution_dispatch_service
 )
 from intergrax.runtime.execution.qualified_capability_execution_handlers import (
     QualifiedCapabilityExecutionBindingHandlerRegistry,
+)
+from intergrax.runtime.execution.worker_recovery_governed_fulfillment_composition import (
+    WorkerRecoveryGovernedFulfillmentWiring,
+    build_worker_recovery_governed_fulfillment_wiring,
 )
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,

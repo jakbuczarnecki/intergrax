@@ -43,10 +43,6 @@ from intergrax.autonomous_work.worker_recovery_capability_fulfillment_episode_co
 from intergrax.autonomous_work.worker_recovery_capability_fulfillment_request_builder import (
     WorkerRecoveryCapabilityFulfillmentRequestBuilder,
 )
-from intergrax.autonomous_work.worker_recovery_governed_fulfillment_composition import (
-    WorkerRecoveryGovernedFulfillmentWiring,
-    build_worker_recovery_governed_fulfillment_wiring,
-)
 from intergrax.autonomous_work.worker_recovery_orchestration_service import (
     _episode_from_request,
 )
@@ -79,6 +75,10 @@ from intergrax.runtime.execution.qualified_capability_execution_composition impo
 )
 from intergrax.runtime.execution.worker_qualified_capability_execution_async_adapter import (
     WorkerQualifiedCapabilityExecutionEngineAsyncAdapter,
+)
+from intergrax.runtime.execution.worker_recovery_governed_fulfillment_composition import (
+    WorkerRecoveryGovernedFulfillmentWiring,
+    build_worker_recovery_governed_fulfillment_wiring,
 )
 from intergrax.runtime.governance.active_governed_execution_task import (
     peek_governed_execution_task,
@@ -136,7 +136,9 @@ def _clear_active_task_registry() -> None:
 _REPO = Path(__file__).resolve().parents[3]
 _NOW = datetime(2026, 9, 23, 16, 0, tzinfo=UTC)
 _COORDINATOR_PATH = _REPO / "intergrax" / "autonomous_work" / "worker_qualified_capability_resume_coordinator.py"
-_COMPOSITION_PATH = _REPO / "intergrax" / "autonomous_work" / "worker_recovery_governed_fulfillment_composition.py"
+_COMPOSITION_PATH = (
+    _REPO / "intergrax" / "runtime" / "execution" / "worker_recovery_governed_fulfillment_composition.py"
+)
 _PROVIDER_PATH = (
     _REPO / "intergrax" / "autonomous_work" / "worker_recovery_capability_fulfillment_episode_context_provider.py"
 )
