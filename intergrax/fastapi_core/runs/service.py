@@ -2,7 +2,7 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
-from typing import Optional, Protocol
+from typing import Protocol
 
 from fastapi import BackgroundTasks
 
@@ -26,30 +26,27 @@ class RunService(Protocol):
         context: RequestContext,
         background_tasks: BackgroundTasks,
         *,
-        create_request: Optional[CreateRunRequest] = None,
-    ) -> RunResponse:
-        ...
+        create_request: CreateRunRequest | None = None,
+    ) -> RunResponse: ...
 
-    def get_run(self, run_id: str) -> RunResponse:
-        ...
+    def get_run(self, run_id: str) -> RunResponse: ...
 
-    def cancel_run(self, run_id: str) -> RunResponse:
-        ...
+    def cancel_run(self, run_id: str) -> RunResponse: ...
 
-    def mark_completed(self, run_id: str, result_payload: Optional[dict] = None) -> None: 
-        ...
-    
+    def get_run_owner_tenant(self, run_id: str) -> str | None:
+        """Owning tenant of a run; None means no caller may read or cancel it."""
+        return None
+
+    def mark_completed(self, run_id: str, result_payload: dict | None = None) -> None: ...
+
     def mark_failed(
         self,
         run_id: str,
         error_type: str,
         error_message: str,
-    ) -> None: 
-        ...
+    ) -> None: ...
 
-    def mark_running(self, run_id: str) -> None: 
-        ...
-
+    def mark_running(self, run_id: str) -> None: ...
 
     def record_execution_decision(self, record: ExecutionDecisionRecord) -> None:
         """
