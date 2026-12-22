@@ -17,6 +17,7 @@ from intergrax.fastapi_core.budget.noop_policy import NoOpBudgetPolicy
 from intergrax.fastapi_core.budget.policy import BudgetPolicy
 from intergrax.fastapi_core.config import ApiConfig, ApiEnvironment
 from intergrax.fastapi_core.errors.handlers import global_exception_handler
+from intergrax.fastapi_core.errors.untrusted_task_state import register_untrusted_task_state_handler
 from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter
 from intergrax.fastapi_core.execution.adapters.default_adapter import DefaultExecutionAdapter
 from intergrax.fastapi_core.middleware.request_context import RequestContextMiddleware
@@ -86,6 +87,7 @@ def create_app(config: ApiConfig) -> FastAPI:
     # --- Core middleware & handlers ---
     app.add_middleware(RequestContextMiddleware)
     app.add_exception_handler(Exception, global_exception_handler)
+    register_untrusted_task_state_handler(app)
 
     # --- Routers ---
     app.include_router(health_router)

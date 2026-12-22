@@ -3,20 +3,18 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.contracts.execution_identity import (
     RunId,
-    TaskId,
     mint_task_id,
     validate_run_id,
-    validate_task_id,
 )
-from intergrax.runtime.execution.identity_authority import default_execution_identity_authority
 from intergrax.fastapi_core.execution.models import ExecutionRequest
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.execution.identity_authority import default_execution_identity_authority
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 
 TASK_PAYLOAD_VERSION = 1
 
@@ -31,7 +29,7 @@ def task_from_runtime_request(
     *,
     tenant_id: str,
     user_id: str,
-    capability: Optional[str] = None,
+    capability: str | None = None,
 ) -> Task:
     """Build a Nexus Task from a RuntimeRequest (HTTP / eval intake)."""
     cap = capability or runtime_req.metadata.get("capability")
@@ -52,6 +50,18 @@ def task_from_runtime_request(
     )
 
 
+class TaskIdentityMismatchError(ValueError):
+    """A serialized task names an identity other than the authoritative one."""
+
+
+def require_task_identity(task: Task, *, tenant_id: str | None, user_id: str | None) -> None:
+    """A serialized task may only name the authoritative tenant and user; unknown identity refuses."""
+    if not tenant_id or task.tenant_id != tenant_id:
+        raise TaskIdentityMismatchError("tenant mismatch between task payload and authenticated identity")
+    if not user_id or task.user_id != user_id:
+        raise TaskIdentityMismatchError("user mismatch between task payload and authenticated identity")
+
+
 def task_from_execution_request(
     request: ExecutionRequest,
     *,
@@ -62,12 +72,12 @@ def task_from_execution_request(
     task_payload = payload.get("task")
     if isinstance(task_payload, dict):
         task = Task.model_validate(task_payload)
+        require_task_identity(
+            task,
+            tenant_id=execution_identity.tenant_id if execution_identity is not None else request.tenant_id,
+            user_id=request.user_id,
+        )
         if execution_identity is not None:
-            if task.tenant_id != execution_identity.tenant_id:
-                raise ValueError(
-                    "tenant mismatch between task payload and background execution identity: "
-                    f"task={task.tenant_id!r} identity={execution_identity.tenant_id!r}"
-                )
             return task.model_copy(update={"task_id": execution_identity.task_id})
         return task
 
@@ -77,16 +87,8 @@ def task_from_execution_request(
     session_id = payload.get("session_id")
 
     return Task(
-        task_id=(
-            execution_identity.task_id
-            if execution_identity is not None
-            else mint_task_id()
-        ),
-        tenant_id=(
-            execution_identity.tenant_id
-            if execution_identity is not None
-            else request.tenant_id
-        ),
+        task_id=(execution_identity.task_id if execution_identity is not None else mint_task_id()),
+        tenant_id=(execution_identity.tenant_id if execution_identity is not None else request.tenant_id),
         user_id=request.user_id or "",
         session_id=str(session_id) if session_id else None,
         agent_id=str(agent_id) if agent_id else None,
@@ -98,7 +100,7 @@ def task_from_execution_request(
     )
 
 
-def task_to_execution_payload(task: Task) -> Dict[str, Any]:
+def task_to_execution_payload(task: Task) -> dict[str, Any]:
     """Serialize Task for RunService / worker dispatch."""
     return {
         "version": TASK_PAYLOAD_VERSION,
@@ -106,10 +108,10 @@ def task_to_execution_payload(task: Task) -> Dict[str, Any]:
     }
 
 
-def task_result_to_payload(result: TaskResult) -> Dict[str, Any]:
+def task_result_to_payload(result: TaskResult) -> dict[str, Any]:
     """Serialize TaskResult for RunStore.result_payload."""
     result.sync_metadata()
-    payload: Dict[str, Any] = {
+    payload: dict[str, Any] = {
         "task_id": result.task_id,
         "run_id": result.run_id,
         "state": result.state.value,

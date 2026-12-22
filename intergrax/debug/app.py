@@ -22,6 +22,7 @@ from intergrax.debug.store import (
     open_default_task_checkpoint_persistence,
     open_runtime_event_persistence,
 )
+from intergrax.fastapi_core.errors.untrusted_task_state import register_untrusted_task_state_handler
 from intergrax.fastapi_core.routers.health import health_router
 from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.runtime.adaptive.proposal_store import ProposalStore
@@ -156,6 +157,7 @@ def create_debug_app(
             "Inspect Nexus runs/traces, runtime events, checkpoints, and manage experiments (Phase D + G.6, §19, §35)."
         ),
     )
+    register_untrusted_task_state_handler(app)
     app.include_router(health_router)
     app.include_router(
         create_debug_router(

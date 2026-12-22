@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
 from intergrax.applications._shared.run_route_identity import resolve_verified_run_tenant
+from intergrax.fastapi_core.errors.untrusted_task_state import is_untrusted_task_state
 from intergrax.http_auth.harness_auth import require_harness_api_key
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
@@ -118,6 +119,8 @@ def mount_attestation_demo_routes(
         try:
             return await service.run_task(body)
         except Exception as exc:
+            if is_untrusted_task_state(exc):
+                raise
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=f"run_error: {exc.__class__.__name__}",

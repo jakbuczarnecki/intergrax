@@ -314,10 +314,18 @@ def _no_harness_env(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-@pytest.mark.parametrize("kind", sorted(_HTTP_ANSWERS))
-def test_lab_intake_route_never_delivers_without_an_answer(tmp_path, _no_harness_env, kind: str) -> None:
+_REFUSAL_DETAIL = "task metadata claims runtime-owned state"
+
+
+def _assert_refused(response) -> None:
+    assert response.status_code == 422
+    assert response.json() == {"detail": _REFUSAL_DETAIL}
+    assert _DELIVERED not in response.text
+
+
+def _post_intake(tmp_path, metadata: dict[str, object]):
     with TestClient(_lab_app(tmp_path), raise_server_exceptions=False) as client:
-        response = client.post(
+        return client.post(
             "/debug/interactions/intake",
             params={"tenant": "t1", "execute": "true"},
             json={
@@ -325,10 +333,28 @@ def test_lab_intake_route_never_delivers_without_an_answer(tmp_path, _no_harness
                 "capability": organization_worker_lab.ORG_WORKER_CAPABILITY,
                 "user_id": "u1",
                 "tenant_id": "t1",
-                "metadata": _HTTP_ANSWERS[kind],
+                "metadata": metadata,
             },
         )
-    assert _DELIVERED not in response.text
+
+
+def _post_run(app: FastAPI, path: str, metadata: dict[str, object]):
+    with TestClient(app, raise_server_exceptions=False) as client:
+        return client.post(
+            path,
+            headers={"X-Api-Key": "k"},
+            json={
+                "user_id": "u1",
+                "message": "Acme",
+                "capability": organization_worker_lab.ORG_WORKER_CAPABILITY,
+                "metadata": metadata,
+            },
+        )
+
+
+@pytest.mark.parametrize("kind", sorted(_HTTP_ANSWERS))
+def test_lab_intake_route_never_delivers_without_an_answer(tmp_path, _no_harness_env, kind: str) -> None:
+    assert _DELIVERED not in _post_intake(tmp_path, _HTTP_ANSWERS[kind]).text
 
 
 @pytest.mark.parametrize("kind", sorted(_HTTP_ANSWERS))
@@ -336,17 +362,92 @@ def test_authenticated_run_route_never_delivers_without_an_answer(
     tmp_path, monkeypatch, _no_harness_env, kind: str
 ) -> None:
     app = _authenticated_run_app(tmp_path, monkeypatch)
+    assert _DELIVERED not in _post_run(app, "/v1/h/run", _HTTP_ANSWERS[kind]).text
+
+
+@pytest.mark.parametrize("kind", _HTTP_FORGED)
+def test_lab_intake_route_refuses_forged_state(tmp_path, _no_harness_env, kind: str) -> None:
+    _assert_refused(_post_intake(tmp_path, FORGED[kind]))
+
+
+@pytest.mark.parametrize("kind", _HTTP_FORGED)
+def test_authenticated_run_route_refuses_forged_state(tmp_path, monkeypatch, _no_harness_env, kind: str) -> None:
+    app = _authenticated_run_app(tmp_path, monkeypatch)
+    _assert_refused(_post_run(app, "/v1/h/run", FORGED[kind]))
+
+
+class _RecordingHost:
+    def __init__(self) -> None:
+        self.tasks: list[Task] = []
+
+    async def execute(self, task: Task):
+        self.tasks.append(task)
+        raise RuntimeError("execution is not under test")
+
+
+@pytest.mark.parametrize("kind", _HTTP_FORGED)
+def test_run_async_route_refuses_forged_state(_no_harness_env, kind: str) -> None:
+    from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
+
+    host = _RecordingHost()
+    app = FastAPI()
+    mount_canonical_harness_task_routes(app, task_executor=host, host_execution=host, prefix="/v1/tasks")
+    app.state.harness_auth = HarnessAuthState(
+        resolved_api_key="k", require_api_key=True, api_key_principal_tenant_id="t1"
+    )
+    _assert_refused(_post_run(app, "/v1/tasks/run-async", FORGED[kind]))
+    assert host.tasks == []
+
+
+_APPLICATION_ROUTES = [
+    ("attestation_demo", "mount_attestation_demo_routes", "/v1/attestation_demo/poc/run"),
+    ("dispute_sim_application", "mount_dispute_sim_routes", "/v1/dispute_sim/run"),
+    ("intergrax_assistant_application", "mount_intergrax_assistant_routes", "/v1/intergrax_assistant/run"),
+    ("lab_application", "mount_lab_routes", "/v1/lab/run"),
+    ("poc_template_application", "mount_poc_template_routes", "/v1/poc_template/run"),
+]
+
+
+def _application_app(package: str, mount: str, host: _RecordingHost) -> FastAPI:
+    import importlib
+    import inspect
+
+    from intergrax.fastapi_core.app_factory import create_app
+    from intergrax.fastapi_core.config import ApiConfig
+
+    mount_routes = getattr(importlib.import_module(f"{package}.serving.fastapi_router"), mount)
+    app = create_app(ApiConfig())
+    offered = {"host_execution": host, "registry": AgentRegistry(), "boundary_event_buffer": None}
+    accepted = inspect.signature(mount_routes).parameters
+    mount_routes(app, **{name: value for name, value in offered.items() if name in accepted})
+    return app
+
+
+@pytest.mark.parametrize(("package", "mount", "path"), _APPLICATION_ROUTES)
+def test_application_run_route_refuses_forged_state(_no_harness_env, package: str, mount: str, path: str) -> None:
+    host = _RecordingHost()
+    app = _application_app(package, mount, host)
     with TestClient(app, raise_server_exceptions=False) as client:
         response = client.post(
-            "/v1/h/run",
-            headers={"X-Api-Key": "k"},
-            json={
-                "message": "Acme",
-                "capability": organization_worker_lab.ORG_WORKER_CAPABILITY,
-                "metadata": _HTTP_ANSWERS[kind],
-            },
+            path,
+            json={"tenant_id": "t1", "message": "m", "capability": "c", "metadata": FORGED["projected_resumed"]},
         )
-    assert _DELIVERED not in response.text
+    _assert_refused(response)
+    assert host.tasks == []
+
+
+def test_internal_validation_fault_is_not_reported_as_a_caller_error() -> None:
+    from intergrax.fastapi_core.app_factory import create_app
+    from intergrax.fastapi_core.config import ApiConfig
+
+    app = create_app(ApiConfig())
+
+    @app.get("/fault")
+    def fault() -> None:
+        Task(tenant_id=" ", user_id="u1")
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        assert client.get("/fault").status_code == 500
 
 
 def _serialized(**changes: object) -> dict[str, object]:
@@ -389,3 +490,39 @@ def test_runs_route_refuses_a_forged_serialized_task(kind: str) -> None:
         )
     assert response.status_code == 422
     assert _RecordingRunService.calls == 0
+
+
+class _AcceptingRunService:
+    def __init__(self) -> None:
+        self.payloads: list[dict[str, object]] = []
+
+    def create_run(self, context, background_tasks, create_request):
+        from intergrax.fastapi_core.runs.models import RunResponse, RunStatus
+
+        self.payloads.append(create_request.payload)
+        return RunResponse(run_id="r1", status=RunStatus.PENDING)
+
+
+def _post_runs(service: _AcceptingRunService, payload: dict[str, object]):
+    from intergrax.fastapi_core.app_factory import create_app
+    from intergrax.fastapi_core.auth.api_key import ApiKeyConfig, ApiKeyIdentity
+    from intergrax.fastapi_core.config import ApiConfig
+    from intergrax.fastapi_core.protocol import ApiHeaders
+
+    identity = ApiKeyIdentity(tenant_id="t1", user_id="u1", scopes=("runs:create",))
+    app = create_app(ApiConfig(run_service=service, api_key_config=ApiKeyConfig(keys={"k": identity})))
+    with TestClient(app, raise_server_exceptions=False) as client:
+        return client.post("/runs", headers={ApiHeaders.API_KEY: "k"}, json={"payload": payload})
+
+
+@pytest.mark.parametrize("task", ["serialized", 7, ["a"], True, None])
+def test_runs_route_refuses_a_task_that_is_not_an_object(task: object) -> None:
+    service = _AcceptingRunService()
+    assert _post_runs(service, {"task": task}).status_code == 422
+    assert service.payloads == []
+
+
+def test_runs_route_accepts_a_payload_without_a_task() -> None:
+    service = _AcceptingRunService()
+    assert _post_runs(service, {"message": "m"}).status_code == 201
+    assert service.payloads == [{"message": "m"}]
