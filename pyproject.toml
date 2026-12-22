@@ -425,6 +425,7 @@ markers = [
   "e2e: End-to-end flows (very few; production-like).",
   "asyncio: Async tests using pytest-asyncio.",
   "gate: Minimal pre-P4.2 regression gate (deterministic, no network).",
+  "cuda: Tests that need a CUDA-capable GPU; they skip without one.",
   "obs_coverage_p1: OBS-COVERAGE-1 mandatory P1 evidence qualification (deterministic; no nested pytest).",
   "obs_coverage_p4: OBS-DIAG-X4 real cross-process Kafka and HITL spine qualification (external broker; subprocess boundaries).",
   "obs_diag_x5: OBS-DIAG-X5 external provider failure/recovery and vendor-boundary qualification.",

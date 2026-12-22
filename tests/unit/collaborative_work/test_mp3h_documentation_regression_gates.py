@@ -28,7 +28,7 @@ _STATUS_DOCS: dict[str, Path] = {
 _REQUIRED_STATUS_MARKERS = (
     "MP-3 — ENTERPRISE CERTIFIED / CLOSED",
     "MP-3A…MP-3H — APPROVED / CLOSED",
-    "MP-5B — NEXT",
+    "MP-5B — APPROVED / CLOSED",
     "MP-5 ownership — FROZEN",
 )
 
@@ -43,10 +43,36 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig")
 
 
+_MP3_CLOSED_MARKER = "MP-3 — ENTERPRISE CERTIFIED / CLOSED"
+_SLICE_RANGE_MARKER = "MP-3A…MP-3H — APPROVED / CLOSED"
+
+
+def _closed_slice_row(text: str, letter: str) -> re.Match[str] | None:
+    return re.search(
+        rf"^\| \*\*ID\*\* \| MP-3{letter} \|$(?:\n\|.*)*?\n\| \*\*Status\*\* \| \*\*APPROVED / CLOSED\*\*",
+        text,
+        re.M,
+    )
+
+
 def test_mp3h_status_markers_present_in_all_ssot_docs() -> None:
     for name, path in _STATUS_DOCS.items():
         text = _read(path)
-        missing = [marker for marker in _REQUIRED_STATUS_MARKERS if marker not in text]
+        required = _REQUIRED_STATUS_MARKERS
+        if name == "collaborative_work_plan":
+            # The reconciled plan (23e817446b) records closure per slice, not as a range.
+            required = tuple(m for m in required if m != _SLICE_RANGE_MARKER)
+            open_slices = [c for c in "ABCDEFGH" if _closed_slice_row(text, c) is None]
+            assert not open_slices, f"{name}: MP-3 slices not APPROVED / CLOSED: {open_slices}"
+        if name == "multiplayer_plan":
+            required = tuple(m for m in required if m != _MP3_CLOSED_MARKER)
+            assert re.search(
+                r"^## MP-3 - WorkArtifact.*$(?:\n(?!## ).*)*?"
+                r"\n\| \*\*Status\*\* \| \*\*ENTERPRISE CERTIFIED / CLOSED\*\*",
+                text,
+                re.M,
+            ), f"{name}: MP-3 section is not ENTERPRISE CERTIFIED / CLOSED"
+        missing = [marker for marker in required if marker not in text]
         assert not missing, f"{name}: missing closure markers: {missing}"
 
 
@@ -55,6 +81,4 @@ def test_mp3h_no_active_runtime_in_progress_drift() -> None:
         text = _read(path)
         for pattern in _FORBIDDEN_ACTIVE_DRIFT:
             match = pattern.search(text)
-            assert match is None, (
-                f"{name}: forbidden active MP-3 drift: {match.group(0)!r}"
-            )
+            assert match is None, f"{name}: forbidden active MP-3 drift: {match.group(0)!r}"

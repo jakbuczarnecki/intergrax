@@ -11,13 +11,13 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.conversation_channel.slack.integration import (
     SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
 )
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
+
+from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 
 from .rag_e2e_support import (
     _ATLAS_INVESTIGATION,
@@ -28,10 +28,10 @@ from .rag_e2e_support import (
     _MARKER_ROOT,
     _OLDEST,
     _PREFIX,
-    _RecordingFakeLLM,
     _TENANT,
     _UNRELATED_MESSAGE,
     _WORKSPACE,
+    _RecordingFakeLLM,
     _SlackFakeBackend,
 )
 
@@ -142,12 +142,7 @@ def test_slack_connected_source_http_to_search_and_ask(rag_e2e_env) -> None:
     tenant_stores = wiring_ctx.extras.get("tenant_vectorstore_managers", {})
     scoped_manager = tenant_stores.get(_TENANT) or wiring_ctx.vectorstore_manager
     assert scoped_manager is not None
-    assert (
-        scoped_manager.count(
-            scope=VectorStoreScope(tenant_id=_TENANT, workspace_id=_WORKSPACE)
-        )
-        >= 1
-    )
+    assert scoped_manager.count(scope=VectorStoreScope(tenant_id=_TENANT, workspace_id=_WORKSPACE)) >= 1
 
     refs = repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)
     assert len(refs) >= 3
@@ -164,6 +159,7 @@ def test_slack_connected_source_http_to_search_and_ask(rag_e2e_env) -> None:
         results = search.json()["results"]
         assert results
         assert any(marker in (hit.get("snippet") or "") for hit in results)
+        assert not any(_UNRELATED_MESSAGE in (hit.get("snippet") or "") for hit in results)
         assert all(hit.get("source_id") == source_id for hit in results)
 
     atlas_search = client.post(
@@ -207,11 +203,7 @@ def test_slack_connected_source_http_to_search_and_ask(rag_e2e_env) -> None:
         source_id=source_id,
         marker=_MARKER_ROOT,
     )
-    assert any(
-        _MARKER_ROOT in content
-        for message in llm.messages
-        for _, content in message
-    )
+    assert any(_MARKER_ROOT in content for message in llm.messages for _, content in message)
     assert backend.history_calls == history_before_ask
     resolved = wiring.connection_registry.resolve(
         tenant_id=_TENANT,
@@ -248,9 +240,7 @@ def test_slack_connected_source_http_to_search_and_ask(rag_e2e_env) -> None:
         },
     )
     assert repeated_search.status_code == 200, repeated_search.text
-    repeated_ids = sorted(
-        hit["document_id"] for hit in repeated_search.json()["results"]
-    )
+    repeated_ids = sorted(hit["document_id"] for hit in repeated_search.json()["results"])
     assert repeated_ids == sorted(hit["document_id"] for hit in atlas_results)
 
     head = repo.get_knowledge_configuration_head(
@@ -259,8 +249,7 @@ def test_slack_connected_source_http_to_search_and_ask(rag_e2e_env) -> None:
     )
     assert head is not None
     disabled = client.delete(
-        f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/indexed-sources/"
-        f"{created.json()['indexed_source_binding_id']}",
+        f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/indexed-sources/{created.json()['indexed_source_binding_id']}",
         headers={
             "X-Tenant-Id": _TENANT,
             "If-Match": f"WKC/{head.committed_revision}",

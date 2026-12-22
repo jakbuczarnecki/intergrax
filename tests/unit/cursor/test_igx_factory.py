@@ -40,6 +40,10 @@ def step(sid: str, deps: str = "", write: str = "src/a/**", ticket: str = T1, te
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    # The factory commits merges with the operator's git identity; a CI runner has none configured.
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "t")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "t@t")
     root = tmp_path / "main"
     root.mkdir()
     sh(root, "init", "-q", "-b", "main")

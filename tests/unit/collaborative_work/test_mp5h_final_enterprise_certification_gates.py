@@ -46,7 +46,7 @@ _STATUS_DOCS: dict[str, Path] = {
 _REQUIRED_CLOSURE_MARKERS = (
     "MP-5 — ENTERPRISE CERTIFIED / CLOSED",
     "MP-5H — CLOSED / FINAL CERTIFICATION PASSED",
-    "MP-6 — NEXT",
+    "MP-6 — ENTERPRISE CERTIFIED / CLOSED",
 )
 
 _CAPABILITY_STATEMENT = (
@@ -89,7 +89,16 @@ def test_mp5h_qualification_docs_forbid_self_referential_record_commit_field() -
 def test_mp5h_closure_markers_present_in_ssot_docs() -> None:
     for name, path in _STATUS_DOCS.items():
         text = _read(path)
-        missing = [marker for marker in _REQUIRED_CLOSURE_MARKERS if marker not in text]
+        required = _REQUIRED_CLOSURE_MARKERS
+        if name == "multiplayer_plan":
+            # The reconciled plan (23e817446b) records MP-5H closure as its slice table row.
+            required = tuple(m for m in required if not m.startswith("MP-5H "))
+            assert re.search(
+                r"^\| MP-5H \|[^|]*\| \*\*CLOSED / FINAL CERTIFICATION PASSED\*\* \|$",
+                text,
+                re.M,
+            ), f"{name}: MP-5H slice row is not closed"
+        missing = [marker for marker in required if marker not in text]
         assert not missing, f"{name}: missing MP-5H closure markers: {missing}"
 
 
@@ -128,7 +137,7 @@ def test_mp5h_adapters_have_no_asyncio_run() -> None:
 
 
 def test_mp5h_wiring_asyncio_run_is_composition_root_only() -> None:
-    tree = ast.parse(_read(_WIRING), filename=str(_WIRING))
+    ast.parse(_read(_WIRING), filename=str(_WIRING))
     adapter_text = _read(_ADAPTERS)
     assert "asyncio.run" in _read(_WIRING)
     assert "asyncio.run" not in adapter_text
