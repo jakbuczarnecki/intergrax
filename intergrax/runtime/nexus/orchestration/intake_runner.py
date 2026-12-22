@@ -106,7 +106,15 @@ class NexusIntakeRunner:
         verdict = HumanPauseCoordinator.verdict_from_task(task)
         if verdict is None or verdict is HumanResponseVerdict.UNKNOWN:
             governance = task.runtime.governance
-            if governance.pause_record is None or governance.hitl_resolution is not None:
+            resolution = governance.hitl_resolution
+            if (
+                governance.pause_record is not None
+                and resolution is not None
+                and resolution.verdict is HumanResponseVerdict.ESCALATE
+            ):
+                # ESCALATED is terminal for the continuation: no resume leaves it.
+                raise HumanApprovalResolutionError("human approval already escalated")
+            if governance.pause_record is None or resolution is not None:
                 return None
             identity = self._continuation_identity(task)
             if identity is not None and canonical_execution_is_resumed(self.hitl_continuation, identity=identity):

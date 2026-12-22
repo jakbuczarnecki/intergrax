@@ -401,6 +401,8 @@ class PendingExecutionContinuation(BaseModel):
     pause_id: str | None = None
     human_request_id: str | None = None
     requested_at: str | None = None
+    # Who applied ``human_verdict``; None for unresolved and for snapshots stored without it.
+    approver: HumanApproverEvidence | None = None
 
     @field_validator("continuation_id", "pause_id", "human_request_id", "requested_at")
     @classmethod
@@ -693,6 +695,7 @@ def apply_resolution_to_pending(
             "lifecycle_state": next_state,
             "revision": pending.revision + 1,
             "human_verdict": command.verdict,
+            "approver": command.approver,
             **identity_updates,
         }
     )
