@@ -156,10 +156,10 @@ Limits recorded with the approval:
 - Cyclic, over-deep or undumpable input is charged a fixed 100000 tokens, which may under-count.
 - A failed settlement of a dropped stream is only logged.
 
-## AFS-W7-05: two shim heuristic hits and counter re-pin (PENDING OPERATOR DECISION)
+## AFS-W7-05: two shim heuristic hits and counter re-pin (OD-AF-49)
 
-Status of both paths: **PENDING OPERATOR DECISION (not accepted by the Operator)**. The Operator accepted the earlier members by
-name; these two are recorded only so that the gates stay id-exact. Negative controls and the classifier are unchanged.
+Status of both paths: **ACCEPTED by the Operator by name on 2026-12-22 (OD-AF-49)**. The decision names exactly these two paths and
+accepts nothing else. Negative controls and the classifier are unchanged.
 
 | Path | Trigger | Introduced by |
 |---|---|---|

@@ -240,7 +240,7 @@
     {
       "repin": "AFS-W7-05-COMPAT-REPIN",
       "repin_commit": "PR of the AFS-W7-05 package (merge commit is set by the merge)",
-      "decision": "PENDING OPERATOR DECISION (not accepted by the Operator); see EVIDENCE.md",
+      "decision": "ACCEPTED by the Operator by name on 2026-12-22 (OD-AF-49): exactly these two paths; see EVIDENCE.md",
       "measured_at_sha": "3c339ec9b",
       "added": [
         {
