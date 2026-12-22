@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   physq-replay:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -82,6 +83,7 @@ jobs:
           if-no-files-found: error
 
   g24-single-process:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -136,6 +138,7 @@ jobs:
           if-no-files-found: error
 
   env-proof-redis:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     # OD-AF-45: 8 environment-red node(s) proven green against a containerised service, no secrets.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -221,6 +224,7 @@ jobs:
           if-no-files-found: error
 
   env-proof-qdrant:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     # OD-AF-45: 5 environment-red node(s) proven green against a containerised service, no secrets.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -301,6 +305,7 @@ jobs:
           if-no-files-found: error
 
   kafka-live:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     # Live-broker fault scenarios; the test files come from this trial commit, the product from the pinned SHA.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -442,6 +447,7 @@ jobs:
           if-no-files-found: error
 
   env-proof-kafka:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     # OD-AF-45: 2 environment-red node(s) proven green against a containerised service, no secrets.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -536,6 +542,7 @@ jobs:
           if-no-files-found: error
 
   env-proof-rabbitmq:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     # OD-AF-45: 2 environment-red node(s) proven green against a containerised service, no secrets.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -620,6 +627,7 @@ jobs:
           if-no-files-found: error
 
   env-proof-postgresql:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     # OD-AF-45: 1 environment-red node(s) proven green against a containerised service, no secrets.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -704,6 +712,7 @@ jobs:
           if-no-files-found: error
 
   env-proof-ollama:
+    if: ${{ !contains(github.event.head_commit.message, '[ent-audit-only]') }}
     # OD-AF-45: 4 environment-red node(s) proven green against a containerised service, no secrets.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -784,3 +793,46 @@ jobs:
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
+
+  ent-audit-trial:
+    # Trial only: runs when the pushed head commit carries [ent-audit-only]; then every other job is skipped.
+    if: ${{ contains(github.event.head_commit.message, '[ent-audit-only]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: 86cad90b2f28ae41784270acf4f1f27c5c6c6485
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync dev-ci qualification dependencies
+        run: uv sync --frozen --extra dev-ci --extra dev-ci-rag
+
+      - name: ENT-AUDIT-X qualification suite
+        env:
+          ENT_AUDIT_X_SEMANTIC: "1"
+          ENT_AUDIT_X_GATE_MATRIX: "1"
+          ENT_AUDIT_X_CERTIFYING: "1"
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD | tee evidence/environment.txt
+          set +e
+          uv run --frozen pytest tests/qualification/ent_audit_x -q -rs \
+            --junitxml=evidence/ent-audit.xml 2>&1 | tee evidence/ent-audit.log
+          rc=${PIPESTATUS[0]}
+          echo "pytest exit code $rc" | tee evidence/exit-code.txt
+          exit "$rc"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pre-freeze-trial-ent-audit-86cad90b2f28ae41784270acf4f1f27c5c6c6485
+          path: evidence/
