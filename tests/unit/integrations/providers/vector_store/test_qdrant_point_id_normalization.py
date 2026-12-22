@@ -6,24 +6,27 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Any, Dict, List, Sequence
+from typing import Any
 
+import httpx
 import pytest
-
-from intergrax.knowledge.contracts import KnowledgeDocument
+from intergrax.integrations.contracts.base import IntegrationDependencyError
 from intergrax.integrations.providers.vector_store.qdrant.rag_store import (
+    _LOGICAL_ID_METADATA_KEY,
     QdrantConfig,
     QdrantVectorStore,
-    _LOGICAL_ID_METADATA_KEY,
     _normalize_point_id,
 )
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     VectorStoreContractError,
     VectorStoreRecord,
     VectorStoreScope,
 )
+from qdrant_client.http.exceptions import UnexpectedResponse
 
 pytestmark = pytest.mark.unit
 
@@ -31,23 +34,32 @@ pytestmark = pytest.mark.unit
 @dataclass
 class _FakeQdrantPoint:
     id: str | int
-    payload: Dict[str, Any]
-    vector: List[float]
+    payload: dict[str, Any]
+    vector: list[float]
+
+
+def _collection_error(status_code: int, reason: str) -> UnexpectedResponse:
+    return UnexpectedResponse(
+        status_code=status_code,
+        reason_phrase=reason,
+        content=b"{}",
+        headers=httpx.Headers(),
+    )
 
 
 class _FakeQdrantClient:
     def __init__(self) -> None:
-        self._collections: Dict[str, List[_FakeQdrantPoint]] = {}
-        self._collection_dims: Dict[str, int] = {}
-        self._collection_point_counts: Dict[str, int | None] = {}
-        self._named_dense_vectors: Dict[str, bool] = {}
-        self.last_upsert_points: List[Any] = []
+        self._collections: dict[str, list[_FakeQdrantPoint]] = {}
+        self._collection_dims: dict[str, int] = {}
+        self._collection_point_counts: dict[str, int | None] = {}
+        self._named_dense_vectors: dict[str, bool] = {}
+        self.last_upsert_points: list[Any] = []
         self.deleted_collections: list[str] = []
         self.created_collections: list[str] = []
 
     def get_collection(self, collection_name: str) -> Any:
         if collection_name not in self._collection_dims:
-            raise RuntimeError("collection_not_found")
+            raise _collection_error(404, "Not Found")
         size = self._collection_dims[collection_name]
         if self._named_dense_vectors.get(collection_name):
             vectors = {"dense": SimpleNamespace(size=size)}
@@ -55,9 +67,7 @@ class _FakeQdrantClient:
             vectors = SimpleNamespace(size=size)
         points_count = self._collection_point_counts.get(collection_name, 0)
         return SimpleNamespace(
-            config=SimpleNamespace(
-                params=SimpleNamespace(vectors=vectors)
-            ),
+            config=SimpleNamespace(params=SimpleNamespace(vectors=vectors)),
             points_count=points_count,
         )
 
@@ -225,9 +235,7 @@ def test_add_records_fails_on_non_empty_collection_dimension_mismatch() -> None:
     store, client = _store_with_fake_client()
     collection_name = store.collection_name
     client._collection_dims[collection_name] = 384
-    client._collections[collection_name] = [
-        _FakeQdrantPoint(id="p1", payload={}, vector=[0.0] * 384)
-    ]
+    client._collections[collection_name] = [_FakeQdrantPoint(id="p1", payload={}, vector=[0.0] * 384)]
     client._collection_point_counts[collection_name] = 1
     store._dim = 768  # type: ignore[attr-defined]
 
@@ -341,3 +349,19 @@ def test_add_records_requires_explicit_vector_id() -> None:
     )
     with pytest.raises(ValueError, match="vector_id"):
         VectorStoreRecord(document=document, embedding=[0.1, 0.2, 0.3], vector_id="")
+
+
+def test_add_records_fails_closed_when_collection_lookup_is_not_a_404() -> None:
+    store, client = _store_with_fake_client()
+
+    def _unavailable(collection_name: str) -> Any:
+        del collection_name
+        raise _collection_error(503, "Service Unavailable")
+
+    client.get_collection = _unavailable  # type: ignore[method-assign]
+
+    with pytest.raises(IntegrationDependencyError, match="get_collection"):
+        store.add_records([_record("doc-new")], scope=VectorStoreScope(tenant_id="t1"))
+
+    assert client.created_collections == []
+    assert client.last_upsert_points == []
