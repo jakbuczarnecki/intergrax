@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -16,6 +17,11 @@ from intergrax.integrations.providers.conversation_channel.slack.integration imp
     SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
     SlackConversationChannelIntegration,
 )
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters._shared.adapter_response_builders import (
+    build_adapter_response,
+)
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.vendor_knowledge.provider_composition import (
     build_default_vendor_knowledge_connection_factory_registry,
 )
@@ -80,6 +86,38 @@ from .workspaces.rag_e2e_support import (
     _RecordingSecretsStore,
     _SlackFakeBackend,
 )
+
+
+class _EvidenceCitingFakeLLM(_RecordingFakeLLM):
+    """Answers with a fixed text and cites the prompt evidence that contains it, whatever its rank.
+
+    Scenarios whose evidence does not contain that text cite the top-ranked item.
+    """
+
+    def __init__(self, *, answer: str) -> None:
+        super().__init__(fixed_text="")
+        self._answer = answer
+
+    def generate_messages(
+        self,
+        messages: Sequence[ChatMessage],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
+    ) -> LLMAdapterResponse:
+        super().generate_messages(messages, temperature=temperature, max_tokens=max_tokens, run_id=run_id)
+        evidence = json.loads(messages[-1].content)["evidence"]
+        used = [item["evidence_id"] for item in evidence if self._answer in item["snippet"]] or ["E1"]
+        return build_adapter_response(
+            content=json.dumps(
+                {
+                    "status": "completed",
+                    "answer": self._answer,
+                    "used_evidence_ids": used,
+                }
+            )
+        )
 
 
 @pytest.fixture
@@ -220,15 +258,7 @@ def rag_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, otlp_loopback_e
         ),
     )
     indexing = WorkspaceDocumentIndexingService(repo, task_executor)
-    llm = _RecordingFakeLLM(
-        fixed_text=json.dumps(
-            {
-                "status": "completed",
-                "answer": _MARKER_ROOT,
-                "used_evidence_ids": ["E1"],
-            }
-        )
-    )
+    llm = _EvidenceCitingFakeLLM(answer=_MARKER_ROOT)
     app = FastAPI()
     mount_managed_workspace_routes(
         app,
