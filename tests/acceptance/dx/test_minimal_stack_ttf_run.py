@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import re
 import tempfile
 import time
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.scaffold.agent_catalog import resolve_agent_specs
 from intergrax.scaffold.application_names import ScaffoldApplicationNames
 from intergrax.scaffold.new_agent import create_agent
@@ -44,10 +45,15 @@ def test_minimal_stack_scaffold_and_http_run_under_60s() -> None:
         client = TestClient(app)
         agents = client.get(f"{names.route_prefix}/agents")
         assert agents.status_code == 200
-        run = client.post(
+        unnamed = client.post(
             f"{names.route_prefix}/run",
             json={"message": "dx minimal", "capability": f"{slug}.basic"},
         )
+        assert unnamed.status_code == 422
+        assert unnamed.json()["detail"] == "tenant_id_required"
+        readme = (root / "applications" / pkg / "README.md").read_text(encoding="utf-8")
+        (documented_body,) = re.findall(r"-d '(\{.*\})'", readme)
+        run = client.post(f"{names.route_prefix}/run", json=json.loads(documented_body))
         assert run.status_code == 200
         assert run.json().get("state") == "completed"
         elapsed = time.monotonic() - started
