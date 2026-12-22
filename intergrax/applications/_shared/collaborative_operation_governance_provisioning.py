@@ -9,7 +9,6 @@ scope and operations; this module writes the rows through the Collaborative Work
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
 from intergrax.collaborative_work.persistence import (
     CollaborativeWorkMaterializedRepositories,
@@ -27,12 +26,16 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.contracts.collaborative_work import (
     AuthorityGrantStatus,
+    CollaborativeOperationPolicyProfile,
     CollaborativeOperationPolicyProfileStatus,
+    CollaborativePolicyRule,
     CollaborativePolicyRuleStatus,
     MembershipStatus,
     OperationPolicyRequirement,
     PolicyCompositionLayer,
     PolicyLayerApplicability,
+    PrincipalAuthorityGrant,
+    WorkspaceMembership,
     WorkspaceMembershipRole,
 )
 from intergrax.contracts.runtime_policy import PolicyAction
@@ -49,11 +52,37 @@ class OperationGovernanceConflictError(RuntimeError):
     """A row with the provisioned identity exists but does not hold the expected content."""
 
 
-def _ensure_row(
-    read: Callable[[], object | None],
-    command: object,
-    create: Callable[[Any], object],
-    fields: tuple[str, ...],
+def _membership_content(row: WorkspaceMembership | CreateWorkspaceMembershipCommand) -> dict[str, object]:
+    return {"principal_id": row.principal_id, "role": row.role, "status": row.status}
+
+
+def _grant_content(row: PrincipalAuthorityGrant | CreatePrincipalAuthorityGrantCommand) -> dict[str, object]:
+    return {"principal_id": row.principal_id, "authority_scopes": row.authority_scopes, "status": row.status}
+
+
+def _rule_content(row: CollaborativePolicyRule | CreateCollaborativePolicyRuleCommand) -> dict[str, object]:
+    return {"layer": row.layer, "authority_scope": row.authority_scope, "action": row.action, "status": row.status}
+
+
+def _profile_content(
+    row: CollaborativeOperationPolicyProfile | CreateCollaborativeOperationPolicyProfileCommand,
+) -> dict[str, object]:
+    return {
+        "authority_scope": row.authority_scope,
+        "workspace_policy_applicability": row.workspace_policy_applicability,
+        "resource_policy_applicability": row.resource_policy_applicability,
+        "runtime_policy_applicability": row.runtime_policy_applicability,
+        "resource_requirement": row.resource_requirement,
+        "meaningful_side_effect_requirement": row.meaningful_side_effect_requirement,
+        "status": row.status,
+    }
+
+
+def _ensure_row[RowT, CommandT](
+    read: Callable[[], RowT | None],
+    command: CommandT,
+    create: Callable[[CommandT], object],
+    content: Callable[[RowT | CommandT], dict[str, object]],
 ) -> None:
     """Create the row, or accept an existing one only if it holds exactly the expected content."""
     existing = read()
@@ -67,8 +96,9 @@ def _ensure_row(
             existing = read()
             if existing is None:
                 raise
-    for name in fields:
-        if getattr(existing, name) != getattr(command, name):
+    actual = content(existing)
+    for name, expected in content(command).items():
+        if actual[name] != expected:
             raise OperationGovernanceConflictError(
                 f"existing {type(existing).__name__} differs from the expected indexing row in {name!r}"
             )
@@ -104,7 +134,7 @@ def provision_operation_governance(
         ),
         membership,
         core.membership.create,
-        ("principal_id", "role", "status"),
+        _membership_content,
     )
     grant = CreatePrincipalAuthorityGrantCommand(
         tenant_id=tenant_id,
@@ -120,7 +150,7 @@ def provision_operation_governance(
         ),
         grant,
         core.principal_authority.create,
-        ("principal_id", "authority_scopes", "status"),
+        _grant_content,
     )
     rule = CreateCollaborativePolicyRuleCommand(
         tenant_id=tenant_id,
@@ -135,7 +165,7 @@ def provision_operation_governance(
         lambda: core.policy.get(tenant_id=tenant_id, workspace_id=workspace_id, policy_rule_id=rule.policy_rule_id),
         rule,
         core.policy.create,
-        ("layer", "authority_scope", "action", "status"),
+        _rule_content,
     )
     for operation_id in operation_ids:
         profile = CreateCollaborativeOperationPolicyProfileCommand(
@@ -156,15 +186,7 @@ def provision_operation_governance(
             ),
             profile,
             core.operation_profile.create,
-            (
-                "authority_scope",
-                "workspace_policy_applicability",
-                "resource_policy_applicability",
-                "runtime_policy_applicability",
-                "resource_requirement",
-                "meaningful_side_effect_requirement",
-                "status",
-            ),
+            _profile_content,
         )
 
 
