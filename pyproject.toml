@@ -199,7 +199,7 @@ parsing-web = [
   "trafilatura>=1.8,<3",
 ]
 parsing-office = [
-  "pandas>=2.1.4,<4",
+  "pandas>=2.1.4,<3",
   "python-docx>=1.1,<2",
   "openpyxl>=3.1,<4",
   "xlrd>=2.0,<3",
@@ -207,12 +207,12 @@ parsing-office = [
   "langchain-community>=0.3,<0.5",
 ]
 parsing-pdf = [
-  "PyMuPDF>=1.23,<3",
+  "PyMuPDF>=1.23,<2",
   "langchain-community>=0.3,<0.5",
 ]
 parsing-ocr = [
   "pytesseract>=0.3,<1",
-  "pillow>=11.0,<14",
+  "pillow>=11.0,<13",
 ]
 media-youtube = [
   "yt-dlp>=2024.0,<2027",
@@ -222,11 +222,11 @@ media-video = [
   "webvtt-py>=0.4,<1",
 ]
 media-image = [
-  "pillow>=11.0,<14",
+  "pillow>=11.0,<13",
 ]
 media-ocr = [
   "pytesseract>=0.3,<1",
-  "pillow>=11.0,<14",
+  "pillow>=11.0,<13",
 ]
 media-whisper = [
   "openai-whisper>=20240930,<20250626",
@@ -239,7 +239,7 @@ mcp = [
   "fastmcp>=3.3.1,<4",
 ]
 rag-local-embeddings = [
-  "torch==2.16.0",
+  "torch==2.2.2",
   "sentence-transformers>=3.0,<6",
   # Transformers v5 requires newer Torch; keep v4 with the pinned Torch runtime.
   "transformers>=4.41,<5",
@@ -347,7 +347,7 @@ dev-unit-cert = [
   "anthropic>=0.25,<1",
   "tiktoken>=0.7,<1",
   "pgvector>=0.3",
-  "torch==2.16.0",
+  "torch==2.2.2",
   "sentence-transformers>=3.0,<6",
   "transformers>=4.41,<5",
 ]
