@@ -59,13 +59,13 @@ def test_partial_result_from_checkpoint_extracts_runtime_fields(tmp_path) -> Non
 
 def test_build_task_progress_view_aggregates_checkpoints() -> None:
     checkpoint = TaskCheckpoint(
-        task_id="task_j5",
+        task_id="task_15000000000000000000000000000005",
         tenant_id="t1",
         resume_token="rt_j5",
         task_state=TaskState.WAITING_FOR_HUMAN,
         progress_message="awaiting human input",
         task_snapshot={
-            "task_id": "task_j5",
+            "task_id": "task_15000000000000000000000000000005",
             "tenant_id": "t1",
             "user_id": "u1",
             "message": "hello",
@@ -88,7 +88,7 @@ def test_build_task_progress_view_aggregates_checkpoints() -> None:
         },
     )
     view = build_task_progress_view(
-        task_id="task_j5",
+        task_id="task_15000000000000000000000000000005",
         tenant_id="t1",
         checkpoints=[checkpoint],
     )

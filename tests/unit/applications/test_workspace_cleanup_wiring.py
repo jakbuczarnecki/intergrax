@@ -6,8 +6,9 @@ from __future__ import annotations
 
 import pytest
 from fastapi import FastAPI
-
-from echo.echo_agent import EchoAgent
+from intergrax.applications._shared.harness_host_composition import (
+    resolve_harness_host_lifecycle_hook_coordinator,
+)
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
@@ -24,15 +25,8 @@ from intergrax.applications.contracts.environment_state import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.dev_support.execution_identity_scope import canonical_execution_identity_scope
 from intergrax.runtime.hooks.hook_context import HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
@@ -40,6 +34,8 @@ from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_SESSION_ID_KEY
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 from intergrax.runtime.workspace.shadow_workspace import SHADOW_WORKSPACE_ID_KEY
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -122,9 +118,7 @@ async def test_harness_factory_lifespan_teardown(tmp_path) -> None:
         env_prefix="WORKSPACE_CLEANUP_FACTORY_TEST_",
         agents=[AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"])],
     )
-    environment = ApplicationEnvironmentProfile.lab_defaults(
-        profile_id="workspace_cleanup_factory_test.lab"
-    )
+    environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="workspace_cleanup_factory_test.lab")
     runtime = build_harness_host_runtime(
         manifest,
         environment,
@@ -162,21 +156,22 @@ async def test_environment_state_middleware_syncs_isolation_refs(tmp_path) -> No
     )
     shadow_manager = runtime.env_wiring.shadow_manager
     assert shadow_manager is not None
-    workspace = shadow_manager.open_or_create(tenant_id="tenant-test", task_id="task-iso-1")
+    workspace = shadow_manager.open_or_create(tenant_id="tenant-test", task_id="task_150a0000000000000000000000000001")
     task = Task(
-        task_id="task-iso-1",
+        task_id="task_150a0000000000000000000000000001",
         tenant_id="tenant-test",
         user_id="user-test",
         message="hello",
         context=TaskContext(capability="echo.basic"),
     )
     coordinator = resolve_harness_host_lifecycle_hook_coordinator(runtime)  # noqa: SLF001
-    await coordinator.before(
-        HookPoint.BEFORE_AGENT_SELECTION,
-        task,
-        phase=ExecutionPhase.AGENT_SELECTION,
-        extra={SHADOW_WORKSPACE_ID_KEY: workspace.workspace_id},
-    )
+    with canonical_execution_identity_scope("workspace-isolation-refs"):
+        await coordinator.before(
+            HookPoint.BEFORE_AGENT_SELECTION,
+            task,
+            phase=ExecutionPhase.AGENT_SELECTION,
+            extra={SHADOW_WORKSPACE_ID_KEY: workspace.workspace_id},
+        )
     persisted = task.metadata.get(APP_ENV_STATE_RUNTIME_KEY)
     assert isinstance(persisted, dict)
     state = ApplicationEnvironmentState.model_validate(persisted)
