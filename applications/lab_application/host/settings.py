@@ -13,6 +13,14 @@ from intergrax.applications.contracts.settings import IntergraxApplicationSettin
 from intergrax.fastapi_core.config import ApiEnvironment
 
 
+class LabSandboxTenantBlankError(ValueError):
+    """``LAB_SANDBOX_TENANT_ID`` is set to blanks: it names no tenant and must not disable the tenant gate."""
+
+
+def _blank_sandbox_tenant() -> LabSandboxTenantBlankError:
+    return LabSandboxTenantBlankError("LAB_SANDBOX_TENANT_ID is blank: name a tenant or unset the variable")
+
+
 @dataclass(frozen=True, kw_only=True)
 class LabApplicationSettings(ApplicationSettingsEnvHost, IntergraxApplicationSettingsBase):
     """Environment for the universal lab application (Tier-3)."""
@@ -33,9 +41,13 @@ class LabApplicationSettings(ApplicationSettingsEnvHost, IntergraxApplicationSet
     secrets_backend_slug: str | None = None
     enable_llm_guardrails: bool = False
     tool_invocation_mode: str = "single_pass"
-    # Tenant the lab host is composed with, including its hosted sandbox session; no default.
-    # Required (LAB_SANDBOX_TENANT_ID) with include_mcp and a sandbox_host.
+    # Tenant of the lab host: its hosted sandbox session is bound to it and it runs no other tenant;
+    # no default. Required (LAB_SANDBOX_TENANT_ID) with include_mcp and a sandbox_host.
     sandbox_tenant_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.sandbox_tenant_id is not None and not self.sandbox_tenant_id.strip():
+            raise _blank_sandbox_tenant()
 
     @property
     def requires_harness_api_key(self) -> bool:
@@ -52,6 +64,9 @@ class LabApplicationSettings(ApplicationSettingsEnvHost, IntergraxApplicationSet
         feature_flag_raw = env.optional_str("ADAPTIVE_FEATURE_FLAG")
         secrets_backend = env.optional_str("SECRETS_BACKEND")
         sandbox_tenant = env.optional_str("SANDBOX_TENANT_ID")
+        # An empty variable is absent; blanks only are a broken value, not "no tenant".
+        if sandbox_tenant is None and env.raw("SANDBOX_TENANT_ID"):
+            raise _blank_sandbox_tenant()
         return {
             "sandbox_tenant_id": sandbox_tenant,
             "include_mock_agents": env.bool("INCLUDE_MOCK_AGENTS", default=True),

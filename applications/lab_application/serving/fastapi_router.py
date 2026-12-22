@@ -18,6 +18,8 @@ from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
 from pydantic import BaseModel, Field
 
+from lab_application.host.run_tenant_gate import LabHostTenantRefused
+
 
 class LabRunRequestV1(BaseModel):
     tenant_id: str = Field(min_length=1, pattern=r"\S")
@@ -111,6 +113,8 @@ def mount_lab_routes(
             body = body.model_copy(update={"tenant_id": tenant_id})
         try:
             return await service.run_task(body)
+        except LabHostTenantRefused:
+            raise
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,

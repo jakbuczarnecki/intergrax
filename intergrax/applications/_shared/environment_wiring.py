@@ -322,6 +322,7 @@ def wire_application_environment(
     strict_harness: bool = False,
     trace_db_path: Path | None = None,
     sandbox_session: Any | None = None,
+    sandbox_session_tenant_id: str | None = None,
     websearch_executor: WebSearchQueryExecutor | None = None,
     conformance_check: bool = True,
     application_tool_registry: ToolRegistry | None = None,
@@ -558,10 +559,12 @@ def wire_application_environment(
             HostedSandboxTenantRequiredError,
         )
 
-        if normalized_tenant_id is not None:
+        # A host may name a tenant for the sandbox session alone, without binding memory or RAG to it.
+        session_tenant_id = normalized_tenant_id or _normalize_host_tenant_id(sandbox_session_tenant_id)
+        if session_tenant_id is not None:
             hosted_session = resolve_hosted_sandbox_session(
                 resolved_integration,
-                tenant_id=normalized_tenant_id,
+                tenant_id=session_tenant_id,
                 task_id=manifest.app_id,
             )
         elif wiring_fails_closed(env) and _integration_sandbox_host_configured(resolved_integration):
