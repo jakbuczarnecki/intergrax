@@ -5,16 +5,18 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.integrations.providers.notification_channel.log.integration import LogNotificationChannelIntegration
-from intergrax.integrations.providers.notification_channel.pagerduty.integration import PagerdutyNotificationChannelIntegration
+from intergrax.integrations.providers.notification_channel.pagerduty.integration import (
+    PagerdutyNotificationChannelIntegration,
+)
 from intergrax.runtime.nexus.tracing.in_memory_trace_store import InMemoryRunTraceStore
+from tests.unit.applications._profile_assertions import assert_profile_slug
+
 from lab_application.host.integration_wiring import (
     build_lab_integration_profile,
     wire_lab_integrations,
 )
 from lab_application.host.settings import LabApplicationSettings
-from tests.unit.applications._profile_assertions import assert_profile_slug
 
 pytestmark = pytest.mark.unit
 
@@ -23,7 +25,9 @@ def test_build_lab_integration_profile_defaults() -> None:
     profile = build_lab_integration_profile()
     assert_profile_slug(profile, "relational_store", "sqlite")
     assert_profile_slug(profile, "notification_channel", "log")
-    assert_profile_slug(profile, "interaction_surface", "lab_json")
+    # The interaction surface is no longer an integration category (ce43815ade): the profile refuses it.
+    with pytest.raises(ValueError, match="Unknown integration profile field"):
+        assert_profile_slug(profile, "interaction_surface", "lab_json")
     assert_profile_slug(profile, "observability_backend", "otel")
 
 
