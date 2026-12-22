@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.memory_wiring import build_session_manager_from_environment
@@ -18,10 +17,11 @@ from intergrax.runtime.nexus.context.memory_context_invocation import (
     memory_control_plane_from_config,
 )
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from lab_application.host.settings import LabApplicationSettings
-from lab_application.manifest import build_lab_manifest
 from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 from testing_support.memory_control_plane_test_stub import MemoryControlPlaneTestStub
+
+from lab_application.host.settings import LabApplicationSettings
+from lab_application.manifest import build_lab_manifest
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -62,6 +62,7 @@ def test_build_runtime_context_shares_host_memory_control_plane(tmp_path: Path) 
         wiring.build_context,
         env,
         llm_adapter=FakeLLMAdapter(),
+        composition=wiring.composition,
     )
     session_manager = runtime_ctx.session_manager
     assert session_manager is not None
