@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationConfigurationError
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -24,6 +25,16 @@ _VENDOR_BLOCKED: tuple[str, ...] = (
 def _category_for(concern_id: str) -> IntegrationCategory:
     suffix = concern_id.removeprefix("integration.")
     return IntegrationCategory(suffix)
+
+
+@pytest.fixture(autouse=True)
+def _pristine_catalog():
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
+    clear_catalog()
+    reset_default_integrations_state()
+    yield
+    clear_catalog()
+    reset_default_integrations_state()
 
 
 @pytest.mark.parametrize("concern_id", _VENDOR_BLOCKED)

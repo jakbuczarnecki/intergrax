@@ -10,12 +10,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.collaborative_work.repository_qualification_suite import (
-    CW_REPOSITORY_SUITE_VERSION,
-    CW_SQLITE_REPOSITORY_SUITE_ID,
     COLLABORATIVE_WORK_DOMAIN,
     COLLABORATIVE_WORK_PERSISTENCE_CAPABILITY,
+    CW_REPOSITORY_SUITE_VERSION,
+    CW_SQLITE_REPOSITORY_SUITE_ID,
 )
 from intergrax.core.qualification import (
     ProviderQualificationEnvironmentMetadata,
@@ -54,6 +53,7 @@ from intergrax.core.qualification.persistence import (
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.providers.relational_store.sqlite.register import register_sqlite_integration
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.catalog_manifests import SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -98,10 +98,13 @@ def _sqlite_profile(tmp_path: Path) -> IntegrationProfile:
 
 @pytest.fixture(autouse=True)
 def _sqlite_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     register_sqlite_integration()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 @dataclass(frozen=True, slots=True)
@@ -416,9 +419,7 @@ def test_semantic_rejection_completed_failed_without_problem_signal(tmp_path: Pa
         if envelope.event_type == ProviderQualificationExecutionEventType.COMPLETED.value
     ]
     problem_signals = [
-        envelope
-        for envelope in observability.envelopes
-        if envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL
+        envelope for envelope in observability.envelopes if envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL
     ]
     assert len(completed) == 1
     assert completed[0].status is ExportStatus.FAILED
@@ -489,8 +490,7 @@ def test_infrastructure_phases_emit_problem_signal(
                 )
 
     assert any(
-        envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL
-        and error_code in envelope.event_type
+        envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL and error_code in envelope.event_type
         for envelope in observability.envelopes
     )
 
@@ -519,8 +519,7 @@ def test_persistence_failure_emits_problem_signal(tmp_path: Path) -> None:
             ),
         )
     assert any(
-        envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL
-        and "persistence" in envelope.event_type
+        envelope.record_kind is ExportRecordKind.PROBLEM_SIGNAL and "persistence" in envelope.event_type
         for envelope in observability.envelopes
     )
 

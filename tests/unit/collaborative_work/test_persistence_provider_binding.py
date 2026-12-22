@@ -11,7 +11,6 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.collaborative_work.in_memory_repository import (
     InMemoryAuthorityDelegationRepository,
     InMemoryCollaborativeOperationPolicyProfileRepository,
@@ -19,19 +18,18 @@ from intergrax.collaborative_work.in_memory_repository import (
     InMemoryPrincipalAuthorityRepository,
     InMemoryWorkspaceMembershipRepository,
 )
-from intergrax.collaborative_work.persistence import (
-    CollaborativeWorkRepositories,
-    CollaborativeWorkRepositoriesWithArtifacts,
-    CollaborativeWorkRepositoriesWithArtifacts,
-)
-from intergrax.collaborative_work.repository import AssignmentRepository, WorkItemRepository
 from intergrax.collaborative_work.materialization_factory import (
     CollaborativeWorkMaterializationBinder,
     CollaborativeWorkPersistenceFactory,
 )
+from intergrax.collaborative_work.persistence import (
+    CollaborativeWorkRepositories,
+    CollaborativeWorkRepositoriesWithArtifacts,
+)
 from intergrax.collaborative_work.persistence_provider import (
     resolve_collaborative_work_repositories,
 )
+from intergrax.collaborative_work.repository import AssignmentRepository, WorkItemRepository
 from intergrax.integrations.contracts.base import (
     IntegrationCategory,
     IntegrationConfigurationError,
@@ -40,32 +38,33 @@ from intergrax.integrations.contracts.base import (
 from intergrax.integrations.providers.relational_store.postgresql.adapter import (
     _PostgreSQLRelationalStore,
 )
+from intergrax.integrations.providers.relational_store.postgresql.bundle import (
+    PostgreSQLRelationalStoreFactory,
+    create_postgresql_relational_store,
+)
 from intergrax.integrations.providers.relational_store.postgresql.config import (
     PostgreSQLIntegrationConfig,
 )
 from intergrax.integrations.providers.relational_store.postgresql.integration import (
     PostgresqlRelationalStoreIntegration,
 )
+from intergrax.integrations.providers.relational_store.postgresql.register import (
+    register_postgresql_integration,
+)
 from intergrax.integrations.providers.relational_store.sqlite.adapter import (
     _SQLiteRelationalStore,
-)
-from intergrax.integrations.providers.relational_store.sqlite.integration import (
-    SqliteRelationalStoreIntegration,
-)
-from intergrax.integrations.providers.relational_store.postgresql.bundle import (
-    PostgreSQLRelationalStoreFactory,
-    create_postgresql_relational_store,
 )
 from intergrax.integrations.providers.relational_store.sqlite.bundle import (
     SQLiteRelationalStoreFactory,
     create_sqlite_relational_store,
 )
-from intergrax.integrations.providers.relational_store.postgresql.register import (
-    register_postgresql_integration,
+from intergrax.integrations.providers.relational_store.sqlite.integration import (
+    SqliteRelationalStoreIntegration,
 )
 from intergrax.integrations.providers.relational_store.sqlite.register import (
     register_sqlite_integration,
 )
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry, register_integration
 from intergrax.integrations.registry.catalog_manifests import POSTGRESQL, SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -79,9 +78,7 @@ _BINDING_FILES = (
     "intergrax/collaborative_work/persistence_provider.py",
     "intergrax/collaborative_work/materialization_factory.py",
 )
-_MATERIALIZATION_CONTRACT_FILES = (
-    "intergrax/collaborative_work/materialization_factory.py",
-)
+_MATERIALIZATION_CONTRACT_FILES = ("intergrax/collaborative_work/materialization_factory.py",)
 _FORBIDDEN_PROVIDER_CONFIG_NAMES = frozenset(
     {
         "dsn",
@@ -154,9 +151,7 @@ class _UnsupportedRelationalStore:
     def execute(self, sql: str, params: Sequence[Any] = ()) -> None:
         return None
 
-    def fetch_all(
-        self, sql: str, params: Sequence[Any] = ()
-    ) -> Sequence[Mapping[str, Any]]:
+    def fetch_all(self, sql: str, params: Sequence[Any] = ()) -> Sequence[Mapping[str, Any]]:
         return []
 
     def close(self) -> None:
@@ -270,9 +265,7 @@ class _FutureVendorRelationalStore:
     def execute(self, sql: str, params: Sequence[Any] = ()) -> None:
         return None
 
-    def fetch_all(
-        self, sql: str, params: Sequence[Any] = ()
-    ) -> Sequence[Mapping[str, Any]]:
+    def fetch_all(self, sql: str, params: Sequence[Any] = ()) -> Sequence[Mapping[str, Any]]:
         return []
 
     def close(self) -> None:
@@ -314,9 +307,12 @@ def _mock_psycopg() -> None:
 
 @pytest.fixture(autouse=True)
 def _clean_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def _repo_root() -> Path:
@@ -350,21 +346,15 @@ def _collect_vendor_dispatch_violations(path: Path) -> list[str]:
             continue
         for operator, comparator in zip(node.ops, node.comparators, strict=True):
             if isinstance(comparator, ast.Constant) and comparator.value in _VENDOR_LITERALS:
-                violations.append(
-                    f"{path.name}:{node.lineno} compares against vendor literal "
-                    f"{comparator.value!r}"
-                )
+                violations.append(f"{path.name}:{node.lineno} compares against vendor literal {comparator.value!r}")
             if isinstance(operator, ast.In) and isinstance(comparator, (ast.List, ast.Tuple)):
                 for element in comparator.elts:
                     if isinstance(element, ast.Constant) and element.value in _VENDOR_LITERALS:
                         violations.append(
-                            f"{path.name}:{node.lineno} membership test against vendor literal "
-                            f"{element.value!r}"
+                            f"{path.name}:{node.lineno} membership test against vendor literal {element.value!r}"
                         )
         if isinstance(node.left, ast.Constant) and node.left.value in _VENDOR_LITERALS:
-            violations.append(
-                f"{path.name}:{node.lineno} compares vendor literal {node.left.value!r}"
-            )
+            violations.append(f"{path.name}:{node.lineno} compares vendor literal {node.left.value!r}")
     return violations
 
 
@@ -377,8 +367,7 @@ def _collect_materialization_contract_violations(path: Path) -> list[str]:
                 if isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name):
                     if statement.target.id in _FORBIDDEN_PROVIDER_CONFIG_NAMES:
                         violations.append(
-                            f"{path.name}:{statement.lineno} defines provider config field "
-                            f"{statement.target.id!r}"
+                            f"{path.name}:{statement.lineno} defines provider config field {statement.target.id!r}"
                         )
         if isinstance(node, ast.Subscript):
             slice_node = node.slice
@@ -394,10 +383,7 @@ def _collect_materialization_contract_violations(path: Path) -> list[str]:
         if isinstance(node, ast.FunctionDef):
             for arg in node.args.kwonlyargs + node.args.args:
                 if arg.arg in _FORBIDDEN_PROVIDER_CONFIG_NAMES:
-                    violations.append(
-                        f"{path.name}:{node.lineno} defines provider config parameter "
-                        f"{arg.arg!r}"
-                    )
+                    violations.append(f"{path.name}:{node.lineno} defines provider config parameter {arg.arg!r}")
             if node.args.vararg is not None:
                 violations.append(f"{path.name}:{node.lineno} uses *args in materialization contract")
             if node.args.kwarg is not None:

@@ -39,6 +39,7 @@ from intergrax.integrations.providers.relational_store.postgresql.contract_spec 
 from intergrax.integrations.providers.relational_store.postgresql.register import (
     register_postgresql_integration,
 )
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry
 from intergrax.integrations.registry.contract_spec import (
     B1_TYPED_CONTRACT_CATEGORIES,
@@ -146,9 +147,12 @@ def b5_register_function(slug: str, category: str) -> Callable[..., Any]:
 
 @pytest.fixture(autouse=True)
 def _clean_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 class _SampleRelationalIntegration(RelationalStoreIntegrationContract):

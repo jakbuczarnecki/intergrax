@@ -11,7 +11,6 @@ from typing import get_type_hints
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.collaborative_work.persistence import (
     CollaborativeWorkArtifactRepositories,
     CollaborativeWorkRepositories,
@@ -39,6 +38,7 @@ from intergrax.integrations.providers.relational_store.postgresql.register impor
 from intergrax.integrations.providers.relational_store.sqlite.register import (
     register_sqlite_integration,
 )
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.catalog_manifests import POSTGRESQL, SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -51,9 +51,12 @@ _PERSISTENCE_MODULE = _REPO_ROOT / "intergrax" / "collaborative_work" / "persist
 
 @pytest.fixture(autouse=True)
 def _clean_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_sqlite_factory_returns_full_artifact_bundle(tmp_path: Path) -> None:
@@ -136,9 +139,7 @@ def test_persistence_module_has_no_runtime_error_capability_discovery() -> None:
         if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
             func = node.exc.func
             if isinstance(func, ast.Name) and func.id == "RuntimeError":
-                pytest.fail(
-                    f"persistence.py:{node.lineno} uses RuntimeError for capability discovery"
-                )
+                pytest.fail(f"persistence.py:{node.lineno} uses RuntimeError for capability discovery")
 
 
 def test_sqlite_profile_materializes_full_artifact_bundle(tmp_path: Path) -> None:

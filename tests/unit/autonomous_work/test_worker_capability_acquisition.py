@@ -9,8 +9,6 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.autonomous_work.capability_acquisition_ports import (
     AllowAllAuthorityCompatibilityPort,
     NotConfiguredApprovedAlternateDiscovery,
@@ -35,14 +33,6 @@ from intergrax.autonomous_work.capability_discovery_adapters import (
     ToolRegistryCapabilityDiscoveryAdapter,
     normalize_candidates,
 )
-from tests.unit.autonomous_work.catalog_discovery_test_support import (
-    catalog_tool_skill_adapters,
-)
-from tests.unit.autonomous_work.uca6b_test_support import (
-    RecordingAcquisitionBundle,
-    build_recording_acquisition,
-    build_test_coordinator,
-)
 from intergrax.contracts.autonomous_work.capability_acquisition import (
     CapabilityAcquisitionDisposition,
     CapabilityAcquisitionReasonCode,
@@ -51,16 +41,14 @@ from intergrax.contracts.autonomous_work.capability_acquisition import (
     WorkerAutonomyLevel,
     WorkerCapabilityAcquisitionDecision,
     WorkerCapabilityAcquisitionRequest,
+    WorkerCapabilityAuthorityCompatibility,
     WorkerCapabilityCandidate,
     WorkerCapabilityCandidateKind,
     WorkerCapabilityDiscoveryLayerOutcome,
     WorkerCapabilityNeed,
-    WorkerCapabilityAuthorityCompatibility,
-    operation_allowed,
     derive_worker_capability_candidate_id,
+    operation_allowed,
 )
-from intergrax.contracts.capability_catalog import CapabilityKind, CapabilitySourceKind
-from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.autonomous_work.obstacle_recovery import (
     RecoveryDecisionReasonCode,
     RecoveryStrategy,
@@ -75,13 +63,25 @@ from intergrax.contracts.autonomous_work.profile_reference import (
     initial_profile_version,
 )
 from intergrax.contracts.autonomous_work.references import ProblemReference
+from intergrax.contracts.capability_catalog import CapabilityKind, CapabilitySourceKind
+from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationEntry
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, register_integration
 from intergrax.skills.core.contracts import SkillManifest
 from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry.runtime import ToolRegistry
+from pydantic import BaseModel
 from tests.unit.autonomous_work import repository_contracts as contract_suite
+from tests.unit.autonomous_work.catalog_discovery_test_support import (
+    catalog_tool_skill_adapters,
+)
+from tests.unit.autonomous_work.uca6b_test_support import (
+    RecordingAcquisitionBundle,
+    build_recording_acquisition,
+    build_test_coordinator,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -109,11 +109,7 @@ class _Output(BaseModel):
 
 
 def _obstacle_id() -> str:
-    return (
-        f"{_WORKER_ID}:"
-        f"{WorkerObstacleSourceKind.CAPABILITY_RESOLUTION.value}:"
-        f"capability/missing/1:occurrence-1"
-    )
+    return f"{_WORKER_ID}:{WorkerObstacleSourceKind.CAPABILITY_RESOLUTION.value}:capability/missing/1:occurrence-1"
 
 
 def _recovery_decision(
@@ -243,14 +239,23 @@ def _service(
         profile_resolver=StaticWorkerCapabilityProfileResolver(resolved_policy),
         tool_discovery=tool_discovery,
         skill_discovery=skill_discovery,
-        integration_discovery=integration_adapter
-        or IntegrationCatalogCapabilityDiscoveryAdapter(),
+        integration_discovery=integration_adapter or IntegrationCatalogCapabilityDiscoveryAdapter(),
         approved_alternate_discovery=NotConfiguredApprovedAlternateDiscovery(),
         configuration_discovery=NotConfiguredConfigurationOpportunityDiscovery(),
         authority_compatibility=resolved_authority,
         codecraft_profile_resolver=StaticCodecraftProfileResolver(allowed=codecraft_allowed),
         canonical_recovery=canonical_recovery,
     )
+
+
+@pytest.fixture(autouse=True)
+def _pristine_catalog():
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
+    clear_catalog()
+    reset_default_integrations_state()
+    yield
+    clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_existing_tool_selected_use_existing_a0() -> None:
@@ -261,9 +266,7 @@ def test_existing_tool_selected_use_existing_a0() -> None:
     assert result.decision is not None
     assert result.decision.autonomy_level is WorkerAutonomyLevel.A0_KNOWN_CAPABILITY
     assert result.decision.selected_candidate is not None
-    assert (
-        result.decision.selected_candidate.candidate_kind is WorkerCapabilityCandidateKind.TOOL
-    )
+    assert result.decision.selected_candidate.candidate_kind is WorkerCapabilityCandidateKind.TOOL
     assert result.decision.reason_code is CapabilityAcquisitionReasonCode.EXISTING_TOOL_SELECTED
 
 
@@ -277,9 +280,7 @@ def test_existing_skill_selected_when_no_tool() -> None:
     assert result.disposition is CapabilityAcquisitionDisposition.USE_EXISTING
     assert result.decision is not None
     assert result.decision.selected_candidate is not None
-    assert (
-        result.decision.selected_candidate.candidate_kind is WorkerCapabilityCandidateKind.SKILL
-    )
+    assert result.decision.selected_candidate.candidate_kind is WorkerCapabilityCandidateKind.SKILL
 
 
 def test_existing_integration_selected_when_tool_and_skill_no_match() -> None:
@@ -310,8 +311,7 @@ def test_existing_integration_selected_when_tool_and_skill_no_match() -> None:
     assert result.decision is not None
     assert (
         result.decision.selected_candidate is not None
-        and result.decision.selected_candidate.candidate_kind
-        is WorkerCapabilityCandidateKind.INTEGRATION
+        and result.decision.selected_candidate.candidate_kind is WorkerCapabilityCandidateKind.INTEGRATION
     )
     clear_catalog()
 
@@ -349,9 +349,7 @@ def test_approved_alternate_selected() -> None:
 
     assert result.disposition is CapabilityAcquisitionDisposition.USE_EXISTING
     assert result.decision is not None
-    assert result.decision.reason_code is (
-        CapabilityAcquisitionReasonCode.APPROVED_ALTERNATE_SELECTED
-    )
+    assert result.decision.reason_code is (CapabilityAcquisitionReasonCode.APPROVED_ALTERNATE_SELECTED)
 
 
 def test_existing_configuration_selected() -> None:
@@ -423,10 +421,7 @@ def test_no_match_with_a1_allowed_returns_pending_qualification_not_ephemeral() 
 
     assert bundle.strategy.calls == 1
     assert result.disposition is CapabilityAcquisitionDisposition.PENDING_QUALIFICATION
-    assert (
-        result.decision.reason_code
-        is CapabilityAcquisitionReasonCode.CANONICAL_GAP_ACQUIRED_PENDING_QUALIFICATION
-    )
+    assert result.decision.reason_code is CapabilityAcquisitionReasonCode.CANONICAL_GAP_ACQUIRED_PENDING_QUALIFICATION
 
 
 def test_no_match_a1_forbidden_fails_closed() -> None:
@@ -535,9 +530,7 @@ def test_wrong_recovery_strategy_rejected() -> None:
 
     assert result.disposition is CapabilityAcquisitionDisposition.ESCALATE
     assert result.decision is not None
-    assert result.decision.reason_code is (
-        CapabilityAcquisitionReasonCode.RECOVERY_STRATEGY_REJECTED
-    )
+    assert result.decision.reason_code is (CapabilityAcquisitionReasonCode.RECOVERY_STRATEGY_REJECTED)
 
 
 def test_profile_unavailable_fail_closed() -> None:
@@ -733,9 +726,7 @@ def test_a0_blocked_by_autonomy_policy() -> None:
     restricted = replace(
         policy,
         allowed_autonomy_levels=frozenset(
-            level
-            for level in policy.allowed_autonomy_levels
-            if level is not WorkerAutonomyLevel.A0_KNOWN_CAPABILITY
+            level for level in policy.allowed_autonomy_levels if level is not WorkerAutonomyLevel.A0_KNOWN_CAPABILITY
         ),
         generated_capability_allowed=False,
     )
@@ -752,9 +743,7 @@ def test_a1_blocked_by_autonomy_policy() -> None:
     restricted = replace(
         policy,
         allowed_autonomy_levels=frozenset(
-            level
-            for level in policy.allowed_autonomy_levels
-            if level is not WorkerAutonomyLevel.A1_EPHEMERAL_SAFE
+            level for level in policy.allowed_autonomy_levels if level is not WorkerAutonomyLevel.A1_EPHEMERAL_SAFE
         ),
     )
     service = _service(
@@ -803,9 +792,7 @@ def test_a2_blocked_by_autonomy_policy() -> None:
     restricted = replace(
         policy,
         allowed_autonomy_levels=frozenset(
-            level
-            for level in policy.allowed_autonomy_levels
-            if level is not WorkerAutonomyLevel.A2_SCOPED_ADAPTIVE
+            level for level in policy.allowed_autonomy_levels if level is not WorkerAutonomyLevel.A2_SCOPED_ADAPTIVE
         ),
     )
     recovery = _recovery_decision(strategy=RecoveryStrategy.ADAPT_INTEGRATION)
@@ -829,9 +816,7 @@ def test_a3_blocked_by_autonomy_policy() -> None:
         adaptive_integration_allowed=False,
         durable_change_allowed=True,
         allowed_autonomy_levels=frozenset(
-            level
-            for level in policy.allowed_autonomy_levels
-            if level is not WorkerAutonomyLevel.A3_PRODUCTION_CHANGE
+            level for level in policy.allowed_autonomy_levels if level is not WorkerAutonomyLevel.A3_PRODUCTION_CHANGE
         ),
     )
     service = _service(

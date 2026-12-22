@@ -47,6 +47,7 @@ from intergrax.integrations.providers.relational_store.sqlite.integration import
     SQLITE_RELATIONAL_STORE_PROVIDER_ID,
 )
 from intergrax.integrations.providers.relational_store.sqlite.register import register_sqlite_integration
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.catalog_manifests import SQLITE
 from intergrax.integrations.registry.factory import resolve_from_profile
@@ -138,6 +139,16 @@ def _ebh5_int_config_target(
         resource_scope=request.resource_scope,
         current_revision=request.current_revision,
     )
+
+
+@pytest.fixture(autouse=True)
+def _pristine_catalog():
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
+    clear_catalog()
+    reset_default_integrations_state()
+    yield
+    clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_ebh5_behavioral_int_config_sqlite_strategy_via_generic_service() -> None:

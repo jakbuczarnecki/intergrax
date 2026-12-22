@@ -18,6 +18,7 @@ from intergrax.integrations.providers.graph_store.neptune.contract_spec import (
 from intergrax.integrations.providers.graph_store.orientdb.contract_spec import (
     CONTRACT_SPEC as ORIENTDB_CONTRACT_SPEC,
 )
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.bootstrap_h_int_graph import register_h_int_graph_integrations
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry
 from intergrax.runtime.integrations.registry_v2 import build_integration_registration
@@ -30,9 +31,12 @@ H_INT_GRAPH_SLUGS = ("neptune", "orientdb", "arangodb")
 
 @pytest.fixture(autouse=True)
 def _clean_catalog() -> None:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_h_int_graph_bootstrap_registers_all_three_providers() -> None:

@@ -9,12 +9,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.collaborative_work.repository_qualification_suite import (
-    CW_REPOSITORY_SUITE_VERSION,
-    CW_SQLITE_REPOSITORY_SUITE_ID,
     COLLABORATIVE_WORK_DOMAIN,
     COLLABORATIVE_WORK_PERSISTENCE_CAPABILITY,
+    CW_REPOSITORY_SUITE_VERSION,
+    CW_SQLITE_REPOSITORY_SUITE_ID,
     CollaborativeWorkRepositoryQualificationSuite,
     collaborative_work_postgresql_repository_qualification_suite,
     collaborative_work_sqlite_repository_qualification_binding,
@@ -48,6 +47,7 @@ from intergrax.core.qualification.validity_evaluation import (
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.providers.relational_store.sqlite.register import register_sqlite_integration
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.catalog_manifests import SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -121,10 +121,13 @@ def _execute_sqlite(
 
 @pytest.fixture(autouse=True)
 def _sqlite_catalog() -> Generator[None, None, None]:
+    """An empty catalog with a set bootstrap flag would make later bootstraps no-ops."""
     clear_catalog()
+    reset_default_integrations_state()
     register_sqlite_integration()
     yield
     clear_catalog()
+    reset_default_integrations_state()
 
 
 def test_sqlite_real_provider_qualification_execution_and_persistence(tmp_path: Path) -> None:
