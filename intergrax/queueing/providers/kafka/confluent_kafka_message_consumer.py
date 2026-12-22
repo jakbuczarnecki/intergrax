@@ -11,6 +11,7 @@ from collections.abc import Callable
 from confluent_kafka import Consumer, KafkaError, KafkaException, Message
 
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
+from intergrax.queueing.providers.kafka.kafka_delivery import KafkaMessagePosition
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -154,6 +155,13 @@ class ConfluentKafkaMessageConsumer(MessageConsumer):
         if topic is None or topic.error is not None:
             raise KafkaException(error)
         self._transient_error = None
+
+    def last_message_position(self) -> KafkaMessagePosition | None:
+        """Position of the polled, not yet committed message; for logs."""
+        msg = self._last_message
+        if msg is None:
+            return None
+        return KafkaMessagePosition(topic=msg.topic(), partition=msg.partition(), offset=msg.offset())
 
     def commit(self) -> None:
         """Commit the last polled message offset after terminal task handling."""

@@ -1,0 +1,143 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+# Use, modification, or distribution without written permission is prohibited.
+
+"""Per-delivery decisions of the Kafka worker: envelope, position and message faults."""
+
+from __future__ import annotations
+
+import base64
+import json
+from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
+
+from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
+from intergrax.contracts.execution_terminal import ExecutionTerminalError
+from intergrax.contracts.npsc5f_compatibility import Npsc5fCompatibilityError
+from intergrax.runtime.background_execution.identity_persistence import (
+    BackgroundExecutionIdentityPersistence,
+)
+from intergrax.runtime.background_execution.transport_ref import (
+    BackgroundTransportExecutionRef,
+)
+from intergrax.runtime.execution.attempt_lifecycle.service import AttemptLifecycleService
+from intergrax.runtime.execution.execution_terminal.persistence import (
+    validate_terminal_run_id_consistency,
+)
+from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+
+
+@dataclass(frozen=True, slots=True)
+class KafkaMessagePosition:
+    topic: str
+    partition: int
+    offset: int
+
+
+@runtime_checkable
+class PositionedMessageConsumer(Protocol):
+    def last_message_position(self) -> KafkaMessagePosition | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class KafkaEnvelope:
+    """A decoded message that names a tenant and a task, so it can have a status row."""
+
+    task_id: str
+    tenant_id: str
+    message: dict[str, object]
+
+    def text(self, field: str) -> str:
+        value = self.message.get(field)
+        return value if isinstance(value, str) else ""
+
+    @property
+    def provider(self) -> str:
+        return self.text("provider").strip() or "kafka"
+
+    def invalid_field(self) -> str | None:
+        """Name the first field the worker cannot process, or None."""
+        message = self.message
+        for field in ("run_id", "task_name"):
+            if not isinstance(message.get(field), str):
+                return field
+        for field in ("idempotency_key", "correlation_id", "provider"):
+            value = message.get(field)
+            if value is not None and not isinstance(value, str):
+                return field
+        provider = message.get("provider")
+        if provider and not str(provider).strip():
+            return "provider"
+        payload = message.get("payload") or message.get("payload_base64", "")
+        if not isinstance(payload, str):
+            return "payload"
+        try:
+            base64.b64decode(payload.encode("ascii"))
+        except ValueError:  # binascii.Error and UnicodeEncodeError
+            return "payload"
+        return None
+
+
+def parse_envelope(payload: bytes) -> KafkaEnvelope | None:
+    """Return None for bytes that can never be decoded or name no tenant and task."""
+    try:
+        message = json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        return None
+    if not isinstance(message, dict):
+        return None
+    task_id = message.get("task_id")
+    tenant_id = message.get("tenant_id")
+    if not isinstance(task_id, str) or not task_id.strip():
+        return None
+    if not isinstance(tenant_id, str) or not tenant_id.strip():
+        return None
+    return KafkaEnvelope(task_id=task_id, tenant_id=tenant_id, message=message)
+
+
+def find_authority_record_fault(
+    envelope: KafkaEnvelope,
+    *,
+    identity_persistence: BackgroundExecutionIdentityPersistence,
+    attempt_lifecycle: AttemptLifecycleService,
+    execution_terminal: ExecutionTerminalService,
+) -> Exception | None:
+    """
+    Read the message's durable authority records and return the error of an invalid one.
+
+    Read only. An error that does not clearly come from stored data propagates: the caller
+    must then treat it as an infrastructure fault.
+    """
+    try:
+        persisted = identity_persistence.load(
+            BackgroundTransportExecutionRef(
+                tenant_id=envelope.tenant_id,
+                provider=envelope.provider,
+                transport_task_id=envelope.task_id,
+            )
+        )
+        if persisted is None:
+            return None
+        terminal = execution_terminal.get_terminal_record(
+            tenant_id=envelope.tenant_id.strip(),
+            task_id=str(persisted.task_id),
+        )
+        if terminal is not None:
+            validate_terminal_run_id_consistency(terminal, persisted.run_id)
+        attempt_lifecycle.get_active_attempt_id(
+            tenant_id=envelope.tenant_id.strip(),
+            run_id=persisted.run_id,
+        )
+    except (Npsc5fCompatibilityError, ExecutionTerminalError) as exc:
+        return exc
+    except AttemptLifecycleError as exc:
+        # The service chains a store failure as the cause; an invalid record has none.
+        if exc.__cause__ is None:
+            return exc
+        raise
+    except RuntimeError as exc:
+        # Identity persistence wraps an undecodable record as RuntimeError from ValueError.
+        if isinstance(exc.__cause__, ValueError):
+            return exc
+        raise
+    return None

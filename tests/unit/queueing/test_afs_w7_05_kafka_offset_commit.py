@@ -1,0 +1,415 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+# Use, modification, or distribution without written permission is prohibited.
+
+"""AFS-W7-05: the Kafka worker commits an offset only after the message outcome is recorded."""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+from dataclasses import dataclass
+from unittest.mock import MagicMock
+
+import pytest
+from intergrax.background_tasks.events import TaskEvent, TaskEventName
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.integrations.providers.message_bus.kafka.bundle import resolve_kafka_config
+from intergrax.queueing.contracts.message_consumer import MessageConsumer
+from intergrax.queueing.providers.kafka.confluent_kafka_message_consumer import ConfluentKafkaMessageConsumer
+from intergrax.queueing.providers.kafka.kafka_delivery import KafkaMessagePosition
+from intergrax.queueing.providers.kafka.kafka_worker import KafkaWorker
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
+from intergrax.runtime.background_execution.admission_wiring import (
+    wire_background_execution_admission_dependencies,
+)
+from intergrax.runtime.observability.memory_causal_evidence_persistence import (
+    InMemoryCausalEvidencePersistence,
+)
+from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
+
+pytestmark = pytest.mark.unit
+
+_TENANT = "tenant-a"
+_SECRET_PAYLOAD = b"\xff{do-not-log-me"
+
+
+class _StoreDown(ConnectionError):
+    pass
+
+
+class _EventsDown(RuntimeError):
+    pass
+
+
+class _DrainedError(BaseException):
+    pass
+
+
+class _KVStore(DistributedKVStore):
+    def __init__(self) -> None:
+        self.data: dict[tuple[str, str], bytes] = {}
+        self.fail_set = lambda key, value: False
+        self.fail_get = lambda key: False
+
+    @property
+    def survives_process_restart(self) -> bool:
+        return True
+
+    def get(self, tenant_id: str, key: str) -> bytes | None:
+        if self.fail_get(key):
+            raise _StoreDown("kv unavailable")
+        return self.data.get((tenant_id, key))
+
+    def set(self, tenant_id: str, key: str, value: bytes, *, ttl_seconds: int | None = None) -> None:
+        if self.fail_set(key, value):
+            raise _StoreDown("kv unavailable")
+        self.data[(tenant_id, key)] = value
+
+    def delete(self, tenant_id: str, key: str) -> None:
+        self.data.pop((tenant_id, key), None)
+
+    def compare_and_set(
+        self,
+        tenant_id: str,
+        key: str,
+        expected: bytes | None,
+        new_value: bytes,
+        *,
+        ttl_seconds: int | None = None,
+    ) -> bool:
+        if self.data.get((tenant_id, key)) != expected:
+            return False
+        self.set(tenant_id, key, new_value)
+        return True
+
+    def status(self, task_id: str) -> str | None:
+        raw = self.data.get((_TENANT, f"task:{task_id}:status"))
+        return None if raw is None else raw.decode()
+
+
+@dataclass
+class _Position:
+    topic: str
+    partition: int
+    offset: int
+
+
+class _PartitionConsumer(MessageConsumer):
+    """One partition: a commit covers every earlier offset; a restart resumes at the committed one."""
+
+    def __init__(self, messages: list[bytes]) -> None:
+        self.messages = messages
+        self.position = 0
+        self.committed = 0
+
+    def restart(self) -> None:
+        self.position = self.committed
+
+    def poll(self, *, timeout_seconds: float) -> bytes | None:
+        if self.position >= len(self.messages):
+            raise _DrainedError
+        self.position += 1
+        return self.messages[self.position - 1]
+
+    def last_message_position(self) -> _Position:
+        return _Position("intergrax.tasks", 0, self.position - 1)
+
+    def commit(self) -> None:
+        self.committed = self.position
+
+    def close(self) -> None:
+        return None
+
+
+class _Emitter:
+    def __init__(self) -> None:
+        self.down: set[TaskEventName] = set()
+        self.names: list[TaskEventName] = []
+
+    def emit(self, event: TaskEvent) -> None:
+        if event.name in self.down:
+            raise _EventsDown("events topic unavailable")
+        self.names.append(event.name)
+
+
+class _Output(BaseModel):
+    value: str = "ok"
+
+
+def _message(task_id: str = "t1", task_name: str = "ok", **overrides: object) -> bytes:
+    body: dict[str, object] = {
+        "task_id": task_id,
+        "tenant_id": _TENANT,
+        "run_id": f"run-{task_id}",
+        "task_name": task_name,
+        "payload": base64.b64encode(b"input").decode(),
+    }
+    body.update(overrides)
+    return json.dumps(body).encode()
+
+
+class _Harness:
+    def __init__(self, *messages: bytes) -> None:
+        self.kv = _KVStore()
+        self.consumer = _PartitionConsumer(list(messages))
+        self.emitter = _Emitter()
+        self.calls: list[str] = []
+        self.registry = TaskExecutionRegistry()
+        self.admission = wire_background_execution_admission_dependencies(kv_store=self.kv)
+        self._register("ok")
+        self._register("boom", RuntimeError("handler boom"))
+        self._register("stop", KeyboardInterrupt())
+
+    def _register(self, name: str, error: BaseException | None = None) -> None:
+        @mark_background_task_without_external_side_effects
+        def handler(*, tenant_id, run_id, payload, idempotency_key, execution_identity):
+            self.calls.append(name)
+            if error is not None:
+                raise error
+            return ToolExecutionResult(success=True, output=_Output(), error=None)
+
+        self.registry.register(name, handler)
+
+    def run(self) -> None:
+        worker = KafkaWorker(
+            consumer=self.consumer,
+            registry=self.registry,
+            kv_store=self.kv,
+            config=resolve_kafka_config(),
+            lifecycle_emitter=self.emitter,
+            identity_persistence=self.admission.identity_persistence,
+            causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
+            attempt_lifecycle=self.admission.attempt_lifecycle,
+            execution_terminal=self.admission.execution_terminal,
+        )
+        with pytest.raises(_DrainedError):
+            worker.start()
+
+    def restart_and_run(self) -> None:
+        self.consumer.restart()
+        self.run()
+
+
+# Positive controls
+
+
+def test_success_is_recorded_then_committed() -> None:
+    harness = _Harness(_message())
+
+    harness.run()
+
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "SUCCEEDED")
+    assert harness.emitter.names[-1] is TaskEventName.ACKNOWLEDGED
+
+
+@pytest.mark.parametrize("task_name", ["boom", "unregistered"])
+def test_handler_failure_is_recorded_then_committed(task_name: str) -> None:
+    harness = _Harness(_message("t1", task_name), _message("t2"))
+
+    harness.run()
+
+    assert harness.consumer.committed == 2
+    assert (harness.kv.status("t1"), harness.kv.status("t2")) == ("FAILED", "SUCCEEDED")
+
+
+def test_stop_mid_message_does_not_commit_and_redelivery_runs_it_again() -> None:
+    harness = _Harness(_message("t1", "stop"))
+
+    with pytest.raises(KeyboardInterrupt):
+        harness.run()
+
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (0, "RUNNING")
+    harness.consumer.restart()
+    with pytest.raises(KeyboardInterrupt):
+        harness.run()
+    assert harness.calls == ["stop", "stop"]
+
+
+# Infrastructure faults: no commit, stop consuming
+
+
+@pytest.mark.parametrize(
+    "break_it",
+    [
+        pytest.param(lambda h: setattr(h.kv, "fail_set", lambda k, v: k == "task:t1:status"), id="status-write"),
+        pytest.param(lambda h: setattr(h.kv, "fail_set", lambda k, v: True), id="all-writes"),
+        pytest.param(lambda h: setattr(h.kv, "fail_get", lambda k: True), id="all-reads"),
+        pytest.param(
+            lambda h: setattr(h.kv, "fail_get", lambda k: k.startswith("bg_exec_identity")),
+            id="identity-read",
+        ),
+        pytest.param(lambda h: h.emitter.down.add(TaskEventName.DISPATCHED), id="events-topic"),
+    ],
+)
+def test_infrastructure_fault_stops_without_committing_past_the_message(break_it) -> None:
+    harness = _Harness(_message("t1"), _message("t2"))
+    break_it(harness)
+
+    with pytest.raises((_StoreDown, _EventsDown, RuntimeError)):
+        harness.run()
+
+    assert harness.consumer.committed == 0
+    assert harness.consumer.position == 1
+    assert harness.calls == []
+
+    harness.kv.fail_set = lambda key, value: False
+    harness.kv.fail_get = lambda key: False
+    harness.emitter.down.clear()
+    harness.restart_and_run()
+
+    assert harness.consumer.committed == 2
+    assert (harness.kv.status("t1"), harness.kv.status("t2")) == ("SUCCEEDED", "SUCCEEDED")
+
+
+def test_events_topic_down_after_success_never_runs_the_effect_again() -> None:
+    harness = _Harness(_message())
+    harness.emitter.down.update({TaskEventName.SUCCEEDED, TaskEventName.FAILED})
+
+    with pytest.raises(_EventsDown):
+        harness.run()
+
+    assert harness.consumer.committed == 0
+    harness.emitter.down.clear()
+    harness.restart_and_run()
+
+    assert harness.consumer.committed == 1
+    assert harness.calls == ["ok"]
+
+
+# Redelivery
+
+
+@pytest.mark.parametrize("status", ["SUCCEEDED", "FAILED", "DEAD_LETTERED"])
+def test_redelivery_of_a_terminal_status_does_not_run(status: str) -> None:
+    harness = _Harness(_message())
+    harness.kv.data[(_TENANT, "task:t1:status")] = status.encode()
+
+    harness.run()
+
+    assert harness.calls == []
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, status)
+
+
+def test_stale_running_status_does_not_block_redelivery() -> None:
+    harness = _Harness(_message())
+    harness.kv.data[(_TENANT, "task:t1:status")] = b"RUNNING"
+
+    harness.run()
+
+    assert harness.calls == ["ok"]
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "SUCCEEDED")
+
+
+# Faults of the message itself
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({"payload": "abc"}, id="payload-not-base64"),
+        pytest.param({"payload": 5}, id="payload-not-text"),
+        pytest.param({"run_id": None}, id="run-id"),
+        pytest.param({"task_name": 7}, id="task-name"),
+        pytest.param({"idempotency_key": 7}, id="idempotency-key"),
+        pytest.param({"correlation_id": ["x"]}, id="correlation-id"),
+        pytest.param({"provider": " "}, id="provider"),
+    ],
+)
+def test_invalid_envelope_is_recorded_failed_and_committed(overrides: dict[str, object]) -> None:
+    harness = _Harness(_message("t1", **overrides), _message("t2"))
+
+    harness.run()
+
+    assert harness.consumer.committed == 2
+    assert (harness.kv.status("t1"), harness.kv.status("t2")) == ("FAILED", "SUCCEEDED")
+    assert harness.kv.data[(_TENANT, "task:t1:result")].startswith(b"FAILED|1|invalid_message")
+    assert TaskEventName.FAILED in harness.emitter.names
+
+
+def _corrupt_identity(harness: _Harness) -> None:
+    harness.kv.data[(_TENANT, "bg_exec_identity:kafka:t1")] = b"not an identity record"
+
+
+@pytest.mark.parametrize("key_prefix", ["execution_terminal", "attempt_lifecycle", "identity"])
+def test_corrupt_authority_record_is_recorded_failed_and_committed(key_prefix: str) -> None:
+    harness = _Harness(_message("t1", "stop"))
+    with pytest.raises(KeyboardInterrupt):
+        harness.run()
+    if key_prefix == "identity":
+        _corrupt_identity(harness)
+    elif key_prefix == "attempt_lifecycle":
+        (key,) = [k for k in harness.kv.data if "attempt" in k[1]]
+        harness.kv.data[key] = b"[]"
+    else:
+        from intergrax.runtime.execution.execution_terminal import persistence
+
+        identity = harness.admission.identity_persistence.load(_transport_ref())
+        key = (_TENANT, persistence._kv_storage_key(str(identity.task_id)))
+        harness.kv.data[key] = b"[]"
+    harness.calls.clear()
+
+    harness.restart_and_run()
+
+    assert harness.calls == []
+    assert (harness.consumer.committed, harness.kv.status("t1")) == (1, "FAILED")
+
+
+def _transport_ref():
+    from intergrax.runtime.background_execution.transport_ref import BackgroundTransportExecutionRef
+
+    return BackgroundTransportExecutionRef(tenant_id=_TENANT, provider="kafka", transport_task_id="t1")
+
+
+def test_failure_to_record_a_message_fault_does_not_commit() -> None:
+    harness = _Harness(_message("t1", payload="abc"))
+    harness.kv.fail_set = lambda key, value: value == b"FAILED"
+
+    with pytest.raises(_StoreDown):
+        harness.run()
+
+    assert harness.consumer.committed == 0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param(_SECRET_PAYLOAD, id="not-utf8"),
+        pytest.param(b"do-not-log-me", id="not-json"),
+        pytest.param(b'["do-not-log-me"]', id="not-an-object"),
+        pytest.param(b'{"tenant_id": "do-not-log-me"}', id="no-task-id"),
+        pytest.param(b'{"task_id": "do-not-log-me"}', id="no-tenant-id"),
+    ],
+)
+def test_unusable_message_is_logged_by_position_only_and_committed(
+    payload: bytes,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    harness = _Harness(payload, _message("t2"))
+
+    with caplog.at_level(logging.ERROR):
+        harness.run()
+
+    assert harness.consumer.committed == 2
+    assert harness.kv.status("t2") == "SUCCEEDED"
+    assert "intergrax.tasks partition=0 offset=0" in caplog.text
+    assert "do-not-log-me" not in caplog.text
+
+
+def test_confluent_consumer_reports_the_position_of_the_uncommitted_message() -> None:
+    consumer = ConfluentKafkaMessageConsumer.__new__(ConfluentKafkaMessageConsumer)
+    consumer._last_message = None
+    assert consumer.last_message_position() is None
+
+    consumer._last_message = MagicMock(
+        topic=MagicMock(return_value="tasks"),
+        partition=MagicMock(return_value=2),
+        offset=MagicMock(return_value=41),
+    )
+
+    assert consumer.last_message_position() == KafkaMessagePosition(topic="tasks", partition=2, offset=41)

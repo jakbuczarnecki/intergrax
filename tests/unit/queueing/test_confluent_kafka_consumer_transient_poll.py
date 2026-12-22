@@ -177,6 +177,9 @@ def test_transient_error_does_not_disturb_commit_of_polled_message(fake_vendor: 
     assert consumer._consumer.committed == [first, second]
 
 
+_ENVELOPE = b'{"task_id":"t1","tenant_id":"a","run_id":"r1","task_name":"ok"}'
+
+
 class _StopLoop(BaseException):
     pass
 
@@ -185,16 +188,16 @@ def test_worker_loop_survives_transient_error(fake_vendor: None, monkeypatch: py
     consumer = _build()
     consumer._consumer.script = [
         _error(KafkaError.UNKNOWN_TOPIC_OR_PART),
-        _Message(value=b"{}"),
+        _Message(value=_ENVELOPE),
         _StopLoop(),
     ]
     processed: list[bytes] = []
     worker = KafkaWorker(
         consumer=consumer,
         registry=MagicMock(),
-        kv_store=MagicMock(),
+        kv_store=MagicMock(get=MagicMock(return_value=None)),
         config=MagicMock(),
-        identity_persistence=MagicMock(),
+        identity_persistence=MagicMock(load=MagicMock(return_value=None)),
         causal_evidence_persistence=MagicMock(),
         attempt_lifecycle=MagicMock(),
         execution_terminal=MagicMock(),
@@ -205,5 +208,5 @@ def test_worker_loop_survives_transient_error(fake_vendor: None, monkeypatch: py
     with pytest.raises(_StopLoop):
         worker.start()
 
-    assert processed == [b"{}"]
+    assert processed == [_ENVELOPE]
     assert len(consumer._consumer.committed) == 1
