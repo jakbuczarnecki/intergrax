@@ -22,12 +22,16 @@ from intergrax.contracts.idempotency_store import (
     InvocationOperationIdentity,
 )
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.distributed.providers.redis_idempotency_store import RedisIdempotencyStore
+from intergrax.distributed.providers.redis_idempotency_store import (
+    RedisClusterLegacyGuardError,
+    RedisIdempotencyStore,
+)
 from intergrax.integrations.providers.message_bus.kafka.bundle import resolve_kafka_config
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
 from intergrax.queueing.providers.kafka.kafka_delivery import KafkaMessagePosition
 from intergrax.queueing.providers.kafka.kafka_worker import KafkaWorker
 from intergrax.queueing.providers.rabbitmq.rabbitmq_worker import RabbitMQWorker
+from intergrax.queueing.task_index import load_task_index, purge_completed_tasks_from_index
 from intergrax.queueing.worker.execution import IdempotencyLockConflictError
 from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
@@ -916,3 +920,71 @@ def test_broker_without_the_hook_keeps_writing_the_status_first() -> None:
 
     outcome_writes = [key for key in writes if key.startswith("task:t1:")]
     assert outcome_writes == ["task:t1:status", "task:t1:status", "task:t1:result"]
+
+
+# A ledger condition that is not a property of one record
+
+
+def test_redis_cluster_guard_holds_every_message_and_names_the_condition(caplog: pytest.LogCaptureFixture) -> None:
+    class _GuardedLedger(InMemoryIdempotencyStore):
+        def claim(self, *args: object, **kwargs: object):
+            raise RedisClusterLegacyGuardError("cluster legacy guard refusal")
+
+    harness = _Harness(*(_message(task, idempotency_key=task) for task in ("t1", "t2", "t3")))
+    harness.ledger = _GuardedLedger()
+
+    for _ in range(3):
+        with pytest.raises(RedisClusterLegacyGuardError):
+            harness.restart_and_run()
+
+    assert harness.consumer.committed == 0
+    assert harness.calls == []
+    assert harness.kv.status("t1") != "FAILED"
+    assert "RedisClusterLegacyGuardError" in caplog.text
+
+
+# A task index record with an unreadable timestamp
+
+
+@pytest.mark.parametrize("bad", ["corrupt", "", [1], {}, "nan"])
+@pytest.mark.parametrize("older_than", [0, 10**9])
+def test_purge_keeps_a_record_with_an_unreadable_timestamp(bad: object, older_than: int) -> None:
+    message = _message("t1")
+    harness = _Harness(message, _message("t2"), message)
+    harness.run()
+    key = (_TENANT, "__intergrax_task_index_v1__")
+    rows = json.loads(harness.kv.data[key])
+    for row in rows:
+        if row["task_id"] == "t1":
+            row["updated_at_epoch"] = bad
+    harness.kv.data[key] = json.dumps(rows).encode()
+
+    for _ in range(2):  # the second purge reads the index the first one saved
+        purge_completed_tasks_from_index(harness.kv, tenant_id=_TENANT, provider="kafka", older_than_seconds=older_than)
+
+    assert "t1" in [record.task_id for record in load_task_index(harness.kv, _TENANT)]
+    assert harness.kv.status("t1") == "SUCCEEDED"
+
+
+# An attempt record written by another version
+
+
+@pytest.mark.parametrize("reason", ["x", ""])
+def test_unknown_transition_reason_is_an_uncertain_outcome_and_never_a_rerun(reason: str) -> None:
+    harness = _Harness(_message("t1"), _message("t2"))
+    identities = harness.admission.identity_persistence
+    persisted = identities.store_if_absent(_transport_ref(), mint_background_transport_identity())
+    harness.admission.attempt_lifecycle.record_initial_attempt(
+        tenant_id=_TENANT, run_id=persisted.run_id, attempt_id=persisted.attempt_id
+    )
+    [key] = [key for key, value in harness.kv.data.items() if b"transition_reason" in value]
+    record = json.loads(harness.kv.data[key])
+    record["transition_reason"] = reason
+    harness.kv.data[key] = json.dumps(record, separators=(",", ":"), sort_keys=True).encode()
+
+    harness.run()
+
+    assert harness.consumer.committed == 2
+    assert harness.calls == ["ok"]
+    assert (harness.kv.status("t1"), harness.kv.status("t2")) == ("FAILED", "SUCCEEDED")
+    assert "uncertain" in _outcome(harness, "t1")

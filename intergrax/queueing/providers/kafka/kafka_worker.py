@@ -38,7 +38,9 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 _LOGGER = logging.getLogger(__name__)
 _TERMINAL_STATUS_VALUES = frozenset(status.value.encode("utf-8") for status in TERMINAL_TASK_STATUSES)
 # A ledger row that exists but cannot be used stays so on every redelivery. An unavailable
-# ledger raises the client's own error instead and is not listed.
+# ledger raises the client's own error instead and is not listed. Membership is by exact type:
+# a subclass may name a condition of the deployment (RedisClusterLegacyGuardError does), so it
+# holds the message until it is listed here on purpose.
 _UNUSABLE_LEDGER_ENTRY_ERRORS = (
     IdempotencyStoredRecordUnreadableError,
     IdempotencyLedgerSchemaError,
@@ -110,12 +112,14 @@ class KafkaWorker(BrokerWorkerBase):
 
     def _records_failure(self, error: Exception, *, from_handler: bool) -> bool:
         """Only the handler or the message itself can fail a task; anything else is redelivered."""
-        return from_handler or isinstance(
-            error, (UnknownTaskError, InvocationUncertaintyError, *_UNUSABLE_LEDGER_ENTRY_ERRORS)
+        return from_handler or type(error) in (
+            UnknownTaskError,
+            InvocationUncertaintyError,
+            *_UNUSABLE_LEDGER_ENTRY_ERRORS,
         )
 
     def _failure_message(self, error: Exception) -> str:
-        if isinstance(error, _UNUSABLE_LEDGER_ENTRY_ERRORS):
+        if type(error) in _UNUSABLE_LEDGER_ENTRY_ERRORS:
             return f"Invocation outcome uncertain, ledger entry unusable: {error}"
         return str(error)
 
@@ -159,12 +163,16 @@ class KafkaWorker(BrokerWorkerBase):
                 continue
 
             handled = False
+            cause = "interrupted"
             try:
                 self._handle(payload)
                 handled = True
+            except Exception as exc:
+                cause = type(exc).__name__
+                raise
             finally:
                 if not handled:
-                    _LOGGER.error("Kafka worker stops without committing %s", self._position())
+                    _LOGGER.error("Kafka worker stops without committing %s: %s", self._position(), cause)
 
     def _handle(self, payload: bytes) -> None:
         envelope = parse_envelope(payload)
@@ -187,7 +195,7 @@ class KafkaWorker(BrokerWorkerBase):
                 execution_terminal=self._execution_terminal,
             )
             if fault is not None:
-                self._record_message_fault(envelope, f"invalid_authority_record: {fault}")
+                self._record_message_fault(envelope, f"invalid_authority_record: outcome uncertain: {fault}")
                 return
 
             self._lifecycle.failure_published = False
