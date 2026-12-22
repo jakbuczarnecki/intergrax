@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
@@ -55,6 +56,7 @@ from lab_application.host.wiring import LabIntegrationWiring, bootstrap_lab_inte
 from lab_application.manifest import build_lab_manifest
 from lab_application.serving.fastapi_router import mount_lab_routes
 
+_LOGGER = logging.getLogger(__name__)
 _LAB_APPLICATION_INBOUND_VERIFIER_OPT_IN = LabSelectorOptIn(
     selector=InboundVerifierMode.NONE.value,
     reason="laboratory application host inbound verifier",
@@ -233,6 +235,10 @@ def create_lab_application(
         event_bus=resolve_harness_host_event_bus(runtime),
     )
     factory_schedulers = [s for s in (scheduler, scaling_wiring.scheduler) if s is not None]
+    # Before MCP coupling: it mounts this app, and the handler has to sit on the app that owns the routes.
+    if sandbox_tenant:
+        register_lab_host_tenant_refusal(app)
+    _LOGGER.info("lab tenant gate: %s", "on" if sandbox_tenant else "off")
     if settings.include_mcp:
         from intergrax.applications._shared.mcp_import_guard import load_mcp_coupling
 
@@ -275,8 +281,6 @@ def create_lab_application(
         apply_factory_lifespans(app, runtime, schedulers=factory_schedulers)
     attach_plugin_shutdown(app, plugin_bootstrap.shutdown_callbacks)
     register_llm_metrics_routes(app)
-    if sandbox_tenant:
-        register_lab_host_tenant_refusal(app)
     wire_application_identity(
         app,
         lab_env.identity_profile,

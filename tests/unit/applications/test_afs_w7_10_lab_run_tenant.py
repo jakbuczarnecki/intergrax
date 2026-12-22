@@ -76,11 +76,13 @@ def test_lab_host_with_a_tenant_composes_memory_and_tools_as_without_one(
     assert "memory_control_plane" not in context.extras
 
 
-def _client(tmp_path: Path, tenant: str | None) -> TestClient:
+def _client(tmp_path: Path, tenant: str | None, *, include_mcp: bool = False) -> TestClient:
     from lab_application.host.factory import create_lab_application
 
     app = create_lab_application(
-        settings=LabApplicationSettings(sandbox_tenant_id=tenant, environment=ApiEnvironment.DEV),
+        settings=LabApplicationSettings(
+            sandbox_tenant_id=tenant, environment=ApiEnvironment.DEV, include_mcp=include_mcp
+        ),
         db_path=tmp_path / "trace.db",
         checkpoints_db_path=tmp_path / "lab.db",
         runtime_events_db_path=tmp_path / "events.db",
@@ -133,3 +135,28 @@ def test_lab_host_answers_403_when_a_human_response_resume_is_refused(
 
     assert response.status_code == 403
     assert response.json() == {"detail": "lab_host_tenant_mismatch"}
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/v1/lab/run", "/v1/interactions/intake", "/debug/interactions/intake?execute=true"],
+)
+def test_lab_host_with_mcp_answers_403_for_a_task_of_another_tenant(tmp_path: Path, path: str) -> None:
+    pytest.importorskip("fastmcp")
+
+    response = _client(tmp_path, "acme", include_mcp=True).post(path, json=_run_body("other"))
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "lab_host_tenant_mismatch"}
+    assert "acme" not in response.text
+
+
+@pytest.mark.parametrize(("tenant", "state"), [("acme", "on"), (None, "off")])
+def test_lab_host_logs_the_tenant_gate_state_once_without_the_tenant(
+    tmp_path: Path, caplog, tenant: str | None, state: str
+) -> None:
+    with caplog.at_level(logging.INFO, logger="lab_application.host.factory"):
+        _client(tmp_path, tenant)
+
+    messages = [r.getMessage() for r in caplog.records if r.name == "lab_application.host.factory"]
+    assert messages == [f"lab tenant gate: {state}"]
