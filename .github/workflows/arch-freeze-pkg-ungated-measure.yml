@@ -1,0 +1,999 @@
+# ARCH-FREEZE AFS-W7-05: early measurement of the test nodes that "ci full" does not execute, on the joint repair
+# package d0e2e5d87b7eab0710da54258bd5b7ad12be1e6f. Not M3 evidence.
+# Measurement branch afs-w7-05-pkg-ungated-measure: it runs once on push, is never merged and is not a required check.
+# Reads the repository and publishes artifacts, nothing else: no services, containers, secrets or new vendors.
+# The two 1,000,000-row nodes are left out. Selection: tests/unit outside "gate and not no_ci", plus the files and
+# areas that the earlier measurements added. Excluded: known-red register nodes that need live services, and the
+# markers network, external_provider, sandbox_provider, docker, external_proof.
+name: arch-freeze-pkg-ungated-measure
+
+on:
+  push:
+    branches: [afs-w7-05-pkg-ungated-measure]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: measure (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard:
+          - unit-runtime-architecture
+          - unit-runtime-qual
+          - unit-applications
+          - unit-integrations
+          - unit-rest
+          - agents
+          - applications-lkw
+          - applications-other
+          - integration-runtime
+          - integration-other
+          - qualification-ent-audit-x
+          - qualification-other
+          - rt-diagnostics
+          - rt-execution
+          - rt-nexus
+          - rt-rest
+          - gq-governance
+          - gq-architecture
+          - gq-scripts
+          - gq-qualification
+          - gq-pp-other
+          - acceptance
+          - payment-tests
+          - payment-external
+          - e2e
+          - conformance
+          - system
+          - docs-qualification
+          - gq-pp-vpi
+          - vpi-semantic
+          - vpi-semantic-hang
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: d0e2e5d87b7eab0710da54258bd5b7ad12be1e6f
+          # Full history and every branch: tests read git ancestry and resolve origin/development.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert a clean checkout of the package and point the view of development at it
+        env:
+          MEASURED_SHA: d0e2e5d87b7eab0710da54258bd5b7ad12be1e6f
+        run: |
+          test "$(git rev-parse HEAD)" = "$MEASURED_SHA"
+          test -z "$(git status --porcelain)"
+          git update-ref refs/remotes/origin/development "$MEASURED_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (locked extras only)
+        run: >-
+          uv sync --extra dev-ci --extra dev-ci-rag --extra dev-unit-cert --extra integrations-postgresql
+          --extra integrations-pgvector --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama
+          --extra parsing-web --group platform-proofs-vpi-dataset --frozen
+
+      - name: Select the shard
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p evidence
+          python3 - <<'PY'
+          SHARDS = {
+              "unit-runtime-architecture": """
+          tests/unit/runtime/architecture
+          --ignore=tests/unit/runtime/architecture/test_npsc5e_final_recovery_plane_qualification_and_freeze.py
+          --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py
+          --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_final_checkpoint_durable_resume_qualification.py
+          --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_h2_q1_frozen_regression_closure.py
+          --ignore=tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py
+          --ignore=tests/unit/runtime/architecture/test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py
+          --ignore=tests/unit/runtime/architecture/test_npsc5f_r1_final_durable_evidence_commit_tenant_integrity.py
+          --ignore=tests/unit/runtime/architecture/test_npsc5f_r2_final_journal_completeness_ordering.py
+          --ignore=tests/unit/runtime/architecture/test_npsc5f_r3_final_governed_evidence_export.py
+          """.split(),
+              "unit-runtime-qual": """
+          tests/unit/runtime/architecture/test_npsc5e_final_recovery_plane_qualification_and_freeze.py
+          tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py
+          tests/unit/runtime/architecture/test_npsc5e_r2_final_checkpoint_durable_resume_qualification.py
+          tests/unit/runtime/architecture/test_npsc5e_r2_h2_q1_frozen_regression_closure.py
+          tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py
+          tests/unit/runtime/architecture/test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py
+          tests/unit/runtime/architecture/test_npsc5f_r1_final_durable_evidence_commit_tenant_integrity.py
+          tests/unit/runtime/architecture/test_npsc5f_r2_final_journal_completeness_ordering.py
+          tests/unit/runtime/architecture/test_npsc5f_r3_final_governed_evidence_export.py
+          """.split(),
+              "unit-applications": """
+          tests/unit/applications
+          tests/unit/hosting
+          tests/unit/agents
+          tests/unit/agent_distribution
+          tests/unit/autonomous_work
+          tests/unit/collaborative_work
+          tests/unit/scaffold
+          tests/unit/marketplace
+          """.split(),
+              "unit-integrations": """
+          tests/unit/integrations
+          tests/unit/llm_adapters
+          tests/unit/rag
+          tests/unit/tools
+          tests/unit/contracts
+          tests/unit/memory
+          tests/unit/core
+          tests/unit/context
+          tests/unit/skills
+          tests/unit/queueing
+          """.split(),
+              "unit-rest": """
+          tests/unit
+          --ignore=tests/unit/runtime
+          --ignore=tests/unit/governance
+          --ignore=tests/unit/architecture
+          --ignore=tests/unit/scripts
+          --ignore=tests/unit/platform_proofs
+          --ignore=tests/unit/testing_support
+          --ignore=tests/unit/docs
+          --ignore=tests/unit/qualification
+          --ignore=tests/unit/maintenance
+          --ignore=tests/unit/applications
+          --ignore=tests/unit/hosting
+          --ignore=tests/unit/agents
+          --ignore=tests/unit/agent_distribution
+          --ignore=tests/unit/autonomous_work
+          --ignore=tests/unit/collaborative_work
+          --ignore=tests/unit/scaffold
+          --ignore=tests/unit/marketplace
+          --ignore=tests/unit/integrations
+          --ignore=tests/unit/llm_adapters
+          --ignore=tests/unit/rag
+          --ignore=tests/unit/tools
+          --ignore=tests/unit/contracts
+          --ignore=tests/unit/memory
+          --ignore=tests/unit/core
+          --ignore=tests/unit/context
+          --ignore=tests/unit/skills
+          --ignore=tests/unit/queueing
+          """.split(),
+              "agents": """
+          agents/boundary_demo/tests/test_boundary_demo_agent.py
+          agents/dispute_analyst/tests/test_dispute_analyst_agent.py
+          agents/dispute_intake/tests/test_dispute_intake_agent.py
+          agents/dispute_scenario/tests/test_dispute_scenario_agent.py
+          agents/dispute_strategist/tests/test_dispute_strategist_agent.py
+          agents/external_contractor_adapter/tests/test_external_contractor_adapter_agent.py
+          agents/external_contractor_adapter/tests/test_external_contractor_adapter_signals.py
+          agents/external_contractor_adapter/tests/test_external_contractor_adapter_tracing.py
+          agents/external_contractor_adapter/tests/test_external_effect_contracts.py
+          agents/external_contractor_adapter/tests/test_external_effect_outcome_projection.py
+          agents/external_contractor_adapter/tests/test_external_work_adapter.py
+          agents/external_contractor_adapter/tests/test_governed_continuation_composition.py
+          agents/external_contractor_adapter/tests/test_governed_proof_profile.py
+          agents/external_contractor_adapter/tests/test_meaningful_side_effect_policy.py
+          agents/external_contractor_adapter/tests/test_partner_validation_demo.py
+          agents/external_contractor_adapter/tests/test_sanctioned_operation_budget_metadata.py
+          agents/external_contractor_adapter/tests/test_strict_host_dependency_injection.py
+          agents/intergrax_assistant/tests/test_intergrax_assistant_agent.py
+          agents/legal/tests/test_legal_agent.py
+          agents/local_indexer/tests/test_contract.py
+          agents/local_indexer/tests/test_diagnostics.py
+          agents/local_indexer/tests/test_index_job.py
+          agents/local_indexer/tests/test_local_indexer_agent.py
+          agents/local_search/tests/test_contract.py
+          agents/local_search/tests/test_diagnostics.py
+          agents/local_search/tests/test_local_search_agent.py
+          agents/local_search/tests/test_retrieval_selection.py
+          agents/local_search/tests/test_search_handoff.py
+          agents/local_search/tests/test_search_job.py
+          agents/local_synthesizer/tests/test_contract.py
+          agents/local_synthesizer/tests/test_diagnostics.py
+          agents/local_synthesizer/tests/test_local_synthesizer_agent.py
+          agents/local_synthesizer/tests/test_synthesize_job.py
+          agents/problem_radar/tests/test_problem_radar_agent.py
+          agents/signoff_probe/tests/test_signoff_probe_agent.py
+          agents/vendor_discovery/tests/test_vendor_discovery_agent.py
+          """.split(),
+              "applications-lkw": """
+          applications/local_workspace_application/tests/acceptance/test_lkw_product_acceptance.py
+          applications/local_workspace_application/tests/background_ingest/test_background_ingest_contract.py
+          applications/local_workspace_application/tests/background_ingest/test_background_ingest_enqueue.py
+          applications/local_workspace_application/tests/background_ingest/test_background_ingest_handler.py
+          applications/local_workspace_application/tests/background_ingest/test_background_ingest_worker_handler.py
+          applications/local_workspace_application/tests/background_ingest/test_originating_principal.py
+          applications/local_workspace_application/tests/background_ingest/test_producer_principal.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_config.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_corpus.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_environment.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_evaluator.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_failure_diagnostics.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_protocols.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_provisioning.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_report.py
+          applications/local_workspace_application/tests/benchmarks/test_local_model_qualification_runner.py
+          applications/local_workspace_application/tests/conversation/test_conversation_citation_inspect.py
+          applications/local_workspace_application/tests/conversation/test_conversation_first_run_application.py
+          applications/local_workspace_application/tests/conversation/test_conversation_setup_onboarding.py
+          applications/local_workspace_application/tests/conversation/test_credential_memory_redaction.py
+          applications/local_workspace_application/tests/conversation/test_interaction_application_service.py
+          applications/local_workspace_application/tests/conversation/test_interaction_draft_models.py
+          applications/local_workspace_application/tests/conversation/test_interaction_executor.py
+          applications/local_workspace_application/tests/conversation/test_interaction_models.py
+          applications/local_workspace_application/tests/conversation/test_interaction_plan_compiler.py
+          applications/local_workspace_application/tests/conversation/test_interaction_planner.py
+          applications/local_workspace_application/tests/conversation/test_interaction_prompt.py
+          applications/local_workspace_application/tests/conversation/test_interaction_reference_resolver.py
+          applications/local_workspace_application/tests/conversation/test_interaction_response_renderer.py
+          applications/local_workspace_application/tests/conversation/test_product_4b_daily_knowledge.py
+          applications/local_workspace_application/tests/conversation/test_scoped_ask_conversation.py
+          applications/local_workspace_application/tests/conversation/test_tenant_connection_conversation.py
+          applications/local_workspace_application/tests/e2e/test_conversation_draft_workspace_schema_live.py
+          applications/local_workspace_application/tests/e2e/test_conversation_interaction_planner_live.py
+          applications/local_workspace_application/tests/e2e/test_conversation_plan_ollama_schema_live.py
+          applications/local_workspace_application/tests/e2e/test_local_model_qualification_tool_protocol_live.py
+          applications/local_workspace_application/tests/e2e/test_model_runtime_portability_live.py
+          applications/local_workspace_application/tests/file_watcher/test_checkpoint.py
+          applications/local_workspace_application/tests/file_watcher/test_execution_identity.py
+          applications/local_workspace_application/tests/file_watcher/test_file_snapshot.py
+          applications/local_workspace_application/tests/file_watcher/test_incremental_batch.py
+          applications/local_workspace_application/tests/file_watcher/test_main.py
+          applications/local_workspace_application/tests/file_watcher/test_runtime.py
+          applications/local_workspace_application/tests/file_watcher/test_sidecar.py
+          applications/local_workspace_application/tests/host/test_agent_factories_tenant.py
+          applications/local_workspace_application/tests/host/test_connected_source_host_wiring.py
+          applications/local_workspace_application/tests/host/test_deployment_operations.py
+          applications/local_workspace_application/tests/host/test_execution_surface_convergence.py
+          applications/local_workspace_application/tests/host/test_file_watcher_settings.py
+          applications/local_workspace_application/tests/host/test_lifecycle.py
+          applications/local_workspace_application/tests/host/test_lkw_6a_boundaries.py
+          applications/local_workspace_application/tests/host/test_lkw_background_canonical_execution.py
+          applications/local_workspace_application/tests/host/test_lkw_canonical_execution.py
+          applications/local_workspace_application/tests/host/test_lkw_fastapi_lifecycle.py
+          applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py
+          applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py
+          applications/local_workspace_application/tests/host/test_lkw_inmemory_store_refused.py
+          applications/local_workspace_application/tests/host/test_lkw_production_host_bootstrap.py
+          applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py
+          applications/local_workspace_application/tests/host/test_local_workspace_data_home_settings.py
+          applications/local_workspace_application/tests/host/test_local_workspace_environment_profile.py
+          applications/local_workspace_application/tests/host/test_local_workspace_host_smoke.py
+          applications/local_workspace_application/tests/host/test_local_workspace_observability_export_settings.py
+          applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py
+          applications/local_workspace_application/tests/host/test_local_workspace_tool_wiring.py
+          applications/local_workspace_application/tests/host/test_message_bus_tool_wiring.py
+          applications/local_workspace_application/tests/host/test_message_bus_wiring.py
+          applications/local_workspace_application/tests/host/test_platform_plugin_evidence.py
+          applications/local_workspace_application/tests/host/test_slack_companion_lifecycle.py
+          applications/local_workspace_application/tests/host/test_source_scope_binding_authority.py
+          applications/local_workspace_application/tests/host/test_strict_host_boot.py
+          applications/local_workspace_application/tests/host/test_strict_tenant_routes.py
+          applications/local_workspace_application/tests/host/test_task_executor.py
+          applications/local_workspace_application/tests/host/test_thread_memory_settings.py
+          applications/local_workspace_application/tests/hosting/test_hosted_boundary.py
+          applications/local_workspace_application/tests/hosting/test_hosted_foreground.py
+          applications/local_workspace_application/tests/hosting/test_hosted_foreground_process.py
+          applications/local_workspace_application/tests/hosting/test_hosted_profile.py
+          applications/local_workspace_application/tests/hosting/test_hosted_readiness.py
+          applications/local_workspace_application/tests/hosting/test_hosted_restart_live.py
+          applications/local_workspace_application/tests/hosting/test_hosted_runtime.py
+          applications/local_workspace_application/tests/hosting/test_injected_sync_runtime_ownership.py
+          applications/local_workspace_application/tests/hosting/test_slack_companion_active_work.py
+          applications/local_workspace_application/tests/interactions/test_linux_shell_interaction_live.py
+          applications/local_workspace_application/tests/interactions/test_macos_shell_interaction_live.py
+          applications/local_workspace_application/tests/interactions/test_windows_powershell_interaction_live.py
+          applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py
+          applications/local_workspace_application/tests/model_runtime/test_proof_session_close.py
+          applications/local_workspace_application/tests/model_runtime/test_proof_session_routing_tenant.py
+          applications/local_workspace_application/tests/scripts/test_inspect_elasticsearch_failed_deliveries.py
+          applications/local_workspace_application/tests/scripts/test_inspect_elasticsearch_observability.py
+          applications/local_workspace_application/tests/scripts/test_inspect_otlp_logs.py
+          applications/local_workspace_application/tests/scripts/test_invoke_lkw_interaction_signing.py
+          applications/local_workspace_application/tests/scripts/test_slack_ask_configuration_preflight.py
+          applications/local_workspace_application/tests/serving/test_knowledge_connection_attachment_routes.py
+          applications/local_workspace_application/tests/serving/test_knowledge_live_access_http.py
+          applications/local_workspace_application/tests/serving/test_knowledge_query_policy_http.py
+          applications/local_workspace_application/tests/serving/test_knowledge_surface_http.py
+          applications/local_workspace_application/tests/serving/test_lkw_fastapi_public_surface.py
+          applications/local_workspace_application/tests/serving/test_lkw_intake_execution_identity.py
+          applications/local_workspace_application/tests/serving/test_request_tenant_binding.py
+          applications/local_workspace_application/tests/serving/test_run_route_canonical_identity.py
+          applications/local_workspace_application/tests/serving/test_slack_connected_source_http.py
+          applications/local_workspace_application/tests/serving/test_source_projection.py
+          applications/local_workspace_application/tests/serving/test_source_summary_response.py
+          applications/local_workspace_application/tests/serving/test_workspace_setup_snapshot.py
+          applications/local_workspace_application/tests/slack_companion/test_ask_client.py
+          applications/local_workspace_application/tests/slack_companion/test_attachment_intake.py
+          applications/local_workspace_application/tests/slack_companion/test_authorization.py
+          applications/local_workspace_application/tests/slack_companion/test_command_catalog.py
+          applications/local_workspace_application/tests/slack_companion/test_dedupe.py
+          applications/local_workspace_application/tests/slack_companion/test_rendering.py
+          applications/local_workspace_application/tests/slack_companion/test_source_candidate_intake_integration.py
+          applications/local_workspace_application/tests/slack_companion/test_source_candidate_selection.py
+          applications/local_workspace_application/tests/slack_companion/test_source_listing.py
+          applications/local_workspace_application/tests/slack_companion/test_workflow_integration.py
+          applications/local_workspace_application/tests/slack_companion/test_workspace_listing.py
+          applications/local_workspace_application/tests/slack_companion/test_workspace_management.py
+          applications/local_workspace_application/tests/slack_companion/test_workspace_selection.py
+          applications/local_workspace_application/tests/test_evidence_slice.py
+          applications/local_workspace_application/tests/test_lkw_acceptance_index_search_synthesize.py
+          applications/local_workspace_application/tests/test_lkw_docker_compose_discovery.py
+          applications/local_workspace_application/tests/test_lkw_evidence_live_smoke.py
+          applications/local_workspace_application/tests/test_lkw_evidence_metadata.py
+          applications/local_workspace_application/tests/test_lkw_problem_signal_failure_proof.py
+          applications/local_workspace_application/tests/test_lkw_proof_summary.py
+          applications/local_workspace_application/tests/test_lkw_sentry_proof_endpoint.py
+          applications/local_workspace_application/tests/test_run_artifact_metadata.py
+          applications/local_workspace_application/tests/test_runtime_event_metadata.py
+          applications/local_workspace_application/tests/workspaces/test_ask_answer_assembler.py
+          applications/local_workspace_application/tests/workspaces/test_ask_workspace_contract.py
+          applications/local_workspace_application/tests/workspaces/test_ask_workspace_persistence.py
+          applications/local_workspace_application/tests/workspaces/test_atlassian_lkw_e2e.py
+          applications/local_workspace_application/tests/workspaces/test_background_task_failure.py
+          applications/local_workspace_application/tests/workspaces/test_connected_source_continuation.py
+          applications/local_workspace_application/tests/workspaces/test_connected_source_discovery.py
+          applications/local_workspace_application/tests/workspaces/test_connected_source_manifest.py
+          applications/local_workspace_application/tests/workspaces/test_connected_source_materializer.py
+          applications/local_workspace_application/tests/workspaces/test_connected_source_recovery.py
+          applications/local_workspace_application/tests/workspaces/test_connected_source_recovery_ownership_index.py
+          applications/local_workspace_application/tests/workspaces/test_connected_source_runtime_binding.py
+          applications/local_workspace_application/tests/workspaces/test_connected_source_sync_sink.py
+          applications/local_workspace_application/tests/workspaces/test_conversation_context_execution.py
+          applications/local_workspace_application/tests/workspaces/test_conversation_context_guards.py
+          applications/local_workspace_application/tests/workspaces/test_conversation_context_memory.py
+          applications/local_workspace_application/tests/workspaces/test_conversation_context_models.py
+          applications/local_workspace_application/tests/workspaces/test_conversation_context_repository.py
+          applications/local_workspace_application/tests/workspaces/test_conversation_context_resolution.py
+          applications/local_workspace_application/tests/workspaces/test_conversation_workspace_selection_service.py
+          applications/local_workspace_application/tests/workspaces/test_document_inspect_service.py
+          applications/local_workspace_application/tests/workspaces/test_document_ownership_index.py
+          applications/local_workspace_application/tests/workspaces/test_google_workspace_lkw_e2e.py
+          applications/local_workspace_application/tests/workspaces/test_hybrid_ask_admissibility.py
+          applications/local_workspace_application/tests/workspaces/test_hybrid_ask_core.py
+          applications/local_workspace_application/tests/workspaces/test_hybrid_ask_execution.py
+          applications/local_workspace_application/tests/workspaces/test_hybrid_ask_multi_provider.py
+          applications/local_workspace_application/tests/workspaces/test_hybrid_ask_obligation_failure_semantics.py
+          applications/local_workspace_application/tests/workspaces/test_hybrid_ask_policy_provenance.py
+          applications/local_workspace_application/tests/workspaces/test_hybrid_ask_service.py
+          applications/local_workspace_application/tests/workspaces/test_hybrid_ask_temporal_admissibility.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_access_indexed_live_reuse_proof.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_administration_service.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_ask_scope_resolver.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_configuration_models.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_configuration_mutation_engine.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_configuration_repository.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_configuration_service.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_connection_attachment_service.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_connection_detachment_service.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_indexed_source_lifecycle_service.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_inspection_operations_service.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_intake_foundation.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_live_access_service.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_materialization_purge.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_plugin_configuration_service.py
+          applications/local_workspace_application/tests/workspaces/test_knowledge_query_policy_service.py
+          applications/local_workspace_application/tests/workspaces/test_managed_file_api.py
+          applications/local_workspace_application/tests/workspaces/test_managed_file_intake.py
+          applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py
+          applications/local_workspace_application/tests/workspaces/test_managed_workspace_hardening.py
+          applications/local_workspace_application/tests/workspaces/test_materialization_visibility.py
+          applications/local_workspace_application/tests/workspaces/test_publication_fence_closeout_invariants.py
+          applications/local_workspace_application/tests/workspaces/test_purge_ownership_records.py
+          applications/local_workspace_application/tests/workspaces/test_scoped_ask_preranking.py
+          applications/local_workspace_application/tests/workspaces/test_scoped_ask_service.py
+          applications/local_workspace_application/tests/workspaces/test_slack_ask_orchestration.py
+          applications/local_workspace_application/tests/workspaces/test_slack_connected_source.py
+          applications/local_workspace_application/tests/workspaces/test_slack_connected_source_end_to_end.py
+          applications/local_workspace_application/tests/workspaces/test_source_candidate_api.py
+          applications/local_workspace_application/tests/workspaces/test_source_candidate_intake.py
+          applications/local_workspace_application/tests/workspaces/test_source_list_safe_projection.py
+          applications/local_workspace_application/tests/workspaces/test_tenant_connection_google_auth.py
+          applications/local_workspace_application/tests/workspaces/test_tenant_connection_m365_auth.py
+          applications/local_workspace_application/tests/workspaces/test_tenant_connection_product_orchestration.py
+          applications/local_workspace_application/tests/workspaces/test_tenant_connection_slack_auth.py
+          applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py
+          applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_scoped_source_seam_qualification.py
+          applications/local_workspace_application/tests/workspaces/test_vk7_frontend_neutrality.py
+          applications/local_workspace_application/tests/workspaces/test_web_url_api.py
+          applications/local_workspace_application/tests/workspaces/test_web_url_end_to_end.py
+          applications/local_workspace_application/tests/workspaces/test_web_url_ingestion.py
+          applications/local_workspace_application/tests/workspaces/test_web_url_intake.py
+          applications/local_workspace_application/tests/workspaces/test_worker_handler_identity.py
+          applications/local_workspace_application/tests/workspaces/test_workspace_delete_claim.py
+          applications/local_workspace_application/tests/workspaces/test_workspace_lifecycle.py
+          """.split(),
+              "applications-other": """
+          applications/attestation_demo/tests/host/test_attestation_demo_smoke.py
+          applications/attestation_demo/tests/host/test_partner_contract_hardening.py
+          applications/attestation_demo/tests/host/test_partner_ebe9_host_signing.py
+          applications/attestation_demo/tests/host/test_partner_handoff_samples.py
+          applications/attestation_demo/tests/host/test_partner_poc_acceptance.py
+          applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py
+          applications/dispute_sim_application/tests/host/test_dispute_sim_queue_worker_wiring.py
+          applications/governed_contractor_application/tests/host/test_af_w3_23_p12_enrichment_failure_host.py
+          applications/governed_contractor_application/tests/host/test_cli_verification_hardening.py
+          applications/governed_contractor_application/tests/host/test_ebh_2d_d_r2_settings_composition_proofs.py
+          applications/governed_contractor_application/tests/host/test_env_example_queue_worker_default.py
+          applications/governed_contractor_application/tests/host/test_governed_contractor_canonical_execution.py
+          applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py
+          applications/governed_contractor_application/tests/host/test_gr6_cw1_collaborative_governance_production_composition.py
+          applications/governed_contractor_application/tests/host/test_gr6_r2_production_decision_requirement.py
+          applications/governed_contractor_application/tests/host/test_gr6_t1_production_clock.py
+          applications/governed_contractor_application/tests/host/test_gr6_wire_production_decision_governance.py
+          applications/governed_contractor_application/tests/host/test_gr7_a2_external_work_erl_bridge.py
+          applications/governed_contractor_application/tests/host/test_gr7_a3_durable_provider_invocation.py
+          applications/governed_contractor_application/tests/host/test_gr7_a4_unknown_host_state_separation.py
+          applications/governed_contractor_application/tests/host/test_gr7_a6_provider_reconciliation.py
+          applications/governed_contractor_application/tests/host/test_gr7_a7_provider_recovery.py
+          applications/governed_contractor_application/tests/host/test_gr7_a7_r1_recovery_integrity.py
+          applications/governed_contractor_application/tests/host/test_gr7_a7_r2_recovery_hardening.py
+          applications/governed_contractor_application/tests/host/test_gr7_a7_r3_runtime_capability_binding.py
+          applications/governed_contractor_application/tests/host/test_gr7_a8_r1_early_lifecycle_evidence_wiring.py
+          applications/governed_contractor_application/tests/host/test_p3_r1_r1_exact_authorization_effect_binding.py
+          applications/governed_contractor_application/tests/host/test_p3_r1_r1_governed_identity_tenant_gate.py
+          applications/governed_contractor_application/tests/host/test_partner_attested_execution_demo.py
+          applications/governed_contractor_application/tests/host/test_platform_completion.py
+          applications/governed_contractor_application/tests/host/test_runtime_policy_bundle_source.py
+          applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py
+          applications/governed_contractor_application/tests/host/test_strict_post_run_governance_composition.py
+          applications/intergrax_assistant_application/tests/host/test_intergrax_assistant_host_smoke.py
+          applications/lab_application/tests/host/test_lab_host_smoke.py
+          applications/lab_application/tests/host/test_lab_tool_invocation_mode.py
+          applications/legal_application/tests/host/test_legal_host_app.py
+          applications/legal_application/tests/host/test_legal_reference_production_exit_status.py
+          applications/legal_application/tests/host/test_legal_required_settings.py
+          applications/legal_application/tests/host/test_legal_tool_wiring.py
+          applications/legal_application/tests/serving/test_legal_data_compliance_api.py
+          applications/legal_application/tests/serving/test_legal_fastapi_chat.py
+          applications/legal_application/tests/serving/test_legal_runtime_bridge.py
+          applications/legal_application/tests/serving/test_legal_serving_identity.py
+          applications/poc_template_application/tests/host/test_poc_template_checkpoint_store.py
+          applications/poc_template_application/tests/host/test_poc_template_host_smoke.py
+          applications/research_application/tests/host/test_research_capability_composition.py
+          applications/research_application/tests/host/test_research_factory_registry_projection_e2e.py
+          applications/research_application/tests/host/test_research_host_smoke.py
+          applications/research_application/tests/host/test_research_llm_composition.py
+          applications/research_application/tests/host/test_research_reference_production_exit_status.py
+          applications/legal_application/tests/host/test_legal_runs_tenant_binding.py
+          """.split(),
+              "integration-runtime": """
+          tests/integration/runtime/agent_governance/test_tool_governance_integration.py
+          tests/integration/runtime/execution/test_ue_11b_real_root_agentic.py
+          tests/integration/runtime/execution/test_ue_11b_real_root_inference.py
+          tests/integration/runtime/execution/test_ue_11b_real_root_orchestration.py
+          tests/integration/runtime/nexus/session/test_session_manager_consolidation_integration.py
+          tests/integration/runtime/nexus/session/test_session_manager_sqlite_integration.py
+          tests/integration/runtime/nexus/session/test_sqlite_session_storage_persistence.py
+          tests/integration/runtime/nexus/test_agent_handoff_graph.py
+          tests/integration/runtime/nexus/test_shared_task_context_graph.py
+          tests/integration/runtime/nexus/tools/test_atomic_planner_round_live_transport.py
+          tests/integration/runtime/nexus/tools/test_native_planner_action_context_live_transport.py
+          tests/integration/runtime/organization/test_sqlite_organization_profile_store.py
+          tests/integration/runtime/self_healing/test_autonomy_execution_boundary_r6_3.py
+          tests/integration/runtime/test_context_engine_paths.py
+          tests/integration/runtime/test_context_provider_wiring.py
+          tests/integration/runtime/test_diag_enterprise_1_mongo_scalable_read.py
+          tests/integration/runtime/test_diag_enterprise_1_r2_mongo_reconciliation.py
+          tests/integration/runtime/test_diag_enterprise_2_r2_mongo_occurrence.py
+          tests/integration/runtime/test_diag_enterprise_2_r4_mongo_occurrence.py
+          tests/integration/runtime/test_diag_enterprise_2_r5_mongo_occurrence.py
+          tests/integration/runtime/test_diag_enterprise_2_r6_mongo_occurrence.py
+          tests/integration/runtime/test_diag_final_external_otel_e2e.py
+          tests/integration/runtime/test_engine_planner_orchestration_gate.py
+          tests/integration/runtime/test_graph_cancellation.py
+          tests/integration/runtime/test_graph_executor_delegation.py
+          tests/integration/runtime/test_graph_executor_handoff_retry.py
+          tests/integration/runtime/test_graph_executor_stub.py
+          tests/integration/runtime/test_graph_failure_recovery.py
+          tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py
+          tests/integration/runtime/test_harden_4c_clean_diagnostic_host_e2e.py
+          tests/integration/runtime/test_harden_4d_problem_lifecycle_host_e2e.py
+          tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py
+          tests/integration/runtime/test_harness_hitl_pagerduty.py
+          tests/integration/runtime/test_nexus_loop_echo.py
+          tests/integration/runtime/test_nexus_loop_governance.py
+          tests/integration/runtime/test_nexus_loop_guardrail_wiring.py
+          tests/integration/runtime/test_nexus_loop_hitl_hooks.py
+          tests/integration/runtime/test_nexus_loop_long_running.py
+          tests/integration/runtime/test_nexus_loop_research.py
+          tests/integration/runtime/test_nexus_loop_runtime_event_persistence.py
+          tests/integration/runtime/test_nexus_loop_security_wiring.py
+          tests/integration/runtime/test_obs_diag_conformance_e2e.py
+          tests/integration/runtime/test_obs_universal_spine_cross_process_x4_e2e.py
+          tests/integration/runtime/test_obs_universal_spine_hitl_restart_e2e.py
+          tests/integration/runtime/test_observability_wiring.py
+          tests/integration/runtime/test_orchestration_cfg_simulation.py
+          tests/integration/runtime/test_planning_decision_record_gate.py
+          tests/integration/runtime/test_platform_wiring_observability.py
+          tests/integration/runtime/test_shadow_workspace_uaep.py
+          tests/integration/runtime/test_single_retrieval_per_turn.py
+          tests/integration/runtime/test_terminal_diagnostic_production_e2e.py
+          tests/integration/runtime/test_uaep_memory_view.py
+          tests/integration/runtime/token_optimization/test_cache_aware_orchestration_integration.py
+          tests/integration/runtime/token_optimization/test_cache_aware_runtime_integration.py
+          tests/integration/runtime/token_optimization/test_cache_signal_normalization_integration.py
+          tests/integration/runtime/token_optimization/test_llm_router_engine_integration.py
+          tests/integration/runtime/transport/test_transport_concurrency.py
+          tests/integration/runtime/transport/test_transport_switch.py
+          """.split(),
+              "integration-other": """
+          tests/integration/agent_distribution/test_ac6_trust_lifecycle_e2e.py
+          tests/integration/agent_distribution/test_canonical_agent_lifecycle_architecture_gate.py
+          tests/integration/agent_distribution/test_canonical_agent_lifecycle_e2e.py
+          tests/integration/agent_distribution/test_enterprise_agent_lifecycle_durable_e2e.py
+          tests/integration/agent_distribution/test_enterprise_projection_rehydration_e2e.py
+          tests/integration/agents/test_agent_engine_basic.py
+          tests/integration/agents/test_agent_engine_invalid_agent.py
+          tests/integration/agents/test_agent_engine_no_pipeline.py
+          tests/integration/agents/test_agent_engine_run_with_result.py
+          tests/integration/agents/test_agent_engine_uaep_echo.py
+          tests/integration/agents/test_agent_engine_uaep_legal.py
+          tests/integration/agents/test_agent_engine_uaep_research.py
+          tests/integration/api/fastapi_core/test_execution_cancellation_threaded.py
+          tests/integration/api/fastapi_core/test_execution_pipeline_threaded.py
+          tests/integration/api/fastapi_core/test_execution_result_inprocess.py
+          tests/integration/api/fastapi_core/test_inprocess_execution_flow.py
+          tests/integration/api/fastapi_core/test_rate_limit_429.py
+          tests/integration/api/fastapi_core/test_scope_required_forbidden.py
+          tests/integration/api/fastapi_core/test_threaded_execution_adapter_shutdown.py
+          tests/integration/api/fastapi_core/test_threaded_execution_retry.py
+          tests/integration/applications/architecture/test_harden_1c_durable_problem_restart_proof.py
+          tests/integration/applications/architecture/test_harden_1d_durable_problem_store_failure_semantics.py
+          tests/integration/applications/architecture/test_harden_2a_durable_problem_concurrency_proof.py
+          tests/integration/applications/architecture/test_harden_2c_durable_problem_lifecycle_concurrency_proof.py
+          tests/integration/applications/architecture/test_harden_4f_mongo_problem_store_failure_e2e.py
+          tests/integration/applications/test_lab_graph_spec.py
+          tests/integration/applications/test_memory_session_sqlite_roundtrip.py
+          tests/integration/applications/test_memory_vector_ltm_wiring.py
+          tests/integration/applications/test_poc_template_docker_build.py
+          tests/integration/applications/test_unified_execution_entry_j1.py
+          tests/integration/applications/test_unified_execution_entry_j2.py
+          tests/integration/autonomous_work/test_capability_discovery_closed_loop.py
+          tests/integration/autonomous_work/test_postgresql_goal_evaluation_cadence.py
+          tests/integration/autonomous_work/test_postgresql_recovery_episode.py
+          tests/integration/autonomous_work/test_postgresql_repository.py
+          tests/integration/autonomous_work/test_postgresql_wake_up_receipt.py
+          tests/integration/autonomous_work/test_postgresql_worker_obstacle_capability_need.py
+          tests/integration/collaborative_work/test_mp6g_postgresql_e2e_qualification.py
+          tests/integration/collaborative_work/test_postgresql_collaborative_activity_append_store.py
+          tests/integration/collaborative_work/test_postgresql_collaborative_activity_read_store.py
+          tests/integration/collaborative_work/test_postgresql_decision_binding_qualification.py
+          tests/integration/collaborative_work/test_postgresql_repository.py
+          tests/integration/collaborative_work/test_postgresql_shared_work_service.py
+          tests/integration/context/test_mem_xint6_cross_layer_e2e_certification.py
+          tests/integration/core/qualification/test_provider_qualification_execution_postgresql.py
+          tests/integration/core/qualification/test_provider_qualification_multi_provider_proof.py
+          tests/integration/core/qualification/test_provider_qualification_persistence_durable_reopen.py
+          tests/integration/core/qualification/test_provider_qualification_validity_mongo.py
+          tests/integration/debug/test_j5_progress_api.py
+          tests/integration/decision_system/test_ai_incident_investigation.py
+          tests/integration/decision_system/test_budget_exhaustion.py
+          tests/integration/decision_system/test_concurrent_finalization.py
+          tests/integration/decision_system/test_cross_scenario_architecture.py
+          tests/integration/decision_system/test_docker_e2e_system_qualification.py
+          tests/integration/decision_system/test_hitl_pause_resume.py
+          tests/integration/decision_system/test_otlp_reconstruction.py
+          tests/integration/decision_system/test_provider_outage.py
+          tests/integration/decision_system/test_real_council.py
+          tests/integration/decision_system/test_real_semantic_verifier.py
+          tests/integration/decision_system/test_real_single_model.py
+          tests/integration/decision_system/test_tenant_isolation.py
+          tests/integration/distributed/test_redis_execution_semaphore.py
+          tests/integration/distributed/test_redis_rate_limiter.py
+          tests/integration/distributed/test_redis_rate_limiter_isolation.py
+          tests/integration/dx/test_external_project_template.py
+          tests/integration/infra/test_p6_stack_health.py
+          tests/integration/integrations/providers/relational_store/test_postgresql_session_config_runtime.py
+          tests/integration/llm_adapters/test_native_ollama_live_parity.py
+          tests/integration/marketplace/test_me14_c1_tool_acquisition_execution.py
+          tests/integration/marketplace/test_me14_c2_tool_execution_wiring.py
+          tests/integration/marketplace/test_me14_marketplace_tool_execution_e2e.py
+          tests/integration/marketplace/test_me16_c1_mixed_capability_closure.py
+          tests/integration/marketplace/test_me16_mixed_capability_e2e.py
+          tests/integration/marketplace/test_me17_marketplace_production_qualification.py
+          tests/integration/marketplace/test_me18_final_enterprise_audit_qualification.py
+          tests/integration/memory/e2e/test_mem_ent15_advanced_lifecycle.py
+          tests/integration/memory/e2e/test_mem_ent15_core_lifecycle.py
+          tests/integration/memory/e2e/test_mem_ent15_governance_isolation.py
+          tests/integration/memory/e2e/test_mem_ent15_guards.py
+          tests/integration/memory/e2e/test_mem_ent15_identity_propagation.py
+          tests/integration/memory/e2e/test_mem_ent15_plugin_replaceability.py
+          tests/integration/memory/e2e/test_mem_ent15_recovery.py
+          tests/integration/memory/e2e/test_mem_ent15_restart.py
+          tests/integration/memory/e2e/test_mem_final_audit_5d_qdrant_session_turn_index_real_vendor.py
+          tests/integration/memory/e2e/test_mem_final_audit_5e_pgvector_session_turn_index_real_vendor.py
+          tests/integration/memory/e2e/test_mem_final_audit_5f_chroma_session_turn_index_real_vendor.py
+          tests/integration/memory/e2e/test_mem_final_audit_5g_organization_memory_durable_restart.py
+          tests/integration/memory/e2e/test_mem_final_audit_5g_task_memory_durable_restart.py
+          tests/integration/platform_plugins/test_plugin8_dual_mode_tool_e2e.py
+          tests/integration/platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/test_erl_qual_004_postgres_provisioning_integration.py
+          tests/integration/platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/test_reconciliation_postgresql_adapter.py
+          tests/integration/platform_proofs/scenarios/indirect_prompt_injection/test_policy_tool_integration.py
+          tests/integration/platform_proofs/scenarios/indirect_prompt_injection/test_safe_read_qualification.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_pgvector_vector_storage_bootstrap.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_postgresql_catalog_bootstrap.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_postgresql_exact_identifier_runtime.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_postgresql_lexical_runtime.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_postgresql_relational_storage_bootstrap.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_postgresql_structured_contains_runtime.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_qdrant_search_bootstrap.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_qdrant_vector_storage_bootstrap.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_storage_bootstrap_composition_smoke.py
+          tests/integration/platform_proofs/scenarios/verified_product_identification/test_vpi_data_pack_resume_corruption_integration.py
+          tests/integration/providers/obs_diag/test_x5_kafka_transport_failure_recovery.py
+          tests/integration/providers/obs_diag/test_x5_sqlite_file_persistence_qualification.py
+          tests/integration/rag/document_loaders/parsers/test_doc_smart_document_handler.py
+          tests/integration/rag/document_loaders/parsers/test_excel_smart_document_handler.py
+          tests/integration/scenarios/test_obs_universal_spine_scenarios_e2e.py
+          tests/integration/tokenizers/test_tokenizer_bootstrap.py
+          tests/integration/vendor_knowledge/test_acme_reference_external_provider_proof.py
+          """.split(),
+              "qualification-ent-audit-x": """
+          tests/qualification/ent_audit_x/acceptance/test_acceptance_runner_oracle.py
+          tests/qualification/ent_audit_x/acceptance/test_e03_debt_gate_content.py
+          tests/qualification/ent_audit_x/acceptance/test_e03_semantic_wrappers_fail_not_skip.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_aud_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctl_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_debt_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_doc_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_doc_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_doc_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_dup_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_dup_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_dup_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_evol_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_evol_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_evol_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_exe_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_exe_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_exe_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_frz_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_gov_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_gov_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_gov_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_hrn_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_inv_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_inv_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_inv_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_obs_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_obs_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_obs_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_own_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_own_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_own_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_plg_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_plg_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_plg_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rec_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rec_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rec_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rel_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rel_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rel_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sec_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sec_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sec_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sta_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sta_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sta_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ten_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ten_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ten_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_trc_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_typ_01.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_typ_02.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_typ_03.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_async.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_authority.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_config.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_credentials.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_cross_tenant.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_evidence.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_fail_closed.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_identity.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_propagation.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_provider.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_recovery.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_state.py
+          tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_trace.py
+          tests/qualification/ent_audit_x/integration/test_adversarial_adv01_30.py
+          tests/qualification/ent_audit_x/integration/test_adversarial_manifest.py
+          tests/qualification/ent_audit_x/integration/test_audit_launchers_cross_platform.py
+          tests/qualification/ent_audit_x/integration/test_baseline_bootstrap.py
+          tests/qualification/ent_audit_x/integration/test_changed_since_git.py
+          tests/qualification/ent_audit_x/integration/test_cli_exit_codes.py
+          tests/qualification/ent_audit_x/integration/test_ent_a_ten_03_full_schedules_all_tenant_checks.py
+          tests/qualification/ent_audit_x/integration/test_ent_audit_cannot_exit_clean_with_skipped_mandatory.py
+          tests/qualification/ent_audit_x/integration/test_runner_dry_run.py
+          tests/qualification/ent_audit_x/integration/test_runner_full_smoke.py
+          tests/qualification/ent_audit_x/integration/test_semantic_gate_execution.py
+          tests/qualification/ent_audit_x/l3/test_l3_clean_checkout_full.py
+          tests/qualification/ent_audit_x/l3/test_l3_freeze_real_85.py
+          tests/qualification/ent_audit_x/l3/test_l3_full_real_85.py
+          tests/qualification/ent_audit_x/l3/test_l3_qual_wave.py
+          tests/qualification/ent_audit_x/unit/test_aggregate_resolved.py
+          tests/qualification/ent_audit_x/unit/test_b5_publication_verifier.py
+          tests/qualification/ent_audit_x/unit/test_baseline_manifest_digest_promotion.py
+          tests/qualification/ent_audit_x/unit/test_baseline_promotion.py
+          tests/qualification/ent_audit_x/unit/test_baseline_promotion_iiac.py
+          tests/qualification/ent_audit_x/unit/test_certifying_and_bundle.py
+          tests/qualification/ent_audit_x/unit/test_changed_since_impact_map.py
+          tests/qualification/ent_audit_x/unit/test_coverage_label.py
+          tests/qualification/ent_audit_x/unit/test_drift_regressed.py
+          tests/qualification/ent_audit_x/unit/test_enterprise_audit_report_redaction.py
+          tests/qualification/ent_audit_x/unit/test_evidence_environment_fingerprint.py
+          tests/qualification/ent_audit_x/unit/test_evidence_publication_strict.py
+          tests/qualification/ent_audit_x/unit/test_fast_floor.py
+          tests/qualification/ent_audit_x/unit/test_formal_closure_preflight_gates.py
+          tests/qualification/ent_audit_x/unit/test_json_schema_report.py
+          tests/qualification/ent_audit_x/unit/test_manifest_and_exits.py
+          tests/qualification/ent_audit_x/unit/test_manifest_annex_c_alignment.py
+          tests/qualification/ent_audit_x/unit/test_manifest_dag_cycle.py
+          tests/qualification/ent_audit_x/unit/test_manifest_dag_orphan.py
+          tests/qualification/ent_audit_x/unit/test_manifest_digest.py
+          tests/qualification/ent_audit_x/unit/test_mechanical_readiness.py
+          tests/qualification/ent_audit_x/unit/test_non_certifying_fast_modes.py
+          tests/qualification/ent_audit_x/unit/test_od_ent_02_verifiers.py
+          tests/qualification/ent_audit_x/unit/test_promote_baseline_repo_root.py
+          tests/qualification/ent_audit_x/unit/test_repo_identity.py
+          tests/qualification/ent_audit_x/unit/test_report_includes_prod_q_dimension_b_limitation.py
+          tests/qualification/ent_audit_x/unit/test_report_status_mutation.py
+          tests/qualification/ent_audit_x/unit/test_run_qual_wave.py
+          tests/qualification/ent_audit_x/unit/test_sandbox_isolation.py
+          tests/qualification/ent_audit_x/unit/test_sandbox_path_traversal.py
+          tests/qualification/ent_audit_x/unit/test_sandbox_redaction_sensitive_markers.py
+          tests/qualification/ent_audit_x/unit/test_task_id_registry.py
+          tests/qualification/ent_audit_x/unit/test_ten_vbn_modules.py
+          tests/qualification/ent_audit_x/unit/test_ten_vbn_negative.py
+          tests/qualification/ent_audit_x/unit/test_validate_post_implementation_master_plan.py
+          tests/qualification/ent_audit_x/unit/test_validators_all_artifacts.py
+          tests/qualification/ent_audit_x/unit/test_vbn_domain_validator.py
+          tests/qualification/ent_audit_x/unit/test_vbn_provenance_strict.py
+          tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py
+          tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py
+          tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py
+          tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py
+          tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution_red_seed.py
+          """.split(),
+              "qualification-other": """
+          tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_p1_qualification_batch.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_p2_e01_lkw_trace.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_p2_qualification_batch.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_p3_qualification_batch.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_p4_qualification_batch.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_p6_qualification_batch.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py
+          tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py
+          tests/qualification/dist_scale_x/test_p4_wl5_gate_phase_seq.py
+          tests/qualification/ebh_6/test_ebh_6_aj_class_gates.py
+          tests/qualification/ebh_6/test_ebh_6_app_typ_e02_evidence_matrix.py
+          tests/qualification/ebh_6/test_ebh_6_b2_layer_closed_world_integrity.py
+          tests/qualification/ebh_6/test_ebh_6_b3_exit_gates.py
+          tests/qualification/ebh_6/test_ebh_6_e01_e02_audit_findings_evidence.py
+          tests/qualification/ebh_6/test_ebh_6_p03_exact_findings_reconciliation.py
+          tests/qualification/ebh_6/test_ebh_6_pre_cert_evidence_export.py
+          tests/qualification/ebh_6/test_ebh_6_t2_bundle_gate_integrity.py
+          tests/qualification/ebh_6/test_ebh_6_t2_evidence_bundles.py
+          tests/qualification/memory_behavior/test_mem_final_audit_6_catalog_integrity.py
+          tests/qualification/memory_behavior/test_mem_final_audit_6_metrics.py
+          tests/qualification/memory_behavior/test_mem_final_audit_6_projection_behavior.py
+          tests/qualification/memory_behavior/test_mem_final_audit_6_session_behavior.py
+          tests/qualification/memory_behavior/test_mem_final_audit_6_task_behavior.py
+          tests/qualification/memory_behavior/test_mem_final_audit_6_user_behavior.py
+          tests/qualification/memory_behavior/test_mem_final_audit_6r_harness.py
+          tests/qualification/mp6/test_mp6g_architecture_gates.py
+          tests/qualification/mp6/test_mp6g_e2e_qualification.py
+          tests/qualification/multiplayer/mp7b/test_lkw_multiplayer_boundary_architecture.py
+          tests/qualification/multiplayer/mp7b/test_tier3_consumer_boundary.py
+          tests/qualification/multiplayer/mp7c/test_host_boundary_architecture.py
+          tests/qualification/multiplayer/mp7c/test_host_composition_boundary.py
+          tests/qualification/multiplayer/mp7c/test_host_override_pluginability.py
+          tests/qualification/multiplayer/mp7c/test_runtime_policy_evaluator_injection.py
+          tests/qualification/multiplayer/mp7d/test_final_boundary_architecture.py
+          tests/qualification/multiplayer/mp_final2/test_diagnostics_boundary_architecture.py
+          tests/qualification/multiplayer/mp_final2/test_diagnostics_contract_ownership.py
+          tests/qualification/multiplayer/mp_final2/test_diagnostics_operability_e2e.py
+          tests/qualification/multiplayer/mp_final2/test_diagnostics_pluginability.py
+          tests/qualification/multiplayer/mp_final3/test_capability_boundary_architecture.py
+          tests/qualification/multiplayer/mp_final3/test_capability_wide_e2e.py
+          tests/qualification/multiplayer/mp_final4/test_final_enterprise_recertification.py
+          tests/qualification/plug_final/test_plug_final_gates.py
+          tests/qualification/test_g02_frz_row_evidence_inventory.py
+          """.split(),
+              "rt-diagnostics": """
+          tests/unit/runtime/diagnostics
+          """.split(),
+              "rt-execution": """
+          tests/unit/runtime/execution
+          """.split(),
+              "rt-nexus": """
+          tests/unit/runtime/nexus
+          """.split(),
+              "rt-rest": """
+          tests/unit/runtime
+          --ignore=tests/unit/runtime/architecture
+          --ignore=tests/unit/runtime/diagnostics
+          --ignore=tests/unit/runtime/execution
+          --ignore=tests/unit/runtime/nexus
+          """.split(),
+              "gq-governance": """
+          tests/unit/governance
+          """.split(),
+              "gq-architecture": """
+          tests/unit/architecture
+          """.split(),
+              "gq-scripts": """
+          tests/unit/scripts
+          """.split(),
+              "gq-qualification": """
+          tests/unit/qualification
+          tests/unit/testing_support
+          tests/unit/docs
+          tests/unit/maintenance
+          """.split(),
+              "gq-pp-other": """
+          tests/unit/platform_proofs
+          --ignore=tests/unit/platform_proofs/scenarios/verified_product_identification
+          """.split(),
+              "acceptance": """
+          tests/acceptance/adaptive/test_observe_recommend_e2e.py
+          tests/acceptance/agent_os/test_acp_checkpoint_resume.py
+          tests/acceptance/agent_os/test_acp_declarative_mutating_cross_run_dedupe.py
+          tests/acceptance/agent_os/test_acp_declarative_mutating_resume.py
+          tests/acceptance/agent_os/test_acp_nexus_catalog_declarative_resume.py
+          tests/acceptance/agent_os/test_acp_pattern_agents.py
+          tests/acceptance/agent_os/test_agent_os_scenarios.py
+          tests/acceptance/agent_os/test_cog_maint_replan.py
+          tests/acceptance/agent_os/test_lab_application.py
+          tests/acceptance/agent_os/test_scaffold.py
+          tests/acceptance/dx/test_minimal_stack_ttf_run.py
+          tests/acceptance/llm_routing/test_budget_routing_e2e.py
+          tests/acceptance/llm_routing/test_catalog_miss_trace_e2e.py
+          tests/acceptance/llm_routing/test_concurrent_catalog_miss_run_isolation.py
+          tests/acceptance/llm_routing/test_concurrent_run_routing_isolation.py
+          tests/acceptance/llm_routing/test_mid_run_budget_routing_e2e.py
+          tests/acceptance/llm_routing/test_multi_step_routing_soak.py
+          tests/acceptance/llm_routing/test_production_metering_routing_e2e.py
+          tests/acceptance/test_acceptance_context_compiler_long_session.py
+          tests/acceptance/test_acceptance_memory_ltm_consolidation.py
+          tests/contract/core/plugins/test_platform_plugin_contract.py
+          """.split(),
+              "payment-tests": """
+          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/tests/test_application_boundaries.py
+          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/tests/test_composition_root.py
+          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/tests/test_enterprise_payment_workflow.py
+          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/tests/test_scenario_context.py
+          --confcutdir=platform_proofs/scenarios/enterprise_payment_uncertainty_recovery
+          """.split(),
+              "payment-external": """
+          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/external_payment/tests/test_capture_service_variants.py
+          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/external_payment/tests/test_postgresql_persistence.py
+          platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/external_payment/tests/test_scenario_payment_workflow_port.py
+          """.split(),
+              "e2e": """
+          tests/e2e
+          """.split(),
+              "conformance": """
+          tests/conformance
+          """.split(),
+              "system": """
+          tests/system
+          """.split(),
+              "docs-qualification": """
+          docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_evidence_integrity_recovery_12_09ea7193/test_evidence_reconciliation.py
+          docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_evidence_integrity_recovery_12_8f03bae2/test_evidence_reconciliation.py
+          docs/project/maintainers/qualification/iiac_evidence/PDC-X/MCP-RC/certifier/scripts/test_diff_scan.py
+          docs/project/maintainers/qualification/iiac_evidence/PDC-X/P7-00/certifier/scripts/test_diff_scan_p7.py
+          --import-mode=importlib
+          """.split(),
+              "gq-pp-vpi": """
+          tests/unit/platform_proofs/scenarios/verified_product_identification
+          --ignore=tests/unit/platform_proofs/scenarios/verified_product_identification/test_semantic_representation.py
+          """.split(),
+              "vpi-semantic": """
+          tests/unit/platform_proofs/scenarios/verified_product_identification/test_semantic_representation.py
+          --deselect=tests/unit/platform_proofs/scenarios/verified_product_identification/test_semantic_representation.py::test_experiment_framework_emits_reduction_metrics
+          """.split(),
+              "vpi-semantic-hang": """
+          tests/unit/platform_proofs/scenarios/verified_product_identification/test_semantic_representation.py::test_experiment_framework_emits_reduction_metrics
+          """.split(),
+          }
+          DESELECT = r"""
+          tests/e2e/rag/test_rag_full_runtime_e2e.py::test_rag_full_runtime_e2e
+          tests/integration/distributed/test_redis_idempotency_store.py::test_duplicate_started_fails
+          tests/integration/distributed/test_redis_idempotency_store.py::test_full_ledger_flow
+          tests/integration/distributed/test_redis_idempotency_store.py::test_invalid_transition_fails
+          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_fails_when_expected_does_not_match
+          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_fails_when_key_exists_and_expected_none
+          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_succeeds_when_expected_matches
+          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_when_key_does_not_exist_and_expected_none
+          tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_with_ttl
+          tests/integration/queueing/providers/test_kafka_transport_roundtrip.py::test_kafka_transport_roundtrip
+          tests/integration/queueing/providers/test_kafka_worker_integration.py::test_kafka_worker_end_to_end
+          tests/integration/queueing/providers/test_rabbitmq_transport_roundtrip.py::test_rabbitmq_transport_roundtrip
+          tests/integration/queueing/providers/test_rabbitmq_worker_integration.py::test_rabbitmq_worker_end_to_end
+          tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py::test_ollama_embedding_documents
+          tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_basic
+          tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_limit
+          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_full_lifecycle[qdrant]
+          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_metadata_filter[qdrant]
+          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_prod_slo_soak_gate[qdrant]
+          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_source_replacement_and_scope_negative_gate[qdrant]
+          tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_tenant_isolation_qdrant_live
+          tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py::test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect
+          """.splitlines()
+          ONE_M = r"""
+          tests/unit/runtime/diagnostics/test_diag_enterprise_2_r4_aggregate_reconciliation.py::test_repair_paginated_exact_1m
+          tests/unit/runtime/diagnostics/test_diag_enterprise_2_r5_aggregate_reconciliation.py::test_repair_paginated_exact_1m
+          """.split()
+          import os
+          shard = os.environ["SHARD"]
+          marker = "not network and not external_provider and not sandbox_provider and not docker and not external_proof"
+          if shard.startswith(("unit-", "rt-", "gq-", "vpi-")):
+              marker = "not (gate and not no_ci) and " + marker
+          selected, missing = [], []
+          for item in SHARDS[shard]:
+              path = item.split("=", 1)[-1].split("::", 1)[0]
+              (selected if item.startswith("-") or os.path.exists(path) else missing).append(item)
+          args = [*selected, "-m", marker, "-v", "-rs", "-p", "no:randomly", "--continue-on-collection-errors",
+                  "--tb=short", "--durations=25", "-o", "faulthandler_timeout=21600", "-o", "junit_family=xunit1",
+                  "--junitxml=evidence/junit.xml"]
+          args += [f"--deselect={node}" for node in DESELECT if node]
+          args += [f"--deselect={node}" for node in ONE_M]
+          with open("evidence/args.txt", "w", encoding="utf-8") as handle:
+              handle.write("\n".join(args) + "\n")
+          with open("evidence/missing.txt", "w", encoding="utf-8") as handle:
+              handle.write("".join(item + "\n" for item in missing))
+          PY
+
+      - name: Run the shard in one pytest process
+        timeout-minutes: 165
+        env:
+          LIMIT: ${{ matrix.shard == 'vpi-semantic-hang' && '40m' || '155m' }}
+        run: |
+          set -o pipefail
+          { git rev-parse HEAD; uname -a; uv run --frozen python -c "import importlib.metadata as m; [print(n, m.version(n)) for n in ('sentence-transformers', 'torch', 'psycopg', 'pgvector', 'pyarrow')]"; } > evidence/environment.txt
+          mapfile -t args < evidence/args.txt
+          printf 'timeout -s INT -k 120 %s uv run --frozen python -m pytest' "$LIMIT" > evidence/command.txt
+          printf ' %q' "${args[@]}" >> evidence/command.txt
+          rc=0
+          timeout -s INT -k 120 "$LIMIT" uv run --frozen python -m pytest "${args[@]}" 2>&1 | tee evidence/pytest.log || rc=$?
+          echo "$rc" > evidence/exit-code.txt
+          exit "$rc"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ungated-pkg-${{ matrix.shard }}
+          path: evidence/
+          if-no-files-found: error
