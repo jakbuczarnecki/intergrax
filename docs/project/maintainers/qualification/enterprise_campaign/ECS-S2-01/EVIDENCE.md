@@ -155,3 +155,27 @@ Limits recorded with the approval:
   ledger. The module docstring ("no budget counter of its own") is inaccurate on that point; no product change here.
 - Cyclic, over-deep or undumpable input is charged a fixed 100000 tokens, which may under-count.
 - A failed settlement of a dropped stream is only logged.
+
+## AFS-W7-05: two shim heuristic hits and counter re-pin (PENDING OPERATOR DECISION)
+
+Status of both paths: **PENDING OPERATOR DECISION (not accepted by the Operator)**. The Operator accepted the earlier members by
+name; these two are recorded only so that the gates stay id-exact. Negative controls and the classifier are unchanged.
+
+| Path | Trigger | Introduced by |
+|---|---|---|
+| `intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py` | `source.contains:adapter` (imports of the two engine adapters) | `57a4b66a2` |
+| `intergrax/tools/core/run_tenant_handler.py` | `source.contains:adapter` (import of `invocation_wiring_adapter`) | `88d3b8981` |
+
+Read by the author of the re-pin (not an independent review): neither module defines an alias, a re-export of an old name, a
+deprecation, an old-format read, a dual path, a fallback or a second authority. The first is composition wiring that was moved
+from `intergrax/autonomous_work` (no re-export left behind); its sync and async dispatch are two call surfaces, not old and new.
+The second repeats `ServiceToolHandler.execute` and adds the run tenant; it uses the same handler-visible wiring context as
+that base class. No semantic analysis and no independent TRANSLATION_ONLY confirmation exists for these two.
+
+Records: `accepted_shim_delta_replay_x_05549f9.json` (`added_paths`, `repin_additions_w7_05`), `COMPAT_EXACT_DELTA.json`
+(`later_membership`, `AFS-W7-05-COMPAT-REPIN`), `repin_pdc_x_p7_delta.json` (`shim_heuristic_hits` 31); the p7 test counts
+29 becomes 31. `compat.shim` candidates 525 to 527.
+
+Repeating the re-pin after a later product change (from a clean checkout of the branch, then review `git diff`):
+`uv run python <session-dir>/compat_repin/repin.py`. It compares the inventory with the last commit that changed the pin
+fixture and stops on any shim path that is not recorded.

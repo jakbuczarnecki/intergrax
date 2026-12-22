@@ -87,6 +87,7 @@
       "intergrax/runtime/events/transport_read.py",
       "intergrax/runtime/execution/budget/call_bound.py",
       "intergrax/runtime/execution/budget/execution_usage_records.py",
+      "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
       "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
       "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
       "intergrax/runtime/governance/continuity_providers/errors.py",
@@ -98,6 +99,7 @@
       "intergrax/runtime/security/security_audit_trail.py",
       "intergrax/runtime/task/root_execution_port.py",
       "intergrax/runtime/task_memory/sqlite_row_legacy.py",
+      "intergrax/tools/core/run_tenant_handler.py",
       "intergrax/tools/providers/http/idempotent_post_qual.py",
       "intergrax/tools/providers/provider_resource_enforcement.py",
       "intergrax/tools/providers/provider_transport_capabilities.py"
@@ -111,7 +113,7 @@
   "evidence_guards": {
     "unclassified_candidate_ids": 0,
     "defect_persisted_without_version_candidates": 20,
-    "compat_shim_candidates": 525
+    "compat_shim_candidates": 527
   },
   "groups": {
     "D1": "B-D1 bc7739c07 (T-IGX-036-J); B-P6-M 4dbe68452 (T-IGX-036-U); repair f38a91f14 (T-IGX-041-A, PR #574)",
@@ -4721,6 +4723,22 @@
       "class": "TRANSLATION_ONLY",
       "evidence_line": 10,
       "evidence_text": "ADAS adapter) depend on this module; this module depends on no consumer.",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 75,
+      "evidence_text": "from intergrax.runtime.execution.worker_qualified_capability_execution_adapter import (",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/tools/core/run_tenant_handler.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 12,
+      "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
       "classification": "heuristic hit, not a compatibility shim"
     }
   ],

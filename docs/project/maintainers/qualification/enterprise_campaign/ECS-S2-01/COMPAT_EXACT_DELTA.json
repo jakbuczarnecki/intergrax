@@ -236,6 +236,30 @@
       ],
       "removed": [],
       "cause": "Per-call token bound of AHS-W5-01 (PR 1966); heuristic hit, class TRANSLATION_ONLY, not a compatibility shim. The only trigger is the word adapter in a comment on line 45."
+    },
+    {
+      "repin": "AFS-W7-05-COMPAT-REPIN",
+      "repin_commit": "PR of the AFS-W7-05 package (merge commit is set by the merge)",
+      "decision": "PENDING OPERATOR DECISION (not accepted by the Operator); see EVIDENCE.md",
+      "measured_at_sha": "3c339ec9b",
+      "added": [
+        {
+          "path": "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "57a4b66a2"
+        },
+        {
+          "path": "intergrax/tools/core/run_tenant_handler.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "88d3b8981"
+        }
+      ],
+      "removed": [],
+      "cause": "Module moved to the execution runtime and now imports the engine adapters; new tenant-scoped handler base that imports the wiring adapter. Heuristic hits, class TRANSLATION_ONLY, not compatibility shims."
     }
   ],
   "classifier_source": {
