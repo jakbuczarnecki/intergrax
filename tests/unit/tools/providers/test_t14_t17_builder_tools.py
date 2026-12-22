@@ -269,6 +269,7 @@ def test_sandbox_code_exec_and_list_operations(tmp_path: Path) -> None:
     )
     ctx = ToolWiringContext(
         sandbox_session=session,
+        run_tenant_id=session.tenant_id,
         extras={"effective_environment_profile": profile},
     )
     ops = sandbox_list_operations(ctx, SandboxListOperationsInput())

@@ -171,6 +171,8 @@ class ToolWiringContext:
     security_profile: Any | None = None
     websearch_executor: WebSearchQueryExecutor | None = None
     sandbox_session: Any | None = None
+    # Tenant of the current run (not the host's ``tenant_id``); sandbox sessions refuse without it.
+    run_tenant_id: str | None = None
     sandbox_isolation_authority: ProfileSandboxIsolationSource | None = None
     security_scanner: SecurityScannerBackend | None = None
     sandbox_host: SandboxHostBackend | None = None

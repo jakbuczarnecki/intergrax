@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import sys
 
+from intergrax.runtime.sandbox.session_tenant import sandbox_tenant_refusal
 from intergrax.tools.providers.sandbox._session import resolve_sandbox_session, run_sandbox_operation
 from intergrax.tools.providers.sandbox.contracts import (
     BrowserRunInput,
@@ -79,6 +80,9 @@ def sandbox_list_operations(
     session = resolve_sandbox_session(ctx)
     if session is None:
         raise RuntimeError("sandbox_session_not_configured")
+    refusal = sandbox_tenant_refusal(session, ctx.run_tenant_id)
+    if refusal is not None:
+        raise RuntimeError(refusal)
     manifest = session.manifest()
     return SandboxListOperationsOutput(
         session_id=manifest.session_id,

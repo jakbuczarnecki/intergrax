@@ -3,10 +3,10 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.sandbox.contracts import SandboxExecInput, SandboxExecOutput
 from intergrax.tools.providers.sandbox.service import sandbox_exec
 
 
-class SandboxExecHandler(ServiceToolHandler[SandboxExecInput, SandboxExecOutput]):
+class SandboxExecHandler(RunTenantScopedToolHandler[SandboxExecInput, SandboxExecOutput]):
     _service = sandbox_exec

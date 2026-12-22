@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.codecraft.contracts import (
     CodeCraftDisposeToolInput,
     CodeCraftDisposeToolOutput,
@@ -31,31 +31,31 @@ from intergrax.tools.providers.codecraft.service import (
 )
 
 
-class CodeCraftRunHandler(ServiceToolHandler[CodeCraftRunToolInput, CodeCraftRunToolOutput]):
+class CodeCraftRunHandler(RunTenantScopedToolHandler[CodeCraftRunToolInput, CodeCraftRunToolOutput]):
     _service = codecraft_run
 
 
-class CodeCraftStartHandler(ServiceToolHandler[CodeCraftStartToolInput, CodeCraftStartToolOutput]):
+class CodeCraftStartHandler(RunTenantScopedToolHandler[CodeCraftStartToolInput, CodeCraftStartToolOutput]):
     _service = codecraft_start
 
 
-class CodeCraftIterateHandler(ServiceToolHandler[CodeCraftIterateToolInput, CodeCraftIterateToolOutput]):
+class CodeCraftIterateHandler(RunTenantScopedToolHandler[CodeCraftIterateToolInput, CodeCraftIterateToolOutput]):
     _service = codecraft_iterate
 
 
-class CodeCraftGetStateHandler(ServiceToolHandler[CodeCraftGetStateToolInput, CodeCraftGetStateToolOutput]):
+class CodeCraftGetStateHandler(RunTenantScopedToolHandler[CodeCraftGetStateToolInput, CodeCraftGetStateToolOutput]):
     _service = codecraft_get_state
 
 
-class CodeCraftDisposeHandler(ServiceToolHandler[CodeCraftDisposeToolInput, CodeCraftDisposeToolOutput]):
+class CodeCraftDisposeHandler(RunTenantScopedToolHandler[CodeCraftDisposeToolInput, CodeCraftDisposeToolOutput]):
     _service = codecraft_dispose
 
 
-class CodeCraftPromoteHandler(ServiceToolHandler[CodeCraftPromoteToolInput, CodeCraftPromoteToolOutput]):
+class CodeCraftPromoteHandler(RunTenantScopedToolHandler[CodeCraftPromoteToolInput, CodeCraftPromoteToolOutput]):
     _service = codecraft_promote
 
 
 class CodeCraftListEphemeralToolsHandler(
-    ServiceToolHandler[CodeCraftListEphemeralToolsInput, CodeCraftListEphemeralToolsOutput]
+    RunTenantScopedToolHandler[CodeCraftListEphemeralToolsInput, CodeCraftListEphemeralToolsOutput]
 ):
     _service = codecraft_list_ephemeral_tools

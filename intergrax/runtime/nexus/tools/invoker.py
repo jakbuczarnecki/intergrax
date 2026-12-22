@@ -204,6 +204,14 @@ _autonomy_grant_receipts_var: ContextVar[set[tuple[str, str, str, str]] | None] 
 )
 
 
+def _run_tenant_id(state: RuntimeState) -> str | None:
+    """Tenant of the run, or ``None``: tenant-bound tools (sandbox) then refuse."""
+    try:
+        return state.tenant_id
+    except RuntimeError:
+        return None
+
+
 class RuntimeToolInvoker:
     """
     Nexus-owned enforcement wrapper for tool invocation.
@@ -2196,6 +2204,7 @@ class RuntimeToolInvoker:
         durable_operation_id: str | None = None,
     ) -> BaseModel:
         request = self._apply_invocation_wiring(contract=contract, request=request)
+        request = replace(request, run_tenant_id=_run_tenant_id(state))
         dep_boundary = self._dependency_attempt_boundary
         ext_op = self._build_tool_external_operation_attempt(
             state,

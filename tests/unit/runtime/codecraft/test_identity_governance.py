@@ -9,13 +9,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import bind_active_execution_identity, mint_attempt_id, mint_run_id
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.ownership import codecraft_exec_hitl_notes
 from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.human.models import HumanResponseVerdict, build_human_decision_record
 from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 from intergrax.runtime.sandbox.session import SandboxSession
@@ -36,6 +34,7 @@ from intergrax.tools.providers.codecraft.service import (
     codecraft_start,
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import ValidationError
 from testing_support.codecraft_execution_environment import codecraft_sandbox_execution_profile
 
 pytestmark = pytest.mark.unit
@@ -54,9 +53,7 @@ def _sandbox(tmp_path: Path, *, tenant_id: str, task_id: str) -> SandboxSession:
         tmp_path / tenant_id / task_id,
         tenant_id=tenant_id,
         task_id=task_id,
-        allowed_operations=frozenset(
-            {"echo", "write_file", "read_file", "list_files", "run_python", "run_script"}
-        ),
+        allowed_operations=frozenset({"echo", "write_file", "read_file", "list_files", "run_python", "run_script"}),
     )
 
 
@@ -75,6 +72,7 @@ def _ctx(
         extras["codecraft_profile"] = profile
     return ToolWiringContext(
         sandbox_session=sandbox,
+        run_tenant_id=sandbox.tenant_id,
         human_decision_store=hitl_store,
         extras=extras,
     )

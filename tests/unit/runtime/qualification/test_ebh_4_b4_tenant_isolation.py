@@ -7,39 +7,36 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
-from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
 from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.agent_step import AgentStep
+from intergrax.contracts.agent_step_context import AgentStepContext
+from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.memory.memory_vector_namespace import resolve_memory_index_collection
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.memory.user_profile_manager import UserProfileManager
-from intergrax.contracts.agent_step import AgentStep
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
-from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput
 from intergrax.runtime.codecraft.ownership import CodeCraftOwnershipError, resolve_codecraft_ownership
 from intergrax.runtime.codecraft.trace import CodeCraftTraceEmitter
-from intergrax.runtime.nexus.agents.acp_uaep_shim import build_step_context_from_uaep
-from intergrax.runtime.sandbox.session import SandboxSession
-from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.governance.in_memory_metrics_store import InMemoryMetricsStore
 from intergrax.runtime.interactions.actor_resolution import resolve_actor_from_envelope, resolve_actor_from_task
+from intergrax.runtime.nexus.agents.acp_uaep_shim import build_step_context_from_uaep
 from intergrax.runtime.nexus.agents.runtime_request_bridge import runtime_request_to_agent_run
-from intergrax.runtime.hooks.hook_registry import HookRegistry
 from intergrax.runtime.plugins.bootstrap import bootstrap_runtime_plugins
 from intergrax.runtime.plugins.default_plugins import default_lab_plugins
+from intergrax.runtime.sandbox.session import SandboxSession
 from intergrax.runtime.task.task import Task
+from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput
+from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import ValidationError
 from testing_support.builder import build_runtime_request_for_tests, canonical_task_id_for_tests
 from testing_support.runtime_events import runtime_event_test_identity
-from intergrax.contracts.execution_identity import mint_run_id
 
 pytestmark = pytest.mark.unit
 
@@ -282,7 +279,7 @@ def test_b4_r1_codecraft_ownership_omitted_caller_uses_sandbox(tmp_path) -> None
         task_id="task-a",
         allowed_operations=frozenset({"run_python"}),
     )
-    ctx = ToolWiringContext(sandbox_session=session)
+    ctx = ToolWiringContext(sandbox_session=session, run_tenant_id="tenant-a")
     ownership = resolve_codecraft_ownership(ctx)
     assert ownership.tenant_id == "tenant-a"
     assert ownership.task_id == "task-a"
@@ -427,9 +424,7 @@ def test_b4_r3_build_kernel_session_tenant_mismatch_rejected() -> None:
 
     req = build_runtime_request_for_tests(seed="r3-kernel-mis", tenant_id="tenant-b")
     with (
-        patch(
-            "intergrax.runtime.nexus.agents.uaep_step_bridge.resolve_agentic_pre_model_scope"
-        ) as scope_mock,
+        patch("intergrax.runtime.nexus.agents.uaep_step_bridge.resolve_agentic_pre_model_scope") as scope_mock,
         pytest.raises(
             ValueError,
             match="kernel tenant_id conflicts with canonical RuntimeRequest tenant_id",
@@ -682,9 +677,10 @@ def test_b4_r4_resolve_request_scope_metadata_only_rejected() -> None:
 async def test_b4_r4_indexer_metadata_attack_zero_tool_calls(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     from unittest.mock import AsyncMock
 
+    from testing_support.builder import build_runtime_execution_context_for_tests, build_runtime_request_for_tests
+
     from local_indexer.steps import index_job
     from local_indexer.steps.index_job import run_index_job
-    from testing_support.builder import build_runtime_execution_context_for_tests, build_runtime_request_for_tests
 
     allowed = tmp_path / "allowed"
     allowed.mkdir()
@@ -728,9 +724,10 @@ async def test_b4_r4_indexer_metadata_attack_zero_tool_calls(tmp_path, monkeypat
 async def test_b4_r4_search_scope_missing_metadata_tenant_zero_retrieve(monkeypatch: pytest.MonkeyPatch) -> None:
     from unittest.mock import AsyncMock
 
+    from testing_support.builder import build_runtime_execution_context_for_tests, build_runtime_request_for_tests
+
     from local_search.steps import search_job
     from local_search.steps.search_job import run_search_job
-    from testing_support.builder import build_runtime_execution_context_for_tests, build_runtime_request_for_tests
 
     seed = "r4-search-meta-only"
     base = build_runtime_request_for_tests(
@@ -774,7 +771,6 @@ async def test_b4_r4_search_scope_missing_metadata_tenant_zero_retrieve(monkeypa
 
 
 def test_b4_r4_domain_agents_do_not_import_nexus_runtime_tool_helpers() -> None:
-    import ast
     from pathlib import Path
 
     repo = Path(__file__).resolve().parents[4]

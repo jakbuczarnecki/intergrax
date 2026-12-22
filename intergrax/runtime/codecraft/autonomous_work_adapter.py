@@ -11,6 +11,7 @@ registry ownership remain in CodeCraft/runtime — not Autonomous Work core.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from uuid import uuid4
 
 from intergrax.codecraft.contracts import CraftResult
@@ -67,7 +68,10 @@ class CodeCraftEphemeralCapabilityExecutionAdapter:
                 trace_correlation=trace_correlation,
             )
 
-        orch = CodeCraftOrchestrator(self._ctx, run_id=trace_correlation)
+        orch = CodeCraftOrchestrator(
+            replace(self._ctx, run_tenant_id=tenant_id),
+            run_id=trace_correlation,
+        )
         session, deny = orch.start(
             goal=request.generation_goal,
             task_id=task_id,
@@ -202,9 +206,7 @@ def _map_iterate_progress(
             trace_correlation=trace_correlation,
         )
 
-    if result.verdict == "revise" or (
-        not result.static_gate.passed and result.verdict in {"revise", "continue"}
-    ):
+    if result.verdict == "revise" or (not result.static_gate.passed and result.verdict in {"revise", "continue"}):
         return None
 
     dispose()

@@ -3,8 +3,6 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.runtime.nexus.errors.tool_scope_violation_error import ToolScopeViolationError
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.tools.scope_policy import StaticToolScopePolicy
@@ -12,6 +10,7 @@ from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.tool_executor import ToolExecutor, ToolHandler
+from pydantic import BaseModel
 
 pytestmark = pytest.mark.unit
 
@@ -31,6 +30,7 @@ class _ScopeTestHandler(ToolHandler[DummyInput, DummyOutput]):
 
 class DummyState:
     run_id = "run_test"
+    tenant_id = "tenant-test"
     request = type("Req", (), {"metadata": {}})()
 
     @property
