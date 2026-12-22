@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from intergrax.contracts.execution.suspended_operation.reentry import (
     ExecutionSuspendedWorkReentryDisposition,
 )
+from intergrax.contracts.execution_continuation import ExecutionContinuationIdentity
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.human_approver import (
@@ -121,7 +122,7 @@ class NexusIntakeRunner:
             execution_id=None if identity is None else str(identity.execution_id),
         )
 
-    def _continuation_identity(self, task: Task):
+    def _continuation_identity(self, task: Task) -> ExecutionContinuationIdentity | None:
         if self.execution_identity is None:
             return None
         run_id, attempt_id = self.execution_identity.require()
