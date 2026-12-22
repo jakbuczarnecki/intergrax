@@ -165,6 +165,7 @@ async def test_debug_api_human_response_resume(tmp_path):
         registry=registry,
         checkpoint_store=checkpoint_store,
         runtime_event_store=event_store,
+        workspace_id="lab-workspace:t1",
     )
     with TestClient(app) as client:
         approved = client.post(
