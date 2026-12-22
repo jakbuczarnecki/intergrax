@@ -25,6 +25,7 @@ from intergrax.runtime.execution.harness_task_execution_port import (
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.observability_wiring import wire_nexus_observability
+from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
@@ -108,6 +109,7 @@ def build_diagnostic_nexus_loop(
     disable_execution_continuation: bool = False,
     execution_continuation_state_store: object | None = None,
     document_store: InMemoryDocumentStore | None = None,
+    notification_adapter: NotificationAdapter | None = None,
 ) -> tuple[NexusLoop, InMemoryRuntimeEventStore, HostDiagnosticReadDependencies]:
     document_store = document_store or InMemoryDocumentStore()
     runtime_store = runtime_event_store or InMemoryRuntimeEventStore()
@@ -142,6 +144,7 @@ def build_diagnostic_nexus_loop(
         execution_continuation_state_store=execution_continuation_state_store,
         policy_engine=PolicyEngine(runtime=_LabObsSpinePolicyRuntime()),
         production_mode=False,
+        notification_adapter=notification_adapter,
     )
     loop.attach_terminal_diagnostic_trigger(
         wrap_terminal_execution_diagnostic_trigger(trigger, event_bus=loop.event_bus),
