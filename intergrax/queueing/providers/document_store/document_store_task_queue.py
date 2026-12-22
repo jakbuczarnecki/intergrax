@@ -870,22 +870,8 @@ class DocumentStoreTaskQueue(TaskQueue):
                     self._put_index(_RUNNING_INDEX_PARTITION, tid, task_id)
                     result = self._cas_update(tid, task_id, _claim)
                     if result.kind != "applied" or result.updated is None:
-                        if ledger_claim is not None and self._idempotency_store is not None:
-                            ledger_key = task_row_ledger_key(
-                                logical_task_name=str(row.get("task_name") or ""),
-                                idempotency_key=(
-                                    str(row.get("idempotency_key")) if row.get("idempotency_key") else None
-                                ),
-                                task_id=task_id,
-                            )
-                            try:
-                                self._idempotency_store.abandon_pre_effect_with_claim(
-                                    tenant_id=tid,
-                                    key=ledger_key,
-                                    claim=ledger_claim,
-                                )
-                            except StaleClaimError:
-                                pass
+                        if ledger_claim is not None:
+                            self._release_claim_of_refused_row(row_read=row, refusal=result, claim=ledger_claim)
                         continue  # another instance won the compare-and-set
                     # Re-assert the running index (a settle of a previous attempt may have dropped it).
                     self._put_index(_RUNNING_INDEX_PARTITION, tid, task_id)
@@ -1010,20 +996,8 @@ class DocumentStoreTaskQueue(TaskQueue):
             self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
             result = self._cas_update(tenant_id, task_id, _claim)
             if result.kind != "applied" or result.updated is None:
-                if ledger_claim is not None and self._idempotency_store is not None:
-                    ledger_key = task_row_ledger_key(
-                        logical_task_name=str(row.get("task_name") or ""),
-                        idempotency_key=(str(row.get("idempotency_key")) if row.get("idempotency_key") else None),
-                        task_id=task_id,
-                    )
-                    try:
-                        self._idempotency_store.abandon_pre_effect_with_claim(
-                            tenant_id=tenant_id,
-                            key=ledger_key,
-                            claim=ledger_claim,
-                        )
-                    except StaleClaimError:
-                        pass
+                if ledger_claim is not None:
+                    self._release_claim_of_refused_row(row_read=row, refusal=result, claim=ledger_claim)
                 return None
             self._put_index(_RUNNING_INDEX_PARTITION, tenant_id, task_id)
             self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
@@ -1039,6 +1013,38 @@ class DocumentStoreTaskQueue(TaskQueue):
                 fence=row_claim.fence,
             )
             return DocumentStoreWakeClaim(request=request, presented_claim=presented)
+
+    def _release_claim_of_refused_row(
+        self,
+        *,
+        row_read: dict[str, object],
+        refusal: _CasResult,
+        claim: InvocationClaim,
+    ) -> None:
+        """Release the ledger claim of a claimer whose row transition was refused, unless it is a peer's.
+
+        The ledger re-grants a live claim to an equal owner id, so this claim may be the one a peer
+        holds. ``row_read`` is the row read before the ledger claim; ``refusal.previous`` is the row
+        re-read by the refused transition (None when the row is gone). When that row records this
+        owner id and more attempts than ``row_read``, a claimer with this owner id has taken the row
+        since, and the entry is left to it (or to its lease). A failed re-read raises before this
+        call, which also leaves the entry to its lease.
+        """
+        if self._idempotency_store is None:
+            return
+        row_now = refusal.previous
+        if row_now is not None and _int_field(row_now, "attempts") > _int_field(row_read, "attempts"):
+            recorded = read_claim_from_row(row_now)
+            if recorded is not None and recorded[0].owner_id == claim.owner_id:
+                return
+        try:
+            self._idempotency_store.abandon_pre_effect_with_claim(
+                tenant_id=claim.tenant_id,
+                key=claim.key,
+                claim=claim,
+            )
+        except StaleClaimError:
+            pass
 
     @staticmethod
     def _claim_mutation(row: dict[str, object]) -> dict[str, object] | None:
