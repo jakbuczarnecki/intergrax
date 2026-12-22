@@ -1268,6 +1268,7 @@ class NexusLoop:
             notification_adapter=self._notification_adapter,
             run_id=active_run_id,
             execution_terminal=self._execution_terminal,
+            admit_answer=self._intake_runner.admit_human_answer,
         )
 
     async def _maybe_checkpoint_long_running(

@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""AFS-W7-05 (INV-27): a refused late answer is a 409 and announces no resume and no outcome."""
+"""AFS-W7-05 (INV-27): a refused answer announces no resume and no outcome, and leaves the task answerable."""
 
 from __future__ import annotations
 
@@ -15,11 +15,17 @@ import pytest
 from fastapi.testclient import TestClient
 from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
 from intergrax.contracts.agent_decision import AgentDecisionType
+from intergrax.contracts.execution_event_position import AsOfBoundary
 from intergrax.contracts.runtime_policy import EnforcementLevel, PolicyAction, PolicyDecision
 from intergrax.debug.app import _certified_admission, create_debug_app
 from intergrax.http_auth.harness_auth import HarnessAuthState
+from intergrax.runtime.events.asof_projection import (
+    RunExecutionLifecycleStatus,
+    reconstruct_run_execution_as_of,
+)
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.events.store import open_runtime_event_store
 from intergrax.runtime.execution.harness_task_execution_port import (
     build_harness_root_task_execution_port,
 )
@@ -31,6 +37,7 @@ from intergrax.runtime.governance.execution_admission_composition import (
     build_reference_allowing_root_execution_authority_admission,
 )
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
+from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
@@ -78,8 +85,10 @@ class _Paused:
         registry = AgentRegistry()
         registry.register(self.agent)
         store = SQLiteTaskCheckpointStore(db_path=tmp_path / "ckpt.db")
+        events = open_runtime_event_store(tmp_path / "events.db")
         loop = NexusLoop(
             registry,
+            runtime_event_store=events,
             checkpoint_store=store,
             notification_adapter=LoggingNotificationAdapter(),
             production_mode=False,
@@ -94,7 +103,7 @@ class _Paused:
             registry=registry,
             checkpoint_store=store,
             host_execution=host,
-            runtime_events_db_path=tmp_path / "events.db",
+            runtime_event_store=events,
             db_path=tmp_path / "trace.db",
             experiments_db_path=tmp_path / "experiments.db",
         )
@@ -110,6 +119,7 @@ class _Paused:
             checkpoint_store=store,
             mutation_boundary=ControlPlaneMutationAuthorizationBoundary(evaluator=_Allow()),
         )
+        self.events = events
         self.registry = registry
         self.store = store
         self.client = TestClient(app, raise_server_exceptions=False)
@@ -136,7 +146,43 @@ class _Paused:
         assert expires_at is not None
         self.deadline = datetime.fromisoformat(expires_at)
 
+    def persisted(self) -> list[RuntimeEventType]:
+        return [event.event_type for event in self.events.list_for_task(self.task_id, tenant_id="t1")]
+
+    def as_of(self) -> list[tuple[RunExecutionLifecycleStatus, bool]]:
+        """Per run: status the projection reaches, and whether only repeated closures follow it.
+
+        Every completed run publishes TASK_COMPLETED more than once, refusal or not, and the
+        projection rejects anything after the first closure; the prefix up to it must be accepted.
+        """
+        grouped = self.events.list_positioned_for_task_grouped_by_run(self.task_id, tenant_id="t1")
+        projections = []
+        for run_id, positioned in grouped.runs:
+            types = [item.event.event_type for item in positioned]
+            end = (
+                types.index(RuntimeEventType.TASK_COMPLETED)
+                if RuntimeEventType.TASK_COMPLETED in types
+                else len(types) - 1
+            )
+            projection = reconstruct_run_execution_as_of(
+                persistence=self.events,
+                tenant_id="t1",
+                boundary=AsOfBoundary(run_id=run_id, position=positioned[end].position),
+            )
+            assert len(projection.source_events) == end + 1
+            closures_only = all(item == RuntimeEventType.TASK_COMPLETED for item in types[end + 1 :])
+            projections.append((projection.lifecycle_status, closures_only))
+        return projections
+
     def approve(self, route: str, *, offset_seconds: float):
+        return self.answer(
+            route,
+            "approve" if route == "debug" else {"verdict": "approve"},
+            offset_seconds=offset_seconds,
+        )
+
+    def answer(self, route: str, answer: object, *, offset_seconds: float):
+        """``answer`` is the debug route's ``response`` or the resume route's ``operator_input``."""
         with patch.object(
             SystemTimeProvider,
             "utc_now",
@@ -147,7 +193,7 @@ class _Paused:
                     f"/debug/tasks/{self.task_id}/human-response",
                     params={"tenant": "t1"},
                     headers=_HEADERS,
-                    json={"response": "approve"},
+                    json={"response": answer},
                 )
             return self.client.post(
                 f"/v1/tasks/{self.task_id}/resume",
@@ -156,7 +202,7 @@ class _Paused:
                     "resume_token": self.resume_token,
                     "tenant_id": "t1",
                     "mutation_id": "m1",
-                    "operator_input": {"verdict": "approve"},
+                    "operator_input": answer,
                 },
             )
 
@@ -256,3 +302,103 @@ def test_answer_without_the_pausing_authority_leaves_the_task_answerable(
     assert RuntimeEventType.TASK_FAILED not in published
     assert paused.approve("debug", offset_seconds=-20).status_code == 200
     assert paused.agent.effects
+
+
+_REFUSALS = [
+    pytest.param("resume", {}, -30, 422, id="resume-no-input"),
+    pytest.param("resume", {"response_text": "please go on"}, -30, 422, id="resume-text-only"),
+    pytest.param("resume", {"response_text": "approve"}, -30, 422, id="resume-text-approve"),
+    pytest.param("resume", {"verdict": "banana"}, -30, 422, id="resume-unknown-string"),
+    pytest.param("resume", {"verdict": "APPROVE"}, -30, 422, id="resume-wrong-case"),
+    pytest.param("debug", "banana", -30, 422, id="debug-unknown-string"),
+    pytest.param("debug", "unknown", -30, 422, id="debug-unknown-verdict"),
+    pytest.param("debug", "approve", 1, 409, id="debug-late"),
+    pytest.param("resume", {"verdict": "approve"}, 1, 409, id="resume-late"),
+]
+
+
+@pytest.fixture
+def notified() -> Iterator[list[str]]:
+    subjects: list[str] = []
+    real_notify = LongRunningCoordinator.notify_progress
+
+    async def _notify(task: Task, *, subject: str, **kwargs: object) -> None:
+        subjects.append(subject)
+        await real_notify(task, subject=subject, **kwargs)
+
+    with patch.object(LongRunningCoordinator, "notify_progress", _notify):
+        yield subjects
+
+
+def _assert_still_waiting_then_approvable(paused: _Paused, before: list[RuntimeEventType], notified: list[str]) -> None:
+    added = paused.persisted()[len(before) :]
+    assert [event for event in added if event in _ANNOUNCEMENTS] == []
+    assert "Task resumed" not in notified
+    assert paused.agent.effects == []
+    assert paused.as_of() == [(RunExecutionLifecycleStatus.PAUSED, True)]
+
+    response = paused.approve("debug", offset_seconds=-20)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["state"] == "completed"
+    assert len(paused.agent.effects) == 1
+    assert paused.as_of() == [(RunExecutionLifecycleStatus.COMPLETED, True)]
+
+
+@pytest.mark.parametrize("triggers", [frozenset({_CAPABILITY}), frozenset()], ids=["routing", "direct"])
+@pytest.mark.parametrize(("route", "answer", "offset", "status_code"), _REFUSALS)
+def test_refused_answer_leaves_the_task_waiting_and_its_history_complete(
+    tmp_path: Path,
+    notified: list[str],
+    triggers: frozenset[str],
+    route: str,
+    answer: object,
+    offset: float,
+    status_code: int,
+) -> None:
+    paused = _Paused(tmp_path, orchestration_triggers=triggers)
+    before = paused.persisted()
+    notified.clear()
+
+    response = paused.answer(route, answer, offset_seconds=offset)
+
+    assert response.status_code == status_code, response.text
+    _assert_still_waiting_then_approvable(paused, before, notified)
+
+
+def test_answer_the_authority_cannot_resolve_announces_no_resume(tmp_path: Path, notified: list[str]) -> None:
+    paused = _Paused(tmp_path)
+    other_process = create_debug_app(
+        registry=paused.registry,
+        checkpoint_store=paused.store,
+        runtime_event_store=paused.events,
+        workspace_id="ws1",
+    )
+    before = paused.persisted()
+    notified.clear()
+
+    with patch.object(SystemTimeProvider, "utc_now", return_value=paused.deadline - timedelta(seconds=30)):
+        refused = TestClient(other_process, raise_server_exceptions=False).post(
+            f"/debug/tasks/{paused.task_id}/human-response",
+            params={"tenant": "t1"},
+            json={"response": "approve"},
+        )
+
+    assert refused.status_code == 409, refused.text
+    _assert_still_waiting_then_approvable(paused, before, notified)
+
+
+@pytest.mark.parametrize("answer", [{}, {"verdict": "banana"}], ids=["no-input", "unknown-string"])
+def test_foreign_and_nonexistent_tasks_answer_identically(tmp_path: Path, answer: object) -> None:
+    paused = _Paused(tmp_path)
+
+    def _post(task_id: str):
+        return paused.client.post(
+            f"/v1/tasks/{task_id}/resume",
+            headers=_HEADERS,
+            json={"resume_token": "nope", "tenant_id": "t1", "mutation_id": "m1", "operator_input": answer},
+        )
+
+    own, other = _post(paused.task_id), _post("task_does_not_exist")
+
+    assert (own.status_code, own.json()) == (other.status_code, other.json())

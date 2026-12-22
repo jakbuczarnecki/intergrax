@@ -227,6 +227,8 @@ Resumed parent child spawn remains via `ChildExecutionPort`; child authority ≤
 | `test_p0c5_cancellation_continuity.py::test_terminal_cancellation_survives_process_restart` | R2 `37276a7` | Fixture calls `persist_checkpoint` with default `TaskState.CREATED`; R2 `assert_checkpoint_persistable` rejects before terminal path. Terminal cancellation durability proven by other p0c5 tests (excluded from matrix). **Does not contradict R2 freeze** — invalid fixture, not lost terminal state. |
 | `test_partial_results.py::test_build_task_progress_view_aggregates_checkpoints` | pre-R2 | `human_request_expires_at` aggregation in progress view; `intergrax/runtime/long_running/partial_results.py` not in R2 production diff. Unrelated to resume gate. |
 
+Update 2026-12-22: `test_build_task_progress_view_aggregates_checkpoints` was repaired by `0585b98889` (canonical task id in the fixture); the frozen gates now require it to pass. The row above records the state at the qualification date.
+
 **New failures:** `0`
 
 ---

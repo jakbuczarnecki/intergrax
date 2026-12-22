@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Callable, Protocol  # noqa: UP035 (COMPAT-X line pin)
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.executed_step_collector import mark_run_resumed
@@ -19,8 +19,6 @@ from intergrax.contracts.structured_json_value import normalize_structured_json_
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import runtime_event_from_task_notification
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
-from intergrax.runtime.human.models import HumanResponseVerdict
-from intergrax.runtime.human.pause import HumanPauseCoordinator
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
@@ -47,6 +45,7 @@ async def maybe_restore_long_running(
     notification_adapter: NotificationAdapter | None,
     run_id: str,
     execution_terminal: ExecutionTerminalService | None = None,
+    admit_answer: Callable[[Task], None] | None = None,
 ) -> None:
     if checkpoint_store is None:
         return
@@ -57,14 +56,9 @@ async def maybe_restore_long_running(
     )
     if restored is None:
         return
-    verdict = HumanPauseCoordinator.verdict_from_task(task)
-    if verdict in {
-        HumanResponseVerdict.APPROVE,
-        HumanResponseVerdict.REJECT,
-        HumanResponseVerdict.ESCALATE,
-    }:
-        # A refused answer must not announce a resume (AFS-W7-05).
-        HumanPauseCoordinator.refuse_answer_after_expiry(task, verdict)
+    if admit_answer is not None:
+        # Raises before anything announces a resume: a refused answer leaves no trace (AFS-W7-05).
+        admit_answer(task)
     mark_run_resumed()
     if restored.runtime is not None:
         resolved_attempt_id = restored.runtime.attempt_id

@@ -193,6 +193,10 @@ def resolve_task_execution_capabilities(
 
 
 def _answers_a_human_pause(task: Task) -> bool:
+    governance = task.runtime.governance
+    if governance.pause_record is not None and governance.hitl_resolution is None:
+        # Whatever the answer carries: only orchestration may accept or refuse it.
+        return True
     if task.options.human.verdict is None:
         return False
     return task.runtime.governance.pause_record is not None or task.options.long_running.resume_token is not None
