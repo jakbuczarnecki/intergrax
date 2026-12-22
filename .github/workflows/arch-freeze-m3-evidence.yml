@@ -1,0 +1,786 @@
+# Pre-freeze trial, not M3 evidence.
+# Service-dependent nodes (KR-52 to KR-56) and live-broker Kafka scenarios against the repair package.
+# Trial-only branch afs-w7-05-pkg-evidence-run: it runs on push and is never merged.
+# The product tree under test is fixed to cc007acb7c4c06a9e80bacc78752f1a43078dee8.
+# Not a required check; reads the repository and publishes artifacts, nothing else.
+name: pre-freeze-trial-service-nodes
+run-name: "pre-freeze trial, not M3 evidence"
+
+on:
+  push:
+    branches: [afs-w7-05-pkg-evidence-run]
+
+permissions:
+  contents: read
+
+jobs:
+  physq-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --extra dev-ci-rag --extra dev-unit-cert --frozen
+
+      - name: AW-7C physical egress replay (root, no skip accepted)
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; uname -a; id -u; which ip nft iptables; } | tee evidence/environment.txt || true
+          rc=0
+          sudo env "PATH=$PATH" .venv/bin/python -m pytest \
+            tests/integration/runtime/sandbox/reference_substrate \
+            -v -rs --junitxml=evidence/physq.xml 2>&1 | tee evidence/physq.log || rc=$?
+          sudo cp -r .tmp/session/reference-physical-egress-qualification evidence/ || true
+          sudo chown -R "$USER" evidence
+          .venv/bin/python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/physq.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          proof = [
+              c for c in ET.parse("evidence/physq.xml").getroot().iter("testcase")
+              if c.get("name") == "test_physical_egress_causal_proof_end_to_end"
+              and c.get("classname", "").endswith("test_reference_physical_egress_qualification")
+          ]
+          proof_passed = len(proof) == 1 and not any(ch.tag in ("failure", "error", "skipped") for ch in proof[0])
+          print("physical egress causal proof passed:", proof_passed)
+          ok = total["tests"] and not (total["failures"] or total["errors"] or total["skipped"]) and proof_passed
+          sys.exit(0 if ok else 1)
+          PY
+          exit "$rc"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-physq-replay-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  g24-single-process:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --extra dev-ci-rag --extra dev-unit-cert --frozen
+
+      - name: COMPAT-X and core contracts in one pytest process
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; } | tee evidence/environment.txt
+          uv run --frozen python -m pytest tests/qualification/compat_x tests/contract/core \
+            -q -rs --junitxml=evidence/g24.xml 2>&1 | tee evidence/g24.log
+          uv run --frozen python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/g24.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          sys.exit(0 if total["tests"] and not (total["failures"] or total["errors"] or total["skipped"]) else 1)
+          PY
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-g24-single-process-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  env-proof-redis:
+    # OD-AF-45: 8 environment-red node(s) proven green against a containerised service, no secrets.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      redis:
+        image: redis:7.2.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --frozen
+
+      - name: Record service versions
+        run: |
+          mkdir -p evidence
+          docker ps --format '{{.Image}} {{.Names}} {{.Status}}' | tee evidence/service-versions.txt
+
+      - name: Run the 8 node(s) (no skip, exact count)
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; } | tee evidence/environment.txt
+          uv run --frozen python -m pytest -v -rs \
+            tests/integration/distributed/test_redis_idempotency_store.py::test_full_ledger_flow \
+            tests/integration/distributed/test_redis_idempotency_store.py::test_duplicate_started_fails \
+            tests/integration/distributed/test_redis_idempotency_store.py::test_invalid_transition_fails \
+            tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_when_key_does_not_exist_and_expected_none \
+            tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_fails_when_key_exists_and_expected_none \
+            tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_succeeds_when_expected_matches \
+            tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_fails_when_expected_does_not_match \
+            tests/integration/distributed/test_redis_kv_store.py::test_compare_and_set_with_ttl \
+            --junitxml=evidence/redis.xml 2>&1 | tee evidence/redis.log
+          uv run --frozen python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/redis.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          ok = total["tests"] == 8 and not (total["failures"] or total["errors"] or total["skipped"])
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Service logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          for c in $(docker ps -aq); do docker logs --tail 300 "$c" > "evidence/service-$c.log" 2>&1 || true; done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-env-proof-redis-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  env-proof-qdrant:
+    # OD-AF-45: 5 environment-red node(s) proven green against a containerised service, no secrets.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.16.2
+        ports:
+          - 6333:6333
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --extra dev-ci-rag --extra dev-unit-cert --frozen
+
+      - name: Wait for the service and record its version
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          curl -sf --retry 60 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:6333/readyz
+          curl -sf http://localhost:6333/ | tee evidence/service-versions.txt
+          docker ps --format '{{.Image}} {{.Names}} {{.Status}}' | tee -a evidence/service-versions.txt
+
+      - name: Run the 5 node(s) (no skip, exact count)
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; } | tee evidence/environment.txt
+          uv run --frozen python -m pytest -v -rs \
+            "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_full_lifecycle[qdrant]" \
+            "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_source_replacement_and_scope_negative_gate[qdrant]" \
+            "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_metadata_filter[qdrant]" \
+            tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_tenant_isolation_qdrant_live \
+            "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_prod_slo_soak_gate[qdrant]" \
+            --junitxml=evidence/qdrant.xml 2>&1 | tee evidence/qdrant.log
+          uv run --frozen python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/qdrant.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          ok = total["tests"] == 5 and not (total["failures"] or total["errors"] or total["skipped"])
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Service logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          for c in $(docker ps -aq); do docker logs --tail 300 "$c" > "evidence/service-$c.log" 2>&1 || true; done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-env-proof-qdrant-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  kafka-live:
+    # Live-broker fault scenarios; the test files come from this trial commit, the product from the pinned SHA.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: outage
+            count: 4
+            nodes: "tests/integration/queueing/providers/test_kafka_live_faults_trial.py::test_broker_outage_while_idle tests/integration/queueing/providers/test_kafka_live_faults_trial.py::test_broker_outage_during_handler"
+          - part: group
+            count: 4
+            nodes: "tests/integration/queueing/providers/test_kafka_live_faults_trial.py::test_commit_after_rebalance tests/integration/queueing/providers/test_kafka_live_faults_trial.py::test_second_delivery_during_first_run tests/integration/queueing/providers/test_kafka_live_faults_trial.py::test_worker_joins_during_handler tests/integration/queueing/providers/test_kafka_live_faults_trial.py::test_events_topic_rejects_records"
+          - part: kill-within-lease
+            count: 1
+            nodes: "tests/integration/queueing/providers/test_kafka_live_faults_trial.py::test_worker_killed_mid_handler[within-lease]"
+          - part: kill-after-lease
+            count: 1
+            nodes: "tests/integration/queueing/providers/test_kafka_live_faults_trial.py::test_worker_killed_mid_handler[after-lease]"
+    services:
+      kafka:
+        image: apache/kafka:3.7.0
+        ports:
+          - 9092:9092
+        env:
+          KAFKA_NODE_ID: 1
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+          KAFKA_NUM_PARTITIONS: 1
+        options: >-
+          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 12
+          --health-start-period 20s
+      redis:
+        image: redis:7.2.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --extra integrations-kafka --frozen
+
+      - name: Checkout the trial test files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: trial-source
+          persist-credentials: false
+
+      - name: Add the two trial files to the pinned tree
+        run: |
+          cp trial-source/tests/integration/queueing/providers/_kafka_trial_worker.py \
+             trial-source/tests/integration/queueing/providers/test_kafka_live_faults_trial.py \
+             tests/integration/queueing/providers/
+          rm -rf trial-source
+          git diff --exit-code HEAD
+
+      - name: Record service versions
+        run: |
+          mkdir -p evidence
+          docker ps --format '{{.Image}} {{.Names}} {{.Status}}' | tee evidence/service-versions.txt
+
+      - name: Run the scenarios (no skip, exact count)
+        env:
+          KAFKA_CONTAINER_ID: ${{ job.services.kafka.id }}
+          TRIAL_OUT: evidence
+          TRIAL_NODES: ${{ matrix.nodes }}
+          TRIAL_COUNT: ${{ matrix.count }}
+        run: |
+          set -o pipefail
+          set -f
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; git status --porcelain --untracked-files=all -- tests; } | tee evidence/environment.txt
+          rc=0
+          uv run --frozen python -m pytest -v -rs -s $TRIAL_NODES \
+            --junitxml=evidence/kafka-live.xml 2>&1 | tee evidence/kafka-live.log || rc=$?
+          echo "pytest exit code $rc" | tee evidence/exit-code.txt
+          uv run --frozen python - <<'PY'
+          import os, sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/kafka-live.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          ok = total["tests"] == int(os.environ["TRIAL_COUNT"]) and not (total["failures"] or total["errors"] or total["skipped"])
+          sys.exit(0 if ok else 1)
+          PY
+          exit "$rc"
+
+      - name: Service logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          for c in $(docker ps -aq); do docker logs --tail 2000 "$c" > "evidence/service-$c.log" 2>&1 || true; done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-kafka-live-${{ matrix.part }}
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  env-proof-kafka:
+    # OD-AF-45: 2 environment-red node(s) proven green against a containerised service, no secrets.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      kafka:
+        image: apache/kafka:3.7.0
+        ports:
+          - 9092:9092
+        env:
+          KAFKA_NODE_ID: 1
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+          KAFKA_NUM_PARTITIONS: 1
+        options: >-
+          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 12
+          --health-start-period 20s
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --extra integrations-kafka --frozen
+
+      - name: Record service versions
+        run: |
+          mkdir -p evidence
+          docker ps --format '{{.Image}} {{.Names}} {{.Status}}' | tee evidence/service-versions.txt
+
+      - name: Run the 2 node(s) (no skip, exact count)
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; } | tee evidence/environment.txt
+          uv run --frozen python -m pytest -v -rs \
+            tests/integration/queueing/providers/test_kafka_transport_roundtrip.py::test_kafka_transport_roundtrip \
+            tests/integration/queueing/providers/test_kafka_worker_integration.py::test_kafka_worker_end_to_end \
+            --junitxml=evidence/kafka.xml 2>&1 | tee evidence/kafka.log
+          uv run --frozen python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/kafka.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          ok = total["tests"] == 2 and not (total["failures"] or total["errors"] or total["skipped"])
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Service logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          for c in $(docker ps -aq); do docker logs --tail 300 "$c" > "evidence/service-$c.log" 2>&1 || true; done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-env-proof-kafka-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  env-proof-rabbitmq:
+    # OD-AF-45: 2 environment-red node(s) proven green against a containerised service, no secrets.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      rabbitmq:
+        image: rabbitmq:3.13.7
+        ports:
+          - 5672:5672
+        env:
+          # The tests connect to localhost as intergrax/intergrax (throwaway container values).
+          RABBITMQ_DEFAULT_USER: intergrax
+          RABBITMQ_DEFAULT_PASS: intergrax
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 12
+          --health-start-period 20s
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev --frozen
+
+      - name: Record service versions
+        run: |
+          mkdir -p evidence
+          docker ps --format '{{.Image}} {{.Names}} {{.Status}}' | tee evidence/service-versions.txt
+
+      - name: Run the 2 node(s) (no skip, exact count)
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; } | tee evidence/environment.txt
+          uv run --frozen python -m pytest -v -rs \
+            tests/integration/queueing/providers/test_rabbitmq_transport_roundtrip.py::test_rabbitmq_transport_roundtrip \
+            tests/integration/queueing/providers/test_rabbitmq_worker_integration.py::test_rabbitmq_worker_end_to_end \
+            --junitxml=evidence/rabbitmq.xml 2>&1 | tee evidence/rabbitmq.log
+          uv run --frozen python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/rabbitmq.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          ok = total["tests"] == 2 and not (total["failures"] or total["errors"] or total["skipped"])
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Service logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          for c in $(docker ps -aq); do docker logs --tail 300 "$c" > "evidence/service-$c.log" 2>&1 || true; done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-env-proof-rabbitmq-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  env-proof-postgresql:
+    # OD-AF-45: 1 environment-red node(s) proven green against a containerised service, no secrets.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgresql:
+        image: postgres:16.6
+        ports:
+          # testing_support/uca6c_r6_r5_9_r4_postgresql_durable_document_store.py uses
+          # postgresql://intergrax:intergrax@localhost:5434/intergrax; throwaway container values.
+          - 5434:5432
+        env:
+          POSTGRES_USER: intergrax
+          POSTGRES_PASSWORD: intergrax
+          POSTGRES_DB: intergrax
+        options: >-
+          --health-cmd "pg_isready -U intergrax -d intergrax"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --frozen
+
+      - name: Record service versions
+        run: |
+          mkdir -p evidence
+          docker ps --format '{{.Image}} {{.Names}} {{.Status}}' | tee evidence/service-versions.txt
+
+      - name: Run the 1 node(s) (no skip, exact count)
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; } | tee evidence/environment.txt
+          uv run --frozen python -m pytest -v -rs \
+            tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py::test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect \
+            --junitxml=evidence/postgresql.xml 2>&1 | tee evidence/postgresql.log
+          uv run --frozen python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/postgresql.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          ok = total["tests"] == 1 and not (total["failures"] or total["errors"] or total["skipped"])
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Service logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          for c in $(docker ps -aq); do docker logs --tail 300 "$c" > "evidence/service-$c.log" 2>&1 || true; done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-env-proof-postgresql-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  env-proof-ollama:
+    # OD-AF-45: 4 environment-red node(s) proven green against a containerised service, no secrets.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      ollama:
+        image: ollama/ollama:0.5.7
+        ports:
+          - 11434:11434
+    steps:
+      - name: Validate the SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        env:
+          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --extra dev-ci-rag --extra dev-unit-cert --extra llm-ollama --extra rag-local-embeddings --extra rag-langchain-embeddings --extra rag-langchain-loaders --extra parsing-pdf --extra parsing-office --frozen
+
+      - name: Wait for the service and record its version
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          curl -sf --retry 60 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:11434/api/version | tee evidence/service-versions.txt
+          # The tests default to the model "nomic-embed-text" (OllamaEmbeddingProvider.DEFAULT_MODEL).
+          curl -sf http://localhost:11434/api/pull -d '{"model":"nomic-embed-text","stream":false}'
+          curl -sf http://localhost:11434/api/tags | tee -a evidence/service-versions.txt
+          curl -sf http://localhost:11434/api/tags | grep -q '"nomic-embed-text'
+          docker ps --format '{{.Image}} {{.Names}} {{.Status}}' | tee -a evidence/service-versions.txt
+
+      - name: Run the 4 node(s) (no skip, exact count)
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { echo "pre-freeze trial, not M3 evidence"; git rev-parse HEAD; } | tee evidence/environment.txt
+          uv run --frozen python -m pytest -v -rs \
+            tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py::test_ollama_embedding_documents \
+            tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_basic \
+            tests/integration/rag/rerankers/test_embedding_cosine_reranker.py::test_embedding_cosine_reranker_limit \
+            tests/e2e/rag/test_rag_full_runtime_e2e.py::test_rag_full_runtime_e2e \
+            --junitxml=evidence/ollama.xml 2>&1 | tee evidence/ollama.log
+          uv run --frozen python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/ollama.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          ok = total["tests"] == 4 and not (total["failures"] or total["errors"] or total["skipped"])
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Service logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          for c in $(docker ps -aq); do docker logs --tail 300 "$c" > "evidence/service-$c.log" 2>&1 || true; done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pre-freeze-trial-env-proof-ollama-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
