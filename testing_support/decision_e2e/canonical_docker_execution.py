@@ -9,7 +9,11 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Literal
 
+from intergrax.contracts.admitted_root_governance_identity import (
+    AdmittedRootGovernanceIdentity,
+)
 from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWorkPolicy
+from intergrax.contracts.decision.integration import InMemoryDecisionAuditSink
 from intergrax.contracts.decision_authorization import (
     DecisionExecutionAction,
     DecisionExecutionAuthorization,
@@ -23,43 +27,42 @@ from intergrax.contracts.decision_execution_correlation import (
     correlation_record_from_decision_identity,
 )
 from intergrax.contracts.decision_identity import DecisionIdentity
-from intergrax.contracts.decision.integration import InMemoryDecisionAuditSink
 from intergrax.contracts.decision_record import AuthoritativeAcceptedDecision
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
-from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
-from intergrax.llm_adapters.registry.profile import LLMProfile
-from intergrax.runtime.decision_flow import (
-    CanonicalDecisionFlowGate,
-    DecisionFlowGovernanceSpec,
-    DecisionFlowHostAction,
-    DecisionFlowResult,
-)
-from intergrax.runtime.decision_authorization import (
-    validate_execution_authorization_bundle,
-)
-from intergrax.runtime.decision_integration_composition import (
-    production_decision_system_integration,
-)
-from intergrax.runtime.execution.active_decision_lifecycle_host import (
-    bind_active_decision_lifecycle_host,
-    reset_active_decision_lifecycle_host,
-)
-from intergrax.runtime.execution.result import ExecutionResult, ExecutionStatus
-from intergrax.runtime.execution.runtime import RootExecutionOptions
-from intergrax.runtime.execution.single_model_deliberation import (
-    single_model_inference_execution_request,
-)
 from intergrax.contracts.decision_revision import decision_revision_policy
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.single_model_strategy import (
     SingleModelDeliberationInput,
     SingleModelInferenceConfiguration,
     validate_decision_artifact_kind,
 )
 from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
+from intergrax.llm_adapters.registry.profile import LLMProfile
+from intergrax.runtime.decision_authorization import (
+    validate_execution_authorization_bundle,
+)
+from intergrax.runtime.decision_flow import (
+    CanonicalDecisionFlowGate,
+    DecisionFlowGovernanceSpec,
+    DecisionFlowHostAction,
+    DecisionFlowResult,
+)
+from intergrax.runtime.decision_integration_composition import (
+    production_decision_system_integration,
+)
 from intergrax.runtime.diagnostics.decision_execution_correlation_persistence import (
     InMemoryDecisionExecutionCorrelationPersistence,
 )
+from intergrax.runtime.execution.active_decision_lifecycle_host import (
+    bind_active_decision_lifecycle_host,
+    reset_active_decision_lifecycle_host,
+)
 from intergrax.runtime.execution.inference_profile import validate_inference_profile_id
+from intergrax.runtime.execution.result import ExecutionResult, ExecutionStatus
+from intergrax.runtime.execution.runtime import RootExecutionOptions
+from intergrax.runtime.execution.single_model_deliberation import (
+    single_model_inference_execution_request,
+)
 
 from testing_support.builder import FakeLLMAdapter
 from testing_support.decision_e2e.bindings import ProviderBindingEvidence
@@ -86,6 +89,9 @@ _ARTIFACT_KIND = validate_decision_artifact_kind("decision_e2e_qualification")
 _PROFILE_PRODUCER = validate_inference_profile_id("profile-producer")
 _CONCURRENT_POLICY = ConcurrentExecutionWorkPolicy(max_concurrency=3)
 _CANONICAL_EXECUTION_PROVIDER_ID = "canonical-execution-runtime"
+# Explicit harness identity: PRE_MODEL policy fails closed without one.
+_QUALIFICATION_WORKSPACE_ID = "workspace-decision-e2e"
+_QUALIFICATION_PRINCIPAL_ID = "principal-decision-e2e-qualification"
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,6 +260,11 @@ async def _execute_authorized_workload(
         options=RootExecutionOptions(
             authority=ParentExecutionAuthority.unrestricted_root(),
             tenant_id=identity.tenant_id,
+            governance_identity=AdmittedRootGovernanceIdentity(
+                tenant_id=identity.tenant_id,
+                workspace_id=_QUALIFICATION_WORKSPACE_ID,
+                principal_id=_QUALIFICATION_PRINCIPAL_ID,
+            ),
             run_id=identity.execution.run_id,
             attempt_id=identity.execution.attempt_id,
         ),
@@ -303,10 +314,7 @@ async def _canonical_success_async() -> CanonicalExecutionEvidence:
         identity=identity,
         task_message="canonical authorized execution",
     )
-    if (
-        exec_result.status is not ExecutionStatus.COMPLETED
-        or exec_result.output is None
-    ):
+    if exec_result.status is not ExecutionStatus.COMPLETED or exec_result.output is None:
         raise RuntimeError("canonical execution did not complete")
 
     if exec_result.output.recommendation != recommendation:
