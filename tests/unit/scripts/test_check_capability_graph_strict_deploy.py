@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 def test_check_capability_graph_strict_deploy_passes() -> None:
     repo_root = Path(__file__).resolve().parents[3]
-    script = repo_root / "scripts" / "check_capability_graph_strict_deploy.py"
+    script = repo_root / "scripts" / "gates" / "check_capability_graph_strict_deploy.py"
     completed = subprocess.run(
         [sys.executable, str(script)],
         cwd=repo_root,
