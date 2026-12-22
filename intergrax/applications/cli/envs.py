@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -35,9 +36,15 @@ def _ensure_paths(repo_root: Path) -> None:
             sys.path.insert(0, text)
 
 
+def _register_shipped_products() -> None:
+    # The Tier-0 registry is empty until the Tier-3 catalog registers into it.
+    importlib.import_module("shipped_product_manifest_catalog")
+
+
 def run_envs(args: argparse.Namespace) -> int:
     repo_root = args.root.resolve()
     _ensure_paths(repo_root)
+    _register_shipped_products()
 
     if args.envs_command == "list":
         entries = list_environments(repo_root, app_id=attribute_access.optional(args, "app_id", None))
