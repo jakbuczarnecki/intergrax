@@ -9,7 +9,7 @@ cp applications/research_application/.env.example applications/research_applicat
 uv run uvicorn research_application.host.main:app --host 0.0.0.0 --port 8010
 ```
 
-POST `/v1/research/run` with JSON body `{ "message": "your research question" }`.
+POST `/v1/research/run` with JSON body `{ "tenant_id": "<tenant>", "user_id": "<user>", "message": "your research question" }`. `session_id` is optional. With a verified caller, `tenant_id` and `user_id` must not contradict the credential.
 
 **Docker:**
 
