@@ -195,3 +195,7 @@ Note (EQO-W4 reconciliation, as of 2026-11-26 @ `646e63953`): gap statement only
 ## Note (2026-12-12): status of this record
 
 This record is unchanged as evidence and still reads READY FOR AUDIT: no independent acceptance record for SCHED-01 exists at pin `433ff5fb97262c4bad84ea2a4173dc3711d7aa08`. The roadmap ledger row (`PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`, line 2074) records SCOPED EVIDENCE ONLY. The CE-01 record (`HARNESS_RESIDUAL_CE_01_CURRENT_HEAD_RECERTIFICATION.md`, line 16) calls SCHED-01 closed and independently accepted; that wording is stale and is annotated there. The campaign state ledger (EC-21) also notes 6 of 15 referenced files changed since the pin.
+
+## Note (2026-12-23): independent audit of SCHED-Q1..Q15 on a later revision
+
+Independent audit [`enterprise_campaign/ECS-S4-01/V_AUD_INDEPENDENT_AUDIT.md`](enterprise_campaign/ECS-S4-01/V_AUD_INDEPENDENT_AUDIT.md): overall verdict ACCEPT, SCHED-Q1..Q15 pass 15/15, on revision `e299006f2fc9844c1af693dc34e5e535e875d831`, not on the pin `433ff5fb97262c4bad84ea2a4173dc3711d7aa08` of this record. Limits stated by the audit: the acceptance covers that revision only and one-shot occurrences only; recurrence, human-timeout ledger actions beyond what the cited files run, the PostgreSQL store (cases skipped), multi-node deployment and any Harness or freeze closure are not covered. The note of 2026-12-12 above is about the pin and does not cite this audit. The text above is unchanged; the status line of this record stays READY FOR AUDIT and the roadmap row owns the status.
