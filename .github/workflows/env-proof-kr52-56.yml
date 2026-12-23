@@ -120,7 +120,9 @@ jobs:
         run: |
           docker run -d --name rabbitmq -p 5672:5672 \
             -e RABBITMQ_DEFAULT_USER=intergrax -e RABBITMQ_DEFAULT_PASS=intergrax "$RABBITMQ_IMAGE"
-          bash "$RUNNER_TEMP/ready.sh" rabbitmq docker exec rabbitmq rabbitmq-diagnostics -q check_port_connectivity
+          # The probe runs as the rabbitmq user: as root it creates a root-owned .erlang.cookie the broker cannot read.
+          bash "$RUNNER_TEMP/ready.sh" rabbitmq \
+            docker exec -u rabbitmq rabbitmq rabbitmq-diagnostics -q check_port_connectivity
 
       # The PostgreSQL test resolves postgresql://intergrax:intergrax@localhost:5434/intergrax
       # (testing_support/uca6c_r6_r5_9_r4_postgresql_durable_document_store.py), so the host port is 5434.
@@ -217,6 +219,26 @@ jobs:
               "$f::test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect"
           } 2>&1 | tee "$out/KR-55.log"
 
+      # KR-56 runs on the extras its failure was measured with (no "dev" extra, which adds docling and its
+      # torchvision build). The import probe before the sync records how the full environment behaved.
+      - name: Sync the KR-56 extras (locked)
+        id: sync56
+        if: always()
+        continue-on-error: true
+        run: |
+          echo "IMPORT PROBE in the environment with the dev extra"
+          uv run --no-sync python -c "import sentence_transformers; print('IMPORT sentence_transformers OK')" || true
+          uv sync --frozen \
+            --extra dev-ci \
+            --extra dev-ci-rag \
+            --extra dev-unit-cert \
+            --extra llm-langchain-ollama \
+            --extra rag-langchain-loaders \
+            --extra parsing-pdf \
+            --extra parsing-office
+          echo "IMPORT PROBE in the KR-56 environment"
+          uv run --no-sync python -c "import sentence_transformers; print('IMPORT sentence_transformers OK')"
+
       - name: KR-56 Ollama embeddings (4 nodes)
         id: kr56
         if: always()
@@ -225,6 +247,8 @@ jobs:
           set -o pipefail
           out="$RUNNER_TEMP/env-proof"
           r=tests/integration/rag/rerankers/test_embedding_cosine_reranker.py
+          # Two pytest calls: a module-level skip in the reranker file aborts the whole call that names its nodes.
+          status=0
           {
             uv run --no-sync python "$RUNNER_TEMP/reach.py" ollama:11434
             curl -sS http://localhost:11434/api/tags || true
@@ -232,8 +256,12 @@ jobs:
             uv run --no-sync python -m pytest -v -rA --junitxml="$out/KR-56.xml" \
               "tests/e2e/rag/test_rag_full_runtime_e2e.py::test_rag_full_runtime_e2e" \
               "tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py::test_ollama_embedding_documents" \
+              || status=1
+            uv run --no-sync python -m pytest -v -rA --junitxml="$out/KR-56-rerankers.xml" \
               "$r::test_embedding_cosine_reranker_basic" \
-              "$r::test_embedding_cosine_reranker_limit"
+              "$r::test_embedding_cosine_reranker_limit" \
+              || status=1
+            exit "$status"
           } 2>&1 | tee "$out/KR-56.log"
 
       - name: Collect service logs
@@ -267,6 +295,7 @@ jobs:
             kr53=${{ steps.kr53.outcome }}
             kr54=${{ steps.kr54.outcome }}
             kr55=${{ steps.kr55.outcome }}
+            sync56=${{ steps.sync56.outcome }}
             kr56=${{ steps.kr56.outcome }}
         run: |
           python3 - <<'PY'
@@ -280,8 +309,7 @@ jobs:
           green = True
           for row, total in expected.items():
               counts = {"passed": 0, "failed": 0, "error": 0, "skipped": 0}
-              path = out / f"{row}.xml"
-              if path.is_file():
+              for path in sorted(out.glob(f"{row}*.xml")):
                   for case in ET.parse(path).getroot().iter("testcase"):
                       kinds = {child.tag for child in case}
                       if "error" in kinds:
