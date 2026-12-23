@@ -334,7 +334,7 @@ These identifiers are **subordinate packages / gates** under **PROD-Q** — not 
 
 #### EQOA-A1-010 — TRACE-X RFA residual (ARCH-FREEZE counter alignment)
 
-Child rows **TRACE-X-P5-R2-P3-R1-R1-R1-R1-R1-R1-R1** and **TRACE-X-P5-R2-P4-R1-R1-R1-R1-R1-R1** remain **OPEN RESIDUAL — READY FOR AUDIT**. Historical HIST04 dossier **PASS_SCOPED** evidence does **not** substitute signed roadmap closure; ARCH-FREEZE mechanical counters treat these rows as **open** until explicit signed closure publication or supersession with SHA.
+Child rows **TRACE-X-P5-R2-P3-R1-R1-R1-R1-R1-R1-R1** and **TRACE-X-P5-R2-P4-R1-R1-R1-R1-R1-R1** remain **OPEN RESIDUAL — READY FOR AUDIT**. Historical HIST04 dossier **PASS_SCOPED** evidence does **not** substitute signed roadmap closure; ARCH-FREEZE mechanical counters treat these rows as **open** until explicit signed closure publication or supersession with SHA. ECS-S4-02 [`AUDIT_REPORT.md`](../qualification/enterprise_campaign/ECS-S4-02/AUDIT_REPORT.md) line 96 records **TRACE-X-P5-R2-P3-R1-R1-R1-R1-R1-R1-R1** as ACCEPTED and line 97 records **TRACE-X-P5-R2-P4-R1-R1-R1-R1-R1-R1** as ACCEPTED SCOPED (PASS_SCOPED; Redis variants not run), both at `a3ca484201a870039925a07d756c21c3fc34400a`; no signed roadmap closure.
 #### EQOA-A1-006 — twelve-stage table/ledger reconciliation (EC04 W4)
 
 Audit baseline `258bbf6a` listed twelve stages whose §3 status cell and last §5 ledger row diverged. **Authoritative disposition** pairs the §3 row with the §5 ledger anchor below (neither alone implies parent **CLOSED**).
