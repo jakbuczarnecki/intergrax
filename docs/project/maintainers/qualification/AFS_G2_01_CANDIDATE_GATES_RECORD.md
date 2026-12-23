@@ -56,3 +56,138 @@ Requalification at G2'' (AFS-W4-01-R3, run in a detached worktree at exactly `bc
 | 8 | Head run: Regression gate pull_request run 49804019693 (PR #866 development to main, headSha `bcb445293`) success. |
 
 Push checkpoint 49804002295: success (governance-fast success). ci full workflow_dispatch run 49804157496 (headSha `bcb445293`): completed, success.
+
+## Readiness record 2026-12-23: new G2 candidate and closed blocker list (AFS-G2-01, specification section 1.8a rule 1)
+
+Written by the AFS-W7-05-P23 implementer (documents only) from inputs compiled by the campaign orchestrator and independent readers; each line below was checked against the repository where it says so. The sections above are the record of the earlier G2 candidates and are unchanged. Updated by AFS-W7-05-P24. Section 1.8a comes from decision record OD-AF-51, which is in force: pull request 2301 was merged into `development` 2026-12-23T13:18:23Z (merge commit `cd52492304400b576d63878cbca37fd6bf70091e`) by the repository owner account, reported by the campaign orchestrator as the Operator's own merge. The text of the OD-AF-51 record file still reads PROPOSED; it is not edited here. This record declares no G2 PASS and makes no decision; the Operator's acceptance of 2026-12-23 is recorded in OD-AF-52.
+
+- Candidate branch: `afs-w7-05-g2-package`. This text was prepared on `afs-w7-05-p23-records`, which the package integrator brings into the package branch.
+- G2 SHA: set by the pin commit
+- The new G2 pin is made by the delegate of section 1.8a rule 3 and is recorded as "pinned by the delegate under OD-AF-51", never as ratified by the Operator. Acceptance of a RESIDUAL stays reserved to the Operator.
+- The held-path pin recorded in OD-AF-50 (`21a03723e541e36bde5b506f1333601b1265e001`, still the `g2_sha` of `held_path_freeze.v1.json`) does not cover this head: the AFS-W7-05-P21 repairs changed held paths after it (`intergrax/debug/router.py`, `intergrax/runtime/human/pause.py`, three further runtime modules and three Legal application files). By the Conditions section of OD-AF-50 that SHA is void and the pin is redone.
+- Note on OD-AF-50 (that record is not edited): its pin on `21a03723e541e36bde5b506f1333601b1265e001` is void by its own Conditions, and the wording "Ratified" attached to it is wrong. The record itself states that the Operator did not type that SHA and rests the ratification on an order about pull request 2299; such an order, like a general autonomy order, is not a ratification of a pin.
+
+### AFS-G2-01 acceptance conditions at the new candidate
+
+Evidence at an earlier SHA does not carry over without a shown link (section 1.8a rule 2). No condition below was run by this record at the G2 SHA, which does not exist yet.
+
+| Condition | State at the new candidate |
+|---|---|
+| Pre-G2 phase check 12/12; every W3 task landed; every W3G deliverable merged; SCOPE predecessors; S1.6 dispositions; absorbed scope | Recorded above for `35fbfa7ff` and `bcb445293`; carry-over not yet confirmed by a party that did not produce it |
+| Closed-world `strict-certify` exit 0 | Not recorded for this candidate |
+| PT-G01 gates green | Not recorded for this candidate |
+| CI head run green except the expected-red set | Not recorded for this candidate. The last results in OD-AF-50 are for `21a03723`, with two red nodes repaired afterwards |
+| Section 1.8 checkpoint verification at the candidate | Not run |
+
+### G2 pin conditions (section 1.8a rule 3)
+
+Each condition of the G2 row and of the "for every pin also" paragraph. All are needed at the pinned SHA, and the pin is void if a held path changes before it takes effect. None is shown by this record.
+
+- [ ] Rule 1 list closed with no open blocker due before G2: to be shown by the pin change
+- [ ] AFS-G2-01 acceptance true: to be shown by the pin change
+- [ ] A held change since the previous G2 repairs a BLOCKER: to be shown by the pin change
+- [ ] The pin change sets `g2_sha` with one appended history entry in `held_path_freeze.v1.json`, naming the delegate's pin record: to be shown by the pin change
+- [ ] The same SHA is set in the G2 row of the SHA ladder: to be shown by the pin change
+- [ ] The final manifests are regenerated (`check_arch_freeze_manifest_drift.py generate`) with their `FINAL_INDEX.json` pins: to be shown by the pin change
+- [ ] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: to be shown by the pin change
+- [ ] The required checks of its pull request are green and the publication guard refuses nothing: to be shown by the pin change
+- [ ] The pinned SHA is an ancestor of `development` once the change is merged (I-4): to be shown by the pin change
+- [ ] The record holds the SHA, commands, exit codes, run ids, and the delegate, implementer and auditor or certifier identities: to be shown by the pin change
+
+### Closed list: BLOCKER, repaired on the candidate
+
+All listed commits are ancestors of the head of this record (`git merge-base --is-ancestor`, checked 2026-12-23). "Repaired" means the repairing commit is present; verification on the integrated candidate at the G2 SHA is still owed for every row.
+
+| Item | Commit | Change impact | Affected requirement; work to repeat |
+|---|---|---|---|
+| AFS-W7-05 package repairs: regression gate reds (PR 2296) | `41b4ea40` | product and tests | gate checks; CI on the candidate |
+| Checklist status vocabulary, FRZ counters, ladder check (PR 2297) | `02590d40` | `scripts/`, tests | FRZ counters and ladder gates |
+| Scaffold host hook test with canonical ids (PR 2298) | `c21d046c` | tests | scaffold tests |
+| COMPAT-X re-pin after the W7 repair merges | `822d9c81` | tests | COMPAT-X |
+| PDC impact map entries and poisoned-chunk test (P17) | `12a4042867`, `a22c5352ca`, `e3f3b16b2f` | impact map (held), tests | enterprise audit impact map, retrieval poisoning gate |
+| Impact map registered as non-resumable (P18) | `21a03723` | tests | restart inventory |
+| Replay-X counter `historical_evidence_invalidated_by_later_changes` = 2 (run 51304973538, node `test_replay_x_closure_counters_computed`): 134 scoped dispositions | `532faab8c6`; further rows `b79d612bbd` | tests (`roadmap_replay_x`, COMPAT-X fixtures) | AFS-W6-04; replay-X gate |
+| NPSC-5F identity node red on a candidate (run 51304956350, `test_npsc5f_final_head_matches_origin_development`): candidate and checkpoint split; the strict identity check still runs at the `development` checkpoint | `aa4c4913c3` | test | section 1.8a rule 5; `governance-fast` push run at the `development` SHA |
+| DF-115, continuation id not scoped to tenant and task (the DF row names FRZ-TEN-04, FRZ-HRN-01; the input also names STA-04) | `8f22371805` | `pause.py`, `graph_runner.py`, `intake_runner.py`, continuation orchestration, resume claim preparation, ADR, tests | FRZ-TEN-04, FRZ-HRN-01; human pause tests, TENANT-X, replay-X rows |
+| DF-117, debug delivery receipt and dead-letter routes without tenant scope (FRZ-TEN-04) | `1061459aa1` | `intergrax/debug/router.py`, test | FRZ-TEN-04; debug authority tests |
+| DF-097, Legal flag documentation (the input names FRZ-DOC-01; the DF row names the FRZ-SEC / FRZ-TEN area). Documentation only; behaviour unchanged | `14a9e07a47` | Legal README, build document, `.env.example` | FRZ-DOC-01 |
+
+### Closed list: BLOCKER, open and due before G2
+
+The nine limitations of OD-AF-52 (DF-070, DF-072, DF-077 resume half, DF-078, DF-088, DF-103, DF-108, DF-031, DF-095) are accepted RESIDUAL (Operator decision 2026-12-23) and are no longer open blockers due before G2. The blockers below remain open, so the G2 pin condition "rule 1 list closed with no open blocker due before G2" is not met. No pin condition is shown as met.
+
+| Item | State |
+|---|---|
+| G2 pin of OD-AF-50 is void for this head (above) | a new pin change is needed |
+| Replay-X corrections, including seven row-head freshness nodes of `test_roadmap_replay_x_row_head_freshness.py`, three causing paths (OD-AF-50, "The two red nodes"); not in the known-red register | owed to AFS-W7-05-P22, which is not in the head of this record |
+| Integrated-candidate verification of the repairs above | not recorded |
+| DF-081, on Windows tenant names that differ only in case share a sandbox directory (`intergrax/runtime/sandbox/manager.py`, a held path) | repaired on branch `afs-w7-05-p25-sandbox-tenant-case` at `c153ffcd6d`; to be integrated and verified on the candidate |
+| DF-005, three `test_eder_p30_*` tests red when recorded | being settled in AFS-W7-05-P26. The register row reads "Not a G2 condition" (no later than AFS-W6-11); it is held here until P26 settles it |
+| DF-051, one EDER test red when recorded | being settled in AFS-W7-05-P26 |
+| DF-052, `PENDING_REVIEW_RUN` rows without a completed review record | being settled in AFS-W7-05-P26 |
+
+### Closed list: BLOCKER, owed to a later rung
+
+These stay BLOCKER and each still needs work. They are not due before G2.
+
+| Item | Rung | Basis in the register row |
+|---|---|---|
+| DF-040, NT-01..16 red-first baseline not evidenced; handled in AFS-W7-05-P27, owed before M3 | AFS-W6-02 | condition 4 of AFS-W6-02; blocks a full Campaign B PASS; needs per-row evidence or an Operator ruling |
+| DF-029, two EBH-7 identity tests red (`test_b5_executable_identity_test_vs_replay_head`, `test_b5_cli_all_pre_pytest_exit_zero`) | AFS-W6-11 (M3 TES rebind) | stays red until M3 rebinds TES; no repair during ARCH-FREEZE |
+
+### State read on this tree (P24, read-only, no pytest)
+
+- DF-005: the three files `test_eder_p30_agent_edits.py`, `test_eder_p30_followup_edits.py` and `test_eder_p30_operator_register.py` exist; no `eder_p30` entry is in either known-red register. The row does not name the three failing nodes. `EDER_FINAL_APPLICATION_EVIDENCE_AFS_W2_03.md` (lines 29-31) records a later targeted run including all three files with one failure, the DF-051 node, and relaxed assertions in them. The count of three is therefore not confirmed as current; nothing is closed on that basis.
+- DF-051: `test_edits_only_append_one_evidence_line_and_leave_pr2020_rows_alone` exists (`test_eder_p30_followup_edits.py:36`); not in either known-red register; not run.
+- DF-052: `PENDING_REVIEW_RUN` is on 34 lines of `enterprise_debt_register/register.jsonl` (36 in the directory). Still true.
+- DF-040: `baseline_red` appears in `tests/unit/campaign_b/_pt_t01_matrix.py` only as the field default (empty), so no row sets it; row W6C-A3 of the W6 preparation checklist is unchecked. Still true.
+- DF-029: both named tests exist in `tests/qualification/ebh_7/test_ebh_7_p03_b5_immutable_gates.py`; neither is in the known-red register; not run.
+
+### Held-path need of the listed blockers
+
+By the text of the DF rows, one listed BLOCKER requires a held-path change: DF-081 (`intergrax/`), under repair in P25. The rows of DF-005, DF-051, DF-052 and DF-040 name tests, the debt register or evidence only; the row of DF-005 states no cause, so where its repair lands is not determined. The row of DF-029 cites a file under `scripts/` and asks for no repair during ARCH-FREEZE. The other open items are pin, test and verification work.
+
+### Closed list: RESIDUAL, accepted
+
+DF-070, DF-072, DF-077 (resume half), DF-078, DF-088, DF-103, DF-108, DF-031 and DF-095 are accepted as RESIDUAL by the Operator's decision of 2026-12-23 (OD-AF-52). They are not FIXED and their return conditions stay. DF-081 is not among them: it is classified BLOCKER (above). DF-029 is not among them: it is a BLOCKER owed to AFS-W6-11. Already accepted limits, referenced and not re-decided: EX-D6-01, EX-D6-03, EX-D2-02, EX-D4-01.
+
+### Closed list: FOLLOW-UP (outside the mandatory criteria)
+
+DF-071 (also named with the new G2), DF-073, DF-074, and DF-118 to DF-132 (process, tooling and replay-X gate notes). The contradictions between records are DF-133 to DF-135; DF-133 is owed to the re-audit at the new M3.
+
+### Closed list: owed to later rungs (no held-path change expected; not G2 blockers)
+
+- AFS-W6-04 / DP-60: counter 0 needs a new named qualification head and an independent audit at that head. Preparation found 23 rows needing corrected text, and two reversed historical assertions that must be re-run and recorded at the final head: STATE-X (`tests/qualification/state_x/_r3_r5_r1_r1_qualification_tests.py`, commit `a0c0f4f2a9`) and the EBH-2G-R1 gate (`tests/unit/rag/retrieval/test_ebh_2g_r1_retrieval_contract_typing_gate.py`, commit `52590f4fe3`). Other matrix stages were not all checked (232 stages).
+- TENANT-X: `TENANT_X_DELTA_PIN_SHA` is still `a07699795568a1778e1e7a49528eaccc4d3ee721` (`tests/qualification/tenant_x/_final_production_delta.py:74`); update after the new G2.
+- RB-2: IIAC session B audit and activation at the new G2 (activation reserved to the Operator, OD-AF-12); R re-bind.
+- ECAP 2.C verdict bound to `4ca3faaa`: re-bind.
+- G-24 single pytest process run: not done.
+- Independent B6 acceptance for the new M3: not declared. FRZ-DEBT-01/04: EDER-D-0569 is `TRIAGE_PENDING` and needs the independent B6 at the freeze pin.
+- 17 GAP rows (re-audit, documents, a re-run or environment; no new held code): HRN-01/02, TEN-04, SEC-01/04/05/08/09, PRD-07/08, REG-05/07, REL-03/05, DEBT-01/04/05. REG-05 test is in no M3 JUnit; REG-07 delta run is from a clean checkout.
+- PLG-02 must become N/A WITH EVIDENCE (specification); wording open (OD-AF-46).
+- 109 OPEN checklist rows (17 X-1, 5 W8, 87 others): re-audit at the new M3 and promotion.
+- Every row of the deferred-findings register verified before CLOSED.
+- The SHA ladder still shows M3 `026479a8` as locked; the R, FCS and M3 rows describe the previous G2.
+
+The row and stage counts in this subsection are the orchestrator's; this record did not recount them.
+
+### Closed list: ENV class (never claimed as PASS)
+
+- 22 environment nodes, KR-52..KR-56 (`PENDING-ENV`): Redis 8, Qdrant 5, Kafka/RabbitMQ 4, PostgreSQL 1, Ollama 4; never proven in this environment.
+- FRZ-SEC-05: the AW-7C PHYSQ replay as root on Ubuntu was never run.
+- `test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect` needs `psycopg`; `test_build_legal_registry_materializes_agent` (`applications/legal_application/tests/host/test_legal_tool_wiring.py`) needs `qdrant_client`.
+
+### EDER state, known-red state, environment evidence, missing audits
+
+- EDER (`scripts/qualification/eder_freeze_counters.py`, run 2026-12-23 on this branch): 1073 rows; ACCEPTED-RESIDUAL 613, FIXED 264, N/A-EVIDENCED 195, UNDISPOSED 1 (`TRIAGE_PENDING`); partial 1; `freeze_ready` false.
+- Known-red register (`known_red_register.v1.json`): FIXED 38, PROVEN-ENV 8, OUT class 6 (KR-12, KR-47..KR-51), PENDING-ENV 5 (KR-52..KR-56). The seven freshness nodes above are not registered.
+- Environment evidence: only what the earlier records hold; nothing new is claimed.
+- Missing audits: the AFS-W6-04 independent audit, the independent B6 for the new M3, IIAC session B, the re-audit of GAP and OPEN rows at the new M3, the ECAP re-bind.
+
+### Closing statement (rule 1)
+
+This list is closed as of 2026-12-23 at the head of this record. After it is closed only a BLOCKER (section 1.8a rule 4) is added.
+
+### Preparation is not a verdict
+
+The replay-X readings used here are preparation at a candidate head (`aa4c4913c3`). AFS-W6-04 stays open until a named qualification head and an independent audit at that head. No ENV node is claimed as PASS, and nothing that was not run is reported as passed.
