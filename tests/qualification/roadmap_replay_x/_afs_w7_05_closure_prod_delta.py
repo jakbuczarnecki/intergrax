@@ -65,6 +65,7 @@ _H_158F400850: Final[str] = "158f400850518cb3740a3559792d05c4eefd7add"  # AFS-W7
 _H_5F88E81103: Final[str] = (
     "5f88e81103c763a67e129d7e631173c4264def99"  # ECS-S5-42-P31; allowed as a P53 head, so not listed below
 )
+_H_7E32996249: Final[str] = "7e329962494b8576aea733ab18b2f23e149117d5"  # fix: keep sandbox session reattachm...
 
 # A path settled by EC03 changed again after the settlement and RP5 heads: exactly this path may carry one row at
 # exactly this commit (see scoped_prod_delta_disposition_violations).
@@ -122,6 +123,7 @@ AFS_W7_CLOSURE_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_57A4B66A21,
         _H_E3F3B16B2F,
         _H_158F400850,
+        _H_7E32996249,
     }
 )
 
@@ -1195,5 +1197,25 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "timeout discards the connection and raises TimeoutError. Replay: no test under tests/qualification "
         "drives this adapter; test_postgresql_bounded_fetch.py was run with the cited file",
         "tests/unit/integrations/providers/relational_store/test_postgresql_cancel_bound.py",
+    ),
+    (
+        _H_7E32996249,
+        "intergrax/runtime/sandbox/session.py",
+        "AFS-W7-05-P25 7e32996249 (DF-081): SandboxSession names the tenant directory with tenant_directory_name,"
+        " so tenant ids that differ only in letter case no longer share a directory on a case-folding filesystem."
+        " Lower-case plain tenant ids keep their directory name; every other id is named by a digest behind '~', "
+        "so a session already on disk for such an id is not reattached (fail closed). Replay: no replay L2 test "
+        "or fixture asserts a sandbox directory name",
+        "tests/unit/runtime/sandbox/test_afs_w7_05_sandbox_tenant_case_scope.py",
+    ),
+    (
+        _H_7E32996249,
+        "intergrax/runtime/sandbox/manager.py",
+        "AFS-W7-05-P25 7e32996249 (DF-081): resolve_session looks a session up under the same "
+        "tenant_directory_name, so a tenant differing only in letter case cannot reattach it. Lower-case plain "
+        "tenant ids keep their directory name; every other id is named by a digest behind '~', so a session "
+        "already on disk for such an id is not reattached (fail closed). Replay: no replay L2 test or fixture "
+        "asserts a sandbox directory name",
+        "tests/unit/runtime/sandbox/test_afs_w7_05_sandbox_tenant_case_scope.py",
     ),
 )
