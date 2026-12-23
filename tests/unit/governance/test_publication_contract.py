@@ -398,6 +398,19 @@ def test_c08_a_new_debt_row_citing_an_operator_ruling_is_elevated() -> None:
             {**R_1, "acceptance_record": "Recorded in " + RULING},
             {**R_1, "severity": "LOW", "acceptance_record": RULING},
         ),
+        # A citation the prior row holds in any other field is not new either.
+        *[
+            ({**R_1, **held}, {**R_1, **held, "severity": "LOW", **cited})
+            for held, cited in (
+                ({"closure_evidence": RULING}, {"acceptance_record": RULING}),
+                ({"closure_evidence": RULING}, {"operator_ruling_ref": RULING}),
+                ({"closure_evidence": "Closed per " + RULING + "."}, {"acceptance_record": RULING}),
+                ({"closure_evidence": RULING}, {"acceptance_record": "./" + RULING}),
+                ({"source_evidence": ["a.py", RULING]}, {"acceptance_record": RULING}),
+                ({"evidence_delta": {"history": [{"ref": RULING}]}}, {"acceptance_record": RULING}),
+            )
+        ],
+        ({**R_1, "closure_evidence": RULING}, {**R_1, "severity": "LOW", "acceptance_record": RULING}),  # moved
     ],
 )
 def test_c08_a_debt_change_without_a_new_ruling_citation_stays_operator(before_row: dict, after_row: dict) -> None:
@@ -407,6 +420,12 @@ def test_c08_a_debt_change_without_a_new_ruling_citation_stays_operator(before_r
 def test_c08_replacing_a_ruling_citation_with_a_new_one_is_elevated() -> None:
     before = jsonl({**R_1, "disposition": "EXCEPTION_ACCEPTED", "acceptance_record": RULING})
     after = jsonl({**R_1, "disposition": "DEFERRED_AS_STATED", "acceptance_record": RULING_2})
+    assert outcome(verdict([DEBT], {DEBT: before}, {DEBT: after})) == "elevated"
+
+
+def test_c08_a_new_ruling_citation_beside_an_older_one_in_another_field_is_elevated() -> None:
+    before = jsonl({**R_1, "closure_evidence": RULING})
+    after = jsonl({**R_1, "closure_evidence": RULING, "severity": "LOW", "acceptance_record": RULING_2})
     assert outcome(verdict([DEBT], {DEBT: before}, {DEBT: after})) == "elevated"
 
 
