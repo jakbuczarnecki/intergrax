@@ -369,6 +369,31 @@ def test_c08_a_new_debt_row_citing_an_operator_ruling_is_elevated() -> None:
         (R_1, {**R_1, "record_type": "DEBT_ENTRY", "acceptance_record": RULING}),
         ({**R_1, "acceptance_record": RULING}, R_1),
         (R_1, {**R_1, "lifecycle_state": "CLOSED", "acceptance_record": RULING}),
+        # The old citation respelled, copied or moved is not a new one.
+        *[
+            ({**R_1, "acceptance_record": RULING}, {**R_1, "severity": "LOW", **cited})
+            for cited in (
+                {"acceptance_record": RULING + " "},
+                {"acceptance_record": " " + RULING},
+                {"acceptance_record": RULING + " (see the record)"},
+                {"acceptance_record": "D" + RULING[1:]},
+                {"acceptance_record": "./" + RULING},
+                {"acceptance_record": RULING.replace("docs/", "docs/./")},
+                {"acceptance_record": RULING.replace("docs/", "docs//")},
+                {"acceptance_record": RULING, "operator_ruling_ref": RULING},
+                {"acceptance_record": RULING, "operator_ruling_ref": RULING + " "},
+                {"operator_ruling_ref": RULING},
+            )
+        ],
+        (
+            {**R_1, "operator_ruling_ref": RULING},
+            {**R_1, "severity": "LOW", "operator_ruling_ref": RULING, "acceptance_record": RULING},
+        ),
+        ({**R_1, "operator_ruling_ref": RULING}, {**R_1, "severity": "LOW", "acceptance_record": RULING}),
+        (
+            {**R_1, "acceptance_record": "Recorded in " + RULING},
+            {**R_1, "severity": "LOW", "acceptance_record": RULING},
+        ),
     ],
 )
 def test_c08_a_debt_change_without_a_new_ruling_citation_stays_operator(before_row: dict, after_row: dict) -> None:

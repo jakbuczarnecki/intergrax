@@ -64,6 +64,7 @@ import importlib.metadata
 import json
 import math
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -1290,11 +1291,24 @@ def _jsonl_rows(text: str) -> dict[str, dict[str, Any]]:
     return rows
 
 
+def _debt_citation(found: re.Match[str]) -> str:
+    """A ruling citation with one spelling of its record path (letter case, ``./``, ``//``)."""
+    path, target = found.group().split("#", 1)
+    return f"{posixpath.normpath(path).lstrip('/').casefold()}#{target}"
+
+
 def _debt_ruled(row: dict[str, Any], prior: dict[str, Any]) -> bool:
-    """The row newly cites an Operator ruling record at an exact commit: an old citation covers no later change."""
+    """The row newly cites an Operator ruling record at an exact commit, one the prior row holds under neither key:
+    an old citation covers no later change."""
+    held = {
+        _debt_citation(found)
+        for key in DEBT_RULING_REF_KEYS
+        for found in DEBT_RULING_REF_RE.finditer(str(prior.get(key, "")))
+    }
     for key in DEBT_RULING_REF_KEYS:
         ref = row.get(key)
-        if isinstance(ref, str) and DEBT_RULING_REF_RE.match(ref.strip()) and ref != prior.get(key):
+        found = DEBT_RULING_REF_RE.match(ref.strip()) if isinstance(ref, str) else None
+        if found and _debt_citation(found) not in held:
             return True
     return False
 
