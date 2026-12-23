@@ -13,6 +13,7 @@ from typing import Final
 import pytest
 import tests.qualification.roadmap_replay_x._prod_delta_disposition as disp
 from tests.qualification.roadmap_replay_x._afs_w3_22_p27_prod_delta import AFS_W3_22_P27_QUALIFICATION_HEADS
+from tests.qualification.roadmap_replay_x._afs_w7_05_closure_prod_delta import AFS_W7_CLOSURE_QUALIFICATION_HEADS
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_POLICY_WIRING_PATH,
     EC03_LKW_REPLAY_QUALIFICATION_HEAD,
@@ -62,6 +63,7 @@ _ADDITIVE_HEADS: Final[frozenset[str]] = frozenset(
         ECS_S2_01_RP6_QUALIFICATION_HEAD,
         ECS_S2_01_RP7_QUALIFICATION_HEAD,
         *AFS_W3_22_P27_QUALIFICATION_HEADS,
+        *AFS_W7_CLOSURE_QUALIFICATION_HEADS,
     }
 )
 

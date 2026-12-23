@@ -13,6 +13,11 @@ from __future__ import annotations
 
 from typing import Final
 
+from tests.qualification.roadmap_replay_x._afs_w7_05_closure_prod_delta import (
+    AFS_W7_CLOSURE_PROD_DELTA_ROWS,
+    AFS_W7_CLOSURE_QUALIFICATION_HEADS,
+)
+
 _H_W7_2219: Final[str] = "a49ce3dd0f419f0f545218d03d377746681c0e25"  # AFS-W7-05: W7 held-path fix-pack (#2219)
 _H_W7_2224: Final[str] = "29b8ab4e326909d290aba898dd3ff098047680ef"  # AFS-W7-07: OD-AF-32 fixes (#2224)
 _H_W7_TYPED: Final[str] = "8cf17935bee135830f5beed0db339683921dc15f"  # AFS-W7-05: typed access fix-pack regressions
@@ -27,22 +32,25 @@ _H_W7_P21_PAUSE: Final[str] = "8f22371805743e10135795d5af66ca9ab1a62fc6"  # AFS-
 _H_W7_P21_RECEIPTS: Final[str] = "1061459aa1e396861a9567885767baf6b310a5e8"  # AFS-W7-05-P21: delivery ledger reads
 _H_W7_P21_LEGAL_DOCS: Final[str] = "14a9e07a47646ebb7b8930b5178cd9065a662798"  # AFS-W7-05-P21: DF-097 docs
 
-AFS_W7_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
-    {
-        _H_W7_2219,
-        _H_W7_2224,
-        _H_W7_TYPED,
-        _H_W7_2244,
-        _H_W7_LAYOUT,
-        _H_W7_IMPACT,
-        _H_W7_INVOKER,
-        _H_W7_SECRET_RESULT,
-        _H_W7_SECRET_MASK,
-        _H_W7_SECRET_WORDING,
-        _H_W7_P21_PAUSE,
-        _H_W7_P21_RECEIPTS,
-        _H_W7_P21_LEGAL_DOCS,
-    }
+AFS_W7_QUALIFICATION_HEADS: Final[frozenset[str]] = (
+    frozenset(
+        {
+            _H_W7_2219,
+            _H_W7_2224,
+            _H_W7_TYPED,
+            _H_W7_2244,
+            _H_W7_LAYOUT,
+            _H_W7_IMPACT,
+            _H_W7_INVOKER,
+            _H_W7_SECRET_RESULT,
+            _H_W7_SECRET_MASK,
+            _H_W7_SECRET_WORDING,
+            _H_W7_P21_PAUSE,
+            _H_W7_P21_RECEIPTS,
+            _H_W7_P21_LEGAL_DOCS,
+        }
+    )
+    | AFS_W7_CLOSURE_QUALIFICATION_HEADS
 )
 
 _CTR03 = "tests/unit/architecture/test_rw_ctr03_pseudo_contract_dicts.py"
@@ -316,4 +324,5 @@ AFS_W7_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         )
         for name in (".env.example", "README.md", "docs/BUILD_AND_DEPLOY.md")
     ),
+    *AFS_W7_CLOSURE_PROD_DELTA_ROWS,
 )
