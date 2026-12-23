@@ -324,4 +324,11 @@ OD-AF-12 (RB-2 activation), the R re-bind, FCS, M3, ENTRY, CLOSED, any PASS clai
 
 ## Checks at the head of the pin change
 
-To be filled after the pin commit.
+Run at the pin commit `d6aac8f2443ba6d21570d26dc9f5afb127c3da0e`; the commits after it change no held path. Both checks are run again at the pushed head and reported in the pull request.
+
+| Command | Exit | Result |
+| --- | --- | --- |
+| `uv run python scripts/governance/verify_held_path_freeze.py --repo-root . --head HEAD` | 0 | `FREEZE_HOLD: 0 held path(s) changed since 3369b19d159fece383f96c6abb856ae0f4045bf8, 0 without a valid exception` |
+| `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .` | 0 | `OK: the final manifests of G2 3369b19d159fece383f96c6abb856ae0f4045bf8 match the HEAD tree` |
+
+Tests of the files that read the changed documents, at the same commit, all exit 0: four governance files 195 passed, the manifest drift file 20 passed, two qualification files 13 passed. Files that only name these paths as strings were not run.

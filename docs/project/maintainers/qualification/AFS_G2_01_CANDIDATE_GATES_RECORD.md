@@ -89,7 +89,7 @@ Each condition of the G2 row and of the "for every pin also" paragraph. All are 
 - [x] The pin change sets `g2_sha` with one appended history entry naming the delegate's pin record (the entry of the void SHA on this branch stays; see the record)
 - [x] The same SHA is set in the G2 row of the SHA ladder
 - [x] The final manifests are regenerated with their `FINAL_INDEX.json` pins
-- [ ] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: see below
+- [x] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: both exit 0 at the pin commit `d6aac8f244` (see the pin record)
 - [ ] The required checks of its pull request are green and the publication guard refuses nothing: owed to the pull request
 - [ ] The pinned SHA is an ancestor of `development` once the change is merged (I-4): owed after the merge
 - [x] The record holds the SHA, commands, exit codes, run ids, and the delegate, implementer and auditor identities
