@@ -200,7 +200,7 @@ _RAG_POISONING_CALL = _REPO_ROOT / "intergrax" / "tools" / "providers" / "rag" /
 
 def test_retrieval_poisoning_protocol_uses_read_only_properties() -> None:
     props = _class_property_names(_parse(_RETRIEVAL_SECURITY), "RetrievalPoisoningInputChunk")
-    assert props == {"id", "text", "metadata", "source_ref"}
+    assert props == {"id", "text", "source_trust_score", "source_ref"}
 
 
 def test_rag_poisoning_filter_uses_structural_wiring_without_cast() -> None:

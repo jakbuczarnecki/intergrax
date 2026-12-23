@@ -104,20 +104,6 @@ def _domain_job_py(slug: str) -> str:
     )
 
 
-def _acp_context_hook(slug: str) -> str:
-    return f"""\
-
-            def build_context(self, request: RuntimeRequest) -> RuntimeContext:
-                # Offline stub model, so the agent runs on a host before a provider is chosen.
-                # Replace it with your LLM adapter before real use.
-                return build_lab_agent_runtime_context(
-                    request=request,
-                    llm_adapter=PrefixStubLLMAdapter(prefix="{slug}"),
-                    harness=default_reference_harness(),
-                )
-"""
-
-
 def _acp_agent_hooks(
     slug: str,
     class_name: str,
@@ -171,7 +157,7 @@ def _acp_agent_py(
 ) -> str:
     base_class = SCAFFOLD_PATTERNS[pattern]
     pattern_import = _PATTERN_IMPORTS[pattern]
-    hooks = _acp_context_hook(slug) + _acp_agent_hooks(slug, class_name, primary_capability, pattern=pattern)
+    hooks = _acp_agent_hooks(slug, class_name, primary_capability, pattern=pattern)
     if reference:
         class_doc = "Harness reference agent — ACP hooks only; host/runtime owns LLM and execution wiring."
         agent_description = f"Scaffolded {pattern} reference agent"
@@ -192,23 +178,20 @@ def _acp_agent_py(
             Observation,
             ReasoningResult,
         )
-        from intergrax.agents.authoring.stub_llm import PrefixStubLLMAdapter
-        from intergrax.agents.reference_harness import default_reference_harness
+        from intergrax.agents.authoring.stub_llm import OfflineStubHost
         from intergrax.contracts.agent_contract_meta import AgentRiskLevel
         from intergrax.contracts.agent_step_context import AgentStepContext
-        from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
-        from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
-        from intergrax.runtime.execution.lab_reference_agent_runtime import (
-            build_lab_agent_runtime_context,
-        )
 
         # LLM / catalog (Tier-3 host): intergrax/llm_adapters/USAGE.md — LLMProfile, ModelCatalog,
         # optional LLMRoutingProfile on ApplicationEnvironmentProfile.
         # Offline smoke tests use Agent.run(AgentRunRequest) without constructing execution runtime.
 
 
-        class {class_name}({base_class}):
+        class {class_name}({base_class}, OfflineStubHost):
             """{class_doc}"""
+
+            # OfflineStubHost answers with an offline stub model, so the agent runs on a host before
+            # a provider is chosen. Remove it and wire your LLM adapter before real use.
 
             contract_id = "{slug}"
             capabilities = tuple(CAPABILITIES)
