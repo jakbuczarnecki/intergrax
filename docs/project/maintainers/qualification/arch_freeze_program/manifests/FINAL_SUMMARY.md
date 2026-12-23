@@ -2,7 +2,7 @@
 
 > Generated; not accepted. Do not edit by hand: rerun the generator.
 
-- Generated from commit: `a07699795568a1778e1e7a49528eaccc4d3ee721` (tree `4a3d510c0bc9ff22f3abbd9fd9d177b4d765d1d8`)
+- Generated from commit: `21a03723e541e36bde5b506f1333601b1265e001` (tree `b467ca97dd5bd94cede05b50a5b68d0125ad7ff3`)
 - Generator SHA-256: `003818fc4a5348fe9f35e4d6c65363b5f3a199c6e622cccbc9f5e1cd2812aa61`
 
 ## Layer manifest (FRZ-FRZ-06)
