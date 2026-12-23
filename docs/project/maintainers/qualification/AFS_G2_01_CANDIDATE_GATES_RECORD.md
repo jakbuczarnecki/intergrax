@@ -133,8 +133,8 @@ These stay BLOCKER and each still needs work. They are not due before G2.
 |---|---|---|
 | DF-040, NT-01..16 red-first baseline not evidenced; handled in AFS-W7-05-P27, owed before M3 | AFS-W6-02 | condition 4 of AFS-W6-02; blocks a full Campaign B PASS; needs per-row evidence or an Operator ruling |
 | DF-029, two EBH-7 identity tests red (`test_b5_executable_identity_test_vs_replay_head`, `test_b5_cli_all_pre_pytest_exit_zero`) | AFS-W6-11 (M3 TES rebind) | stays red until M3 rebinds TES; no repair during ARCH-FREEZE |
-| DF-052, EDER closures after the independent audit: 23 PASS applied, 10 reopened, 1 pending evidence review (AFS-W7-05-P33) | AFS-W6-11 | specification AFS-W2-03 acceptance ("ready before AFS-W6-11"); no rejected row needs a held-path change per the three receipts and the two logs; rung classified by the delegate under OD-AF-51 rule 3 |
-| DF-137, EDER-D-0449 and EDER-D-0450 need the same independent re-check as EDER-D-0456 / D-0458 | AFS-W6-11 | specification AFS-W2-03 acceptance; rung classified by the delegate under OD-AF-51 rule 3 |
+| DF-052, EDER closures after the independent audit: 23 PASS applied, 10 reopened, 1 pending evidence review (AFS-W7-05-P33). The register still shows EDER-D-0237 as CLOSED, so the counters count it as fixed although its independent verdict is NOT DETERMINABLE; the re-audit settles it using `enterprise_debt_register/evidence/EDER_D0237_PYRIGHT_NEXUS_LOOP_c153ffcd.log`. | AFS-W6-11 | specification AFS-W2-03 acceptance ("ready before AFS-W6-11"); no rejected row needs a held-path change per the three receipts and the two logs; rung classified by the delegate under OD-AF-51 rule 3 |
+| DF-139, EDER-D-0449 and EDER-D-0450 need the same independent re-check as EDER-D-0456 / D-0458 | AFS-W6-11 | specification AFS-W2-03 acceptance; rung classified by the delegate under OD-AF-51 rule 3 |
 | EDER-D-0569, open | AFS-W6-11 | its closure condition is the independent B6 re-execution at the freeze pin; AFS-W2-03 acceptance allows exactly such a row to stay PARTIAL until then |
 
 ### State read on this tree (P24, read-only, no pytest)
@@ -155,7 +155,7 @@ DF-070, DF-072, DF-077 (resume half), DF-078, DF-088, DF-103, DF-108, DF-031 and
 
 ### Closed list: FOLLOW-UP (outside the mandatory criteria)
 
-DF-071 (also named with the new G2), DF-073, DF-074, and DF-118 to DF-132 (process, tooling and replay-X gate notes), DF-136 (pyright errors in `nexus_loop.py`). The contradictions between records are DF-133 to DF-135; DF-133 is owed to the re-audit at the new M3.
+DF-071 (also named with the new G2), DF-073, DF-074, and DF-118 to DF-132 (process, tooling and replay-X gate notes), DF-138 (pyright errors in `nexus_loop.py`). The contradictions between records are DF-133 to DF-135; DF-133 is owed to the re-audit at the new M3.
 
 ### Closed list: owed to later rungs (no held-path change expected; not G2 blockers)
 
