@@ -193,3 +193,35 @@ This list is closed as of 2026-12-23 at the head of this record. After it is clo
 ### Preparation is not a verdict
 
 The replay-X readings used here are preparation at a candidate head (`aa4c4913c3`). AFS-W6-04 stays open until a named qualification head and an independent audit at that head. No ENV node is claimed as PASS, and nothing that was not run is reported as passed.
+
+## Selective requalification for the DF-115 repair (specification 1.8a rule 2)
+
+Item AFS-W7-05-P40. Commit `8f22371805` (AFS-W7-05-P21, DF-115) changed two frozen source files and refreshed neither drift pin. Full CI run `51368930793` at `ea0ab5511c5356aaa8b5d58704fc849427259295` was red on two tests with one cause (`df115-stale-drift-pins`). This section records what was re-run; it gives no verdict.
+
+Files changed by `8f22371805` and the pin-type gates they feed:
+
+| Changed file | Gate fed |
+|---|---|
+| `intergrax/runtime/nexus/orchestration/graph_runner.py` | controlled-alignment source freeze (`test_source_freeze_gate`); natural-alignment source freeze baseline, inherited by the model matrix freeze (`test_source_freeze_passes_on_repository`) |
+| `intergrax/runtime/execution/suspended_operation/hitl_resume_claim_preparation.py` | EE-final execution core drift (`test_ee_final_enterprise_no_execution_core_drift_since_revalidation`) |
+| `intergrax/runtime/human/pause.py`, `intake_runner.py`, `internal_continuation_orchestration.py` | no hash or commit pin found |
+| `test_g5b_hitl_resolution.py`, `test_afs_w7_05_pause_continuation_scope.py`, ADR-UCA-6C | no hash or commit pin found |
+
+The two reds of run `51368930793`:
+
+- `test_controlled_alignment_matrix.py::test_source_freeze_gate`: one blob, `graph_runner.py`.
+- `test_ee_final_enterprise_execution_engine_certification.py::test_ee_final_enterprise_no_execution_core_drift_since_revalidation`: `hitl_resume_claim_preparation.py`.
+
+Pin values:
+
+- `source_freeze_baseline.json` (controlled alignment, written by `write_source_freeze_baseline`): `graph_runner.py` content hash `e85241909489...` to `84640629c29a...`, semantic fingerprint follows that one blob, `repository_head_sha` `8cf17935be` to `ea0ab5511c`. No other blob changed.
+- `REVALIDATION_COMMIT`: `fcf6743849f01996b9bb06708bf44ba6aadd4dea` to `8f22371805743e10135795d5af66ca9ab1a62fc6`, with row 195 in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md` (implementer reading of the diff, not an independent audit) and the pin row of the EE-final certification document.
+
+Re-run on the working tree of this change:
+
+- `uv run python -m pytest tests/unit/testing_support/decision_e2e/controlled_alignment/test_controlled_alignment_matrix.py tests/unit/runtime/architecture/test_ee_final_enterprise_execution_engine_certification.py tests/unit/docs/test_ee_post_freeze_documentation_gates.py -q --tb=short`: exit 0, 34 passed.
+- `uv run python -m pytest tests/unit/testing_support/decision_e2e/model_matrix/test_model_matrix_qualification.py -q --tb=short -k source_freeze`: exit 1, 1 failed, 25 deselected.
+
+Not repaired here: the natural-alignment baseline (recorded head `0d9b8dd7ca`) differs in `graph_executor.py` and `graph_runner.py`. `graph_executor.py` was last changed by `008513a0e6` (2026-12-14), before the DF-115 repair, so the red does not start with it. The failing node is not selected by the CI marker expression `gate and not no_ci`. Its re-capture would also accept the earlier change and is outside this item.
+
+Left unchanged and not re-run: the `fcf6743849` literals in `tests/qualification/roadmap_replay_x/_afs_w7_05_closure_prod_delta.py` (they name the commit that made a change, not the pin), and the path lists under `tests/qualification/` that name the changed files.
