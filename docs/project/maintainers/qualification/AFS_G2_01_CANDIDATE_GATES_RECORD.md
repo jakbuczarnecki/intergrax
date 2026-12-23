@@ -59,11 +59,13 @@ Push checkpoint 49804002295: success (governance-fast success). ci full workflow
 
 ## Readiness record 2026-12-23: new G2 candidate and closed blocker list (AFS-G2-01, specification section 1.8a rule 1)
 
-Written by the AFS-W7-05-P23 implementer (documents only) from inputs compiled by the campaign orchestrator and independent readers; each line below was checked against the repository where it says so. The sections above are the record of the earlier G2 candidates and are unchanged. Section 1.8a comes from decision record OD-AF-51, whose status is PROPOSED. This record declares no G2 PASS and records no decision of the Operator.
+Written by the AFS-W7-05-P23 implementer (documents only) from inputs compiled by the campaign orchestrator and independent readers; each line below was checked against the repository where it says so. The sections above are the record of the earlier G2 candidates and are unchanged. Updated by AFS-W7-05-P24. Section 1.8a comes from decision record OD-AF-51, which is in force: pull request 2301 was merged into `development` 2026-12-23T13:18:23Z (merge commit `cd52492304400b576d63878cbca37fd6bf70091e`) by the repository owner account, reported by the campaign orchestrator as the Operator's own merge. The text of the OD-AF-51 record file still reads PROPOSED; it is not edited here. This record declares no G2 PASS and records no decision of the Operator.
 
 - Candidate branch: `afs-w7-05-g2-package`. This text was prepared on `afs-w7-05-p23-records`, which the package integrator brings into the package branch.
 - G2 SHA: set by the pin commit
+- The new G2 pin is made by the delegate of section 1.8a rule 3 and is recorded as "pinned by the delegate under OD-AF-51", never as ratified by the Operator. Acceptance of a RESIDUAL stays reserved to the Operator.
 - The held-path pin recorded in OD-AF-50 (`21a03723e541e36bde5b506f1333601b1265e001`, still the `g2_sha` of `held_path_freeze.v1.json`) does not cover this head: the AFS-W7-05-P21 repairs changed held paths after it (`intergrax/debug/router.py`, `intergrax/runtime/human/pause.py`, three further runtime modules and three Legal application files). By the Conditions section of OD-AF-50 that SHA is void and the pin is redone.
+- Note on OD-AF-50 (that record is not edited): its pin on `21a03723e541e36bde5b506f1333601b1265e001` is void by its own Conditions, and the wording "Ratified" attached to it is wrong. The record itself states that the Operator did not type that SHA and rests the ratification on an order about pull request 2299; such an order, like a general autonomy order, is not a ratification of a pin.
 
 ### AFS-G2-01 acceptance conditions at the new candidate
 
@@ -76,6 +78,21 @@ Evidence at an earlier SHA does not carry over without a shown link (section 1.8
 | PT-G01 gates green | Not recorded for this candidate |
 | CI head run green except the expected-red set | Not recorded for this candidate. The last results in OD-AF-50 are for `21a03723`, with two red nodes repaired afterwards |
 | Section 1.8 checkpoint verification at the candidate | Not run |
+
+### G2 pin conditions (section 1.8a rule 3)
+
+Each condition of the G2 row and of the "for every pin also" paragraph. All are needed at the pinned SHA, and the pin is void if a held path changes before it takes effect. None is shown by this record.
+
+- [ ] Rule 1 list closed with no open blocker due before G2: to be shown by the pin change
+- [ ] AFS-G2-01 acceptance true: to be shown by the pin change
+- [ ] A held change since the previous G2 repairs a BLOCKER: to be shown by the pin change
+- [ ] The pin change sets `g2_sha` with one appended history entry in `held_path_freeze.v1.json`, naming the delegate's pin record: to be shown by the pin change
+- [ ] The same SHA is set in the G2 row of the SHA ladder: to be shown by the pin change
+- [ ] The final manifests are regenerated (`check_arch_freeze_manifest_drift.py generate`) with their `FINAL_INDEX.json` pins: to be shown by the pin change
+- [ ] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: to be shown by the pin change
+- [ ] The required checks of its pull request are green and the publication guard refuses nothing: to be shown by the pin change
+- [ ] The pinned SHA is an ancestor of `development` once the change is merged (I-4): to be shown by the pin change
+- [ ] The record holds the SHA, commands, exit codes, run ids, and the delegate, implementer and auditor or certifier identities: to be shown by the pin change
 
 ### Closed list: BLOCKER, repaired on the candidate
 
@@ -95,21 +112,45 @@ All listed commits are ancestors of the head of this record (`git merge-base --i
 | DF-117, debug delivery receipt and dead-letter routes without tenant scope (FRZ-TEN-04) | `1061459aa1` | `intergrax/debug/router.py`, test | FRZ-TEN-04; debug authority tests |
 | DF-097, Legal flag documentation (the input names FRZ-DOC-01; the DF row names the FRZ-SEC / FRZ-TEN area). Documentation only; behaviour unchanged | `14a9e07a47` | Legal README, build document, `.env.example` | FRZ-DOC-01 |
 
-### Closed list: BLOCKER, open
+### Closed list: BLOCKER, open and due before G2
 
-| Item | Due | State |
+Until the Operator decides OD-AF-52, each of the 9 limitations proposed there (DF-070, DF-072, DF-077 resume half, DF-078, DF-088, DF-103, DF-108, DF-031, DF-095) counts as an open blocker due before G2. The G2 pin condition "rule 1 list closed with no open blocker due before G2" is therefore not met, and the delegate does not pin.
+
+| Item | State |
+|---|---|
+| The 9 limitations of OD-AF-52 | await the Operator's explicit decision |
+| G2 pin of OD-AF-50 is void for this head (above) | a new pin change is needed |
+| Seven row-head freshness nodes of `test_roadmap_replay_x_row_head_freshness.py`, three causing paths (OD-AF-50, "The two red nodes"); not in the known-red register | owed to AFS-W7-05-P22, which is not in the head of this record |
+| Integrated-candidate verification of the repairs above | not recorded |
+| DF-081, on Windows tenant names that differ only in case share a sandbox directory (`intergrax/runtime/sandbox/manager.py`, a held path) | BLOCKER under repair on the candidate in AFS-W7-05-P25 |
+| DF-051, one EDER test red when recorded | open. The row names no rung, so it is held as due before G2 |
+| DF-052, `PENDING_REVIEW_RUN` rows without a completed review record | open. The row names no rung, so it is held as due before G2 |
+
+### Closed list: BLOCKER, owed to a later rung
+
+These stay BLOCKER and each still needs work. They are not due before G2.
+
+| Item | Rung | Basis in the register row |
 |---|---|---|
-| G2 pin of OD-AF-50 is void for this head (above) | before G2 | a new pin change is needed |
-| Seven row-head freshness nodes of `test_roadmap_replay_x_row_head_freshness.py`, three causing paths (OD-AF-50, "The two red nodes"); not in the known-red register | before G2 | owed to AFS-W7-05-P22, which is not in the head of this record |
-| Integrated-candidate verification of the repairs above | before G2 | not recorded |
-| DF-005, three `test_eder_p30_*` tests red when recorded | AFS-W2-03 acceptance, no later than AFS-W6-11 | not re-run by this record |
-| DF-051, one EDER test red when recorded | AFS-W2-03 family | not re-run by this record |
-| DF-052, `PENDING_REVIEW_RUN` rows without a completed review record | EDER freeze (N7) | open |
-| DF-040, NT-01..16 red-first baseline not evidenced ("blocks a full Campaign B PASS") | AFS-W6-02 | per-row evidence or an Operator ruling |
+| DF-005, three `test_eder_p30_*` tests red when recorded | AFS-W2-03 acceptance, no later than AFS-W6-11 | "Not a G2 condition"; resolve before the AFS-W2-03 acceptance check |
+| DF-040, NT-01..16 red-first baseline not evidenced | AFS-W6-02 | condition 4 of AFS-W6-02; blocks a full Campaign B PASS; needs per-row evidence or an Operator ruling |
+| DF-029, two EBH-7 identity tests red (`test_b5_executable_identity_test_vs_replay_head`, `test_b5_cli_all_pre_pytest_exit_zero`) | AFS-W6-11 (M3 TES rebind) | stays red until M3 rebinds TES; no repair during ARCH-FREEZE |
+
+### State read on this tree (P24, read-only, no pytest)
+
+- DF-005: the three files `test_eder_p30_agent_edits.py`, `test_eder_p30_followup_edits.py` and `test_eder_p30_operator_register.py` exist; no `eder_p30` entry is in either known-red register. The row does not name the three failing nodes. `EDER_FINAL_APPLICATION_EVIDENCE_AFS_W2_03.md` (lines 29-31) records a later targeted run including all three files with one failure, the DF-051 node, and relaxed assertions in them. The count of three is therefore not confirmed as current; nothing is closed on that basis.
+- DF-051: `test_edits_only_append_one_evidence_line_and_leave_pr2020_rows_alone` exists (`test_eder_p30_followup_edits.py:36`); not in either known-red register; not run.
+- DF-052: `PENDING_REVIEW_RUN` is on 34 lines of `enterprise_debt_register/register.jsonl` (36 in the directory). Still true.
+- DF-040: `baseline_red` appears in `tests/unit/campaign_b/_pt_t01_matrix.py` only as the field default (empty), so no row sets it; row W6C-A3 of the W6 preparation checklist is unchecked. Still true.
+- DF-029: both named tests exist in `tests/qualification/ebh_7/test_ebh_7_p03_b5_immutable_gates.py`; neither is in the known-red register; not run.
+
+### Held-path need of the listed blockers
+
+By the text of the DF rows, one listed BLOCKER requires a held-path change: DF-081 (`intergrax/`), under repair in P25. The rows of DF-005, DF-051, DF-052 and DF-040 name tests, the debt register or evidence only; the row of DF-005 states no cause, so where its repair lands is not determined. The row of DF-029 cites a file under `scripts/` and asks for no repair during ARCH-FREEZE. The other open items are pin, test and verification work.
 
 ### Closed list: RESIDUAL, proposed only
 
-DF-070, DF-072, DF-077 (resume half), DF-078, DF-081, DF-088, DF-103, DF-108, DF-031 and DF-095 are proposed in OD-AF-52 (status PROPOSED). None is accepted by this record. A rejected item becomes a BLOCKER. DF-029 is owed to AFS-W6-11 (M3 TES rebind) and is not proposed, because two identity tests stay red until then. Already accepted limits, referenced and not re-decided: EX-D6-01, EX-D6-03, EX-D2-02, EX-D4-01.
+DF-070, DF-072, DF-077 (resume half), DF-078, DF-088, DF-103, DF-108, DF-031 and DF-095 are proposed in OD-AF-52 (status PROPOSED). None is accepted by this record. A rejected item becomes a BLOCKER. DF-081 is not proposed: it is classified BLOCKER (above). DF-029 is not proposed: it is a BLOCKER owed to AFS-W6-11. Already accepted limits, referenced and not re-decided: EX-D6-01, EX-D6-03, EX-D2-02, EX-D4-01.
 
 ### Closed list: FOLLOW-UP (outside the mandatory criteria)
 
