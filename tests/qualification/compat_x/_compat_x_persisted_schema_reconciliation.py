@@ -193,7 +193,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         ),
         (
             EvidenceRef(
-                "intergrax/runtime/nexus/orchestration/long_running_bridge.py", 36, "class RuntimeEventPublisher"
+                "intergrax/runtime/nexus/orchestration/long_running_bridge.py", 45, "class RuntimeEventPublisher"
             ),
             EvidenceRef(
                 "intergrax/contracts/runtime_event.py", 66, "schema_version: str = RUNTIME_EVENT_SCHEMA_VERSION"
