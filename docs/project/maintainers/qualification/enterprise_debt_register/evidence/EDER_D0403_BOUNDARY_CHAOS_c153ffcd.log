@@ -1,0 +1,9 @@
+# command: python scripts/maintenance/check_architecture_boundary_chaos.py
+# sha: c153ffcd6dfe9a598ae2f860dc5200fa8ec85179
+# exit code: 0
+intergrax tier-3 applications import audit: OK
+agents tier-3 import audit: OK
+OK: no forbidden vendor SDK imports in agents/
+check_agent_registry_bypass: OK
+OK: no inline prompt violations in agent pipelines
+OK: architecture boundary chaos (5 checks)
