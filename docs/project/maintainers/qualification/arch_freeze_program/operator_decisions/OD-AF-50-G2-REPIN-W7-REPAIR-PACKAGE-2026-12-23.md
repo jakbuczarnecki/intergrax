@@ -67,7 +67,7 @@ Logs of goal item AFS-W7-05-P54 (`.tmp/proof/afs-g2-p54/` of its worktree, not c
 
 ## Checkpoint (section 1.8, OD-AF-53)
 
-At S2 the candidate stage was met by the runs above. At S3 it is owed to the two runs named under **Re-pin at S3** and is not claimed here. Item (1), the push run of `governance-fast` at the merge commit on `development`, is owed at the development stage. No checkpoint PASS is claimed. OD-AF-53 is carried by the same pull request and is in force only when the Operator merges it.
+At S2 the candidate stage was met by the runs above. At S3 it is met by `ci full` run 51457388850 and `pull_request` run 51456259322, both success. Item (1), the push run of `governance-fast` at the merge commit on `development`, is owed at the development stage. No checkpoint PASS is claimed. OD-AF-53 is carried by the same pull request and is in force only when the Operator merges it.
 
 ## Conditions not observable before the push
 
@@ -336,14 +336,18 @@ OD-AF-12 (RB-2 activation), the R re-bind, FCS, M3, ENTRY, CLOSED, any PASS clai
 
 `git diff --stat afa2dc63fd ac333eac83` names the same two files as the change since S2 (`scripts/governance/agent_merge.py`, `tests/unit/governance/test_publication_contract.py`), so the changed-file set of the rule 2 identification is unchanged.
 
-The two commands below ran at the superseded candidate `afa2dc63fd`, not at S3, and are **not** counted for S3; their re-run at S3 is asked before the push.
-
-| Command (run by the delegate at `afa2dc63fd`) | Exit | Result |
+| Command (run by the delegate, detached checkout of S3) | Exit | Result |
 | --- | --- | --- |
-| `uv run python -m scripts.governance.verify_rw_plan_phase_check3 --pre-g2` | 0 | `CODE_FIX_OWNERSHIP=39/39`, `NAMED_NEGATIVE_TESTS=39/39`, `RED_FIRST_EVIDENCE=COMPLETE` |
-| `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --strict-certify --output-dir .tmp/proof/afs-g2-pin/s3/b1` | 0 | `strict_pass=true`, `unresolved_mandatory_pairs=0` |
+| `uv run python -m scripts.governance.verify_rw_plan_phase_check3 --pre-g2` | 0 | `CODE_FIX_OWNERSHIP=39/39`, `NAMED_NEGATIVE_TESTS=39/39`, `RED_FIRST_EVIDENCE=COMPLETE`; log sha256 `8270371f7baed5262d677d44d560c6ab80e91b67e7d029dea1456d2859fb58da` |
+| `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --strict-certify --output-dir .tmp/proof/afs-g2-pin/s3c/b1` | 0 | `strict_pass=true`, `unresolved_mandatory_pairs=0`, `execution_sha` = S3; summary sha256 `6a398f0952aa9f0c8b9ceb4329716407c1f89503bfec66a0a6197e03ee7c0938` |
 
-Selective requalification (specification 1.8a rule 2), the carry-over of evidence from S2 and the run table at S3 are in `AFS_G2_01_CANDIDATE_GATES_RECORD.md`, sections of AFS-W7-05-P59. Owed to the run record there: `ci full` run `51457388850` at S3, not concluded when this pin change was written.
+| Run at S3 | Conclusion |
+| --- | --- |
+| [51457388850](https://github.com/jakbuczarnecki/intergrax/actions/runs/51457388850) `ci full` | success |
+| [51456259322](https://github.com/jakbuczarnecki/intergrax/actions/runs/51456259322) `pull_request` Regression gate with `governance-fast` | success |
+| [51456259188](https://github.com/jakbuczarnecki/intergrax/actions/runs/51456259188) boundary gates | success |
+
+The B4 preflight file was run whole at S3 (506 passed, 2 skipped). Selective requalification (specification 1.8a rule 2), the carry-over of evidence from S2, the run table and the B4 logs are in `AFS_G2_01_CANDIDATE_GATES_RECORD.md`, sections of AFS-W7-05-P59.
 
 ## Checks at the head of the pin change
 
@@ -356,4 +360,4 @@ At the pin of S2 (void) they ran at the pin commit `d6aac8f2443ba6d21570d26dc9f5
 
 Tests of the files that read the changed documents, at the same commit, all exit 0: four governance files 195 passed, the manifest drift file 20 passed, two qualification files 13 passed. Files that only name these paths as strings were not run.
 
-Re-pin to S3: both checks are run at the head of this pin change before any push; their results are entered here before the push.
+Re-pin to S3, run at the pin commit `241454a51c`, both exit 0: `FREEZE_HOLD: 0 held path(s) changed since ac333eac83a428f0db1f986fe63234cfb826320f, 0 without a valid exception`; `OK: the final manifests of G2 ac333eac83a428f0db1f986fe63234cfb826320f match the HEAD tree`. Both are run again at the pushed head.

@@ -74,23 +74,23 @@ Evidence at an earlier SHA does not carry over without a shown link (section 1.8
 
 | Condition | State at S3 |
 |---|---|
-| Pre-G2 phase check 12/12; every W3 task landed; every W3G deliverable merged; SCOPE predecessors; S1.6 dispositions; absorbed scope | Open at S3: exit 0 at the superseded candidate `afa2dc63fd`, re-run asked; landing records unchanged since S2 (not among the files changed from S2 to S3); later reverts were not searched for |
-| Closed-world `strict-certify` exit 0 | Open at S3: exit 0 at the superseded candidate `afa2dc63fd`, re-run asked |
-| PT-G01 gates green | Open: `governance-quality` of `ci full` run 51457388850 |
+| Pre-G2 phase check 12/12; every W3 task landed; every W3G deliverable merged; SCOPE predecessors; S1.6 dispositions; absorbed scope | Phase check exit 0 at S3; landing records unchanged since S2 (not among the files changed from S2 to S3); later reverts were not searched for |
+| Closed-world `strict-certify` exit 0 | Exit 0 at S3 |
+| PT-G01 gates green | In `governance-quality` of `ci full` run 51457388850, success |
 | CI head run green except the expected-red set | `pull_request` Regression gate run 51456259322 at S3: success, `governance-fast` success; expected-red set empty |
-| Section 1.8 checkpoint verification at the candidate | Open: candidate stage (OD-AF-53, in force only on merge), `ci full` run 51457388850 not concluded; item (1) owed at the development stage |
+| Section 1.8 checkpoint verification at the candidate | Candidate stage runs at S3 concluded success (OD-AF-53, in force only on merge); item (1) owed at the development stage; no checkpoint PASS is claimed |
 
 ### G2 pin conditions (section 1.8a rule 3)
 
 Each condition of the G2 row and of the "for every pin also" paragraph. All are needed at the pinned SHA, and the pin is void if a held path changes before it takes effect. A ticked box means the delegate showed it; it is not a PASS.
 
 - [x] Rule 1 list closed with no open blocker due before G2: tables below, D-01 closed by repair; DF-140 closed only as far as its row states
-- [ ] AFS-G2-01 acceptance true at the candidate stage: table above; rows stay open until `ci full` at S3 concludes and the two gate commands are run at S3
+- [x] AFS-G2-01 acceptance true at the candidate stage: table above
 - [x] A held change since the previous G2 repairs a BLOCKER, or is covered by a ratified Operator decision: scope list of `OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md` (D-01, OD-AF-49 ruling 2, OD-AF-54)
 - [x] The pin change sets `g2_sha` with one appended history entry naming the delegate's pin record (the entries of the two void pins stay; see the record)
 - [x] The same SHA is set in the G2 row of the SHA ladder
 - [x] The final manifests are regenerated with their `FINAL_INDEX.json` pins
-- [ ] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: see below
+- [x] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: both exit 0 at the pin commit `241454a51c` (see the pin record)
 - [ ] The required checks of its pull request are green and the publication guard refuses nothing: owed to the pull request
 - [ ] The pinned SHA is an ancestor of `development` once the change is merged (I-4): owed after the merge
 - [x] The record holds the SHA, commands, exit codes, run ids, and the delegate, implementer and auditor identities
@@ -337,7 +337,7 @@ Evidence items of the run record at S2. The delegate did not produce the test re
 | `replay_x.log` | carried over: product roots and replay-X records unchanged |
 | `evol_gates.log` | carried over: `intergrax/` and `scripts/qualification/` unchanged |
 | `dist_scale_review_defects.log` | carried over: no read of a changed file found |
-| `evol_preflight_b4.log`, `evol_preflight_b4_shortpath.log` | **not carried over**: the B4 verifier binds the whole `scripts/governance` tree (`_BOUND_TREES`), so the input identity is broken. Its binding compares each file with its own `HEAD` blob and no import of the changed module was found, so no change of outcome is expected; this is not shown by a run. Re-run of `tests/unit/qualification/test_evol_x_closure_preflight_b4.py` at S3 asked |
+| `evol_preflight_b4.log`, `evol_preflight_b4_shortpath.log` | **not carried over**: the B4 verifier binds the whole `scripts/governance` tree (`_BOUND_TREES`), so the input identity is broken. Its binding compares each file with its own `HEAD` blob and no import of the changed module was found, so no change of outcome was expected. Replaced by the run of the whole file at S3 (below): 506 passed, 2 skipped |
 
 ## Checkpoint verification run record at S3 (AFS-W7-05-P59)
 
@@ -346,8 +346,37 @@ Evidence items of the run record at S2. The delegate did not produce the test re
 
 | Run | Event, run `headSha` | Conclusion | What it covers |
 | --- | --- | --- | --- |
-| [51457388850](https://github.com/jakbuczarnecki/intergrax/actions/runs/51457388850) | `workflow_dispatch` (`ci full`), S3 | open | checkpoint full gate; PT-G01 in `governance-quality`; governance tests of the merge guard |
+| [51457388850](https://github.com/jakbuczarnecki/intergrax/actions/runs/51457388850) | `workflow_dispatch` (`ci full`), S3 | success (16 jobs success, none failed; `pt-b01`, `governance-fast` and `evol-x-b4-preflight` skipped) | checkpoint full gate; PT-G01 in `governance-quality`; governance tests of the merge guard |
 | [51456259322](https://github.com/jakbuczarnecki/intergrax/actions/runs/51456259322) | `pull_request` (PR 2299), S3 | success, `governance-fast` success | checkpoint governance test set at the candidate stage; CI head run |
 | [51456259188](https://github.com/jakbuczarnecki/intergrax/actions/runs/51456259188) | `pull_request` (PR 2299), S3 | success | boundary gates |
 
 `held-path-freeze` run 51456259183 at S3 is red, as expected before the pin change reaches the pull request.
+| [51456259384](https://github.com/jakbuczarnecki/intergrax/actions/runs/51456259384) | `pull_request` (PR 2299), S3 | success | manifest drift on the pull request head |
+
+The remote head of `afs-w7-05-g2-package` was S3 during these runs. Run 51454614336 (`ci full` at the superseded candidate `afa2dc63`) ended failure on one runtime-shard node (`test_l3r8_cross_process_terminal_wins_before_revocation`, `OperationalError: disk I/O error` in a cross-process SQLite race; DF-058 / DF-110); the same shard is success in run 51457388850. It binds nothing at S3.
+
+Delegate's own checks at S3 (detached checkout of S3):
+
+| Command | Exit | Result |
+| --- | --- | --- |
+| `uv run python -m scripts.governance.verify_rw_plan_phase_check3 --pre-g2` | 0 | `CODE_FIX_OWNERSHIP=39/39`, `NAMED_NEGATIVE_TESTS=39/39`, `RED_FIRST_EVIDENCE=COMPLETE`; log sha256 `8270371f7baed5262d677d44d560c6ab80e91b67e7d029dea1456d2859fb58da` |
+| `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --strict-certify --output-dir .tmp/proof/afs-g2-pin/s3c/b1` | 0 | `strict_pass=true`, `unresolved_mandatory_pairs=0`, `execution_sha` = S3; summary sha256 `6a398f0952aa9f0c8b9ceb4329716407c1f89503bfec66a0a6197e03ee7c0938` |
+
+### B4 preflight at S3
+
+Run by the orchestrating session (not by the delegate) in the worktree of the repair implementer, HEAD S3, clean before and after, Windows, short `--basetemp`, 2026-12-23T23:08:45Z to 23:34:10Z. The whole of `tests/unit/qualification/test_evol_x_closure_preflight_b4.py` (508 collected items) as eight separate pytest processes, each a disjoint slice `items[i::8]` (session plugin `igx_slice.py`, sha256 `2b6a36e3aff28d9ec10dc48531e6a4fb09a020238f15d4d0e6a61bfd0dfc7b3d`; no xdist): 506 passed, 2 skipped, 0 failed, 0 errors, all eight exit 0. The two skips are the file's own guards for the published B6 acceptance (lines 1267 and 2284). The delegate checked the log hashes and summary lines; the HEAD of the run rests on the orchestrating session's statement. Logs are session files, not committed.
+
+| Log | Result | sha256 |
+| --- | --- | --- |
+| `b4f-0.log` | 64 passed | `82517eab141c3227542cfd12558cbd64385c4e97708f48ae0c0d4165dc60757d` |
+| `b4f-1.log` | 64 passed | `e16130cf2a56d211fc1cde3ce8735e57458f422ffd4955a851f64c1908040384` |
+| `b4f-2.log` | 63 passed, 1 skipped | `4a52ceba30ad55f75f831bf8317689ab86b1d69d9bf29ecb739a86129b7cfd80` |
+| `b4f-3.log` | 64 passed | `a3e391ad2329e3522af6d0e745a0ea92f8d4ae32951d3236bd2aefa1033d2f2e` |
+| `b4f-4.log` | 63 passed | `214c19c0d8c9f39ef45431ce23041849f36a6781dcf52b6b167dcbe0bd106975` |
+| `b4f-5.log` | 62 passed, 1 skipped | `51bdab96f6ad9689caae9920f993b59a80d44e65c5d19f52ce9eb732ac21b979` |
+| `b4f-6.log` | 63 passed | `e98cbae234346fd6b12ea31a0a9ec5b7f816da3277a5977f50dbbeb6cd9f82d6` |
+| `b4f-7.log` | 63 passed | `9ebd0410df43955c86ca0749e1a78745fc20d707cce0275f344720591603677b` |
+
+Summary file `b4_full_ac333eac_summary.txt` sha256 `60c4c572b00d6eb5bd97b31667ec6529efb8b5319bb9c6e8d9e42e6daf793321`. Before that, the eight nodes that had failed under a deep `--basetemp` passed alone (8 passed, 500 deselected; log sha256 `835b6d7fbf18778e31840b55dbb25720aa6e17f9a424d6bbc80b073ae57a8452`). The file carries only the `unit` marker, so `ci full` is no evidence for it.
+
+Closing statement (rule 1) at S3: no BLOCKER due before G2 is known to be open. The formal PT-Q02 verdict on D-01 follows the merge. BLOCKERs owed to later rungs stay as listed above.
