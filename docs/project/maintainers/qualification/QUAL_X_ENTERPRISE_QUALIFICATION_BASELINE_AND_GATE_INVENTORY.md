@@ -686,6 +686,8 @@ uv run pytest -p no:xdist ... -k determinism_repeat
 
 **Disposition:** **READY FOR AUDIT — QUAL-X-P5 ENTERPRISE FREEZE QUALIFICATION SUITE ASSEMBLY** (P5 only; **QUAL-X** parent **OPEN**; **FRZ-REG-*** **OPEN** globally; **FRZ-REG-10** = manifest **DEFINED** @ P5 — not global PASS)
 
+**Audit note (2026-12-23):** the disposition above is as submitted. The independent audit was taken retrospectively on 2026-12-23 at `ea0ab5511c5356aaa8b5d58704fc849427259295`, verdict PASS with six named limitations: [P39 audit record](arch_freeze_program/w6_audits/AFS_W7_05_P39_QUAL_X_P5_AUDIT.md). The catalog string at `tests/qualification/qual_x/_p5_freeze_selection_catalog.py:427` still reads that the audit is pending; test files are not changed by this note.
+
 **Scope:** Q12 + rollup linkage for Q01–Q11 via single freeze-oriented selection manifest; Path B Dimension **A** vs **B** separation; **FRZ-REG-01..09** visibility ledger (gaps explicit).
 
 **Production delta (P5):** `0` — qualification SSOT, tests, inventory record only.
@@ -728,7 +730,7 @@ Delegated node registries reuse **P2/P3/P4** catalogs (no duplicate SSOT).
 | **FRZ-REG-06** | **PARTIAL** — W2-C **TRACKED FREEZE DEBT** via P4 |
 | **FRZ-REG-07** | **PARTIAL** — `QUAL_X_P5_CLEAN_CHECKOUT_PROCEDURE` (not demonstrated @ P5) |
 | **FRZ-REG-08** | **PARTIAL** — P4 classification + DIM-B exclusion row |
-| **FRZ-REG-10** | **DEFINED** @ P5 manifest — independent audit pending |
+| **FRZ-REG-10** | **DEFINED** @ P5 manifest — P5 audit taken retrospectively on 2026-12-23 ([P39 record](arch_freeze_program/w6_audits/AFS_W7_05_P39_QUAL_X_P5_AUDIT.md)); no global PASS |
 
 Authoritative ledger rows: `QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER` in catalog module.
 

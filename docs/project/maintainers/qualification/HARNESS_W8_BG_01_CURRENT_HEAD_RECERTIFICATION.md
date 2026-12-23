@@ -9,12 +9,14 @@
 | Workstream | State |
 | ---------- | ----- |
 | EBH-4 | CLOSED (independently accepted) |
-| HARNESS-W7 / HOST-01 | CLOSED @ `5d5442dae7769671a7532a973428c8203b492ec6` |
+| HARNESS-W7 / HOST-01 | CLOSED @ `5d5442dae7769671a7532a973428c8203b492ec6` (dated statement; not supported by an audit artefact, 2026-12-23: [stage audit](arch_freeze_program/w6_audits/AFS_W7_05_P38_HARNESS_W7_W8_STAGE_AUDIT.md) sections 4 and 5) |
 | HARNESS-W8 | BG-01 current-HEAD recertification (**this record**) |
 | SCHED-01 | NOT ENTERED (depends on BG-01) |
 | HARNESS-FINAL | NOT ENTERED |
 
 **Why HARNESS-W8 = BG-01:** Canonical Harness SSOT ordered workstreams: HOST-01 → BG-01 → SCHED-01. HOST-01 is independently closed; W8 does not absorb scheduling (SCHED-01), CE-01, PLUG-01, or ART-01.
+
+**Correction (2026-12-23):** "independently closed" above is not supported by an audit artefact ([stage audit](arch_freeze_program/w6_audits/AFS_W7_05_P38_HARNESS_W7_W8_STAGE_AUDIT.md) sections 4 and 5).
 
 ## Background execution graph (current HEAD)
 
@@ -151,6 +153,8 @@ uv run pyright intergrax/runtime/background_execution intergrax/runtime/task/nex
 | 3 | `test_nexus_worker_governance_admission.py` | **4 passed** (requires `celery` in venv for `worker_bootstrap` import) |
 | 4 | `test_ue_11gp_production_host_execution_gate.py` + `test_ebh_4_r1_nexus_encapsulation_gate.py` + `test_npsc4_2_residual_compatibility_gate.py` | **39 passed, 1 failed** — `test_npsc42_orchestration_backend_access_confined_to_allowlist` (EE allowlist drift on current HEAD; not BG-01 regression) |
 
+**Dated note (2026-12-23):** the runs above are the submission-time record. At `db5f50fbab` `test_npsc42_orchestration_backend_access_confined_to_allowlist` is green; see the section "Re-run" below.
+
 ## Enterprise audit matrix
 
 | Invariant | Verdict | Evidence |
@@ -194,6 +198,8 @@ cron/misfire/durable schedules → **SCHED-01**; universal multi-tenant producti
 
 **IN-SCOPE BLOCKER = 0** · **unclassified findings = 0**
 
+**Dated note (2026-12-23):** the line above and the `PARTIAL` / tracked-debt entries are as recorded at submission. The [stage audit](arch_freeze_program/w6_audits/AFS_W7_05_P38_HARNESS_W7_W8_STAGE_AUDIT.md) found the line not verified, because it depends on the run #4 failure. At `db5f50fbab` that node is green (section "Re-run" below); this record states no resolving commit and writes no new count.
+
 ## Recommendation
 
 ```text
@@ -203,6 +209,33 @@ HARNESS-FINAL = NEXT / NOT ENTERED
 GOV-X2 = NOT ENTERED
 SCHED-01 = NOT ENTERED (dependency/future workstream)
 ```
+
+## Re-run at db5f50fbab (2026-12-23)
+
+Run SHA `db5f50fbabc64e2fcee244834164bceeda17ee11` (the package head with the documentation branch merged; `git diff ea0ab5511c5356aaa8b5d58704fc849427259295 db5f50fbabc64e2fcee244834164bceeda17ee11 -- intergrax agents applications scripts tests testing_support` is empty). The working tree carried only uncommitted documentation edits. Windows, Python 3.12.11, environment `uv sync --extra dev --extra dev-unit-cert`. Each gate ran once, serially, without xdist. This section records results only; it gives no verdict and changes no status.
+
+Every command has the form `uv run python -m pytest <files> -q --tb=short`.
+
+| Gate | Files | Exit | Result |
+| ---- | ----- | ---- | ------ |
+| A (run #1) | `tests/qualification/bg_01/` (2 test files), run together with the 3 test files of `tests/qualification/host_01/` | 0 | 42 passed, 0 failed (one combined run) |
+| B (part of run #4) | `test_ue_11gp_production_host_execution_gate.py`, `test_ebh_4_r1_nexus_encapsulation_gate.py`, run together with `test_ebh_2f_r1_host_execution_port_replaceability.py` | 0 | 22 passed, 0 failed (one combined run) |
+| C (run #2) | `tests/unit/runtime/background_execution/` `test_background_execution_bootstrap.py`, `test_ue_9a_background_identity_redelivery.py`, `test_ue_11e_redelivery_recovery.py` | 0 | 21 passed, 0 failed |
+| D (run #3) | `tests/unit/runtime/task/test_nexus_worker_governance_admission.py` | 0 | 4 passed, 0 failed |
+| E (part of run #4) | `tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py` | 0 | 27 passed, 0 failed |
+
+For run #2 the `test_ue_11e_*` file taken is the background-execution one; `tests/unit/runtime/execution/` also holds `test_ue_11e_resume_recovery.py` and `test_ue_11e_retry_recovery.py`, which were not run.
+
+**`test_npsc42_orchestration_backend_access_confined_to_allowlist`** is green at this SHA (part of gate E). The commit that turned it green is not established. `59d0fe5d7faf271926f8477de102e7f26b3e1caf` (not an ancestor of the W8 record commit `3a9b58e6fa`) changed the gate and its allowlists: it exempts `intergrax/runtime/execution/` and adds a materialize-caller allowlist that includes `intergrax/applications/_shared/harness_host_runtime.py`. At `3a9b58e6fa` the older gate flagged any file outside its accessor allowlist that contained `_orchestration_backend`, which by source search also covers `intergrax/applications/_shared/scenario_runtime_baseline.py`; no run before and after a commit was made, so no single commit is named.
+
+**Pyright** (same targets as recorded above):
+
+```text
+uv run pyright intergrax/runtime/background_execution intergrax/runtime/task/nexus_worker_execution.py intergrax/runtime/task/queued_host_task_execution_adapter.py intergrax/queueing/contracts/task_queue.py intergrax/queueing/worker/execution.py intergrax/queueing/worker/dispatcher.py tests/fixtures/harness_host_task_execution.py
+exit 1: 9 errors, 0 warnings
+```
+
+`git blame` against `3a9b58e6fa` shows 7 of the 9 error lines changed since: `dispatcher.py:176-179` (`e169e7d815`) and `dispatcher.py:524,539,556` (`abd49e81b3`). The other two are on unchanged lines: `identity_persistence.py:271` and `tests/fixtures/harness_host_task_execution.py:81`. The recorded count was 4.
 
 ---
 
