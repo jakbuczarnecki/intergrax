@@ -46,6 +46,14 @@ _IIAC_PROTOCOL = _QUAL / "INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROT
 _IIAC_ACTIVATION = _QUAL / "IIAC_POLICY_ACTIVATION_RECORD.json"
 
 PATH_B_FULL = frozenset({"FRZ-PRD-01", "FRZ-PRD-02"})
+# The row status vocabulary of the acceptance checklist, section "Allowed statuses". PASS may carry a qualifier
+# after whitespace ("PASS (EVOL-X SCOPED)", "PASS — SCOPED"); the other members are exact.
+STATUS_OPEN = "OPEN"
+STATUS_PASS = "PASS"
+STATUS_BLOCKED = "BLOCKED"
+STATUS_NOT_APPLICABLE = "N/A — WITH EVIDENCE"
+STATUS_CLASSES = (STATUS_OPEN, STATUS_PASS, STATUS_BLOCKED, STATUS_NOT_APPLICABLE)
+_PASS_STATUS_RE = re.compile(r"PASS(?:\s|$)")
 # FIND-PROD-REACH-DEFERRED is historical (superseded by the B1 chain) and is severity INFO, not a blocker.
 BLOCKER_FINDINGS = frozenset(
     {
@@ -196,18 +204,27 @@ def _parse_checklist(errors: list[str] | None = None) -> dict[str, str]:
         if len(parts) >= 5:
             if errors is not None and m.group(1) in statuses:
                 errors.append(f"duplicate checklist row {m.group(1)}")
+            if errors is not None and _status_class(parts[4]) == STATUS_NOT_APPLICABLE and not _has_evidence(parts[5:]):
+                errors.append(f"checklist: {m.group(1)} is {STATUS_NOT_APPLICABLE} without evidence text in its row")
             statuses[m.group(1)] = parts[4]
     return statuses
 
 
 def _status_class(status: str) -> str:
-    """Normalise a checklist/matrix status: OPEN, PASS (any PASS variant) or the raw text."""
+    """Normalise a checklist/matrix status: PASS for any PASS variant, otherwise the stripped text.
+
+    A result outside ``STATUS_CLASSES`` is not an allowed status.
+    """
     s = status.strip()
-    if s == "OPEN":
-        return "OPEN"
-    if s.startswith("PASS"):
-        return "PASS"
+    if _PASS_STATUS_RE.match(s):
+        return STATUS_PASS
     return s
+
+
+def _has_evidence(cells: list[str]) -> bool:
+    """True when the evidence cells hold text other than a placeholder. A syntactic check only."""
+    cleaned = " ".join(cells).strip().strip("`*_.;:()[]<>\"' ")
+    return cleaned.upper() not in AUTHORITY_REF_PLACEHOLDERS
 
 
 def _extract_task_ids(raw: str) -> list[str]:
@@ -234,7 +251,8 @@ def _parse_matrix_rows(errors: list[str] | None = None) -> dict[str, tuple[str, 
 
 
 def _parse_matrix_open_tasks() -> dict[str, str]:
-    return {fid: task for fid, (st, task) in _parse_matrix_rows().items() if st == "OPEN"}
+    not_accepted = (STATUS_OPEN, STATUS_BLOCKED)
+    return {fid: task for fid, (st, task) in _parse_matrix_rows().items() if _status_class(st) in not_accepted}
 
 
 def _report_stray_task_row(line: str, problems: list[str]) -> None:
@@ -877,12 +895,15 @@ def collect(errors: list[str] | None = None) -> tuple[list[str], dict[str, objec
     classes = defaultdict(int)
     for st in statuses.values():
         classes[_status_class(st)] += 1
-    pass_n = classes.get("PASS", 0)
-    classes_plain = sum(1 for st in statuses.values() if st == "PASS")
-    open_n = classes.get("OPEN", 0)
-    for cls in sorted(set(classes) - {"PASS", "OPEN"}):
-        errors.append(f"checklist: unknown FRZ status '{cls}' ({classes[cls]} rows); expected OPEN or PASS*")
+    pass_n = classes.get(STATUS_PASS, 0)
+    classes_plain = sum(1 for st in statuses.values() if st == STATUS_PASS)
+    open_n = classes.get(STATUS_OPEN, 0)
+    for cls in sorted(set(classes) - set(STATUS_CLASSES)):
+        errors.append(
+            f"checklist: unknown FRZ status '{cls}' ({classes[cls]} rows); expected one of {', '.join(STATUS_CLASSES)}"
+        )
     stats.update(frz=len(canonical), families=len(families), passed=pass_n, passed_plain=classes_plain, open=open_n)
+    stats.update(blocked=classes.get(STATUS_BLOCKED, 0), not_applicable=classes.get(STATUS_NOT_APPLICABLE, 0))
 
     # Always on [T-AF2-VALIDATOR-FIX, review finding F4]: there is no header flag that can be absent or deleted.
     _matrix_crosscheck(statuses, errors)
@@ -1026,6 +1047,7 @@ def validate() -> int:
     print("[OK] verify_arch_freeze_plan_traceability: all checks passed")
     print(
         f"  FRZ={stats['frz']} families={stats['families']} PASS={stats['passed']} (plain {stats['passed_plain']}) OPEN={stats['open']} "
+        f"BLOCKED={stats['blocked']} NA_WITH_EVIDENCE={stats['not_applicable']} "
         f"WBS={stats['wbs']} (historical {stats['wbs_base']} + extension {stats['wbs_extension']}) "
         f"findings={stats['findings']} qual_runs={stats['qual_runs']} "
         f"dangling_open_frz={stats['dangling_open_frz']} matrix_crosscheck={stats['matrix_crosscheck']} "

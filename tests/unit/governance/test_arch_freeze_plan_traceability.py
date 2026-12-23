@@ -134,7 +134,7 @@ def test_counters_are_computed_from_files() -> None:
     assert stats["frz"] == len(statuses)
     assert stats["open"] == sum(1 for s in statuses.values() if s == "OPEN")
     assert stats["passed"] == sum(1 for s in statuses.values() if s.startswith("PASS"))
-    assert stats["passed"] + stats["open"] == stats["frz"]
+    assert stats["passed"] + stats["open"] + stats["blocked"] + stats["not_applicable"] == stats["frz"]
     assert stats["wbs"] == stats["wbs_base"] + stats["wbs_extension"]
     assert stats["wbs_base"] == v.BASE_WBS_TASKS
 
@@ -652,3 +652,63 @@ def test_h5_duplicate_frz_row_is_an_error(sandbox: Sandbox, real_attr: str, labe
     lines.insert(index, lines[index])
     sandbox.write(real, "\n".join(lines))
     assert any(f"duplicate {label} row {frz_id}" in e for e in _errors())
+
+
+# --------------------------------------------------------------------------------------
+# AFS-W7-05-P16: the checklist status vocabulary (OPEN, PASS, BLOCKED, N/A with evidence)
+# --------------------------------------------------------------------------------------
+
+_NA = "N/A — WITH EVIDENCE"
+_PLG = "FRZ-PLG-02"
+
+
+def _set_status(sandbox: Sandbox, real: Path, frz_id: str, status: str, evidence: str | None = None) -> None:
+    status_cell = 5 if real.name == v._CHECKLIST.name else 2
+    lines = sandbox.read(real).split("\n")
+    index = next(i for i, line in enumerate(lines) if line.startswith(f"| {frz_id} |"))
+    parts = lines[index].split("|")
+    parts[status_cell] = f" {status} "
+    if evidence is not None:
+        parts[6:] = [f" {evidence} ", ""]
+    lines[index] = "|".join(parts)
+    sandbox.write(real, "\n".join(lines))
+
+
+@pytest.mark.parametrize(("status", "counter"), [(_NA, "not_applicable"), ("BLOCKED", "blocked")])
+def test_p16_checklist_vocabulary_is_accepted_and_counted(sandbox: Sandbox, status: str, counter: str) -> None:
+    before = v.collect()[1]
+    _set_status(sandbox, v._CHECKLIST, _PLG, status)
+    _set_status(sandbox, v._MATRIX, _PLG, status)
+    errors, after = v.collect()
+    assert errors == []
+    assert after[counter] == 1
+    assert after["open"] == before["open"] - 1  # type: ignore[operator]
+
+
+@pytest.mark.parametrize("status", ["N/A", "N/A WITH EVIDENCE", "PASSED", "PARTIAL", "blocked"])
+def test_p16_status_outside_the_vocabulary_is_rejected(sandbox: Sandbox, status: str) -> None:
+    _set_status(sandbox, v._CHECKLIST, _PLG, status)
+    _set_status(sandbox, v._MATRIX, _PLG, status)
+    assert any(f"unknown FRZ status '{status}'" in e for e in _errors())
+
+
+@pytest.mark.parametrize("status", [_NA, "BLOCKED"])
+def test_p16_checklist_and_matrix_disagreement_is_rejected(sandbox: Sandbox, status: str) -> None:
+    _set_status(sandbox, v._CHECKLIST, _PLG, status)
+    assert any(f"matrix cross-check: {_PLG} status differs" in e for e in _errors())
+
+
+@pytest.mark.parametrize("evidence", ["", "—", "-", "TBD", "`N/A`"])
+def test_p16_not_applicable_row_without_evidence_is_rejected(sandbox: Sandbox, evidence: str) -> None:
+    _set_status(sandbox, v._CHECKLIST, _PLG, _NA, evidence)
+    _set_status(sandbox, v._MATRIX, _PLG, _NA)
+    assert any(f"{_PLG} is {_NA} without evidence text" in e for e in _errors())
+
+
+def test_p16_blocked_row_keeps_the_dangling_remediation_check(sandbox: Sandbox) -> None:
+    _set_status(sandbox, v._CHECKLIST, _PLG, "BLOCKED")
+    _set_status(sandbox, v._MATRIX, _PLG, "BLOCKED")
+    text = sandbox.read(v._MATRIX)
+    row = next(x for x in text.split("\n") if x.startswith(f"| {_PLG} |"))
+    sandbox.write(v._MATRIX, text.replace(row, row.replace("T-B7-PROMOTE-PLG", "T-NO-SUCH-TASK")))
+    assert any("dangling OPEN FRZ remediation tasks" in e for e in _errors())
