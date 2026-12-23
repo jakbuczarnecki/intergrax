@@ -212,6 +212,7 @@ def test_escalation_can_be_repeated_after_a_fault(tmp_path: Path, entry: str) ->
 
 
 def test_token_only_resume_after_an_escalation_is_a_clean_conflict(tmp_path: Path) -> None:
+    """Holds for hosts with an orchestration trigger (DF-114)."""
     paused = _Paused(tmp_path)
     assert _send(paused, "debug", _ESCALATE) == "waiting_for_human"
     recorded = paused.persisted()

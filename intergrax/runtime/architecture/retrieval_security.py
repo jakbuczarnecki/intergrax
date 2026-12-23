@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from collections.abc import Mapping
+from enum import StrEnum
 from typing import Protocol
 
 from pydantic import BaseModel, Field
@@ -20,13 +21,13 @@ class RetrievalPoisoningInputChunk(Protocol):
     def text(self) -> str: ...
 
     @property
-    def score(self) -> float: ...
+    def metadata(self) -> Mapping[str, object]: ...
 
     @property
     def source_ref(self) -> str: ...
 
 
-class RetrievalTrustLevel(str, Enum):
+class RetrievalTrustLevel(StrEnum):
     TRUSTED = "trusted"
     REVIEW = "review"
     QUARANTINED = "quarantined"
@@ -34,7 +35,7 @@ class RetrievalTrustLevel(str, Enum):
 
 class RetrievalDocumentSignal(BaseModel):
     document_id: str
-    trust_score: float
+    trust_score: float | None
     source_ref: str
 
 
@@ -58,6 +59,16 @@ def evaluate_retrieval_poisoning(
 ) -> RetrievalPoisoningReport:
     decisions: list[RetrievalPoisoningDecision] = []
     for signal in signals:
+        if signal.trust_score is None:
+            decisions.append(
+                RetrievalPoisoningDecision(
+                    document_id=signal.document_id,
+                    trust_level=RetrievalTrustLevel.REVIEW,
+                    quarantined=False,
+                    reasons=["No source trust signal; manual review required"],
+                )
+            )
+            continue
         if signal.trust_score < quarantine_threshold:
             decisions.append(
                 RetrievalPoisoningDecision(

@@ -283,6 +283,60 @@ def _is_silent_tenant_substitution(value: ast.AST) -> bool:
     return False
 
 
+def _bindings_of(func: ast.FunctionDef | ast.AsyncFunctionDef, name: str) -> int:
+    """Count every way ``name`` is bound inside ``func``, its parameters and nested scopes included."""
+    count = 0
+    for node in ast.walk(func):
+        if isinstance(node, ast.Name) and node.id == name and not isinstance(node.ctx, ast.Load):
+            count += 1
+        elif isinstance(node, ast.arg) and node.arg == name:
+            count += 1
+        elif isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name == name:
+            count += 1
+        elif isinstance(node, ast.MatchMapping) and node.rest == name:
+            count += 1
+        elif isinstance(node, ast.alias) and (node.asname or node.name.split(".")[0]) == name:
+            count += 1
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == name:
+            count += 1
+        elif isinstance(node, (ast.Global, ast.Nonlocal)) and name in node.names:
+            count += 1
+    return count
+
+
+def _is_host_tenant_operand(func: ast.FunctionDef | ast.AsyncFunctionDef, value: ast.expr) -> bool:
+    if isinstance(value, ast.Name):
+        return value.id == "normalized_tenant_id" and _bindings_of(func, value.id) == 1
+    if not (
+        isinstance(value, ast.Call)
+        and isinstance(value.func, ast.Name)
+        and value.func.id == "_normalize_host_tenant_id"
+        and len(value.args) == 1
+        and not value.keywords
+    ):
+        return False
+    arg = value.args[0]
+    params = {a.arg for a in (*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs)}
+    return isinstance(arg, ast.Name) and arg.id in params and _bindings_of(func, arg.id) == 1
+
+
+def _is_host_tenant_provenance(func: ast.FunctionDef | ast.AsyncFunctionDef, name: str) -> bool:
+    """True when the only binding of ``name`` in ``func`` is built solely from host-normalized tenants."""
+    values = [
+        node.value
+        for node in ast.walk(func)
+        if isinstance(node, ast.Assign)
+        and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == name
+    ]
+    if len(values) != 1 or _bindings_of(func, name) != 1:
+        return False
+    value = values[0]
+    operands = value.values if isinstance(value, ast.BoolOp) and isinstance(value.op, ast.Or) else [value]
+    return all(_is_host_tenant_operand(func, operand) for operand in operands)
+
+
 def collect_function_authority_evidence(
     func: ast.FunctionDef | ast.AsyncFunctionDef,
     source: str,
@@ -368,7 +422,9 @@ def _collect_authority_semantics_in_function(
                 for kw in node.keywords:
                     if kw.arg != "tenant_id":
                         continue
-                    if isinstance(kw.value, ast.Name) and kw.value.id == "normalized_tenant_id":
+                    if isinstance(kw.value, ast.Name) and (
+                        kw.value.id == "normalized_tenant_id" or _is_host_tenant_provenance(func, kw.value.id)
+                    ):
                         evidence.append(
                             TenantAstEvidence(
                                 kind=TenantAstEvidenceKind.MINT_OR_REWRITE_POSITIVE.value,

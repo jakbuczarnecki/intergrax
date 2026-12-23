@@ -25,8 +25,10 @@ _POISON_TEXT = "untrusted low-trust chunk"
 
 def _chunks() -> tuple[list[RagChunkResult], list[RagCitationResult]]:
     chunks = [
-        RagChunkResult(id="clean", text="quarterly revenue grew", score=0.9, rank=1),
-        RagChunkResult(id="poison", text=_POISON_TEXT, score=0.05, rank=2),
+        RagChunkResult(
+            id="clean", text="quarterly revenue grew", score=0.9, rank=1, metadata={"source_trust_score": 0.9}
+        ),
+        RagChunkResult(id="poison", text=_POISON_TEXT, score=0.99, rank=2, metadata={"source_trust_score": 0.05}),
     ]
     citations = [
         RagCitationResult(chunk_id="clean", source_id="a"),

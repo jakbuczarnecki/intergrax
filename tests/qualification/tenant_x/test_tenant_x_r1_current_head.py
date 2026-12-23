@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+import ast
+
 import pytest
+from tests.qualification.tenant_x._evidence import collect_function_authority_evidence
 from tests.qualification.tenant_x._inventory import get_tenant_x_inventory
 from tests.qualification.tenant_x._r1_authority_resolutions import (
     R1_FROZEN_P0_AUTHORITY_MECHANISM_IDS,
@@ -33,3 +36,49 @@ def test_tx_r1_head_q01_inventory_reconciles_twenty_two_mechanisms() -> None:
     assert report.duplicate_confirmed == 0
     assert report.duplicate_unresolved == 0
     assert report.r1_ready_for_audit
+
+
+_HOST_BINDS_SANDBOX = "host-normalized tenant binds hosted sandbox session"
+_HOST_PARAM = "_normalize_host_tenant_id(sandbox_session_tenant_id)"
+
+
+def _binds_host_tenant(body: str) -> bool:
+    source = (
+        "def wire(request, *, tenant_id=None, sandbox_session_tenant_id=None):\n"
+        "    normalized_tenant_id = _normalize_host_tenant_id(tenant_id)\n"
+        + "".join(f"    {line}\n" for line in body.splitlines())
+        + "    resolve_hosted_sandbox_session(integration, tenant_id=session_tenant_id)\n"
+    )
+    func = ast.parse(source).body[0]
+    assert isinstance(func, ast.FunctionDef)
+    return any(_HOST_BINDS_SANDBOX in e.detail for e in collect_function_authority_evidence(func, source))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [f"normalized_tenant_id or {_HOST_PARAM}", _HOST_PARAM, "normalized_tenant_id"],
+)
+def test_tx_r1_head_q02_host_normalized_provenance_is_positive(value: str) -> None:
+    assert _binds_host_tenant(f"session_tenant_id = {value}")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        f'session_tenant_id = normalized_tenant_id or {_HOST_PARAM} or "default"',
+        'session_tenant_id = "harness"',
+        f"session_tenant_id = {_HOST_PARAM}\nsession_tenant_id = request.tenant_id",
+        "session_tenant_id = normalized_tenant_id\nif request:\n    session_tenant_id += request.suffix",
+        f"sandbox_session_tenant_id = request.tenant_id\nsession_tenant_id = {_HOST_PARAM}",
+        "normalized_tenant_id = request.tenant_id\nsession_tenant_id = normalized_tenant_id",
+        "session_tenant_id = normalized_tenant_id or request.tenant_id",
+        "session_tenant_id = normalized_tenant_id or resolve_tenant(sandbox_session_tenant_id)",
+        "session_tenant_id = normalized_tenant_id or _normalize_host_tenant_id(request.tenant_id)",
+        "session_tenant_id = normalized_tenant_id or _normalize_host_tenant_id(unknown_name)",
+        "session_tenant_id = normalized_tenant_id or unknown_name",
+        f"session_tenant_id = normalized_tenant_id and {_HOST_PARAM}",
+        "pass",
+    ],
+)
+def test_tx_r1_head_q03_other_provenance_is_not_positive(body: str) -> None:
+    assert not _binds_host_tenant(body)

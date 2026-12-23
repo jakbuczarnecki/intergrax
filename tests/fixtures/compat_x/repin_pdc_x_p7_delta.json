@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "df28b1895593e63ef7c58b4da2d50d5c3ec871ec",
+  "measured_at_sha": "7054c4def1d61b607828614e5901e13a2beb133e",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,11 +40,11 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7640,
-    "remainder_raw_candidates": 7639,
-    "remainder_fingerprint_sha256": "e99e429b9b31d1c7c17779c6d834f48d33f48146148349a4c692241f6c62634a",
-    "semantic_surfaces": 2130,
-    "legacy_projected_semantic_surfaces": 2033,
+    "raw_candidates": 7642,
+    "remainder_raw_candidates": 7641,
+    "remainder_fingerprint_sha256": "43c50d400450a8c2cdfff7e4edfc7b709b87f89c98e2a415781c27a5217300dc",
+    "semantic_surfaces": 2132,
+    "legacy_projected_semantic_surfaces": 2035,
     "exclusions": 5510,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
@@ -87,6 +87,7 @@
       "intergrax/runtime/events/transport_read.py",
       "intergrax/runtime/execution/budget/call_bound.py",
       "intergrax/runtime/execution/budget/execution_usage_records.py",
+      "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
       "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
       "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
       "intergrax/runtime/governance/continuity_providers/errors.py",
@@ -98,6 +99,7 @@
       "intergrax/runtime/security/security_audit_trail.py",
       "intergrax/runtime/task/root_execution_port.py",
       "intergrax/runtime/task_memory/sqlite_row_legacy.py",
+      "intergrax/tools/core/run_tenant_handler.py",
       "intergrax/tools/providers/http/idempotent_post_qual.py",
       "intergrax/tools/providers/provider_resource_enforcement.py",
       "intergrax/tools/providers/provider_transport_capabilities.py"
@@ -111,7 +113,7 @@
   "evidence_guards": {
     "unclassified_candidate_ids": 0,
     "defect_persisted_without_version_candidates": 20,
-    "compat_shim_candidates": 525
+    "compat_shim_candidates": 527
   },
   "groups": {
     "D1": "B-D1 bc7739c07 (T-IGX-036-J); B-P6-M 4dbe68452 (T-IGX-036-U); repair f38a91f14 (T-IGX-041-A, PR #574)",
@@ -179,7 +181,9 @@
     "G-a6582417c": "a6582417c AFS-W3-22-P70: call bound without reflection, local import or Any; frozen exception typing (#2033)",
     "G-d243c329d": "d243c329d AHS-W3-03: open-ended task rubric assessment (#1986)",
     "G-1f7073d0a": "1f7073d0a AFS-W3-23-P16: a due schedule never approves a pending human gate (#2042)",
-    "G-008513a0e": "008513a0e AFS-W3-22-P23: LKW write approval through the canonical HITL gate, checkpoint and resume route (#1999)"
+    "G-008513a0e": "008513a0e AFS-W3-22-P23: LKW write approval through the canonical HITL gate, checkpoint and resume route (#1999)",
+    "G-57a4b66a2": "57a4b66a2 refactor(autonomous-work): move recovery fulfillment composition to the execution runtime",
+    "G-88d3b8981": "88d3b8981 AFS-W7-10: refuse a sandbox session to a run of another tenant (EX-D4-04)"
   },
   "added_candidate_ids": [
     {
@@ -2122,6 +2126,18 @@
       "kind": "wire.persistence",
       "group": "G-008513a0e",
       "owning_change": "008513a0e AFS-W3-22-P23: LKW write approval through the canonical HITL gate, checkpoint and resume route (#1999)"
+    },
+    {
+      "id": "shim.intergrax.runtime.execution.worker_recovery_governed_fulfillment_composition.py",
+      "kind": "compat.shim",
+      "group": "G-57a4b66a2",
+      "owning_change": "57a4b66a2 refactor(autonomous-work): move recovery fulfillment composition to the execution runtime"
+    },
+    {
+      "id": "shim.intergrax.tools.core.run_tenant_handler.py",
+      "kind": "compat.shim",
+      "group": "G-88d3b8981",
+      "owning_change": "88d3b8981 AFS-W7-10: refuse a sandbox session to a run of another tenant (EX-D4-04)"
     }
   ],
   "removed_candidate_ids": [
@@ -2392,9 +2408,11 @@
     "semantic.shim:intergrax/runtime/events/transport_read.py",
     "semantic.shim:intergrax/runtime/execution/budget/call_bound.py",
     "semantic.shim:intergrax/runtime/execution/budget/execution_usage_records.py",
+    "semantic.shim:intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
     "semantic.shim:intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
     "semantic.shim:intergrax/runtime/security/security_audit_trail.py",
-    "semantic.shim:intergrax/runtime/task/root_execution_port.py"
+    "semantic.shim:intergrax/runtime/task/root_execution_port.py",
+    "semantic.shim:intergrax/tools/core/run_tenant_handler.py"
   ],
   "removed_surface_ids": [
     "semantic.class.field:intergrax/applications/contracts/application_artifacts.py:RunArtifactBundle:schema_version",
@@ -2688,35 +2706,35 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:119:1",
+      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:122:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:120:2",
+      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:123:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:254:3",
+      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:258:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:259:4",
+      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:263:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:318:5",
+      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:322:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:323:6",
+      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:327:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:405:7",
+      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:419:7",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:410:8",
+      "id": "exclusion.wire.intergrax.applications._shared.harness_task_routes.py::module_level.model_dump:424:8",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -2840,15 +2858,15 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications.cli.doctor_diff_app.py::module_level.model_dump:73:1",
+      "id": "exclusion.wire.intergrax.applications.cli.doctor_diff_app.py::module_level.model_dump:65:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications.cli.doctor_health_app.py::module_level.model_dump:71:1",
+      "id": "exclusion.wire.intergrax.applications.cli.doctor_health_app.py::module_level.model_dump:63:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications.cli.doctor_health_app.py::module_level.model_dump:78:2",
+      "id": "exclusion.wire.intergrax.applications.cli.doctor_health_app.py::module_level.model_dump:70:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3396,7 +3414,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.execution.host_task.py::module_level.model_dump:222:1",
+      "id": "exclusion.wire.intergrax.runtime.execution.host_task.py::module_level.model_dump:233:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3412,7 +3430,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.human.pause.py::module_level.model_dump:586:1",
+      "id": "exclusion.wire.intergrax.runtime.human.pause.py::module_level.model_dump:721:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3624,7 +3642,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.orchestration.run_artifact_bundle_builder.py::module_level.model_validate:57:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.orchestration.run_artifact_bundle_builder.py::module_level.model_validate:61:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3676,11 +3694,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1364:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1372:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2559:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2568:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3780,7 +3798,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.task.task.py::module_level.model_dump:215:1",
+      "id": "exclusion.wire.intergrax.runtime.task.task.py::module_level.model_dump:216:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3808,7 +3826,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.tools.execution_models.py::module_level.model_dump_json:77:1",
+      "id": "exclusion.wire.intergrax.tools.execution_models.py::module_level.model_dump_json:79:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -4721,6 +4739,22 @@
       "class": "TRANSLATION_ONLY",
       "evidence_line": 10,
       "evidence_text": "ADAS adapter) depend on this module; this module depends on no consumer.",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 75,
+      "evidence_text": "from intergrax.runtime.execution.worker_qualified_capability_execution_adapter import (",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/tools/core/run_tenant_handler.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 12,
+      "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
       "classification": "heuristic hit, not a compatibility shim"
     }
   ],

@@ -46,7 +46,7 @@ class ToolExecutionRequest[InModelT: BaseModel]:
     # Set only by the autonomy middleware path (AFS-W3-22-P23): the effective autonomy asks for a
     # human decision. Consumed by the canonical MSE HITL gate; never an authorization.
     autonomy_human_required: AutonomyHumanRequirement | None = None
-    # Tenant of the run. Set by RuntimeToolInvoker from the runtime state, over any caller value.
+    # Tenant of the run. Set by the runtime tool invoker from the runtime state, over any caller value.
     run_tenant_id: str | None = None
 
 

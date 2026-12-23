@@ -318,6 +318,14 @@ Per-app details: each application's `README.md` and `docs/ARCHITECTURE.md` where
 
 ---
 
+### Limitation at this architecture freeze (accepted by the Operator, OD-AF-49)
+
+The Legal, Research and Local Workspace hosts and the Local Workspace background worker do not serve requests or take jobs at this freeze. Activation is refused because no supported operator setting supplies their trust admission composition; the admission gate is unchanged.
+
+EX-D1-02 is not affected: it is met for the launchers on the strict serving path, where the operator supplies the revocation state. That evidence does not show that these hosts start.
+
+Return condition: each host and the worker receives an operator-supplied trust admission composition (trust inputs and qualification records), and deploy, activate and serve (for the worker: activate and take a job) pass through its shipped entry point. Until then, make no serving claim for them.
+
 ## Relationship to agents and integrations
 
 ```text
