@@ -56,3 +56,98 @@ Requalification at G2'' (AFS-W4-01-R3, run in a detached worktree at exactly `bc
 | 8 | Head run: Regression gate pull_request run 49804019693 (PR #866 development to main, headSha `bcb445293`) success. |
 
 Push checkpoint 49804002295: success (governance-fast success). ci full workflow_dispatch run 49804157496 (headSha `bcb445293`): completed, success.
+
+## Readiness record 2026-12-23: new G2 candidate and closed blocker list (AFS-G2-01, specification section 1.8a rule 1)
+
+Written by the AFS-W7-05-P23 implementer (documents only) from inputs compiled by the campaign orchestrator and independent readers; each line below was checked against the repository where it says so. The sections above are the record of the earlier G2 candidates and are unchanged. Section 1.8a comes from decision record OD-AF-51, whose status is PROPOSED. This record declares no G2 PASS and records no decision of the Operator.
+
+- Candidate branch: `afs-w7-05-g2-package`. This text was prepared on `afs-w7-05-p23-records`, which the package integrator brings into the package branch.
+- G2 SHA: set by the pin commit
+- The held-path pin recorded in OD-AF-50 (`21a03723e541e36bde5b506f1333601b1265e001`, still the `g2_sha` of `held_path_freeze.v1.json`) does not cover this head: the AFS-W7-05-P21 repairs changed held paths after it (`intergrax/debug/router.py`, `intergrax/runtime/human/pause.py`, three further runtime modules and three Legal application files). By the Conditions section of OD-AF-50 that SHA is void and the pin is redone.
+
+### AFS-G2-01 acceptance conditions at the new candidate
+
+Evidence at an earlier SHA does not carry over without a shown link (section 1.8a rule 2). No condition below was run by this record at the G2 SHA, which does not exist yet.
+
+| Condition | State at the new candidate |
+|---|---|
+| Pre-G2 phase check 12/12; every W3 task landed; every W3G deliverable merged; SCOPE predecessors; S1.6 dispositions; absorbed scope | Recorded above for `35fbfa7ff` and `bcb445293`; carry-over not yet confirmed by a party that did not produce it |
+| Closed-world `strict-certify` exit 0 | Not recorded for this candidate |
+| PT-G01 gates green | Not recorded for this candidate |
+| CI head run green except the expected-red set | Not recorded for this candidate. The last results in OD-AF-50 are for `21a03723`, with two red nodes repaired afterwards |
+| Section 1.8 checkpoint verification at the candidate | Not run |
+
+### Closed list: BLOCKER, repaired on the candidate
+
+All listed commits are ancestors of the head of this record (`git merge-base --is-ancestor`, checked 2026-12-23). "Repaired" means the repairing commit is present; verification on the integrated candidate at the G2 SHA is still owed for every row.
+
+| Item | Commit | Change impact | Affected requirement; work to repeat |
+|---|---|---|---|
+| AFS-W7-05 package repairs: regression gate reds (PR 2296) | `41b4ea40` | product and tests | gate checks; CI on the candidate |
+| Checklist status vocabulary, FRZ counters, ladder check (PR 2297) | `02590d40` | `scripts/`, tests | FRZ counters and ladder gates |
+| Scaffold host hook test with canonical ids (PR 2298) | `c21d046c` | tests | scaffold tests |
+| COMPAT-X re-pin after the W7 repair merges | `822d9c81` | tests | COMPAT-X |
+| PDC impact map entries and poisoned-chunk test (P17) | `12a4042867`, `a22c5352ca`, `e3f3b16b2f` | impact map (held), tests | enterprise audit impact map, retrieval poisoning gate |
+| Impact map registered as non-resumable (P18) | `21a03723` | tests | restart inventory |
+| Replay-X counter `historical_evidence_invalidated_by_later_changes` = 2 (run 51304973538, node `test_replay_x_closure_counters_computed`): 134 scoped dispositions | `532faab8c6`; further rows `b79d612bbd` | tests (`roadmap_replay_x`, COMPAT-X fixtures) | AFS-W6-04; replay-X gate |
+| NPSC-5F identity node red on a candidate (run 51304956350, `test_npsc5f_final_head_matches_origin_development`): candidate and checkpoint split; the strict identity check still runs at the `development` checkpoint | `aa4c4913c3` | test | section 1.8a rule 5; `governance-fast` push run at the `development` SHA |
+| DF-115, continuation id not scoped to tenant and task (the DF row names FRZ-TEN-04, FRZ-HRN-01; the input also names STA-04) | `8f22371805` | `pause.py`, `graph_runner.py`, `intake_runner.py`, continuation orchestration, resume claim preparation, ADR, tests | FRZ-TEN-04, FRZ-HRN-01; human pause tests, TENANT-X, replay-X rows |
+| DF-117, debug delivery receipt and dead-letter routes without tenant scope (FRZ-TEN-04) | `1061459aa1` | `intergrax/debug/router.py`, test | FRZ-TEN-04; debug authority tests |
+| DF-097, Legal flag documentation (the input names FRZ-DOC-01; the DF row names the FRZ-SEC / FRZ-TEN area). Documentation only; behaviour unchanged | `14a9e07a47` | Legal README, build document, `.env.example` | FRZ-DOC-01 |
+
+### Closed list: BLOCKER, open
+
+| Item | Due | State |
+|---|---|---|
+| G2 pin of OD-AF-50 is void for this head (above) | before G2 | a new pin change is needed |
+| Seven row-head freshness nodes of `test_roadmap_replay_x_row_head_freshness.py`, three causing paths (OD-AF-50, "The two red nodes"); not in the known-red register | before G2 | owed to AFS-W7-05-P22, which is not in the head of this record |
+| Integrated-candidate verification of the repairs above | before G2 | not recorded |
+| DF-005, three `test_eder_p30_*` tests red when recorded | AFS-W2-03 acceptance, no later than AFS-W6-11 | not re-run by this record |
+| DF-051, one EDER test red when recorded | AFS-W2-03 family | not re-run by this record |
+| DF-052, `PENDING_REVIEW_RUN` rows without a completed review record | EDER freeze (N7) | open |
+| DF-040, NT-01..16 red-first baseline not evidenced ("blocks a full Campaign B PASS") | AFS-W6-02 | per-row evidence or an Operator ruling |
+
+### Closed list: RESIDUAL, proposed only
+
+DF-070, DF-072, DF-077 (resume half), DF-078, DF-081, DF-088, DF-103, DF-108, DF-031 and DF-095 are proposed in OD-AF-52 (status PROPOSED). None is accepted by this record. A rejected item becomes a BLOCKER. DF-029 is owed to AFS-W6-11 (M3 TES rebind) and is not proposed, because two identity tests stay red until then. Already accepted limits, referenced and not re-decided: EX-D6-01, EX-D6-03, EX-D2-02, EX-D4-01.
+
+### Closed list: FOLLOW-UP (outside the mandatory criteria)
+
+DF-071 (also named with the new G2), DF-073, DF-074, and DF-118 to DF-132 (process, tooling and replay-X gate notes). The contradictions between records are DF-133 to DF-135; DF-133 is owed to the re-audit at the new M3.
+
+### Closed list: owed to later rungs (no held-path change expected; not G2 blockers)
+
+- AFS-W6-04 / DP-60: counter 0 needs a new named qualification head and an independent audit at that head. Preparation found 23 rows needing corrected text, and two reversed historical assertions that must be re-run and recorded at the final head: STATE-X (`tests/qualification/state_x/_r3_r5_r1_r1_qualification_tests.py`, commit `a0c0f4f2a9`) and the EBH-2G-R1 gate (`tests/unit/rag/retrieval/test_ebh_2g_r1_retrieval_contract_typing_gate.py`, commit `52590f4fe3`). Other matrix stages were not all checked (232 stages).
+- TENANT-X: `TENANT_X_DELTA_PIN_SHA` is still `a07699795568a1778e1e7a49528eaccc4d3ee721` (`tests/qualification/tenant_x/_final_production_delta.py:74`); update after the new G2.
+- RB-2: IIAC session B audit and activation at the new G2 (activation reserved to the Operator, OD-AF-12); R re-bind.
+- ECAP 2.C verdict bound to `4ca3faaa`: re-bind.
+- G-24 single pytest process run: not done.
+- Independent B6 acceptance for the new M3: not declared. FRZ-DEBT-01/04: EDER-D-0569 is `TRIAGE_PENDING` and needs the independent B6 at the freeze pin.
+- 17 GAP rows (re-audit, documents, a re-run or environment; no new held code): HRN-01/02, TEN-04, SEC-01/04/05/08/09, PRD-07/08, REG-05/07, REL-03/05, DEBT-01/04/05. REG-05 test is in no M3 JUnit; REG-07 delta run is from a clean checkout.
+- PLG-02 must become N/A WITH EVIDENCE (specification); wording open (OD-AF-46).
+- 109 OPEN checklist rows (17 X-1, 5 W8, 87 others): re-audit at the new M3 and promotion.
+- Every row of the deferred-findings register verified before CLOSED.
+- The SHA ladder still shows M3 `026479a8` as locked; the R, FCS and M3 rows describe the previous G2.
+
+The row and stage counts in this subsection are the orchestrator's; this record did not recount them.
+
+### Closed list: ENV class (never claimed as PASS)
+
+- 22 environment nodes, KR-52..KR-56 (`PENDING-ENV`): Redis 8, Qdrant 5, Kafka/RabbitMQ 4, PostgreSQL 1, Ollama 4; never proven in this environment.
+- FRZ-SEC-05: the AW-7C PHYSQ replay as root on Ubuntu was never run.
+- `test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect` needs `psycopg`; `test_build_legal_registry_materializes_agent` (`applications/legal_application/tests/host/test_legal_tool_wiring.py`) needs `qdrant_client`.
+
+### EDER state, known-red state, environment evidence, missing audits
+
+- EDER (`scripts/qualification/eder_freeze_counters.py`, run 2026-12-23 on this branch): 1073 rows; ACCEPTED-RESIDUAL 613, FIXED 264, N/A-EVIDENCED 195, UNDISPOSED 1 (`TRIAGE_PENDING`); partial 1; `freeze_ready` false.
+- Known-red register (`known_red_register.v1.json`): FIXED 38, PROVEN-ENV 8, OUT class 6 (KR-12, KR-47..KR-51), PENDING-ENV 5 (KR-52..KR-56). The seven freshness nodes above are not registered.
+- Environment evidence: only what the earlier records hold; nothing new is claimed.
+- Missing audits: the AFS-W6-04 independent audit, the independent B6 for the new M3, IIAC session B, the re-audit of GAP and OPEN rows at the new M3, the ECAP re-bind.
+
+### Closing statement (rule 1)
+
+This list is closed as of 2026-12-23 at the head of this record. After it is closed only a BLOCKER (section 1.8a rule 4) is added.
+
+### Preparation is not a verdict
+
+The replay-X readings used here are preparation at a candidate head (`aa4c4913c3`). AFS-W6-04 stays open until a named qualification head and an independent audit at that head. No ENV node is claimed as PASS, and nothing that was not run is reported as passed.
