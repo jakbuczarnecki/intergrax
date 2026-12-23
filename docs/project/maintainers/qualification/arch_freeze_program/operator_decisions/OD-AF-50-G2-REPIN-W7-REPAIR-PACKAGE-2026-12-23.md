@@ -49,10 +49,13 @@ Transcriber's English translation (not the Operator's words):
 
 ### The two red nodes
 
-- The first asserts that the checked-out head equals `origin/development`. It is therefore red on any unmerged branch, cannot be green before this merge, and needs no code change.
-- The second fails on `historical_evidence_invalidated_by_later_changes` (2, expected 0). The counter diffs `intergrax/`, `agents/` and `applications/` from the replay re-pin base `4cc2afcb9f384ca3ab8a3b541b22d408307167a2` to HEAD and reports, per tree, the first path without a replay scoped disposition: `intergrax/tools/core/run_tenant_handler.py` and `applications/lab_application/host/wiring.py`. Both already differ from that base on `origin/development` and this package does not change either of them relative to `origin/development`. The value counts trees with an unscoped change, not paths, so it does not show how many paths, of this package or of earlier changes, lack a disposition. The counter does not read G2, and the source does not show that the node cannot be green before this merge. It is not repaired here: the delivery specification assigns counter 0 to AFS-W6-04, and RM499-M17 (DP-60) requires a new named qualification head with per-path dispositions and an independent audit.
+The results above were measured on `21a03723`. Both nodes are repaired on this branch afterwards (AFS-W7-05-P19), in `tests/` only.
 
-Neither red needs a held-path change (the replay constants and dispositions are under `tests/qualification/roadmap_replay_x/`), so the condition of the pin holds. The previous re-pin (OD-AF-43, PR 2265) recorded neither node.
+- The first asserted that the checked-out head equals `origin/development` in every context. It now keeps that assertion for the development checkpoint and for any context it cannot identify, including a local run, so a local run of an unmerged branch stays red. In a pull request into `development` or a dispatched run of another branch it asserts that `origin/development` is an ancestor of the head (GitHub issue 2300, section 1, ruling 5).
+- The second failed on `historical_evidence_invalidated_by_later_changes` (2, expected 0). Path-exact scoped dispositions for the production paths changed since the replay re-pin base `4cc2afcb9f384ca3ab8a3b541b22d408307167a2` make the node pass. The additive rows of EC03 paths are registered as additive in `test_ec03_prod_delta_disposition.py`, as earlier row batches were. The rows are not an independent audit: counter 0 as an acceptance of AFS-W6-04 (RM499-M17, DP-60) still needs its new named qualification head and independent audit.
+- Seven row-head freshness nodes of `test_roadmap_replay_x_row_head_freshness.py` stay red. Three paths cause it: `intergrax/integrations/providers/relational_store/postgresql/adapter.py` (recorded there as pending), `intergrax/scaffold/canonical_host_templates.py` (the gate admits no new head for a settled EC03 residual path) and the removed `intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py` (the scoped check rejects a row for the old name of a renamed file).
+
+Neither repair needs a held-path change, so the condition of the pin holds. The previous re-pin (OD-AF-43, PR 2265) recorded neither node.
 
 ## Scope
 

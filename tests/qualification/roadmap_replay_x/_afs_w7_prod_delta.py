@@ -13,6 +13,11 @@ from __future__ import annotations
 
 from typing import Final
 
+from tests.qualification.roadmap_replay_x._afs_w7_05_closure_prod_delta import (
+    AFS_W7_CLOSURE_PROD_DELTA_ROWS,
+    AFS_W7_CLOSURE_QUALIFICATION_HEADS,
+)
+
 _H_W7_2219: Final[str] = "a49ce3dd0f419f0f545218d03d377746681c0e25"  # AFS-W7-05: W7 held-path fix-pack (#2219)
 _H_W7_2224: Final[str] = "29b8ab4e326909d290aba898dd3ff098047680ef"  # AFS-W7-07: OD-AF-32 fixes (#2224)
 _H_W7_TYPED: Final[str] = "8cf17935bee135830f5beed0db339683921dc15f"  # AFS-W7-05: typed access fix-pack regressions
@@ -24,19 +29,22 @@ _H_W7_SECRET_RESULT: Final[str] = "1afad939e582978be099f5703e19812a2d85fbc6"  # 
 _H_W7_SECRET_MASK: Final[str] = "f4c1fd179582c42ed9060f37d32a1aca2bf9483c"  # AFS-W7-05: mask put_secret value
 _H_W7_SECRET_WORDING: Final[str] = "5523b9e0d5632bbf5977f39579f663e923bf9fb5"  # AFS-W7-05: secret tool wording
 
-AFS_W7_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
-    {
-        _H_W7_2219,
-        _H_W7_2224,
-        _H_W7_TYPED,
-        _H_W7_2244,
-        _H_W7_LAYOUT,
-        _H_W7_IMPACT,
-        _H_W7_INVOKER,
-        _H_W7_SECRET_RESULT,
-        _H_W7_SECRET_MASK,
-        _H_W7_SECRET_WORDING,
-    }
+AFS_W7_QUALIFICATION_HEADS: Final[frozenset[str]] = (
+    frozenset(
+        {
+            _H_W7_2219,
+            _H_W7_2224,
+            _H_W7_TYPED,
+            _H_W7_2244,
+            _H_W7_LAYOUT,
+            _H_W7_IMPACT,
+            _H_W7_INVOKER,
+            _H_W7_SECRET_RESULT,
+            _H_W7_SECRET_MASK,
+            _H_W7_SECRET_WORDING,
+        }
+    )
+    | AFS_W7_CLOSURE_QUALIFICATION_HEADS
 )
 
 _CTR03 = "tests/unit/architecture/test_rw_ctr03_pseudo_contract_dicts.py"
@@ -260,4 +268,5 @@ AFS_W7_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "value only for the store write",
         _SECRET_TOOLS,
     ),
+    *AFS_W7_CLOSURE_PROD_DELTA_ROWS,
 )
