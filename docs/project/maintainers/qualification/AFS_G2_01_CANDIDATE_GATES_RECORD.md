@@ -222,8 +222,44 @@ Re-run on the working tree of this change:
 - `uv run python -m pytest tests/unit/testing_support/decision_e2e/controlled_alignment/test_controlled_alignment_matrix.py tests/unit/runtime/architecture/test_ee_final_enterprise_execution_engine_certification.py tests/unit/docs/test_ee_post_freeze_documentation_gates.py -q --tb=short`: exit 0, 34 passed.
 - `uv run python -m pytest tests/unit/testing_support/decision_e2e/model_matrix/test_model_matrix_qualification.py -q --tb=short -k source_freeze`: exit 1, 1 failed, 25 deselected.
 
-Repaired 2026-12-23 (AFS-W7-05-P45): the natural-alignment baseline was re-recorded with its writer after a review of the four commits behind its two drifted blobs, recorded in `AFS_W7_05_P45_NATURAL_ALIGNMENT_FREEZE_RECORD.md`. No live model run was re-executed. The model matrix baseline did not drift and is unchanged. The sweep and the re-run results are in that record.
+Repaired 2026-12-23 (AFS-W7-05-P45): the natural-alignment baseline was re-recorded with its writer after a review of the four commits behind its two drifted blobs, recorded in `AFS_W7_05_P45_NATURAL_ALIGNMENT_FREEZE_RECORD.md`. No live model run was re-executed. The model matrix baseline did not drift and is unchanged. The pin table and the test coverage are in "Pin identification under AFS-W7-05-P45" below.
 
 Earlier statement, as written 2026-12-23 under AFS-W7-05-P40 and superseded by the paragraph above: "Not repaired here: the natural-alignment baseline (recorded head `0d9b8dd7ca`) differs in `graph_executor.py` and `graph_runner.py`. `graph_executor.py` was last changed by `008513a0e6` (2026-12-14), before the DF-115 repair, so the red does not start with it. The failing node is not selected by the CI marker expression `gate and not no_ci`. Its re-capture would also accept the earlier change and is outside this item."
 
 Left unchanged and not re-run: the `fcf6743849` literals in `tests/qualification/roadmap_replay_x/_afs_w7_05_closure_prod_delta.py` (they name the commit that made a change, not the pin), and the path lists under `tests/qualification/` that name the changed files.
+
+## Pin identification under AFS-W7-05-P45 (2026-12-23)
+
+Scope set by Operator order of 2026-12-23: no verification wider than the runs already started. Inputs are the files changed since the previous G2 `a07699795568`. "Checked by" names either a verifier called on that one baseline or a run that had already finished.
+
+| Pin | Read by | Changed input | In CI | Result and checked by | Action |
+|---|---|---|---|---|---|
+| controlled alignment `source_freeze_baseline.json` | `test_source_freeze_gate` | `graph_runner.py` | yes | match (verifier, 9 checks) | none |
+| natural alignment `source_freeze_baseline.json` | model matrix `test_source_freeze_passes_on_repository` | `graph_executor.py`, `graph_runner.py` | no | was mismatched; now match (verifier, 18 checks) | re-recorded at `e57c4e3645` |
+| model matrix `source_freeze_baseline.json` | same test | inherits the two above | no | match (verifier, 33 checks) | none |
+| EE-final `REVALIDATION_COMMIT` `8f22371805` | EE-final certification test | execution core | yes | match (finished run) | none |
+| `typ_ratchet_baseline.v1.json` | `check_frozen_contract_typ_ratchet` | `execution_continuation.py` | yes | match (`TYP_RATCHET_PASS`) | none |
+| final manifests and `FINAL_INDEX.json` (G2 `21a03723e5`) | `check_arch_freeze_manifest_drift check` | product tree | yes | match (official check) | none |
+| NPSC-5F R1 to R4 protected drift pins | `testing_support` and architecture tests | runtime | part | match (finished runs) | none |
+| STATE-X audited head scope | `test_state_x_p0_baseline.py`, `test_state_x_final_parent.py` | working tree | part | match after commit (136 passed) | none |
+| TENANT-X production delta | tenant_x and qual_x tests | runtime | yes | match (99 passed) | none |
+| replay-X dispositions and row heads | roadmap_replay_x tests | product tree | part | match (209 passed) | none |
+| COMPAT-X semantic identity and repin delta | compat_x tests | contracts, records | part | match (101 passed) | none |
+| IIAC activation record, EBH-7 artifact digests | activation gate, EBH-7 verifier | records | not determined | recorded hashes equal current content (static hash match) | none |
+| EBH-7 B5 executable identity (`TEST_EXECUTION_SHA` `4eb7eb1a89`) | `test_ebh_7_p03_b5_immutable_gates.py` | product tree | no | mismatched; recorded class DF-029 (rebind belongs to AFS-W6-11) | none |
+| EBH-7 F10 normative matrix | `test_ebh_7_b6_f10_f11_corrective_gates.py` | product tree | yes | mismatched; recorded known red (EBH-7 identity and F10 classifier row) and DF-044 | none |
+
+Not pins of this kind: the `*.draft.json` manifests and the run-time evidence records (ECS, EQO, verdicts, attestations) hold hashes of older versions as history. The held-path G2 pin is not part of this item.
+
+Other failures seen in the finished runs:
+
+- `test_npsc5f_final_head_matches_origin_development`: branch position (`HEAD 274d3fd38b != origin/development cd52492304`), recorded class OD-AF-14B (see the classification above in this record).
+- `test_ebh7_int2e_sqlite_relational_resolve_from_profile`: environment (`mandatory dependency 'duckdb' missing`).
+- Two STATE-X nodes failed once while the re-recorded baseline was uncommitted (`git diff` against HEAD) and passed after the commit.
+
+Test coverage, stated plainly:
+
+- Run to completion: decision_e2e (43 passed, 1 skipped), NPSC-5F testing_support and launcher checkpoint (75 passed), NPSC architecture (473 passed, 1 failed), EE-final and post-freeze documentation gates (23 passed), TYP ratchet (19 passed), tenant_x and qual_x (99 passed), compat_x (101 passed), replay-X (209 passed), six governance files (229 passed), STATE-X and HARNESS-01 (136 passed), TRACE-X (207 passed), EBH-7 (140 passed, 5 failed), PDC-X, CONFIG-X and ENT-AUDIT-X impact files (233 passed).
+- Not completed: the EVOL-X, DIST-SCALE-X and LKW Windows group (7 files) was stopped before its end; its output showed failure marks that are not classified.
+- Not run: eleven governance files of the merge guard, review record and publication group (the sub-agent hook refused the command).
+- The remaining coverage is the CI full profile at the new head.
