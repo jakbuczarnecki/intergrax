@@ -226,7 +226,7 @@ Every command has the form `uv run python -m pytest <files> -q --tb=short`.
 
 For run #2 the `test_ue_11e_*` file taken is the background-execution one; `tests/unit/runtime/execution/` also holds `test_ue_11e_resume_recovery.py` and `test_ue_11e_retry_recovery.py`, which were not run.
 
-**`test_npsc42_orchestration_backend_access_confined_to_allowlist`** is green at this SHA (part of gate E). The commit that turned it green is not established. `59d0fe5d7faf271926f8477de102e7f26b3e1caf` (not an ancestor of the W8 record commit `3a9b58e6fa`) changed the gate and its allowlists: it exempts `intergrax/runtime/execution/` and adds a materialize-caller allowlist that includes `intergrax/applications/_shared/harness_host_runtime.py`. At `3a9b58e6fa` the older gate flagged any file outside its accessor allowlist that contained `_orchestration_backend`, which by source search also covers `intergrax/applications/_shared/scenario_runtime_baseline.py`; no run before and after a commit was made, so no single commit is named.
+**`test_npsc42_orchestration_backend_access_confined_to_allowlist`** is green at this SHA (part of gate E). The commit that turned it green is not established. `59d0fe5d7faf271926f8477de102e7f26b3e1caf` (not an ancestor of the W8 record commit `3a9b58e6fa`) changed the gate and its allowlists: it exempts `intergrax/runtime/execution/` and adds a materialize-caller allowlist that includes `intergrax/applications/_shared/harness_host_runtime.py`. At `3a9b58e6fa` the older gate flagged any file outside its accessor allowlist that contained `_orchestration_backend`, which by source search also covers `intergrax/applications/_shared/scenario_runtime_baseline.py`; no run before and after a commit was made, so no single commit is named. The gate change is recorded in [`EBH_7_NPSC_ALLOWLIST_REFRESH_RECORD.md`](EBH_7_NPSC_ALLOWLIST_REFRESH_RECORD.md). The green node shows conformity to the current gate, not to the gate that failed at submission.
 
 **Pyright** (same targets as recorded above):
 
@@ -235,7 +235,9 @@ uv run pyright intergrax/runtime/background_execution intergrax/runtime/task/nex
 exit 1: 9 errors, 0 warnings
 ```
 
-`git blame` against `3a9b58e6fa` shows 7 of the 9 error lines changed since: `dispatcher.py:176-179` (`e169e7d815`) and `dispatcher.py:524,539,556` (`abd49e81b3`). The other two are on unchanged lines: `identity_persistence.py:271` and `tests/fixtures/harness_host_task_execution.py:81`. The recorded count was 4.
+`git blame` against `3a9b58e6fa` shows 7 of the 9 error lines changed since: `dispatcher.py:176-179` (`e169e7d815`) and `dispatcher.py:524,539,556` (`abd49e81b3`). The other two are on unchanged lines: `identity_persistence.py:271` and `tests/fixtures/harness_host_task_execution.py:81`. The recorded count was 4. The error at `harness_host_task_execution.py:81` is on an unchanged line because the callee changed: `65f7e1ef48` (2026-10-07) made `revision_admission` of `build_environment_host_task_execution` required and no longer `None`-typed (`intergrax/runtime/execution/environment_host_task_execution.py`).
+
+**Repeat stage audit (2026-12-23):** the [P43 audit](arch_freeze_program/w6_audits/AFS_W7_05_P43_HARNESS_W7_W8_REPEAT_STAGE_AUDIT.md) returned ACCEPT for HARNESS-W8, limited by its audit depth. This closes neither the roadmap row nor `EDER-D-0528`.
 
 ---
 
