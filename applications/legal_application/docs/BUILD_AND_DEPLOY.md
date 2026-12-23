@@ -49,16 +49,18 @@
 
         ### Tool catalog (optional)
 
+        The shipped host takes its tools from the manifest environment (``manifest.py``), which ``host/factory.py`` and ``host/main.py`` prefer over settings. ``LEGAL_ENABLE_RAG`` and ``LEGAL_ENABLE_WEBSEARCH`` therefore do not narrow the shipped manifest's tools; ``false`` does not disable RAG or web search.
+
         | Variable | Default | Role |
         |----------|---------|------|
-        | ``LEGAL_ENABLE_RAG`` | ``false`` | Register ``rag.retrieve`` on ``RuntimeConfig`` |
+        | ``LEGAL_ENABLE_RAG`` | ``false`` | Adds ``rag.retrieve`` to the settings-built tool list (not the shipped manifest) |
         | ``LEGAL_ENABLE_RAG_INGEST`` | ``false`` | Register ``rag.ingest_document`` (index local files) |
-        | ``LEGAL_ENABLE_WEBSEARCH`` | ``false`` | Register ``websearch.query`` |
+        | ``LEGAL_ENABLE_WEBSEARCH`` | ``false`` | Adds ``websearch.query`` to the settings-built tool list (not the shipped manifest) |
         | ``LEGAL_USE_TOOL_DECISION`` | ``false`` | LLM tool-decision step before Nexus bridge |
         | ``LEGAL_TOOLS_MODE`` | ``off`` | ToolsAgent planner mode when tools enabled |
         | ``LEGAL_ENABLED_TOOLS`` | (empty) | Comma-separated extra catalog tool_ids |
 
-        ``LEGAL_PRODUCT_PROFILE=research`` enables RAG, websearch, and tool-decision by default (override with env).
+        ``LEGAL_PRODUCT_PROFILE=research`` sets the RAG, websearch, and tool-decision settings by default (override with env); the manifest limitation above applies.
 
         Wire vectorstore / websearch backends in ``host/tool_wiring.py`` when enabling RAG/websearch in production. Set ``INTERGRAX_INTEGRATION_DOCUMENT_PARSER=docling`` (and optional ``INTERGRAX_INTEGRATION_RERANK_PROVIDER``) for ingestion/rerank governance. See [`intergrax/tools/USAGE.md`](../../../intergrax/tools/USAGE.md).
 
