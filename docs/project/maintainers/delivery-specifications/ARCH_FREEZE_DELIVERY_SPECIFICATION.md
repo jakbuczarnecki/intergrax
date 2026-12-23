@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent document:** [`ARCH_FREEZE_ROADMAP.md`](../qualification/ARCH_FREEZE_ROADMAP.md) – defines the goal and the scope of the undertaking.
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for ARCH-FREEZE. Any other task list, WBS, DAG or plan is historical or derived; where it disagrees with this document, this document wins.
-**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register; point corrections 2026-12-11 (Operator decision of that date): gap ownership in AFS-W2-04, and AFS-W2-10 / AFS-W4E-04 aligned with AF-SPEC-C3; point corrections 2026-12-11 (Operator decision package of that date, items D1, D2, D3 and D6): AFS-W2-04 goal and results, AFS-W2-06 historical delegation residue and review ownership, AFS-W2-08 PT-V03 sets and PT-V06 withdrawal. The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
+**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register; point corrections 2026-12-11 (Operator decision of that date): gap ownership in AFS-W2-04, and AFS-W2-10 / AFS-W4E-04 aligned with AF-SPEC-C3; point corrections 2026-12-11 (Operator decision package of that date, items D1, D2, D3 and D6): AFS-W2-04 goal and results, AFS-W2-06 historical delegation residue and review ownership, AFS-W2-08 PT-V03 sets and PT-V06 withdrawal; closure contract correction 2026-12-23 (section 1.8a, OD-AF-51, GitHub issue 2300). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
 
 ---
 
@@ -75,14 +75,14 @@ In scope (all of it is mandatory for `CLOSED`):
 | Q5 | One consolidated verification: FRZ PASS is granted only at M3 with an independent audit row; PARTIAL, SCOPED or COMPENSATING is never final. |
 | Q6 | Invalidating outcomes (MEP-AF2 section O causes 1–15) return the undertaking to the stage named by the cause; no PASS survives an invalidating outcome. |
 | I-1 | Held-path freeze from G2: `intergrax/`, `agents/`, `applications/`, `pyproject.toml`, `uv.lock`, `scripts/`, `.github/` and the IIAC paths do not change after G2. A product change after G2 returns to W3/W4. |
-| I-2 | A test or gate change after M3 returns to W6/W7. After M3 only the EBH-7 allowlist may change; `executable_identity_violations(M3, HEAD)` is empty. |
+| I-2 | A test or gate change after M3 returns to W6/W7. After M3 only the EBH-7 allowlist may change; `executable_identity_violations(M3, HEAD)` is empty. The scope of the repeated work is set by section 1.8a rule 2. |
 | I-3 | `git diff G2 R` contains documentation only. Held paths at FCS equal G2; product tree at M3 equals G2. |
 | I-4 | Every ladder SHA is an ancestor of `development`. |
 | I-5 | Baseline JSON changes only through OD-AF-17 option A (allowlist). |
 | I-6 | Tier boundaries: `intergrax/` imports nothing from `agents/` or `applications/`; `agents/` imports nothing from `applications/`. |
 | I-7 | No secrets in source, arguments or logs; no new vendor, Docker or production configuration. |
 | I-8 | Known-red at M3 is limited to classes ENV and OUT; every red is classified; unclassified = 0. |
-| I-9 | Reserved decisions (ladder rungs FCS, M3, FRZ-FRZ, CLOSED; FRZ promotion; layer-A policy; protected paths; qualification statuses; requirement changes) are recorded by the deciding authority, never inferred. |
+| I-9 | Reserved decisions (ladder rungs FCS, M3, FRZ-FRZ, CLOSED; FRZ promotion; layer-A policy; protected paths; qualification statuses; requirement changes) are recorded by the deciding authority, never inferred. For the FCS and M3 pins the deciding authority may be the delegate of section 1.8a rule 3. |
 
 ### 1.7 SHA ladder
 
@@ -93,8 +93,8 @@ In scope (all of it is mandatory for `CLOSED`):
 | AUDIT_BASELINE_2 | Baseline commit of the second independent audit | recorded |
 | G2 | `development` commit after the last product change (including Enterprise Campaign product work) | deterministic, confirmed by PT-Q02 (E-14) |
 | R | RB-2 phase-2 documentation commit; `git diff G2 R` docs only | routine |
-| FCS | Product-freeze confirmation; held paths = G2 | deciding authority |
-| M3 | EBH-7 pin = FREEZE_CERTIFICATION_SHA = TEST_EXECUTION_SHA; product tree = G2 | deciding authority (OD-AF-14) |
+| FCS | Product-freeze confirmation; held paths = G2 | deciding authority (or the delegate, section 1.8a) |
+| M3 | EBH-7 pin = FREEZE_CERTIFICATION_SHA = TEST_EXECUTION_SHA; product tree = G2 | deciding authority (OD-AF-14; or the delegate, section 1.8a) |
 | ENTRY | L499 entry after W7 | recorded |
 | AUDIT_EXECUTION, EVIDENCE_PUBLICATION, CERTIFICATION_PUBLICATION | Publication rungs of the certification | recorded |
 | FORMAL_CLOSURE_PUBLICATION | Commit publishing the closure | deciding authority |
@@ -115,6 +115,32 @@ In scope (all of it is mandatory for `CLOSED`):
 - **LIVE (enforcement)** – GitHub enforcement on `main` (decision AF-SPEC-C3): the ruleset 'Protect main', with no bypass actor, requires every required check including `boundary-gates`; the activation is observed through the repository settings API, a negative trial is blocked and a positive trial is accepted. Nothing is called LIVE before that activation and both trials. `development` has no GitHub-required checks; programmatic enforcement there is never called LIVE and is never claimed equivalent to it.
 - **Checkpoint verification** – the governance test set and the full quality gate, green in a run whose tested tree equals the tree of the checkpoint SHA. Checkpoints: AFS-W2-08 (diagnostic SHA), AFS-G2-01 (G2 candidate), AFS-W4-04 (FCS), AFS-W6-01, AFS-W6-07, AFS-W6-11 (M3) and AFS-W7-02 (FREEZE run at M3). Other tasks verify the behaviour they change (V-PROD, V-GATE); test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
 - **Checkpoint verification contract** – executed by an agent with no Operator-mode environment variable, through the regression-gate workflow (`.github/workflows/unit-tests.yml`) only, on one checkpoint SHA `S` that is a commit of `development` (or the exact head of a branch pushed at `S`): (1) governance test set: the `Regression gate / governance-fast` job of the `push` run on `development` whose `headSha` is `S` concludes `success` and uploaded the artifact `governance-fast-<S>-<run>-<attempt>` (JUnit); (2) full quality gate: `uv run python -m scripts.governance.igx_gov ci-run --profile full --sha S --ref <development, or the branch whose remote head is S>` dispatches (or reuses) the run named `ci full @ S`, which concludes `success`; the goal wait is `ci:full@S`. Tested tree: both runs report `headSha` = `S`, so the tested tree is `git rev-parse S^{tree}`. Evidence artifact: a checkpoint verification run record naming `S`, its tree id, both run ids and URLs, both conclusions and the JUnit digest; it is never a local claim. If no `push` run of `governance-fast` exists for `S` (the workflow path filter skips a docs-only commit), `S` is not a valid checkpoint and a commit that has the run is chosen; no run at another SHA stands in for it. The heavy qualification directories of PT-V03 are not part of checkpoint verification and keep their own runs.
+
+### 1.8a Closure contract (OD-AF-51)
+
+These rules add to sections 1.6–1.8 and lower no criterion: every FRZ requirement, N1–N13, the independent audit and the FRZ evidence at the final M3 (Q5) stay as written.
+
+**1. Pre-freeze stabilization.** Before the final G2 the readiness record of AFS-G2-01 carries one closed list of all known blockers of mandatory criteria, with the change-impact analysis of each, the EDER and known-red state, the environment evidence and the missing audits. Every listed blocker that can be repaired or produced before G2 is repaired and verified on the integrated candidate (one tree holding all the repairs); an item that only a later rung can produce is named with that rung. Audits and evidence may be prepared in parallel; preparation is not the formal verdict, which is given on the SHA the task requires. After the list is closed only a BLOCKER (rule 4) is added. A failed or unfinished execution stage is never a PASS. The list does not widen the scope of tests or architecture.
+
+**2. Selective requalification (Q4, Q5, Q6, I-1, I-2).** Evidence produced at an earlier SHA is not valid for a new SHA without a shown link. For every changed file the record names the affected requirements, dependencies, tests, environment, manifests and gates, and the affected work is repeated. For an unaffected item the historical evidence is kept, and a party that did not produce it confirms that it carries over, from the identity of its inputs and artifacts and the impact analysis. A missing or uncertain mapping means re-verification (fail closed). Repetition is limited to the affected work and to the checkpoints that section 1.8 and the task blocks require at the new SHA. A real held-path change keeps the lawful re-pin and the RB-2, R, FCS and M3 dependencies. A test or gate change returns to W6/W7 with the exact requalification scope named. No allowlist or protected-path exception is widened for convenience.
+
+**3. Autonomy and ratification.** Once OD-AF-51 is in force, the delegate it names may pin G2, FCS and M3 and may take routine methodological decisions (choices that this specification and recorded decisions already determine: task order and parallel execution, the choice of a valid checkpoint SHA, the requalification scope under rule 2, the classification of a finding as BLOCKER or FOLLOW-UP under rule 4). The delegate is the campaign orchestrator session or a session it commissions for this purpose; it did not implement the work being pinned and is neither its auditor nor its certifier (Q2). Silence, or a general order to work autonomously, is not a ratification. The delegate signs no Operator decision and records each of its pins as "pinned by the delegate under OD-AF-51", never as ratified by the Operator. A pin needs all of the following at the pinned SHA, and is void if a held path changes before it takes effect:
+
+| Pin | Conditions |
+|---|---|
+| G2 | Rule 1 list closed with no open blocker due before G2; AFS-G2-01 acceptance true; a held change since the previous G2 repairs a BLOCKER; the pin change sets `g2_sha` with one appended history entry in `held_path_freeze.v1.json` (naming the delegate's pin record), sets the same SHA in the G2 row of the SHA ladder and regenerates the final manifests (`check_arch_freeze_manifest_drift.py generate`) with their `FINAL_INDEX.json` pins |
+| FCS | AFS-W4-04 requirements, including the section 1.8 checkpoint at the FCS SHA |
+| M3 | AFS-W6-11 acceptance, including the independent B6 PASS, and the section 1.8 checkpoint at the M3 SHA |
+
+For every pin also: `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change; the required checks of its pull request are green and the publication guard refuses nothing; the pinned SHA is an ancestor of `development` once the change is merged (I-4); the record holds the SHA, commands, exit codes, run ids, and the delegate, implementer and auditor or certifier identities.
+
+Reserved to the Operator and not delegated: criteria and requirement changes; waivers and tolerance of a red test (including a known-red change to OUT and any expected-red entry); acceptance of a RESIDUAL, accepted limitation or deferral; held-path exception records and held changes that repair no BLOCKER; OD-AF-12 (RB-2 activation); ENTRY; FRZ-FRZ, DS-ADM and OD-ARCH-FREEZE-01; OD-AF-15, OD-AF-16b and the EDER-D-0170/0172/0173 decisions (AFS-W8-05); CLOSED; every other Operator-reserved decision of the decision register (section M-002) and of the repository rules, including GitHub settings and Operator-tier paths. OD-AF-51 does not change who records an FRZ promotion or a qualification status (I-9).
+
+**4. Classification of findings.** Every new finding names the mandatory condition, the violation and the evidence. **BLOCKER**: a mandatory criterion is not met; it is repaired. **RESIDUAL**: only an admissible, documented limitation consistent with the scope and accepted by the proper decision; it is not FIXED. **FOLLOW-UP**: an improvement outside the criteria; backlog, not work of this campaign. A security defect or a required test is never downgraded for speed. The rule of `ARCH_FREEZE_DEFERRED_FINDINGS.md` stands: RESIDUAL and FOLLOW-UP findings are recorded there, rows that affect N1–N13 are resolved before CLOSED and the rest go to the Operator. This classification does not relax a task acceptance (AFS-W4-01: any finding returns to W3 and a new G2).
+
+**5. Candidate and checkpoint.** Pull-request checks test the candidate. A requirement that `HEAD` equals `origin/development`, and the `push` run of `governance-fast` with its JUnit artifact, are executed on the real `development` SHA. Required checks, prepush, review and publication and branch protection are not bypassed. Where a check cannot hold at the pull-request stage, the record names its proper execution context, keeps the positive and the negative result of that same safeguard, and reports no PASS before the positive run. Full CI and certification runs stay mandatory where section 1.8 and the task criterion define them.
+
+**6. Breaking loops.** Every red result records a cause key: test or gate, SHA, failure signature, environment. The same attempt is not re-run blindly. When the same cause repeats, only that path is held and its source is investigated. Preconditions (temporary directory, dependencies, worktree, versions, variables) are verified before a heavy run. Heavy CI is not repeated for a text-only correction of a pull request unless a mandatory contract or check requires it. Parallel work is never unlocked by skipping a dependency.
 
 ### 1.9 Contract classes (referenced from task blocks)
 
@@ -1328,7 +1354,7 @@ W3 ─┼─> G2 -> W4 -> W4E ─┐
 W3G┘          └-> W5 ────┴─> W6 (M3) -> W7 (ENTRY) -> W8 (CLOSED)
 ```
 
-Return rules: a product change after G2 returns to W3/W4 (new G2); a test or gate change after M3 returns to W6/W7; an audit FAIL returns the affected rows to W3; any invalidating outcome (Q6) returns to the stage named by its cause.
+Return rules: a product change after G2 returns to W3/W4 (new G2); a test or gate change after M3 returns to W6/W7; an audit FAIL returns the affected rows to W3; any invalidating outcome (Q6) returns to the stage named by its cause. The scope of the work repeated after a return is set by section 1.8a rule 2.
 
 ---
 
