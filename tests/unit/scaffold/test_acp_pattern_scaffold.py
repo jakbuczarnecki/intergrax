@@ -76,7 +76,8 @@ def test_scaffolded_agent_carries_the_platform_host_hook(tmp_path, monkeypatch) 
                 user_id="u1",
                 session_id="s1",
                 message="hello",
-                run_id="run_1",
+                run_id="run_" + "0" * 32,
+                task_id="task_" + "0" * 32,
             )
         )
         try:
