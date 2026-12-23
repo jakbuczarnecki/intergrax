@@ -258,6 +258,27 @@ def _debug_tenant_scope(
     )
 
 
+def _refuse_tenant_read_of_delivery_ledger(
+    request: Request,
+    x_api_key: Annotated[str | None, Header(alias="X-Api-Key")] = None,
+    authorization: Annotated[str | None, Header()] = None,
+) -> None:
+    """The delivery ledger records no tenant, so no tenant authority can be served from it.
+
+    Only unauthenticated local development reads it.
+    """
+    state = _harness_auth_state_from_request(request)
+    if state is None or (_local_dev_auth_bypass_allowed(state) and not state.tenant_required):
+        return
+    principal = resolve_harness_authenticated_principal_for_state(
+        harness_auth=state,
+        x_api_key=x_api_key,
+        authorization=authorization,
+    )
+    if principal is not None or state.tenant_required or state.require_api_key:
+        raise HTTPException(status_code=403, detail="delivery ledger cannot be scoped to a tenant")
+
+
 def _assert_body_tenant_compatible(
     request: Request,
     *,
@@ -633,7 +654,11 @@ def create_debug_router(
             ],
         )
 
-    @router.get("/notifications/receipts", response_model=DeliveryReceiptListResponse)
+    @router.get(
+        "/notifications/receipts",
+        response_model=DeliveryReceiptListResponse,
+        dependencies=[Depends(_refuse_tenant_read_of_delivery_ledger)],
+    )
     def list_delivery_receipts(
         limit: int = Query(default=50, ge=1, le=500),
     ) -> DeliveryReceiptListResponse:
@@ -641,7 +666,11 @@ def create_debug_router(
             raise HTTPException(status_code=503, detail="Delivery ledger is not configured.")
         return _receipt_items(delivery_ledger.list_receipts(limit=limit))
 
-    @router.get("/notifications/dead-letters", response_model=DeliveryReceiptListResponse)
+    @router.get(
+        "/notifications/dead-letters",
+        response_model=DeliveryReceiptListResponse,
+        dependencies=[Depends(_refuse_tenant_read_of_delivery_ledger)],
+    )
     def list_delivery_dead_letters(
         limit: int = Query(default=50, ge=1, le=500),
     ) -> DeliveryReceiptListResponse:
