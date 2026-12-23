@@ -266,6 +266,22 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("intergrax/runtime/workspace/shadow_workspace.py", ("ENT-A-EXE-01", "ENT-A-STA-01", "TEN-STATE")),
     # immutable security audit trail script + report redaction test (path containment helper).
     ("intergrax/utils/contained_path.py", ("ENT-A-SEC-01", "ENT-A-SEC-02", "ENT-A-SEC-03")),
+    # AFS-W7-05 (P17): the state_x r3 proof module runs the CodeCraft session-ownership qualification tests.
+    ("intergrax/runtime/codecraft/ownership.py", ("ENT-A-STA-03",)),
+    # The CodeCraft provider of ephemeral capability execution drives the orchestrator: same ids as the orchestrator.
+    (
+        "intergrax/runtime/codecraft/autonomous_work_adapter.py",
+        ("ENT-A-EXE-01", "ENT-A-EXE-02", "ENT-A-EXE-03"),
+    ),
+    # Lifecycle manager of the shadow workspaces: same domain and ids as shadow_workspace.py.
+    ("intergrax/runtime/workspace/manager.py", ("ENT-A-EXE-01", "ENT-A-STA-01", "TEN-STATE")),
+    # The config_x remediation gates mount the canonical harness task routes, which register this refusal handler.
+    ("intergrax/fastapi_core/errors/untrusted_task_state.py", ("ENT-A-VBN-03",)),
+    # Removed path: the composition moved to intergrax/runtime/execution and keeps the ids of that area.
+    (
+        "intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py",
+        ("ENT-A-EXE-01", "ENT-A-EXE-02", "ENT-A-EXE-03", "ENT-A-REL-01", "ENT-A-OBS-03", "TEN-TRACE"),
+    ),
     # harness_w4 production tool boundedness + harness_01 budget gates + tenant_x r4 cross-tenant probe.
     (
         "intergrax/tools",

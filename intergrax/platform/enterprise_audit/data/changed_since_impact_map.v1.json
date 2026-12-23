@@ -1997,6 +1997,14 @@
       "ENT-A-EXE-02",
       "ENT-A-REL-01"
     ],
+    "intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py": [
+      "ENT-A-EXE-01",
+      "ENT-A-EXE-02",
+      "ENT-A-EXE-03",
+      "ENT-A-OBS-03",
+      "ENT-A-REL-01",
+      "TEN-TRACE"
+    ],
     "intergrax/background_tasks": [
       "ENT-A-AUD-01",
       "ENT-A-BND-01",
@@ -3353,6 +3361,9 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/fastapi_core/errors/untrusted_task_state.py": [
+      "ENT-A-VBN-03"
     ],
     "intergrax/fastapi_core/execution/adapters/in_flight_adapter.py": [
       "ENT-A-AUD-01",
@@ -5755,10 +5766,18 @@
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
     ],
+    "intergrax/runtime/codecraft/autonomous_work_adapter.py": [
+      "ENT-A-EXE-01",
+      "ENT-A-EXE-02",
+      "ENT-A-EXE-03"
+    ],
     "intergrax/runtime/codecraft/orchestrator.py": [
       "ENT-A-EXE-01",
       "ENT-A-EXE-02",
       "ENT-A-EXE-03"
+    ],
+    "intergrax/runtime/codecraft/ownership.py": [
+      "ENT-A-STA-03"
     ],
     "intergrax/runtime/codecraft/qualified_capability_execution_handler.py": [
       "ENT-A-AUD-01",
@@ -10215,6 +10234,11 @@
       "VBN-SHADOW-SELECTION",
       "VBN-SILENT-FALLBACK",
       "VBN-SQLITE-EFFECTIVE"
+    ],
+    "intergrax/runtime/workspace/manager.py": [
+      "ENT-A-EXE-01",
+      "ENT-A-STA-01",
+      "TEN-STATE"
     ],
     "intergrax/runtime/workspace/shadow_workspace.py": [
       "ENT-A-EXE-01",
