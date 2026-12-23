@@ -10,7 +10,7 @@
 |----|----------------|------|-------|
 | W6C-A1 | B-1 alpha na trainie (W2/W3) zamknięty | [ ] | Wymaga train + SCOPE |
 | W6C-A2 | 19 planned + 4 reserve slots; certifying evidence na frozen tree | [ ] | AR-08, AR-10, AR-53 |
-| W6C-A3 | NT-01..16 red-first @ B i FCS zaplanowane | [ ] | PT-T01 lineage |
+| W6C-A3 | NT-01..16 red-first @ B i FCS zaplanowane | [ ] | PT-T01 lineage; AFS-W7-05-P27 (18 rows): 2 red-first, 8 demonstrated, 8 guard tests awaiting an Operator ruling; see `../w7_records/AFS_W7_05_P27_NT_RED_FIRST_EVIDENCE.md` |
 | W6C-A4 | Manifest / charter under EBH-7 allowlist (`PT-D13`) | [ ] | brak repo records |
 
 ## B. PT-B2W — Campaign B-2 omega @ FCS
