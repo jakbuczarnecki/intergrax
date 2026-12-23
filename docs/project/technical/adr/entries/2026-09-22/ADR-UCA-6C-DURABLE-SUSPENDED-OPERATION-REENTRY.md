@@ -87,7 +87,7 @@ ExecutionId (four-ID bundle)
 | Map to lifecycle id | `apply_governed_continuation_pause` passes `continuation_id=request.continuation_request_id` into `establish_canonical_hitl_pause` → `ExecutionPauseRequest.continuation_id` → `PendingExecutionContinuation.continuation_id` (`governed_continuation_bridge.py`, `internal_continuation_orchestration.py`) |
 | Equality rule | `execution_continuation.py` documents: **`continuation_id` equals governed `continuation_request_id`** when pause is HITL-governed; enforced by `assert_governed_correlation_matches_continuation` |
 
-**UCA-6C R6 requirement:** L3 materializer **must** compose **`GovernedContinuationRequest`** (same pattern as `raise_mse_governed_continuation_hitl_pause` / MSE) with **`operation_id = signal.invocation_scope_id`**, then pause via **`establish_canonical_hitl_pause`**. Do **not** rely on graph-only fallback `gcr_hr_{human_request.request_id}` from `resolve_continuation_id_for_execution` without governed correlation.
+**UCA-6C R6 requirement:** L3 materializer **must** compose **`GovernedContinuationRequest`** (same pattern as `raise_mse_governed_continuation_hitl_pause` / MSE) with **`operation_id = signal.invocation_scope_id`**, then pause via **`establish_canonical_hitl_pause`**. Do **not** rely on graph-only fallback `gcr_hr_<hash of tenant, task and request id>` (`human_pause_continuation_id`) from `resolve_continuation_id_for_execution` without governed correlation.
 
 ### 3.2 `operation_id` vs `invocation_scope_id`
 

@@ -38,7 +38,7 @@ from intergrax.contracts.governed_continuation_correlation import (
 from intergrax.runtime.execution.continuation.lifecycle_driver import (
     ExecutionContinuationLifecycleDriver,
 )
-from intergrax.runtime.human.pause import HumanPauseCoordinator
+from intergrax.runtime.human.pause import HumanPauseCoordinator, human_pause_continuation_id
 
 if TYPE_CHECKING:
     from intergrax.runtime.execution.suspended_operation.reentry_coordinator import (
@@ -133,6 +133,7 @@ def _load_pending_optional(
 def resolve_continuation_id_for_execution(
     execution: AgentExecutionResult,
     *,
+    task: Task,
     governed_request: GovernedContinuationRequest | None = None,
 ) -> str:
     if governed_request is not None:
@@ -141,7 +142,7 @@ def resolve_continuation_id_for_execution(
     if human_request is not None and human_request.governed_continuation is not None:
         return human_request.governed_continuation.continuation_request_id
     if human_request is not None:
-        return f"gcr_hr_{human_request.request_id}"
+        return human_pause_continuation_id(task, human_request.request_id)
     raise InternalHitlContinuationCapabilityError(
         "human_request required to resolve continuation_id for graph HITL pause",
     )
@@ -175,6 +176,11 @@ def establish_canonical_hitl_pause(
             operation_id=f"internal_hitl_{human_request_id}",
         )
     pending = _load_pending_optional(port, continuation_id=continuation_id)
+    if pending is not None and pending.identity.task_id != identity.task_id:
+        raise ExecutionContinuationError(
+            "continuation id belongs to another task",
+            code=ExecutionContinuationErrorCode.IDENTITY_MISMATCH,
+        )
     if pending is None:
         pending = port.request_pause(
             ExecutionPauseRequest(

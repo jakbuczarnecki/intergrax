@@ -62,6 +62,7 @@ from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import (
     HumanApprovalResolutionError,
     HumanPauseCoordinator,
+    human_pause_continuation_id,
 )
 from intergrax.runtime.human.persistence_contract import (
     HumanDecisionPersistence,
@@ -163,7 +164,7 @@ def establish_canonical_pause_for_hitl_test(
     resolved_governed = governed
     if resolved_governed is None:
         resolved_governed = GovernedContinuationCorrelation(
-            continuation_request_id=continuation_id or f"gcr_hr_{human_request_id}",
+            continuation_request_id=continuation_id or human_pause_continuation_id(task, human_request_id),
             reason=ContinuationReason.SECURITY,
             task_id=task.task_id,
             run_id=run_id,

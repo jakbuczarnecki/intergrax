@@ -20,6 +20,7 @@ from intergrax.runtime.execution.suspended_operation.resume_authority_transport 
     ExecutionSuspendedWorkResumeAuthorityTransportReplacementOutcome,
     ProductionSuspendedWorkAuthorityTelemetry,
 )
+from intergrax.runtime.human.pause import human_pause_continuation_id
 from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
     InternalOrchestrationContinuation,
 )
@@ -33,7 +34,7 @@ def continuation_id_for_waiting_hitl(task: Task) -> str | None:
     governed = human_request.governed_continuation
     if governed is not None:
         return governed.continuation_request_id
-    return f"gcr_hr_{human_request.request_id}"
+    return human_pause_continuation_id(task, human_request.request_id)
 
 
 def prepare_suspended_work_caller_authority_for_hitl_intake(

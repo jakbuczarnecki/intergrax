@@ -808,7 +808,7 @@ class NexusGraphRunner:
         else:
             pause_id = f"pause_{human_request.request_id}"
         governed = human_request.governed_continuation
-        continuation_id = resolve_continuation_id_for_execution(paused)
+        continuation_id = resolve_continuation_id_for_execution(paused, task=task)
         reason = governed.reason if governed is not None else ContinuationReason.COMPLIANCE
         establish_canonical_hitl_pause(
             task,
