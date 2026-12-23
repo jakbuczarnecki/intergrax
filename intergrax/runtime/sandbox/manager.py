@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from intergrax.runtime.sandbox.session import SandboxSession
+from intergrax.runtime.sandbox.session import SandboxSession, tenant_directory_name
 
 ENV_SANDBOX_ROOT = "INTERGRAX_SANDBOX_ROOT"
 DEFAULT_SANDBOX_ROOT = Path("build") / "sandbox_sessions"
@@ -72,7 +72,7 @@ class SandboxSessionManager:
             if existing.exists_on_disk():
                 return existing
             return None
-        root = self._root / tenant_id / task_id / sid
+        root = self._root / tenant_directory_name(tenant_id) / task_id / sid
         if not root.is_dir():
             return None
         session = SandboxSession(
