@@ -45,6 +45,9 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         ("tests/unit/runtime/interactions/test_fc3_inbound_verifier_fail_closed.py",),
         "T-IGX-043-C",
+        baseline_red=(
+            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): test and guard landed in 00bcb13f3a"
+        ),
     ),
     PtT01Row(
         "NT-04a",
@@ -52,6 +55,9 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         ("tests/unit/applications/test_strict_production_serving_execution_tenant_authority.py",),
         "T-IGX-043-J",
+        baseline_red=(
+            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): test and guard landed in ff04086a7b"
+        ),
     ),
     PtT01Row(
         "NT-04b",
@@ -59,6 +65,9 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         ("tests/unit/architecture/test_nt_ten_10_3_default_tenant_detector.py",),
         "AFS-W3-18",
+        baseline_red=(
+            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): test landed in 98892d9f8f"
+        ),
     ),
     PtT01Row(
         "NT-05",
@@ -80,6 +89,7 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
             "tests/unit/scripts/test_a4007_migration_gate_allowlist.py",
         ),
         "T-IGX-043-G",
+        baseline_red=("RED-FIRST at 1941a42c1d: caller import refusal 8 failed, migration gate allowlist 2 failed"),
     ),
     PtT01Row(
         "NT-07",
@@ -98,6 +108,7 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         ("tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py",),
         "T-IGX-043-I",
         held_out_reason="PT-WD owns",
+        baseline_red=("RED-FIRST at 94411240a0: 12 failed, 6 passed"),
     ),
     PtT01Row(
         "NT-09",
@@ -119,6 +130,10 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
             "tests/unit/runtime/tools/test_nt10_idempotency_store_tenant_isolation.py",
         ),
         "T-IGX-043-E",
+        baseline_red=(
+            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): "
+            "tests and guards landed in 6746106f92, ca83689b0c, 8ce6083d8e"
+        ),
     ),
     PtT01Row(
         "NT-11",
@@ -141,6 +156,10 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
             "tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_28_foreign_tenant_consume_returns_nothing",
         ),
         "T-IGX-043-H",
+        baseline_red=(
+            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): "
+            "tests and guard landed in 5c15b55cd0, bfc61b936d"
+        ),
     ),
     PtT01Row(
         "NT-13",
@@ -153,6 +172,10 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
             "tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py",
         ),
         "T-IGX-043-H",
+        baseline_red=(
+            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): "
+            "tests and guards landed in 3306d7c1e1, 42b85f0ff6, 9fbd1768db"
+        ),
     ),
     PtT01Row(
         "NT-14",
@@ -175,6 +198,11 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
             "tests/unit/debug/test_wf_debug_tenant_authority.py::test_wf_debug_experiment_cross_tenant_mutations_rejected",
         ),
         "T-IGX-043-J",
+        baseline_red=(
+            "RED-FIRST at e06d8f77a7 for the experiment store: 1 failed. "
+            "Other files DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): "
+            "tests and guards landed in f22a043ee2, 2c6d7af1a0"
+        ),
     ),
     PtT01Row(
         "NT-15e",
@@ -182,6 +210,9 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         ("tests/unit/runtime/enterprise_reliability/test_afs_w3_18_provider_invocation_tenant.py",),
         "AFS-W3-18",
+        baseline_red=(
+            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): test and guard landed in 9ad60aada5"
+        ),
     ),
     PtT01Row(
         "NT-16",
