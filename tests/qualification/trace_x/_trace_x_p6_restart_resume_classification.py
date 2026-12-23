@@ -98,6 +98,7 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/debug/store.py",
     "intergrax/integrations/providers/delegated_execution/subprocess/provider.py",
     "intergrax/integrations/providers/relational_store/postgresql/bundle.py",
+    "intergrax/platform/enterprise_audit/impact_map.py",
     "intergrax/queueing/providers/broker_worker_base.py",
     "intergrax/queueing/providers/document_store/colocated_worker.py",
     "intergrax/queueing/providers/document_store/document_store_task_queue.py",
@@ -229,6 +230,9 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     # Only reads resume signals: it never restores or resumes execution, and a resumed run
     # cannot be judged by max_steps (fail-closed).
     "intergrax/runtime/governance/post_run_governance_binding.py": (RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE),
+    # Audit impact map: only names module paths as data (a removed worker recovery path matches a
+    # marker); it never restores, resumes or retries execution.
+    "intergrax/platform/enterprise_audit/impact_map.py": (RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE),
     # LKW host and worker composition: opens and injects the canonical continuation state and
     # task checkpoint stores; resume itself stays in the canonical runtime. Listed file by file
     # so a new LKW surface stays unclassified until reviewed.
