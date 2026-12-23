@@ -22,7 +22,8 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned AFS-W3-22-P22: +1 ActivationOperation carrier (AHS-XP-06, #1877) -> 888.
 # Re-pinned AFS-W3-22-P27: +2 ADAS carriers (SearchEvaluation #1967, SelectionReport) -> 890. Interim: the default
 # tenant removal may move it; the final value belongs to the S re-pin procedure.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 890
+# Re-pinned AFS-W7-05-P11: +1 KafkaEnvelope carrier (b5d07fabfb) -> 891.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 891
 # Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
@@ -388,6 +389,12 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         "Required tenant of a root execution request (AHS-XP-01, #1792); the default admission refuses a "
         "blank tenant (tenant_missing) and the task is created with it.",
     ),
+    "intergrax/queueing/providers/kafka/kafka_delivery.py::KafkaEnvelope" + _SUFFIX: (
+        _S,
+        "Required non-blank tenant named by a consumed Kafka message (parse_envelope drops a message without "
+        "one); the worker keys status, result, task index and authority-record reads by it. It comes from the "
+        "broker message, so it names the tenant and is not a trust root.",
+    ),
 }
 
 # Surfaces of the 819-pin that no longer exist: B-D8 (92ee26bf3) removed the tenant field from these
@@ -400,9 +407,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 890 class-field surface ids at the AFS-W3-22-P27 interim re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 891 class-field surface ids at the AFS-W7-05-P11 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "bf972e4d294a3f9df1daa72c487022dbf4db5591d2c896bcbb38bc8bb8025877"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "ee1fb1d315278c1670446d79e7fa77db95cfbc9fbf1d5796641d2b0befdb2f0e"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:
