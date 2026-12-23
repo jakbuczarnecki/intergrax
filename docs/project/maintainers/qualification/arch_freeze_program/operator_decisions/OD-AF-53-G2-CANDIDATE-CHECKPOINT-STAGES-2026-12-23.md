@@ -36,6 +36,7 @@ Line numbers are those of the files in the change that carries this record.
 2. A G2 candidate is the head of a package branch. Merging it creates another commit, so a `push` run on `development` with `headSha` = `S` cannot exist (`.github/workflows/unit-tests.yml` lines 27-29: `push` on `main` and `development`).
 3. The candidate cannot be merged first: `scripts/governance/verify_held_path_freeze.py` requires `g2_sha` to be an ancestor of the checked head (lines 94-101 and 256-257) and denies every held-path difference between the two without a valid exception (lines 269-287).
 4. Section 1.8a rule 5 moves the `push` run of `governance-fast` to the real `development` SHA and reports no PASS before the positive run (specification line 143); rule 3 requires "AFS-G2-01 acceptance true" before the pin (line 133). Read literally, the pin needs the checkpoint, the checkpoint needs the merge and the merge needs the pin.
+5. On a pull request into `development`, `governance-fast` runs only when the job `governance-changes` finds a changed path under `scripts/governance/`, `scripts/hooks/` or `tests/unit/governance/` (`.github/workflows/unit-tests.yml` lines 180-202 and 208-214); otherwise it is skipped. A rule that demands a `success` of that job before the pin can never be met by a candidate whose pull request changes no such path.
 
 ## Decision
 
@@ -44,9 +45,10 @@ Line numbers are those of the files in the change that carries this record.
 3. PASS of the AFS-G2-01 checkpoint verification is reported only after the development stage; a red development stage is a BLOCKER due before FCS.
 4. FCS, M3 and every other checkpoint keep the strict contract: both runs on one `development` SHA.
 5. Required evidence and independence stay as they are (Q2, section 1.8a rule 3 "For every pin also", rule 5).
+6. If `governance-fast` is skipped because the pull request changes none of the paths that select it, the candidate stage rests on item (2) at `S` alone; the pin record names the `pull_request` run, states the skip and its cause, and claims no result for item (1). The development stage is unchanged: the `push` run on `development` executes the job.
 
 ## Not decided here
 
 No G2, R, FCS or M3 pin, no RB-2 activation, no ENTRY, no CLOSED, no PASS claim, no EDER status and no qualification status. The record is not retroactive: it changes no existing pin or record.
 
-Record numbers OD-AF-50 and OD-AF-52 are carried by pull request 2299 (package branch) and are not on `development` yet; the gap in numbering on `development` is expected.
+The text is to be carried into `development` by package pull request 2299 (branch `afs-w7-05-g2-package`), which also carries OD-AF-50 and OD-AF-52. It was first published as pull request 2302, which cannot be released on its own because the `held-path-freeze` check is red on every pull request based on `development` until the G2 pin is merged. It stays PROPOSED until the Operator merges the carrying pull request.
