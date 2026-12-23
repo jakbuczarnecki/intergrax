@@ -8,14 +8,11 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.persisted_run_trace import (
     PersistedRunErrorCode,
     PersistedTraceEvent,
-    RunError,
     RunStats,
     decode_persisted_run_error,
-    decode_persisted_run_stats,
     decode_persisted_trace_event,
     parse_persisted_run_error_code,
     persisted_trace_event_to_wire,
@@ -69,33 +66,21 @@ def _annotation_contains_forbidden(
             )
         return False
     if isinstance(node, ast.Attribute):
-        if (
-            isinstance(node.value, ast.Name)
-            and node.value.id == "typing"
-            and node.attr == "Any"
-        ):
+        if isinstance(node.value, ast.Name) and node.value.id == "typing" and node.attr == "Any":
             return True
         return _annotation_contains_forbidden(node.value, aliases, expanding=expanding)
     if isinstance(node, ast.Subscript):
-        return (
-            _annotation_contains_forbidden(node.value, aliases, expanding=expanding)
-            or _annotation_contains_forbidden(node.slice, aliases, expanding=expanding)
-        )
+        return _annotation_contains_forbidden(
+            node.value, aliases, expanding=expanding
+        ) or _annotation_contains_forbidden(node.slice, aliases, expanding=expanding)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-        return (
-            _annotation_contains_forbidden(node.left, aliases, expanding=expanding)
-            or _annotation_contains_forbidden(node.right, aliases, expanding=expanding)
-        )
+        return _annotation_contains_forbidden(
+            node.left, aliases, expanding=expanding
+        ) or _annotation_contains_forbidden(node.right, aliases, expanding=expanding)
     if isinstance(node, ast.Tuple):
-        return any(
-            _annotation_contains_forbidden(elt, aliases, expanding=expanding)
-            for elt in node.elts
-        )
+        return any(_annotation_contains_forbidden(elt, aliases, expanding=expanding) for elt in node.elts)
     if isinstance(node, ast.List):
-        return any(
-            _annotation_contains_forbidden(elt, aliases, expanding=expanding)
-            for elt in node.elts
-        )
+        return any(_annotation_contains_forbidden(elt, aliases, expanding=expanding) for elt in node.elts)
     return False
 
 
@@ -367,9 +352,7 @@ def test_harness_01_w3_r1_decoder_boundaries_use_structured_json_object() -> Non
     tree = ast.parse(path.read_text(encoding="utf-8"))
     aliases = _resolve_type_aliases(tree)
     collected = _collect_public_annotations(path)
-    decode_labels = {
-        label for label, _ in collected if label.startswith("decode_persisted_")
-    }
+    decode_labels = {label for label, _ in collected if label.startswith("decode_persisted_")}
     assert decode_labels >= {
         "decode_persisted_run_stats.raw",
         "decode_persisted_run_error.raw",
@@ -422,7 +405,23 @@ def test_persisted_trace_roundtrip_and_legacy_error_code() -> None:
 
 
 def test_retrieval_poisoning_protocol_exposes_source_ref_only() -> None:
+    """No metadata mapping: identity, text, source_ref and the one typed trust signal (OD-AF-49)."""
     path = _REPO_ROOT / "intergrax" / "runtime" / "architecture" / "retrieval_security.py"
     source = path.read_text(encoding="utf-8")
     assert "def metadata" not in source
-    assert "source_ref" in source
+    protocol = next(
+        node
+        for node in ast.parse(source).body
+        if isinstance(node, ast.ClassDef) and node.name == "RetrievalPoisoningInputChunk"
+    )
+    surface = {
+        item.name: ast.unparse(item.returns)
+        for item in protocol.body
+        if isinstance(item, ast.FunctionDef) and item.returns is not None
+    }
+    assert surface == {
+        "id": "str",
+        "text": "str",
+        "source_trust_score": "float | None",
+        "source_ref": "str",
+    }

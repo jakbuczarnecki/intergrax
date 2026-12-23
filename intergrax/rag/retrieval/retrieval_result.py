@@ -2,12 +2,30 @@
 
 from __future__ import annotations
 
+import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from intergrax.rag.governance.source_freshness import RetrievalFreshnessAssessment
     from intergrax.rag.retrieval.citation import Citation
+
+
+# Accepted by the Operator, OD-AF-49: trust is set by ingest or source governance, never by relevance.
+SOURCE_TRUST_METADATA_KEY = "source_trust_score"
+
+
+def source_trust_score_from_metadata(metadata: Mapping[str, object]) -> float | None:
+    """Return the explicit trust signal; a present but unusable value is read as no trust."""
+    if SOURCE_TRUST_METADATA_KEY not in metadata:
+        return None
+    value = metadata[SOURCE_TRUST_METADATA_KEY]
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return 0.0
+    if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+        return 0.0
+    return float(value)
 
 
 @dataclass(frozen=True)
@@ -32,6 +50,11 @@ class RetrievalChunk:
                 if isinstance(value, str) and value.strip():
                     return value
         return self.id
+
+    @property
+    def source_trust_score(self) -> float | None:
+        """Typed source trust signal for retrieval poisoning defense."""
+        return source_trust_score_from_metadata(self.metadata)
 
 
 @dataclass

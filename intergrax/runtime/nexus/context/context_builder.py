@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from intergrax.llm.messages import ChatMessage
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.retrieval.retrieval_request import RetrievalRequest
+from intergrax.rag.retrieval.retrieval_result import source_trust_score_from_metadata
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     MetadataFilter,
@@ -42,6 +43,10 @@ class RetrievedChunk:
         if isinstance(raw, str) and raw.strip():
             return raw
         return self.id
+
+    @property
+    def source_trust_score(self) -> float | None:
+        return source_trust_score_from_metadata(self.metadata)
 
 
 @dataclass

@@ -11,7 +11,7 @@ import sys
 
 def main() -> int:
     from intergrax.applications.contracts.environment_profile import ApplicationSecurityProfile
-    from intergrax.runtime.architecture.retrieval_security_wiring import SOURCE_TRUST_METADATA_KEY
+    from intergrax.rag.retrieval.retrieval_result import SOURCE_TRUST_METADATA_KEY
     from intergrax.tools.providers.rag import service as rag_service
     from intergrax.tools.providers.rag.contracts import RagChunkResult
     from intergrax.tools.registry.wiring import ToolWiringContext
