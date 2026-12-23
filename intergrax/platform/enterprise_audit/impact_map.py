@@ -489,6 +489,15 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/middleware/hook_runtime_guard.py",
     "intergrax/runtime/tools/sqlite_idempotency_store.py",
     "intergrax/utils/sqlite_schema_migration.py",
+    # AFS-W7-05-P17: modules changed since the PDC baseline with no specific check - exact files only, FULL impact.
+    "intergrax/fastapi_core/runs/default_service.py",
+    "intergrax/fastapi_core/runs/router.py",
+    "intergrax/fastapi_core/runs/service.py",
+    "intergrax/fastapi_core/runs/store_base.py",
+    "intergrax/fastapi_core/runs/store_memory.py",
+    "intergrax/fastapi_core/runs/store_runtime.py",
+    "intergrax/runtime/hooks/parity.py",
+    "intergrax/websearch/capture/service.py",
 )
 
 
