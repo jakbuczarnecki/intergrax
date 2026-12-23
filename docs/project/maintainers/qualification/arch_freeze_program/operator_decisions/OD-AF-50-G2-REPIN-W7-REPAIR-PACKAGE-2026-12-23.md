@@ -4,15 +4,31 @@
 | --- | --- |
 | **Record ID** | OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23 |
 | **Stage** | ARCH-FREEZE AFS-W7-05 |
-| **Basis** | [OD-AF-48](./OD-AF-48-W7-REPAIR-BEFORE-NEW-FREEZE-2026-12-22.md) (repair before a new freeze; a new G2 needs separate Operator ratification), plus the Operator order below. |
+| **Basis** | [OD-AF-48](./OD-AF-48-W7-REPAIR-BEFORE-NEW-FREEZE-2026-12-22.md) (repair before a new freeze; a new G2 needs separate Operator ratification), plus the Operator's order to merge PR 2299 quoted below. |
 | **Date** | 2026-12-23 |
 | **Transcribed by** | AFS-W7-05 implementer, on the orchestrator's instruction |
 
 ## Status
 
-RATIFIED BY DELEGATION (G2 re-pin to 21a03723e541e36bde5b506f1333601b1265e001): the Operator did not name this SHA. The Operator ordered the autonomous execution of the whole ARCH-FREEZE roadmap without Operator participation and told the orchestrator to take the recommended decisions itself and to ask no questions; the orchestrator reads that order as delegating the ratification of pins that the roadmap needs, on green measurements only. The Operator was told of this reading in chat twice (2026-12-23) and did not object. The Operator may withdraw or replace this decision at any time; if withdrawn, the pin and everything bound to it are void.
+RATIFIED BY THE OPERATOR'S MERGE ORDER (G2 re-pin to 21a03723e541e36bde5b506f1333601b1265e001): Operator chat 2026-12-23T10:19:52Z, verbatim "kontynuuj i scal PR 2299 jak najszybciej", given after the orchestrator had told the Operator that PR 2299 carries this G2 re-pin on package head 21a03723 (10:11:07Z, 10:18:46Z). The Operator did not type the SHA; the ratification is of the pin that this pull request carries, by the order to merge it, and takes effect only when the pull request merges as a merge commit.
 
-## Operator order (verbatim)
+## Operator merge order and what preceded it (verbatim)
+
+All in the orchestrator's chat with the Operator, 2026-12-23 (UTC).
+
+10:11:07Z, orchestrator to the Operator: "Przypięcie G2 (OD-AF-50) zleciłem od razu, równolegle z CI na głowie `21a03723`. Zapis będzie brzmiał „ratyfikacja delegowana Twoim poleceniem autonomii” i wprost stwierdzi, że nie wskazałeś tego SHA osobiście — jeśli wolisz ratyfikować sam, napisz, a zmienię zapis." and "Najbliższe kroki: commit przypięcia → przegląd → scalenie PR 2299 jako merge commit."
+
+10:18:46Z, orchestrator to the Operator: "Commit przypięcia G2 już istnieje lokalnie u wykonawcy (`e8f969f4fd`), a strażnik zamrożenia raportuje 0 zmienionych ścieżek chronionych po G2. Wykonawca kończy weryfikację (dryf manifestów i trzy pliki testów), potem wypchnie gałąź i zaktualizuje PR 2299. Po jego oddaniu uruchamiam przegląd i scalenie."
+
+10:19:52Z, Operator: "kontynuuj i scal PR 2299 jak najszybciej"
+
+Transcriber's English translation (not the speakers' words):
+
+- 10:11:07Z: "I ordered the G2 pin (OD-AF-50) right away, in parallel with CI on head `21a03723`. The record will say 'ratification delegated by your autonomy order' and will state plainly that you did not name this SHA yourself; if you prefer to ratify it yourself, write, and I will change the record." and "Next steps: pin commit, review, merge of PR 2299 as a merge commit."
+- 10:18:46Z: "The G2 pin commit already exists locally at the implementer (`e8f969f4fd`), and the freeze guard reports 0 changed protected paths after G2. The implementer is finishing verification (manifest drift and three test files), then will push the branch and update PR 2299. When it is delivered I start the review and the merge."
+- 10:19:52Z: "continue and merge PR 2299 as soon as possible"
+
+## Standing order (context, not the ratification)
 
 2026-12-22T20:55:08Z: "wykonaj autonomicznie w 100% bez mojego udziału całą roadmapę arch-freeze. Podejmuj najlepsze rekomendowane decyzje samodzielnie, prowadź roadmapę w sposób optymalny i zrównolegal prace tam gdzie to możliwe. Pilnuj aby roadmapa nie utknęła i nie zadawaj mi żadnych pytań - opublikuj raport dopiero jak skończysz całą roadmape"
 
@@ -28,8 +44,15 @@ Transcriber's English translation (not the Operator's words):
 - Reviews PASS: PR 2296 (`41b4ea40`), PR 2297 (`02590d40`), PR 2298 (`c21d046c`).
 - CI on `822d9c81`: `pt_b02` success, `pt_v03` success.
 - CI on `e3f3b16b`: `pt_v03` success.
-- CI `full` and `pt_b01` on `21a03723`: in progress when this record was written; the pin is void if they show a red that needs a held-path change.
-- Known reds that are not package defects: `test_npsc5f_final_head_matches_origin_development` (needs HEAD == development) and the `roadmap_replay_x` counters and row heads (re-pinned after G2 by the roadmap's own step).
+- CI `full` on `21a03723` (run 51304956350, ref `afs-w7-05-g2-package`): 8083 passed, 3 skipped, 1 failed = `tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py::test_npsc5f_final_head_matches_origin_development`.
+- CI `pt_b01` on `21a03723` (run 51304973538): `tenant_x` 238 passed, `dup_x` 44 passed, `trace_x` 743 passed, 1 failed = `tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed` (2 == 0).
+
+### The two red nodes
+
+- The first asserts that the checked-out head equals `origin/development`. It is therefore red on any unmerged branch, cannot be green before this merge, and needs no code change.
+- The second fails on `historical_evidence_invalidated_by_later_changes` (2, expected 0). The counter diffs `intergrax/`, `agents/` and `applications/` from the replay re-pin base `4cc2afcb9f384ca3ab8a3b541b22d408307167a2` to HEAD and reports, per tree, the first path without a replay scoped disposition: `intergrax/tools/core/run_tenant_handler.py` and `applications/lab_application/host/wiring.py`. Both already differ from that base on `origin/development` and this package does not change either of them relative to `origin/development`. The value counts trees with an unscoped change, not paths, so it does not show how many paths, of this package or of earlier changes, lack a disposition. The counter does not read G2, and the source does not show that the node cannot be green before this merge. It is not repaired here: the delivery specification assigns counter 0 to AFS-W6-04, and RM499-M17 (DP-60) requires a new named qualification head with per-path dispositions and an independent audit.
+
+Neither red needs a held-path change (the replay constants and dispositions are under `tests/qualification/roadmap_replay_x/`), so the condition of the pin holds. The previous re-pin (OD-AF-43, PR 2265) recorded neither node.
 
 ## Scope
 
