@@ -19,15 +19,16 @@ _PATH = "intergrax/runtime/mod.py"
 
 # ECS-S2-01-RP6 rowed every path that was pending here at its fixed base 20d1d3815909. AFS-W2-08-P53 rowed the paths
 # that changed on development after that base (PRs 1915, 1920-1922, 1925-1927, 1929, 1931), each with a replay of its
-# evidence file. One path stays pending because its replay cannot run here: the PostgreSQL adapter replay
-# (test_postgresql_bounded_fetch, test_postgresql_cancel_bound) needs `psycopg`, which is not installed (#1929).
+# evidence file. AFS-W7-05 rowed the PostgreSQL adapter, the last pending stale path, after its replay
+# (test_postgresql_bounded_fetch, test_postgresql_cancel_bound) ran with the integrations-postgresql extra.
 # Derived from the gate functions at the merged HEAD, not copied.
-KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
-    {
-        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",  # #1929
-    }
+KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset()
+# The old name of a module renamed by 57a4b66a21. The gate reads history without rename detection, so the deleted
+# name counts as a changed path; no row can carry it (the scoped gate detects renames and rejects such a row). The
+# module is rowed under its new name, intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py.
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
+    {"intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py"}
 )
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
 _PENDING_PATHS: frozenset[str] = frozenset(v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS) | (
     KNOWN_PENDING_RP4_UNROWED_PATHS
 )
@@ -219,7 +220,7 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     assert len(ECS_S2_01_RP6_PROD_DELTA_BATCHES) == len(rp6_paths) == 145
     rp7_paths = {path for path, _, _ in ECS_S2_01_RP7_PROD_DELTA_BATCHES}
     # The P53 rows re-pin paths changed after the RP6 base; they are dropped too (the pending set is then the
-    # RP6 paths, the P53 paths and the paths pending for an unrunnable replay).
+    # RP6 paths, the P53 paths and the pending path).
     p53_keys = {(head, path) for head, path, _, _ in AFS_W2_08_P53_PROD_DELTA_ROWS}
     p53_paths = {path for _, path in p53_keys}
     # The RP7 rows re-pin paths changed after the P53 rows; they are dropped as well.
@@ -233,11 +234,11 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     latest = fresh.latest_change_commits(repo_root)
     stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
-    # the P53, RP7 and pending paths stay red as well (their RP6 rows are older than the later change)
+    # the P53, RP7 and pending paths stay red as well (older rows, or for the renamed old name no row)
     expected = rp6_paths | p53_paths | rp7_paths | _PENDING_PATHS
     assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (59, 154)
+    assert (len(stale), len(unrowed)) == (59, 155)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
@@ -286,7 +287,7 @@ def test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths() -> No
     expected = rp7_paths | _PENDING_PATHS
     assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (11, 2)
+    assert (len(stale), len(unrowed)) == (10, 3)
 
 
 def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:

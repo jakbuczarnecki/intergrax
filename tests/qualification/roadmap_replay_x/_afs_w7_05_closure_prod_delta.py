@@ -61,6 +61,16 @@ _H_6750C54641: Final[str] = "6750c546413400484930554e80914251f2b94979"  # AFS-W7
 _H_57A4B66A21: Final[str] = "57a4b66a214318a0e4c16e2beefbe8770f7ddcdc"  # refactor(autonomous-work): move recovery ...
 _H_E3F3B16B2F: Final[str] = "e3f3b16b2ff66d84d3bea10ab8d571c7df6cfa48"  # fix: give eight PDC-touched modules witho...
 
+_H_158F400850: Final[str] = "158f400850518cb3740a3559792d05c4eefd7add"  # AFS-W7-05: import the caller metadata...
+_H_5F88E81103: Final[str] = (
+    "5f88e81103c763a67e129d7e631173c4264def99"  # ECS-S5-42-P31; allowed as a P53 head, so not listed below
+)
+
+# A path settled by EC03 changed again after the settlement and RP5 heads: exactly this path may carry one row at
+# exactly this commit (see scoped_prod_delta_disposition_violations).
+AFS_W7_SETTLED_LAB_ROUTER_PATH: Final[str] = "intergrax/scaffold/canonical_host_templates.py"
+AFS_W7_SETTLED_LAB_ROUTER_HEAD: Final[str] = _H_158F400850
+
 AFS_W7_CLOSURE_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
         _H_912DD14FA1,
@@ -111,6 +121,7 @@ AFS_W7_CLOSURE_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_6750C54641,
         _H_57A4B66A21,
         _H_E3F3B16B2F,
+        _H_158F400850,
     }
 )
 
@@ -349,23 +360,36 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         _H_A0C0F4F2A9,
         "intergrax/runtime/task/task.py",
-        "AFS-W7-05 closure a0c0f4f2a9: Task no longer keeps a caller's task_id or run_id over its own and a "
-        "human approval is read from the granted governance state, so caller data cannot claim runtime-owned "
-        "state (INV-27)",
+        "AFS-W7-05 closure a0c0f4f2a9: Task keeps its own task_id and run_id over metadata, and "
+        "human_approved is set only from runtime-owned approval evidence "
+        "(HumanPauseCoordinator.is_approval_granted), still never under a REJECT or ESCALATE verdict: a "
+        "caller APPROVE verdict or a resumed flag alone no longer sets it, so a request rebuilt from an old "
+        "stored task can differ (INV-27). Replay: no replay L2 test or fixture grants approval through caller"
+        " metadata; the STATE-X tests that touch human_approved require its rejection "
+        "(state_x/_r3_r4_qualification_tests.py, _r4_r1_restore_consumer_convergence_tests.py); the "
+        "22fbc0e837 logs were not re-run on this change",
         "tests/unit/runtime/human/test_inv27_untrusted_intake_runtime_state.py",
     ),
     (
         _H_5F15EF377E,
         "intergrax/runtime/task/task_metadata_bridge.py",
         "AFS-W7-05 closure 5f15ef377e: one reading of caller metadata that refuses host-owned keys and "
-        "runtime-owned task-state claims (UntrustedTaskStateError); annotations modernised",
+        "runtime-owned task-state claims (UntrustedTaskStateError); annotations modernised; a stored task "
+        "snapshot whose runtime state exists only in metadata and claims governance or checkpoint state is "
+        "now refused on reload, typed runtime fields stay authoritative. Replay: no test under "
+        "tests/qualification calls hydrate_task_from_metadata or task_from_execution_request, and no replay "
+        "L2 test or fixture grants approval through caller metadata",
         "tests/unit/runtime/human/test_inv27_untrusted_intake_runtime_state.py",
     ),
     (
         _H_5F15EF377E,
         "intergrax/runtime/task/task_run_bridge.py",
         "AFS-W7-05 closure 5f15ef377e: a task built from a payload must match the authenticated tenant and "
-        "user (TaskIdentityMismatchError) and its metadata must be an object",
+        "user (TaskIdentityMismatchError) and its metadata must be an object; an empty tenant or user is "
+        "refused too (before, only the tenant was compared, and only under a background identity), so an "
+        "older payload can fail when read again. Replay: no test under tests/qualification calls "
+        "task_from_execution_request; whether recorded qualification values contain an empty tenant or user "
+        "was not reviewed",
         "tests/unit/api/fastapi_core/runs/test_runs_tenant_binding.py",
     ),
     (
@@ -373,7 +397,8 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/fastapi_core/runs/router.py",
         "AFS-W7-05 closure 5f15ef377e: /runs is bound to the authenticated caller: the payload identity must "
         "match, the owner tenant is recorded and read back, another tenant gets 404, and untrusted task or "
-        "metadata claims are refused",
+        "metadata claims are refused; cancelling a run that can no longer be cancelled now answers 409. "
+        "Replay: no state_x or control_planes qualification test calls the /runs cancel route",
         "tests/unit/api/fastapi_core/runs/test_runs_tenant_binding.py",
     ),
     (
@@ -501,9 +526,15 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         _H_A0C0F4F2A9,
         "intergrax/agents/authoring/acp_run.py",
-        "AFS-W7-05 closure a0c0f4f2a9: agent run identity, host context, task and run ids and the request "
-        "scope come from the typed request, never from caller metadata; the rest of the diff is import "
-        "ordering and line wrapping",
+        "AFS-W7-05 closure a0c0f4f2a9: agent run identity, task and run ids and the request scope come from "
+        "the typed request, never from caller metadata, and a host context is accepted only as an "
+        "ACPSessionHostContext object: a plain dict in metadata is ignored (before, it was validated into a "
+        "host context). a0c0f4f2a9 REVERSES an assertion inside the recorded STATE-X pass at 22fbc0e837: "
+        "state_x/_r3_r5_r1_r1_qualification_tests.py q05 asserted `host is not None` and now asserts `host is"
+        " None`; its other assertions (metadata cannot select a checkpoint store) are unchanged. The "
+        "historical log does not cover the new behaviour: the suite is to be re-run at the named "
+        "qualification head and the run recorded there (command, SHA, result, log digest) before AFS-W6-04 is"
+        " audited; no such run is recorded yet (STATE-X)",
         "tests/unit/agents/test_runtime_request_bridge_caller_metadata.py",
     ),
     (
@@ -517,36 +548,52 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         _H_A0C0F4F2A9,
         "intergrax/agents/run_environment.py",
-        "AFS-W7-05 closure a0c0f4f2a9: agent run identity, host context, task and run ids and the request "
-        "scope come from the typed request, never from caller metadata; the rest of the diff is import "
-        "ordering and line wrapping",
+        "AFS-W7-05 closure a0c0f4f2a9: render_namespace_template no longer lets caller metadata override the "
+        "tenant_id, user_id, agent_id, org_id or session_id placeholders, so a rendered namespace name can "
+        "differ for a caller that set them in metadata; the rest of the diff is import ordering and line "
+        "wrapping. Replay: no test under tests/qualification calls render_namespace_template",
         "tests/unit/agents/test_runtime_request_bridge_caller_metadata.py",
     ),
     (
         _H_A0C0F4F2A9,
         "intergrax/runtime/nexus/agents/runtime_request_bridge.py",
-        "AFS-W7-05 closure a0c0f4f2a9: agent run identity, host context, task and run ids and the request "
-        "scope come from the typed request, never from caller metadata; the rest of the diff is import "
-        "ordering and line wrapping",
+        "AFS-W7-05 closure a0c0f4f2a9: user_id comes from the typed request and principal_type and "
+        "auth_subject are no longer read from metadata; task_id and run_id in metadata are overwritten with "
+        "the typed ids instead of only defaulted; a host context entry that is not an ACPSessionHostContext "
+        "object is removed. Replay: no replay L2 test or fixture reads principal fields from metadata. "
+        "a0c0f4f2a9 REVERSES an assertion inside the recorded STATE-X pass at 22fbc0e837: "
+        "state_x/_r3_r5_r1_r1_qualification_tests.py q05 asserted `host is not None` and now asserts `host is"
+        " None`; its other assertions (metadata cannot select a checkpoint store) are unchanged. The "
+        "historical log does not cover the new behaviour: the suite is to be re-run at the named "
+        "qualification head and the run recorded there (command, SHA, result, log digest) before AFS-W6-04 is"
+        " audited; no such run is recorded yet (STATE-X)",
         "tests/unit/agents/test_runtime_request_bridge_caller_metadata.py",
     ),
     (
         _H_A0C0F4F2A9,
         "intergrax/runtime/nexus/context/uaep_assemble.py",
-        "AFS-W7-05 closure a0c0f4f2a9: run and task ids come from the typed request instead of request metadata",
+        "AFS-W7-05 closure a0c0f4f2a9: run_id, task_id and user_id come from the typed request instead of "
+        'request metadata (user_id was metadata user_id or the literal "user"). Replay: replay L2 tests that '
+        "put run_id or user_id in request metadata do not compare them with the typed fields, so no recorded "
+        "evidence depends on metadata overriding them",
         "tests/unit/runtime/nexus/test_ecs_x_prodv_r3_posture_and_run_identity.py",
     ),
     (
         _H_A0C0F4F2A9,
         "intergrax/applications/_shared/runtime_config_bridge.py",
-        "AFS-W7-05 closure a0c0f4f2a9: run and task ids come from the typed request instead of request metadata",
+        "AFS-W7-05 closure a0c0f4f2a9: the run id in the config metadata and the adaptive routing_key (canary"
+        " routing) come from request.run_id instead of metadata run_id or the session id, so the chosen route"
+        " can differ. Replay: no replay L2 test or fixture reads the routing key from metadata",
         "tests/unit/runtime/nexus/test_ecs_x_prodv_r3_posture_and_run_identity.py",
     ),
     (
         _H_A0C0F4F2A9,
         "intergrax/runtime/attestation/boundary_emitter.py",
         "AFS-W7-05 closure a0c0f4f2a9: the boundary event takes task_id from the typed request instead of "
-        "request metadata",
+        "request metadata; before, it was metadata task_id, else the session id, so a recorded attestation of"
+        " the same request can carry another task_id. Replay: no replay L2 test or fixture reads attestation "
+        "task_id from metadata; the named evidence test does not assert task_id, so the claim rests on the "
+        "absence of an L2 reader of that field",
         "tests/unit/runtime/attestation/test_boundary_emitter.py",
     ),
     (
@@ -574,7 +621,13 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/architecture/retrieval_security.py",
         "AFS-W7-05 closure 52590f4fe3: retrieval trust is taken from an explicit source_trust_score signal, "
         "never from relevance: an invalid value counts as 0 and a missing one is marked for review without "
-        "quarantine (behaviour change of the filter)",
+        "quarantine (behaviour change of the filter); the same input can now select other chunks. Replay: no "
+        "replay L2 log or golden file records a trust decision, but the recorded pass of the EBH-2G-R1 gate "
+        "(tests/unit/rag/retrieval/test_ebh_2g_r1_retrieval_contract_typing_gate.py) at 22fbc0e837 required "
+        "the property `score` and the gate now requires `source_trust_score`. The historical log does not "
+        "cover the new behaviour: the suite is to be re-run at the named qualification head and the run "
+        "recorded there (command, SHA, result, log digest) before AFS-W6-04 is audited; no such run is "
+        "recorded yet (EBH-2G-R1)",
         "tests/unit/runtime/architecture/test_retrieval_security_wiring.py",
     ),
     (
@@ -582,7 +635,13 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/architecture/retrieval_security_wiring.py",
         "AFS-W7-05 closure 52590f4fe3: retrieval trust is taken from an explicit source_trust_score signal, "
         "never from relevance: an invalid value counts as 0 and a missing one is marked for review without "
-        "quarantine (behaviour change of the filter)",
+        "quarantine (behaviour change of the filter); the same input can now select other chunks. Replay: no "
+        "replay L2 log or golden file records a trust decision, but the recorded pass of the EBH-2G-R1 gate "
+        "(tests/unit/rag/retrieval/test_ebh_2g_r1_retrieval_contract_typing_gate.py) at 22fbc0e837 required "
+        "the property `score` and the gate now requires `source_trust_score`. The historical log does not "
+        "cover the new behaviour: the suite is to be re-run at the named qualification head and the run "
+        "recorded there (command, SHA, result, log digest) before AFS-W6-04 is audited; no such run is "
+        "recorded yet (EBH-2G-R1)",
         "tests/unit/runtime/architecture/test_retrieval_security_wiring.py",
     ),
     (
@@ -590,7 +649,13 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/nexus/context/context_builder.py",
         "AFS-W7-05 closure 52590f4fe3: retrieval trust is taken from an explicit source_trust_score signal, "
         "never from relevance: an invalid value counts as 0 and a missing one is marked for review without "
-        "quarantine (behaviour change of the filter)",
+        "quarantine (behaviour change of the filter); the same input can now select other chunks. Replay: no "
+        "replay L2 log or golden file records a trust decision, but the recorded pass of the EBH-2G-R1 gate "
+        "(tests/unit/rag/retrieval/test_ebh_2g_r1_retrieval_contract_typing_gate.py) at 22fbc0e837 required "
+        "the property `score` and the gate now requires `source_trust_score`. The historical log does not "
+        "cover the new behaviour: the suite is to be re-run at the named qualification head and the run "
+        "recorded there (command, SHA, result, log digest) before AFS-W6-04 is audited; no such run is "
+        "recorded yet (EBH-2G-R1)",
         "tests/unit/runtime/architecture/test_retrieval_security_wiring.py",
     ),
     (
@@ -598,7 +663,13 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/rag/retrieval/retrieval_result.py",
         "AFS-W7-05 closure 52590f4fe3: retrieval trust is taken from an explicit source_trust_score signal, "
         "never from relevance: an invalid value counts as 0 and a missing one is marked for review without "
-        "quarantine (behaviour change of the filter)",
+        "quarantine (behaviour change of the filter); the same input can now select other chunks. Replay: no "
+        "replay L2 log or golden file records a trust decision, but the recorded pass of the EBH-2G-R1 gate "
+        "(tests/unit/rag/retrieval/test_ebh_2g_r1_retrieval_contract_typing_gate.py) at 22fbc0e837 required "
+        "the property `score` and the gate now requires `source_trust_score`. The historical log does not "
+        "cover the new behaviour: the suite is to be re-run at the named qualification head and the run "
+        "recorded there (command, SHA, result, log digest) before AFS-W6-04 is audited; no such run is "
+        "recorded yet (EBH-2G-R1)",
         "tests/unit/runtime/architecture/test_retrieval_security_wiring.py",
     ),
     (
@@ -765,9 +836,11 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         _H_3985A4325C,
         "intergrax/queueing/providers/kafka/kafka_worker.py",
-        "AFS-W7-05 closure 3985a4325c: the Kafka worker commits an offset only after the outcome is recorded; "
-        "handler faults, unusable results and ledger entries are settled as failures and redeliverable faults "
-        "are not committed",
+        "AFS-W7-05 closure 3985a4325c: the Kafka worker commits an offset only after the outcome is recorded;"
+        " handler faults, unusable results and ledger entries are settled as failures and redeliverable "
+        "faults are not committed; the one commit without a recorded outcome is a message that cannot be "
+        "decoded or names no tenant and task. Replay: no test under tests/qualification drives KafkaWorker, "
+        "so no recorded evidence contains its commit order",
         "tests/unit/queueing/test_afs_w7_05_kafka_offset_commit.py",
     ),
     (
@@ -931,8 +1004,10 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         _H_88D3B89810,
         "intergrax/tools/registry/wiring.py",
-        "AFS-W7-05 closure 88d3b89810: the wiring context carries the run tenant and returns the document "
-        "store surface of a vendor integration",
+        "AFS-W7-05 closure 88d3b89810: net change since the re-pin base is only the new run_tenant_id field "
+        "(tenant of the current run, not the host tenant_id; sandbox sessions refuse without it); the other "
+        "wiring changes belong to the period of the older row. Replay: no test under tests/qualification "
+        "names run_tenant_id",
         "tests/unit/tools/test_document_store_surface_wiring.py",
     ),
     (
@@ -988,7 +1063,9 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _H_E52681CD7A,
         "intergrax/runtime/nexus/orchestration/hitl_runner.py",
         "AFS-W7-05 closure e52681cd7a: the escalation event is published in the interrupt handling phase "
-        "instead of the human approval phase",
+        "instead of the human approval phase, the phase event_catalog.py already declares for "
+        "INTERRUPT_ESCALATED; events recorded before carry the old phase. Replay: no replay L2 test asserts "
+        "the old phase, and no test under tests/qualification names INTERRUPT_ESCALATED",
         "tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py",
     ),
     (
@@ -996,7 +1073,10 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/nexus/orchestration/intake_runner.py",
         "AFS-W7-05 closure 18ff416da5: an answer to a paused task is admitted and claimed canonically before "
         "the resume is announced; repeated, unusable or terminal answers are refused without ending the task "
-        "(INV-27)",
+        "(INV-27); the answer is admitted and claimed before the resume is announced, so the order of events "
+        "changes and a refused answer publishes no resume or terminal event. Replay: no replay L2 test "
+        "asserts the old announcement order; the canonical-before-persist source order still holds "
+        "(state_x/_r3_r3_a1_qualification_tests.py, _r3_r3_a1_r1_qualification_tests.py)",
         "tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py",
     ),
     (
@@ -1004,7 +1084,10 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/nexus/orchestration/long_running_bridge.py",
         "AFS-W7-05 closure 7f1bb9865c: an answer to a paused task is admitted and claimed canonically before "
         "the resume is announced; repeated, unusable or terminal answers are refused without ending the task "
-        "(INV-27)",
+        "(INV-27); the answer is admitted and claimed before the resume is announced, so the order of events "
+        "changes and a refused answer publishes no resume or terminal event. Replay: no replay L2 test "
+        "asserts the old announcement order; the canonical-before-persist source order still holds "
+        "(state_x/_r3_r3_a1_qualification_tests.py, _r3_r3_a1_r1_qualification_tests.py)",
         "tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py",
     ),
     (
@@ -1012,7 +1095,10 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/nexus/nexus_loop.py",
         "AFS-W7-05 closure 7f1bb9865c: an answer to a paused task is admitted and claimed canonically before "
         "the resume is announced; repeated, unusable or terminal answers are refused without ending the task "
-        "(INV-27)",
+        "(INV-27); the answer is admitted and claimed before the resume is announced, so the order of events "
+        "changes and a refused answer publishes no resume or terminal event. Replay: no replay L2 test "
+        "asserts the old announcement order; the canonical-before-persist source order still holds "
+        "(state_x/_r3_r3_a1_qualification_tests.py, _r3_r3_a1_r1_qualification_tests.py)",
         "tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py",
     ),
     (
@@ -1020,7 +1106,10 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/execution/host_task.py",
         "AFS-W7-05 closure fcf6743849: an answer to a paused task is admitted and claimed canonically before "
         "the resume is announced; repeated, unusable or terminal answers are refused without ending the task "
-        "(INV-27)",
+        "(INV-27); the answer is admitted and claimed before the resume is announced, so the order of events "
+        "changes and a refused answer publishes no resume or terminal event. Replay: no replay L2 test "
+        "asserts the old announcement order; the canonical-before-persist source order still holds "
+        "(state_x/_r3_r3_a1_qualification_tests.py, _r3_r3_a1_r1_qualification_tests.py)",
         "tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py",
     ),
     (
@@ -1028,7 +1117,10 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/execution/orchestration.py",
         "AFS-W7-05 closure ee936c2aa9: an answer to a paused task is admitted and claimed canonically before "
         "the resume is announced; repeated, unusable or terminal answers are refused without ending the task "
-        "(INV-27)",
+        "(INV-27); the answer is admitted and claimed before the resume is announced, so the order of events "
+        "changes and a refused answer publishes no resume or terminal event. Replay: no replay L2 test "
+        "asserts the old announcement order; the canonical-before-persist source order still holds "
+        "(state_x/_r3_r3_a1_qualification_tests.py, _r3_r3_a1_r1_qualification_tests.py)",
         "tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py",
     ),
     (
@@ -1041,14 +1133,22 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _H_18FF416DA5,
         "intergrax/runtime/human/pause.py",
         "AFS-W7-05 closure 18ff416da5: a human answer is validated and claimed once; an approval after the "
-        "deadline is refused and an unusable answer is a typed refusal (INV-27)",
+        "deadline is refused and an unusable answer is a typed refusal (INV-27); an approval of a timed "
+        "request without a stored deadline is refused too, and a snapshot stored without approver never "
+        "matches a repeated answer. Replay: no replay L2 test relies on the old acceptance (the one timed "
+        "request sets a deadline, state_x/_r3_r4_qualification_tests.py) and no stored continuation snapshot "
+        "is in the replay evidence",
         "tests/unit/runtime/human/test_afs_w7_05_late_approval.py",
     ),
     (
         _H_18FF416DA5,
         "intergrax/contracts/execution_continuation.py",
-        "AFS-W7-05 closure 18ff416da5: the pending continuation records the approver so the same approver can "
-        "repeat a claimed answer",
+        "AFS-W7-05 closure 18ff416da5: the pending continuation gains an optional approver key (default None)"
+        " under the same schema id pending_execution_continuation.v1, so the same approver can repeat a "
+        "claimed answer; old snapshots load with approver empty and a repeated answer to them is refused; "
+        'older code, with extra="forbid", refuses snapshots that carry the key. Replay: no stored '
+        "continuation snapshot exists in the replay evidence; the compatibility inventory covers this family "
+        "by path and schema id only",
         "tests/unit/runtime/human/test_afs_w7_05_claim_reentry.py",
     ),
     (
@@ -1077,5 +1177,23 @@ AFS_W7_CLOSURE_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AFS-W7-05 closure e3f3b16b2f: AFS-W7-05 P17: PDC-touched modules map to existing checks or get FULL "
         "impact; the JSON is the generator output; no check or id is added or removed",
         "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py",
+    ),
+    (
+        _H_158F400850,
+        AFS_W7_SETTLED_LAB_ROUTER_PATH,
+        "AFS-W7-05 closure 158f400850 (with db0e0139f4): the generated lab serving router refuses host-owned "
+        "execution and identity keys in caller metadata (refuse_untrusted_caller_metadata) before it builds the "
+        "Task; before, it copied the metadata. The EC03 settlement row and its witness describe the template "
+        "before this change. Replay: no test under tests/qualification renders this template",
+        "tests/unit/applications/test_caller_metadata_ingress_refusal.py",
+    ),
+    (
+        _H_5F88E81103,
+        "intergrax/integrations/providers/relational_store/postgresql/adapter.py",
+        "ECS-S5-42 c627dc172d, 64fba7a672 and 5f88e81103 (since the 5c10fa9d4 row): execute() rolls back a failed "
+        "statement; cancel_backend() sends the driver cancel under the cancel lock with a bounded wait, and on a "
+        "timeout discards the connection and raises TimeoutError. Replay: no test under tests/qualification "
+        "drives this adapter; test_postgresql_bounded_fetch.py was run with the cited file",
+        "tests/unit/integrations/providers/relational_store/test_postgresql_cancel_bound.py",
     ),
 )

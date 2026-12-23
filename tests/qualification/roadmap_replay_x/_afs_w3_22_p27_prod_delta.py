@@ -926,7 +926,9 @@ AFS_W3_22_P27_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         _H_D9B3A5464,
         "intergrax/distributed/providers/redis_idempotency_store.py",
-        "AFS-W3-23-P15 #2036: the inline tenant escape is replaced by escape_tenant_key_part (same result)",
+        "AFS-W3-23-P15 #2036: the inline tenant escape is replaced by escape_tenant_key_part (same result as the "
+        "immediate predecessor; against the replay base, which did not escape, the Redis key differs for a tenant id "
+        "containing ':' or '%')",
         "tests/unit/distributed/test_redis_tenant_key_escaping.py",
     ),
     (

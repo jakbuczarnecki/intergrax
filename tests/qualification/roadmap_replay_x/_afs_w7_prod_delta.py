@@ -285,7 +285,10 @@ AFS_W7_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
             _H_W7_P21_PAUSE,
             path,
             "AFS-W7-05-P21 (DF-115, FRZ-TEN-04): the id of a non-governed human pause is derived from tenant, task "
-            f"and request id; {what}",
+            f"and request id (was gcr_hr_<request id>); {what}. A pause stored under the earlier form is still "
+            "answered by its own task, whose stored correlation carries that id, and is refused for another task or "
+            "tenant. Replay: no replay L2 test or fixture contains a human-pause continuation id, so no recorded "
+            "evidence of the repository holds the old form",
             evidence,
         )
         for path, what, evidence in (
@@ -312,7 +315,8 @@ AFS_W7_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _H_W7_P21_RECEIPTS,
         "intergrax/debug/router.py",
         "AFS-W7-05-P21 (FRZ-TEN-04): the delivery receipt and dead-letter reads answer 403 under tenant authority "
-        "because the ledger records no tenant; unauthenticated local development is unchanged",
+        "because the ledger records no tenant; unauthenticated local development is unchanged. Replay: no test under "
+        "tests/qualification reads these two routes",
         _P21_RECEIPTS,
     ),
     *(
