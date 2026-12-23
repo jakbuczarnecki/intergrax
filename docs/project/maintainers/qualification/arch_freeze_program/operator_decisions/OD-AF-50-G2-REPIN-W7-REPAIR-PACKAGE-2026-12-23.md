@@ -6,19 +6,23 @@
 | **Stage** | ARCH-FREEZE AFS-W7-05 |
 | **Basis** | Specification section 1.8a rule 3 and [OD-AF-51](./OD-AF-51-CLOSURE-CONTRACT-CORRECTION-2026-12-23.md) (delegated pin); section 1.8a rule 5 and [OD-AF-53](./OD-AF-53-G2-CANDIDATE-CHECKPOINT-STAGES-2026-12-23.md) (checkpoint in two stages); [OD-AF-48](./OD-AF-48-W7-REPAIR-BEFORE-NEW-FREEZE-2026-12-22.md), OD-AF-49 and [OD-AF-54](./OD-AF-54-G2-HELD-CHANGES-WITHOUT-BLOCKER-2026-12-23.md) (held changes). |
 | **Date** | 2026-12-23 |
-| **Written by** | the pin delegate (AFS-W7-05-P37) |
+| **Written by** | the pin delegate: AFS-W7-05-P37 (pin of S2), AFS-W7-05-P59 (re-pin to S3) |
 
 ## Status
 
-G2 = `3369b19d159fece383f96c6abb856ae0f4045bf8` (tree `48d7b34a28c94b9e636f7c8abc8ddf9f2c356c87`), **pinned by the delegate under OD-AF-51** (section 1.8a rule 3). Not ratified by the Operator. In effect only when the carrying pull request (PR 2299) is merged as a merge commit. Void if a held path changes before it takes effect. This record declares no PASS of G2, of the checkpoint or of any qualification status.
+G2 = `ac333eac83a428f0db1f986fe63234cfb826320f` (tree `0d24673a8c6912150763e363e8e57d82e831c000`), called S3 below, **pinned by the delegate under OD-AF-51** (section 1.8a rule 3). Not ratified by the Operator. In effect only when the carrying pull request (PR 2299) is merged as a merge commit. Void if a held path changes before it takes effect. This record declares no PASS of G2, of the checkpoint or of any qualification status.
+
+The delegate's earlier pin of `3369b19d159fece383f96c6abb856ae0f4045bf8` (tree `48d7b34a28c94b9e636f7c8abc8ddf9f2c356c87`, called S2 below; commit `d6aac8f244`) is void: a held path changed (`212fe74d52`, `afa2dc63fd`, `ac333eac83`) before it took effect. `afa2dc63fd` was an intermediate candidate: superseded, never pinned. The sections below that say "at S2" are the evidence of that pin and are kept; what of it carries over to S3 is stated under **Re-pin at S3**.
 
 An earlier text of this record claimed that the Operator ratified the pin `21a03723e541e36bde5b506f1333601b1265e001` by an order to merge PR 2299; that claim is withdrawn: two reviews refused it, and that SHA is void because held paths changed after it.
 
 ## Identities
 
 - Delegate: campaign orchestrator session `local_c1bf33ea-94f4-4b21-8fdb-e94cbb991fd1`, acting through the commissioned pin agent (goal item AFS-W7-05-P37), which produced no repair of the package.
-- Implementers: the producers of the package commits (goal items AFS-W7-05-P1 to P45 and P54).
-- Auditors: the five PT-Q02 pre-pin sections (goal items AFS-W7-05-P47 to P51). Audit over `bcb445293..2e641faa`, 195 held files, each section PASS, BLOCKING 0, MAJOR 0, MINOR 6, INFO 18; the held diff from `2e641faa` to S2 is empty. This is preparation only, not the AFS-W4-01 verdict.
+- Implementers: the producers of the package commits (goal items AFS-W7-05-P1 to P45 and P54) and the producer of the D-01 repair commits `212fe74d52`, `afa2dc63fd` and `ac333eac83`.
+- Delegate of the re-pin: the same campaign orchestrator session, through the commissioned pin agent of goal item AFS-W7-05-P59 (the agent of P37, continued), which produced no repair.
+- Auditor of the pinned S2: the independent PT-Q02 audit (AFS-W4-01), part 1, draft report `PT_Q02_W4_01_AUDIT_a73d15ab3_3369b19d1.md` (not committed here), finding D-01. Its interim re-check of D-01 at S3 (section 13 of the draft; code reading, no verdict) rates it NOT VIOLATED, 0 new violated items, 0 not decidable. The formal PT-Q02 verdict follows the merge.
+- Auditors: the five PT-Q02 pre-pin sections (goal items AFS-W7-05-P47 to P51). Audit over `bcb445293..2e641faa`, 195 held files, each section PASS, BLOCKING 0, MAJOR 0, MINOR 6, INFO 18; the held diff from `2e641faa` to S2 is empty; from `2e641faa` to S3 it is `scripts/governance/agent_merge.py`, which those sections did not see. This is preparation only, not the AFS-W4-01 verdict.
 
 ## Commands
 
@@ -63,7 +67,7 @@ Logs of goal item AFS-W7-05-P54 (`.tmp/proof/afs-g2-p54/` of its worktree, not c
 
 ## Checkpoint (section 1.8, OD-AF-53)
 
-The candidate stage is met by the runs above. Item (1), the push run of `governance-fast` at the merge commit on `development`, is owed at the development stage. No checkpoint PASS is claimed. OD-AF-53 is carried by the same pull request and is in force only when the Operator merges it.
+At S2 the candidate stage was met by the runs above. At S3 it is owed to the two runs named under **Re-pin at S3** and is not claimed here. Item (1), the push run of `governance-fast` at the merge commit on `development`, is owed at the development stage. No checkpoint PASS is claimed. OD-AF-53 is carried by the same pull request and is in force only when the Operator merges it.
 
 ## Conditions not observable before the push
 
@@ -71,11 +75,17 @@ Owed to the pull request and to the post-merge checkpoint run record: the requir
 
 ## History entries of the freeze record
 
-This pin change sets `g2_sha` with one appended history entry naming this record. The history also keeps the entry appended on this branch by the pin of the void SHA `21a03723e` (commit `e8f969f4fd`), which names this same file. It cannot be removed: the tamper check of `verify_held_path_freeze.py` refuses any commit that removes or changes an activation history entry. Compared with `development`, the pull request therefore appends two entries, both naming this record.
+Each pin change sets `g2_sha` with one appended history entry naming this record; the re-pin to S3 appends one. The history also keeps the entries of the two void pins: `21a03723e` (commit `e8f969f4fd`) and `3369b19d1` (commit `d6aac8f244`). They cannot be removed: the tamper check of `verify_held_path_freeze.py` refuses any commit that removes or changes an activation history entry. Compared with `development`, the pull request therefore appends three entries, all naming this record.
 
 ## Scope
 
-147 held paths differ between the previous G2 `a07699795568a1778e1e7a49528eaccc4d3ee721` and S2. They fall in three parts. Evidence for part 1 is per commit; many OD-AF-48 ruling 7 rows rest on local, uncommitted session records that name the red node, no node was re-run for this mapping, `52590f4fe3` is mapped by inference from the gates it changes, and the red node of `9a172b9a79` is recorded as undecided (test too slow).
+148 held paths differ between the previous G2 `a07699795568a1778e1e7a49528eaccc4d3ee721` and S3: the 147 of the pin of S2 and `scripts/governance/agent_merge.py` (part 0). They fall in four parts. Evidence for part 1 is per commit; many OD-AF-48 ruling 7 rows rest on local, uncommitted session records that name the red node, no node was re-run for this mapping, `52590f4fe3` is mapped by inference from the gates it changes, and the red node of `9a172b9a79` is recorded as undecided (test too slow).
+
+### Part 0: the held change after the pin of S2, BLOCKER D-01 (1 path)
+
+- `scripts/governance/agent_merge.py` (`212fe74d52`, `afa2dc63fd`, `ac333eac83`): 30 lines added, 5 removed between S2 and S3. The other changed file of the three commits, `tests/unit/governance/test_publication_contract.py` (48 lines added), is not held.
+
+Blocker: D-01 of the PT-Q02 audit (AFS-W4-01) part 1, rated violated, class BLOCKER. The merge guard function `_debt_ruled` took an old Operator ruling citation for a new one (a whitespace variant of the same citation, or a copy of it into the other citation key), so a debt row could be accepted, deferred or lowered without a new ruling. The finding rests on code reading; no test reproducing it at S2 was run by the auditor or by the delegate. The auditor still rated D-01 violated after the second commit (a citation the prior row held in another field, for example `closure_evidence`, counted as new). With the third commit a citation in a ruling key is new only when no field of the prior row holds it, compared in one normalised spelling; negative tests are added. The file is byte-identical at `development`, at `a07699795` and at S2 as reported by the order of this item, so the defect predates the package. It is repaired under AFS-W4-01 (a finding returns to W3 and a new G2) and specification section 1.8a rule 4; it needs no Operator acceptance, and OD-AF-54 is unchanged (D-01 is not part of its list).
 
 ### Part 1: paths mapped to a BLOCKER (133)
 
@@ -322,9 +332,22 @@ The R re-bind (RB-2), FCS and M3 recorded for earlier G2 values are stale for th
 
 OD-AF-12 (RB-2 activation), the R re-bind, FCS, M3, ENTRY, CLOSED, any PASS claim and any qualification status.
 
+## Re-pin at S3 (AFS-W7-05-P59)
+
+`git diff --stat afa2dc63fd ac333eac83` names the same two files as the change since S2 (`scripts/governance/agent_merge.py`, `tests/unit/governance/test_publication_contract.py`), so the changed-file set of the rule 2 identification is unchanged.
+
+The two commands below ran at the superseded candidate `afa2dc63fd`, not at S3, and are **not** counted for S3; their re-run at S3 is asked before the push.
+
+| Command (run by the delegate at `afa2dc63fd`) | Exit | Result |
+| --- | --- | --- |
+| `uv run python -m scripts.governance.verify_rw_plan_phase_check3 --pre-g2` | 0 | `CODE_FIX_OWNERSHIP=39/39`, `NAMED_NEGATIVE_TESTS=39/39`, `RED_FIRST_EVIDENCE=COMPLETE` |
+| `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --strict-certify --output-dir .tmp/proof/afs-g2-pin/s3/b1` | 0 | `strict_pass=true`, `unresolved_mandatory_pairs=0` |
+
+Selective requalification (specification 1.8a rule 2), the carry-over of evidence from S2 and the run table at S3 are in `AFS_G2_01_CANDIDATE_GATES_RECORD.md`, sections of AFS-W7-05-P59. Owed to the run record there: `ci full` run `51457388850` at S3, not concluded when this pin change was written.
+
 ## Checks at the head of the pin change
 
-Run at the pin commit `d6aac8f2443ba6d21570d26dc9f5afb127c3da0e`; the commits after it change no held path. Both checks are run again at the pushed head and reported in the pull request.
+At the pin of S2 (void) they ran at the pin commit `d6aac8f2443ba6d21570d26dc9f5afb127c3da0e`. Both checks are run again at the pushed head and reported in the pull request.
 
 | Command | Exit | Result |
 | --- | --- | --- |
@@ -332,3 +355,5 @@ Run at the pin commit `d6aac8f2443ba6d21570d26dc9f5afb127c3da0e`; the commits af
 | `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .` | 0 | `OK: the final manifests of G2 3369b19d159fece383f96c6abb856ae0f4045bf8 match the HEAD tree` |
 
 Tests of the files that read the changed documents, at the same commit, all exit 0: four governance files 195 passed, the manifest drift file 20 passed, two qualification files 13 passed. Files that only name these paths as strings were not run.
+
+Re-pin to S3: both checks are run at the head of this pin change before any push; their results are entered here before the push.

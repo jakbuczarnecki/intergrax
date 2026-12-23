@@ -62,34 +62,35 @@ Push checkpoint 49804002295: success (governance-fast success). ci full workflow
 Written by the AFS-W7-05-P23 implementer (documents only) from inputs compiled by the campaign orchestrator and independent readers; each line below was checked against the repository where it says so. The sections above are the record of the earlier G2 candidates and are unchanged. Updated by AFS-W7-05-P24. Section 1.8a comes from decision record OD-AF-51, which is in force: pull request 2301 was merged into `development` 2026-12-23T13:18:23Z (merge commit `cd52492304400b576d63878cbca37fd6bf70091e`) by the repository owner account, reported by the campaign orchestrator as the Operator's own merge. The text of the OD-AF-51 record file still reads PROPOSED; it is not edited here. This record declares no G2 PASS and makes no decision; the Operator's acceptance of 2026-12-23 is recorded in OD-AF-52.
 
 - Candidate branch: `afs-w7-05-g2-package`. This text was prepared on `afs-w7-05-p23-records`, which the package integrator brings into the package branch.
-- G2 SHA: `3369b19d159fece383f96c6abb856ae0f4045bf8` (tree `48d7b34a28c94b9e636f7c8abc8ddf9f2c356c87`), pinned by the delegate under OD-AF-51
+- G2 SHA: `ac333eac83a428f0db1f986fe63234cfb826320f` (tree `0d24673a8c6912150763e363e8e57d82e831c000`), called S3, pinned by the delegate under OD-AF-51
+- The delegate's earlier pin of `3369b19d159fece383f96c6abb856ae0f4045bf8` (S2) is void: a held path changed before it took effect (D-01 repair).
 - The new G2 pin is made by the delegate of section 1.8a rule 3 and is recorded as "pinned by the delegate under OD-AF-51", never as ratified by the Operator. Acceptance of a RESIDUAL stays reserved to the Operator.
 - The held-path pin recorded in OD-AF-50 (`21a03723e541e36bde5b506f1333601b1265e001`, still the `g2_sha` of `held_path_freeze.v1.json`) does not cover this head: the AFS-W7-05-P21 repairs changed held paths after it (`intergrax/debug/router.py`, `intergrax/runtime/human/pause.py`, three further runtime modules and three Legal application files). By the Conditions section of OD-AF-50 that SHA is void and the pin is redone.
 - Note on OD-AF-50 (that record is not edited): its pin on `21a03723e541e36bde5b506f1333601b1265e001` is void by its own Conditions, and the wording "Ratified" attached to it is wrong. The record itself states that the Operator did not type that SHA and rests the ratification on an order about pull request 2299; such an order, like a general autonomy order, is not a ratification of a pin.
 
 ### AFS-G2-01 acceptance conditions at the new candidate
 
-Evidence at an earlier SHA does not carry over without a shown link (section 1.8a rule 2). State at S2 = `3369b19d159fece383f96c6abb856ae0f4045bf8`; commands, run ids and log hashes are in the run record below and in `OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md`. The sections of this record written before the pin are kept as history.
+Evidence at an earlier SHA does not carry over without a shown link (section 1.8a rule 2). State at S3 = `ac333eac83a428f0db1f986fe63234cfb826320f`; the requalification, the runs and the log hashes are in the sections of AFS-W7-05-P59 and in `OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md`. The sections of this record written for S2 and before are kept as history.
 
-| Condition | State at S2 |
+| Condition | State at S3 |
 |---|---|
-| Pre-G2 phase check 12/12; every W3 task landed; every W3G deliverable merged; SCOPE predecessors; S1.6 dispositions; absorbed scope | Phase check exit 0 at S2; landing records unchanged since `35fbfa7ff` (empty diff over the named records) and the landing commits checked are ancestors; later reverts were not searched for |
-| Closed-world `strict-certify` exit 0 | Exit 0 at S2 |
-| PT-G01 gates green | In `governance-quality`, run 51436232434, success |
-| CI head run green except the expected-red set | Run 51436043798 success; expected-red set empty |
-| Section 1.8 checkpoint verification at the candidate | Candidate stage run (OD-AF-53, in force only on merge); item (1) owed at the development stage |
+| Pre-G2 phase check 12/12; every W3 task landed; every W3G deliverable merged; SCOPE predecessors; S1.6 dispositions; absorbed scope | Open at S3: exit 0 at the superseded candidate `afa2dc63fd`, re-run asked; landing records unchanged since S2 (not among the files changed from S2 to S3); later reverts were not searched for |
+| Closed-world `strict-certify` exit 0 | Open at S3: exit 0 at the superseded candidate `afa2dc63fd`, re-run asked |
+| PT-G01 gates green | Open: `governance-quality` of `ci full` run 51457388850 |
+| CI head run green except the expected-red set | `pull_request` Regression gate run 51456259322 at S3: success, `governance-fast` success; expected-red set empty |
+| Section 1.8 checkpoint verification at the candidate | Open: candidate stage (OD-AF-53, in force only on merge), `ci full` run 51457388850 not concluded; item (1) owed at the development stage |
 
 ### G2 pin conditions (section 1.8a rule 3)
 
 Each condition of the G2 row and of the "for every pin also" paragraph. All are needed at the pinned SHA, and the pin is void if a held path changes before it takes effect. A ticked box means the delegate showed it; it is not a PASS.
 
-- [x] Rule 1 list closed with no open blocker due before G2: table below; DF-140 closed only as far as its row states
-- [x] AFS-G2-01 acceptance true at the candidate stage: table above
-- [x] A held change since the previous G2 repairs a BLOCKER, or is covered by a ratified Operator decision: scope list of `OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md` (OD-AF-49 ruling 2, OD-AF-54)
-- [x] The pin change sets `g2_sha` with one appended history entry naming the delegate's pin record (the entry of the void SHA on this branch stays; see the record)
+- [x] Rule 1 list closed with no open blocker due before G2: tables below, D-01 closed by repair; DF-140 closed only as far as its row states
+- [ ] AFS-G2-01 acceptance true at the candidate stage: table above; rows stay open until `ci full` at S3 concludes and the two gate commands are run at S3
+- [x] A held change since the previous G2 repairs a BLOCKER, or is covered by a ratified Operator decision: scope list of `OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md` (D-01, OD-AF-49 ruling 2, OD-AF-54)
+- [x] The pin change sets `g2_sha` with one appended history entry naming the delegate's pin record (the entries of the two void pins stay; see the record)
 - [x] The same SHA is set in the G2 row of the SHA ladder
 - [x] The final manifests are regenerated with their `FINAL_INDEX.json` pins
-- [x] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: both exit 0 at the pin commit `d6aac8f244` (see the pin record)
+- [ ] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: see below
 - [ ] The required checks of its pull request are green and the publication guard refuses nothing: owed to the pull request
 - [ ] The pinned SHA is an ancestor of `development` once the change is merged (I-4): owed after the merge
 - [x] The record holds the SHA, commands, exit codes, run ids, and the delegate, implementer and auditor identities
@@ -114,11 +115,18 @@ All listed commits are ancestors of the head of this record (`git merge-base --i
 
 ### Closed list: BLOCKER, open and due before G2
 
-The nine limitations of OD-AF-52 (DF-070, DF-072, DF-077 resume half, DF-078, DF-088, DF-103, DF-108, DF-031, DF-095) are accepted RESIDUAL (Operator decision 2026-12-23) and are not open blockers due before G2. No row is open at S2; the rows that were open are closed below.
+The nine limitations of OD-AF-52 (DF-070, DF-072, DF-077 resume half, DF-078, DF-088, DF-103, DF-108, DF-031, DF-095) are accepted RESIDUAL (Operator decision 2026-12-23) and are not open blockers due before G2. No row is open at S3; the rows that were open are closed below.
 
 | Item | State |
 |---|---|
 | (none open) | |
+
+Closed at S3:
+
+| Item | Closed by | Evidence |
+|---|---|---|
+| D-01 (PT-Q02 AFS-W4-01 part 1): the merge guard took an old debt ruling citation for a new one | `212fe74d52`, `afa2dc63fd`, `ac333eac83` | `tests/unit/governance/test_publication_contract.py` 302 passed at S3 (run by the orchestrator, log sha256 `c5d008302e594d8b547626e6b6601a66defbcad9c2b12a054e1ba408ac2468ca`); interim re-check by the PT-Q02 auditor at S3 (code reading, no verdict): NOT VIOLATED; formal verdict owed to AFS-W4-01 after the merge |
+| G2 pin of S2 void for the later head | the delegate's pin of S3 | `held_path_freeze.v1.json`, `OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md` |
 
 Closed at S2:
 
@@ -295,3 +303,51 @@ Test coverage, stated plainly:
 - Known-red: no `EXPECTED-RED-UNTIL` entry; the four runs concluded success.
 
 Closing statement (rule 1), updated: at S2 no BLOCKER due before G2 is open. BLOCKERs owed to later rungs stay as listed above.
+
+## Selective requalification for the D-01 repair (specification 1.8a rule 2, AFS-W7-05-P59)
+
+Static identification, nothing wider run. It was made for the superseded candidate `afa2dc63fd`; `git diff --stat afa2dc63fd ac333eac83` names the same two files, so the set is unchanged and the analysis is not repeated. Changed between S2 and S3: held, `scripts/governance/agent_merge.py`; not held, `tests/unit/governance/test_publication_contract.py` and the pin records of the S2 pin change (this record, the decision register, the SHA ladder, the deferred findings list, `held_path_freeze.v1.json`, the final manifests, the OD-AF-50 and OD-AF-54 records). A string search over `tests/qualification` found no read of those records by `roadmap_replay_x`, `evol_x`, `dist_scale_x`, `tenant_x` or `trace_x` (`dup_x` and `roadmap_replay_x` read other registers with similar names).
+
+Affected requirement and gates: the Operator-reserved debt decision that the merge guard enforces (C-GATE, finding D-01); the guard's tests under `tests/unit/governance`; the held-path pin; the manifests; `governance-fast`, `ci full`, the pre-G2 phase check and `strict-certify`.
+
+Rows of the table "Pin identification under AFS-W7-05-P45":
+
+| # | Pin | Input includes `scripts/governance/`? | At S3 |
+|---|---|---|---|
+| 1 | controlled alignment source freeze baseline | no | carried over |
+| 2 | natural alignment source freeze baseline | no | carried over (verifier match at S2, not in CI) |
+| 3 | model matrix source freeze baseline | no | carried over |
+| 4 | EE-final `REVALIDATION_COMMIT` | no (execution core) | carried over |
+| 5 | TYP ratchet baseline | no (frozen contracts) | carried over |
+| 6 | final manifests and `FINAL_INDEX.json` | yes (tree of the pinned commit) | affected: regenerated at S3; drift check below |
+| 7 | NPSC-5F protected drift pins | no (runtime) | carried over |
+| 8 | STATE-X audited head scope | yes (`scripts/` is a forbidden-change prefix) | affected: the two diff nodes compare the working tree with `HEAD` on this line, so a clean checkout of S3 yields no changed path; `test_state_x_final_parent.py` is gate-marked and part of `ci full` |
+| 9 | TENANT-X production delta | no (diff between two fixed SHAs) | carried over |
+| 10 | replay-X dispositions and row heads | no (`intergrax`, `agents`, `applications`) | carried over |
+| 11 | COMPAT-X semantic identity and repin delta | no (`scripts` excluded) | carried over |
+| 12 | IIAC activation record, EBH-7 artifact digests | no recorded hash of the changed file found by search | carried over |
+| 13 | EBH-7 B5 executable identity | product tree | carried over as mismatched (DF-029), not a pass |
+| 14 | EBH-7 F10 normative matrix | product tree | carried over as mismatched (known red, DF-044), not a pass |
+
+Evidence items of the run record at S2. The delegate did not produce the test results; it confirms the carry-over from the identity of their inputs:
+
+| Evidence | Carry-over to S3 |
+|---|---|
+| PT-B01 run 51436301318 (`tenant_x`, `dup_x`, R15, `trace_x`) | carried over: no changed file is read by these tests |
+| `replay_x.log` | carried over: product roots and replay-X records unchanged |
+| `evol_gates.log` | carried over: `intergrax/` and `scripts/qualification/` unchanged |
+| `dist_scale_review_defects.log` | carried over: no read of a changed file found |
+| `evol_preflight_b4.log`, `evol_preflight_b4_shortpath.log` | **not carried over**: the B4 verifier binds the whole `scripts/governance` tree (`_BOUND_TREES`), so the input identity is broken. Its binding compares each file with its own `HEAD` blob and no import of the changed module was found, so no change of outcome is expected; this is not shown by a run. Re-run of `tests/unit/qualification/test_evol_x_closure_preflight_b4.py` at S3 asked |
+
+## Checkpoint verification run record at S3 (AFS-W7-05-P59)
+
+- Candidate S3: `ac333eac83a428f0db1f986fe63234cfb826320f`; tree id `0d24673a8c6912150763e363e8e57d82e831c000`.
+- Stage: candidate stage of section 1.8 as corrected by OD-AF-53 (in force only when the carrying pull request is merged). Item (1) is owed at the development stage. No checkpoint PASS is claimed.
+
+| Run | Event, run `headSha` | Conclusion | What it covers |
+| --- | --- | --- | --- |
+| [51457388850](https://github.com/jakbuczarnecki/intergrax/actions/runs/51457388850) | `workflow_dispatch` (`ci full`), S3 | open | checkpoint full gate; PT-G01 in `governance-quality`; governance tests of the merge guard |
+| [51456259322](https://github.com/jakbuczarnecki/intergrax/actions/runs/51456259322) | `pull_request` (PR 2299), S3 | success, `governance-fast` success | checkpoint governance test set at the candidate stage; CI head run |
+| [51456259188](https://github.com/jakbuczarnecki/intergrax/actions/runs/51456259188) | `pull_request` (PR 2299), S3 | success | boundary gates |
+
+`held-path-freeze` run 51456259183 at S3 is red, as expected before the pin change reaches the pull request.
