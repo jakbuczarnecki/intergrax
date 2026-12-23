@@ -383,6 +383,10 @@ def test_c08_a_new_debt_row_citing_an_operator_ruling_is_elevated() -> None:
                 {"acceptance_record": RULING, "operator_ruling_ref": RULING},
                 {"acceptance_record": RULING, "operator_ruling_ref": RULING + " "},
                 {"operator_ruling_ref": RULING},
+                {"acceptance_record": RULING.replace("#r-1@", "#R-1@")},
+                {"acceptance_record": "../" + RULING},
+                {"acceptance_record": "../../" + RULING},
+                {"acceptance_record": RULING, "operator_ruling_ref": RULING.replace("#r-1@", "#R-1@")},
             )
         ],
         (

@@ -1292,9 +1292,10 @@ def _jsonl_rows(text: str) -> dict[str, dict[str, Any]]:
 
 
 def _debt_citation(found: re.Match[str]) -> str:
-    """A ruling citation with one spelling of its record path (letter case, ``./``, ``//``)."""
+    """A ruling citation in one spelling: letter case; the record path's ``./``, ``//``, leading ``../`` or ``/``."""
     path, target = found.group().split("#", 1)
-    return f"{posixpath.normpath(path).lstrip('/').casefold()}#{target}"
+    rooted = re.sub(r"^(?:\.\./|/)+", "", posixpath.normpath(path))
+    return f"{rooted}#{target}".casefold()
 
 
 def _debt_ruled(row: dict[str, Any], prior: dict[str, Any]) -> bool:
