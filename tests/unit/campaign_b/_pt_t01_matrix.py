@@ -66,7 +66,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         ("tests/unit/architecture/test_nt_ten_10_3_default_tenant_detector.py",),
         "AFS-W3-18",
         baseline_red=(
-            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): test landed in 98892d9f8f"
+            "VIOLATION SEEDED at b52e5fa006 (detector unchanged, not a neutralised check, not a historical red): "
+            "test landed in 98892d9f8f"
         ),
     ),
     PtT01Row(
@@ -130,10 +131,6 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
             "tests/unit/runtime/tools/test_nt10_idempotency_store_tenant_isolation.py",
         ),
         "T-IGX-043-E",
-        baseline_red=(
-            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): "
-            "tests and guards landed in 6746106f92, ca83689b0c, 8ce6083d8e"
-        ),
     ),
     PtT01Row(
         "NT-11",
@@ -158,7 +155,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "T-IGX-043-H",
         baseline_red=(
             "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): "
-            "tests and guard landed in 5c15b55cd0, bfc61b936d"
+            "tests and guard landed in 5c15b55cd0, bfc61b936d; "
+            "test_unscoped_routing_record_is_consumed_once stayed green"
         ),
     ),
     PtT01Row(
@@ -172,10 +170,6 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
             "tests/unit/applications/test_nt13_unconsumed_profile_values_refused.py",
         ),
         "T-IGX-043-H",
-        baseline_red=(
-            "DEMONSTRATED (check neutralised at b52e5fa006, not a historical red): "
-            "tests and guards landed in 3306d7c1e1, 42b85f0ff6, 9fbd1768db"
-        ),
     ),
     PtT01Row(
         "NT-14",

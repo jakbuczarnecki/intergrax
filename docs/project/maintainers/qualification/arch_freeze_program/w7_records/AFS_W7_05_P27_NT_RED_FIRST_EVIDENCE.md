@@ -9,6 +9,9 @@ no Operator decision.
 Registry: `tests/unit/campaign_b/_pt_t01_matrix.py` (18 rows). Finding: DF-040 in
 [`ARCH_FREEZE_DEFERRED_FINDINGS.md`](../ARCH_FREEZE_DEFERRED_FINDINGS.md). Earlier samples:
 [`AFS_W6_02_INDEPENDENT_VERDICT.md`](../w6_audits/AFS_W6_02_INDEPENDENT_VERDICT.md) section 7 (NT-06, NT-11).
+Independent audit of this record at `998eb3e76f`:
+[`AFS_W7_05_P36_DF040_INDEPENDENT_AUDIT.md`](../w6_audits/AFS_W7_05_P36_DF040_INDEPENDENT_AUDIT.md). The row classes and
+texts below were corrected afterwards (AFS-W7-05-P41), so its line references point at the audited revision.
 
 ## 1. Rules applied
 
@@ -18,9 +21,11 @@ Registry: `tests/unit/campaign_b/_pt_t01_matrix.py` (18 rows). Finding: DF-040 i
   failing at the current branch head after one uncommitted edit that neutralises the guarded check. This is not a historical
   red-first observation.
 - GUARD: the guarded protection already existed when the test landed and the mapped file passed at that commit. It is not
-  red-first and needs the Operator ruling named in DF-040.
-- Row class: a row is evidenced only when every mapped file of the row is RED-FIRST or DEMONSTRATED. A row with at least
-  one GUARD file is a GUARD TEST row, even when its other files are evidenced. The other classes of its files are listed.
+  red-first and needs the Operator ruling named in DF-040. A file whose neutralised protection is older than its test is
+  also counted as GUARD; where it was not run at the landing commit, this is said.
+- Row class: a row with at least one GUARD file is classed GUARD TEST, and the classes of its other files are listed. A row
+  is classed RED-FIRST or demonstrated only from its non-guard files. The classes describe what was observed and claim
+  nothing about AFS-W6-02 condition 4.
 - Red-first is shown per file (one failing node is enough for the file), not per test node.
 
 ## 2. Row classes
@@ -31,23 +36,27 @@ Registry: `tests/unit/campaign_b/_pt_t01_matrix.py` (18 rows). Finding: DF-040 i
 | NT-02 | GUARD TEST | persistence wiring nodes: GUARD (`d81f21a0c7`) | empty |
 | NT-03 | SAME-COMMIT, demonstrated | inbound verifier: DEMONSTRATED | filled |
 | NT-04a | SAME-COMMIT, demonstrated | serving tenant authority: DEMONSTRATED | filled |
-| NT-04b | SAME-COMMIT, demonstrated | default tenant detector: DEMONSTRATED (the test landed in `98892d9f8f`; `f94756388e` later removed default tenants) | filled |
+| NT-04b | SAME-COMMIT, demonstrated | default tenant detector: DEMONSTRATED by a seeded violation, not a neutralised check (the test landed in `98892d9f8f`; `f94756388e` later removed default tenants) | filled |
 | NT-05 | GUARD TEST | persistence wiring nodes: GUARD (`d81f21a0c7`) | empty |
 | NT-06 | RED-FIRST | both files RED-FIRST | filled |
 | NT-07 | GUARD TEST | both files GUARD | empty |
 | NT-08 (CONDITIONAL) | RED-FIRST | changed-since default deny: RED-FIRST | filled |
 | NT-09 | GUARD TEST | persistence: GUARD; strict finalization: DEMONSTRATED | empty |
-| NT-10 | SAME-COMMIT, demonstrated | three files DEMONSTRATED | filled |
+| NT-10 | GUARD TEST | `test_a9_tenant_isolation_same_key`: GUARD (protection older than the test, not run at landing); the other two files: DEMONSTRATED | empty |
 | NT-11 | GUARD TEST | legacy document scope: GUARD; LangChain bridge: DEMONSTRATED | empty |
 | NT-12 | SAME-COMMIT, demonstrated | two files DEMONSTRATED | filled |
-| NT-13 | SAME-COMMIT, demonstrated | four files DEMONSTRATED | filled |
+| NT-13 | GUARD TEST | consumer file: GUARD (protection older than the test, not run at landing); the other three files: DEMONSTRATED | empty |
 | NT-14 | GUARD TEST | step metadata scope: GUARD; source scope seal: DEMONSTRATED | empty |
 | NT-15 | SAME-COMMIT, demonstrated (one file red-first) | experiment store: RED-FIRST; harness auth and debug router: DEMONSTRATED | filled |
 | NT-15e | SAME-COMMIT, demonstrated | provider invocation tenant: DEMONSTRATED | filled |
 | NT-16 | GUARD TEST | EBH-7 nodes: GUARD; `xd06` credential node: GUARD | empty |
 
-Counts over 18 rows: RED-FIRST 2 (NT-06, NT-08); SAME-COMMIT demonstrated 8 (NT-03, 04a, 04b, 10, 12, 13, 15, 15e);
-GUARD TEST 8 (NT-01, 02, 05, 07, 09, 11, 14, 16); NOT EVIDENCED 0.
+Counts over 18 rows: RED-FIRST 2 (NT-06, NT-08); SAME-COMMIT demonstrated 6 (NT-03, 04a, 04b, 12, 15, 15e; NT-04b by a
+seeded violation); GUARD TEST 10 (NT-01, 02, 05, 07, 09, 10, 11, 13, 14, 16).
+
+Before AFS-W7-05-P41 NT-10 and NT-13 were classed demonstrated. Facts checked for the change: `(tenant_id, key)` is in
+`in_memory_idempotency_store.py` at `ca83689b0c^`, including in `claim()`; `if not cost.forecasting_enabled:` dates from
+`80752c139e`, an ancestor of `42b85f0ff6`, whose only product change is `hook_runtime_guard.py`.
 
 ## 3. Historical runs
 
@@ -93,8 +102,10 @@ Git history used: `git log --follow --diff-filter=A` on each test file and `git 
 
 Each case ran in one detached throwaway worktree at branch head `b52e5fa006fbd500b3bb57163ab537c3f92488ba`, with the
 command of section 3. One case at a time: apply the edit, run the target, restore the file bytes. No edit was committed and
-the worktree was removed. "Introduced in" names the commit that landed the test (for the demonstrated files, together with
-the guarded behaviour). Line numbers are the first replaced line. Unmodified state of the same nodes: section 5.
+the worktree was removed. "Introduced in" names the commit that landed the test. The guarded behaviour landed with it,
+except: the NT-10 `test_a9` node and the NT-13 consumer file, whose neutralised protection is older; NT-10 Redis, where
+`8ce6083d8e` added only the escaping of the tenant part and the edit removes the whole, older, tenant part; and NT-04b,
+where the edit adds a violation and neutralises no check. Line numbers are the first replaced line. Unmodified state of the same nodes: section 5.
 Path prefix `_shared/` means `intergrax/applications/_shared/`.
 
 | Row | Target | Introduced in | Edit (before -> after) | Exit, counts | First assertion line |
@@ -116,6 +127,14 @@ Path prefix `_shared/` means `intergrax/applications/_shared/`.
 | NT-15 | `test_harness_auth.py::test_sec_r1_idp_only_dependency_fail_closed` | `f22a043ee2` | `intergrax/http_auth/harness_auth.py:245` `if expected is None and identity_provider is None:` -> `if expected is None:` | 1; 1 failed | `AssertionError: assert 200 == 401` |
 | NT-15 | two nodes of `test_wf_debug_tenant_authority.py` | `2c6d7af1a0` | `intergrax/debug/router.py:218` `if explicit != principal.tenant_id:` -> `if False:` | 1; 2 failed | `assert 200 == 403` |
 | NT-15e | `test_afs_w3_18_provider_invocation_tenant.py` | `9ad60aada5` | `intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py:497` intents `SELECT`: `AND tenant_id = ?` -> `AND ? IS NOT NULL` | 1; 3 failed, 13 passed | `AssertionError: assert ProviderInvocation(... tenant_id='tenant-a' ...)` |
+
+Limits of single cases:
+
+- NT-12: `test_unscoped_routing_record_is_consumed_once` stayed green with the edit; that node is not demonstrated.
+- NT-13 registry file: two guards were edited, not one.
+- NT-15 store (section 3): the red commit `e06d8f77a7` is on a line parallel to the product change `4179af4966`; it is a
+  red without the fix, not a test that came before the fix in time.
+- NT-15e: only the intents query was neutralised, not the outcomes query.
 
 Attempts that are not evidence, recorded so that the table is not read as first-try results:
 
@@ -142,9 +161,9 @@ An earlier attempt with `-p no:cacheprovider` ran no test (`ERROR: Unknown confi
 
 ## 6. What remains
 
-- No row is NOT EVIDENCED.
-- Eight rows are GUARD TEST rows (NT-01, 02, 05, 07, 09, 11, 14, 16) and await the Operator ruling named in DF-040. NT-09,
-  NT-11 and NT-14 each also have one demonstrated file; their other file is a guard.
-- Eight rows rest on a neutralising demonstration instead of a historical red (NT-15 has one red-first file). Whether that
-  meets AFS-W6-02 condition 4 is for the independent auditor.
-- Registry `baseline_red` stays empty for the eight guard rows. Checklist row W6C-A3 stays unchecked.
+- Ten rows are GUARD TEST rows (NT-01, 02, 05, 07, 09, 10, 11, 13, 14, 16). NT-09, NT-10, NT-11, NT-13 and NT-14 also have
+  demonstrated files.
+- Six rows rest on a demonstration at the head instead of a historical red (NT-03, 04a, 04b, 12, 15, 15e; NT-15 has one
+  red-first file).
+- What this means for AFS-W6-02 condition 4 is stated by the independent audit linked above, not by this record.
+- Registry `baseline_red` stays empty for the ten guard rows. Checklist row W6C-A3 stays unchecked.
