@@ -159,6 +159,14 @@ rows passed without the edits. NT-08 is CONDITIONAL and is not part of that node
 The extras are the ones required by `AFS_W6_11_M3_PIN_RECORD.md` for DF-036; none of the three DF-036 reds appeared.
 An earlier attempt with `-p no:cacheprovider` ran no test (`ERROR: Unknown config option: cache_dir`, exit 4).
 
+Later runs (AFS-W7-05-P41):
+
+- NT-08 file at `998eb3e76f940725a60844f89b9b89a0bfbb0102`:
+  `uv run --extra dev-ci --extra dev-ci-rag pytest tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py -q`
+  gave exit 0, 19 passed.
+- `tests/unit/campaign_b` at `ef41a191c4` (after the registry corrections), same extras, `-q`: exit 0, 123 passed in
+  929.08s.
+
 ## 6. What remains
 
 - Ten rows are GUARD TEST rows (NT-01, 02, 05, 07, 09, 10, 11, 13, 14, 16). NT-09, NT-10, NT-11, NT-13 and NT-14 also have
