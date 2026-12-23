@@ -1,7 +1,7 @@
 # Pre-freeze trial, not M3 evidence.
 # Service-dependent nodes (KR-52 to KR-56) and live-broker Kafka scenarios against the repair package.
 # Trial-only branch afs-w7-05-pkg-evidence-run: it runs on push and is never merged.
-# The product tree under test is fixed to cc007acb7c4c06a9e80bacc78752f1a43078dee8.
+# The product tree under test is fixed to 1183937cefc7b3ce3a59c2964c7c48c10ca469d1.
 # Not a required check; reads the repository and publishes artifacts, nothing else.
 name: pre-freeze-trial-service-nodes
 run-name: "pre-freeze trial, not M3 evidence"
@@ -21,19 +21,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -77,7 +77,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: pre-freeze-trial-physq-replay-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          name: pre-freeze-trial-physq-replay-1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
@@ -89,19 +89,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -132,7 +132,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: pre-freeze-trial-g24-single-process-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          name: pre-freeze-trial-g24-single-process-1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
@@ -155,19 +155,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -218,7 +218,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: pre-freeze-trial-env-proof-redis-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          name: pre-freeze-trial-env-proof-redis-1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
@@ -236,19 +236,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -299,7 +299,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: pre-freeze-trial-env-proof-qdrant-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          name: pre-freeze-trial-env-proof-qdrant-1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
@@ -362,19 +362,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -479,19 +479,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -536,7 +536,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: pre-freeze-trial-env-proof-kafka-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          name: pre-freeze-trial-env-proof-kafka-1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
@@ -564,19 +564,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -621,7 +621,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: pre-freeze-trial-env-proof-rabbitmq-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          name: pre-freeze-trial-env-proof-rabbitmq-1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
@@ -650,19 +650,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -706,7 +706,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: pre-freeze-trial-env-proof-postgresql-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          name: pre-freeze-trial-env-proof-postgresql-1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
@@ -724,19 +724,19 @@ jobs:
     steps:
       - name: Validate the SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          ref: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert the checkout is the requested SHA
         env:
-          QUALIFICATION_SHA: cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          QUALIFICATION_SHA: 1183937cefc7b3ce3a59c2964c7c48c10ca469d1
         run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
 
       - name: Install uv
@@ -789,7 +789,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: pre-freeze-trial-env-proof-ollama-cc007acb7c4c06a9e80bacc78752f1a43078dee8
+          name: pre-freeze-trial-env-proof-ollama-1183937cefc7b3ce3a59c2964c7c48c10ca469d1
           path: evidence/
           include-hidden-files: true
           if-no-files-found: error
