@@ -59,7 +59,7 @@ Push checkpoint 49804002295: success (governance-fast success). ci full workflow
 
 ## Readiness record 2026-12-23: new G2 candidate and closed blocker list (AFS-G2-01, specification section 1.8a rule 1)
 
-Written by the AFS-W7-05-P23 implementer (documents only) from inputs compiled by the campaign orchestrator and independent readers; each line below was checked against the repository where it says so. The sections above are the record of the earlier G2 candidates and are unchanged. Updated by AFS-W7-05-P24. Section 1.8a comes from decision record OD-AF-51, which is in force: pull request 2301 was merged into `development` 2026-12-23T13:18:23Z (merge commit `cd52492304400b576d63878cbca37fd6bf70091e`) by the repository owner account, reported by the campaign orchestrator as the Operator's own merge. The text of the OD-AF-51 record file still reads PROPOSED; it is not edited here. This record declares no G2 PASS and records no decision of the Operator.
+Written by the AFS-W7-05-P23 implementer (documents only) from inputs compiled by the campaign orchestrator and independent readers; each line below was checked against the repository where it says so. The sections above are the record of the earlier G2 candidates and are unchanged. Updated by AFS-W7-05-P24. Section 1.8a comes from decision record OD-AF-51, which is in force: pull request 2301 was merged into `development` 2026-12-23T13:18:23Z (merge commit `cd52492304400b576d63878cbca37fd6bf70091e`) by the repository owner account, reported by the campaign orchestrator as the Operator's own merge. The text of the OD-AF-51 record file still reads PROPOSED; it is not edited here. This record declares no G2 PASS and makes no decision; the Operator's acceptance of 2026-12-23 is recorded in OD-AF-52.
 
 - Candidate branch: `afs-w7-05-g2-package`. This text was prepared on `afs-w7-05-p23-records`, which the package integrator brings into the package branch.
 - G2 SHA: set by the pin commit
@@ -114,17 +114,17 @@ All listed commits are ancestors of the head of this record (`git merge-base --i
 
 ### Closed list: BLOCKER, open and due before G2
 
-Until the Operator decides OD-AF-52, each of the 9 limitations proposed there (DF-070, DF-072, DF-077 resume half, DF-078, DF-088, DF-103, DF-108, DF-031, DF-095) counts as an open blocker due before G2. The G2 pin condition "rule 1 list closed with no open blocker due before G2" is therefore not met, and the delegate does not pin.
+The nine limitations of OD-AF-52 (DF-070, DF-072, DF-077 resume half, DF-078, DF-088, DF-103, DF-108, DF-031, DF-095) are accepted RESIDUAL (Operator decision 2026-12-23) and are no longer open blockers due before G2. The blockers below remain open, so the G2 pin condition "rule 1 list closed with no open blocker due before G2" is not met. No pin condition is shown as met.
 
 | Item | State |
 |---|---|
-| The 9 limitations of OD-AF-52 | await the Operator's explicit decision |
 | G2 pin of OD-AF-50 is void for this head (above) | a new pin change is needed |
-| Seven row-head freshness nodes of `test_roadmap_replay_x_row_head_freshness.py`, three causing paths (OD-AF-50, "The two red nodes"); not in the known-red register | owed to AFS-W7-05-P22, which is not in the head of this record |
+| Replay-X corrections, including seven row-head freshness nodes of `test_roadmap_replay_x_row_head_freshness.py`, three causing paths (OD-AF-50, "The two red nodes"); not in the known-red register | owed to AFS-W7-05-P22, which is not in the head of this record |
 | Integrated-candidate verification of the repairs above | not recorded |
-| DF-081, on Windows tenant names that differ only in case share a sandbox directory (`intergrax/runtime/sandbox/manager.py`, a held path) | BLOCKER under repair on the candidate in AFS-W7-05-P25 |
-| DF-051, one EDER test red when recorded | open. The row names no rung, so it is held as due before G2 |
-| DF-052, `PENDING_REVIEW_RUN` rows without a completed review record | open. The row names no rung, so it is held as due before G2 |
+| DF-081, on Windows tenant names that differ only in case share a sandbox directory (`intergrax/runtime/sandbox/manager.py`, a held path) | repaired on branch `afs-w7-05-p25-sandbox-tenant-case` at `c153ffcd6d`; to be integrated and verified on the candidate |
+| DF-005, three `test_eder_p30_*` tests red when recorded | being settled in AFS-W7-05-P26. The register row reads "Not a G2 condition" (no later than AFS-W6-11); it is held here until P26 settles it |
+| DF-051, one EDER test red when recorded | being settled in AFS-W7-05-P26 |
+| DF-052, `PENDING_REVIEW_RUN` rows without a completed review record | being settled in AFS-W7-05-P26 |
 
 ### Closed list: BLOCKER, owed to a later rung
 
@@ -132,8 +132,7 @@ These stay BLOCKER and each still needs work. They are not due before G2.
 
 | Item | Rung | Basis in the register row |
 |---|---|---|
-| DF-005, three `test_eder_p30_*` tests red when recorded | AFS-W2-03 acceptance, no later than AFS-W6-11 | "Not a G2 condition"; resolve before the AFS-W2-03 acceptance check |
-| DF-040, NT-01..16 red-first baseline not evidenced | AFS-W6-02 | condition 4 of AFS-W6-02; blocks a full Campaign B PASS; needs per-row evidence or an Operator ruling |
+| DF-040, NT-01..16 red-first baseline not evidenced; handled in AFS-W7-05-P27, owed before M3 | AFS-W6-02 | condition 4 of AFS-W6-02; blocks a full Campaign B PASS; needs per-row evidence or an Operator ruling |
 | DF-029, two EBH-7 identity tests red (`test_b5_executable_identity_test_vs_replay_head`, `test_b5_cli_all_pre_pytest_exit_zero`) | AFS-W6-11 (M3 TES rebind) | stays red until M3 rebinds TES; no repair during ARCH-FREEZE |
 
 ### State read on this tree (P24, read-only, no pytest)
@@ -148,9 +147,9 @@ These stay BLOCKER and each still needs work. They are not due before G2.
 
 By the text of the DF rows, one listed BLOCKER requires a held-path change: DF-081 (`intergrax/`), under repair in P25. The rows of DF-005, DF-051, DF-052 and DF-040 name tests, the debt register or evidence only; the row of DF-005 states no cause, so where its repair lands is not determined. The row of DF-029 cites a file under `scripts/` and asks for no repair during ARCH-FREEZE. The other open items are pin, test and verification work.
 
-### Closed list: RESIDUAL, proposed only
+### Closed list: RESIDUAL, accepted
 
-DF-070, DF-072, DF-077 (resume half), DF-078, DF-088, DF-103, DF-108, DF-031 and DF-095 are proposed in OD-AF-52 (status PROPOSED). None is accepted by this record. A rejected item becomes a BLOCKER. DF-081 is not proposed: it is classified BLOCKER (above). DF-029 is not proposed: it is a BLOCKER owed to AFS-W6-11. Already accepted limits, referenced and not re-decided: EX-D6-01, EX-D6-03, EX-D2-02, EX-D4-01.
+DF-070, DF-072, DF-077 (resume half), DF-078, DF-088, DF-103, DF-108, DF-031 and DF-095 are accepted as RESIDUAL by the Operator's decision of 2026-12-23 (OD-AF-52). They are not FIXED and their return conditions stay. DF-081 is not among them: it is classified BLOCKER (above). DF-029 is not among them: it is a BLOCKER owed to AFS-W6-11. Already accepted limits, referenced and not re-decided: EX-D6-01, EX-D6-03, EX-D2-02, EX-D4-01.
 
 ### Closed list: FOLLOW-UP (outside the mandatory criteria)
 
