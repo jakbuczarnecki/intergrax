@@ -10,6 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import (
     EP_EXECUTION_AUTHORITY_POLICIES,
     reset_entry_point_spec_cache_for_tests,
@@ -97,7 +98,7 @@ def test_runtime_config_entry_point_id_reaches_graph_executor_child_runner(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install_eps(monkeypatch, [_policy_ep("custom", "_CustomAuthorityPolicy")])
-    config = RuntimeConfig(llm_adapter=MagicMock())
+    config = RuntimeConfig(llm_adapter=MagicMock(), require_plugin_provenance=False)
     config.execution_authority_policy_id = "custom"
 
     loop = build_nexus_loop_from_environment(
@@ -147,7 +148,12 @@ def test_policy_resolved_once_at_composition(
 ) -> None:
     calls: list[str] = []
 
-    def _tracking_load(policy_id: str) -> _CustomAuthorityPolicy:
+    def _tracking_load(
+        policy_id: str,
+        *,
+        plugin_provenance: PluginProvenanceAdmission | None,
+        require_plugin_provenance: bool,
+    ) -> _CustomAuthorityPolicy:
         calls.append(policy_id)
         return _CustomAuthorityPolicy()
 

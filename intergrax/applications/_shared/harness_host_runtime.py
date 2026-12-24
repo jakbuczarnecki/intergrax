@@ -613,6 +613,7 @@ def build_harness_host_runtime(
         agent_id=resolve_application_decision_agent_id(resolved_registry, effective_environment),
         spec=decision_spec,
         environment=effective_environment,
+        plugin_provenance=env_wiring.composition.plugin_provenance,
     )
     task_memory = wire_task_memory_from_profile(
         effective_environment,

@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.context.bootstrap import (
     bootstrap_context_catalog,
     reset_context_catalog_bootstrap_for_tests,
@@ -23,7 +22,6 @@ from intergrax.core.plugins.discovery import (
 )
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
-from intergrax.runtime.nexus.tools.tool_invocation_registry import load_tool_invocation_pattern
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
@@ -64,9 +62,7 @@ def _reset_catalog_state() -> None:
 
 
 def test_pyproject_declares_four_entry_point_groups() -> None:
-    manifest = parse_platform_plugin_pyproject_toml(
-        (_ENTERPRISE_PKG / "pyproject.toml").read_text(encoding="utf-8")
-    )
+    manifest = parse_platform_plugin_pyproject_toml((_ENTERPRISE_PKG / "pyproject.toml").read_text(encoding="utf-8"))
     assert manifest.package.name == "intergrax-reference-enterprise-plugin"
     assert len(manifest.capabilities) == 4
     groups = {item.entry_point_group for item in manifest.capabilities}
@@ -121,7 +117,7 @@ def test_tool_invocation_pattern_loads_offline() -> None:
     from intergrax.tools.invocation_pattern.contracts import ToolInvocationPatternContext
     from intergrax.tools.invocation_pattern.registry import load_tool_invocation_pattern as load_public_pattern
 
-    pattern = load_public_pattern("reference_enterprise_single_pass")
+    pattern = load_public_pattern("reference_enterprise_single_pass", require_plugin_provenance=False)
     assert pattern is not None
     assert pattern.pattern_id == "reference_enterprise_single_pass"
     result = pattern.execute(
