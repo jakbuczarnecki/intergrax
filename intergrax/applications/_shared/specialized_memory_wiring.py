@@ -15,8 +15,8 @@ from intergrax.applications._shared.procedural_memory_wiring import (
     build_procedural_memory_capability,
     resolve_procedural_memory_store,
 )
-from intergrax.memory.resolver.discovery import MemoryStorePluginCatalog
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.memory.contracts.long_horizon_memory import (
     CanonicalMemorySourceAuthority,
     LongHorizonMemoryCapability,
@@ -32,6 +32,7 @@ from intergrax.memory.contracts.procedural_memory import (
 )
 from intergrax.memory.memory_diagnostic_emitter import MemoryDiagnosticEmitter
 from intergrax.memory.memory_security_governance_service import MemorySecurityGovernanceService
+from intergrax.memory.resolver.discovery import MemoryStorePluginCatalog
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +56,7 @@ def resolve_specialized_memory_capabilities(
     memory_diagnostic_emitter: MemoryDiagnosticEmitter | None = None,
     governance_source_authority: CanonicalMemoryGovernanceSourceAuthority | None = None,
     long_horizon_source_authority: CanonicalMemorySourceAuthority | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> SpecializedMemoryCapabilities:
     """
     Resolve specialized stores from ``MemoryProfile`` flags and optional governed capabilities.
@@ -67,12 +69,14 @@ def resolve_specialized_memory_capabilities(
         discover_entry_points=discover_entry_points,
         explicit_memory_plugins=explicit_memory_plugins,
         catalog=memory_store_plugin_catalog,
+        plugin_provenance=plugin_provenance,
     )
     long_horizon_store = resolve_long_horizon_memory_store(
         env,
         discover_entry_points=discover_entry_points,
         explicit_memory_plugins=explicit_memory_plugins,
         catalog=memory_store_plugin_catalog,
+        plugin_provenance=plugin_provenance,
     )
 
     procedural_capability: ProcedureMemoryCapability | None = None

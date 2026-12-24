@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from intergrax.core.distribution.package_identity import normalize_distribution_package_name
 from intergrax.core.plugins.discovery import EntryPointLoadResult, EntryPointSpec
+from intergrax.core.plugins.first_party import is_first_party_entry_point
 from intergrax.core.plugins.installed_digest import InstalledDistributionDigestError as InstalledDistributionDigestError
 from intergrax.core.plugins.installed_digest import installed_tree_digest as installed_tree_digest
 
@@ -433,3 +434,63 @@ class PluginProvenanceAdmission:
             else:
                 rejected.append(rejection)
         return tuple(admitted), tuple(rejected)
+
+
+def admit_entry_point_specs(
+    specs: Iterable[EntryPointSpec],
+    *,
+    group: str,
+    provenance: PluginProvenanceAdmission | None,
+    require_provenance: bool,
+) -> tuple[tuple[EntryPointSpec, ...], tuple[PluginAdmissionRejection, ...]]:
+    """Shared entry-point admission step: split ``specs`` before any target is imported.
+
+    First-party specs are admitted on every posture and never evaluated. Third-party specs go
+    through ``provenance`` when it is supplied. Without it they are refused with
+    ``SecurityConfigurationError`` when ``require_provenance`` is set, and admitted otherwise.
+    Returns (first-party plus admitted, rejected).
+    """
+    first_party: list[EntryPointSpec] = []
+    third_party: list[EntryPointSpec] = []
+    for spec in specs:
+        (first_party if is_first_party_entry_point(spec) else third_party).append(spec)
+    if not third_party:
+        return tuple(first_party), ()
+    if provenance is not None:
+        admitted, rejected = provenance.partition(tuple(third_party))
+        return (*first_party, *admitted), rejected
+    if require_provenance:
+        from intergrax.core.security.security_configuration import (
+            PLUGIN_TRUST_POLICY_MISSING,
+            SecurityConfigurationError,
+        )
+
+        raise SecurityConfigurationError(
+            item="plugin_provenance",
+            reason_code=PLUGIN_TRUST_POLICY_MISSING,
+            message=f"entry-point discovery for {group!r} requires a PluginProvenanceAdmission",
+        )
+    return (*first_party, *third_party), ()
+
+
+def require_entry_point_admitted(
+    spec: EntryPointSpec,
+    *,
+    provenance: PluginProvenanceAdmission | None,
+    require_provenance: bool,
+) -> None:
+    """Single-id form of :func:`admit_entry_point_specs`: raise unless ``spec`` may be imported."""
+    _admitted, rejected = admit_entry_point_specs(
+        (spec,),
+        group=spec.group,
+        provenance=provenance,
+        require_provenance=require_provenance,
+    )
+    for rejection in rejected:
+        from intergrax.core.security.security_configuration import SecurityConfigurationError
+
+        raise SecurityConfigurationError(
+            item="plugin_provenance",
+            reason_code=rejection.reason_code.value,
+            message=rejection.reason,
+        )

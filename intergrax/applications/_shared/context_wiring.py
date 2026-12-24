@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from intergrax.applications._shared.host_orchestration_environment_resolution import (
     host_context_composition_spec,
 )
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.context.bootstrap import (
@@ -103,9 +104,9 @@ def bootstrap_application_context_catalog(
 
 
 def _ensure_context_catalog(env: ApplicationEnvironmentProfile) -> None:
-    """Late catalog check: a STRICT host discovers only through the admitted host bootstrap."""
+    """Late catalog check: a fail-closed host discovers only through the admitted host bootstrap."""
     bootstrap_application_context_catalog(
-        discover_entry_points=False if _is_production_environment(env) else None,
+        discover_entry_points=False if wiring_fails_closed(env) else None,
     )
 
 

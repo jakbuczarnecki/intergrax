@@ -7,17 +7,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.core.plugin_env import discover_plugins_enabled
+from intergrax.core.plugin_env import resolve_entry_point_discovery
 from intergrax.core.plugins.admission import (
     DomainPluginLoadReport,
     PluginAdmissionReasonCode,
     PluginAdmissionRejection,
+    PluginProvenanceAdmission,
+    admit_entry_point_specs,
 )
 from intergrax.core.plugins.discovery import (
     EP_RAG_CHUNKERS,
     EP_RAG_RERANKERS,
     EP_RAG_RETRIEVERS,
     EntryPointSpec,
+    iter_entry_point_specs,
     register_plugins_with_report,
 )
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
@@ -70,6 +73,8 @@ def register_rag_chunker_entry_points(
     registry: ChunkingStrategyRegistry,
     *,
     discover_entry_points: bool,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> DomainPluginLoadReport:
     def _register_entry_point(
         plugin_type: type,
@@ -86,10 +91,19 @@ def register_rag_chunker_entry_points(
         registry.register(plugin_type())
         return True, None
 
+    if discover_entry_points and plugin_provenance is None:
+        admit_entry_point_specs(
+            iter_entry_point_specs(EP_RAG_CHUNKERS),
+            group=EP_RAG_CHUNKERS,
+            provenance=None,
+            require_provenance=require_plugin_provenance,
+        )
+
     return register_plugins_with_report(
         EP_RAG_CHUNKERS,
         _register_entry_point,
         discover_entry_points=discover_entry_points,
+        provenance=plugin_provenance,
     )
 
 
@@ -103,6 +117,8 @@ def register_rag_retriever_entry_points(
     profile: RagProfile | None,
     llm_for_query_expansion: LLMAdapter | None,
     discover_entry_points: bool,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> DomainPluginLoadReport:
     def _register_entry_point(
         plugin_type: type,
@@ -138,10 +154,19 @@ def register_rag_retriever_entry_points(
         registry.register(retriever)
         return True, None
 
+    if discover_entry_points and plugin_provenance is None:
+        admit_entry_point_specs(
+            iter_entry_point_specs(EP_RAG_RETRIEVERS),
+            group=EP_RAG_RETRIEVERS,
+            provenance=None,
+            require_provenance=require_plugin_provenance,
+        )
+
     return register_plugins_with_report(
         EP_RAG_RETRIEVERS,
         _register_entry_point,
         discover_entry_points=discover_entry_points,
+        provenance=plugin_provenance,
     )
 
 
@@ -150,6 +175,8 @@ def register_rag_reranker_entry_points(
     *,
     embedding_manager: BaseEmbeddingManager,
     discover_entry_points: bool,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> DomainPluginLoadReport:
     def _register_entry_point(
         plugin_type: type,
@@ -178,10 +205,19 @@ def register_rag_reranker_entry_points(
         registry.register(reranker)
         return True, None
 
+    if discover_entry_points and plugin_provenance is None:
+        admit_entry_point_specs(
+            iter_entry_point_specs(EP_RAG_RERANKERS),
+            group=EP_RAG_RERANKERS,
+            provenance=None,
+            require_provenance=require_plugin_provenance,
+        )
+
     return register_plugins_with_report(
         EP_RAG_RERANKERS,
         _register_entry_point,
         discover_entry_points=discover_entry_points,
+        provenance=plugin_provenance,
     )
 
 
@@ -197,11 +233,15 @@ def empty_rag_plugin_load_evidence() -> RagPluginLoadEvidence:
 def bootstrap_rag_chunker_plugin_load_report(
     *,
     discover_entry_points: bool,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> DomainPluginLoadReport:
     """Run chunker EP admission once against a fresh strategy registry."""
     return register_rag_chunker_entry_points(
         ChunkingStrategyRegistry(),
         discover_entry_points=discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
 
 
@@ -227,6 +267,8 @@ def bootstrap_rag_plugin_load_evidence_for_host_context(
     graph_store: GraphStore | None = None,
     profile: RagProfile | None = None,
     llm_for_query_expansion: LLMAdapter | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> RagPluginLoadEvidence:
     """Discover RAG public EP groups with host-composed runtime dependencies."""
     if not discover_entry_points:
@@ -234,6 +276,8 @@ def bootstrap_rag_plugin_load_evidence_for_host_context(
 
     chunker_report = bootstrap_rag_chunker_plugin_load_report(
         discover_entry_points=True,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     retriever_report = register_rag_retriever_entry_points(
         RetrieverRegistry(),
@@ -244,11 +288,15 @@ def bootstrap_rag_plugin_load_evidence_for_host_context(
         profile=profile,
         llm_for_query_expansion=llm_for_query_expansion,
         discover_entry_points=True,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     reranker_report = register_rag_reranker_entry_points(
         RerankerRegistry(),
         embedding_manager=embedding_manager,
         discover_entry_points=True,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     return compose_rag_plugin_load_evidence(
         chunker_report=chunker_report,
@@ -260,10 +308,15 @@ def bootstrap_rag_plugin_load_evidence_for_host_context(
 def collect_rag_plugin_load_evidence(
     *,
     discover_entry_points: bool | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> RagPluginLoadEvidence:
     """Diagnostic-only duplicate bootstrap; not for production application evidence."""
-    if discover_entry_points is None:
-        discover_entry_points = discover_plugins_enabled()
+    discover_entry_points = resolve_entry_point_discovery(
+        discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
+    )
     if not discover_entry_points:
         return empty_rag_plugin_load_evidence()
 
@@ -278,4 +331,6 @@ def collect_rag_plugin_load_evidence(
         discover_entry_points=True,
         embedding_manager=embedding_manager,
         vector_store=vector_store,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )

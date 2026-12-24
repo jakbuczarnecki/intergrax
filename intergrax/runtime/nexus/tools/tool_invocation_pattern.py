@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal, Protocol, runtime_checkable
 
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState, ToolCallTrace
@@ -96,6 +97,8 @@ def resolve_invocation_pattern(
     max_iterations: int,
     pattern_override: NexusToolInvocationPattern | None = None,
     entry_point_pattern_id: str | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> NexusToolInvocationPattern:
     """Resolve pattern from override, entry point, mode, or iteration default."""
     if pattern_override is not None:
@@ -106,7 +109,11 @@ def resolve_invocation_pattern(
         )
         from intergrax.tools.invocation_pattern.errors import ToolInvocationPatternResolutionError
 
-        loaded = load_tool_invocation_pattern(entry_point_pattern_id)
+        loaded = load_tool_invocation_pattern(
+            entry_point_pattern_id,
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=require_plugin_provenance,
+        )
         if loaded is not None:
             return loaded
         raise ToolInvocationPatternResolutionError(entry_point_pattern_id)

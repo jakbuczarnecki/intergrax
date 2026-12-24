@@ -170,15 +170,18 @@ def _build_strict_runtime_materializer(
         # Mirrors runtime_config_bridge.build_runtime_context_from_environment (lines ~275-317),
         # which cannot be reused because it materializes the config internally.
         integration_profile = config.integration_profile or environment.integration_profile
+        plugin_provenance = composition.plugin_provenance if composition is not None else None
         memory_wiring = resolve_memory_platform_wiring(
             environment,
             integration_profile=integration_profile,
+            plugin_provenance=plugin_provenance,
         )
         rag_stack = resolve_rag_stack_for_memory_wiring(
             environment,
             tenant_id=config.tenant_id,
             integration_profile=integration_profile,
             llm_adapter=config.llm_adapter,
+            plugin_provenance=plugin_provenance,
         )
         assert_memory_vector_backend_available(environment, rag_stack)
         session_manager = build_session_manager_from_environment(
@@ -187,6 +190,7 @@ def _build_strict_runtime_materializer(
             integration_profile=integration_profile,
             memory_wiring=memory_wiring,
             rag_stack=rag_stack,
+            plugin_provenance=plugin_provenance,
         )
         if config.tool_wiring_context is not None:
             extras = dict(config.tool_wiring_context.extras)
@@ -298,6 +302,7 @@ def rebind_strict_external_work_serving_runtime_materialization(
             tool_registry=composition.tool_registry or serving_composition.tool_registry,
             policy_bundle=composition.policy_bundle or serving_composition.policy_bundle,
             runtime_event_bus=composition.runtime_event_bus or serving_composition.runtime_event_bus,
+            plugin_provenance=composition.plugin_provenance,
         )
     materialization = _build_strict_host_runtime_materialization(
         resolved_build_context,

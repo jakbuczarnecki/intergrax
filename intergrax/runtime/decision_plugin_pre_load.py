@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from intergrax.core.plugins.admission import (
     PluginAdmissionReasonCode,
     PluginAdmissionRejection,
+    admit_entry_point_specs,
 )
 from intergrax.core.plugins.discovery import EntryPointSpec, iter_entry_point_specs
 from intergrax.core.plugins.selection_ref import (
@@ -338,6 +339,15 @@ def plan_decision_plugin_admission(
                 admitted_candidates = [item for item in admitted_candidates if item.spec.name != revoke_prior.name]
             if admitted is not None:
                 admitted_candidates.append(admitted)
+
+    provenance_admitted, provenance_rejections = admit_entry_point_specs(
+        tuple(item.spec for item in admitted_candidates),
+        group=group,
+        provenance=policy.provenance,
+        require_provenance=policy.require_provenance,
+    )
+    admitted_candidates = [item for item in admitted_candidates if item.spec in provenance_admitted]
+    rejected.extend(provenance_rejections)
 
     return DecisionPluginAdmissionPlan(
         admitted=tuple(admitted_candidates),

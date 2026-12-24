@@ -6,22 +6,24 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications._shared.memory_observability_wiring import (
     resolve_memory_diagnostic_emitter,
 )
 from intergrax.applications._shared.memory_security_governance_wiring import (
     resolve_memory_security_governance_service,
 )
-from intergrax.memory.contracts.memory_observability import MemoryObservabilitySink
-from intergrax.memory.entity_memory_indexing import DefaultEntityMemoryIndexer
-from intergrax.memory.memory_diagnostic_emitter import MemoryDiagnosticEmitter
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.memory.contracts.entity_temporal_memory import (
     EntityTemporalMemoryCapability,
     EntityTemporalMemoryStore,
 )
+from intergrax.memory.contracts.memory_observability import MemoryObservabilitySink
 from intergrax.memory.entity_graph_memory import EntityGraphMemoryStore
+from intergrax.memory.entity_memory_indexing import DefaultEntityMemoryIndexer
 from intergrax.memory.entity_temporal_memory_service import EntityTemporalMemoryService
+from intergrax.memory.memory_diagnostic_emitter import MemoryDiagnosticEmitter
 from intergrax.memory.memory_security_governance_service import MemorySecurityGovernanceService
 from intergrax.memory.resolver.discovery import (
     MemoryStorePluginCatalog,
@@ -51,19 +53,19 @@ def resolve_entity_temporal_memory_store(
     discover_entry_points: bool = True,
     explicit_memory_plugins: Sequence[type] = (),
     catalog: MemoryStorePluginCatalog | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> EntityTemporalMemoryStore | None:
     """Return entity/temporal store when memory profile enables entity graph memory."""
     if not env.memory_profile.enable_entity_graph_memory:
         return None
 
-    plugin_id = (
-        env.memory_profile.entity_temporal_memory_store_plugin_id
-        or DEFAULT_IN_MEMORY_ENTITY_TEMPORAL_PLUGIN_ID
-    )
+    plugin_id = env.memory_profile.entity_temporal_memory_store_plugin_id or DEFAULT_IN_MEMORY_ENTITY_TEMPORAL_PLUGIN_ID
     resolved_catalog = catalog
     if resolved_catalog is None:
         discovery = discover_classified_memory_store_plugins(
             discover_entry_points=discover_entry_points,
+            provenance=plugin_provenance,
+            require_provenance=wiring_fails_closed(env),
             explicit_plugins=_entity_temporal_memory_plugin_candidates(explicit_memory_plugins),
         )
         resolved_catalog = MemoryStorePluginCatalog.from_discovery(discovery)
@@ -85,9 +87,17 @@ def resolve_entity_temporal_memory_capability(
     memory_observability_sink: MemoryObservabilitySink | None = None,
     memory_diagnostic_emitter: MemoryDiagnosticEmitter | None = None,
     store: EntityTemporalMemoryStore | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> EntityTemporalMemoryCapability | None:
     """Materialize governed entity/temporal read capability when enabled."""
-    resolved_store = store if store is not None else resolve_entity_temporal_memory_store(env)
+    resolved_store = (
+        store
+        if store is not None
+        else resolve_entity_temporal_memory_store(
+            env,
+            plugin_provenance=plugin_provenance,
+        )
+    )
     if resolved_store is None:
         return None
     emitter = resolve_memory_diagnostic_emitter(
@@ -111,9 +121,17 @@ def resolve_entity_memory_indexer(
     memory_observability_sink: MemoryObservabilitySink | None = None,
     memory_diagnostic_emitter: MemoryDiagnosticEmitter | None = None,
     store: EntityTemporalMemoryStore | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> DefaultEntityMemoryIndexer | None:
     """Materialize governed entity projection indexer when entity memory is enabled."""
-    resolved_store = store if store is not None else resolve_entity_temporal_memory_store(env)
+    resolved_store = (
+        store
+        if store is not None
+        else resolve_entity_temporal_memory_store(
+            env,
+            plugin_provenance=plugin_provenance,
+        )
+    )
     if resolved_store is None:
         return None
     emitter = resolve_memory_diagnostic_emitter(
@@ -133,6 +151,8 @@ def resolve_entity_memory_indexer(
 
 def resolve_entity_graph_memory_store(
     env: ApplicationEnvironmentProfile,
+    *,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> EntityGraphMemoryStore | None:
     """Migration-only legacy facade; production wiring must use ``resolve_entity_temporal_memory_capability``."""
     import warnings
@@ -142,7 +162,7 @@ def resolve_entity_graph_memory_store(
         DeprecationWarning,
         stacklevel=2,
     )
-    backend = resolve_entity_temporal_memory_store(env)
+    backend = resolve_entity_temporal_memory_store(env, plugin_provenance=plugin_provenance)
     if backend is None:
         return None
     return EntityGraphMemoryStore(backend=backend)

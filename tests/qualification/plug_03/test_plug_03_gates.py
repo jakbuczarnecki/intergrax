@@ -212,6 +212,7 @@ def test_canonical_resolver_selects_custom_pattern_without_shipped_default(
         mode=ToolInvocationMode.SINGLE_PASS,
         max_iterations=1,
         entry_point_pattern_id="plug_03_custom_pattern",
+        require_plugin_provenance=False,
     )
     assert resolved.pattern_id == "plug_03_custom_pattern"
 

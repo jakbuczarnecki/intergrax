@@ -8,17 +8,15 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.core.plugins.discovery import (
     EP_EXECUTION_AUTHORITY_POLICIES,
     reset_entry_point_spec_cache_for_tests,
 )
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.runtime.execution.authority.policy import (
     ChildAuthorityContext,
     ChildAuthorityResolution,
     DefaultStrictAuthorityPolicy,
-    ExecutionAuthorityPolicy,
 )
 from intergrax.runtime.execution.authority.registry import (
     ExecutionAuthorityPolicyConfigurationError,
@@ -97,7 +95,7 @@ def test_resolve_without_configuration_returns_default() -> None:
 
 def test_resolve_loads_valid_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_policy_ep("custom", "_CustomAuthorityPolicy")])
-    resolved = resolve_execution_authority_policy(entry_point_policy_id="custom")
+    resolved = resolve_execution_authority_policy(entry_point_policy_id="custom", require_plugin_provenance=False)
     assert isinstance(resolved, _CustomAuthorityPolicy)
 
 
@@ -105,13 +103,13 @@ def test_load_execution_authority_policy_instantiates_class_entry_point(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install_eps(monkeypatch, [_policy_ep("custom", "_CustomAuthorityPolicy")])
-    loaded = load_execution_authority_policy("custom")
+    loaded = load_execution_authority_policy("custom", require_plugin_provenance=False)
     assert isinstance(loaded, _CustomAuthorityPolicy)
 
 
 def test_load_instance_entry_point_returns_instance(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_policy_ep("custom", "_CUSTOM_AUTHORITY_POLICY_INSTANCE")])
-    loaded = load_execution_authority_policy("custom")
+    loaded = load_execution_authority_policy("custom", require_plugin_provenance=False)
     assert loaded is _CUSTOM_AUTHORITY_POLICY_INSTANCE
 
 
@@ -129,7 +127,7 @@ def test_load_invalid_entry_point_object_fails_closed(
 ) -> None:
     _install_eps(monkeypatch, [_policy_ep("bad", "_InvalidAuthorityPolicy")])
     with pytest.raises(TypeError, match="ExecutionAuthorityPolicy"):
-        load_execution_authority_policy("bad")
+        load_execution_authority_policy("bad", require_plugin_provenance=False)
 
 
 def test_list_execution_authority_policy_ids_sorted(monkeypatch: pytest.MonkeyPatch) -> None:

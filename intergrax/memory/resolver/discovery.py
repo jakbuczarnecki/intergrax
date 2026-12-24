@@ -12,12 +12,15 @@ from intergrax.core.plugins.admission import (
     DomainPluginLoadReport,
     PluginAdmissionReasonCode,
     PluginAdmissionRejection,
+    PluginProvenanceAdmission,
+    admit_entry_point_specs,
 )
 from intergrax.core.plugins.discovery import (
     EP_MEMORY_STORES,
     EntryPointLoadResult,
     EntryPointSpec,
     LoadIsolation,
+    iter_entry_point_specs,
     load_entry_point_targets,
     resolve_entry_point_plugin_type,
 )
@@ -59,6 +62,8 @@ def discover_classified_memory_store_plugins(
     discover_entry_points: bool = True,
     explicit_plugins: Sequence[type] = (),
     on_load_failure: LoadIsolation = "isolate",
+    provenance: PluginProvenanceAdmission | None = None,
+    require_provenance: bool = True,
 ) -> MemoryStorePluginDiscoveryResult:
     """Discover and classify Memory store plugin candidates."""
     classified: list[ClassifiedMemoryStorePlugin] = []
@@ -78,9 +83,18 @@ def discover_classified_memory_store_plugins(
     rejected: list[PluginAdmissionRejection] = []
     failed: list[EntryPointLoadResult] = []
 
+    _admitted, provenance_rejections = admit_entry_point_specs(
+        iter_entry_point_specs(EP_MEMORY_STORES),
+        group=EP_MEMORY_STORES,
+        provenance=provenance,
+        require_provenance=require_provenance,
+    )
+    rejected.extend(provenance_rejections)
+
     for result in load_entry_point_targets(
         EP_MEMORY_STORES,
         on_load_failure=on_load_failure,
+        skip_names=frozenset(item.spec.name for item in provenance_rejections),
     ):
         if result.error is not None:
             failed.append(result)
@@ -113,10 +127,7 @@ def discover_classified_memory_store_plugins(
             entry_point_spec=result.spec,
         )
         if record is None:
-            message = (
-                f"Memory store entry point {result.spec.name!r} "
-                "returned an invalid or missing plugin_id"
-            )
+            message = f"Memory store entry point {result.spec.name!r} returned an invalid or missing plugin_id"
             rejected.append(
                 PluginAdmissionRejection(
                     spec=result.spec,
@@ -133,9 +144,7 @@ def discover_classified_memory_store_plugins(
     load_report = DomainPluginLoadReport(
         group=EP_MEMORY_STORES,
         accepted=tuple(sorted(accepted, key=lambda spec: (spec.name, spec.value))),
-        rejected=tuple(
-            sorted(rejected, key=lambda item: (item.spec.name, item.spec.value))
-        ),
+        rejected=tuple(sorted(rejected, key=lambda item: (item.spec.name, item.spec.value))),
         failed=tuple(sorted(failed, key=lambda item: (item.spec.name, item.spec.value))),
         registered_count=len(accepted),
     )

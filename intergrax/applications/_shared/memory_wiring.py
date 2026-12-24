@@ -44,7 +44,10 @@ from intergrax.applications.contracts.environment_profile import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.core.plugin_env import discover_plugins_enabled
-from intergrax.core.plugins.admission import DomainPluginLoadReport
+from intergrax.core.plugins.admission import (
+    DomainPluginLoadReport,
+    PluginProvenanceAdmission,
+)
 from intergrax.core.plugins.discovery import EP_MEMORY_STORES
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
@@ -244,6 +247,8 @@ def _compose_memory_store_plugin_catalog(
     *,
     discover_entry_points: bool,
     explicit_memory_plugins: Sequence[type],
+    plugin_provenance: PluginProvenanceAdmission | None,
+    require_plugin_provenance: bool,
 ) -> MemoryStorePluginCatalog:
     discovery = discover_classified_memory_store_plugins(
         discover_entry_points=discover_entry_points,
@@ -251,6 +256,8 @@ def _compose_memory_store_plugin_catalog(
             _REFERENCE_MEMORY_STORE_PLUGINS,
             explicit_memory_plugins,
         ),
+        provenance=plugin_provenance,
+        require_provenance=require_plugin_provenance,
     )
     return MemoryStorePluginCatalog.from_discovery(discovery)
 
@@ -267,6 +274,7 @@ def _resolve_baseline_memory_platform_wiring(
     discover_entry_points: bool = True,
     explicit_memory_plugins: Sequence[type] = (),
     memory_store_plugin_catalog: MemoryStorePluginCatalog | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None,
 ) -> MemoryPlatformWiring:
     """Resolve integration-backed memory stores without external plugin overlay."""
     emitter = resolve_memory_diagnostic_emitter(
@@ -282,12 +290,14 @@ def _resolve_baseline_memory_platform_wiring(
         discover_entry_points=discover_entry_points,
         explicit_memory_plugins=explicit_memory_plugins,
         catalog=memory_store_plugin_catalog,
+        plugin_provenance=plugin_provenance,
     )
     entity_temporal_memory_capability = resolve_entity_temporal_memory_capability(
         env,
         security_governance=governance,
         memory_diagnostic_emitter=emitter,
         store=entity_store,
+        plugin_provenance=plugin_provenance,
     )
     entity_memory_indexer = None
     if entity_store is not None:
@@ -308,6 +318,7 @@ def _resolve_baseline_memory_platform_wiring(
         memory_diagnostic_emitter=emitter,
         governance_source_authority=governance_source_authority,
         long_horizon_source_authority=long_horizon_source_authority,
+        plugin_provenance=plugin_provenance,
     )
     if _sqlite_enabled(profile):
         sqlite_overrides = _sqlite_integration_overrides(profile)
@@ -404,6 +415,7 @@ def _apply_external_memory_store_overlay(
     discover_entry_points: bool,
     explicit_memory_plugins: Sequence[type] = (),
     memory_store_plugin_catalog: MemoryStorePluginCatalog | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None,
 ) -> MemoryPlatformWiring:
     memory_profile = env.memory_profile
     user_plugin_id = memory_profile.user_profile_store_plugin_id
@@ -422,6 +434,8 @@ def _apply_external_memory_store_overlay(
         discovery = discover_classified_memory_store_plugins(
             discover_entry_points=discover_entry_points,
             explicit_plugins=explicit_memory_plugins,
+            provenance=plugin_provenance,
+            require_provenance=wiring_fails_closed(env),
         )
         catalog = MemoryStorePluginCatalog.from_discovery(discovery)
 
@@ -465,6 +479,7 @@ def resolve_memory_platform_wiring(
     durability_evidence_registry: MemoryProviderDurabilityEvidenceRegistry | None = None,
     governance_source_authority: CanonicalMemoryGovernanceSourceAuthority | None = None,
     long_horizon_source_authority: CanonicalMemorySourceAuthority | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> MemoryPlatformWiring:
     """
     Resolve durable memory backends from the integration profile.
@@ -483,6 +498,8 @@ def resolve_memory_platform_wiring(
         memory_store_plugin_catalog = _compose_memory_store_plugin_catalog(
             discover_entry_points=discover,
             explicit_memory_plugins=explicit_memory_plugins,
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=wiring_fails_closed(env),
         )
     wiring = _resolve_baseline_memory_platform_wiring(
         env,
@@ -495,6 +512,7 @@ def resolve_memory_platform_wiring(
         discover_entry_points=discover,
         explicit_memory_plugins=explicit_memory_plugins,
         memory_store_plugin_catalog=memory_store_plugin_catalog,
+        plugin_provenance=plugin_provenance,
     )
     wiring = _apply_external_memory_store_overlay(
         wiring,
@@ -504,6 +522,7 @@ def resolve_memory_platform_wiring(
         discover_entry_points=discover,
         explicit_memory_plugins=explicit_memory_plugins,
         memory_store_plugin_catalog=memory_store_plugin_catalog,
+        plugin_provenance=plugin_provenance,
     )
     validate_memory_platform_wiring_admission(
         env,
@@ -542,6 +561,7 @@ def build_session_manager_from_environment(
     session_turn_index_store: SessionTurnIndexStore | None = None,
     session_turn_index_store_identity: MemoryProviderIdentity | None = None,
     discover_entry_points: bool | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> SessionManager:
     """Construct ``SessionManager`` with profile managers driven by ``MemoryProfile``."""
     discover = discover_plugins_enabled() if discover_entry_points is None else discover_entry_points
@@ -552,6 +572,7 @@ def build_session_manager_from_environment(
         qualification_evidence_registry=qualification_evidence_registry,
         durability_evidence_registry=durability_evidence_registry,
         discover_entry_points=discover,
+        plugin_provenance=plugin_provenance,
     )
     validate_memory_platform_wiring_admission(
         env,
@@ -613,6 +634,7 @@ def build_session_manager_from_environment(
             qualification_evidence_registry=qualification_evidence_registry,
             discover_entry_points=discover,
             memory_store_plugin_catalog=wiring.memory_store_plugin_catalog,
+            plugin_provenance=plugin_provenance,
         )
     validate_episodic_recall_composition_admission(
         env,

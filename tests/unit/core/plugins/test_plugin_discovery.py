@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
 from intergrax.core.plugins.discovery import (
     get_entry_point_spec,
     instantiate_entry_point_target,
@@ -20,7 +19,7 @@ from intergrax.core.plugins.discovery import (
 from intergrax.core.plugins.errors import PluginConflictError, PluginLoadError
 from intergrax.integrations.examples.custom_memory_kv import CustomMemoryKvPlugin
 from intergrax.runtime.hooks.hook_point import HookPoint
-from intergrax.runtime.policy.rules.plugin_loader import load_policy_rule_plugin_report
+from intergrax.runtime.policy.rules.plugin_loader import PolicyRuleLoadPolicy, load_policy_rule_plugin_report
 from intergrax.runtime.policy.rules.registry import PolicyRuleRegistry
 from intergrax.runtime.security.defense_plugin import SecurityFailMode, SecurityInspectionResult
 from intergrax.runtime.security.defense_plugin_loader import load_security_defense_plugin_report
@@ -137,9 +136,7 @@ def test_load_entry_point_value_module_only_delegates_to_entry_point_load() -> N
 def test_load_entry_point_plugins_supports_callable_factory_returning_class(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("factory", f"{__name__}:_plugin_factory", "intergrax.rag.chunkers")]
-    )
+    entries = _EntryPoints([_EntryPoint("factory", f"{__name__}:_plugin_factory", "intergrax.rag.chunkers")])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
     loaded = load_entry_point_plugins("intergrax.rag.chunkers")
     assert loaded[0].plugin_type is _DiscoveredPlugin
@@ -183,9 +180,7 @@ def test_iter_entry_point_specs_is_deterministic_and_scan_only(
 def test_iter_entry_point_specs_reuses_cache_without_rescanning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("chunker", f"{__name__}:_DiscoveredPlugin", "intergrax.rag.chunkers")]
-    )
+    entries = _EntryPoints([_EntryPoint("chunker", f"{__name__}:_DiscoveredPlugin", "intergrax.rag.chunkers")])
     scan_calls = 0
 
     def _entry_points() -> _EntryPoints:
@@ -205,9 +200,7 @@ def test_iter_entry_point_specs_reuses_cache_without_rescanning(
 def test_reset_entry_point_spec_cache_for_tests_causes_rescan(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("chunker", f"{__name__}:_DiscoveredPlugin", "intergrax.rag.chunkers")]
-    )
+    entries = _EntryPoints([_EntryPoint("chunker", f"{__name__}:_DiscoveredPlugin", "intergrax.rag.chunkers")])
     scan_calls = 0
 
     def _entry_points() -> _EntryPoints:
@@ -321,9 +314,7 @@ def test_instantiate_entry_point_target_instantiates_classes() -> None:
 def test_load_entry_point_plugins_scan_does_not_register_plugins(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("chunker", f"{__name__}:_DiscoveredPlugin", "intergrax.rag.chunkers")]
-    )
+    entries = _EntryPoints([_EntryPoint("chunker", f"{__name__}:_DiscoveredPlugin", "intergrax.rag.chunkers")])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
     specs = iter_entry_point_specs("intergrax.rag.chunkers")
@@ -362,9 +353,7 @@ def test_load_entry_point_plugins_selects_requested_group(
 def test_load_entry_point_plugins_invalid_target_raises_canonical_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("broken", "not-a-valid-target", "intergrax.rag.chunkers")]
-    )
+    entries = _EntryPoints([_EntryPoint("broken", "not-a-valid-target", "intergrax.rag.chunkers")])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
     with pytest.raises(PluginLoadError, match="Failed to load entry point target"):
@@ -494,7 +483,7 @@ def test_policy_loader_preserves_class_and_instance_semantics(
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
     registry = PolicyRuleRegistry()
 
-    report = load_policy_rule_plugin_report(registry).report
+    report = load_policy_rule_plugin_report(registry, policy=PolicyRuleLoadPolicy(require_provenance=False)).report
 
     assert [item.name for item in report.accepted] == ["class-rule", "instance-rule"]
     class_handler = registry._handlers["class-rule"]

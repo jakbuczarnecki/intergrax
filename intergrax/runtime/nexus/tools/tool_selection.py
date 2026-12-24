@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
+    from intergrax.core.plugins.admission import PluginProvenanceAdmission
     from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
     from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
     from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
@@ -241,6 +242,8 @@ def resolve_selection_strategy(
     *,
     strategy_override: ToolSelectionStrategy | None = None,
     entry_point_strategy_id: str | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> ToolSelectionStrategy:
     if strategy_override is not None:
         return strategy_override
@@ -249,7 +252,11 @@ def resolve_selection_strategy(
             load_tool_selection_strategy,
         )
 
-        loaded = load_tool_selection_strategy(entry_point_strategy_id)
+        loaded = load_tool_selection_strategy(
+            entry_point_strategy_id,
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=require_plugin_provenance,
+        )
         if loaded is not None:
             return loaded
     if mode == ToolSelectionMode.SEMANTIC:

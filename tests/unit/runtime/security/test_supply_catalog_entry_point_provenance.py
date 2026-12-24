@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+import sys
+import uuid
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from intergrax.applications._shared import environment_wiring
@@ -12,6 +15,7 @@ from intergrax.applications._shared.context_wiring import (
     resolve_context_plugin_registry_from_environment,
     validate_context_plugin_ids,
 )
+from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.context import bootstrap as context_bootstrap
@@ -20,6 +24,7 @@ from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
 from intergrax.core.plugins import discovery
 from intergrax.core.plugins.admission import PluginAdmissionReasonCode, PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import EP_CONTEXT, EP_INTEGRATIONS, EntryPointSpec
+from intergrax.core.plugins.first_party import is_first_party_entry_point
 from intergrax.core.security.security_configuration import (
     PLUGIN_TRUST_POLICY_MISSING,
     SecurityConfigurationError,
@@ -27,6 +32,7 @@ from intergrax.core.security.security_configuration import (
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.runtime.security import defense_plugin_loader
+from tests.support.entry_point_distribution import publish_entry_point_distribution
 
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
@@ -147,3 +153,51 @@ def test_the_shipped_context_entry_point_does_not_block_a_strict_catalog() -> No
 
     assert result.load_report.critical_bootstrap_acceptable
     assert "intergrax.builtin" in result.catalog_plugin_ids
+
+
+@pytest.fixture
+def published_context(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Publish one real unattested context entry point; yield its target module name."""
+    module = f"sec06_context_{uuid.uuid4().hex}"
+    publish_entry_point_distribution(tmp_path, group=EP_CONTEXT, name="sec06", module=module)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv(INTERGRAX_DISCOVER_PLUGINS_ENV, "1")
+    _reset()
+    yield module
+    _reset()
+    sys.modules.pop(module, None)
+
+
+@pytest.mark.parametrize(
+    "posture",
+    [{"execution_mode": ExecutionMode.STRICT}, {"application_profile": ApplicationProfile.PRODUCT}],
+    ids=["strict", "product_non_strict"],
+)
+def test_sec_06_context_registry_helper_imports_no_entry_point_on_a_fail_closed_posture(
+    published_context: str,
+    posture: dict[str, object],
+) -> None:
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="sec06.context.helper")
+    env = env.model_copy(update={"meta": env.meta.model_copy(update=posture)})
+
+    resolve_context_plugin_registry_from_environment(env)
+
+    assert published_context not in sys.modules
+
+
+def test_sec_06_context_registry_helper_still_discovers_on_lab(
+    published_context: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="sec06.context.helper.lab")
+    # Unguarded discovery collides on the platform's own builtin entry point; leave it out of the listing.
+    listed = discovery.iter_entry_point_specs
+    monkeypatch.setattr(
+        discovery,
+        "iter_entry_point_specs",
+        lambda group: tuple(spec for spec in listed(group) if not is_first_party_entry_point(spec)),
+    )
+
+    resolve_context_plugin_registry_from_environment(env)
+
+    assert published_context in sys.modules

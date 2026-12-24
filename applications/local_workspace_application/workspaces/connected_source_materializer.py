@@ -7,11 +7,7 @@ from __future__ import annotations
 import hashlib
 from typing import Literal, Protocol, runtime_checkable
 
-from local_workspace_application.workspaces.connected_source_models import (
-    ConnectedSourceSyncSinkError,
-)
-from pydantic import BaseModel, ConfigDict, Field
-
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
     MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
@@ -25,22 +21,20 @@ from intergrax.integrations.providers.conversation_channel.slack.integration imp
 from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
     SLACK_CONVERSATION_SOURCE_KIND,
 )
-from intergrax.runtime.vendor_knowledge.indexed_materialization import (
-    MaterializedConnectedSourceDocument,
-    build_materialized_connected_source_document,
-)
 from intergrax.runtime.vendor_knowledge.confluence_indexed_materializers import (
     ConfluencePageRichTextMaterializer,
 )
-from intergrax.runtime.vendor_knowledge.ms365_graph_indexed_materializers import (
-    MsGraphCalendarStructuredRecordMaterializer,
-    MsGraphMailStructuredRecordMaterializer,
-    MsGraphTeamsChannelStructuredRecordMaterializer,
+from intergrax.runtime.vendor_knowledge.contribution_catalog import (
+    build_vendor_knowledge_source_plugin_registry,
 )
 from intergrax.runtime.vendor_knowledge.google_workspace_indexed_materializers import (
     GoogleCalendarStructuredRecordMaterializer,
     GoogleDocsStructuredRecordMaterializer,
     GoogleSheetsStructuredRecordMaterializer,
+)
+from intergrax.runtime.vendor_knowledge.indexed_materialization import (
+    MaterializedConnectedSourceDocument,
+    build_materialized_connected_source_document,
 )
 from intergrax.runtime.vendor_knowledge.jira_indexed_materializers import (
     JiraIssueStructuredRecordMaterializer,
@@ -52,13 +46,20 @@ from intergrax.runtime.vendor_knowledge.models import (
     KnowledgePermissions,
     KnowledgeSourceRef,
 )
+from intergrax.runtime.vendor_knowledge.ms365_graph_indexed_materializers import (
+    MsGraphCalendarStructuredRecordMaterializer,
+    MsGraphMailStructuredRecordMaterializer,
+    MsGraphTeamsChannelStructuredRecordMaterializer,
+)
 from intergrax.runtime.vendor_knowledge.plugin import (
     VendorKnowledgeMode,
     VendorKnowledgeSourceIdentity,
     VendorKnowledgeSourcePluginRegistry,
 )
-from intergrax.runtime.vendor_knowledge.contribution_catalog import (
-    build_vendor_knowledge_source_plugin_registry,
+from pydantic import BaseModel, ConfigDict, Field
+
+from local_workspace_application.workspaces.connected_source_models import (
+    ConnectedSourceSyncSinkError,
 )
 
 __all__ = [
@@ -91,12 +92,12 @@ _MSGRAPH_TEAMS_CHAT_IDENTITY = VendorKnowledgeSourceIdentity(
     integration_category=IntegrationCategory.COLLABORATION_SUITE,
     source_kind=MSGRAPH_TEAMS_CHAT_SOURCE_KIND,
 )
+
+
 class _SlackConversationMessageKnowledgeRecord(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True, strict=True)
 
-    schema_: Literal["slack.conversation.message.knowledge.v1"] = Field(
-        alias="schema"
-    )
+    schema_: Literal["slack.conversation.message.knowledge.v1"] = Field(alias="schema")
     provider: Literal["slack"]
     source_kind: Literal["slack_conversation"]
     conversation: dict[str, object]
@@ -112,9 +113,7 @@ class _SlackConversationMessageKnowledgeRecord(BaseModel):
 class _MsGraphTeamsChatMessageKnowledgeRecord(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True, strict=True)
 
-    schema_: Literal["msgraph.teams-chat.message.knowledge.v1"] = Field(
-        alias="schema"
-    )
+    schema_: Literal["msgraph.teams-chat.message.knowledge.v1"] = Field(alias="schema")
     state: Literal["active"]
     subject: str | None = None
     body: dict[str, object]
@@ -146,8 +145,7 @@ class ConnectedSourceContentMaterializer(Protocol):
         content: KnowledgeContent,
         revision: KnowledgeItemRevision | None,
         permissions: KnowledgePermissions | None,
-    ) -> MaterializedConnectedSourceDocument:
-        ...
+    ) -> MaterializedConnectedSourceDocument: ...
 
 
 class ConnectedSourceContentMaterializerRegistry:
@@ -242,9 +240,7 @@ class SlackConversationStructuredRecordMaterializer:
             safe_conversation_label=safe_conversation_label,
             record=validated,
         )
-        remote_hash_prefix = hashlib.sha256(remote_id.encode("utf-8")).hexdigest()[
-            :_REMOTE_HASH_PREFIX_LEN
-        ]
+        remote_hash_prefix = hashlib.sha256(remote_id.encode("utf-8")).hexdigest()[:_REMOTE_HASH_PREFIX_LEN]
         safe_file_name = f"slack-message-{remote_hash_prefix}.md"
         return _build_materialized_document(
             identity=self.identity,
@@ -311,9 +307,7 @@ class MsGraphTeamsChatStructuredRecordMaterializer:
                 "",
             ]
         )
-        remote_hash_prefix = hashlib.sha256(remote_id.encode("utf-8")).hexdigest()[
-            :_REMOTE_HASH_PREFIX_LEN
-        ]
+        remote_hash_prefix = hashlib.sha256(remote_id.encode("utf-8")).hexdigest()[:_REMOTE_HASH_PREFIX_LEN]
         return _build_materialized_document(
             identity=self.identity,
             source=source,
@@ -376,9 +370,7 @@ def _default_plugin_registry() -> VendorKnowledgeSourcePluginRegistry:
         build_default_vendor_knowledge_contribution_catalog,
     )
 
-    return build_vendor_knowledge_source_plugin_registry(
-        build_default_vendor_knowledge_contribution_catalog()
-    )
+    return build_vendor_knowledge_source_plugin_registry(build_default_vendor_knowledge_contribution_catalog())
 
 
 def _safe_conversation_label(record: _SlackConversationMessageKnowledgeRecord) -> str:
@@ -452,6 +444,8 @@ def _render_slack_message_markdown(
 def default_connected_source_materializer_registry(
     *,
     discover_entry_points: bool = False,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> ConnectedSourceContentMaterializerRegistry:
     from local_workspace_application.workspaces.vendor_knowledge_extension_composition import (
         build_default_vendor_knowledge_application_contribution_catalog,
@@ -459,11 +453,11 @@ def default_connected_source_materializer_registry(
 
     catalog = build_default_vendor_knowledge_application_contribution_catalog(
         discover_entry_points=discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     materializers = tuple(
-        hook.factory()
-        for contribution in catalog.list_contributions()
-        for hook in contribution.indexed_materializers
+        hook.factory() for contribution in catalog.list_contributions() for hook in contribution.indexed_materializers
     )
     return ConnectedSourceContentMaterializerRegistry(
         materializers=materializers,

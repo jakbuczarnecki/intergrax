@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.decision_authoritative_exposure import DecisionEvaluationScope
 from intergrax.contracts.decision_exposure_selection import (
     DecisionExposureCandidate,
@@ -37,8 +36,8 @@ from tests.unit.runtime.execution.test_decision_exposure_selection import (
     _graph_policy,
 )
 from tests.unit.runtime.execution.test_decision_exposure_selection_plugin_admission import (
-    _install_eps,
     _exposure_ep,
+    _install_eps,
     _manifest_for,
     _mock_distribution,
     _selection_ref,
@@ -228,14 +227,13 @@ def test_admitted_external_strategy_passes_with_single_attempt_set(
     _mock_distribution(
         monkeypatch,
         _manifest_for(
-            entries=(
-                ("external_selector", _PLUGIN_ID, DECISION_EXPOSURE_SELECTION_STRATEGY_CAPABILITY_ID),
-            ),
+            entries=(("external_selector", _PLUGIN_ID, DECISION_EXPOSURE_SELECTION_STRATEGY_CAPABILITY_ID),),
         ),
     )
     policy = DecisionPluginLoadPolicy(
         require_manifest_capability_binding=True,
         requested_exposure_selection_strategy_plugins=(ref,),
+        require_provenance=False,
     )
     composition = compose_decision_exposure_selection(policy=policy, selection_ref=ref)
     attempt = mint_attempt_id()
