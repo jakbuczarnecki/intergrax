@@ -237,14 +237,15 @@ def run_revocation_wins_before_terminal_race(
     expected_revision: int,
 ) -> CrossProcessRaceResult:
     """Process A revokes (deterministic); process B attempts stale terminal CAS after barrier."""
-    barrier = mp.Barrier(2)
-    result_queue: mp.Queue[tuple[str, ...]] = mp.Queue()
+    ctx = mp.get_context("spawn")
+    barrier = ctx.Barrier(2)
+    result_queue: mp.Queue[tuple[str, ...]] = ctx.Queue()
     processes = [
-        mp.Process(
+        ctx.Process(
             target=_worker_revoke_then_barrier,
             args=(str(db_path), tenant_id, operation_id, barrier, result_queue),
         ),
-        mp.Process(
+        ctx.Process(
             target=_worker_terminal_then_barrier,
             args=(
                 str(db_path),
@@ -269,11 +270,12 @@ def run_terminal_wins_before_revocation_race(
     expected_revision: int,
 ) -> CrossProcessRaceResult:
     """Process A commits terminal first; process B revocation must fail (not RUNNING)."""
-    barrier = mp.Barrier(2)
-    terminal_done = mp.Event()
-    result_queue: mp.Queue[tuple[str, ...]] = mp.Queue()
+    ctx = mp.get_context("spawn")
+    barrier = ctx.Barrier(2)
+    terminal_done = ctx.Event()
+    result_queue: mp.Queue[tuple[str, ...]] = ctx.Queue()
     processes = [
-        mp.Process(
+        ctx.Process(
             target=_worker_terminal_then_barrier,
             args=(
                 str(db_path),
@@ -285,7 +287,7 @@ def run_terminal_wins_before_revocation_race(
                 terminal_done,
             ),
         ),
-        mp.Process(
+        ctx.Process(
             target=_worker_revoke_after_terminal,
             args=(
                 str(db_path),
