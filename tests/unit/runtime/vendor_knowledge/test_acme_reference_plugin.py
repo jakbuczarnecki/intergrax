@@ -87,7 +87,7 @@ def test_reference_factory_creates_integration_from_credential_ref() -> None:
 
 
 def test_entry_point_discovery_loads_reference_contribution() -> None:
-    contributions = discover_vendor_knowledge_contributions()
+    contributions = discover_vendor_knowledge_contributions(require_plugin_provenance=False)
     assert any(item.provider_id == ACME_REFERENCE_PROVIDER_ID for item in contributions)
 
 
@@ -97,6 +97,7 @@ def test_enabled_catalog_increments_builtin_counts(
     disabled = build_default_vendor_knowledge_contribution_catalog()
     enabled = build_default_vendor_knowledge_contribution_catalog(
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     assert len(build_vendor_knowledge_adapter_registry(disabled).registered_keys()) == 12
     assert len(build_vendor_knowledge_adapter_registry(enabled).registered_keys()) == 13
@@ -131,6 +132,7 @@ def test_malformed_external_plugin_fails_closed(
     with pytest.raises(VendorKnowledgePluginLoadError):
         build_default_vendor_knowledge_contribution_catalog(
             discover_entry_points=True,
+            require_plugin_provenance=False,
             built_in_builders=(),
         )
 
@@ -151,6 +153,7 @@ def test_duplicate_external_provider_key_conflicts(
     with pytest.raises(VendorKnowledgePluginConflict):
         build_default_vendor_knowledge_contribution_catalog(
             discover_entry_points=True,
+            require_plugin_provenance=False,
             built_in_builders=(),
         )
 
@@ -164,4 +167,4 @@ def test_builtin_identity_conflict_fails_closed(
         lambda: _EntryPoints((_EntryPoint("fixture-slack", build_slack_vendor_knowledge_contribution()),)),
     )
     with pytest.raises(VendorKnowledgePluginConflict, match="conflicting_provider"):
-        build_default_vendor_knowledge_contribution_catalog(discover_entry_points=True)
+        build_default_vendor_knowledge_contribution_catalog(discover_entry_points=True, require_plugin_provenance=False)

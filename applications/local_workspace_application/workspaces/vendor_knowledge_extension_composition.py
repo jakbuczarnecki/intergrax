@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.collaboration_suite.google_workspace.integration import (
     GOOGLE_WORKSPACE_COLLABORATION_SUITE_PROVIDER_ID,
@@ -50,6 +51,10 @@ from intergrax.integrations.providers.wiki_knowledge.confluence.integration impo
 from intergrax.integrations.providers.wiki_knowledge.confluence.knowledge_read import (
     CONFLUENCE_PAGES_SOURCE_KIND,
 )
+from intergrax.runtime.vendor_knowledge.confluence_indexed_materializers import (
+    ConfluencePageRichTextMaterializer,
+)
+from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
 from intergrax.runtime.vendor_knowledge.contribution import (
     VendorKnowledgeDiscoveryContribution,
     VendorKnowledgeIndexedMaterializerContribution,
@@ -57,11 +62,6 @@ from intergrax.runtime.vendor_knowledge.contribution import (
 from intergrax.runtime.vendor_knowledge.contribution_catalog import (
     VendorKnowledgeContributionCatalog,
     build_default_vendor_knowledge_contribution_catalog,
-)
-from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
-from intergrax.runtime.vendor_knowledge.plugin import VendorKnowledgeSourceIdentity
-from intergrax.runtime.vendor_knowledge.confluence_indexed_materializers import (
-    ConfluencePageRichTextMaterializer,
 )
 from intergrax.runtime.vendor_knowledge.google_workspace_indexed_materializers import (
     GoogleCalendarStructuredRecordMaterializer,
@@ -76,9 +76,8 @@ from intergrax.runtime.vendor_knowledge.ms365_graph_indexed_materializers import
     MsGraphMailStructuredRecordMaterializer,
     MsGraphTeamsChannelStructuredRecordMaterializer,
 )
-from local_workspace_application.workspaces.connected_source_opaque_ref_codec import (
-    RemoteResourceOpaqueRefCodec,
-)
+from intergrax.runtime.vendor_knowledge.plugin import VendorKnowledgeSourceIdentity
+
 from local_workspace_application.workspaces.connected_source_discovery_atlassian import (
     ConfluenceKnownSpaceCatalog,
     ConfluenceSpaceDiscoveryStrategy,
@@ -103,6 +102,9 @@ from local_workspace_application.workspaces.connected_source_materializer import
     SlackConversationStructuredRecordMaterializer,
 )
 from local_workspace_application.workspaces.connected_source_models import RemoteResourceTypeV1
+from local_workspace_application.workspaces.connected_source_opaque_ref_codec import (
+    RemoteResourceOpaqueRefCodec,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -424,9 +426,13 @@ def build_default_vendor_knowledge_application_contribution_catalog(
     context: VendorKnowledgeApplicationExtensionContext | None = None,
     *,
     discover_entry_points: bool = False,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> VendorKnowledgeContributionCatalog:
     catalog = build_default_vendor_knowledge_contribution_catalog(
         discover_entry_points=discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     return _augment_catalog(catalog, _build_extensions(context))
 

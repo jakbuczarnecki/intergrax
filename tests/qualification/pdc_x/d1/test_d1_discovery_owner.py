@@ -150,7 +150,7 @@ def test_r020_vendor_knowledge_discovery_enumerates_through_the_owner(
 
     monkeypatch.setattr(contribution_catalog, "select_entry_points", _spy)
 
-    loaded = discover_vendor_knowledge_contributions()
+    loaded = discover_vendor_knowledge_contributions(require_plugin_provenance=False)
 
     assert calls == [group]  # one enumeration, owned by core/plugins/discovery.py
     assert [item.provider_id for item in loaded] == ["fixture-b", "fixture-z"]  # deterministic order
@@ -176,7 +176,7 @@ def test_r020_vendor_knowledge_keeps_its_domain_checks_on_top_of_the_owner(
 
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: _Dup({}))
     with pytest.raises(VendorKnowledgePluginConflict, match="duplicate_entry_point_name"):
-        discover_vendor_knowledge_contributions()
+        discover_vendor_knowledge_contributions(require_plugin_provenance=False)
 
     monkeypatch.setattr(
         importlib.metadata,
@@ -184,7 +184,7 @@ def test_r020_vendor_knowledge_keeps_its_domain_checks_on_top_of_the_owner(
         lambda: _EntryPoints({group: (_EntryPoint("bad", object()),)}),
     )
     with pytest.raises(VendorKnowledgePluginLoadError, match="external_contribution_invalid"):
-        discover_vendor_knowledge_contributions()
+        discover_vendor_knowledge_contributions(require_plugin_provenance=False)
 
 
 def test_r020_enumeration_failure_fails_closed_without_leaking_the_raw_error(

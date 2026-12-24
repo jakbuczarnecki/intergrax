@@ -215,7 +215,11 @@ def _count_application_hooks(*, discover_entry_points: bool) -> tuple[int, int]:
         connection_registry=KnowledgeConnectionRegistry(),
         opaque_ref_codec=RemoteResourceOpaqueRefCodec.from_signing_key_material(_SIGNING_KEY),
     )
-    catalog = build_app_catalog(context, discover_entry_points=discover_entry_points)
+    catalog = build_app_catalog(
+        context,
+        discover_entry_points=discover_entry_points,
+        require_plugin_provenance=False,
+    )
     discovery = sum(len(item.discovery_contributions) for item in catalog.list_contributions())
     materializers = sum(len(item.indexed_materializers) for item in catalog.list_contributions())
     return discovery, materializers
@@ -550,6 +554,7 @@ def test_external_discovery_enabled_adds_reference_hooks() -> None:
     _install_acme_reference_vk_plugin_package()
     enabled_catalog = build_default_vendor_knowledge_contribution_catalog(
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     assert len(build_vendor_knowledge_adapter_registry(enabled_catalog).registered_keys()) == 13
     assert len(build_vendor_knowledge_source_plugin_registry(enabled_catalog).list_plugins()) == 17
@@ -558,10 +563,14 @@ def test_external_discovery_enabled_adds_reference_hooks() -> None:
     assert discovery_count == 11
     assert materializer_count == 11
     assert materializer_count == len(
-        default_connected_source_materializer_registry(discover_entry_points=True)._by_runtime_ref
+        default_connected_source_materializer_registry(
+            discover_entry_points=True, require_plugin_provenance=False
+        )._by_runtime_ref
     )
     live_disabled = build_vendor_knowledge_live_registration_registry(discover_entry_points=False)
-    live_enabled = build_vendor_knowledge_live_registration_registry(discover_entry_points=True)
+    live_enabled = build_vendor_knowledge_live_registration_registry(
+        discover_entry_points=True, require_plugin_provenance=False
+    )
     assert len(live_disabled.list_registrations()) == len(live_enabled.list_registrations())
 
 
@@ -586,6 +595,7 @@ def test_discovery_registry_respects_entry_point_flag() -> None:
         confluence_known_space_catalog=ConfluenceKnownSpaceCatalog(),
         msgraph_mailbox_user_id=None,
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     assert len(disabled._strategies) == 10
     assert len(enabled._strategies) == 11

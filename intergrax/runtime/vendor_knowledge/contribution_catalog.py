@@ -6,7 +6,12 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from typing import Final
 
-from intergrax.core.plugins.discovery import select_entry_points
+from intergrax.core.plugins.admission import (
+    PluginProvenanceAdmission,
+    admit_entry_point_specs,
+)
+from intergrax.core.plugins.discovery import EntryPointSpec, select_entry_points
+from intergrax.core.security.security_configuration import SecurityConfigurationError
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.runtime.vendor_knowledge.contribution import (
     VendorKnowledgeConnectionFactoryContribution,
@@ -47,11 +52,45 @@ def _entry_points(group: str) -> tuple[object, ...]:
         raise VendorKnowledgePluginLoadError("entry_point_discovery_failed") from None
 
 
-def discover_vendor_knowledge_contributions() -> tuple[VendorKnowledgeProviderContribution, ...]:
+def _entry_point_spec(entry_point: object) -> EntryPointSpec:
+    """Describe one raw entry point from its metadata only; nothing is imported."""
+    dist = attribute_access.optional(entry_point, "dist", None)
+    distribution: str | None = None
+    if dist is not None:
+        raw_name = attribute_access.optional(dist, "name", None)
+        if isinstance(raw_name, str):
+            distribution = raw_name
+    return EntryPointSpec(
+        name=str(attribute_access.optional(entry_point, "name", "")),
+        group=VENDOR_KNOWLEDGE_PROVIDER_ENTRY_POINT_GROUP,
+        value=str(attribute_access.optional(entry_point, "value", "")),
+        distribution=distribution,
+    )
+
+
+def discover_vendor_knowledge_contributions(
+    *,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
+) -> tuple[VendorKnowledgeProviderContribution, ...]:
     """Load opted-in entry-point contributions without arbitrary module scanning."""
     loaded: list[VendorKnowledgeProviderContribution] = []
     seen_names: set[str] = set()
-    for entry_point in _entry_points(VENDOR_KNOWLEDGE_PROVIDER_ENTRY_POINT_GROUP):
+    entry_points = _entry_points(VENDOR_KNOWLEDGE_PROVIDER_ENTRY_POINT_GROUP)
+    # Admission covers every entry point before the first one is imported.
+    _admitted, rejected = admit_entry_point_specs(
+        tuple(_entry_point_spec(entry_point) for entry_point in entry_points),
+        group=VENDOR_KNOWLEDGE_PROVIDER_ENTRY_POINT_GROUP,
+        provenance=plugin_provenance,
+        require_provenance=require_plugin_provenance,
+    )
+    for rejection in rejected:
+        raise SecurityConfigurationError(
+            item="plugin_provenance",
+            reason_code=rejection.reason_code.value,
+            message=rejection.reason,
+        )
+    for entry_point in entry_points:
         name = attribute_access.optional(entry_point, "name", None)
         if not isinstance(name, str) or not name.strip():
             raise VendorKnowledgePluginLoadError("entry_point_name_invalid")
@@ -234,6 +273,8 @@ def _default_builtin_builders() -> tuple[VendorKnowledgeContributionFactory, ...
 def build_default_vendor_knowledge_contribution_catalog(
     *,
     discover_entry_points: bool = False,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
     built_in_builders: Iterable[VendorKnowledgeContributionFactory] | None = None,
 ) -> VendorKnowledgeContributionCatalog:
     """Build built-ins plus optional explicitly enabled external contributions."""
@@ -248,7 +289,12 @@ def build_default_vendor_knowledge_contribution_catalog(
             raise VendorKnowledgePluginLoadError("builtin_contribution_invalid")
         contributions.append(contribution)
     if discover_entry_points:
-        contributions.extend(discover_vendor_knowledge_contributions())
+        contributions.extend(
+            discover_vendor_knowledge_contributions(
+                plugin_provenance=plugin_provenance,
+                require_plugin_provenance=require_plugin_provenance,
+            )
+        )
     return VendorKnowledgeContributionCatalog(contributions)
 
 
