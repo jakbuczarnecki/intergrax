@@ -334,7 +334,7 @@ These identifiers are **subordinate packages / gates** under **PROD-Q** — not 
 
 #### EQOA-A1-010 — TRACE-X RFA residual (ARCH-FREEZE counter alignment)
 
-Child rows **TRACE-X-P5-R2-P3-R1-R1-R1-R1-R1-R1-R1** and **TRACE-X-P5-R2-P4-R1-R1-R1-R1-R1-R1** remain **OPEN RESIDUAL — READY FOR AUDIT**. Historical HIST04 dossier **PASS_SCOPED** evidence does **not** substitute signed roadmap closure; ARCH-FREEZE mechanical counters treat these rows as **open** until explicit signed closure publication or supersession with SHA.
+Child rows **TRACE-X-P5-R2-P3-R1-R1-R1-R1-R1-R1-R1** and **TRACE-X-P5-R2-P4-R1-R1-R1-R1-R1-R1** remain **OPEN RESIDUAL — READY FOR AUDIT**. Historical HIST04 dossier **PASS_SCOPED** evidence does **not** substitute signed roadmap closure; ARCH-FREEZE mechanical counters treat these rows as **open** until explicit signed closure publication or supersession with SHA. Annotation 2026-12-24 (AFS-W7-05-P65): [`ECS-S4-02 AUDIT_REPORT.md`](../qualification/enterprise_campaign/ECS-S4-02/AUDIT_REPORT.md) L96 gives **TRACE-X-P5-R2-P3-R1-R1-R1-R1-R1-R1-R1** the verdict **ACCEPTED** @ `a3ca48420`, and L97 gives **TRACE-X-P5-R2-P4-R1-R1-R1-R1-R1-R1** **ACCEPTED SCOPED (PASS_SCOPED)** @ `a3ca48420`; the Redis-variant limitation stays a condition (Redis variants blocked on environment; MEDIUM finding B-F1).
 
 #### EQOA-A1-006 — twelve-stage table/ledger reconciliation (EC04 W4)
 
