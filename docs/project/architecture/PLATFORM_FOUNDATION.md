@@ -86,7 +86,7 @@ Execution flow: user/API (Tier-3) → Nexus intake (Tier-1) → selected agents 
 
 ## Current limitations
 
-- Tier-boundary enforcement is **partial** - scanner roots are manually enumerated; full package→tier classification is tracked as open work ([§6.1ax](../maintainers/plans/PLATFORM_FOUNDATION.md#61ax-pf-tier-enforcement--production-tier-boundary-qualification)).
+- Tier-boundary enforcement: `scripts/check_no_upward_application_imports.py` scans `agents/` and `intergrax/` recursively (except `tests` directories and the Tier-3 namespace `intergrax/applications/`) and `scripts/maintenance/check_closed_world_tier_gate.py` is the closed-world tier gate; certification stays with the FRZ-BND rows.
 - Protocol v2 audits [`TIER_LAYER_BOUNDARIES`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) and [`PLATFORM_FOUNDATION`](../../audit_results/2026-08-18/PLATFORM_FOUNDATION.md) record **target invariants only** - remediation not implemented by audit persistence alone.
 - Foundation proof runners (`intergrax doctor --ci`, umbrella gates) have known path-resolution and fail-open gaps - tracked as **PF-PROOF-INTEGRITY** in plan; these are proof-runner defects, not reasons to redesign the four-tier model.
 - Extended platform depth and production gate registers live in satellites - not required for first-contact reading.
