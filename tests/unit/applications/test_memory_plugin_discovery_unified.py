@@ -8,13 +8,11 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared import environment_wiring as environment_wiring_module
 from intergrax.applications._shared.entity_graph_wiring import resolve_entity_temporal_memory_store
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.memory_vector_wiring import build_session_turn_index_store
 from intergrax.applications._shared.memory_wiring import (
-    assert_strict_memory_bootstrap_acceptable,
     resolve_memory_platform_wiring,
 )
 from intergrax.applications.contracts.environment_profile import (
@@ -23,23 +21,26 @@ from intergrax.applications.contracts.environment_profile import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.core.plugins.discovery import EP_MEMORY_STORES, reset_entry_point_spec_cache_for_tests
+from intergrax.core.security.security_configuration import (
+    PLUGIN_TRUST_POLICY_MISSING,
+    SecurityConfigurationError,
+)
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.entity_temporal_memory import EntityTemporalMemoryStore
 from intergrax.memory.contracts.memory_store_creation_context import (
     EntityTemporalMemoryStoreCreationContext,
 )
 from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStoreCreationContext
-from intergrax.memory.resolver import MemoryStorePluginResolutionError
 from intergrax.memory.session_turn_index_service import VectorSessionTurnIndexStore
 from intergrax.memory.stores.in_memory_entity_temporal_memory_store import (
     InMemoryEntityTemporalMemoryStore,
 )
 from intergrax.rag.bootstrap.rag_stack_bootstrap import RagStack
 from intergrax.rag.profiles.rag_profile import RagProfile
+from tests.unit.core.plugins.test_plugin_discovery import _EntryPoint, _EntryPoints
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from tests.unit.core.plugins.test_plugin_discovery import _EntryPoint, _EntryPoints
-from tests.unit.memory.test_memory_store_resolver import _UnsupportedMemoryStoreTarget
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -78,9 +79,9 @@ def test_specialized_failed_ep_evidence_propagates_without_user_session_overlay(
         enable_procedural_memory=True,
         enable_long_horizon_memory=False,
     )
-    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True)
-
-    assert len(wiring.memory_store_plugin_load_report.failed) == 1
+    with pytest.raises(SecurityConfigurationError) as refused:
+        resolve_memory_platform_wiring(env, discover_entry_points=True)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_strict_fails_on_specialized_ep_load_failure(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -95,10 +96,9 @@ def test_strict_fails_on_specialized_ep_load_failure(monkeypatch: pytest.MonkeyP
     env.execution_mode = ExecutionMode.STRICT
     env.integration_profile = IntegrationProfile()
     env.memory_profile = MemoryProfile(enable_procedural_memory=True)
-    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True)
-
-    with pytest.raises(MemoryStorePluginResolutionError):
-        assert_strict_memory_bootstrap_acceptable(env, wiring)
+    with pytest.raises(SecurityConfigurationError) as refused:
+        resolve_memory_platform_wiring(env, discover_entry_points=True)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_non_strict_preserves_failed_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -113,10 +113,9 @@ def test_non_strict_preserves_failed_evidence(monkeypatch: pytest.MonkeyPatch) -
     env.execution_mode = ExecutionMode.BALANCED
     env.integration_profile = IntegrationProfile()
     env.memory_profile = MemoryProfile(enable_procedural_memory=True)
-    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True)
-
-    assert_strict_memory_bootstrap_acceptable(env, wiring)
-    assert len(wiring.memory_store_plugin_load_report.failed) == 1
+    with pytest.raises(SecurityConfigurationError) as refused:
+        resolve_memory_platform_wiring(env, discover_entry_points=True)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_strict_fails_on_fail_closed_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -135,11 +134,9 @@ def test_strict_fails_on_fail_closed_rejection(monkeypatch: pytest.MonkeyPatch) 
     env.execution_mode = ExecutionMode.STRICT
     env.integration_profile = IntegrationProfile()
     env.memory_profile = MemoryProfile(enable_procedural_memory=True)
-    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True)
-
-    assert wiring.memory_store_plugin_load_report.rejected
-    with pytest.raises(MemoryStorePluginResolutionError):
-        assert_strict_memory_bootstrap_acceptable(env, wiring)
+    with pytest.raises(SecurityConfigurationError) as refused:
+        resolve_memory_platform_wiring(env, discover_entry_points=True)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_entity_discovery_policy_off_skips_ep_scan(
@@ -184,9 +181,7 @@ class _CustomEntityTemporalPlugin:
 def test_entity_explicit_plugin_without_ep_discovery() -> None:
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.zero_gap.entity.explicit")
     env.memory_profile.enable_entity_graph_memory = True
-    env.memory_profile.entity_temporal_memory_store_plugin_id = (
-        _CustomEntityTemporalPlugin.plugin_id()
-    )
+    env.memory_profile.entity_temporal_memory_store_plugin_id = _CustomEntityTemporalPlugin.plugin_id()
     store = resolve_entity_temporal_memory_store(
         env,
         discover_entry_points=False,

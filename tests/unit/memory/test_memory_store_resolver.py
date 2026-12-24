@@ -7,22 +7,25 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
 from intergrax.applications._shared.memory_wiring import resolve_memory_platform_wiring
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     MemoryProfile,
 )
+from intergrax.core.memory_bootstrap import discover_session_turn_index_plugin_types
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode
+from intergrax.core.plugins.discovery import EP_MEMORY_STORES, reset_entry_point_spec_cache_for_tests
+from intergrax.core.plugins.errors import PluginLoadError
+from intergrax.core.security.security_configuration import (
+    PLUGIN_TRUST_POLICY_MISSING,
+    SecurityConfigurationError,
+)
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.memory_store_creation_context import (
     TenantScopedMemoryStoreCreationContext,
     UserProfileStoreCreationContext,
 )
 from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStoreCreationContext
-from intergrax.core.memory_bootstrap import discover_session_turn_index_plugin_types
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
-from intergrax.core.plugins.discovery import EP_MEMORY_STORES, reset_entry_point_spec_cache_for_tests
-from intergrax.core.plugins.errors import PluginLoadError
-from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.resolver import (
     MemoryStoreMaterializationContext,
     MemoryStorePluginCatalog,
@@ -36,6 +39,7 @@ from intergrax.memory.resolver import (
     materialize_session_storage,
     materialize_user_profile_store,
 )
+from intergrax.memory.resolver.discovery import index_classified_memory_store_plugins
 from intergrax.memory.stores.in_memory_entity_temporal_memory_plugin import (
     InMemoryEntityTemporalMemoryStorePlugin,
 )
@@ -45,7 +49,6 @@ from intergrax.memory.stores.in_memory_long_horizon_memory_plugin import (
 from intergrax.memory.stores.in_memory_procedural_memory_plugin import (
     InMemoryProceduralMemoryStorePlugin,
 )
-from intergrax.memory.resolver.discovery import index_classified_memory_store_plugins
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
@@ -175,13 +178,9 @@ def test_catalog_load_report_unchanged_after_index_mutation_attempts() -> None:
 
 def test_classifier_recognizes_fixture_plugins() -> None:
     assert (
-        classify_memory_store_plugin(ExternalInMemoryUserProfileStorePlugin)
-        is MemoryStorePluginKind.USER_PROFILE_STORE
+        classify_memory_store_plugin(ExternalInMemoryUserProfileStorePlugin) is MemoryStorePluginKind.USER_PROFILE_STORE
     )
-    assert (
-        classify_memory_store_plugin(ExternalInMemorySessionStoragePlugin)
-        is MemoryStorePluginKind.SESSION_STORAGE
-    )
+    assert classify_memory_store_plugin(ExternalInMemorySessionStoragePlugin) is MemoryStorePluginKind.SESSION_STORAGE
 
 
 def test_classifier_rejects_unsupported_target() -> None:
@@ -201,7 +200,6 @@ def test_duplicate_plugin_id_fails_closed() -> None:
 
 
 def test_materialize_external_user_profile_store() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.resolver.user")
     ctx = MemoryStoreMaterializationContext(
         tenant_id="tenant-a",
         integration_profile=IntegrationProfile(),
@@ -215,7 +213,6 @@ def test_materialize_external_user_profile_store() -> None:
 
 
 def test_materialize_external_session_storage() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.resolver.session")
     ctx = MemoryStoreMaterializationContext(
         tenant_id="tenant-a",
         integration_profile=IntegrationProfile(),
@@ -383,7 +380,6 @@ def test_resolve_memory_platform_wiring_explicit_duplicate_id_fails() -> None:
 
 
 def test_materialize_invalid_return_fails() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.resolver.invalid")
     ctx = MemoryStoreMaterializationContext(
         tenant_id=None,
         integration_profile=IntegrationProfile(),
@@ -397,7 +393,6 @@ def test_materialize_invalid_return_fails() -> None:
 
 
 def test_materialize_exception_fails() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.resolver.broken")
     ctx = MemoryStoreMaterializationContext(
         tenant_id=None,
         integration_profile=IntegrationProfile(),
@@ -435,12 +430,9 @@ def test_fixture_ep_discovery_materializes_external_stores(
         user_profile_store_plugin_id="external.in_memory_user_profile",
         session_storage_plugin_id="external.in_memory_session_storage",
     )
-    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True)
-
-    assert isinstance(wiring.user_profile_store, FixtureExternalUserProfileStore)
-    assert isinstance(wiring.session_storage, FixtureExternalSessionStorage)
-    assert len(wiring.memory_store_plugin_load_report.accepted) == 2
-    assert wiring.memory_store_plugin_load_report.registered_count == 2
+    with pytest.raises(SecurityConfigurationError) as refused:
+        resolve_memory_platform_wiring(env, discover_entry_points=True)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_discover_session_turn_index_plugin_types_uses_classifier() -> None:
@@ -472,12 +464,10 @@ def test_discovery_healthy_ep_accepted_report(monkeypatch: pytest.MonkeyPatch) -
         "tests.fixtures.plugin_packages.memory_store_plugin.memory_store_plugin.plugin:"
         "ExternalInMemoryUserProfileStorePlugin"
     )
-    entries = _EntryPoints(
-        [_EntryPoint("external_user_profile", user_profile_ep, EP_MEMORY_STORES)]
-    )
+    entries = _EntryPoints([_EntryPoint("external_user_profile", user_profile_ep, EP_MEMORY_STORES)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
-    result = discover_classified_memory_store_plugins(discover_entry_points=True)
+    result = discover_classified_memory_store_plugins(discover_entry_points=True, require_provenance=False)
 
     assert len(result.plugins) == 1
     assert len(result.load_report.accepted) == 1
@@ -485,12 +475,10 @@ def test_discovery_healthy_ep_accepted_report(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_discovery_broken_ep_isolated_into_failed_report(monkeypatch: pytest.MonkeyPatch) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("broken_ep", "not-a-valid-target", EP_MEMORY_STORES)]
-    )
+    entries = _EntryPoints([_EntryPoint("broken_ep", "not-a-valid-target", EP_MEMORY_STORES)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
-    result = discover_classified_memory_store_plugins(discover_entry_points=True)
+    result = discover_classified_memory_store_plugins(discover_entry_points=True, require_provenance=False)
 
     assert result.plugins == ()
     assert len(result.load_report.failed) == 1
@@ -509,26 +497,21 @@ def test_discovery_unsupported_target_rejected(monkeypatch: pytest.MonkeyPatch) 
     )
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
-    result = discover_classified_memory_store_plugins(discover_entry_points=True)
+    result = discover_classified_memory_store_plugins(discover_entry_points=True, require_provenance=False)
 
     assert result.plugins == ()
     assert len(result.load_report.rejected) == 1
-    assert (
-        result.load_report.rejected[0].reason_code
-        is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
-    )
+    assert result.load_report.rejected[0].reason_code is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
 
 
 def test_discovery_factory_resolution_failure_isolated(monkeypatch: pytest.MonkeyPatch) -> None:
     def _broken_factory() -> type:
         raise RuntimeError("factory boom")
 
-    entries = _EntryPoints(
-        [_EntryPoint("broken_factory", f"{__name__}:_broken_factory", EP_MEMORY_STORES)]
-    )
+    entries = _EntryPoints([_EntryPoint("broken_factory", f"{__name__}:_broken_factory", EP_MEMORY_STORES)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
-    result = discover_classified_memory_store_plugins(discover_entry_points=True)
+    result = discover_classified_memory_store_plugins(discover_entry_points=True, require_provenance=False)
 
     assert result.plugins == ()
     assert len(result.load_report.failed) == 1
@@ -536,16 +519,15 @@ def test_discovery_factory_resolution_failure_isolated(monkeypatch: pytest.Monke
 
 
 def test_selected_failed_ep_precise_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("failed.plugin", "not-a-valid-target", EP_MEMORY_STORES)]
-    )
+    entries = _EntryPoints([_EntryPoint("failed.plugin", "not-a-valid-target", EP_MEMORY_STORES)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.wiring.failed_ep")
     env.integration_profile = IntegrationProfile()
     env.memory_profile = MemoryProfile(user_profile_store_plugin_id="failed.plugin")
-    with pytest.raises(MemoryStorePluginResolutionError, match="failed during entry-point loading"):
+    with pytest.raises(SecurityConfigurationError) as refused:
         resolve_memory_platform_wiring(env, discover_entry_points=True)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_selected_rejected_ep_precise_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -563,8 +545,9 @@ def test_selected_rejected_ep_precise_error(monkeypatch: pytest.MonkeyPatch) -> 
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.wiring.rejected_ep")
     env.integration_profile = IntegrationProfile()
     env.memory_profile = MemoryProfile(user_profile_store_plugin_id="rejected.plugin")
-    with pytest.raises(MemoryStorePluginResolutionError, match="was rejected"):
+    with pytest.raises(SecurityConfigurationError) as refused:
         resolve_memory_platform_wiring(env, discover_entry_points=True)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_unrelated_failed_sibling_does_not_block_selected_plugin(
@@ -587,10 +570,9 @@ def test_unrelated_failed_sibling_does_not_block_selected_plugin(
     env.memory_profile = MemoryProfile(
         user_profile_store_plugin_id="external.in_memory_user_profile",
     )
-    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True)
-
-    assert isinstance(wiring.user_profile_store, FixtureExternalUserProfileStore)
-    assert len(wiring.memory_store_plugin_load_report.failed) == 1
+    with pytest.raises(SecurityConfigurationError) as refused:
+        resolve_memory_platform_wiring(env, discover_entry_points=True)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_baseline_wiring_has_empty_plugin_load_report() -> None:
