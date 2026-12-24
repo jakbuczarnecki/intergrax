@@ -805,6 +805,7 @@ def build_ownership(ctx: Ctx) -> dict:
         rec.setdefault("concern_id", "<dynamic>")
         vbn_rows.append(rec)
     fs_tree = ctx.parse_input(FIXED_SUBSTRATE_FILE)
+    concerns = {str(r["concern_id"]): r for r in vbn_rows}
     fixed = []
     for call in calls_named(fs_tree, {"FixedSubstrateDecisionRecord"}):
         rec = kw_record(call)
@@ -813,6 +814,25 @@ def build_ownership(ctx: Ctx) -> dict:
                 {"path": p, "exists_at_baseline": path_exists(ctx.tracked, ctx.dirs, p)}
                 for p in path_tokens(str(rec.get("scope_paths", "")))
             ]
+            rec["scope_paths_note"] = (
+                "scope_paths is the register text, quoted verbatim; a token with exists_at_baseline false matches no "
+                "tracked file. The surfaces named by the concern records are in inventory_concern_surfaces."
+            )
+            ids = rec.get("inventory_concern_ids", ())
+            surfaces = []
+            for concern_id in ids if isinstance(ids, (list, tuple)) else (ids,):
+                concern = concerns.get(str(concern_id))
+                if concern is None:
+                    surfaces.append({"concern_id": concern_id, "surface": "no concern record"})
+                    continue
+                paths = path_tokens(f"{concern.get('vendor_path', '')} {concern.get('vendor_code_location', '')}")
+                if not paths:
+                    surfaces.append({"concern_id": concern_id, "surface": "the concern record names no path"})
+                surfaces.extend(
+                    {"concern_id": concern_id, "path": p, "exists_at_baseline": path_exists(ctx.tracked, ctx.dirs, p)}
+                    for p in paths
+                )
+            rec["inventory_concern_surfaces"] = surfaces
             fixed.append(rec)
     matrix = ctx.read(FRZ_MATRIX_DOC)
     gap = ""

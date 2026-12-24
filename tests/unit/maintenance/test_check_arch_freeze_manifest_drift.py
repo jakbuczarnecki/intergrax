@@ -238,6 +238,32 @@ def test_generate_is_deterministic(repo: _Repo, tmp_path: Path) -> None:
     assert layer["provenance"]["baseline_commit"] == repo.git("rev-parse", "HEAD")
 
 
+def test_fixed_substrate_names_the_surfaces_of_its_concern_records(repo: _Repo, tmp_path: Path) -> None:
+    repo.write(
+        "tests/qualification/ebh_5/_runtime_platform_concerns.py",
+        "def _row(concern_id, *, vendor_path):\n"
+        "    return VendorBackendConcernRecord(concern_id=concern_id, vendor_code_location=vendor_path)\n"
+        'ROWS = (_row("a.store", vendor_path="intergrax/runtime/engine.py"),)\n',
+    )
+    repo.write(
+        "tests/qualification/ebh_5/_fixed_substrate_registry.py",
+        'RECORD = FixedSubstrateDecisionRecord(substrate_id="s", scope_paths="intergrax/agents/*sqlite*",\n'
+        '    inventory_concern_ids=("a.store", "a.unknown"))\n',
+    )
+    repo.commit()
+    out = tmp_path / "out"
+    done = repo.run("generate", "--root", str(repo.root), "--out", str(out))
+    assert done.returncode == 0, done.stdout + done.stderr
+    ownership = json.loads((out / "ownership_manifest.json").read_text(encoding="utf-8"))
+    (record,) = ownership["fixed_substrate_decisions"]
+    assert record["scope_paths_checked"] == [{"path": "intergrax/agents/*sqlite*", "exists_at_baseline": False}]
+    assert record["inventory_concern_surfaces"] == [
+        {"concern_id": "a.store", "path": "intergrax/runtime/engine.py", "exists_at_baseline": True},
+        {"concern_id": "a.unknown", "surface": "no concern record"},
+    ]
+    assert ownership["counts"]["paths_checked_missing"] == 1
+
+
 def test_check_never_writes(repo: _Repo) -> None:
     repo.publish_finals()
     repo.write("intergrax/runtime/engine.py", "import applications.demo\n")
