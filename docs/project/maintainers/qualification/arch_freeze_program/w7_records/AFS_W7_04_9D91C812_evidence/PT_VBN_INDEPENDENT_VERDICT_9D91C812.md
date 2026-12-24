@@ -54,6 +54,10 @@ Paths below that start with `tests/` or `intergrax/` are repository paths. Files
 - Why this is still PASS: the wrapper (`tests/qualification/ent_audit_x/acceptance/_gate_oracle.py`) asserts only executed, not skipped, exit 0 for the manifest check, through the same executor the certifying runs use. Those three properties hold for `VBN-REACHABILITY` at the audited SHA in two certifying runs. This is an inference from the certifying runs, not a local 12/12.
 - Remaining: no workflow under `.github/workflows` sets `ENT_AUDIT_X_SEMANTIC`, so CI does not run the wrapper matrix.
 
+### Addendum: local re-run of the four red nodes
+
+With the extra `dev-ci` (duckdb 1.5.6), the `VBN-REACHABILITY` wrapper passed (`addendum_run1.log`, 1 passed, exit 0) and the three `relational_store` nodes passed (`addendum_run2.log`, 3 passed, exit 0). The environment cause is confirmed and the inference above is replaced by a direct result. All 12 wrappers have passed locally, across two invocations, not in one. The first-run red result stays recorded. The 2.7 verdict is unchanged.
+
 ## SQLite annex: PASS (scoped by OD-AF-26 R1 and R4)
 
 - `recount.log`: register 54 = discovered 54, symmetric difference empty; 5 adapter / 25 internal / 24 fixed substrate / 0 requiring a decision.

@@ -44,7 +44,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 | 2.4 | Fixed substrate registry | PASS | scoped only; two INTERNAL rows still read promise `yes` (R5) |
 | 2.5 | Reachability / production path | PASS | over-approximation; old sandbox figure not re-measured |
 | 2.6 | Behavioral qualification | PASS | none found (56 bindings passed at the SHA) |
-| 2.7 | Current-head rollup | PASS | local semantic matrix 11/12; equivalence with the certifying runs is inferred |
+| 2.7 | Current-head rollup | PASS | none; local 11 passed in the first run, the twelfth passed in the addendum re-run (not one 12-module invocation) |
 
 ## SQLite annex
 
@@ -63,7 +63,7 @@ PT-VBN VERDICT: 7/7 PASS 9d91c8120c83b6de36e1d7f164f78e351ee97002
 | 5 | 28 of 54 SQLite files without a version token; older rows not reviewed store by store; V-01 to V-04 (R4) | LOW | no |
 | 6 | No per-touchpoint guard; multi-process, multi-instance and 14400 s soak outside the claim | LOW | no |
 | 7 | L3-R8 intermittent `disk I/O error`, cause unproven (DF-128 class) | LOW | no |
-| 8 | No workflow runs the 12 semantic wrapper modules; local 12/12 not reproduced | LOW | no |
+| 8 | No workflow runs the 12 semantic wrapper modules; locally all 12 passed across two invocations, not in one | LOW | no |
 
 ## Dossier edits owed by a producer
 
@@ -80,6 +80,16 @@ No dossier was edited. Line numbers refer to `AFS_W5_10_VBN_DOSSIER_FINAL.md`.
 - No M3 pin, no acceptance of AFS-W7-04, no N5, no row status (FRZ-RPL-01 to 04 unchanged), no freeze.
 - No qualification of multi-process, multi-instance, live production or live vendor behaviour.
 - No closure of DF-055, DF-128 or any finding.
+
+## Addendum: local re-run of the four red nodes
+
+Spec section 1.8a rule 6: the recorded cause (environment without the `dev-ci` extra) was fixed and only the four red nodes were repeated. The first-run red result above stays as recorded.
+
+- Environment change: extra `dev-ci`. `uv run --extra dev-ci python -c "import duckdb; print(duckdb.__version__)"`: exit 0, `1.5.6` (17 packages installed). Code and tests: tree of `9d91c8120c`.
+- Run 1: `ENT_AUDIT_X_SEMANTIC=1 uv run --extra dev-ci pytest "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_reachability.py::test_acceptance_vbn_reachability_semantic_gate" -rs -v --basetemp=.tmp/pt/a1 --junitxml=.tmp/session/w7-04-p01/addendum_run1.xml`: exit 0, 1 passed, 0 failed, 0 skipped.
+- Run 2: `uv run --extra dev-ci pytest F::test_ebh5_pkgc_v2_relational_sqlite_duckdb_dual_slug "F::test_ebh5_pkgc_v2_dual_slug_integration[integration.relational_store]" "F::test_ebh5_pkgc_v2_dual_slug_rpl_cde_equivalence[integration.relational_store]" -rs -v --basetemp=.tmp/pt/a2 --junitxml=.tmp/session/w7-04-p01/addendum_run2.xml`, with `F` = `tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py`: exit 0, 3 passed, 0 failed, 0 skipped.
+- Logs: `addendum_run1.log`, `addendum_run2.log` in the evidence directory; digests in `SHA256SUMS.txt`.
+- Effect: the environment cause is confirmed and the `VBN-REACHABILITY` wrapper is now verified directly, not by inference. Row 2.7 stays PASS with its remaining note updated; the verdict line is unchanged.
 
 ## Auditor statement
 
