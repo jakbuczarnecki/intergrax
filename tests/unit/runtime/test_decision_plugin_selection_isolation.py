@@ -8,21 +8,24 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.application_decision_composition import (
     ApplicationDecisionCompositionError,
     compose_application_decision,
 )
+from intergrax.applications._shared.decision_wiring import application_decision_wiring_spec
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     DecisionPluginProfile,
     DecisionProfile,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
-from intergrax.applications._shared.decision_wiring import application_decision_wiring_spec
+from intergrax.contracts.decision_artifact_registry import (
+    decision_artifact_kind_registry,
+    is_decision_artifact_kind_registered,
+)
 from intergrax.contracts.decision_verification_stage import verification_stage_registry
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
 from intergrax.core.plugins import discovery as plugin_discovery
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode
 from intergrax.core.plugins.discovery import (
     EP_DECISION_ARTIFACT_KINDS,
     EP_DECISION_STRATEGIES,
@@ -30,9 +33,9 @@ from intergrax.core.plugins.discovery import (
     reset_entry_point_spec_cache_for_tests,
 )
 from intergrax.core.plugins.selection_ref import PlatformPluginSelectionRef
-from intergrax.contracts.decision_artifact_registry import (
-    decision_artifact_kind_registry,
-    is_decision_artifact_kind_registered,
+from intergrax.core.security.security_configuration import (
+    PLUGIN_TRUST_POLICY_MISSING,
+    SecurityConfigurationError,
 )
 from intergrax.runtime.decision_plugin_composition import (
     DECISION_ARTIFACT_KIND_CAPABILITY_ID,
@@ -41,11 +44,11 @@ from intergrax.runtime.decision_plugin_composition import (
     DECISION_VERIFICATION_STAGE_CAPABILITY_ID,
     DecisionPluginLoadPolicy,
     load_decision_artifact_kind_plugins,
-    load_decision_strategy_plugins,
     load_verification_stage_plugins,
 )
 from intergrax.runtime.decision_plugin_pre_load import plan_decision_plugin_admission
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+
 from echo.echo_agent import EchoAgent
 
 pytestmark = pytest.mark.unit
@@ -57,9 +60,7 @@ _COUNTER_MODULE = "testing_support.decision_plugins.preload_trust_counter"
 _MALICIOUS_MODULE = "testing_support.decision_plugins.preload_trust_malicious"
 _REJECT_MODULE = "testing_support.decision_plugins.preload_trust_reject_on_import"
 _STRATEGY_MODULE = "testing_support.decision_plugins.preload_trust_counter"
-_ARTIFACT_CONTRIBUTION = (
-    "tests.unit.runtime.test_decision_plugin_composition:_ExternalRiskArtifactKindContribution"
-)
+_ARTIFACT_CONTRIBUTION = "tests.unit.runtime.test_decision_plugin_composition:_ExternalRiskArtifactKindContribution"
 _ARTIFACT_PLUGIN_ID = "external_risk_decision"
 
 
@@ -203,6 +204,7 @@ def test_requested_valid_plus_unrelated_invalid_manifest_host_passes(
                 _ref("preload.trust.counter", entry_point_name="good", distribution=_PACKAGE_A),
             ),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -240,9 +242,7 @@ def test_requested_manifest_plugin_id_mismatch_fails_closed(
             ),
             require_manifest_capability_binding=True,
         ),
-        requested_plugins=(
-            _ref("requested.id", entry_point_name="stage", distribution=_PACKAGE_A),
-        ),
+        requested_plugins=(_ref("requested.id", entry_point_name="stage", distribution=_PACKAGE_A),),
     )
     assert not plan.admitted
     assert plan.rejected[0].reason_code is PluginAdmissionReasonCode.MANIFEST_PLUGIN_ID_MISMATCH
@@ -256,22 +256,19 @@ def test_requested_missing_locator_fails_closed() -> None:
         policy=DecisionPluginLoadPolicy(
             require_manifest_capability_binding=True,
         ),
-        requested_plugins=(
-            _ref("missing.plugin", entry_point_name="absent", distribution=_PACKAGE_A),
-        ),
+        requested_plugins=(_ref("missing.plugin", entry_point_name="absent", distribution=_PACKAGE_A),),
     )
     assert not plan.admitted
-    assert (
-        plan.rejected[0].reason_code
-        is PluginAdmissionReasonCode.REQUESTED_PLUGIN_LOCATOR_NOT_FOUND
-    )
+    assert plan.rejected[0].reason_code is PluginAdmissionReasonCode.REQUESTED_PLUGIN_LOCATOR_NOT_FOUND
 
 
 def test_strategy_family_isolation(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(
         monkeypatch,
         [
-            _strategy_ep("wanted", "tests.unit.runtime.test_decision_plugin_composition:_ExternalCouncilStrategy", _PACKAGE_A),
+            _strategy_ep(
+                "wanted", "tests.unit.runtime.test_decision_plugin_composition:_ExternalCouncilStrategy", _PACKAGE_A
+            ),
             _strategy_ep("noise", f"{_MALICIOUS_MODULE}:PreloadTrustCounterStage", _PACKAGE_B),
         ],
     )
@@ -293,6 +290,7 @@ def test_strategy_family_isolation(monkeypatch: pytest.MonkeyPatch) -> None:
         required_capability_id=DECISION_STRATEGY_CAPABILITY_ID,
         policy=DecisionPluginLoadPolicy(
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         requested_plugins=(
             _ref(
@@ -341,12 +339,13 @@ def test_application_composition_selection_isolation_strict(
             ],
         ),
     )
-    composition = compose_application_decision(
-        environment=env,
-        contract=registry.get_contract("echo"),
-        spec=application_decision_wiring_spec(),
-    )
-    assert "preload.trust.counter" in composition.activated_verification_stage_kinds
+    with pytest.raises(SecurityConfigurationError) as refusal:
+        compose_application_decision(
+            environment=env,
+            contract=registry.get_contract("echo"),
+            spec=application_decision_wiring_spec(),
+        )
+    assert refusal.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_no_external_plugins_requested_ignores_installed_manifest_errors(
@@ -448,6 +447,7 @@ def test_artifact_requested_valid_registers(monkeypatch: pytest.MonkeyPatch) -> 
                 _artifact_ref(_ARTIFACT_PLUGIN_ID, entry_point_name="risk", distribution=_PACKAGE_A),
             ),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -484,6 +484,7 @@ def test_artifact_requested_valid_plus_unrelated_invalid_manifest_host_passes(
                 _artifact_ref(_ARTIFACT_PLUGIN_ID, entry_point_name="risk", distribution=_PACKAGE_A),
             ),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -523,6 +524,7 @@ def test_artifact_malicious_unselected_plugin_never_imports(monkeypatch: pytest.
                 _artifact_ref(_ARTIFACT_PLUGIN_ID, entry_point_name="risk", distribution=_PACKAGE_A),
             ),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -536,15 +538,10 @@ def test_artifact_requested_missing_locator_fails_closed() -> None:
         domain=DECISION_PLUGIN_DOMAIN,
         required_capability_id=DECISION_ARTIFACT_KIND_CAPABILITY_ID,
         policy=DecisionPluginLoadPolicy(require_manifest_capability_binding=True),
-        requested_plugins=(
-            _artifact_ref("missing.artifact", entry_point_name="absent", distribution=_PACKAGE_A),
-        ),
+        requested_plugins=(_artifact_ref("missing.artifact", entry_point_name="absent", distribution=_PACKAGE_A),),
     )
     assert not plan.admitted
-    assert (
-        plan.rejected[0].reason_code
-        is PluginAdmissionReasonCode.REQUESTED_PLUGIN_LOCATOR_NOT_FOUND
-    )
+    assert plan.rejected[0].reason_code is PluginAdmissionReasonCode.REQUESTED_PLUGIN_LOCATOR_NOT_FOUND
 
 
 def test_artifact_requested_invalid_manifest_fails_closed_with_zero_loads(
@@ -603,9 +600,7 @@ def test_artifact_requested_manifest_plugin_id_mismatch_fails_closed(
             ),
             require_manifest_capability_binding=True,
         ),
-        requested_plugins=(
-            _artifact_ref("requested.artifact", entry_point_name="risk", distribution=_PACKAGE_A),
-        ),
+        requested_plugins=(_artifact_ref("requested.artifact", entry_point_name="risk", distribution=_PACKAGE_A),),
     )
     assert not plan.admitted
     assert plan.rejected[0].reason_code is PluginAdmissionReasonCode.MANIFEST_PLUGIN_ID_MISMATCH
@@ -640,6 +635,7 @@ def test_artifact_runtime_kind_mismatch_fails_closed(monkeypatch: pytest.MonkeyP
                 ),
             ),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -683,10 +679,7 @@ def test_artifact_duplicate_plugin_id_blocked_before_load(monkeypatch: pytest.Mo
     )
     assert outcome.report.registered_count == 0
     assert len(loads) == 0
-    assert (
-        outcome.report.rejected[-1].reason_code
-        is PluginAdmissionReasonCode.METADATA_PLUGIN_ID_COLLISION
-    )
+    assert outcome.report.rejected[-1].reason_code is PluginAdmissionReasonCode.METADATA_PLUGIN_ID_COLLISION
 
 
 def _combined_manifest(
@@ -709,9 +702,7 @@ intergrax_version = ">=0.1,<2"
 
 def _capability_sections_from_manifest(manifest: str) -> str:
     parts = manifest.split("[[tool.intergrax.plugin.capabilities]]")
-    return "".join(
-        "[[tool.intergrax.plugin.capabilities]]" + part for part in parts[1:]
-    )
+    return "".join("[[tool.intergrax.plugin.capabilities]]" + part for part in parts[1:])
 
 
 def _track_entry_point_loads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
@@ -771,10 +762,10 @@ def test_artifact_application_composition_activates_requested_kind(
             ],
         ),
     )
-    composition = compose_application_decision(
-        environment=env,
-        contract=registry.get_contract("echo"),
-        spec=application_decision_wiring_spec(),
-    )
-    assert "preload.trust.counter" in composition.activated_verification_stage_kinds
-    assert _ARTIFACT_PLUGIN_ID in composition.activated_artifact_kinds
+    with pytest.raises(SecurityConfigurationError) as refusal:
+        compose_application_decision(
+            environment=env,
+            contract=registry.get_contract("echo"),
+            spec=application_decision_wiring_spec(),
+        )
+    assert refusal.value.reason_code == PLUGIN_TRUST_POLICY_MISSING

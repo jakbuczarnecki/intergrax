@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.contracts.decision_artifact_registry import (
     decision_artifact_kind_registry,
     is_decision_artifact_kind_registered,
@@ -25,18 +24,17 @@ from intergrax.contracts.decision_identity import (
 from intergrax.contracts.decision_record import (
     CandidateDecision,
     DecisionArtifact,
+    DecisionArtifactKind,
     DecisionVersionLineage,
     candidate_decision_ref,
     decision_lineage_ref,
     validate_decision_artifact_kind,
 )
 from intergrax.contracts.decision_strategy import (
-    DecisionStrategy,
     DecisionStrategyKind,
     DecisionStrategyRegistration,
     decision_strategy_registry,
     is_decision_strategy_registered,
-    register_decision_strategy,
     require_registered_decision_strategy,
     validate_decision_strategy_kind,
 )
@@ -46,9 +44,7 @@ from intergrax.contracts.decision_verification import (
     verification_stage_record,
 )
 from intergrax.contracts.decision_verification_stage import (
-    VerificationStage,
     VerificationStageExecutionClass,
-    VerificationStageRegistration,
     verification_stage_registry,
 )
 from intergrax.contracts.execution_identity import (
@@ -72,7 +68,6 @@ from intergrax.core.plugins.discovery import (
     reset_entry_point_spec_cache_for_tests,
 )
 from intergrax.core.plugins.package_contract import CapabilityDescriptor
-from intergrax.core.plugins.selection_ref import PlatformPluginSelectionRef
 from intergrax.core.plugins.platform_qualification import (
     PluginQualificationEvidenceKind,
     PluginQualificationLevel,
@@ -80,6 +75,7 @@ from intergrax.core.plugins.platform_qualification import (
     build_qualification_result,
     compatibility_evidence,
 )
+from intergrax.core.plugins.selection_ref import PlatformPluginSelectionRef
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
 from intergrax.runtime.decision_plugin_composition import (
     DECISION_ARTIFACT_KIND_CAPABILITY_ID,
@@ -158,9 +154,7 @@ class _Payload:
 @dataclass(frozen=True, slots=True)
 class _ExternalVerificationStage:
     kind: str = validate_verification_stage_kind("external_domain_check")
-    execution_class: VerificationStageExecutionClass = (
-        VerificationStageExecutionClass.DETERMINISTIC
-    )
+    execution_class: VerificationStageExecutionClass = VerificationStageExecutionClass.DETERMINISTIC
 
     async def verify(
         self,
@@ -176,9 +170,7 @@ class _ExternalVerificationStage:
 @dataclass(frozen=True, slots=True)
 class _ZzzVerificationStage:
     kind: str = validate_verification_stage_kind("zzz_plugin_stage")
-    execution_class: VerificationStageExecutionClass = (
-        VerificationStageExecutionClass.DETERMINISTIC
-    )
+    execution_class: VerificationStageExecutionClass = VerificationStageExecutionClass.DETERMINISTIC
 
     async def verify(
         self,
@@ -194,9 +186,7 @@ class _ZzzVerificationStage:
 @dataclass(frozen=True, slots=True)
 class _AaaVerificationStage:
     kind: str = validate_verification_stage_kind("aaa_plugin_stage")
-    execution_class: VerificationStageExecutionClass = (
-        VerificationStageExecutionClass.DETERMINISTIC
-    )
+    execution_class: VerificationStageExecutionClass = VerificationStageExecutionClass.DETERMINISTIC
 
     async def verify(
         self,
@@ -383,6 +373,7 @@ def test_valid_strategy_plugin_registers(monkeypatch: pytest.MonkeyPatch) -> Non
     outcome = load_decision_strategy_plugins(
         base,
         discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
     )
     assert outcome.report.registered_count == 1
     strategy = require_registered_decision_strategy(
@@ -395,7 +386,11 @@ def test_valid_strategy_plugin_registers(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_builtin_strategy_registry_preserved(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_strategy_ep("external_council", "_ExternalCouncilStrategy")])
     base = _builtin_strategy_registry()
-    outcome = load_decision_strategy_plugins(base, discover_entry_points=True)
+    outcome = load_decision_strategy_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert is_decision_strategy_registered(outcome.registry, "builtin_alpha")
     assert is_decision_strategy_registered(outcome.registry, "external_council_variant")
 
@@ -409,7 +404,11 @@ def test_duplicate_semantic_strategy_kind_rejected(monkeypatch: pytest.MonkeyPat
         ],
     )
     base = decision_strategy_registry()
-    outcome = load_decision_strategy_plugins(base, discover_entry_points=True)
+    outcome = load_decision_strategy_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.report.registered_count == 1
     assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.PLUGIN_ID_COLLISION
     assert outcome.report.rejected[0].plugin_id == "same_kind"
@@ -418,7 +417,11 @@ def test_duplicate_semantic_strategy_kind_rejected(monkeypatch: pytest.MonkeyPat
 def test_strategy_wrong_target_type_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_strategy_ep("bad", "_NotAStrategy")])
     base = decision_strategy_registry()
-    outcome = load_decision_strategy_plugins(base, discover_entry_points=True)
+    outcome = load_decision_strategy_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.registry is base
     assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
 
@@ -434,7 +437,7 @@ def test_strategy_load_failure_isolated(monkeypatch: pytest.MonkeyPatch) -> None
     base = decision_strategy_registry()
     outcome = load_decision_strategy_plugins(
         base,
-        policy=DecisionPluginLoadPolicy(on_load_failure="isolate"),
+        policy=DecisionPluginLoadPolicy(on_load_failure="isolate", require_provenance=False),
         discover_entry_points=True,
     )
     assert outcome.report.registered_count == 1
@@ -468,7 +471,11 @@ def test_strategy_production_admission_rejection(monkeypatch: pytest.MonkeyPatch
 def test_hybrid_can_reference_plugin_strategy(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_strategy_ep("external_council", "_ExternalCouncilStrategy")])
     base = decision_strategy_registry()
-    outcome = load_decision_strategy_plugins(base, discover_entry_points=True)
+    outcome = load_decision_strategy_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     hybrid = hybrid_strategy(
         phases=(
             HybridPhase(
@@ -487,7 +494,11 @@ def test_hybrid_can_reference_plugin_strategy(monkeypatch: pytest.MonkeyPatch) -
 async def test_valid_verification_stage_registers(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_verification_ep("external_check", "_ExternalVerificationStage")])
     base = verification_stage_registry()
-    outcome = load_verification_stage_plugins(base, discover_entry_points=True)
+    outcome = load_verification_stage_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.report.registered_count == 1
     pipeline = VerificationPipeline(registry=outcome.registry)
     result = await pipeline.verify(_candidate())
@@ -504,7 +515,11 @@ def test_verification_duplicate_kind_rejected(monkeypatch: pytest.MonkeyPatch) -
         ],
     )
     base = verification_stage_registry()
-    outcome = load_verification_stage_plugins(base, discover_entry_points=True)
+    outcome = load_verification_stage_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.report.registered_count == 1
     assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.PLUGIN_ID_COLLISION
 
@@ -512,7 +527,11 @@ def test_verification_duplicate_kind_rejected(monkeypatch: pytest.MonkeyPatch) -
 def test_verification_wrong_target_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_verification_ep("bad", "_NotAStrategy")])
     base = verification_stage_registry()
-    outcome = load_verification_stage_plugins(base, discover_entry_points=True)
+    outcome = load_verification_stage_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.registry is base
     assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
 
@@ -562,6 +581,7 @@ plugin_id = "zzz_plugin_stage"
                 ),
             ),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -582,7 +602,11 @@ async def test_verification_pipeline_order_independent_of_entry_point_scan(
         ],
     )
     base = verification_stage_registry()
-    outcome = load_verification_stage_plugins(base, discover_entry_points=True)
+    outcome = load_verification_stage_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     kinds = tuple(registration.kind for registration in outcome.registry.registrations)
     assert kinds == (
         validate_verification_stage_kind("aaa_plugin_stage"),
@@ -602,13 +626,16 @@ def test_valid_artifact_kind_registers(monkeypatch: pytest.MonkeyPatch) -> None:
         [_artifact_ep("external_risk", "_ExternalRiskArtifactKindContribution")],
     )
     base = decision_artifact_kind_registry()
-    outcome = load_decision_artifact_kind_plugins(base, discover_entry_points=True)
+    outcome = load_decision_artifact_kind_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.report.registered_count == 1
     assert is_decision_artifact_kind_registered(outcome.registry, "external_risk_decision")
-    assert (
-        require_registered_decision_artifact_kind(outcome.registry, "external_risk_decision")
-        == validate_decision_artifact_kind("external_risk_decision")
-    )
+    assert require_registered_decision_artifact_kind(
+        outcome.registry, "external_risk_decision"
+    ) == validate_decision_artifact_kind("external_risk_decision")
 
 
 def test_artifact_duplicate_kind_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -620,7 +647,11 @@ def test_artifact_duplicate_kind_rejected(monkeypatch: pytest.MonkeyPatch) -> No
         ],
     )
     base = decision_artifact_kind_registry()
-    outcome = load_decision_artifact_kind_plugins(base, discover_entry_points=True)
+    outcome = load_decision_artifact_kind_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.report.registered_count == 1
     assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.PLUGIN_ID_COLLISION
 
@@ -628,7 +659,11 @@ def test_artifact_duplicate_kind_rejected(monkeypatch: pytest.MonkeyPatch) -> No
 def test_artifact_invalid_kind_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_artifact_ep("bad", "_WhitespaceArtifactKindContribution")])
     base = decision_artifact_kind_registry()
-    outcome = load_decision_artifact_kind_plugins(base, discover_entry_points=True)
+    outcome = load_decision_artifact_kind_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.report.registered_count == 0
     assert outcome.report.rejected
 
@@ -636,7 +671,11 @@ def test_artifact_invalid_kind_rejected(monkeypatch: pytest.MonkeyPatch) -> None
 def test_artifact_wrong_target_type_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_artifact_ep("bad", "_NotAStrategy")])
     base = decision_artifact_kind_registry()
-    outcome = load_decision_artifact_kind_plugins(base, discover_entry_points=True)
+    outcome = load_decision_artifact_kind_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.registry is base
     assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
 
@@ -662,7 +701,11 @@ def test_discovery_enabled_registers_only_valid_plugins(monkeypatch: pytest.Monk
         ],
     )
     base = decision_strategy_registry()
-    outcome = load_decision_strategy_plugins(base, discover_entry_points=True)
+    outcome = load_decision_strategy_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.report.registered_count == 1
     assert is_decision_strategy_registered(outcome.registry, "external_council_variant")
 
@@ -694,6 +737,7 @@ def test_production_qualified_compatible_package_admits_strategy(
             require_production_admission=True,
             package_qualification_lookup=_lookup_for(qualification),
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -771,7 +815,7 @@ def test_manifest_capability_binding_accepts_strategy(monkeypatch: pytest.Monkey
     _mock_installed_distribution(monkeypatch, manifest_toml=manifest)
     outcome = load_decision_strategy_plugins(
         decision_strategy_registry(),
-        policy=DecisionPluginLoadPolicy(require_manifest_capability_binding=True),
+        policy=DecisionPluginLoadPolicy(require_manifest_capability_binding=True, require_provenance=False),
         discover_entry_points=True,
     )
     assert outcome.report.registered_count == 1
@@ -797,17 +841,18 @@ def test_manifest_missing_entry_point_rejects_strategy(monkeypatch: pytest.Monke
         discover_entry_points=True,
     )
     assert outcome.report.registered_count == 0
-    assert (
-        outcome.report.rejected[0].reason_code
-        is PluginAdmissionReasonCode.MANIFEST_CAPABILITY_BINDING_MISSING
-    )
+    assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.MANIFEST_CAPABILITY_BINDING_MISSING
     assert "not declared" in outcome.report.rejected[0].reason
 
 
 def test_registry_immutability_on_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_strategy_ep("bad", "_NotAStrategy")])
     base = _builtin_strategy_registry()
-    outcome = load_decision_strategy_plugins(base, discover_entry_points=True)
+    outcome = load_decision_strategy_plugins(
+        base,
+        discover_entry_points=True,
+        policy=DecisionPluginLoadPolicy(require_provenance=False),
+    )
     assert outcome.registry is base
     assert outcome.registry.registrations == base.registrations
 
@@ -828,6 +873,7 @@ def _hard_binding_policy(**kwargs: object) -> DecisionPluginLoadPolicy:
     return DecisionPluginLoadPolicy(
         require_manifest_capability_binding=True,
         **kwargs,
+        require_provenance=False,
     )
 
 
@@ -1036,10 +1082,7 @@ intergrax_version = ">=0.1,<2"
         discover_entry_points=True,
     )
     assert _FACTORY_LOAD_COUNT == 0
-    assert (
-        outcome.report.rejected[0].reason_code
-        is PluginAdmissionReasonCode.MANIFEST_CAPABILITY_BINDING_MISSING
-    )
+    assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.MANIFEST_CAPABILITY_BINDING_MISSING
 
 
 def test_hard_binding_wrong_domain_capability_rejects_strategy(
@@ -1064,10 +1107,7 @@ def test_hard_binding_wrong_domain_capability_rejects_strategy(
         discover_entry_points=True,
     )
     assert outcome.report.registered_count == 0
-    assert (
-        outcome.report.rejected[0].reason_code
-        is PluginAdmissionReasonCode.MANIFEST_CAPABILITY_BINDING_MISSING
-    )
+    assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.MANIFEST_CAPABILITY_BINDING_MISSING
 
 
 def test_hard_binding_valid_manifest_registers_strategy(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1162,7 +1202,7 @@ def test_optional_manifest_binding_allows_plugin_without_manifest(
     _mock_installed_distribution(monkeypatch)
     outcome = load_decision_strategy_plugins(
         decision_strategy_registry(),
-        policy=DecisionPluginLoadPolicy(require_manifest_capability_binding=False),
+        policy=DecisionPluginLoadPolicy(require_manifest_capability_binding=False, require_provenance=False),
         discover_entry_points=True,
     )
     assert outcome.report.registered_count == 1
@@ -1194,6 +1234,7 @@ def test_production_and_manifest_binding_policy_combinations_without_qualificati
             require_production_admission=require_production_admission,
             require_manifest_capability_binding=require_manifest_capability_binding,
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -1225,6 +1266,7 @@ def test_production_and_manifest_binding_both_required(
             require_manifest_capability_binding=True,
             package_qualification_lookup=_lookup_for(qualification),
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -1269,8 +1311,5 @@ def test_hard_binding_isolates_rejected_and_valid_plugins(
     )
     assert outcome.report.registered_count == 1
     assert len(outcome.report.rejected) == 1
-    assert (
-        outcome.report.rejected[0].reason_code
-        is PluginAdmissionReasonCode.MANIFEST_CAPABILITY_BINDING_MISSING
-    )
+    assert outcome.report.rejected[0].reason_code is PluginAdmissionReasonCode.MANIFEST_CAPABILITY_BINDING_MISSING
     assert is_decision_strategy_registered(outcome.registry, "external_council_variant")

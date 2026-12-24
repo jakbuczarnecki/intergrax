@@ -11,14 +11,15 @@ from dataclasses import dataclass
 from intergrax.core.plugins.admission import (
     PluginAdmissionReasonCode,
     PluginAdmissionRejection,
+    PluginProvenanceAdmission,
 )
 from intergrax.core.plugins.discovery import ConflictPolicy, EntryPointSpec, LoadIsolation
-from intergrax.core.plugins.selection_ref import PlatformPluginSelectionRef
 from intergrax.core.plugins.platform_qualification import (
     PluginQualificationResult,
     evaluate_external_package_entry_point_production_admission,
     resolve_host_platform_version,
 )
+from intergrax.core.plugins.selection_ref import PlatformPluginSelectionRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,16 +30,14 @@ class DecisionPluginLoadPolicy:
     on_load_failure: LoadIsolation = "isolate"
     require_production_admission: bool = False
     require_manifest_capability_binding: bool = False
-    package_qualification_lookup: (
-        Callable[[EntryPointSpec], PluginQualificationResult | None] | None
-    ) = None
+    package_qualification_lookup: Callable[[EntryPointSpec], PluginQualificationResult | None] | None = None
     platform_version: str | None = None
     requested_strategy_plugins: tuple[PlatformPluginSelectionRef, ...] | None = None
     requested_verification_stage_plugins: tuple[PlatformPluginSelectionRef, ...] | None = None
     requested_artifact_plugins: tuple[PlatformPluginSelectionRef, ...] | None = None
-    requested_exposure_selection_strategy_plugins: (
-        tuple[PlatformPluginSelectionRef, ...] | None
-    ) = None
+    requested_exposure_selection_strategy_plugins: tuple[PlatformPluginSelectionRef, ...] | None = None
+    provenance: PluginProvenanceAdmission | None = None
+    require_provenance: bool = True
 
 
 def production_admission_rejection_for_spec(

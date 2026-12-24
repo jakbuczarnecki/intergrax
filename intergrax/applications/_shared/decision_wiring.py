@@ -20,6 +20,7 @@ from intergrax.contracts.decision_verification_stage import VerificationStageReg
 from intergrax.contracts.host_orchestration_application_wiring_target import (
     HostOrchestrationApplicationWiringTarget,
 )
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.runtime.decision_verification_composition import ToolWiringEvalVerificationBridge
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
@@ -73,6 +74,7 @@ class ApplicationDecisionWiring:
     verify_graph_final: bool
     verify_uaep_step: bool
     composition: ApplicationDecisionComposition | None = None
+    plugin_provenance: PluginProvenanceAdmission | None = None
 
 
 def resolve_application_decision_agent_id(
@@ -98,6 +100,7 @@ def wire_application_decision(
     capability: str | None = None,
     eval_bridge: ToolWiringEvalVerificationBridge | None = None,
     extra_verification_stages: tuple[VerificationStageRegistration[AgentExecutionResult], ...] = (),
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> ApplicationDecisionWiring:
     """Materialize one reusable Decision flow gate from explicit composition spec."""
     contract = registry.get_contract(agent_id)
@@ -108,12 +111,14 @@ def wire_application_decision(
         capability=capability,
         eval_bridge=eval_bridge,
         extra_verification_stages=extra_verification_stages,
+        plugin_provenance=plugin_provenance,
     )
     return ApplicationDecisionWiring(
         gate=composed.gate,
         verify_graph_final=composed.verify_graph_final,
         verify_uaep_step=composed.verify_uaep_step,
         composition=composed,
+        plugin_provenance=plugin_provenance,
     )
 
 
@@ -127,6 +132,7 @@ def wire_application_decision_flow(
     verify_uaep_step: bool = False,
     max_revisions: int = 0,
     eval_bridge: ToolWiringEvalVerificationBridge | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> ApplicationDecisionWiring:
     """Materialize Decision flow wiring from explicit scope and revision flags."""
     spec = application_decision_wiring_spec(
@@ -141,6 +147,7 @@ def wire_application_decision_flow(
         environment=environment,
         capability=capability,
         eval_bridge=eval_bridge,
+        plugin_provenance=plugin_provenance,
     )
 
 
@@ -157,5 +164,8 @@ def apply_application_decision_wiring(
         verify_graph_final=wiring.verify_graph_final,
     )
     if environment is not None:
-        exposure_selection = compose_application_decision_exposure_selection(environment)
+        exposure_selection = compose_application_decision_exposure_selection(
+            environment,
+            plugin_provenance=wiring.plugin_provenance,
+        )
         target.apply_decision_exposure_selection(exposure_selection)
