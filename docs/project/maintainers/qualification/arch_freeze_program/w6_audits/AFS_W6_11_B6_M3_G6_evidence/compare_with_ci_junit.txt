@@ -1,0 +1,28 @@
+local testcases 766 duplicates 0 {'passed': 757, 'skipped': 9}
+github testcases 766 duplicates 0 {'passed': 757, 'skipped': 9}
+only local []
+only github []
+outcome differences []
+skip message differences []
+register rows 9 skips 9 unregistered [] stale []
+skip tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-04] | async/governed_execution proofs run in tenant_platform_e2e module
+skip tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-07] | proof requires tmp_path — run in dedicated fixture test
+skip tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-11] | async/governed_execution proofs run in tenant_platform_e2e module
+skip tests.qualification.ebh_7.test_ebh_7_w6_tenant_e2e_behavioral_gates::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-14] | proof requires tmp_path — run in dedicated fixture test
+skip tests.qualification.ebh_7.test_ebh_7_w7_cross_domain_behavioral_gates::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-010] | proof requires tmp_path
+skip tests.qualification.ebh_7.test_ebh_7_w7_cross_domain_behavioral_gates::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-016] | proof requires tmp_path
+skip tests.qualification.ebh_7.test_ebh_7_w7_cross_domain_behavioral_gates::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-017] | proof requires tmp_path
+skip tests.qualification.ebh_7.test_ebh_7_w7_cross_domain_behavioral_gates::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-029] | proof requires tmp_path
+skip tests.qualification.ebh_7.test_ebh_7_w9_dossier_gates::test_ebh7_w9_proof_staging_dir_exists | gitignored local proof staging (.tmp/) — absent in a clean checkout; not replayable evidence
+--- evidence nodes named by the register
+## 1. `EBH7-TEN-E2E-04` | tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_04_exec_tool_tenant_boundary_tool_runtime | passed
+## 2. `EBH7-TEN-E2E-07` | tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_scenario_07_durable_cross_tenant | passed
+## 3. `EBH7-TEN-E2E-11` | tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_11_trace_attribution_cross_tenant_rejected | passed
+## 4. `EBH7-TEN-E2E-14` | tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_14_backend_switch_preserves_tenant | passed
+## 5. `EBH7-XDM-010` | tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_xdm_010_sqlite_behavioral | passed
+## 5. `EBH7-XDM-010` | tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_010_backend_persistence_sqlite_behavioral | passed
+## 6. `EBH7-XDM-016` | tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_016_vbn_composition_factory_behavioral | passed
+## 7. `EBH7-XDM-017` | tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_017_failure_diagnostics_tenant_leak | passed
+## 8. `EBH7-XDM-029` | tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_xdm_029_integration_external_di_boundary | passed
+## 8. `EBH7-XDM-029` | tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_029_integration_external_di_boundary | passed
+## 9. `EBH-7 W9` | tests/qualification/ebh_7/test_ebh_7_w9_dossier_gates.py::test_ebh7_w9_dossier_index_present | passed

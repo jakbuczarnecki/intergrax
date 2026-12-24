@@ -1,0 +1,5 @@
+manifest_test_pin=9d91c8120c83b6de36e1d7f164f78e351ee97002
+manifest_evidence_pin=9d91c8120c83b6de36e1d7f164f78e351ee97002
+manifest_pins=PASS
+RESULT=PASS
+exit=0

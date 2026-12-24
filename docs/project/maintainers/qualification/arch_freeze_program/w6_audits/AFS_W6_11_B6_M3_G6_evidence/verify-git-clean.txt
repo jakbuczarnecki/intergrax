@@ -1,0 +1,3 @@
+git_status_clean=PASS
+RESULT=PASS
+exit=0

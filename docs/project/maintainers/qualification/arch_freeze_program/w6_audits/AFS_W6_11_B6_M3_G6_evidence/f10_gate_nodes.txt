@@ -1,0 +1,2 @@
+test_b6_f10_normative_certification_computed passed
+test_b6_f10_matrix_markdown_matches_generated passed

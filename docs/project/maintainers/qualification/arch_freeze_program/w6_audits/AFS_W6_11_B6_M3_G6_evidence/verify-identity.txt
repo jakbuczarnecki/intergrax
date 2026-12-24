@@ -1,0 +1,13 @@
+diff_paths_count=9
+  allowlist: docs/project/maintainers/qualification/EBH_7_B6_F10_ECAP_NORMATIVE_MATRIX.md
+  allowlist: docs/project/maintainers/qualification/EBH_7_ECAP_CURRENT_HEAD_AUDIT_REPORT.md
+  allowlist: docs/project/maintainers/qualification/EBH_7_SHA_LADDER.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/ARTIFACT_DIGESTS.json
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/B6_EVIDENCE_CONSISTENCY_MATRIX.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_CLOSURE_EVIDENCE_AUDIT_MATRIX.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_P03_GITHUB_ACTIONS_REPLAY_RECORD.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/L3_REPLAY_RECORD.md
+  allowlist: docs/project/maintainers/qualification/ebh_7_p03_independent_replay/MANIFEST.json
+executable_tree_identity=PASS
+RESULT=PASS
+exit=0
