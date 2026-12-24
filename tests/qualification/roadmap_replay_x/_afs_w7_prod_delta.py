@@ -17,6 +17,10 @@ from tests.qualification.roadmap_replay_x._afs_w7_05_closure_prod_delta import (
     AFS_W7_CLOSURE_PROD_DELTA_ROWS,
     AFS_W7_CLOSURE_QUALIFICATION_HEADS,
 )
+from tests.qualification.roadmap_replay_x._afs_w7_05_final_pkg_prod_delta import (
+    AFS_W7_FINAL_PKG_PROD_DELTA_ROWS,
+    AFS_W7_FINAL_PKG_QUALIFICATION_HEADS,
+)
 
 _H_W7_2219: Final[str] = "a49ce3dd0f419f0f545218d03d377746681c0e25"  # AFS-W7-05: W7 held-path fix-pack (#2219)
 _H_W7_2224: Final[str] = "29b8ab4e326909d290aba898dd3ff098047680ef"  # AFS-W7-07: OD-AF-32 fixes (#2224)
@@ -51,6 +55,7 @@ AFS_W7_QUALIFICATION_HEADS: Final[frozenset[str]] = (
         }
     )
     | AFS_W7_CLOSURE_QUALIFICATION_HEADS
+    | AFS_W7_FINAL_PKG_QUALIFICATION_HEADS
 )
 
 _CTR03 = "tests/unit/architecture/test_rw_ctr03_pseudo_contract_dicts.py"
@@ -329,4 +334,5 @@ AFS_W7_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         for name in (".env.example", "README.md", "docs/BUILD_AND_DEPLOY.md")
     ),
     *AFS_W7_CLOSURE_PROD_DELTA_ROWS,
+    *AFS_W7_FINAL_PKG_PROD_DELTA_ROWS,
 )
