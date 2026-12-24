@@ -38,6 +38,16 @@ JUnit artifact: `governance-fast-913a48767b831106ba84594455a070e24cbcb7ce-515382
 
 Required checks at FCS: `Regression gate / ci-smoke` job 159280622317 success; `boundary-gates / boundary-gates` push run 51538242515 success.
 
+## Checks at the pin change (section 1.8a rule 3)
+
+Run with HEAD at `ddedb5004b`, the commit that holds the ladder row change; later commits of the pull request change documentation only.
+
+| Command | Result |
+| --- | --- |
+| `uv run python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD` | 0 held paths changed since `ac333eac83`, 0 without a valid exception; exit 0 |
+| `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .` | final manifests of G2 `ac333eac83` match the HEAD tree; exit 0 |
+| `uv run python -m scripts.governance.arch_freeze_ladder_check --head HEAD --require G2,R,FCS` | no violations; exit 0 |
+
 ## Identities
 
 - Delegate: the FCS pin delegate, a sub-agent commissioned by the campaign orchestrator session for this pin (item AFS-W7-05-P15).
