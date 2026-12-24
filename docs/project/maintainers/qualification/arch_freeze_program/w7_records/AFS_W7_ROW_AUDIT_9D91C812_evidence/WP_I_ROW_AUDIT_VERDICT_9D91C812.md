@@ -112,3 +112,44 @@ Scripts, no tests:
 - The 195 `N/A` rows were checked mechanically; 6 were read in full.
 - Whether the earlier delegated acceptance records took effect by an Operator merge was not traced.
 - `OD-PDC-SCOPE-04/05` amendment question of the per-entry record (marked open there) is not decided here.
+
+## Leg 2 (2026-12-24): rows re-rated on the addendum 3 evidence
+
+Item AFS-W7-05-P97. Evidence: branch `afs-w7-05-p88-class-e-runs-2` at `8e934240c32155b0d6c51f8788e1157950b4aa57`, `AFS_W7_05_9D91C812_RUN_INDEX_ADDENDUM_3.md`, runs E and F. Read in the preserved originals, whose digests match addendum section 8: `p88_unit_tools.xml` (`25ec3b414762...`, 11 tests, 0 failures, 0 errors, 0 skipped) and `p88_unit_runtime_deadline.xml` (`4740434c7264...`, 9 tests, 0 failures, 0 errors, 0 skipped). Tree: fresh linked worktree at the candidate, clean before and after (addendum section 2); no `-m` expression, nothing deselected. Limit: one local Windows run per file, no Linux run; neither row asks for more. No test was run in this leg. Only these two rows are re-rated.
+
+| row | leg 1 verdict | leg 2 verdict | evidence file and node | reason |
+|---|---|---|---|---|
+| FRZ-REL-01 | NOT DETERMINABLE (E) | PASS | `p88_unit_runtime_deadline.xml`: all 9 nodes of `test_tool_life_x_batch_a_deadline_hierarchy.py` passed, among them `test_parent_expired_before_tool_invocation`, `test_parent_budget_shorter_than_tool_timeout`, `test_tool_timeout_shorter_than_parent_budget`, `test_retry_backoff_bounded_by_remaining_parent_budget`, `test_queue_wait_bounded_by_remaining_parent_budget`, `test_queue_wait_then_physical_timeout_uses_remaining_not_contract` | The tests read at the candidate assert the hierarchy: an expired parent does not execute, the shorter of parent budget and tool timeout wins, backoff and queue wait stay inside the parent budget. With the leg 1 evidence the closing action is met. R-P7-04 stays a stated limitation. Document edit 3 of section 6 is no longer owed. |
+| FRZ-DEBT-05 | NOT DETERMINABLE (E) | NOT DETERMINABLE (E) | Run part met: `p88_unit_tools.xml`, 11 of 11, including `test_run_of_another_tenant_is_refused_the_session`, `test_every_sandbox_operation_fails_closed` (5), `test_codecraft_writes_only_into_a_session_of_the_run_tenant` (3). Reading part (below): 6 exceptions have a cited test with no run at the candidate | `OD-AF-47` ruling 4 closes a repaired exception only after independent confirmation by tests at M3. |
+
+### Exception confirmation reading at the candidate (FRZ-DEBT-05)
+
+Basis: `AFS_W7_10_EXCEPTION_CONFIRMATION_M3.md` (reading at `OLD`), repeated against test results at `NEW` (run index JUnit, addendum 3, the leg 1 own run; gate-marked files without a local JUnit rest on the successful `ci full` shard of run 51553389970). Of the cited production paths compared, only `harness_host_runtime.py` changed `OLD`..`NEW` (two added lines).
+
+| Reading at `NEW` | Count | Exceptions |
+|---|---|---|
+| Confirmed repaired by tests at `NEW` | 23 | EX-L-01, L-02, L-03, L-05, L-07, L-08, L-11, L-13, D1-01, D1-02, D1-04, D2-01, D2-05, D2-07, D3-01, D3-03, D3-04, D4-04, D5-05, D6-02, D6-05, D8-03, G-06 |
+| Not confirmable: a cited test has no run at `NEW` (not gate-marked, so no gate shard runs it) | 6 | EX-L-06, L-09, D1-07, D2-06, D7-03, D8-04 |
+| Not repaired, out of scope with return conditions (`OD-AF-47` ruling 4, `OD-AF-48`) | 8 | EX-L-10, D2-02, D4-01, D4-05, D6-01, D6-03, D7-01, D8-01 |
+
+Notes on the confirmed group:
+
+- EX-L-03: `test_afs_w7_10_idempotency_claim.py` (3, leg 1 own run).
+- EX-D4-04: the sandbox run tenant file above, `test_afs_w7_10_orchestration_sandbox_tenant.py` (5) and `test_afs_w7_10_session_manager_key.py` (3, addendum 3 run B), `test_afs_w7_10_lab_sandbox_tenant.py` (CI shard). These tests show that a session is refused to a run of another tenant; they do not show a tenant refusal at the host execution port.
+- EX-L-13: confirmed on the gate file `test_rw_gates_trace_bridge_schema.py` (CI shard); the second cited node in `test_scenario_runtime_baseline.py` has no run at `NEW` in the JUnit read.
+- EX-G-06: independent B6 audit PASS at `NEW` (`AFS_W6_11_B6_M3_G6_VERDICT_RECORD.md`).
+
+Closing action (E): run the seven files below at `9d91c8120c` with JUnit, then confirm these six exceptions. EX-D1-07 has one further cited file that did pass (`test_d1_repair_durable_projection_inputs.py`, 2).
+
+| Exception | File |
+|---|---|
+| EX-L-06 | `tests/unit/queueing/test_rw_recovery_no_double_execution.py` |
+| EX-L-09 | `tests/unit/agent_distribution/test_rw_tenant_install_cas.py` |
+| EX-D1-07 | `tests/unit/applications/test_rw_recovery_durable_cas_projection.py` |
+| EX-D2-06 | `tests/unit/applications/test_rw_tenant_strict_unscoped_memory.py` |
+| EX-D7-03 | `tests/unit/queueing/test_rw_recovery_producer_identity.py`, `tests/unit/queueing/test_rw_recovery_producer_identity_behaviour.py` |
+| EX-D8-04 | `tests/unit/runtime/nexus/test_rw_tenant_artifact_read_binding.py` |
+
+Leg 1 asked for this reading but did not name these files; the reading identifies them.
+
+Package counts after leg 2: 17 rows; PASS 13, FAIL 1 (FRZ-DEBT-03), NOT DETERMINABLE 3 (FRZ-DEBT-02, FRZ-DEBT-04, FRZ-DEBT-05); recorded X-1 exclusions 6; no row status changed.
