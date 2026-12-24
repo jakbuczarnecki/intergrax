@@ -50,6 +50,10 @@ from intergrax.core.plugins.platform_qualification import (
     compatibility_evidence,
 )
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
+from intergrax.core.security.security_configuration import (
+    PLUGIN_TRUST_POLICY_MISSING,
+    SecurityConfigurationError,
+)
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
@@ -404,6 +408,7 @@ def test_discovery_enabled_loads_external_ep(monkeypatch: pytest.MonkeyPatch) ->
     bundle = build_runtime_policy_bundle(
         policy_rules=_profile(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
@@ -423,6 +428,7 @@ def test_broken_ep_isolate_preserves_healthy_handler(monkeypatch: pytest.MonkeyP
     bundle = build_runtime_policy_bundle(
         policy_rules=_profile(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
@@ -442,6 +448,7 @@ def test_invalid_handler_recorded_in_report(monkeypatch: pytest.MonkeyPatch) -> 
     bundle = build_runtime_policy_bundle(
         policy_rules=_profile(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
@@ -586,6 +593,7 @@ def test_canonical_bundle_resolves_qualified_plugin_definition(
         execution_mode=ExecutionMode.STRICT,
         discover_entry_points=True,
         package_qualification_lookup=_lookup_for(qualification),
+        require_plugin_provenance=False,
     )
     resolved = bundle.policy_catalog.resolve(
         policy_id=_POLICY_ID,
@@ -617,6 +625,7 @@ def test_canonical_bundle_strict_unqualified_plugin_not_in_catalog(
         execution_mode=ExecutionMode.STRICT,
         discover_entry_points=True,
         package_qualification_lookup=_lookup_for(None),
+        require_plugin_provenance=False,
     )
     with pytest.raises(UnknownPolicyDefinitionError):
         bundle.policy_catalog.resolve(policy_id=_POLICY_ID, version=_POLICY_VERSION)
@@ -676,6 +685,7 @@ def test_canonical_bundle_handler_provenance_mismatch_excludes_definition(
                 _OTHER_PACKAGE_NAME: beta_qualification,
             }
         ),
+        require_plugin_provenance=False,
     )
     with pytest.raises(UnknownPolicyDefinitionError):
         bundle.policy_catalog.resolve(policy_id=_POLICY_ID, version=_POLICY_VERSION)
@@ -703,6 +713,7 @@ def test_canonical_bundle_plugin_builtin_conflict_raises(
             execution_mode=ExecutionMode.STRICT,
             discover_entry_points=True,
             package_qualification_lookup=_lookup_for(qualification),
+            require_plugin_provenance=False,
         )
 
 
@@ -758,18 +769,14 @@ def test_budget_reconstruction_preserves_policy_catalog(
         execution_mode=env.execution_mode,
         discover_entry_points=True,
         package_qualification_lookup=qualifications.lookup_for_entry_point,
+        require_plugin_provenance=False,
     )
     expected = base.policy_catalog.resolve(policy_id=_POLICY_ID, version=_POLICY_VERSION)
     monkeypatch.setenv("INTERGRAX_DISCOVER_PLUGINS", "true")
-    bundle = wire_policy_bundle(env, package_qualifications=qualifications)
-    assert isinstance(bundle.domain_fragments.get("cost_governance"), dict)
-    assert (
-        bundle.policy_catalog.resolve(
-            policy_id=_POLICY_ID,
-            version=_POLICY_VERSION,
-        )
-        == expected
-    )
+    assert expected.source is PolicyDefinitionSource.PLUGIN
+    with pytest.raises(SecurityConfigurationError) as refused:
+        wire_policy_bundle(env, package_qualifications=qualifications)
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
 
 
 def test_handler_discovery_occurs_once_per_bundle(
@@ -807,6 +814,7 @@ def test_handler_discovery_occurs_once_per_bundle(
         execution_mode=ExecutionMode.STRICT,
         discover_entry_points=True,
         package_qualification_lookup=_lookup_for(qualification),
+        require_plugin_provenance=False,
     )
     assert calls["count"] == 1
 
