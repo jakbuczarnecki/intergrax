@@ -1367,6 +1367,70 @@ C4_RULES: Final[tuple[C4Rule, ...]] = (
         (ChangeClass.DOCUMENTATION_ONLY,),
         "file-exchange markdown (exact path)",
     ),
+    # AFS-W6-11-P66: exact-path entries for paths changed since the accepted baseline; siblings stay unknown.
+    C4Rule(
+        "applications/README.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "markdown overview of the applications tree; no code reads it (exact path)",
+    ),
+    C4Rule(
+        "intergrax_product_catalog.json",
+        (ChangeClass.COMPOSITION_CONFIGURATION,),
+        (
+            "repository product catalog declaration: the shipped CLI (intergrax/applications/cli/product_catalog.py) "
+            "reads it and imports the named registration module of applications/ (exact path)"
+        ),
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/README.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "proof scenario readme (exact path)",
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/docs/ERL_QUAL_004_FULL_EXECUTION_INTEGRATION.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "proof scenario markdown (exact path)",
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/docs/ERL_QUAL_004_TRACING_INTEGRATION.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "proof scenario markdown (exact path)",
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/application/execution/__init__.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        (
+            "proof-library scenario package exports: not packaged in the wheel, imported only by the scenario and "
+            "tests; intergrax/ names the scenario only as a surface id string (exact path)"
+        ),
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/composition/__init__.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        (
+            "proof-library scenario lab composition package: not packaged in the wheel, imported only by the "
+            "scenario and tests (exact path)"
+        ),
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/composition/lab_execution.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        (
+            "proof-library scenario lab composition root: not packaged in the wheel, imported only by tests; "
+            "intergrax/ names the scenario only as a surface id string (exact path)"
+        ),
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/external_payment/tests/conftest.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "scenario-local pytest fixtures (exact path)",
+    ),
+    C4Rule(
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/external_payment/tests/"
+        "test_scenario_payment_workflow_port.py",
+        (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
+        "scenario-local boundary test (exact path)",
+    ),
 )
 
 _TOOLS = "tests/unit/runtime/nexus/tools"
