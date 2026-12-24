@@ -71,7 +71,7 @@ def build_final_production_delta_evidence(
 # M3' (the freeze/pin commit of the W7 TEN re-validation). The historical gate above stops at the accepted
 # FINAL evidence SHA; this gate covers the production delta from that SHA to this pin, so later
 # development cannot hide behind the historical corrective range. A re-pin moves only this constant.
-TENANT_X_DELTA_PIN_SHA: Final[str] = "a07699795568a1778e1e7a49528eaccc4d3ee721"
+TENANT_X_DELTA_PIN_SHA: Final[str] = "ac333eac83a428f0db1f986fe63234cfb826320f"
 
 DELTA_CLASS_NO_TENANT_IMPACT_NONSERVING: Final[str] = "NO_TENANT_IMPACT_NONSERVING"
 DELTA_CLASS_REMOVED_AT_PIN: Final[str] = "REMOVED_AT_PIN"
